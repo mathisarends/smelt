@@ -1444,6 +1444,38 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
+    "code": "TST014",
+    "name": "tests/duplicate-test-double",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Several test modules in one member define doubles of the same project port.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.mocking:MissingMockSpec",
+    "code": "TST015",
+    "name": "tests/missing-mock-spec",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A mock stands in for an object without specifying its interface.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.headers:ForbiddenFutureAnnotations",
     "code": "TYP001",
     "name": "typing/forbidden-future-annotations",

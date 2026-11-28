@@ -297,6 +297,7 @@ fn edge_field(code: &str) -> Option<&'static str> {
         "VIS007" => "definition_edges",
         "VIS011" | "VIS012" => "reexport_edges",
         "TST005" => "patch_edges",
+        "TST014" => "double_edges",
         _ => return None,
     })
 }

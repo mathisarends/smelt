@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from smelt.analysis.context import AnalysisContext, Index
-from smelt.diagnostics.violation import Category
+from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
@@ -66,3 +66,69 @@ class ExcessiveTestPatches(Rule):
         if maximum == 0:
             return "Do not patch in tests; inject fakes instead"
         return f"Use at most {maximum} patches per test; inject fakes instead"
+
+
+class DuplicateTestDouble(Rule):
+    scope = "test"
+    code = "TST014"
+    name = "tests/duplicate-test-double"
+    category = Category.TESTS
+    default_severity = Severity.HINT
+    requires = frozenset({Index.TESTS})
+    doc = RuleDoc(
+        summary="Several test modules in one member define doubles of the same project port.",
+        rationale=(
+            "Each local implementation must be kept in step with the port. The "
+            "review groups top-level classes in test_*.py and *_test.py that "
+            "explicitly inherit the same project ABC or Protocol through a resolved "
+            "import. It recognizes explicit ABC, ABCMeta and Protocol declarations. Shared "
+            "support modules, structural implementations, function-local classes and "
+            "mock specs do not count. The method sets can differ because the review "
+            "looks for opportunities to share a contract; it cannot prove the doubles "
+            "are interchangeable. Workspace members are considered independently."
+        ),
+        bad="""# test_create.py
+class CreateStore(Store): ...
+# test_update.py
+class UpdateStore(Store): ...
+# test_delete.py
+class DeleteStore(Store): ...""",
+        good="""# tests/support.py
+class InMemoryStore(Store): ...
+# tests import InMemoryStore and give it scenario data.""",
+        fix="Share a compatible double in a support module or a conftest fixture. Keep scenario-specific behavior local when sharing would obscure the test.",
+        canonical="Share compatible doubles of the same port across test modules",
+        config=(
+            "rules",
+            "tests.duplicate_test_double_min_modules",
+            "tests.quality_exclude",
+        ),
+    )
+
+
+class MissingMockSpec(Rule):
+    scope = "test"
+    code = "TST015"
+    name = "tests/missing-mock-spec"
+    category = Category.TESTS
+    default_severity = Severity.HINT
+    requires = frozenset({Index.TESTS})
+    doc = RuleDoc(
+        summary="A mock stands in for an object without specifying its interface.",
+        rationale=(
+            "An unrestricted mock can keep answering an attribute after it was "
+            "removed from the real collaborator. This opt-in review follows recognized "
+            "Mock, MagicMock, NonCallableMock, NonCallableMagicMock and AsyncMock "
+            "constructions to direct reads or writes of collaborator attributes. "
+            "Calls on the mock itself and its own control attributes are allowed. "
+            "A positional spec, spec, spec_set or wraps satisfies the check. "
+            "The review leaves argument unpacking, patch and autospec calls, and "
+            "mock provenance through fixtures or helpers to the reader. If the "
+            "mock ban applies in the same check, it takes precedence."
+        ),
+        bad="gateway = AsyncMock()\ngateway.fetch.return_value = response",
+        good="gateway = AsyncMock(spec=Gateway)\ngateway.fetch.return_value = response",
+        fix="Pass the collaborator type as a spec or use create_autospec when the test also needs signature enforcement.",
+        canonical="Specify the interface of mocks used as collaborators",
+        config=("rules", "tests.forbidden_mock_paths", "tests.quality_exclude"),
+    )
