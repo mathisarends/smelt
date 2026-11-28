@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [FWK003](docs/rules/FWK003.md) and [FWK004](docs/rules/FWK004.md) to flag
+  wire models and HTTP error values defined in FastAPI Canon router modules.
 - Enable [CPX010](docs/rules/CPX010.md) to review constructors with too many
   named parameters, including keyword-only parameters. The default limit is eight.
 - Enable [TYP009](docs/rules/TYP009.md) to review dictionary returns that spell

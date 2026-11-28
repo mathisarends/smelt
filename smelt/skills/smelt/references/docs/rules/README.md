@@ -28,6 +28,8 @@
 | [CPX010](CPX010.md) | complexity/excess-constructor-parameters | complexity | explicit | hint |
 | [FWK001](FWK001.md) | frameworks/prefer-secret-type | frameworks | explicit | warning |
 | [FWK002](FWK002.md) | frameworks/redundant-dishka-provider | frameworks | explicit | hint |
+| [FWK003](FWK003.md) | frameworks/fastapi-canon-wire-model-in-router | frameworks | explicit | warning |
+| [FWK004](FWK004.md) | frameworks/fastapi-canon-error-in-router | frameworks | explicit | warning |
 | [IDM001](IDM001.md) | idioms/bundled-instance-assignment | idioms | explicit | error |
 | [IDM002](IDM002.md) | idioms/prefer-match-type-dispatch | idioms | explicit | hint |
 | [IDM003](IDM003.md) | idioms/prefer-callable-instance | idioms | explicit | hint |
