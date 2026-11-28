@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [`visibility/foreign-package-reexport` (VIS012)](docs/rules/VIS012.md)
+  to report package initializers that re-export names defined outside their
+  package. Composition roots and declared wiring modules are skipped.
+
 ## [0.20.0] - 2026-11-27
 
 See [upgrading from 0.19.0](docs/upgrading.md#0190-to-0200) for hook pins and

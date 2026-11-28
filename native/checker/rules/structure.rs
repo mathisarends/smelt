@@ -7,6 +7,7 @@ mod duplicate_functions;
 mod enum_values;
 mod error_names;
 mod file_naming;
+mod foreign_reexports;
 mod import_style;
 mod layout;
 mod literal_types;
@@ -40,11 +41,11 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 30] = [
+pub const STRUCTURE_RULES: [&str; 31] = [
     "ARC011", "ARC012", "ARC013", "ARC014", "CPX001", "CPX004", "CPX009", "IDM009", "IMP003",
     "IMP004", "LAY001", "LAY003", "LAY005", "LAY007", "LAY009", "LAY013", "MOD001", "MOD002",
     "MOD009", "MOD013", "TST001", "TST012", "TYP005", "VIS001", "VIS002", "VIS004", "VIS005",
-    "VIS009", "VIS010", "VIS011",
+    "VIS009", "VIS010", "VIS011", "VIS012",
 ];
 
 /// The structure rules that read discovered tests.
@@ -194,6 +195,7 @@ fn rule_findings<'r>(
             "VIS009" => members::check_test_only_functions(context),
             "VIS010" => members::check_test_only_attributes(context),
             "VIS011" => deep_reexports::check(context),
+            "VIS012" => foreign_reexports::check(context),
             _ => Vec::new(),
         };
         for finding in raised {
