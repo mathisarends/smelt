@@ -1183,11 +1183,6 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("mirror_exclude", list(Ty::Str), json!([])),
             with_default("mirror_suffixes", Ty::Bool, json!(false)),
             with_default(
-                "duplicate_test_double_min_modules",
-                Ty::Int(Some(2)),
-                json!(3),
-            ),
-            with_default(
                 "quality_exclude",
                 checked(list(Ty::Str), quality_patterns),
                 json!([]),
@@ -1211,6 +1206,11 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
                 "skip_reason_pattern",
                 checked(Ty::Str, reason_pattern),
                 json!(DEFAULT_SKIP_REASON_PATTERN),
+            ),
+            with_default(
+                "duplicate_test_double_min_modules",
+                Ty::Int(Some(2)),
+                json!(3),
             ),
         ],
     )
