@@ -782,6 +782,67 @@
             }
           ]
         },
+        "forbidden_class_affixes": {
+          "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+              "title": "Forbidden Class Affixes"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+                      "title": "Forbidden Class Affixes"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "public_attribute_boundary": {
           "description": "Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables VIS004. VIS010 uses the same boundary when selected separately. Omitted means class.",
           "anyOf": [
@@ -2171,6 +2232,67 @@
             }
           ]
         },
+        "forbidden_class_affixes": {
+          "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+              "title": "Forbidden Class Affixes"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+                      "title": "Forbidden Class Affixes"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "public_attribute_boundary": {
           "description": "Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables VIS004. VIS010 uses the same boundary when selected separately. Omitted means class.",
           "anyOf": [
@@ -3180,6 +3302,67 @@
                       "default": null,
                       "description": "Naming convention (LAY003): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
                       "title": "Private Modules"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "forbidden_class_affixes": {
+          "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+              "title": "Forbidden Class Affixes"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+                      "title": "Forbidden Class Affixes"
                     },
                     {
                       "not": {
@@ -4549,10 +4732,10 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
-        "modeling/forbidden-base-class-affix": {
-          "title": "MOD002: A class definition carries a Base prefix or suffix instead of a responsibility.",
-          "description": "A class definition carries a Base prefix or suffix instead of a responsibility. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.",
-          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-base-class-affix**\n\nA class definition carries a Base prefix or suffix instead of a responsibility.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-base-class-affix` for details.",
+        "modeling/forbidden-class-affix": {
+          "title": "MOD002: A class definition uses a prefix or suffix forbidden by the naming policy.",
+          "description": "A class definition uses a prefix or suffix forbidden by the naming policy. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.",
+          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-class-affix**\n\nA class definition uses a prefix or suffix forbidden by the naming policy.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-class-affix` for details.",
           "examples": [
             "error"
           ],
@@ -5007,7 +5190,7 @@
         "modeling": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "modeling: every rule in the modeling family",
-          "description": "modeling: every rule in the modeling family. Members: modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name. Disable or cap active rules; individual entries take precedence.",
+          "description": "modeling: every rule in the modeling family. Members: modeling/redundant-str-enum-value, modeling/forbidden-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5071,7 +5254,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/uncovered-source, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/file-name-convention, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, layout/workspace-layout-convention, meta/unused-suppression, meta/missing-suppression-reason, meta/resolved-debt, meta/missing-rule-policy, meta/uncovered-package-facade, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, tests/misplaced-test, tests/private-access, tests/forbidden-mock, tests/string-patch-target, tests/excess-patches, tests/missing-outcome-check, tests/vacuous-assertion, tests/unbounded-wait, tests/independent-case-loop, tests/missing-await-assertion, tests/nondeterministic-data, tests/missing-mirror-test, tests/missing-skip-reason, tests/duplicate-test-double, tests/missing-mock-spec, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/uncovered-source, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/file-name-convention, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, layout/workspace-layout-convention, meta/unused-suppression, meta/missing-suppression-reason, meta/resolved-debt, meta/missing-rule-policy, meta/uncovered-package-facade, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, tests/misplaced-test, tests/private-access, tests/forbidden-mock, tests/string-patch-target, tests/excess-patches, tests/missing-outcome-check, tests/vacuous-assertion, tests/unbounded-wait, tests/independent-case-loop, tests/missing-await-assertion, tests/nondeterministic-data, tests/missing-mirror-test, tests/missing-skip-reason, tests/duplicate-test-double, tests/missing-mock-spec, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5601,9 +5784,9 @@
           "$ref": "#/$defs/RuleSetting"
         },
         "^MOD002$": {
-          "title": "MOD002: A class definition carries a Base prefix or suffix instead of a responsibility.",
-          "description": "A class definition carries a Base prefix or suffix instead of a responsibility. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.",
-          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-base-class-affix**\n\nA class definition carries a Base prefix or suffix instead of a responsibility.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-base-class-affix` for details.",
+          "title": "MOD002: A class definition uses a prefix or suffix forbidden by the naming policy.",
+          "description": "A class definition uses a prefix or suffix forbidden by the naming policy. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.",
+          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-class-affix**\n\nA class definition uses a prefix or suffix forbidden by the naming policy.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-class-affix` for details.",
           "examples": [
             "error"
           ],
@@ -6483,10 +6666,10 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
-        "modeling/forbidden-base-class-affix": {
-          "title": "MOD002: A class definition carries a Base prefix or suffix instead of a responsibility.",
-          "description": "A class definition carries a Base prefix or suffix instead of a responsibility. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.",
-          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-base-class-affix**\n\nA class definition carries a Base prefix or suffix instead of a responsibility.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-base-class-affix` for details.",
+        "modeling/forbidden-class-affix": {
+          "title": "MOD002: A class definition uses a prefix or suffix forbidden by the naming policy.",
+          "description": "A class definition uses a prefix or suffix forbidden by the naming policy. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.",
+          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-class-affix**\n\nA class definition uses a prefix or suffix forbidden by the naming policy.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-class-affix` for details.",
           "examples": [
             "error"
           ],
@@ -6806,7 +6989,7 @@
         "modeling": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "modeling: the source rules in the modeling family",
-          "description": "modeling: the source rules in the modeling family. Members: modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name. Disable or cap active rules; individual entries take precedence.",
+          "description": "modeling: the source rules in the modeling family. Members: modeling/redundant-str-enum-value, modeling/forbidden-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6854,7 +7037,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -7312,9 +7495,9 @@
           "$ref": "#/$defs/RuleSetting"
         },
         "^MOD002$": {
-          "title": "MOD002: A class definition carries a Base prefix or suffix instead of a responsibility.",
-          "description": "A class definition carries a Base prefix or suffix instead of a responsibility. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.",
-          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-base-class-affix**\n\nA class definition carries a Base prefix or suffix instead of a responsibility.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes, without inferring whether they have subclasses. After leading underscores, a prefix Base must be the whole name or be followed by an uppercase letter or underscore; a suffix Base must follow a non-empty name. Baseline, Baseball, Database and Base64 remain valid. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-base-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-base-class-affix` for details.",
+          "title": "MOD002: A class definition uses a prefix or suffix forbidden by the naming policy.",
+          "description": "A class definition uses a prefix or suffix forbidden by the naming policy. BaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed. Repair: Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.",
+          "markdownDescription": "**MOD002 \u2014 modeling/forbidden-class-affix**\n\nA class definition uses a prefix or suffix forbidden by the naming policy.\n\nBaseService and MessageBase name a position in an inheritance hierarchy rather than the abstraction's responsibility. A responsibility-based name such as Service keeps that implementation choice out of the name. The affix does not itself create dependency coupling, and inheritance can be intentional, so this is an opt-in naming convention rather than a correctness check or an inheritance ban. It checks all class definitions in production modules, including private, nested and local classes. The default forbids Base, including a class named Base. To choose other affixes, set style.forbidden_class_affixes at the project or package level. After leading underscores, a configured prefix must be followed by an uppercase letter or underscore and a suffix must follow a non-empty name. Matching is case-sensitive, so Data, Database and Metadata remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, base-class expressions, function names and test files are outside scope; inheriting from an imported BaseModel is allowed.\n\n**Problem**\n```python\nclass BaseRepository:\n    ...\n\nclass _MessageBase:\n    ...\n\nclass SqlRepository(BaseRepository):\n    ...\n```\n\n**Preferred**\n```python\nclass Repository:\n    ...\n\nclass Message:\n    ...\n\nclass SqlRepository(Repository):\n    ...\n```\n\nChoose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select MOD002.\n\nRun `smelt explain modeling/forbidden-class-affix` for details.",
           "examples": [
             "error"
           ],

@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [MOD002](docs/rules/MOD002.md) is now `modeling/forbidden-class-affix`. Use
+  `style.forbidden_class_affixes` to set prefixes and suffixes per package.
+  The default still checks `Base`. Run `smelt config migrate` to update the name.
 - Enable [TST014](docs/rules/TST014.md) to review port doubles repeated across
   test modules in one workspace member. `tests.duplicate_test_double_min_modules`
   sets the threshold, which defaults to three modules.

@@ -105,6 +105,10 @@ _RENAMED_RULES: dict[str, str] = {
     "resolved-debt": "meta/resolved-debt",
 }
 
+_CURRENT_RENAMES = {
+    "modeling/forbidden-base-class-affix": "modeling/forbidden-class-affix",
+}
+
 _MERGED_CODES: dict[str, str] = {
     "SMT325": "LAY002",
     "SMT326": "MOD002",
@@ -133,11 +137,12 @@ def replacement_selectors(key: str) -> tuple[str, ...]:
     if key.lower() == "information-hiding":
         return _INFORMATION_HIDING_RULES
     replacement = (
-        _RENAMED_RULES.get(key)
+        _CURRENT_RENAMES.get(key)
+        or _RENAMED_RULES.get(key)
         or _MERGED_CODES.get(key.upper())
         or LEGACY_CODES.get(key.upper())
     )
-    return (replacement,) if replacement else ()
+    return (_CURRENT_RENAMES.get(replacement, replacement),) if replacement else ()
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
@@ -145,8 +150,11 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     if key.lower() == "information-hiding":
         names = ", ".join(_INFORMATION_HIDING_RULES)
         return f"; the information-hiding selector was removed in 0.13.0. List {names} individually with the same severity (see {UPGRADE_GUIDE_URL})"
-    if (new := _RENAMED_RULES.get(key)) is not None:
-        return f'; renamed to "{new}" in 0.13.0 (see {UPGRADE_GUIDE_URL})'
+    if (new := _CURRENT_RENAMES.get(key) or _RENAMED_RULES.get(key)) is not None:
+        change = (
+            "; run `smelt config migrate`" if key in _CURRENT_RENAMES else " in 0.13.0"
+        )
+        return f'; renamed to "{new}"{change} (see {UPGRADE_GUIDE_URL})'
     if (code := _MERGED_CODES.get(key.upper())) is not None:
         name = next(
             (name for name, value in codes.items() if value == code and name != code),

@@ -216,26 +216,45 @@ fn redundant_context(module: &str) -> Option<Repeat> {
     None
 }
 
-pub fn check_base_affixes(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+pub fn check_class_affixes(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let mut found = Vec::new();
     for (source, parsed) in context.sources {
+        let configured = context
+            .contracts
+            .policy_for(&source.module, "forbidden_class_affixes");
+        let affixes: Vec<_> = configured.as_ref().map_or_else(
+            || vec!["Base"],
+            |policy| {
+                policy
+                    .value
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(serde_json::Value::as_str)
+                    .collect()
+            },
+        );
+        if affixes.is_empty() {
+            continue;
+        }
         for class in all_classes(parsed.parsed.syntax()) {
             let name = class.name.as_str();
-            let Some(affix) = base_affix(name) else {
+            let Some((affix, position)) = affixes.iter().find_map(|&affix| {
+                affix_position(name, affix, configured.is_none()).map(|position| (affix, position))
+            }) else {
                 continue;
             };
             let (line, column) = parsed.text.position(usize::from(parsed.class_start(class)));
             found.push(StructureFinding {
-                message: format!("class \"{name}\" uses the forbidden Base {affix}"),
+                message: format!("class \"{name}\" uses the forbidden {affix} {position}"),
                 position: Some((line, column + 1)),
                 expected: json!({
-                    "forbidden_affix": "Base",
-                    "position": affix,
+                    "forbidden_affix": affix,
+                    "position": position,
                     "class": name,
                     "automatic_rename": false,
                 }),
-                hint: "Name the class after its responsibility or contract instead of its \
-                       inheritance role; update references and exports."
+                hint: "Name the class after its responsibility or contract and update references and exports."
                     .to_owned(),
                 ..named(context, &source.module, source.path.clone())
             });
@@ -244,16 +263,16 @@ pub fn check_base_affixes(context: &StructureContext<'_>) -> Vec<StructureFindin
     found
 }
 
-fn base_affix(name: &str) -> Option<&'static str> {
+fn affix_position(name: &str, affix: &str, default: bool) -> Option<&'static str> {
     let name = name.trim_start_matches('_');
-    if let Some(rest) = name.strip_prefix("Base")
+    if let Some(rest) = name.strip_prefix(affix)
         && rest
             .chars()
             .next()
-            .is_none_or(|next| next.is_uppercase() || next == '_')
+            .map_or(default, |next| next.is_uppercase() || next == '_')
     {
         return Some("prefix");
     }
-    let head = name.strip_suffix("Base")?;
+    let head = name.strip_suffix(affix)?;
     (!head.trim_matches('_').is_empty()).then_some("suffix")
 }

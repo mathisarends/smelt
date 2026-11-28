@@ -1013,9 +1013,9 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.naming:ForbiddenBaseClassAffix",
+    "target": "smelt.rules.structure.naming:ForbiddenClassAffix",
     "code": "MOD002",
-    "name": "modeling/forbidden-base-class-affix",
+    "name": "modeling/forbidden-class-affix",
     "category": "modeling",
     "default_severity": "error",
     "requires": [
@@ -1025,8 +1025,12 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A class definition carries a Base prefix or suffix instead of a responsibility.",
-    "activation": null
+    "summary": "A class definition uses a prefix or suffix forbidden by the naming policy.",
+    "activation": {
+      "description": "style or a package override sets forbidden_class_affixes.",
+      "option": "forbidden_class_affixes",
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",

@@ -1,5 +1,12 @@
 # Upgrading Smelt
 
+## Unreleased
+
+- Replace `modeling/forbidden-base-class-affix` with
+  `modeling/forbidden-class-affix`, or run `smelt config migrate`. The diagnostic
+  code `MOD002` and the default `Base` check are preserved. Set
+  `style.forbidden_class_affixes` to choose additional or different affixes.
+
 ## 0.19.0 to 0.20.0
 
 1. Update your [hook and CI pins](integrations.md) to 0.20.0 and refresh the

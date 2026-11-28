@@ -400,6 +400,11 @@ pub fn replacement_selectors(key: &str) -> Vec<&'static str> {
 /// Where a retired rule name or code went, if it did.
 pub fn retired_hint(key: &str, names: &HashMap<&str, &str>) -> String {
     let guide = upgrade_guide_url();
+    if key == "modeling/forbidden-base-class-affix" {
+        return format!(
+            "; renamed to \"modeling/forbidden-class-affix\"; run `smelt config migrate` (see {guide})"
+        );
+    }
     if key.to_lowercase() == "information-hiding" {
         return format!(
             "; the information-hiding selector was removed in 0.13.0. List {} individually with \

@@ -11,13 +11,14 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: [&str; 2] = ["ARC013", "architecture/uncovered-source"];
-pub const POLICY_FIELDS: [&str; 17] = [
+pub const POLICY_FIELDS: [&str; 18] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
     "future_annotations",
     "private_modules",
+    "forbidden_class_affixes",
     "public_attribute_boundary",
     "private_attribute_boundary",
     "ordering",
@@ -886,6 +887,23 @@ fn reexport_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn class_affixes(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let names = strings(value);
+    for name in &names {
+        if name.starts_with('_') || name.contains('.') || !DOTTED.is_match(name) {
+            return Err(format!(
+                "expected a class-name affix, got {}",
+                str_repr(name)
+            ));
+        }
+    }
+    *value = unique(names.into_iter().map(str::to_owned).collect());
+    Ok(())
+}
+
 fn base_names(value: &mut Value) -> Result<(), String> {
     let Some(entries) = value.as_object() else {
         return Ok(());
@@ -928,6 +946,11 @@ fn policy_fields() -> Vec<Field> {
             Ty::Lit(&["allow", "forbid", "when-needed"]),
         ),
         optional("private_modules", Ty::Lit(&["allow", "forbid"])),
+        with_default(
+            "forbidden_class_affixes",
+            checked(opt(list(Ty::Str)), class_affixes),
+            Value::Null,
+        ),
         optional("public_attribute_boundary", Ty::Lit(&["class", "module"])),
         optional(
             "private_attribute_boundary",
