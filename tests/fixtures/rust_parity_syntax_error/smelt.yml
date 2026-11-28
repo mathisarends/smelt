@@ -15,4 +15,4 @@ style:
 rules:
   architecture/unclassified-module: warning
   layout/file-name-convention: warning
-  layout/redundant-module-name: warning
+  layout/redundant-module-name: hint

@@ -167,23 +167,23 @@ def test_instance_assignment_policy_is_visible_for_a_planned_module(
 
 
 @pytest.mark.parametrize(
-    "flag",
+    ("flag", "severity"),
     [
-        "tests/missing-outcome-check",
-        "tests/vacuous-assertion",
-        "tests/unbounded-wait",
-        "tests/independent-case-loop",
-        "tests/missing-await-assertion",
-        "visibility/test-only-public-function",
+        ("tests/missing-outcome-check", "warning"),
+        ("tests/vacuous-assertion", "warning"),
+        ("tests/unbounded-wait", "warning"),
+        ("tests/independent-case-loop", "hint"),
+        ("tests/missing-await-assertion", "warning"),
+        ("visibility/test-only-public-function", "warning"),
     ],
 )
 def test_test_quality_policy_is_available_for_planned_placement(
-    tmp_path: Path, flag: str
+    tmp_path: Path, flag: str, severity: str
 ) -> None:
     root = write_policy_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\nrules: {{{flag}: warning}}",
+            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\nrules: {{{flag}: {severity}}}",
             "app/__init__.py": "",
         },
     )
@@ -192,9 +192,9 @@ def test_test_quality_policy_is_available_for_planned_placement(
     briefing = build_briefing(
         ctx, resolve_target(ctx, "app/planned.py"), outcome.report
     )
-    assert briefing.to_json()["rules"][flag] == "warning"
-    assert briefing.to_json()["rule_details"][flag]["severity"] == "warning"
-    visible = f"Rule: {flag}: warning" in render_briefing(briefing, ctx)
+    assert briefing.to_json()["rules"][flag] == severity
+    assert briefing.to_json()["rule_details"][flag]["severity"] == severity
+    visible = f"Rule: {flag}: {severity}" in render_briefing(briefing, ctx)
     assert visible == flag.startswith("visibility/")
 
 

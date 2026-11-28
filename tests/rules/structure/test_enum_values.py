@@ -50,7 +50,6 @@ def test_reports_the_original_dispatch_example_without_changing_source(
         "enum": "app.mouse.MouseEventKind",
         "member": "WHEEL",
         "replacement": "MouseEventKind.WHEEL",
-        "automatic_rewrite": False,
     }
     assert finding.hint is not None
     assert "exact str" in finding.hint
@@ -81,8 +80,8 @@ def test_explicit_disable_and_ignore_are_respected(
 
 
 def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -> None:
-    root = _project(tmp_path, CONFIG + "rules: {MOD001: error}\n")
-    assert check(root).report.failed
+    root = _project(tmp_path, CONFIG + "rules: {MOD001: hint}\n")
+    assert check(root).report.violations
     source = root / "app/mouse.py"
     source.write_text(
         SOURCE.replace(

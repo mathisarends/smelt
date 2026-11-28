@@ -480,11 +480,8 @@ def _expected(violation: Violation, expected: Mapping[str, Any]) -> list[str]:
         if key == "may_depend_on" and violation.layer:
             targets = ", ".join(value) if value else "(nothing)"
             lines.append(f"  Allowed: {violation.layer} → {targets}")
-        # automatic_* flags state a constant fact for machine consumers.
-        elif (
-            key in _MACHINE_ONLY
-            or key.startswith("automatic_")
-            or (key == "fix_reason" and violation.hint and str(value) in violation.hint)
+        elif key in _MACHINE_ONLY or (
+            key == "fix_reason" and violation.hint and str(value) in violation.hint
         ):
             continue
         elif key == "candidates":

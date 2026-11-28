@@ -114,7 +114,6 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
                 "modules": names,
                 "imports_by_package": grouped,
                 "import_edges": edges,
-                "automatic_rewrite": false,
             }),
             hint: Some(hint),
             fix: None,

@@ -135,7 +135,6 @@ fn symbols(
                 "private_target": qualified,
                 "defined_in": format!("{module}.{symbol}"),
                 "access": access.access,
-                "automatic_rewrite": false,
             }),
             hint: SYMBOL_HINT.to_owned(),
             ..StructureFinding::default()
@@ -190,7 +189,6 @@ fn attributes<'a>(
                 "receiver_type": access.receiver_type,
                 "attribute": access.attribute,
                 "operation": access.operation,
-                "automatic_rewrite": false,
             }),
             hint: ATTRIBUTE_HINT.to_owned(),
             ..StructureFinding::default()

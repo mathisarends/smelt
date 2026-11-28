@@ -62,7 +62,6 @@ def test_reports_reduced_snapshot_membership_with_explicit_evidence(
     assert finding.expected["loop_line"] == 20
     assert finding.expected["function"] == "__post_init__"
     assert finding.expected["expression"] == "{turn.id for turn in self.turns}"
-    assert finding.expected["automatic_rewrite"] is False
 
 
 def test_groups_equivalent_projections_with_renamed_generator_variables(

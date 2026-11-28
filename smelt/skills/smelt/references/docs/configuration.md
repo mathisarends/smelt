@@ -34,6 +34,19 @@ Each code starts with its family prefix, such as `ARC001` or `TST004`.
 Old `SMTnnn` codes are rejected with the new code; see the
 [upgrade guide](upgrading.md#use-the-family-rule-codes).
 
+## Severities
+
+Each severity says how to act on a finding:
+
+- `error` and `warning` report a finding that is true: fix it. An `error` fails
+  the check; a `warning` fails it only with `--fail-on warning`.
+- `hint` reports a candidate that can be wrong: check it against the rule page,
+  then change the code or suppress the finding with a reason. Hints never fail
+  a check.
+
+A rule whose catalog severity is `hint` therefore accepts only `hint`, `on` or
+`off`; `smelt config migrate --write` lowers a stricter entry to `hint`.
+
 ## A small Python project
 
 For a project containing `src/harnessed/` and `tests/`:

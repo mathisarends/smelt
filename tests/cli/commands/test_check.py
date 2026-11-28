@@ -334,6 +334,23 @@ def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -
     assert (code, report) == _check(exceptions_project, verbose, native=False)[:2]
 
 
+def test_native_check_leaves_a_blocking_hint_rule_to_python(
+    exceptions_project: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    (exceptions_project / "smelt.yml").write_text(
+        "version: 2\nproject: {root_packages: [app]}\n"
+        "rules: {modeling/parallel-record-fields: error}\n",
+        encoding="utf-8",
+    )
+
+    code, report, fell_back = _check(exceptions_project, (), native=True)
+
+    assert (code, fell_back) == (2, True)
+    assert (code, report) == _check(exceptions_project, (), native=False)[:2]
+
+
 def _check(
     root: Path, args: tuple[str, ...], *, native: bool
 ) -> tuple[int, bytes, bool]:

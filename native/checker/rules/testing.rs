@@ -558,7 +558,7 @@ fn nondeterministic(report: &Report<'_, '_>) -> Vec<Violation> {
             report.at_line(
                 message.to_owned(),
                 line,
-                json!({"generators": generators, "automatic_rewrite": false}),
+                json!({"generators": generators}),
                 hint,
             )
         })

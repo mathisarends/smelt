@@ -50,7 +50,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "class": owner.name.as_str(),
                     "outside_base": outside,
                     "project_base": project,
-                    "automatic_rewrite": false,
                 }),
                 hint: format!("Inherit {name} from {package} instead of {outside}."),
                 fix: None,

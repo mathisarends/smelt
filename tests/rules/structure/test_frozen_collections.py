@@ -49,7 +49,6 @@ def test_reports_mutable_instance_field_with_resolved_type(
         "class": "Snapshot",
         "field": "values",
         "mutable_type": f"builtins.{kind}",
-        "automatic_rewrite": False,
     }
     assert finding.line == len(imports.splitlines()) + 3
 

@@ -106,7 +106,6 @@ fn candidate(
             "constructor": constructor,
             "dependencies": dependencies,
             "suggested_registration": registration,
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Review {name} = {registration}; verify constructor hints and preserve scope/cache/dependency markers."

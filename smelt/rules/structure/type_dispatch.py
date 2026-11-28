@@ -11,7 +11,7 @@ class PreferMatchTypeDispatch(Rule):
     code = "IDM002"
     name = "idioms/prefer-match-type-dispatch"
     category = Category.IDIOMS
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",

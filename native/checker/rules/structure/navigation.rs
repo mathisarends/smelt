@@ -189,8 +189,6 @@ fn finding(
             "callable": unparse(&text.text, &call.func),
             "stored_path": path,
             "stored_depth": attributes.len(),
-            "automatic_rewrite": false,
-            "review_required": true,
             "namespace_evidence": {
                 "status": "unproven",
                 "root_type": evidence.root_type,

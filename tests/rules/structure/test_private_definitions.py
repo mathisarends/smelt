@@ -66,7 +66,6 @@ def test_authentication_state_support_definitions_are_reported_once(
         *[f"class:_Model{i}" for i in range(9)],
         *[f"function:_merge{i}" for i in range(10)],
     ]
-    assert finding.expected["automatic_rewrite"] is False
     assert (root / "app/state.py").read_text() == source
 
 
@@ -213,7 +212,7 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         tmp_path,
         source,
         settings="""\
-rules: {visibility/excess-private-definitions: {severity: warning, max: 1}}
+rules: {visibility/excess-private-definitions: {severity: hint, max: 1}}
 style:
   overrides:
     outer: {match: app, rules: {visibility/excess-private-definitions: {max: 0}}}
@@ -232,8 +231,8 @@ style:
     )
     found = violations(root)
     assert {(v.path, v.severity) for v in found} == {
-        ("app/state.py", Severity.WARNING),
-        ("app/legacy/state.py", Severity.WARNING),
+        ("app/state.py", Severity.HINT),
+        ("app/legacy/state.py", Severity.HINT),
     }
     assert all(
         v.expected is not None and v.expected["max_private_definitions"] == 0
@@ -264,7 +263,7 @@ def test_requires_opt_in_and_supports_off_overrides_and_suppression(
         {
             "smelt.yml": CONFIG
             + """\
-rules: {visibility/excess-private-definitions: {severity: warning, max: 0}}
+rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}
 style:
   overrides:
     quiet: {match: app.quiet, rules: {visibility/excess-private-definitions: off}}

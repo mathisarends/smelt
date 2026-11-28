@@ -52,7 +52,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "tuple": tuple,
                 "elements": spelled,
                 "repeated": repeated,
-                "automatic_rewrite": false,
             }),
             hint: "Name the fields with a NamedTuple or frozen dataclass.".to_owned(),
             fix: None,

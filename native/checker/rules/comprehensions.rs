@@ -39,7 +39,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "max_comprehension_loops": limit,
                 "conditions": reasons,
                 "comprehension_edges": [sha256_hex(&dump_expr(source, node))],
-                "automatic_rewrite": false,
             }),
             hint: "Name the per-item step or use a loop; preserve lazy evaluation and iteration order.".to_owned(),
             fix: None,

@@ -119,7 +119,6 @@ fn report(
                 "locations": locations,
                 "locations_truncated": count > locations.len(),
                 "literal_edges": edges,
-                "automatic_rewrite": false,
             }),
             hint: "Reuse or extract a plain type alias for the same concept; retain \
                    Annotated/Field metadata on the relevant wrappers."

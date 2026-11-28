@@ -43,7 +43,7 @@ def test_inline_tool_suppressions_without_reason_are_reported(
         2,
         17,
     )
-    assert finding.expected == {"directives": [directive], "automatic_rewrite": False}
+    assert finding.expected == {"directives": [directive]}
     assert f"`{directive}`" in finding.message
 
 
@@ -64,7 +64,7 @@ def test_file_level_directives_are_one_finding_on_their_line(
     [finding] = violations(tmp_path, TOOL_REASON)
     assert (finding.line, finding.expected) == (
         2,
-        {"directives": [directive], "automatic_rewrite": False},
+        {"directives": [directive]},
     )
 
 

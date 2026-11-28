@@ -466,7 +466,6 @@ fn report(
             "modules": module_count,
             "families": families,
             "locations": locations,
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Name the concept behind {listed} as one value object, such as a frozen dataclass, and pass it instead of the separate parameters; review the locations together."

@@ -95,7 +95,7 @@ IMP003 shop/tools/style/sibling_copy.py:46:5 error fix style expects a relative 
 IMP003 shop/tools/style/sibling_copy.py:50:5 error fix style expects a relative import of shop.tools.style.other
 IMP003 shop/tools/style/sibling_copy.py:52:5 error fix style expects an absolute import of shop.tools.fan
 IMP003 shop/tools/style/sibling_copy.py:8:1 error style expects a relative import of shop.tools.style.other
-IMP004 shop/main_copy.py:2:1 hint fix import these names from the existing shop.features.orders package API
+IMP004 shop/main_copy.py:2:1 warning fix import these names from the existing shop.features.orders package API
 LAY003 shop/__main___copy.py:None:None error style forbids underscore-prefixed module name "__main___copy" (shop.__main___copy)
 LAY003 shop/features/billing/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.__init___copy)
 LAY003 shop/features/billing/domain/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.domain.__init___copy)
@@ -138,7 +138,7 @@ MOD001 shop/tools/enums/kinds_copy.py:127:11 hint consider Color.RED directly; S
 MOD001 shop/tools/enums/kinds_copy.py:127:31 hint consider Color.GREEN directly; StrEnum members are already strings
 MOD001 shop/tools/enums/kinds_copy.py:128:16 hint consider Color.RED directly; StrEnum members are already strings
 MOD001 shop/tools/enums/kinds_copy.py:99:8 hint consider Color.RED directly; StrEnum members are already strings
-MOD004 shop/tools/enums/kinds_copy.py:7:1 hint fix StrEnum Color derives values with auto()
+MOD004 shop/tools/enums/kinds_copy.py:7:1 warning fix StrEnum Color derives values with auto()
 MOD009 shop/tools/dupes/one_copy.py:1:1 warning Class Shared is also defined in shop.tools.dupes:2, shop.tools.dupes.one:1, shop.tools.dupes.two:6, shop.tools.dupes.two_copy:6
 MOD009 shop/tools/dupes/one_copy.py:2:1 warning Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7
 MOD009 shop/tools/dupes/one_copy.py:3:1 warning Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7

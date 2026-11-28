@@ -7,7 +7,7 @@ class RedundantNameAlias(Rule):
     code = "IDM004"
     name = "idioms/redundant-name-alias"
     category = Category.IDIOMS
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module-level name only repeats another class or function name.",
@@ -40,7 +40,7 @@ class RedundantNameAlias(Rule):
             "shared name once it describes a real type expression, such as a union "
             "with a second member. Keep a deliberate public compatibility name with "
             "a reasoned suppression. No automatic rewrite is performed. Enable "
-            "rules: {idioms/redundant-name-alias: hint}, or select IDM004."
+            "rules: {idioms/redundant-name-alias: warning}, or select IDM004."
         ),
         canonical=(
             "Use the original class or function name instead of a module-level alias"

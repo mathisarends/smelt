@@ -7,7 +7,7 @@ class RedundantComment(Rule):
     code = "LAY012"
     name = "layout/redundant-comment"
     category = Category.LAYOUT
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A comment or docstring only restates the name it documents.",
@@ -48,7 +48,7 @@ class RedundantComment(Rule):
             "comment. When layout/module-docstring-convention or "
             "idioms/missing-interface-docstring requires the docstring, the "
             "finding says so: write a better docstring instead of removing it. No "
-            "source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
+            "source is rewritten. Enable rules: {layout/redundant-comment: warning}, or "
             "select LAY012."
         ),
         canonical="Write comments that add a reason or constraint, not ones that restate the name",

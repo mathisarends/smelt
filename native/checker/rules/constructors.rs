@@ -73,7 +73,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "count": decisions.len(),
                     "decision_edges": edges,
                     "decisions": details,
-                    "automatic_rewrite": false,
                 }),
                 hint: HINT.to_owned(),
                 fix: None,

@@ -33,7 +33,6 @@ pub fn check_dunder_all(input: &RuleInput<'_>) -> Vec<Violation> {
             end_column: None,
             expected: json!({
                 "allowed_filename": "__init__.py",
-                "automatic_removal": false,
             }),
             hint: "Review moving the package export declaration to __init__.py; preserve star-import compatibility and check facade cycles.".to_owned(),
             fix: None,

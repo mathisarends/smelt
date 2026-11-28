@@ -85,7 +85,6 @@ fn finding(
             "class": owner.name.as_str(),
             "method": method.name.as_str(),
             "attributes": attributes,
-            "automatic_split": repair.is_some(),
         }),
         hint: HINT.to_owned(),
         fix: repair,

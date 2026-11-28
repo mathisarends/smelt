@@ -57,7 +57,6 @@ def test_internal_state_is_reported_at_its_declaration(tmp_path: Path) -> None:
     assert first.expected["suggested_name"] == "_initial"
     assert first.expected["boundary"] == "class"
     assert first.expected["internal_references"] == [3, 7]
-    assert first.expected["automatic_rename"] is False
     assert (
         "external consumers and arbitrary dynamic access"
         in first.expected["usage_scope"]["unassessed_consumers"]

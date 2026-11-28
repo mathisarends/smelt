@@ -43,7 +43,6 @@ def test_reports_dict_value_tuple_from_the_issue(tmp_path: Path) -> None:
         "tuple": "tuple[UUID, UUID, str]",
         "elements": ["UUID", "UUID", "str"],
         "repeated": ["UUID"],
-        "automatic_rewrite": False,
     }
     assert finding.hint == "Name the fields with a NamedTuple or frozen dataclass."
     assert (root / "app/browser.py").read_text() == source

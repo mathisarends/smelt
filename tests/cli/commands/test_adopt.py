@@ -125,7 +125,7 @@ def test_prune_without_member_debt_does_not_create_a_new_scope(
 
 
 @pytest.mark.parametrize("version", [1, 2])
-def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
+def test_recording_groups_edges_and_pruning_preserves_only_accepted_edges(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -135,24 +135,19 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
-            "architecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n"
-            "rules: {ARC008: warning, ARC004: off}\ndebt: debt.json\n",
+            "style:\n  overrides:\n    order: {match: app, ordering: {}, rules: {LAY004: error}}\n"
+            "rules: {ARC004: off}\ndebt: debt.json\n",
             "app/__init__.py": "",
-            "app/api/__init__.py": "",
-            "app/api/item.py": "class Item: pass\n",
-            **{
-                f"app/{name}.py": "from app.api.item import Item\n"
-                for name in ("a", "b", "c")
-            },
+            "app/item.py": "def _helper(): pass\ndef first(): pass\ndef second(): pass\n",
         },
     )
     monkeypatch.chdir(root)
     assert main(["debt"]) == 0
-    assert "1 violation, 3 matching entries" in capsys.readouterr().out
+    assert "1 violation, 2 matching entries" in capsys.readouterr().out
     path = root / "debt.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert len(data["violations"]) == 1
-    assert len(data["violations"][0]["fingerprints"]) == 3
+    assert len(data["violations"][0]["fingerprints"]) == 2
     baseline = Debt.load(path)
     dormant = DebtEntry("inactive", "ARC004", "app/old.py", "old cycle")
     baseline.entries.append(dormant)
@@ -177,18 +172,19 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     else:
         baseline.write(path)
     write_policy_project(
-        root, {"app/b.py": "", "app/d.py": "from app.api.item import Item\n"}
+        root,
+        {"app/item.py": "def _helper(): pass\ndef first(): pass\ndef third(): pass\n"},
     )
     assert main(["debt", "--prune"]) == 0
     output = capsys.readouterr()
     assert not output.err
     assert "Removed 1 resolved entry" in output.out
     pruned = Debt.load(path)
-    assert len(pruned.entries) == 3
+    assert len(pruned.entries) == 2
     assert dormant in pruned.entries
     assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
-    [finding] = check(root, CheckOptions(select=("ARC008",))).report.violations
-    assert finding.code == "ARC008"
+    [finding] = check(root, CheckOptions(select=("LAY004",))).report.violations
+    assert finding.code == "LAY004"
 
 
 @pytest.mark.parametrize("version", [1, 2])

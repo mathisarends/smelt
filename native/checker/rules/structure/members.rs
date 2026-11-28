@@ -80,7 +80,6 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
                 "usage_scope": scope,
                 "observed_usage": if member.internal_references.is_empty() { "unused" } else { "internal-only" },
                 "internal_references": member.internal_references,
-                "automatic_rename": false,
             }),
             hint: format!(
                 "Unless public by design, {}; otherwise export it or add `# smelt: ignore[VIS001] -- <reason>` on the definition.",
@@ -128,7 +127,6 @@ pub fn check_static_helpers(context: &StructureContext<'_>) -> Vec<StructureFind
                 "usage_scope": scope,
                 "destination": module,
                 "internal_references": member.internal_references,
-                "automatic_extraction": false,
             }),
             hint: format!(
                 "Review moving this helper to {name} at module scope, preserving defaults, annotations and deliberate public APIs."
@@ -176,7 +174,6 @@ pub fn check_internal_attributes(context: &StructureContext<'_>) -> Vec<Structur
                 "boundary": boundary,
                 "usage_scope": scope,
                 "internal_references": attribute.internal_references,
-                "automatic_rename": false,
             }),
             hint: format!(
                 "Unless public by design, {repair}. Preserve deliberate public contracts with a reasoned VIS004 suppression on the declaration."
@@ -274,7 +271,6 @@ pub fn check_test_only_attributes(context: &StructureContext<'_>) -> Vec<Structu
                 "usage_scope": scope,
                 "internal_references": attribute.internal_references,
                 "test_references": test_references(&references),
-                "automatic_rename": false,
             }),
             hint: format!(
                 "Unless public by design, {} and test public behavior instead.",

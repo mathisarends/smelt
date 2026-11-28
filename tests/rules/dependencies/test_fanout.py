@@ -304,7 +304,6 @@ def test_mixed_facade_and_error_imports_propose_one_api_without_known_cycles(
     exports = finding.expected["blocked_exports" if cycle else "proposed_exports"]
     assert exports[0]["definition"] == "app.user.application.update_user.UpdateUser"
     assert exports[0]["suggested_import"] == "from .update_user import UpdateUser"
-    assert finding.expected["automatic_rewrite"] is False
     if cycle:
         assert finding.expected["proposed_exports"] == []
         assert finding.expected["cycle"] == [

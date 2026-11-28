@@ -7,7 +7,7 @@ class StatefulDataclass(Rule):
     code = "MOD005"
     name = "modeling/dataclass-field-mutation"
     category = Category.MODELING
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A dataclass mutates its own fields after construction.",
@@ -72,7 +72,7 @@ class StatefulDataclass(Rule):
             "dataclasses.replace. When the object genuinely accumulates state, "
             "make it a plain class whose scratch attributes are private, or "
             "move the accumulation into a separate builder. No automatic "
-            "rewrite is performed. Enable rules: {modeling/dataclass-field-mutation: hint}, "
+            "rewrite is performed. Enable rules: {modeling/dataclass-field-mutation: warning}, "
             "or select MOD005. Package overrides and reasoned inline "
             "suppressions are supported."
         ),

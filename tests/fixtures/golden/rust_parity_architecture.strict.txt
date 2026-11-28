@@ -305,9 +305,9 @@ IMP003 shop/tools/style/sibling.py:8:1 error style expects a relative import of 
 IMP003 shop/tools/style/strict/mod.py:1:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.strict
 IMP003 shop/tools/style/strict/mod.py:2:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.strict.sibling
 IMP003 shop/tools/style/strict/mod.py:3:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.other
-IMP004 shop/features/billing/application/charges.py:4:1 hint fix import these names from the existing shop.features.orders package API
-IMP004 shop/main.py:2:1 hint fix import these names from the existing shop.features.orders package API
-IMP004 shop/shared/wired.py:1:1 hint fix import these names from the existing shop.features.orders package API
+IMP004 shop/features/billing/application/charges.py:4:1 warning fix import these names from the existing shop.features.orders package API
+IMP004 shop/main.py:2:1 warning fix import these names from the existing shop.features.orders package API
+IMP004 shop/shared/wired.py:1:1 warning fix import these names from the existing shop.features.orders package API
 LAY001 shop/shared/utils.py:None:None error module name "utils" is not allowed (shop.shared.utils)
 LAY001 shop/tools/helpers/__init__.py:None:None error package name "helpers" is not allowed (shop.tools.helpers)
 LAY001 shop/tools/misc.py:None:None error module name "misc" is not allowed (shop.tools.misc)
@@ -368,7 +368,7 @@ MOD002 shop/tools/bases.py:6:1 error class "_MessageBase" uses the forbidden Bas
 MOD002 shop/tools/bases.py:7:1 error class "Base" uses the forbidden Base prefix
 MOD002 shop/tools/bases.py:8:1 error class "__Base" uses the forbidden Base prefix
 MOD002 shop/tools/bases.py:9:1 error class "Base_Thing" uses the forbidden Base prefix
-MOD004 shop/tools/enums/kinds.py:7:1 hint fix StrEnum Color derives values with auto()
+MOD004 shop/tools/enums/kinds.py:7:1 warning fix StrEnum Color derives values with auto()
 MOD009 shop/tools/dupes/__init__.py:1:1 warning Class Shared is also defined in shop.tools.dupes.one:1, shop.tools.dupes.two:6
 MOD009 shop/tools/dupes/one.py:1:1 warning Class Shared is also defined in shop.tools.dupes:1, shop.tools.dupes.two:6
 MOD009 shop/tools/dupes/one.py:2:1 warning Class Twice is also defined in shop.tools.dupes.two:7
@@ -386,7 +386,7 @@ TYP005 shop/tools/literals/first.py:37:10 hint consider a shared alias for Liter
 TYP005 shop/tools/literals/first.py:43:8 hint consider a shared alias for Literal['x', 'y']; 3 occurrences in shop
 TYP005 shop/tools/literals/second.py:3:7 hint consider a shared alias for Literal['left', 'right']; 14 occurrences in shop
 TYP005 shop/tools/literals/second.py:5:11 hint consider a shared alias for Literal['down', 'up']; 5 occurrences in shop
-TYP006 shop/tools/literals/first.py:16:9 hint 8 quoted annotation(s); the annotations future import already defers them
+TYP006 shop/tools/literals/first.py:16:9 warning 8 quoted annotation(s); the annotations future import already defers them
 VIS001 shop/tools/bases.py:1:1 warning decorator is public, but has no observed use outside its module
 VIS001 shop/tools/bases.py:28:1 warning outer is public, but has no observed use outside its module
 VIS001 shop/tools/dupes/two.py:11:1 warning nested is public, but has no observed use outside its module

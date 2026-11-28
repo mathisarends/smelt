@@ -80,7 +80,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             "constant_count": constants.len(),
             "constants": locations(input, &constants),
             "definition_edges": edges,
-            "automatic_rewrite": false,
         }),
         hint: HINT.to_owned(),
         fix: None,

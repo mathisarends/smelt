@@ -143,7 +143,6 @@ fn report(fingerprint: &str, copies: &[FunctionCopy<'_>], found: &mut Vec<Struct
                 "copies": listed,
                 "copies_truncated": others.len() > MAX_LOCATIONS,
                 "common_package": owner,
-                "automatic_rewrite": false,
             }),
             hint: format!(
                 "Keep one copy in a shared module under {owner} and import it from every caller."

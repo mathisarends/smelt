@@ -94,7 +94,6 @@ def test_reports_project_private_imports_and_qualified_reads(
         "private_target": target,
         "defined_in": target,
         "access": access,
-        "automatic_rewrite": False,
     }
     assert (root / "app/client.py").read_bytes() == before
 
@@ -358,7 +357,6 @@ def test_reports_resolved_private_operations(
         "receiver_type": "app.session.SessionLog",
         "attribute": attribute,
         "operation": operation,
-        "automatic_rewrite": False,
     }
     assert (root / "app/client.py").read_text() == source
 

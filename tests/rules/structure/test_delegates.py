@@ -62,7 +62,6 @@ def test_reports_public_method_forwarding_to_private_generator(
         "method": "events",
         "delegate": "_events",
         "delegate_line": 8,
-        "automatic_rewrite": False,
     }
     assert finding.hint == "Move the body of _events into events and delete _events."
     assert (root / "app/frames.py").read_text() == ISSUE_EXAMPLE

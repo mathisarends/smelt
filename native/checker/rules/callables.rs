@@ -47,8 +47,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "operation_signature": unparse_without_receiver(source, &method.parameters),
                 "async_operation": method.is_async,
                 "review_class_name": true,
-                "review_required": true,
-                "automatic_rewrite": false,
             }),
             hint: HINT.to_owned(),
             fix: None,

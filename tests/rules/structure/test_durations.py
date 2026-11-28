@@ -49,7 +49,6 @@ def test_reports_unitless_constant_from_the_issue(tmp_path: Path) -> None:
         "kind": "constant",
         "name": "_FRAME_TIMEOUT",
         "suggested_name": "_FRAME_TIMEOUT_SECONDS",
-        "automatic_rewrite": False,
     }
     assert finding.hint == (
         "Name it _FRAME_TIMEOUT_SECONDS or after its actual unit, "
@@ -159,7 +158,6 @@ def test_reports_inline_timeout_from_the_issue(tmp_path: Path) -> None:
         "kind": "literal",
         "value": "2.5",
         "target": "asyncio.timeout()",
-        "automatic_rewrite": False,
     }
     assert finding.hint == (
         "Name 2.5 as a constant or setting that states its purpose and unit, "

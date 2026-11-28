@@ -62,7 +62,6 @@ def test_public_instance_state_is_not_justified_by_a_test_read(tmp_path: Path) -
         "boundary": "class",
         "internal_references": [3, 5],
         "test_references": [{"path": "tests/test_worker.py", "line": 5}],
-        "automatic_rename": False,
         "usage_scope": {
             "root_packages": ["app"],
             "source_roots": ["."],

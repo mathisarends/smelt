@@ -53,7 +53,6 @@ def test_reports_parameters_beyond_the_limit(tmp_path: Path) -> None:
         "function": "connect",
         "positional": ["user", "run", "tab", "retry"],
         "keyword_only_candidates": ["tab", "retry"],
-        "automatic_rewrite": False,
         "suggested_rewrite": True,
     }
     assert finding.hint == (

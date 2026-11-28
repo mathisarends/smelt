@@ -48,7 +48,6 @@ def test_groups_zip_sites_and_explains_field_declarations(tmp_path: Path) -> Non
             {"field": "models", "line": 4, "column": 5},
         ],
         "zip_sites": [{"line": 7, "column": 29}, {"line": 10, "column": 16}],
-        "automatic_rewrite": False,
     }
 
 

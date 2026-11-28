@@ -19,7 +19,7 @@ class InlineCallArgument(Rule):
     code = "CPX002"
     name = "complexity/inline-call-argument"
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary=(
@@ -70,7 +70,7 @@ class InlineCallArgument(Rule):
             "and suspension points: moving an argument before the call can "
             "evaluate it before earlier arguments or the callable itself. Do not "
             "eagerly materialize generator expressions. No automatic rewrite is "
-            "performed. Enable rules: {complexity/inline-call-argument: hint}, "
+            "performed. Enable rules: {complexity/inline-call-argument: warning}, "
             "select CPX002, or set call_argument_kinds under style or in a "
             "style override, which also narrows the review to that scope. "
             "Reasoned inline suppressions are supported."

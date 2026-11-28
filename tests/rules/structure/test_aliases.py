@@ -36,7 +36,6 @@ def test_reports_second_name_for_a_local_class(tmp_path: Path) -> None:
         "target": "PasswordData",
         "target_kind": "class",
         "form": "assignment",
-        "automatic_rewrite": False,
     }
     assert finding.hint == "Use PasswordData directly and remove AutofillData."
     assert (root / "app/autofill.py").read_text() == source

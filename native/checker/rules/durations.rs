@@ -79,7 +79,6 @@ fn name_finding(input: &RuleInput<'_>, kind: &str, name: &str, offset: TextSize)
             "kind": kind,
             "name": name,
             "suggested_name": format!("{name}{suffix}"),
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Name it {name}{suffix} or after its actual unit, or type it as datetime.timedelta."
@@ -101,7 +100,6 @@ fn literal_finding(input: &RuleInput<'_>, literal: &Expr, target: &str) -> Viola
             "kind": "literal",
             "value": value,
             "target": target,
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Name {value} as a constant or setting that states its purpose and unit, and reuse it at matching call sites."

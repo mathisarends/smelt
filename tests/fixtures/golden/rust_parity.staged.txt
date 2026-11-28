@@ -374,7 +374,7 @@ ARC013 parity/unit_durations.py:None:None error parity/unit_durations.py is uncl
 ARC013 parity/versioned/__init__.py:None:None error parity/versioned/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/__init___copy.py:None:None error parity/versioned/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/allowed/__init__.py:None:None error parity/versioned/allowed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-CPX002 parity/call_kinds/comprehensions/__init___copy.py:3:10 hint Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init___copy.py:3:10 warning Name the collection transformation before passing it to show()
 CPX003 parity/enum_styles/__init___copy.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init___copy.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/ignored_copy.py:7:1 warning fix hidden accepts 4 positional parameters; style allows 2
@@ -482,8 +482,8 @@ CPX005 parity/conditionals_copy.py:7:11 hint This conditional expression contain
 CPX005 parity/conditionals_copy.py:8:11 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/conditionals_copy.py:9:9 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/ignored_copy.py:4:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
-CPX006 parity/conditionals_copy.py:15:20 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/loop_collections_copy.py:394:20 hint Complex comprehension: too many for clauses
+CPX006 parity/conditionals_copy.py:15:20 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/loop_collections_copy.py:394:20 warning Complex comprehension: too many for clauses
 CPX006 parity/relaxed/thresholds_copy.py:5:14 hint Complex comprehension: too many for clauses
 CPX007 parity/relaxed/thresholds_copy.py:16:5 hint Constructor Excessive.__init__ contains 5 decisions (limit 4); name its normalization or validation steps
 CPX008 parity/receivers_copy.py:21:16 hint Name the Local instance before calling .run()
@@ -506,43 +506,43 @@ CPX008 parity/receivers_copy.py:67:9 hint Name the Local instance before calling
 CPX008 parity/receivers_copy.py:72:19 hint Name the Local instance before calling .run()
 CPX008 parity/receivers_copy.py:74:18 hint Name the Local instance before calling .run()
 CPX009 parity/loop_collections.py:231:1 hint `a, b, c, d, f, g` travel together through 5 functions in 3 modules; consider a value object such as a dataclass
-FWK001 parity/frameworks_copy.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
-FWK001 parity/frameworks_copy.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
-FWK001 parity/frameworks_copy.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
-FWK001 parity/frameworks_copy.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
-FWK001 parity/frameworks_copy.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
-FWK001 parity/frameworks_copy.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
-FWK001 parity/frameworks_copy.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
-FWK001 parity/frameworks_copy.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
-FWK001 parity/frameworks_copy.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
-FWK001 parity/frameworks_copy.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
-FWK001 parity/frameworks_copy.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
-FWK001 parity/frameworks_copy.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
-FWK001 parity/frameworks_copy.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
-FWK001 parity/frameworks_copy.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
+FWK001 parity/frameworks_copy.py:16:5 hint review secret settings field Settings.api_key; use a masked secret type
+FWK001 parity/frameworks_copy.py:17:5 hint review secret settings field Settings.database_password; use a masked secret type
+FWK001 parity/frameworks_copy.py:18:5 hint review secret settings field Settings.refresh_token; use a masked secret type
+FWK001 parity/frameworks_copy.py:19:5 hint review secret settings field Settings.private_key; use a masked secret type
+FWK001 parity/frameworks_copy.py:20:5 hint review secret settings field Settings.SECRET; use a masked secret type
+FWK001 parity/frameworks_copy.py:21:5 hint review secret settings field Settings.union_token; use a masked secret type
+FWK001 parity/frameworks_copy.py:22:5 hint review secret settings field Settings.quoted_token; use a masked secret type
+FWK001 parity/frameworks_copy.py:28:5 hint review secret settings field Settings.passwd; use a masked secret type
+FWK001 parity/frameworks_copy.py:29:5 hint review secret settings field Settings.typed_secret; use a masked secret type
+FWK001 parity/frameworks_copy.py:34:5 hint review secret settings field Child.access_token; use a masked secret type
+FWK001 parity/frameworks_copy.py:38:5 hint review secret settings field Grandchild.client_secret; use a masked secret type
+FWK001 parity/frameworks_copy.py:42:5 hint review secret settings field Aliased.password; use a masked secret type
+FWK001 parity/frameworks_copy.py:46:5 hint review secret settings field Dotted.token; use a masked secret type
+FWK001 parity/frameworks_copy.py:50:5 hint review secret settings field DottedLegacy.token; use a masked secret type
 FWK002 parity/frameworks_copy.py:66:5 hint review direct constructor registration for Forwarding.query
 FWK002 parity/frameworks_copy.py:70:5 hint review direct constructor registration for Forwarding.options
 FWK002 parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
 FWK002 parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
 FWK002 parity/frameworks_copy.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
-IDM002 parity/versioned/__init___copy.py:11:5 hint consider match value: for 2 type-dispatch branches
+IDM002 parity/versioned/__init___copy.py:11:5 warning consider match value: for 2 type-dispatch branches
 IDM003 parity/loop_collections_copy.py:210:5 hint review Nested.method as __call__ with an operation-based class name
 IDM003 parity/ordering/comments_copy.py:13:1 hint review Holder.public as __call__ with an operation-based class name
 IDM003 parity/receivers_copy.py:24:1 hint review Rebound.run as __call__ with an operation-based class name
 IDM003 parity/test_support/service_copy.py:38:1 hint review Worker.run as __call__ with an operation-based class name
-IDM004 parity/name_aliases_copy.py:34:1 hint First is a second name for class Model
-IDM004 parity/name_aliases_copy.py:35:1 hint Second is a second name for class Model
-IDM004 parity/name_aliases_copy.py:36:1 hint Third is a second name for function helper
-IDM004 parity/name_aliases_copy.py:38:1 hint Fifth is a second name for class Model
-IDM004 parity/name_aliases_copy.py:42:1 hint SecondImport is a second name for class Imported
-IDM004 parity/name_aliases_copy.py:45:1 hint Mix is a second name for class Mixed_Case
-IDM004 parity/name_aliases_copy.py:48:1 hint Ordered is a second name for class collections.OrderedDict
-IDM004 parity/name_aliases_copy.py:49:1 hint Abstract is a second name for class abc_module.Mapping
-IDM004 parity/name_aliases_copy.py:53:1 hint Parenthesized is a second name for class Model
-IDM004 parity/name_aliases_copy.py:54:1 hint AnnotatedParens is a second name for class Model
-IDM004 parity/name_aliases_copy.py:57:1 hint Packaged is a second name for class Widget
-IDM004 parity/receivers_copy.py:29:1 hint Rebound is a second name for class Local
-IDM006 parity/ordering/basic_copy.py:43:1 hint Handler for Exception does not say why it catches every failure
+IDM004 parity/name_aliases_copy.py:34:1 warning First is a second name for class Model
+IDM004 parity/name_aliases_copy.py:35:1 warning Second is a second name for class Model
+IDM004 parity/name_aliases_copy.py:36:1 warning Third is a second name for function helper
+IDM004 parity/name_aliases_copy.py:38:1 warning Fifth is a second name for class Model
+IDM004 parity/name_aliases_copy.py:42:1 warning SecondImport is a second name for class Imported
+IDM004 parity/name_aliases_copy.py:45:1 warning Mix is a second name for class Mixed_Case
+IDM004 parity/name_aliases_copy.py:48:1 warning Ordered is a second name for class collections.OrderedDict
+IDM004 parity/name_aliases_copy.py:49:1 warning Abstract is a second name for class abc_module.Mapping
+IDM004 parity/name_aliases_copy.py:53:1 warning Parenthesized is a second name for class Model
+IDM004 parity/name_aliases_copy.py:54:1 warning AnnotatedParens is a second name for class Model
+IDM004 parity/name_aliases_copy.py:57:1 warning Packaged is a second name for class Widget
+IDM004 parity/receivers_copy.py:29:1 warning Rebound is a second name for class Local
+IDM006 parity/ordering/basic_copy.py:43:1 warning Handler for Exception does not say why it catches every failure
 IDM008 parity/loop_collections_copy.py:194:28 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections_copy.py:220:24 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections_copy.py:226:21 hint Lookup set {other for other in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
@@ -588,9 +588,9 @@ IDM008 parity/loop_collections_copy.py:840:20 hint Lookup set {item for item in 
 IDM008 parity/loop_collections_copy.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections_copy.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections_copy.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-IMP004 parity_tests/domain/test_mocks_copy.py:16:1 hint fix import these names from the existing parity.test_support package API
-IMP004 parity_tests/test_patches_copy.py:5:1 hint fix import these names from the existing parity.test_support package API
-IMP004 parity_tests/test_star_copy.py:1:1 hint fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/domain/test_mocks_copy.py:16:1 warning fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/test_patches_copy.py:5:1 warning fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/test_star_copy.py:1:1 warning fix import these names from the existing parity.test_support package API
 LAY002 parity/doc_policy/forbidden/__init___copy.py:1:1 error contract "docs_forbidden" forbids module docstrings
 LAY002 parity/doc_policy/forbidden/multi_line_copy.py:1:1 error contract "docs_forbidden" forbids module docstrings
 LAY002 parity/doc_policy/required/__main___copy.py:1:1 error contract "docs_required" requires a non-empty module docstring
@@ -670,10 +670,10 @@ LAY008 parity/class_constants_copy.py:89:9 warning move private constant Local._
 LAY008 parity/class_constants_copy.py:8:5 warning fix move private constant Controller._PAIRS to module scope
 LAY008 parity/class_constants_copy.py:96:5 warning move private constant OnlyConstant._ALONE to module scope
 LAY008 parity/class_constants_copy.py:9:5 warning fix move private constant Controller._MAPPING to module scope
-LAY010 parity/reexport_styles/allowed/__init___copy.py:1:21 hint parity.reexport_styles.allowed.__init___copy only re-exports imported names
-LAY010 parity/reexport_styles/parenthesized/__init___copy.py:2:5 hint parity.reexport_styles.parenthesized.__init___copy only re-exports imported names
-LAY010 parity/reexports/declared_copy.py:5:21 hint parity.reexports.declared_copy only re-exports imported names
-LAY010 parity/test_support/__init___copy.py:1:41 hint parity.test_support.__init___copy only re-exports imported names
+LAY010 parity/reexport_styles/allowed/__init___copy.py:1:21 warning parity.reexport_styles.allowed.__init___copy only re-exports imported names
+LAY010 parity/reexport_styles/parenthesized/__init___copy.py:2:5 warning parity.reexport_styles.parenthesized.__init___copy only re-exports imported names
+LAY010 parity/reexports/declared_copy.py:5:21 warning parity.reexports.declared_copy only re-exports imported names
+LAY010 parity/test_support/__init___copy.py:1:41 warning parity.test_support.__init___copy only re-exports imported names
 LAY011 parity/module_loggers/aliased_copy.py:4:1 warning fix place module logger _logger immediately after imports
 LAY011 parity/module_loggers/before_imports_copy.py:2:1 warning place module logger _logger immediately after imports
 LAY011 parity/module_loggers/docstring_only_copy.py:5:1 warning fix place module logger _logger immediately after imports
@@ -685,7 +685,7 @@ LAY011 parity/module_loggers/no_newline_copy.py:4:1 warning fix place module log
 LAY011 parity/module_loggers/plain_copy.py:4:1 warning fix place module logger _logger immediately after imports
 LAY011 parity/module_loggers/same_line_copy.py:3:12 warning place module logger _logger immediately after imports
 LAY011 parity/module_loggers/try_handler_code_copy.py:8:1 warning fix place module logger _logger immediately after imports
-LAY012 parity/module_loggers/docstring_only_copy.py:1:1 hint docstring only repeats the name `docstring_only_copy`
+LAY012 parity/module_loggers/docstring_only_copy.py:1:1 warning docstring only repeats the name `docstring_only_copy`
 MOD002 parity/loop_collections_copy.py:90:1 error class "WithBase" uses the forbidden Base suffix
 MOD002 parity/private_delegates_copy.py:347:1 error class "UnknownBase" uses the forbidden Base suffix
 MOD002 parity/private_delegates_copy.py:355:1 error class "CallBase" uses the forbidden Base suffix
@@ -703,22 +703,22 @@ MOD003 parity/discriminators_copy.py:36:5 hint consider a StrEnum member for Spe
 MOD003 parity/discriminators_copy.py:43:9 hint consider a StrEnum member for Local.type's discriminator '\t\x7f\xad😀'
 MOD003 parity/discriminators_copy.py:54:17 hint consider a StrEnum member for Inner.kind's discriminator 'deep'
 MOD003 parity/discriminators_copy.py:9:5 hint consider a StrEnum member for Event.type's discriminator 'checkpoint.extension'
-MOD004 parity/enum_styles/__init___copy.py:10:1 hint fix StrEnum Plain derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:16:1 hint fix StrEnum Qualified derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:20:1 hint fix StrEnum Aliased derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:24:1 hint fix StrEnum Renamed derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:28:1 hint fix StrEnum Annotated derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:44:1 hint StrEnum Generated derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:51:1 hint StrEnum GeneratedAssign derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:56:1 hint fix StrEnum GeneratedAsync derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:63:1 hint fix StrEnum Duplicate derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:68:1 hint fix StrEnum DuplicateMixed derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:91:1 hint fix StrEnum Unicode derives values with auto()
-MOD004 parity/enum_styles/__init___copy.py:98:5 hint fix StrEnum Local derives values with auto()
-MOD004 parity/enum_styles/derived/auto_taken_copy.py:6:1 hint StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/derived/two_autos_copy.py:4:1 hint fix StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/in_string_copy.py:6:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/relative_copy.py:4:1 hint fix StrEnum Relative derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:10:1 warning fix StrEnum Plain derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:16:1 warning fix StrEnum Qualified derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:20:1 warning fix StrEnum Aliased derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:24:1 warning fix StrEnum Renamed derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:28:1 warning fix StrEnum Annotated derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:44:1 warning StrEnum Generated derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:51:1 warning StrEnum GeneratedAssign derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:56:1 warning fix StrEnum GeneratedAsync derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:63:1 warning fix StrEnum Duplicate derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:68:1 warning fix StrEnum DuplicateMixed derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:91:1 warning fix StrEnum Unicode derives values with auto()
+MOD004 parity/enum_styles/__init___copy.py:98:5 warning fix StrEnum Local derives values with auto()
+MOD004 parity/enum_styles/derived/auto_taken_copy.py:6:1 warning StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/two_autos_copy.py:4:1 warning fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/in_string_copy.py:6:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/relative_copy.py:4:1 warning fix StrEnum Relative derives values with auto()
 MOD007 parity/modeling/base_copy.py:11:1 warning Class AlsoHere inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
 MOD007 parity/modeling/base_copy.py:15:1 warning Class StillReported inherits external.Base directly; style expects parity.modeling.base.Options
 MOD007 parity/modeling/base_copy.py:7:1 warning Class Options inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
@@ -1058,31 +1058,31 @@ TYP004 parity/async_contexts/reused_alias_copy.py:7:24 warning fix use AsyncGene
 TYP004 parity/async_contexts/word_boundary_copy.py:8:24 warning fix use AsyncGenerator[int, None] for @asynccontextmanager function manager
 TYP005 parity/discriminators_copy.py:28:11 hint consider a shared alias for Literal['a', 'b']; 4 occurrences in parity
 TYP005 parity/quoted_annotations/needs_future_copy.py:14:14 hint consider a shared alias for Literal['a', 'b']; 4 occurrences in parity
-TYP006 parity/async_contexts/quoted_only_copy.py:6:21 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/conditionals_copy.py:29:49 hint 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/discriminators_copy.py:9:15 hint 16 quoted annotation(s); an annotations future import defers them
-TYP006 parity/frameworks_copy.py:18:20 hint 4 quoted annotation(s); an annotations future import defers them
-TYP006 parity/future_policy/needed/quoted_copy.py:4:18 hint fix 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/loop_collections_copy.py:19:13 hint 9 quoted annotation(s); an annotations future import defers them
-TYP006 parity/parallel_records_copy.py:15:13 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/awaited_copy.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/decorated_class_first_copy.py:3:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/deferred/forbidden/__init___copy.py:3:8 hint fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
-TYP006 parity/quoted_annotations/first_statement_copy.py:1:14 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/fstrings_copy.py:3:6 hint 15 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/has_future_copy.py:4:14 hint fix 3 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/needs_future_copy.py:6:14 hint fix 27 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/older/__init___copy.py:1:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/ternary_copy.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/unparsable_copy.py:3:4 hint 2 quoted annotation(s); the annotations future import already defers them
-TYP008 parity/generics/aliased_copy.py:12:1 hint fix declare type parameters inline on class Two
-TYP008 parity/generics/aliased_copy.py:8:1 hint fix declare type parameters inline on class One
-TYP008 parity/generics/commented_import_copy.py:10:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/kept_generic_copy.py:11:1 hint declare type parameters inline on class Refused
-TYP008 parity/generics/kept_generic_copy.py:7:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/not_alone_copy.py:6:1 hint declare type parameters inline on class Box
-TYP008 parity/generics/shared_copy.py:6:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/trailing_comment_copy.py:6:1 hint fix declare type parameters inline on class Box
+TYP006 parity/async_contexts/quoted_only_copy.py:6:21 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/conditionals_copy.py:29:49 warning 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/discriminators_copy.py:9:15 warning 16 quoted annotation(s); an annotations future import defers them
+TYP006 parity/frameworks_copy.py:18:20 warning 4 quoted annotation(s); an annotations future import defers them
+TYP006 parity/future_policy/needed/quoted_copy.py:4:18 warning fix 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/loop_collections_copy.py:19:13 warning 9 quoted annotation(s); an annotations future import defers them
+TYP006 parity/parallel_records_copy.py:15:13 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/awaited_copy.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/decorated_class_first_copy.py:3:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/deferred/forbidden/__init___copy.py:3:8 warning fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
+TYP006 parity/quoted_annotations/first_statement_copy.py:1:14 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/fstrings_copy.py:3:6 warning 15 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/has_future_copy.py:4:14 warning fix 3 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/needs_future_copy.py:6:14 warning fix 27 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/older/__init___copy.py:1:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/ternary_copy.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/unparsable_copy.py:3:4 warning 2 quoted annotation(s); the annotations future import already defers them
+TYP008 parity/generics/aliased_copy.py:12:1 warning fix declare type parameters inline on class Two
+TYP008 parity/generics/aliased_copy.py:8:1 warning fix declare type parameters inline on class One
+TYP008 parity/generics/commented_import_copy.py:10:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/kept_generic_copy.py:11:1 warning declare type parameters inline on class Refused
+TYP008 parity/generics/kept_generic_copy.py:7:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/not_alone_copy.py:6:1 warning declare type parameters inline on class Box
+TYP008 parity/generics/shared_copy.py:6:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/trailing_comment_copy.py:6:1 warning fix declare type parameters inline on class Box
 VIS001 parity/call_kinds/comprehensions/__init___copy.py:1:1 warning run is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:4:1 warning helper is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:8:1 warning caller is public, but has no observed use outside its module

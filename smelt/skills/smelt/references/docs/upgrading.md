@@ -1,5 +1,18 @@
 # Upgrading Smelt
 
+## 0.20.0 to 0.21.0
+
+1. Run `smelt config migrate --write`. A rule whose catalog severity is `hint`
+   now accepts only `hint`, `on` or `off`, because its findings can be wrong;
+   the migration lowers an `error` or `warning` entry to `hint`. Such a rule no
+   longer fails a check. See [severities](configuration.md#severities).
+2. Sixteen rules now default to `warning` instead of `hint`, see the
+   [changelog](../CHANGELOG.md). An entry set to `on` for one of them now fails
+   `--fail-on warning`; set it to `hint` to keep the previous behavior.
+   FWK001 now defaults to `hint`.
+3. If a script reads `expected.automatic_*` or `expected.review_required` from
+   JSON findings, read `fix` and `severity` instead.
+
 ## 0.19.0 to 0.20.0
 
 1. Update your [hook and CI pins](integrations.md) to 0.20.0 and refresh the

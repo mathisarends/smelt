@@ -103,7 +103,6 @@ def test_a_parameter_of_a_project_class_reports_the_declared_attribute(
         "receiver_types": ["app.models.UserMessage"],
         "declared_by": ["app.models.UserMessage"],
         "default": True,
-        "automatic_rewrite": False,
     }
 
 

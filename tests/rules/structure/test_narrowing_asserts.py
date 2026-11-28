@@ -58,7 +58,6 @@ def test_reports_attribute_narrowed_in_several_methods(tmp_path: Path) -> None:
         "expression": "self._stack is not None",
         "methods": ["open", "close", "focus"],
         "lines": [3, 8, 12],
-        "automatic_rewrite": False,
     }
 
 

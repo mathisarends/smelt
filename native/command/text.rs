@@ -691,7 +691,6 @@ fn expected_lines(violation: &Finding, expected: &Map<String, Value>) -> Vec<Str
                 layer.unwrap_or_default()
             ));
         } else if MACHINE_ONLY.contains(&key.as_str())
-            || key.starts_with("automatic_")
             || (key == "fix_reason"
                 && violation
                     .hint

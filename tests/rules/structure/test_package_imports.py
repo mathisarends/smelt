@@ -134,7 +134,7 @@ def test_suggests_the_existing_common_package_without_changing_source(
     [finding] = violations(root, OPTIONS)
 
     assert finding.code == "IMP004"
-    assert finding.severity is Severity.HINT
+    assert finding.severity is Severity.WARNING
     assert (finding.path, finding.line, finding.column) == ("app/client.py", 2, 1)
     assert finding.source_module == "app.client"
     assert finding.target_module == "app.observation.models"
@@ -142,7 +142,6 @@ def test_suggests_the_existing_common_package_without_changing_source(
         "package": "app.observation",
         "names": ["Snapshot"],
         "replacement": "from app.observation import Snapshot",
-        "automatic_rewrite": True,
     }
     assert finding.hint is not None
     assert "combine imports" in finding.hint

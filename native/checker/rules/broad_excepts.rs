@@ -46,7 +46,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             column,
             end_line: None,
             end_column: None,
-            expected: json!({"caught": caught, "automatic_rewrite": false}),
+            expected: json!({"caught": caught}),
             hint: HINT.to_owned(),
             fix: None,
         }));

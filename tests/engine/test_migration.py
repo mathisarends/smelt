@@ -33,6 +33,29 @@ def test_strict_coverage_keeps_an_existing_guard_setting() -> None:
     assert yaml.safe_load(migrated.text)["rules"] == {"ARC013": "error"}
 
 
+def test_blocking_hint_rules_drop_to_hint_with_their_reason() -> None:
+    migrated = migrate_policy(
+        "version: 2\nrules:\n"
+        "  MOD012: error  # columns\n"
+        "  typing/duplicate-literal-type: {severity: warning, reason: shared}\n"
+        "  typing/anonymous-tuple-type: error\n"
+        "style:\n  overrides:\n    core:\n      match: app\n"
+        "      rules: {MOD012: warning}\n"
+    )
+
+    data = yaml.safe_load(migrated.text)
+    assert data["rules"] == {
+        "MOD012": "hint",
+        "typing/duplicate-literal-type": {"severity": "hint", "reason": "shared"},
+        "typing/anonymous-tuple-type": "error",
+    }
+    assert data["style"]["overrides"]["core"]["rules"] == {"MOD012": "hint"}
+    assert "  MOD012: hint   # columns\n" in migrated.text
+    assert migrated.notes[0] == (
+        "Lowered MOD012 from error to hint: it reports candidates that need review."
+    )
+
+
 def test_enable_rules_adds_missing_entries_and_keeps_comments() -> None:
     text = "version: 1  # policy\nrules:\n  architecture/layer-boundary: hint\n"
 
@@ -115,7 +138,7 @@ rules:
     }
     # The override option enabled CPX006 there, so its entry keeps the default severity.
     assert overrides["jobs"]["rules"] == {
-        "complexity/excess-comprehension-loops": {"severity": "hint", "max": 2}
+        "complexity/excess-comprehension-loops": {"severity": "warning", "max": 2}
     }
     assert migrated.notes == (
         "Moved style.max_positional_parameters to "

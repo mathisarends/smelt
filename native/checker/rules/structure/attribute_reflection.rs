@@ -313,7 +313,6 @@ impl<'a, 'i> Scope<'a, 'i> {
                 "receiver_types": classes,
                 "declared_by": owners,
                 "default": arguments.args.len() == 3,
-                "automatic_rewrite": false,
             }),
             hint,
             ..StructureFinding::default()

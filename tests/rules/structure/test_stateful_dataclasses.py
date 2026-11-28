@@ -77,7 +77,6 @@ def test_reports_accumulating_dataclass_from_the_issue(tmp_path: Path) -> None:
         "class": "InterruptedActivity",
         "methods": ["_observe", "_break_batch"],
         "fields": ["batches", "broken_batches", "started", "turn", "unanswered"],
-        "automatic_rewrite": False,
     }
     assert finding.hint == (
         "Build the values before constructing InterruptedActivity and make it "

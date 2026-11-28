@@ -88,7 +88,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
     assert violations(root) == []
     _project(
-        tmp_path, source, CONFIG + "rules: {frameworks/prefer-secret-type: warning}\n"
+        tmp_path, source, CONFIG + "rules: {frameworks/prefer-secret-type: hint}\n"
     )
     assert [v.code for v in violations(root)] == ["FWK001"]
     _project(

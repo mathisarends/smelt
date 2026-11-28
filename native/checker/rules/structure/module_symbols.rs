@@ -79,7 +79,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     "suggested_name": suggested,
                     "internal_references": references,
                     "usage_scope": scope,
-                    "automatic_rename": false,
                 }),
                 hint: format!(
                     "Unless public by design, {}; otherwise export it or suppress VIS002 with a reason.",

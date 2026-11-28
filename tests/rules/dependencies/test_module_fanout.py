@@ -35,7 +35,6 @@ def test_counts_across_packages_and_groups_evidence(tmp_path: Path) -> None:
             "app.client -> app.users.write",
             "app.client -> other.pay",
         ],
-        "automatic_rewrite": False,
     }
     assert "IMP001" in (finding.hint or "")
     assert (root / "app/client.py").read_text() == IMPORTS
@@ -178,7 +177,7 @@ def test_off_override_suppression_and_tests_are_respected(tmp_path: Path) -> Non
         tmp_path,
         IMPORTS,
         settings="""\
-rules: {imports/excess-module-imports: {severity: warning, max: 2}}
+rules: {imports/excess-module-imports: {severity: hint, max: 2}}
 style:
   overrides:
     quiet: {match: app.quiet, rules: {imports/excess-module-imports: off}}
@@ -197,7 +196,7 @@ style:
         },
     )
     [finding] = violations(root)
-    assert (finding.path, finding.severity) == ("app/client.py", Severity.WARNING)
+    assert (finding.path, finding.severity) == ("app/client.py", Severity.HINT)
 
 
 def test_imported_submodules_count_as_modules_but_exported_values_do_not(

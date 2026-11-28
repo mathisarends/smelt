@@ -92,7 +92,6 @@ fn finding(
             "class": name,
             "package": package,
             "others": listed,
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Rename {name} after its role in {}, or merge the classes if they describe the same \

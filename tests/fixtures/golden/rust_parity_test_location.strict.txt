@@ -10,7 +10,7 @@ ARC013 app/orders/repository.py:None:None error app/orders/repository.py is uncl
 ARC013 app/orders/service.py:None:None error app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 app/other/service.py:None:None error app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 app/session/infrastructure/repository.py:None:None error app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-IMP004 tests/billing/test_invoise.py:1:1 hint fix import these names from the existing app.billing package API
+IMP004 tests/billing/test_invoise.py:1:1 warning fix import these names from the existing app.billing package API
 TST001 tests/app/billing/test_payment.py:None:None error test_payment.py belongs in tests/billing/
 TST001 tests/billing/test_invoise.py:None:None error test_invoise.py has no source module at its mirrored path app/billing/invoise.py (did you mean "invoice.py"?)
 TST001 tests/health/presentation/test_health_presentation_router.py:None:None error test_health_presentation_router.py should be named test_router.py

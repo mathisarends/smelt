@@ -33,8 +33,8 @@ def test_reports_once_at_outermost_direct_nesting(
     assert (finding.code, finding.path) == ("CPX005", "app/model.py")
     assert finding.column == (5 if expression.startswith("(\n") else 9)
     assert finding.line == (2 if expression.startswith("(\n") else 1)
-    assert finding.severity == Severity.HINT
-    assert finding.expected == {"automatic_rewrite": False}
+    assert finding.severity == Severity.WARNING
+    assert finding.expected is None
 
 
 @pytest.mark.parametrize(

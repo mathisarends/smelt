@@ -58,7 +58,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "class": owner.name.as_str(),
                     "field": target.id.as_str(),
                     "mutable_type": kind,
-                    "automatic_rewrite": false,
                 }),
                 hint: format!("Review ownership; consider {replacement}."),
                 fix: None,

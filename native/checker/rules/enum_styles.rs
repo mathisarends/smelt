@@ -95,7 +95,6 @@ fn report(
             "enum": node.name.as_str(),
             "members": members,
             "str_enum_values": style,
-            "automatic_rewrite": repair.is_some(),
         }),
         hint,
         fix: repair,

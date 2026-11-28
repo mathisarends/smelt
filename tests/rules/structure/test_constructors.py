@@ -47,7 +47,6 @@ def test_reports_one_method_with_counted_node_locations(tmp_path: Path) -> None:
             {"kind": "If", "line": 4, "column": 13},
             {"kind": "Raise", "line": 5, "column": 17},
         ],
-        "automatic_rewrite": False,
     }
     assert (root / "app/model.py").read_text() == SOURCE
 
@@ -134,7 +133,7 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         tmp_path,
         SOURCE,
         settings="""\
-rules: {complexity/excess-constructor-decisions: {severity: warning, max: 3}}
+rules: {complexity/excess-constructor-decisions: {severity: hint, max: 3}}
 style:
   overrides:
     outer: {match: app, rules: {complexity/excess-constructor-decisions: {max: 0}}}
@@ -145,7 +144,7 @@ style:
         root, {"app/legacy/__init__.py": "", "app/legacy/model.py": SOURCE}
     )
     [finding] = violations(root)
-    assert (finding.path, finding.severity) == ("app/model.py", Severity.WARNING)
+    assert (finding.path, finding.severity) == ("app/model.py", Severity.HINT)
     assert finding.expected is not None
     assert finding.expected["max_constructor_decisions"] == 0
     (root / "smelt.yml").write_text(
@@ -168,7 +167,7 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/excess-constructor-decisions: warning}
+rules: {complexity/excess-constructor-decisions: hint}
 style:
   overrides:
     quiet: {match: app.quiet, rules: {complexity/excess-constructor-decisions: off}}

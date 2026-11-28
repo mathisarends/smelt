@@ -127,9 +127,9 @@ automatic rewrite is performed; preserve callable lookup and argument evaluation
 order when extracting a variable.
 
 Opt-in [CPX008 `complexity/inline-constructor-receiver`](rules/CPX008.md) reviews
-direct calls such as `PointerTools().tool(...)`. To require a named instance
-before the method call, enable
-`rules: {complexity/inline-constructor-receiver: warning}`. It checks call
+direct calls such as `PointerTools().tool(...)`. To review whether a named
+instance belongs before the method call, enable
+`rules: {complexity/inline-constructor-receiver: hint}`. It checks call
 statements, assignments and returns in production code, using same-module class
 declarations or class-like import names as evidence.
 
@@ -222,13 +222,13 @@ Prefer private module functions for class-internal static helpers by enabling:
 
 ```yaml
 rules:
-  layout/misplaced-static-helper: warning
+  layout/misplaced-static-helper: hint
 ```
 
 `smelt check --select LAY005` reviews helpers such as `_build_match_clause` and
 `_created_at_sort` when they need no instance or class state. Findings include a
-collision-free `suggested_name`, the destination module, observed internal
-references and `automatic_extraction: false`. Move the helper deliberately and
+collision-free `suggested_name`, the destination module and observed internal
+references. Move the helper deliberately and
 update its class-qualified callers. Decorated, inherited or subclassed classes
 and external static APIs are conservatively retained. A missing finding in those
 cases does not mean the rule is inactive; inspect its documented scope with

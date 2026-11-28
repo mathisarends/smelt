@@ -56,7 +56,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             expected: json!({
                 "class": node.name.as_str(),
                 "python": target.to_json(),
-                "automatic_rewrite": repair.is_some(),
             }),
             hint: HINT.to_owned(),
             fix: repair,

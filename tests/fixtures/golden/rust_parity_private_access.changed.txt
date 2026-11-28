@@ -29,7 +29,7 @@ MOD009 app/service_copy.py:87:1 warning Class Grandchild is also defined in app.
 MOD009 app/service_copy.py:91:1 warning Class Mixed is also defined in app.service:91
 MOD009 app/service_copy.py:95:1 warning Class Twice is also defined in app.service:95, app.service:99
 MOD009 app/service_copy.py:99:1 warning Class Twice is also defined in app.service:95, app.service:99
-TYP006 app/service_copy.py:30:22 hint fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 app/service_copy.py:30:22 warning fix 1 quoted annotation(s); an annotations future import defers them
 VIS001 app/service.py:15:1 warning public is public, but has no observed use outside its module
 VIS001 app/service_copy.py:15:1 warning public is public, but has no observed use outside its module
 VIS001 app/service_copy.py:74:1 warning decorate is public, but has no observed use outside its module

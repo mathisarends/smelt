@@ -71,7 +71,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             "annotations": listed,
             "future_annotations": policy,
             "python": target.to_json(),
-            "automatic_rewrite": repair.is_some(),
         }),
         hint: hint.to_owned(),
         fix: repair,

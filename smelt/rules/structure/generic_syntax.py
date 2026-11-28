@@ -10,7 +10,7 @@ class PreferInlineTypeParameters(Rule):
     code = "TYP008"
     name = "typing/prefer-inline-type-parameters"
     category = Category.TYPING
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -44,7 +44,7 @@ class PreferInlineTypeParameters(Rule):
             "module-level TypeVar, ParamSpec or TypeVarTuple declarations without "
             "variance or defaults, and removes declarations and imports nothing "
             "else uses; inferred variance can differ from the declared one. Enable "
-            "rules: {typing/prefer-inline-type-parameters: hint}, or select TYP008."
+            "rules: {typing/prefer-inline-type-parameters: warning}, or select TYP008."
         ),
         canonical=(
             "Declare type parameters inline (class Box[T]:) instead of a "

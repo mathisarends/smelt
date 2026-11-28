@@ -378,7 +378,6 @@ def test_314_flags_future_even_with_typing_signals(tmp_path: Path, source: str) 
     assert [v.code for v in found] == ["TYP001"]
     assert found[0].expected is not None
     assert found[0].expected["python"]["minimum"] == "3.14"
-    assert found[0].expected["automatic_removal"] is False
 
 
 def test_explicit_allow_exception_on_314(tmp_path: Path) -> None:

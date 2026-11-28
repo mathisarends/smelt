@@ -52,7 +52,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "scope": issue.scope,
                     "caller": issue.node.name.as_str(),
                     "callees": callees,
-                    "automatic_rewrite": repair.is_some(),
                 }),
                 hint: HINT.to_owned(),
                 fix: repair,

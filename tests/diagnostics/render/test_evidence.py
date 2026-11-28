@@ -3,11 +3,10 @@ import pytest
 from smelt.diagnostics.render.evidence import decision, subject_name
 from smelt.diagnostics.violation import Severity, Violation
 
-EXPECTED = {
+EXPECTED: dict[str, object] = {
     "class": "Session",
     "method": "add",
     "names": ["Parse", "Load"],
-    "automatic_rewrite": False,
     "evidence": {"type": "app.Client", "path": "self._client", "missing": None},
 }
 
@@ -29,7 +28,6 @@ def _finding(expected: dict[str, object] | None) -> Violation:
         ("{names} via {evidence.type}", "Parse, Load via app.Client"),
         ("{class} in {owner}", ""),
         ("{evidence.missing}", ""),
-        ("{automatic_rewrite}", ""),
         ("{evidence}", ""),
         ("no key", ""),
     ],
@@ -47,7 +45,6 @@ def test_subject_of_a_finding_without_evidence_is_empty() -> None:
     [
         (("evidence.type", "evidence.path"), "Type: app.Client"),
         (("evidence.missing", "evidence.path"), "Path: self._client"),
-        (("automatic_rewrite",), ""),
         (("owner",), ""),
         ((), ""),
     ],

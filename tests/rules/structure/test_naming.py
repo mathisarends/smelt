@@ -285,7 +285,6 @@ def test_base_suffix_definitions_are_reported_without_renaming(
         "forbidden_affix": "Base",
         "position": "suffix",
         "class": name,
-        "automatic_rename": False,
     }
     assert (root / "app/service.py").read_text() == source
 
@@ -371,7 +370,6 @@ class TestBaseClassPrefix:
             "forbidden_affix": "Base",
             "position": "prefix",
             "class": name,
-            "automatic_rename": False,
         }
         assert (root / "app/service.py").read_text(encoding="utf-8") == source
 
@@ -544,7 +542,6 @@ class TestRedundantModuleName:
             "ancestor": "backend.features.cars",
             "repeated_name": "car",
             "suggested_name": "exporter.py",
-            "automatic_rename": False,
         }
         assert (root / REDUNDANT_PATH).is_file()
         assert not (root / REDUNDANT_PATH).with_name("exporter.py").exists()
@@ -633,7 +630,7 @@ class TestRedundantModuleName:
       rules: {layout/redundant-module-name: off}
     modern:
       match: backend.features.cars.application
-      rules: {layout/redundant-module-name: warning}
+      rules: {layout/redundant-module-name: hint}
 """,
                 REDUNDANT_PATH: "",
                 "backend/features/cars/car_legacy.py": "",
@@ -644,7 +641,7 @@ class TestRedundantModuleName:
         [finding] = violations(root, CheckOptions(select=("LAY009",)))
 
         assert finding.path == REDUNDANT_PATH
-        assert finding.severity.value == "warning"
+        assert finding.severity.value == "hint"
 
     def test_source_roots_and_excluded_files_are_not_context(
         self, tmp_path: Path

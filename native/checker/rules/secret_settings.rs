@@ -114,7 +114,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "field": field,
                     "plain_types": plain,
                     "suggested_types": suggested,
-                    "automatic_rewrite": false,
                 }),
                 hint: "Use SecretStr/SecretBytes for credentials; review plaintext consumers and serialization explicitly.".to_owned(),
                 fix: None,

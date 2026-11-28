@@ -33,11 +33,10 @@ def test_type_dispatch_reports_a_structured_review_hint(tmp_path: Path) -> None:
     root = _project(tmp_path)
     before = (root / "app/events.py").read_bytes()
     [finding] = violations(root, OPTIONS)
-    assert finding.severity.value == "hint"
+    assert finding.severity.value == "warning"
     assert finding.line == 1
     assert finding.expected is not None
     assert finding.expected["subject"] == "event"
-    assert finding.expected["automatic_rewrite"] is False
     assert len(finding.expected["branches"]) == 3
     assert (root / "app/events.py").read_bytes() == before
 

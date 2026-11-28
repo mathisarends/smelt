@@ -15,8 +15,8 @@ LAY004 app/service.py:20:None error fix definitions in module.Images#0 have 1 av
 LAY004 app/service.py:44:None error fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
 LAY004 app/service.py:6:None error fix definitions in module have 8 avoidable ordering inversion(s)
 TST002 tests/test_private.py:1:25 error test accesses private production name app.service._normalize
-TYP006 app/client.py:49:12 hint fix 1 quoted annotation(s); the annotations future import already defers them
-TYP006 app/service.py:30:22 hint fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 app/client.py:49:12 warning fix 1 quoted annotation(s); the annotations future import already defers them
+TYP006 app/service.py:30:22 warning fix 1 quoted annotation(s); an annotations future import defers them
 VIS001 app/__init__.py:11:1 warning lazy is public, but has no observed use outside its module
 VIS001 app/client.py:102:5 warning Holder.use is public, but has no observed use outside its class
 VIS001 app/client.py:117:5 warning Rebinding.use is public, but has no observed use outside its class

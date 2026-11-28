@@ -52,7 +52,6 @@ def test_reports_the_checkpoint_discriminator_without_changing_source(
     assert finding.expected["class"] == "CheckpointExtension"
     assert finding.expected["field"] == "type"
     assert finding.expected["value"] == "checkpoint.extension"
-    assert finding.expected["automatic_rewrite"] is False
     assert finding.hint is not None
     assert "Literal[EnumType.MEMBER]" in finding.hint
     assert (root / "app/events.py").read_bytes() == before
@@ -242,7 +241,7 @@ def test_explicit_rule_settings_enable_the_hint(tmp_path: Path, name: str) -> No
         (CONFIG, CheckOptions(select=("MOD003",), ignore=("MOD003",))),
         (
             CONFIG
-            + "rules: {modeling/prefer-str-enum-discriminator: error}\n"
+            + "rules: {modeling/prefer-str-enum-discriminator: hint}\n"
             + "style:\n  overrides:\n    external-schema:\n"
             + "      match: app\n      rules: {modeling/prefer-str-enum-discriminator: off}\n",
             OPTIONS,
@@ -256,9 +255,9 @@ def test_explicit_disable_ignore_and_package_overrides(
 
 
 def test_intentional_schema_strings_can_be_suppressed(tmp_path: Path) -> None:
-    config = CONFIG + "rules: {modeling/prefer-str-enum-discriminator: error}\n"
+    config = CONFIG + "rules: {modeling/prefer-str-enum-discriminator: hint}\n"
     root = _project(tmp_path, config=config)
-    assert check(root).report.failed
+    assert check(root).report.violations
     source = root / "app/events.py"
     source.write_text(
         SOURCE.rstrip()

@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 _STRICT_COVERAGE = "ARC013"
 _RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
+# A hint rule reports candidates that can be wrong, so it never blocks or warns.
+BLOCKING = frozenset({"error", "warning"})
 _LIMIT_CODES = dict(LIMIT_RULES.values())
 # The comprehension limit counts for clauses, so a comprehension has at least one.
 _MINIMUM_MAX = {"CPX006": 1}
@@ -32,6 +34,14 @@ _ROOT_LIMITS = frozenset(
     for option in ("max_patches_per_test", "max_uncovered_facade_callers")
 )
 _LIMIT_OPTIONS = {code: option for option, (code, _) in LIMIT_RULES.items()}
+
+
+def _candidate_severity_issue(severity: str) -> str:
+    """Why a hint rule rejects a blocking severity."""
+    return (
+        f"this rule reports candidates that can be wrong, so it runs as hint, "
+        f"not {severity}; set hint, on or off (smelt config migrate does this)"
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -717,6 +727,13 @@ class RuleSettings:
             else:
                 individual.add(named)
                 severity = _raw_value(value) or "on"
+                if severity in BLOCKING and self._defaults[named] == Severity.HINT:
+                    issues.append(
+                        ConfigIssue(
+                            f"{location}.{key}", _candidate_severity_issue(severity)
+                        )
+                    )
+                    continue
                 result[named] = _Setting(
                     key,
                     self._defaults[named] if severity == "on" else severity,

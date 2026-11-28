@@ -49,7 +49,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             column,
             end_line: None,
             end_column: None,
-            expected: json!({"directives": directives, "automatic_rewrite": false}),
+            expected: json!({"directives": directives}),
             hint: format!(
                 "{repair}, or add ` -- <reason>` to the comment so a reviewer can tell when it can be removed."
             ),

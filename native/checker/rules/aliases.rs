@@ -36,7 +36,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "target": spelled,
                 "target_kind": kind,
                 "form": form,
-                "automatic_rewrite": false,
             }),
             hint: format!("Use {spelled} directly and remove {name}."),
             fix: None,

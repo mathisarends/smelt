@@ -680,7 +680,7 @@ class TestCheckCommand:
         assert code == 0
         assert Debt.load(root / ".smelt/debt.json").entries == [entry]
 
-    def test_type_dispatch_is_a_hint_and_never_automatically_rewritten(
+    def test_type_dispatch_is_a_warning_and_never_automatically_rewritten(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         source = "if isinstance(event, A): first(event)\nelif isinstance(event, B): second(event)\nelif isinstance(event, C): third(event)\n"
@@ -706,7 +706,7 @@ class TestCheckCommand:
         )
         assert code == 0
         assert json.loads(out)["violations"][0]["code"] == "IDM002"
-        assert json.loads(out)["violations"][0]["severity"] == "hint"
+        assert json.loads(out)["violations"][0]["severity"] == "warning"
         assert (root / "app/events.py").read_bytes() == before
 
     def test_instance_assignment_check_never_automatically_splits_a_swap(

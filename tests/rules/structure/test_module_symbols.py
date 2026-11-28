@@ -48,7 +48,6 @@ def test_findings_expose_scope_locations_and_collision_safe_names(
     )
     assert constant.expected is not None
     assert constant.expected["suggested_name"] == "_MIN_LENGTH_internal"
-    assert constant.expected["automatic_rename"] is False
     assert (
         "external consumers and arbitrary dynamic access"
         in constant.expected["usage_scope"]["unassessed_consumers"]

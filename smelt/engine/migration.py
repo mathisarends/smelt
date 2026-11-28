@@ -19,6 +19,8 @@ from smelt.config.models import (
     UNCOVERED_SOURCE,
     PackageBoundary,
 )
+from smelt.diagnostics.violation import Severity
+from smelt.engine.rule_settings import BLOCKING
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import replacement_selectors
 
@@ -549,6 +551,27 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
             else:
                 settings[new] = deepcopy(value)
         settings.pop(old, None)
+    _lower_candidate_rules(settings, catalog, notes)
+
+
+def _lower_candidate_rules(
+    settings: CommentedMap, catalog: RuleSet, notes: list[str]
+) -> None:
+    """A hint rule reports candidates that can be wrong, so it runs as hint at most."""
+    for key, value in list(settings.items()):
+        rule = catalog.lookup(key) if isinstance(key, str) else None
+        if rule is None or rule.default_severity is not Severity.HINT:
+            continue
+        severity = value.get("severity") if isinstance(value, dict) else value
+        if severity not in BLOCKING:
+            continue
+        if isinstance(value, dict):
+            value["severity"] = str(Severity.HINT)
+        else:
+            settings[key] = str(Severity.HINT)
+        notes.append(
+            f"Lowered {key} from {severity} to hint: it reports candidates that need review."
+        )
 
 
 def _severity(setting: Any, default: str) -> int:

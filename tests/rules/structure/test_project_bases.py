@@ -73,7 +73,6 @@ def test_reports_direct_outside_base_from_the_issue(tmp_path: Path) -> None:
         "class": "_Manifest",
         "outside_base": "pydantic.BaseModel",
         "project_base": "app.core.Options",
-        "automatic_rewrite": False,
     }
     assert (
         finding.hint == "Inherit Options from app.core instead of pydantic.BaseModel."

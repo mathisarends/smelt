@@ -18,33 +18,33 @@ ARC013 app/sub/helper.py:None:None error app/sub/helper.py is unclassified: No a
 ARC013 app/sub/impl.py:None:None error app/sub/impl.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 app/sub/other.py:None:None error app/sub/other.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 app/twice.py:None:None error app/twice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-IMP004 app/client.py:10:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:23:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:24:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:27:8 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:28:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:31:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client.py:33:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client.py:34:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client.py:35:1 hint fix import these names from the existing yaml package API
-IMP004 app/client.py:36:1 hint fix import these names from the existing yaml package API
-IMP004 app/client.py:44:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:49:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:54:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:7:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client.py:8:1 hint import these names from the existing app.sub package API
-IMP004 app/client.py:9:1 hint fix import these names from the existing app.sub package API
-IMP004 app/nested/deep/mod.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 app/plain/mod.py:2:1 hint fix import these names from the existing app.sub package API
-IMP004 app/sub/checks/test_relative.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 app/sub/checks/test_relative.py:2:1 hint fix import these names from the existing app package API
-IMP004 app/sub/checks/test_relative.py:3:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/Upper/test_case.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/conftest.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/excluded/test_excluded.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/test_client.py:2:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/test_client.py:3:1 hint fix import these names from the existing app package API
-IMP004 tests/test_client.py:4:1 hint fix import these names from the existing pydantic package API
+IMP004 app/client.py:10:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:23:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:24:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:27:8 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:28:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:31:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client.py:33:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client.py:34:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client.py:35:1 warning fix import these names from the existing yaml package API
+IMP004 app/client.py:36:1 warning fix import these names from the existing yaml package API
+IMP004 app/client.py:44:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:49:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:54:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:7:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client.py:8:1 warning import these names from the existing app.sub package API
+IMP004 app/client.py:9:1 warning fix import these names from the existing app.sub package API
+IMP004 app/nested/deep/mod.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 app/plain/mod.py:2:1 warning fix import these names from the existing app.sub package API
+IMP004 app/sub/checks/test_relative.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 app/sub/checks/test_relative.py:2:1 warning fix import these names from the existing app package API
+IMP004 app/sub/checks/test_relative.py:3:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/Upper/test_case.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/conftest.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/excluded/test_excluded.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/test_client.py:2:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/test_client.py:3:1 warning fix import these names from the existing app package API
+IMP004 tests/test_client.py:4:1 warning fix import these names from the existing pydantic package API
 LAY004 app/__init__.py:10:None error fix definitions in module have 1 avoidable ordering inversion(s)
 LAY004 app/client.py:27:None error imports appear after later definition groups
 LAY004 app/client.py:28:None error imports appear after later definition groups

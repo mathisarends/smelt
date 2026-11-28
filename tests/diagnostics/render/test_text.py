@@ -172,24 +172,14 @@ class TestViolations:
         assert "Repairs shared" not in out
         assert "  Hint: Depend on a port instead.\n" in out
 
-    def test_details_are_labelled_by_name_without_constant_flags(
-        self, report: Report
-    ) -> None:
+    def test_details_are_labelled_by_name(self, report: Report) -> None:
         report.violations = [
-            replace(
-                report.violations[1],
-                expected={
-                    "suggested_name": "_hits",
-                    "automatic_rename": False,
-                    "automatic_rewrite": False,
-                },
-            )
+            replace(report.violations[1], expected={"suggested_name": "_hits"})
         ]
 
         out = render_text(report, read_line)
 
         assert "  Suggested name: _hits\n" in out
-        assert "Automatic" not in out
 
     def test_boolean_details_read_as_yes_or_no(self, report: Report) -> None:
         report.violations = [

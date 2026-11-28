@@ -51,7 +51,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "field": field,
                     "value": value,
                     "python": target.to_json(),
-                    "automatic_rewrite": false,
                 }),
                 hint: "Use Literal[EnumType.MEMBER] with a shared StrEnum; use the same member in the default and preserve the explicit wire string.".to_owned(),
                 fix: None,

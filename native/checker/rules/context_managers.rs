@@ -61,7 +61,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "annotation": unparse(source, annotation),
                 "suggested_annotation": replacement,
                 "suggested_import": "from collections.abc import AsyncGenerator",
-                "automatic_rewrite": repair.is_some(),
             }),
             hint: format!(
                 "Annotate as {replacement} and import AsyncGenerator from collections.abc; keep @asynccontextmanager."

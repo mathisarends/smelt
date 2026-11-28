@@ -483,6 +483,44 @@ def test_group_does_not_allow_duplicate_individual_aliases(tmp_path: Path) -> No
         )
 
 
+@pytest.mark.parametrize("severity", ["warning", "error"])
+def test_hint_rule_rejects_a_blocking_severity(tmp_path: Path, severity: str) -> None:
+    root = _visibility_project(tmp_path, f"MOD012: {{severity: {severity}, reason: r}}")
+
+    with pytest.raises(ConfigError, match="candidates that can be wrong") as raised:
+        check(root)
+
+    assert [issue.path for issue in raised.value.issues] == ["rules.MOD012"]
+
+
+def test_hint_rule_rejects_a_blocking_package_severity(tmp_path: Path) -> None:
+    root = write_policy_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 2\nproject: {root_packages: [app]}\n"
+                "style:\n  overrides:\n    core:\n      match: app\n"
+                "      rules: {modeling/parallel-record-fields: warning}\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+
+    with pytest.raises(ConfigError, match="not warning") as raised:
+        check(root)
+
+    assert [issue.path for issue in raised.value.issues] == [
+        "style.overrides.core.rules.modeling/parallel-record-fields"
+    ]
+
+
+@pytest.mark.parametrize("severity", ["hint", "on", "off"])
+def test_hint_rule_accepts_hint_on_and_off(tmp_path: Path, severity: str) -> None:
+    root = _visibility_project(tmp_path, f"modeling/parallel-record-fields: {severity}")
+
+    assert check(root).report.violations == []
+
+
 @pytest.mark.parametrize("selection", ["visibility", "VISIBILITY"])
 def test_cli_group_selection_needs_no_yaml_activation(
     tmp_path: Path, selection: str

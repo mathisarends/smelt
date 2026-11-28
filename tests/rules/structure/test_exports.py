@@ -123,7 +123,7 @@ def test_module_with_only_explicit_reexports_is_reported_once(
         "app/events_api.py",
         line,
     )
-    assert finding.severity is Severity.HINT
+    assert finding.severity is Severity.WARNING
     assert finding.expected == {"reexported_names": names}
 
 

@@ -24,7 +24,7 @@ class ReexportOnlyModule(Rule):
     code = "LAY010"
     name = "layout/reexport-only-module"
     category = Category.LAYOUT
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="An ordinary module consists entirely of explicit re-exports.",

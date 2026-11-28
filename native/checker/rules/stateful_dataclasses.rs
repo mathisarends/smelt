@@ -91,7 +91,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "class": name,
                 "methods": methods,
                 "fields": fields,
-                "automatic_rewrite": false,
             }),
             hint: format!(
                 "Build the values before constructing {name} and make it frozen, or keep the accumulation in a plain class with private attributes."

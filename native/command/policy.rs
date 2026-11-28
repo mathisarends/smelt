@@ -1052,13 +1052,15 @@ fn entries(
             Some(code) if individual.contains(code) => *issues += 1,
             Some(code) => {
                 individual.insert(code);
-                let severity = if value == "on" {
-                    catalog
-                        .by_code(code)
-                        .map_or("error", |rule| rule.default_severity.as_str())
-                } else {
-                    value
-                };
+                let default = catalog
+                    .by_code(code)
+                    .map_or("error", |rule| rule.default_severity.as_str());
+                // A hint rule reports candidates that can be wrong, so it never blocks.
+                if default == "hint" && matches!(value, "error" | "warning") {
+                    *issues += 1;
+                    continue;
+                }
+                let severity = if value == "on" { default } else { value };
                 result.insert(
                     code.to_owned(),
                     Setting {

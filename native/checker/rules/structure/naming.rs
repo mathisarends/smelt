@@ -155,7 +155,6 @@ pub fn check_redundant_names(context: &StructureContext<'_>) -> Vec<StructureFin
                 "ancestor": repeat.ancestor,
                 "repeated_name": repeat.repeated,
                 "suggested_name": suggested,
-                "automatic_rename": false,
             }),
             hint,
             ..named(context, module, source.path.clone())
@@ -232,7 +231,6 @@ pub fn check_base_affixes(context: &StructureContext<'_>) -> Vec<StructureFindin
                     "forbidden_affix": "Base",
                     "position": affix,
                     "class": name,
-                    "automatic_rename": false,
                 }),
                 hint: "Name the class after its responsibility or contract instead of its \
                        inheritance role; update references and exports."

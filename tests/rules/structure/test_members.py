@@ -97,7 +97,6 @@ def test_internal_async_public_method_including_callback_reference(
     assert finding.expected["suggested_name"] == "_emit"
     assert finding.expected["observed_usage"] == "internal-only"
     assert finding.expected["internal_references"] == [5, 6]
-    assert finding.expected["automatic_rename"] is False
 
 
 @pytest.mark.parametrize("signature", ["def emit(self)", "async def emit(this, /)"])
@@ -326,7 +325,6 @@ def test_internal_static_helpers_prefer_private_module_functions(
     assert finding.expected is not None
     assert finding.expected["suggested_name"] == "_normalize"
     assert finding.expected["destination"] == "app.browser"
-    assert finding.expected["automatic_extraction"] is False
 
 
 def test_private_static_helper_can_be_unused_or_called_by_class_name(
@@ -372,10 +370,6 @@ class Query{base}:
         assert [
             finding.expected["method"] for finding in found if finding.expected
         ] == ["_build_match_clause", "_created_at_sort"]
-        assert all(
-            finding.expected and finding.expected["automatic_extraction"] is False
-            for finding in found
-        )
     assert (root / "app/browser.py").read_text() == source
 
 

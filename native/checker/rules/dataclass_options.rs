@@ -247,7 +247,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "class": owner.name.as_str(),
                 "dataclass_options": required,
                 "missing": missing,
-                "automatic_rewrite": repair.is_some(),
             }),
             hint: format!(
                 "Add {options} to the @dataclass decorator of {}.",

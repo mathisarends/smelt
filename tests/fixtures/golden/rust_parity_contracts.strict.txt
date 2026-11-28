@@ -46,12 +46,12 @@ IMP001 app/admin.py:1:8 hint app.admin imports 3 modules of app.features.teams.a
 IMP001 app/web.py:1:56 hint app.web imports 3 modules of app.features.users.application; consider its package facade
 IMP001 tests/test_teams.py:1:51 hint tests.test_teams imports 2 modules of app.features.teams.application; consider its package facade
 IMP001 tests/test_web.py:1:53 hint tests.test_web imports 2 modules of app.features.users.application; consider its package facade
-IMP004 app/client.py:9:1 hint fix import these names from the existing app.payments package API
+IMP004 app/client.py:9:1 warning fix import these names from the existing app.payments package API
 LAY004 app/shop/__init__.py:3:None error fix definitions in module have 1 avoidable ordering inversion(s)
 LAY009 app/features/users/application/delete_user.py:None:None hint module name "delete_user" repeats "user" from package "app.features.users"
 LAY009 app/features/users/application/get_user.py:None:None hint module name "get_user" repeats "user" from package "app.features.users"
 LAY009 app/features/users/application/update_user.py:None:None hint module name "update_user" repeats "user" from package "app.features.users"
-LAY010 app/shop/public.py:1:19 hint app.shop.public only re-exports imported names
+LAY010 app/shop/public.py:1:19 warning app.shop.public only re-exports imported names
 VIS001 app/billing/internal/helpers.py:1:1 warning helper is public, but has no observed use outside its module
 VIS003 app/shop/public.py:3:1 error declare __all__ in __init__.py instead of an ordinary module
 VIS005 app/admin.py:4:62 warning production code accesses private module symbol app.shop.cart._Secret

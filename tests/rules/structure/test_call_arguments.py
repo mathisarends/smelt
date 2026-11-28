@@ -48,7 +48,6 @@ def test_keyword_argument_reports_location_and_suggests_keyword_name(
         "argument": "text",
         "awaited": "browser.clipboard.read()",
         "suggested_variable": "text",
-        "automatic_rewrite": False,
     }
     assert finding.hint is not None
     assert "text = await browser.clipboard.read()" in finding.hint
@@ -159,7 +158,7 @@ def test_issue_180_reports_each_transformation_without_rewriting(
         ("CPX002", 7, 36, 10, 10),
         ("CPX002", 11, 23, 14, 10),
     ]
-    assert found[0].severity == Severity.HINT
+    assert found[0].severity == Severity.WARNING
     assert found[0].expected == {
         "kind": "comprehension",
         "call": "StartOptionsResponse",
@@ -167,7 +166,6 @@ def test_issue_180_reports_each_transformation_without_rewriting(
         "comprehension_kind": "ListComp",
         "aggregate": None,
         "suggested_variable": "available_artificial_users",
-        "automatic_rewrite": False,
     }
     assert found[0].hint is not None
     assert "available_artificial_users=available_artificial_users" in found[0].hint
@@ -249,7 +247,6 @@ def test_builtin_reduction_is_named_while_direct_generators_stay_lazy(
         "comprehension_kind": "GeneratorExp",
         "aggregate": "sum",
         "suggested_variable": "finished",
-        "automatic_rewrite": False,
     }
     assert found[0].hint is not None
     assert "the sum() result to `finished`" in found[0].hint

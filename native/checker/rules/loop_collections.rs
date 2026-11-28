@@ -263,7 +263,6 @@ fn finding(
             "expression": expression,
             "sites": places,
             "lookup_edges": [edge],
-            "automatic_rewrite": false,
         }),
         hint: HINT.to_owned(),
         fix: None,

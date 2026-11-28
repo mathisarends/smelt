@@ -75,7 +75,6 @@ def test_reports_each_copy_from_the_issue(tmp_path: Path) -> None:
         ],
         "copies_truncated": False,
         "common_package": "app.tools",
-        "automatic_rewrite": False,
     }
     assert (second.path, second.line) == ("app/tools/typing.py", 4)
 

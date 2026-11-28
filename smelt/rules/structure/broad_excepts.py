@@ -7,7 +7,7 @@ class MissingBroadExceptReason(Rule):
     code = "IDM006"
     name = "idioms/missing-broad-except-reason"
     category = Category.IDIOMS
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A broad exception handler does not say why it catches everything.",
@@ -49,7 +49,7 @@ class MissingBroadExceptReason(Rule):
             "handler must stay broad, add a comment that states why, for example "
             "which boundary it protects or why any failure is acceptable. "
             "No automatic rewrite is performed. Enable rules: "
-            "{idioms/missing-broad-except-reason: hint}, or select IDM006. Package "
+            "{idioms/missing-broad-except-reason: warning}, or select IDM006. Package "
             "overrides and reasoned inline suppressions are supported."
         ),
         canonical=(

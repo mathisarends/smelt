@@ -56,7 +56,6 @@ def message(count: Literal[1, 2], button: Literal["left", "right"]) -> str:
         assert finding.severity is Severity.HINT
         assert finding.expected is not None
         assert finding.expected["count"] == 2
-        assert finding.expected["automatic_rewrite"] is False
         assert len(finding.expected["literal_edges"]) == 2
     assert (root / "app/pointer.py").read_bytes() == before
 
@@ -154,9 +153,9 @@ def test_opt_in_severity_package_overrides_and_suppressions(tmp_path: Path) -> N
     root = _project(tmp_path)
     assert not violations(root)
     assert len(violations(root, CheckOptions(select=("TYP005",)))) == 1
-    config = CONFIG + "rules: {typing/duplicate-literal-type: warning}\n"
+    config = CONFIG + "rules: {typing/duplicate-literal-type: hint}\n"
     (root / "smelt.yml").write_text(config, encoding="utf-8")
-    assert violations(root)[0].severity is Severity.WARNING
+    assert violations(root)[0].severity is Severity.HINT
     (root / "smelt.yml").write_text(
         config + "style:\n  overrides:\n"
         "    local: {match: app, rules: {TYP005: off}}\n",

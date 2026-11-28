@@ -45,7 +45,6 @@ def test_exception_classes_ending_in_exception_are_reported(
         "kind": "class",
         "name": "ParseException",
         "suggested_name": "ParseError",
-        "automatic_rename": False,
     }
     assert (root / "app/parsing.py").read_text() == source
 
@@ -109,7 +108,6 @@ def test_exception_modules_and_packages_are_reported(
         "kind": kind,
         "name": name,
         "suggested_name": suggested,
-        "automatic_rename": False,
     }
 
 
@@ -122,7 +120,6 @@ def test_occupied_errors_module_suggests_merging(tmp_path: Path) -> None:
         "kind": "module",
         "name": "exceptions",
         "suggested_name": None,
-        "automatic_rename": False,
     }
     assert finding.hint == (
         'Merge the module into the existing "errors" module or package; '

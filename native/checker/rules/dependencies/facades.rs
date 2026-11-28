@@ -121,7 +121,6 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Result<Vec<Viola
                     "cycle_check": if gap.cycle.is_empty() { "no-cycle-found" } else { "cycle" },
                     "cycle": gap.cycle,
                     "needs_import": gap.needs_import,
-                    "automatic_rewrite": false,
                     "suggested_import": gap.needs_import.then_some(&suggested_import),
                     "export_edges": importers
                         .iter()

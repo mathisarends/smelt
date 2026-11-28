@@ -142,7 +142,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     write_policy_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {TYP005: warning}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {TYP005: hint}\n",
             "app/first.py": source,
         },
     )
@@ -154,7 +154,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     write_policy_project(repo, {"app/second.py": "", "smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "TYP005")
-    assert status == 1
+    assert status == 0
     assert [v["path"] for v in data["violations"]] == [
         "app/first.py",
         "app/second.py",
@@ -306,7 +306,7 @@ def test_staged_redundant_module_name_uses_index_paths(
 ) -> None:
     config = """version: 2
 project: {root_packages: [app]}
-rules: {layout/redundant-module-name: warning}
+rules: {layout/redundant-module-name: hint}
 """
     write_policy_project(
         repo, {"smelt.yml": config, "app/cars/application/exporter.py": ""}
@@ -323,7 +323,7 @@ rules: {layout/redundant-module-name: warning}
     monkeypatch.chdir(repo)
 
     code, data = _check(repo, capsys, "--select", "LAY009")
-    assert code == 1
+    assert code == 0
     [finding] = data["violations"]
     assert finding["code"] == "LAY009"
     assert finding["path"] == "app/cars/application/car_exporter.py"

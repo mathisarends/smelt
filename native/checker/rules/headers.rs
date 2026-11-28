@@ -171,7 +171,6 @@ fn future_findings(input: &RuleInput<'_>, forbid: bool) -> Vec<Violation> {
                 expected: json!({
                     "contract": contract.contract,
                     "future_annotations": contract.value,
-                    "automatic_removal": false,
                     "python": python.to_json(),
                 }),
                 hint: FUTURE_HINT.to_owned(),

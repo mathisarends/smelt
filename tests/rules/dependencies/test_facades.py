@@ -228,7 +228,6 @@ def test_reports_one_missing_name_at_its_definition_with_mixed_imports(
     ]
     assert finding.expected["count"] == 3
     assert finding.expected["cycle_check"] == "no-cycle-found"
-    assert finding.expected["automatic_rewrite"] is False
     assert (root / "app/browser/__init__.py").read_bytes() == before
 
 
@@ -426,7 +425,6 @@ def test_cycle_check_reports_an_internal_return_path_even_without_external_depen
         "app.browser.helper",
         "app.browser",
     ]
-    assert finding.expected["automatic_rewrite"] is False
 
 
 def test_threshold_and_rule_off_and_missing_policy_are_respected(

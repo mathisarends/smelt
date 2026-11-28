@@ -58,7 +58,6 @@ def test_reports_each_definition_from_the_issue(tmp_path: Path) -> None:
         "class": "PageContent",
         "package": "app.observation",
         "others": [{"module": "app.observation.models", "line": 1}],
-        "automatic_rewrite": False,
     }
     assert first.hint == (
         "Rename PageContent after its role in app.observation.content, "

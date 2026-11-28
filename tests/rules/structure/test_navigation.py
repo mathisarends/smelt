@@ -36,8 +36,6 @@ def test_repeated_navigation_reports_one_hint_per_whole_call(tmp_path: Path) -> 
         "callable": "self.browser.input.motor().aim",
         "stored_path": "self.browser.input",
         "stored_depth": 2,
-        "automatic_rewrite": False,
-        "review_required": True,
         "namespace_evidence": {
             "status": "unproven",
             "root_type": None,
@@ -76,8 +74,6 @@ def test_unproven_namespaces_include_evidence_for_agent_review(
 
     assert finding.severity.value == "hint"
     assert finding.expected is not None
-    assert finding.expected["review_required"] is True
-    assert finding.expected["automatic_rewrite"] is False
     assert finding.expected["namespace_evidence"] == {
         "status": "unproven",
         "root_type": root_type,
@@ -260,7 +256,7 @@ def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> 
         BASE_CONFIG
         + """style:
   overrides:
-    navigation: {match: app, rules: {complexity/excess-attribute-depth: warning}}
+    navigation: {match: app, rules: {complexity/excess-attribute-depth: hint}}
     external: {match: app.external, rules: {complexity/excess-attribute-depth: 'off'}}
 """
     )
@@ -268,7 +264,7 @@ def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> 
     write_project(root, {"app/external/__init__.py": "", "app/external/api.py": source})
     [finding] = violations(root)
     assert finding.path == "app/control.py"
-    assert finding.severity.value == "warning"
+    assert finding.severity.value == "hint"
 
 
 def test_inline_suppression_and_rule_off_are_respected(tmp_path: Path) -> None:

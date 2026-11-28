@@ -126,7 +126,6 @@ fn finding(facts: &ModuleEnums<'_>, access: &Access<'_>, enum_name: &str) -> Str
             "enum": enum_name,
             "member": access.member,
             "replacement": replacement,
-            "automatic_rewrite": false,
         }),
         hint: format!(
             "Use {replacement} if the consumer accepts string subclasses; retain an explicit \

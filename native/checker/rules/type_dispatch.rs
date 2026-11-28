@@ -157,7 +157,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "dispatch_edges": edges,
                 "branches": details,
                 "python": target.to_json(),
-                "automatic_rewrite": false,
             }),
             hint,
             fix: None,

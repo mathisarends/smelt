@@ -4,7 +4,7 @@ use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::source_order::{SourceOrderVisitor, TraversalSignal};
 use ruff_python_ast::{AnyNodeRef, Expr, ExprIf};
 use ruff_text_size::{Ranged, TextRange};
-use serde_json::json;
+use serde_json::Value;
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -48,7 +48,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 column: column + 1,
                 end_line: Some(end_line),
                 end_column: Some(end_column + 1),
-                expected: json!({"automatic_rewrite": false}),
+                expected: Value::Null,
                 hint: "Preserve lazy branch evaluation and branch order in the statements."
                     .to_owned(),
                 fix: None,

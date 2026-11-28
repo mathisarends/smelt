@@ -56,7 +56,6 @@ def test_reports_undocumented_abstract_property_from_the_issue(
         "class": "BrowserAgentProfile",
         "method": "initial_tab_id",
         "interface": "abstract",
-        "automatic_rewrite": False,
     }
     assert finding.hint == (
         "Replace the body of BrowserAgentProfile.initial_tab_id with a docstring "

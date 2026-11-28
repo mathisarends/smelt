@@ -44,7 +44,7 @@ class InlineConstructorReceiver(Rule):
             "statement and use that variable as the method receiver. Review "
             "whether keeping the instance bound affects its lifetime. No "
             "automatic rewrite is performed. Enable "
-            "rules: {complexity/inline-constructor-receiver: warning} globally "
+            "rules: {complexity/inline-constructor-receiver: hint} globally "
             "or in a package override, or select CPX008."
         ),
         canonical=(

@@ -50,8 +50,6 @@ def test_review_keeps_constructor_and_call_arguments_separate(tmp_path: Path) ->
         "operation_signature": "report_id: str, /, *parts, refresh=False, **options",
         "async_operation": True,
         "review_class_name": True,
-        "review_required": True,
-        "automatic_rewrite": False,
     }
     assert finding.hint is not None
     assert "class name" in finding.hint
@@ -111,11 +109,11 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
 
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {idioms/prefer-callable-instance: warning}\n"},
+        {"smelt.yml": CONFIG + "rules: {idioms/prefer-callable-instance: on}\n"},
     )
     [finding] = violations(root)
     assert finding.code == "IDM003"
-    assert finding.severity.value == "warning"
+    assert finding.severity.value == "hint"
 
     write_project(
         root,

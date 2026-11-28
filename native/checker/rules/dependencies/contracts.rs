@@ -193,7 +193,6 @@ impl BundleEvidence {
             "cycle": self.cycle,
             "proposed_exports": if blocked { Vec::new() } else { self.exports.clone() },
             "blocked_exports": if blocked { self.exports.clone() } else { Vec::new() },
-            "automatic_rewrite": false,
             "initialization_safety": "unproven",
         })
     }

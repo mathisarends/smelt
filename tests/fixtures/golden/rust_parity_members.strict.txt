@@ -22,14 +22,14 @@ LAY004 app/helpers.py:46:None error fix definitions in module have 1 avoidable o
 LAY004 app/helpers.py:64:None error fix definitions in module.Browser#0 have 39 avoidable ordering inversion(s)
 LAY005 app/helpers.py:89:5 hint Browser.normalize is an internal static helper; prefer a private module function
 LAY005 app/helpers.py:97:5 hint Browser.aliased is an internal static helper; prefer a private module function
-LAY006 app/all_exports.py:9:1 hint fix review placing unlisted before the helpers it calls
-LAY006 app/helpers.py:13:1 hint fix review placing caller before the helpers it calls
-LAY006 app/helpers.py:33:1 hint fix review placing async_internal before the helpers it calls
-LAY006 app/helpers.py:37:1 hint fix review placing run before the helpers it calls
-LAY006 app/helpers.py:74:5 hint fix review placing run before the helpers it calls
-LAY006 app/helpers.py:85:5 hint fix review placing fetch before the helpers it calls
+LAY006 app/all_exports.py:9:1 warning fix review placing unlisted before the helpers it calls
+LAY006 app/helpers.py:13:1 warning fix review placing caller before the helpers it calls
+LAY006 app/helpers.py:33:1 warning fix review placing async_internal before the helpers it calls
+LAY006 app/helpers.py:37:1 warning fix review placing run before the helpers it calls
+LAY006 app/helpers.py:74:5 warning fix review placing run before the helpers it calls
+LAY006 app/helpers.py:85:5 warning fix review placing fetch before the helpers it calls
 MOD002 app/helpers.py:148:1 error class "Base" uses the forbidden Base prefix
-TYP006 app/constants.py:22:51 hint fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 app/constants.py:22:51 warning fix 1 quoted annotation(s); an annotations future import defers them
 VIS001 app/all_exports.py:9:1 warning unlisted is public, but has no observed use outside its module
 VIS001 app/constants.py:22:1 warning public is public, but has no observed use outside its module
 VIS001 app/helpers.py:128:5 warning Browser.uses_reflection is public, but has no observed use outside its class

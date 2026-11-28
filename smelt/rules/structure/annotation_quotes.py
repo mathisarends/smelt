@@ -8,7 +8,7 @@ class PreferDeferredAnnotations(Rule):
     code = "TYP006"
     name = "typing/prefer-deferred-annotations"
     category = Category.TYPING
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -50,7 +50,7 @@ class PreferDeferredAnnotations(Rule):
             "targets where annotations are evaluated on access, needs "
             "--unsafe-fixes. Quoted text that is not a single-line expression is "
             "left for a manual edit. Enable rules: "
-            "{typing/prefer-deferred-annotations: hint}, or select TYP006."
+            "{typing/prefer-deferred-annotations: warning}, or select TYP006."
         ),
         canonical="Write annotations without quotes and rely on deferred evaluation",
         config=("rules", "style.overrides", "project.python_version"),

@@ -292,7 +292,7 @@
     "code": "CPX002",
     "name": "complexity/inline-call-argument",
     "category": "complexity",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -344,7 +344,7 @@
     "code": "CPX005",
     "name": "complexity/forbidden-nested-conditional",
     "category": "complexity",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -360,7 +360,7 @@
     "code": "CPX006",
     "name": "complexity/excess-comprehension-loops",
     "category": "complexity",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -425,7 +425,7 @@
     "code": "FWK001",
     "name": "frameworks/prefer-secret-type",
     "category": "frameworks",
-    "default_severity": "warning",
+    "default_severity": "hint",
     "requires": [
       "syntax"
     ],
@@ -473,7 +473,7 @@
     "code": "IDM002",
     "name": "idioms/prefer-match-type-dispatch",
     "category": "idioms",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -509,7 +509,7 @@
     "code": "IDM004",
     "name": "idioms/redundant-name-alias",
     "category": "idioms",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -525,7 +525,7 @@
     "code": "IDM005",
     "name": "idioms/missing-interface-docstring",
     "category": "idioms",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -541,7 +541,7 @@
     "code": "IDM006",
     "name": "idioms/missing-broad-except-reason",
     "category": "idioms",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -667,7 +667,7 @@
     "code": "IMP004",
     "name": "imports/prefer-package-import",
     "category": "imports",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -779,7 +779,7 @@
     "code": "LAY006",
     "name": "layout/callee-before-caller",
     "category": "layout",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -847,7 +847,7 @@
     "code": "LAY010",
     "name": "layout/reexport-only-module",
     "category": "layout",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -879,7 +879,7 @@
     "code": "LAY012",
     "name": "layout/redundant-comment",
     "category": "layout",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1049,7 +1049,7 @@
     "code": "MOD004",
     "name": "modeling/str-enum-value-convention",
     "category": "modeling",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1069,7 +1069,7 @@
     "code": "MOD005",
     "name": "modeling/dataclass-field-mutation",
     "category": "modeling",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1536,7 +1536,7 @@
     "code": "TYP006",
     "name": "typing/prefer-deferred-annotations",
     "category": "typing",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1552,7 +1552,7 @@
     "code": "TYP007",
     "name": "typing/anonymous-tuple-type",
     "category": "typing",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1568,7 +1568,7 @@
     "code": "TYP008",
     "name": "typing/prefer-inline-type-parameters",
     "category": "typing",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],

@@ -5,8 +5,10 @@ description: Configure and use Smelt to check Python architecture, package APIs,
 
 # Use Smelt
 
-Smelt is a static Python guardrail tool. Follow the project's existing policy and
-use findings as evidence for a repair; advisory findings still require judgment.
+Smelt is a static Python guardrail tool. Follow the project's existing policy.
+Fix errors and warnings: they are true findings. Check each hint against
+`smelt explain <code>` before changing code: a hint is a candidate that can be
+wrong, so change the code or suppress it with a reason.
 This official skill and its offline manual ship with `smelt-cli`. `VERSION` in an
 installed skill records the CLI version that installed it.
 

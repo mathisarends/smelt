@@ -19,7 +19,7 @@ class StrEnumValueConvention(Rule):
     code = "MOD004"
     name = "modeling/str-enum-value-convention"
     category = Category.MODELING
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -54,7 +54,7 @@ class StrEnumValueConvention(Rule):
             "rewrites the reported members and adds or removes the auto import; "
             "a class that overrides _generate_next_value_ is left for a manual "
             "edit. Enable rules: "
-            "{modeling/str-enum-value-convention: hint}, select MOD004, or set "
+            "{modeling/str-enum-value-convention: warning}, select MOD004, or set "
             "str_enum_values under style or in a style override. Reasoned "
             "inline suppressions are supported."
         ),

@@ -73,7 +73,6 @@ def test_reports_builtin_raised_for_a_domain_failure(tmp_path: Path) -> None:
         "contract": "errors",
         "exception": "ValueError",
         "base": "app.errors.AppError",
-        "automatic_rewrite": False,
     }
     assert finding.hint == (
         "Raise a subclass of AppError from app.errors that names the failure, "

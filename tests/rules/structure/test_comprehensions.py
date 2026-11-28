@@ -42,7 +42,7 @@ def test_reports_named_conditions(
         1,
         9,
     )
-    assert finding.severity == Severity.HINT
+    assert finding.severity == Severity.WARNING
     assert finding.expected is not None
     assert {
         key: value
@@ -51,7 +51,6 @@ def test_reports_named_conditions(
     } == {
         "max_comprehension_loops": 1,
         "conditions": [condition],
-        "automatic_rewrite": False,
     }
     assert condition in finding.message
     assert (root / "app/model.py").read_text() == source

@@ -46,7 +46,7 @@ def test_reports_silenced_handler_from_the_issue(tmp_path: Path) -> None:
         4,
         5,
     )
-    assert found.expected == {"caught": "Exception", "automatic_rewrite": False}
+    assert found.expected == {"caught": "Exception"}
 
 
 @pytest.mark.parametrize(
@@ -67,7 +67,7 @@ def test_reports_every_broad_handler_form(
 
     [found] = violations(root, SELECT)
 
-    assert found.expected == {"caught": caught, "automatic_rewrite": False}
+    assert found.expected == {"caught": caught}
 
 
 @pytest.mark.parametrize(

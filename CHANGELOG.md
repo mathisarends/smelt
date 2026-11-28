@@ -7,6 +7,22 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for the severity contract.
+
+- Each severity now says how to act on a finding. Errors and warnings are true
+  findings to fix. A hint is a candidate that can be wrong: check it against
+  the rule page first. See [severities](docs/configuration.md#severities).
+  **Compatibility:** a rule whose catalog severity is `hint` accepts only
+  `hint`, `on` or `off`; `error` or `warning` is a configuration error, and
+  `smelt config migrate --write` lowers it to `hint`.
+- Sixteen rules whose findings are always true now default to `warning`
+  instead of `hint`: CPX002, CPX005, CPX006, IDM002, IDM004, IDM005, IDM006,
+  IMP004, LAY006, LAY010, LAY012, MOD004, MOD005, TYP006, TYP007 and
+  TYP008. `frameworks/prefer-secret-type` (FWK001) reports names that look
+  secret and now defaults to `hint`.
+- JSON findings no longer carry `expected.automatic_*` or
+  `expected.review_required`. Whether a finding has a fix is in `fix`; whether
+  it needs review is in `severity`.
 - Enable [`visibility/foreign-package-reexport` (VIS012)](docs/rules/VIS012.md)
   to report package initializers that re-export names defined outside their
   package. Composition roots and declared wiring modules are skipped.

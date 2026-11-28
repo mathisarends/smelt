@@ -46,7 +46,7 @@ MOD009 app/client_copy.py:17:1 warning Class Controller is also defined in app.c
 MOD009 app/client_copy.py:187:1 warning Class Annotated is also defined in app.client:187
 MOD009 app/plain/__init__.py:4:1 warning Class Plain is also defined in app.plain.__init___copy:4
 MOD009 app/plain/__init___copy.py:4:1 warning Class Plain is also defined in app.plain:4
-TYP006 app/client_copy.py:26:70 hint fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 app/client_copy.py:26:70 warning fix 1 quoted annotation(s); an annotations future import defers them
 VIS001 app/client_copy.py:131:5 warning Controller.rebinds is public, but has no observed use outside its class
 VIS001 app/client_copy.py:135:5 warning Controller.rebinds_import is public, but has no observed use outside its class
 VIS001 app/client_copy.py:142:5 warning Controller.walrus is public, but has no observed use outside its class

@@ -158,7 +158,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "contract": origin.contract,
                 "exception": name,
                 "base": base,
-                "automatic_rewrite": false,
             }),
             hint: format!(
                 "Raise a subclass of {short} from {package} that names the failure, or add {name} to errors.allow when callers rely on it."

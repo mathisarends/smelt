@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-POLICY = "rules: {complexity/inline-constructor-receiver: warning}\n"
+POLICY = "rules: {complexity/inline-constructor-receiver: hint}\n"
 SELECT = CheckOptions(select=("CPX008",))
 POINTER_TOOLS = """\
 from plugins import PointerTools, Param
@@ -51,7 +51,7 @@ def test_inline_pointer_tools_receiver_is_opt_in(tmp_path: Path) -> None:
 
     assert (finding.code, finding.severity, finding.path) == (
         "CPX008",
-        Severity.WARNING,
+        Severity.HINT,
         "app/pointer.py",
     )
     assert (finding.line, finding.column, finding.end_column) == (3, 11, 25)

@@ -55,7 +55,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "class": owner.name.as_str(),
                     "method": method.name.as_str(),
                     "interface": interface,
-                    "automatic_rewrite": false,
                 }),
                 hint: format!(
                     "Replace the body of {qualified} with a docstring that states its contract."

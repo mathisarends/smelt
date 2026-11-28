@@ -46,7 +46,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                         "constant": target.id.as_str(),
                         "placement": "module",
                         "visibility": "private",
-                        "automatic_rewrite": repair.is_some(),
                     }),
                     hint: format!(
                         "Declare {} at module scope and update its reads; review subclass overrides, mutation and consumers first.",

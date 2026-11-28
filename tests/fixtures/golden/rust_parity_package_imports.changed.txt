@@ -2,24 +2,24 @@ modules: 30, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 7, "governed": 0, "unclassified": 23, "uncovered": 0} complete=False
 CPX004 app/client.py:47:1 warning Function function repeats function in app/client_copy.py
 CPX004 app/client_copy.py:47:1 warning Function function repeats function in app/client.py
-IMP004 app/client_copy.py:10:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:23:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:24:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:27:8 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:28:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:31:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client_copy.py:33:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client_copy.py:34:1 hint fix import these names from the existing pydantic package API
-IMP004 app/client_copy.py:35:1 hint fix import these names from the existing yaml package API
-IMP004 app/client_copy.py:36:1 hint fix import these names from the existing yaml package API
-IMP004 app/client_copy.py:44:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:49:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:54:5 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:7:1 hint fix import these names from the existing app.sub package API
-IMP004 app/client_copy.py:8:1 hint import these names from the existing app.sub package API
-IMP004 app/client_copy.py:9:1 hint fix import these names from the existing app.sub package API
-IMP004 app/nested/deep/mod_copy.py:1:1 hint fix import these names from the existing app.sub package API
-IMP004 tests/Upper/test_case_copy.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:10:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:23:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:24:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:27:8 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:28:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:31:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client_copy.py:33:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client_copy.py:34:1 warning fix import these names from the existing pydantic package API
+IMP004 app/client_copy.py:35:1 warning fix import these names from the existing yaml package API
+IMP004 app/client_copy.py:36:1 warning fix import these names from the existing yaml package API
+IMP004 app/client_copy.py:44:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:49:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:54:5 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:7:1 warning fix import these names from the existing app.sub package API
+IMP004 app/client_copy.py:8:1 warning import these names from the existing app.sub package API
+IMP004 app/client_copy.py:9:1 warning fix import these names from the existing app.sub package API
+IMP004 app/nested/deep/mod_copy.py:1:1 warning fix import these names from the existing app.sub package API
+IMP004 tests/Upper/test_case_copy.py:1:1 warning fix import these names from the existing app.sub package API
 LAY004 app/__init__.py:15:None error imports appear after later definition groups
 LAY004 app/client_copy.py:27:None error imports appear after later definition groups
 LAY004 app/client_copy.py:28:None error imports appear after later definition groups

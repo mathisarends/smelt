@@ -71,7 +71,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "pairing_edges": [format!("{}: {joined}", owner.name)],
                     "declarations": declarations,
                     "zip_sites": zip_sites,
-                    "automatic_rewrite": false,
                 }),
                 hint: HINT.to_owned(),
                 fix: None,

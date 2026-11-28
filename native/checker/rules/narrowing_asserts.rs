@@ -86,7 +86,6 @@ fn check_class(input: &RuleInput<'_>, owner: &StmtClassDef, found: &mut Vec<Viol
                 "expression": expression,
                 "methods": methods,
                 "lines": lines,
-                "automatic_rewrite": false,
             }),
             hint: HINT.to_owned(),
             fix: None,

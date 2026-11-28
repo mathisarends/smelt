@@ -9,7 +9,7 @@ class PreferPackageImport(Rule):
     code = "IMP004"
     name = "imports/prefer-package-import"
     category = Category.IMPORTS
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     activation = POLICIES["IMP004"]
     fix_availability = FixAvailability.SOMETIMES

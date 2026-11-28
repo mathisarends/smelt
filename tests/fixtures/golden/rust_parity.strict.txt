@@ -349,70 +349,70 @@ ARC013 parity/tuples.py:None:None error parity/tuples.py is unclassified: No arc
 ARC013 parity/unit_durations.py:None:None error parity/unit_durations.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/__init__.py:None:None error parity/versioned/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/allowed/__init__.py:None:None error parity/versioned/allowed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-CPX002 parity/call_arguments.py:101:18 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:103:14 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:105:14 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:106:17 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:110:12 hint Name the collection transformation before passing it to decorator()
-CPX002 parity/call_arguments.py:111:26 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:111:58 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:115:33 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:116:18 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:11:11 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:13:16 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:14:27 hint name the awaited result before passing it to browser.pages[0].load()
-CPX002 parity/call_arguments.py:15:22 hint name the awaited result before passing it to (lambda: show)()()
-CPX002 parity/call_arguments.py:16:91 hint name the awaited result before passing it to this.is_.a.very.long.chain.of.attributes.that.goes.on.plu...()
-CPX002 parity/call_arguments.py:17:66 hint name the awaited result before passing it to exactly.sixty.characters.long.callee.name.fur.preview.limitx()
-CPX002 parity/call_arguments.py:18:67 hint name the awaited result before passing it to exactly.sixty.characters.long.callee.name.fur.preview.lim...()
-CPX002 parity/call_arguments.py:19:17 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:32:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:34:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:35:13 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:36:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:37:15 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:39:22 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:40:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:41:15 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:43:17 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:43:36 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:44:18 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:46:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:47:17 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:48:14 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:49:16 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:50:24 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:51:18 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:56:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:57:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:58:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:5:10 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:60:16 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:61:13 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:61:43 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:65:11 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:66:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:67:16 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:68:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:69:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:6:16 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:70:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:71:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:72:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:74:14 hint Name the collection transformation before passing it to sum()
-CPX002 parity/call_arguments.py:7:13 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:7:39 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:82:17 hint Name the collection transformation before passing it to inner()
-CPX002 parity/call_arguments.py:87:14 hint Name the collection transformation before passing it to sum()
-CPX002 parity/call_arguments.py:89:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_arguments.py:8:10 hint name the awaited result before passing it to show()
-CPX002 parity/call_arguments.py:8:29 hint name the awaited result before passing it to browser.read()
-CPX002 parity/call_kinds/aggregates/__init__.py:4:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_kinds/awaits/__init__.py:2:10 hint name the awaited result before passing it to show()
-CPX002 parity/call_kinds/comprehensions/__init__.py:3:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/comprehensions.py:57:10 hint Name the collection transformation before passing it to convert()
-CPX002 parity/shadowed_aggregates.py:15:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/shadowed_aggregates.py:16:10 hint Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:101:18 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:103:14 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:105:14 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:106:17 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:110:12 warning Name the collection transformation before passing it to decorator()
+CPX002 parity/call_arguments.py:111:26 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:111:58 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:115:33 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:116:18 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:11:11 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:13:16 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:14:27 warning name the awaited result before passing it to browser.pages[0].load()
+CPX002 parity/call_arguments.py:15:22 warning name the awaited result before passing it to (lambda: show)()()
+CPX002 parity/call_arguments.py:16:91 warning name the awaited result before passing it to this.is_.a.very.long.chain.of.attributes.that.goes.on.plu...()
+CPX002 parity/call_arguments.py:17:66 warning name the awaited result before passing it to exactly.sixty.characters.long.callee.name.fur.preview.limitx()
+CPX002 parity/call_arguments.py:18:67 warning name the awaited result before passing it to exactly.sixty.characters.long.callee.name.fur.preview.lim...()
+CPX002 parity/call_arguments.py:19:17 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:32:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:34:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:35:13 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:36:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:37:15 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:39:22 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:40:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:41:15 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:43:17 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:43:36 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:44:18 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:46:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:47:17 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:48:14 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:49:16 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:50:24 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:51:18 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:56:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:57:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:58:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:5:10 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:60:16 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:61:13 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:61:43 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:65:11 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:66:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:67:16 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:68:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:69:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:6:16 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:70:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:71:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:72:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:74:14 warning Name the collection transformation before passing it to sum()
+CPX002 parity/call_arguments.py:7:13 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:7:39 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:82:17 warning Name the collection transformation before passing it to inner()
+CPX002 parity/call_arguments.py:87:14 warning Name the collection transformation before passing it to sum()
+CPX002 parity/call_arguments.py:89:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_arguments.py:8:10 warning name the awaited result before passing it to show()
+CPX002 parity/call_arguments.py:8:29 warning name the awaited result before passing it to browser.read()
+CPX002 parity/call_kinds/aggregates/__init__.py:4:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/awaits/__init__.py:2:10 warning name the awaited result before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init__.py:3:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/comprehensions.py:57:10 warning Name the collection transformation before passing it to convert()
+CPX002 parity/shadowed_aggregates.py:15:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/shadowed_aggregates.py:16:10 warning Name the collection transformation before passing it to show()
 CPX003 parity/callables.py:75:5 warning fix run accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
@@ -514,44 +514,44 @@ CPX005 parity/file_level.py:5:12 hint This conditional expression contains multi
 CPX005 parity/ignored.py:4:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/suppressed.py:14:14 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/suppressed.py:21:8 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
-CPX006 parity/comprehensions.py:16:13 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:17:15 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:18:15 hint Complex comprehension: multiple or compound filters
-CPX006 parity/comprehensions.py:19:15 hint Complex comprehension: multiple or compound filters
-CPX006 parity/comprehensions.py:21:15 hint Complex comprehension: multiple or compound filters
-CPX006 parity/comprehensions.py:24:15 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:25:19 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:26:18 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:27:15 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:28:14 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:30:14 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:31:13 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/comprehensions.py:32:21 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:33:16 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:38:21 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:39:26 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:40:21 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:41:16 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:42:16 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:43:15 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:44:13 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:45:17 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:45:58 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:46:28 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:47:23 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:48:13 hint Complex comprehension: multiple or compound filters; too many for clauses
-CPX006 parity/comprehensions.py:57:10 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:59:11 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:61:25 hint Complex comprehension: multiple or compound filters
-CPX006 parity/comprehensions.py:62:6 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:63:12 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:67:17 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:68:15 hint Complex comprehension: multiple or compound filters
-CPX006 parity/comprehensions.py:73:14 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:76:20 hint Complex comprehension: too many for clauses
-CPX006 parity/comprehensions.py:77:23 hint Complex comprehension: too many for clauses
-CPX006 parity/conditionals.py:15:20 hint Complex comprehension: nontrivial conditional element
-CPX006 parity/loop_collections.py:394:20 hint Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:16:13 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:17:15 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:18:15 warning Complex comprehension: multiple or compound filters
+CPX006 parity/comprehensions.py:19:15 warning Complex comprehension: multiple or compound filters
+CPX006 parity/comprehensions.py:21:15 warning Complex comprehension: multiple or compound filters
+CPX006 parity/comprehensions.py:24:15 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:25:19 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:26:18 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:27:15 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:28:14 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:30:14 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:31:13 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/comprehensions.py:32:21 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:33:16 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:38:21 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:39:26 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:40:21 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:41:16 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:42:16 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:43:15 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:44:13 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:45:17 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:45:58 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:46:28 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:47:23 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:48:13 warning Complex comprehension: multiple or compound filters; too many for clauses
+CPX006 parity/comprehensions.py:57:10 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:59:11 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:61:25 warning Complex comprehension: multiple or compound filters
+CPX006 parity/comprehensions.py:62:6 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:63:12 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:67:17 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:68:15 warning Complex comprehension: multiple or compound filters
+CPX006 parity/comprehensions.py:73:14 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:76:20 warning Complex comprehension: too many for clauses
+CPX006 parity/comprehensions.py:77:23 warning Complex comprehension: too many for clauses
+CPX006 parity/conditionals.py:15:20 warning Complex comprehension: nontrivial conditional element
+CPX006 parity/loop_collections.py:394:20 warning Complex comprehension: too many for clauses
 CPX006 parity/relaxed/thresholds.py:5:14 hint Complex comprehension: too many for clauses
 CPX007 parity/constructors.py:117:9 hint Constructor Nested.__init__ contains 4 decisions (limit 2); name its normalization or validation steps
 CPX007 parity/constructors.py:125:5 hint Constructor Literals.__init__ contains 3 decisions (limit 2); name its normalization or validation steps
@@ -582,20 +582,20 @@ CPX008 parity/receivers.py:72:19 hint Name the Local instance before calling .ru
 CPX008 parity/receivers.py:74:18 hint Name the Local instance before calling .run()
 CPX009 parity/loop_collections.py:231:1 hint `a, b, c, d, e` travel together through 4 functions in 3 modules; consider a value object such as a dataclass
 CPX009 parity/loop_collections.py:231:1 hint `a, b, c, d, f, g` travel together through 3 functions in 2 modules; consider a value object such as a dataclass
-FWK001 parity/frameworks.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
-FWK001 parity/frameworks.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
-FWK001 parity/frameworks.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
-FWK001 parity/frameworks.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
-FWK001 parity/frameworks.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
-FWK001 parity/frameworks.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
-FWK001 parity/frameworks.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
-FWK001 parity/frameworks.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
-FWK001 parity/frameworks.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
-FWK001 parity/frameworks.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
-FWK001 parity/frameworks.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
-FWK001 parity/frameworks.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
-FWK001 parity/frameworks.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
-FWK001 parity/frameworks.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
+FWK001 parity/frameworks.py:16:5 hint review secret settings field Settings.api_key; use a masked secret type
+FWK001 parity/frameworks.py:17:5 hint review secret settings field Settings.database_password; use a masked secret type
+FWK001 parity/frameworks.py:18:5 hint review secret settings field Settings.refresh_token; use a masked secret type
+FWK001 parity/frameworks.py:19:5 hint review secret settings field Settings.private_key; use a masked secret type
+FWK001 parity/frameworks.py:20:5 hint review secret settings field Settings.SECRET; use a masked secret type
+FWK001 parity/frameworks.py:21:5 hint review secret settings field Settings.union_token; use a masked secret type
+FWK001 parity/frameworks.py:22:5 hint review secret settings field Settings.quoted_token; use a masked secret type
+FWK001 parity/frameworks.py:28:5 hint review secret settings field Settings.passwd; use a masked secret type
+FWK001 parity/frameworks.py:29:5 hint review secret settings field Settings.typed_secret; use a masked secret type
+FWK001 parity/frameworks.py:34:5 hint review secret settings field Child.access_token; use a masked secret type
+FWK001 parity/frameworks.py:38:5 hint review secret settings field Grandchild.client_secret; use a masked secret type
+FWK001 parity/frameworks.py:42:5 hint review secret settings field Aliased.password; use a masked secret type
+FWK001 parity/frameworks.py:46:5 hint review secret settings field Dotted.token; use a masked secret type
+FWK001 parity/frameworks.py:50:5 hint review secret settings field DottedLegacy.token; use a masked secret type
 FWK002 parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
 FWK002 parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
 FWK002 parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
@@ -639,14 +639,14 @@ IDM001 parity/instance_assignments.py:79:9 error assignment writes 3 instance at
 IDM001 parity/instance_assignments.py:85:9 error assignment writes 2 instance attributes; use separate statements
 IDM001 parity/instance_assignments.py:9:9 error fix assignment writes 2 instance attributes; use separate statements
 IDM001 parity/stateful.py:29:9 error assignment writes 3 instance attributes; use separate statements
-IDM002 parity/dispatch.py:100:5 hint consider match event: for 3 type-dispatch guards that each return or raise
-IDM002 parity/dispatch.py:19:5 hint consider match event: for 4 type-dispatch branches
-IDM002 parity/dispatch.py:31:9 hint consider match value: for 2 type-dispatch branches
-IDM002 parity/dispatch.py:88:13 hint consider match item: for 2 type-dispatch branches
-IDM002 parity/dispatch.py:8:5 hint consider match event: for 3 type-dispatch branches
-IDM002 parity/dispatch.py:91:17 hint consider match value: for 2 type-dispatch branches
-IDM002 parity/relaxed/dispatch.py:14:5 hint consider match value: for 4 type-dispatch branches
-IDM002 parity/versioned/__init__.py:11:5 hint consider match value: for 2 type-dispatch branches
+IDM002 parity/dispatch.py:100:5 warning consider match event: for 3 type-dispatch guards that each return or raise
+IDM002 parity/dispatch.py:19:5 warning consider match event: for 4 type-dispatch branches
+IDM002 parity/dispatch.py:31:9 warning consider match value: for 2 type-dispatch branches
+IDM002 parity/dispatch.py:88:13 warning consider match item: for 2 type-dispatch branches
+IDM002 parity/dispatch.py:8:5 warning consider match event: for 3 type-dispatch branches
+IDM002 parity/dispatch.py:91:17 warning consider match value: for 2 type-dispatch branches
+IDM002 parity/relaxed/dispatch.py:14:5 warning consider match value: for 4 type-dispatch branches
+IDM002 parity/versioned/__init__.py:11:5 warning consider match value: for 2 type-dispatch branches
 IDM003 parity/broad_handlers.py:303:9 hint review Scoped.method as __call__ with an operation-based class name
 IDM003 parity/call_order.py:386:1 hint review Twice.helper as __call__ with an operation-based class name
 IDM003 parity/callables.py:100:1 hint review EmptyParentheses.run as __call__ with an operation-based class name
@@ -679,92 +679,92 @@ IDM003 parity/signatures.py:137:5 hint review InElse.method as __call__ with an 
 IDM003 parity/signatures.py:183:9 hint review InCase.method as __call__ with an operation-based class name
 IDM003 parity/stateful.py:175:1 hint review Plain.set as __call__ with an operation-based class name
 IDM003 parity/test_support/service.py:38:1 hint review Worker.run as __call__ with an operation-based class name
-IDM004 parity/dataclass_policy/__init__.py:22:1 hint Renamed is a second name for class ThirdParty
-IDM004 parity/domain_errors/raising.py:21:1 hint LookupError is a second name for class AppError
-IDM004 parity/domain_errors/raising.py:23:1 hint ZeroDivisionError is a second name for class AppError
-IDM004 parity/name_aliases.py:34:1 hint First is a second name for class Model
-IDM004 parity/name_aliases.py:35:1 hint Second is a second name for class Model
-IDM004 parity/name_aliases.py:36:1 hint Third is a second name for function helper
-IDM004 parity/name_aliases.py:38:1 hint Fifth is a second name for class Model
-IDM004 parity/name_aliases.py:42:1 hint SecondImport is a second name for class Imported
-IDM004 parity/name_aliases.py:45:1 hint Mix is a second name for class Mixed_Case
-IDM004 parity/name_aliases.py:48:1 hint Ordered is a second name for class collections.OrderedDict
-IDM004 parity/name_aliases.py:49:1 hint Abstract is a second name for class abc_module.Mapping
-IDM004 parity/name_aliases.py:53:1 hint Parenthesized is a second name for class Model
-IDM004 parity/name_aliases.py:54:1 hint AnnotatedParens is a second name for class Model
-IDM004 parity/name_aliases.py:57:1 hint Packaged is a second name for class Widget
-IDM004 parity/receivers.py:29:1 hint Rebound is a second name for class Local
-IDM005 parity/interfaces.py:103:5 hint Protocol method Shape.area has a placeholder body and no docstring
-IDM005 parity/interfaces.py:117:5 hint Protocol method Shape.many has a placeholder body and no docstring
-IDM005 parity/interfaces.py:121:5 hint Protocol method Shape.__call__ has a placeholder body and no docstring
-IDM005 parity/interfaces.py:125:5 hint Protocol method Parametrized.get has a placeholder body and no docstring
-IDM005 parity/interfaces.py:129:5 hint Protocol method Dotted.get has a placeholder body and no docstring
-IDM005 parity/interfaces.py:133:5 hint Protocol method Combined.get has a placeholder body and no docstring
-IDM005 parity/interfaces.py:13:5 hint Abstract method Port.ellipsis has a placeholder body and no docstring
-IDM005 parity/interfaces.py:142:9 hint Protocol method Inner.nested has a placeholder body and no docstring
-IDM005 parity/interfaces.py:147:13 hint Abstract method Local.local has a placeholder body and no docstring
-IDM005 parity/interfaces.py:16:5 hint Abstract method Port.passes has a placeholder body and no docstring
-IDM005 parity/interfaces.py:20:5 hint Abstract method Port.raises_name has a placeholder body and no docstring
-IDM005 parity/interfaces.py:24:5 hint Abstract method Port.raises_call has a placeholder body and no docstring
-IDM005 parity/interfaces.py:28:5 hint Abstract method Port.raises_from has a placeholder body and no docstring
-IDM005 parity/interfaces.py:36:5 hint Abstract method Port.several has a placeholder body and no docstring
-IDM005 parity/interfaces.py:61:5 hint Abstract method Port.dotted has a placeholder body and no docstring
-IDM005 parity/interfaces.py:65:5 hint Abstract method Port.prop has a placeholder body and no docstring
-IDM005 parity/interfaces.py:76:5 hint Abstract method Port.old_property has a placeholder body and no docstring
-IDM005 parity/interfaces.py:79:5 hint Abstract method Port.old_class has a placeholder body and no docstring
-IDM005 parity/interfaces.py:82:5 hint Abstract method Port.old_static has a placeholder body and no docstring
-IDM005 parity/interfaces.py:92:5 hint Abstract method Port.__call__ has a placeholder body and no docstring
-IDM006 parity/broad_handlers.py:102:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:106:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:118:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:122:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:130:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:138:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:13:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:142:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:146:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:150:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:154:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:162:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:166:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:170:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:174:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:178:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:17:5 hint Handler for BaseException does not say why it catches every failure
-IDM006 parity/broad_handlers.py:186:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:190:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:197:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:201:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:205:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:21:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:221:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:229:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:233:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:237:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:241:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:245:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:249:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:253:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:257:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:25:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:265:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:280:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:287:9 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:293:9 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:315:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:342:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:349:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:354:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:360:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:37:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:56:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:69:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:74:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:94:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:98:5 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/broad_handlers.py:9:5 hint Bare except does not say why it catches every failure
-IDM006 parity/export_forms.py:31:1 hint Handler for Exception does not say why it catches every failure
-IDM006 parity/ordering/basic.py:43:1 hint Handler for Exception does not say why it catches every failure
+IDM004 parity/dataclass_policy/__init__.py:22:1 warning Renamed is a second name for class ThirdParty
+IDM004 parity/domain_errors/raising.py:21:1 warning LookupError is a second name for class AppError
+IDM004 parity/domain_errors/raising.py:23:1 warning ZeroDivisionError is a second name for class AppError
+IDM004 parity/name_aliases.py:34:1 warning First is a second name for class Model
+IDM004 parity/name_aliases.py:35:1 warning Second is a second name for class Model
+IDM004 parity/name_aliases.py:36:1 warning Third is a second name for function helper
+IDM004 parity/name_aliases.py:38:1 warning Fifth is a second name for class Model
+IDM004 parity/name_aliases.py:42:1 warning SecondImport is a second name for class Imported
+IDM004 parity/name_aliases.py:45:1 warning Mix is a second name for class Mixed_Case
+IDM004 parity/name_aliases.py:48:1 warning Ordered is a second name for class collections.OrderedDict
+IDM004 parity/name_aliases.py:49:1 warning Abstract is a second name for class abc_module.Mapping
+IDM004 parity/name_aliases.py:53:1 warning Parenthesized is a second name for class Model
+IDM004 parity/name_aliases.py:54:1 warning AnnotatedParens is a second name for class Model
+IDM004 parity/name_aliases.py:57:1 warning Packaged is a second name for class Widget
+IDM004 parity/receivers.py:29:1 warning Rebound is a second name for class Local
+IDM005 parity/interfaces.py:103:5 warning Protocol method Shape.area has a placeholder body and no docstring
+IDM005 parity/interfaces.py:117:5 warning Protocol method Shape.many has a placeholder body and no docstring
+IDM005 parity/interfaces.py:121:5 warning Protocol method Shape.__call__ has a placeholder body and no docstring
+IDM005 parity/interfaces.py:125:5 warning Protocol method Parametrized.get has a placeholder body and no docstring
+IDM005 parity/interfaces.py:129:5 warning Protocol method Dotted.get has a placeholder body and no docstring
+IDM005 parity/interfaces.py:133:5 warning Protocol method Combined.get has a placeholder body and no docstring
+IDM005 parity/interfaces.py:13:5 warning Abstract method Port.ellipsis has a placeholder body and no docstring
+IDM005 parity/interfaces.py:142:9 warning Protocol method Inner.nested has a placeholder body and no docstring
+IDM005 parity/interfaces.py:147:13 warning Abstract method Local.local has a placeholder body and no docstring
+IDM005 parity/interfaces.py:16:5 warning Abstract method Port.passes has a placeholder body and no docstring
+IDM005 parity/interfaces.py:20:5 warning Abstract method Port.raises_name has a placeholder body and no docstring
+IDM005 parity/interfaces.py:24:5 warning Abstract method Port.raises_call has a placeholder body and no docstring
+IDM005 parity/interfaces.py:28:5 warning Abstract method Port.raises_from has a placeholder body and no docstring
+IDM005 parity/interfaces.py:36:5 warning Abstract method Port.several has a placeholder body and no docstring
+IDM005 parity/interfaces.py:61:5 warning Abstract method Port.dotted has a placeholder body and no docstring
+IDM005 parity/interfaces.py:65:5 warning Abstract method Port.prop has a placeholder body and no docstring
+IDM005 parity/interfaces.py:76:5 warning Abstract method Port.old_property has a placeholder body and no docstring
+IDM005 parity/interfaces.py:79:5 warning Abstract method Port.old_class has a placeholder body and no docstring
+IDM005 parity/interfaces.py:82:5 warning Abstract method Port.old_static has a placeholder body and no docstring
+IDM005 parity/interfaces.py:92:5 warning Abstract method Port.__call__ has a placeholder body and no docstring
+IDM006 parity/broad_handlers.py:102:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:106:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:118:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:122:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:130:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:138:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:13:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:142:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:146:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:150:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:154:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:162:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:166:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:170:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:174:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:178:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:17:5 warning Handler for BaseException does not say why it catches every failure
+IDM006 parity/broad_handlers.py:186:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:190:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:197:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:201:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:205:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:21:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:221:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:229:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:233:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:237:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:241:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:245:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:249:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:253:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:257:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:25:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:265:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:280:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:287:9 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:293:9 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:315:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:342:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:349:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:354:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:360:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:37:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:56:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:69:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:74:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:94:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:98:5 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/broad_handlers.py:9:5 warning Bare except does not say why it catches every failure
+IDM006 parity/export_forms.py:31:1 warning Handler for Exception does not say why it catches every failure
+IDM006 parity/ordering/basic.py:43:1 warning Handler for Exception does not say why it catches every failure
 IDM007 parity/narrowing.py:105:9 warning assert this.x is not None repeats in 2 methods of PositionalOnly: one, two
 IDM007 parity/narrowing.py:112:9 warning assert cls.x is not None repeats in 2 methods of PositionalOnly: three, four
 IDM007 parity/narrowing.py:13:13 warning assert isinstance(self._stack, list) repeats in 2 methods of Repeats: second, third
@@ -818,9 +818,9 @@ IDM008 parity/loop_collections.py:840:20 hint Lookup set {item for item in funct
 IDM008 parity/loop_collections.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 IDM008 parity/loop_collections.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-IMP004 parity_tests/domain/test_mocks.py:16:1 hint fix import these names from the existing parity.test_support package API
-IMP004 parity_tests/test_patches.py:5:1 hint fix import these names from the existing parity.test_support package API
-IMP004 parity_tests/test_star.py:1:1 hint fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/domain/test_mocks.py:16:1 warning fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/test_patches.py:5:1 warning fix import these names from the existing parity.test_support package API
+IMP004 parity_tests/test_star.py:1:1 warning fix import these names from the existing parity.test_support package API
 LAY002 parity/doc_policy/forbidden/__init__.py:1:1 error contract "docs_forbidden" forbids module docstrings
 LAY002 parity/doc_policy/forbidden/empty_doc.py:1:1 error contract "docs_forbidden" forbids module docstrings
 LAY002 parity/doc_policy/forbidden/indented_after_comment.py:3:1 error contract "docs_forbidden" forbids module docstrings
@@ -906,32 +906,32 @@ LAY005 parity/narrowing.py:67:5 hint Skipped.static is an internal static helper
 LAY005 parity/narrowing.py:71:5 hint Skipped.static_two is an internal static helper; prefer a private module function
 LAY005 parity/private_delegates.py:151:5 hint Frames._decorated_callee is an internal static helper; prefer a private module function
 LAY005 parity/signatures.py:102:5 hint Methods.static is an internal static helper; prefer a private module function
-LAY006 parity/call_order.py:12:1 hint fix review placing caller before the helpers it calls
-LAY006 parity/call_order.py:182:1 hint fix review placing in_branches before the helpers it calls
-LAY006 parity/call_order.py:20:1 hint fix review placing async_caller before the helpers it calls
-LAY006 parity/call_order.py:211:1 hint review placing vararg_annotation before the helpers it calls
-LAY006 parity/call_order.py:215:1 hint review placing kwarg_annotation before the helpers it calls
-LAY006 parity/call_order.py:222:1 hint review placing eager_default before the helpers it calls
-LAY006 parity/call_order.py:226:1 hint fix review placing eager_annotation before the helpers it calls
-LAY006 parity/call_order.py:237:1 hint review placing _after_rebound before the helpers it calls
-LAY006 parity/call_order.py:241:1 hint fix review placing _plain_after before the helpers it calls
-LAY006 parity/call_order.py:247:1 hint fix review placing commented before the helpers it calls
-LAY006 parity/call_order.py:251:1 hint fix review placing trailing_comment before the helpers it calls
-LAY006 parity/call_order.py:255:1 hint fix review placing one_line before the helpers it calls
-LAY006 parity/call_order.py:304:5 hint fix review placing after before the helpers it calls
-LAY006 parity/call_order.py:313:5 hint fix review placing _private_after before the helpers it calls
-LAY006 parity/call_order.py:32:1 hint fix review placing _private_caller before the helpers it calls
-LAY006 parity/call_order.py:330:5 hint fix review placing commented before the helpers it calls
-LAY006 parity/call_order.py:365:5 hint fix review placing caller before the helpers it calls
-LAY006 parity/call_order.py:395:5 hint review placing caller before the helpers it calls
-LAY006 parity/call_order.py:403:5 hint review placing caller before the helpers it calls
-LAY006 parity/call_order.py:48:1 hint fix review placing calls_cycle before the helpers it calls
-LAY006 parity/call_order.py:56:1 hint fix review placing many before the helpers it calls
-LAY006 parity/call_order.py:60:1 hint fix review placing nested_calls before the helpers it calls
-LAY006 parity/call_order_eof.py:5:1 hint fix review placing caller before the helpers it calls
-LAY006 parity/call_order_tight.py:3:1 hint fix review placing caller before the helpers it calls
-LAY006 parity/shadowed_aggregates.py:11:1 hint fix review placing run before the helpers it calls
-LAY006 parity/shadowed_builtins.py:8:1 hint fix review placing chain before the helpers it calls
+LAY006 parity/call_order.py:12:1 warning fix review placing caller before the helpers it calls
+LAY006 parity/call_order.py:182:1 warning fix review placing in_branches before the helpers it calls
+LAY006 parity/call_order.py:20:1 warning fix review placing async_caller before the helpers it calls
+LAY006 parity/call_order.py:211:1 warning review placing vararg_annotation before the helpers it calls
+LAY006 parity/call_order.py:215:1 warning review placing kwarg_annotation before the helpers it calls
+LAY006 parity/call_order.py:222:1 warning review placing eager_default before the helpers it calls
+LAY006 parity/call_order.py:226:1 warning fix review placing eager_annotation before the helpers it calls
+LAY006 parity/call_order.py:237:1 warning review placing _after_rebound before the helpers it calls
+LAY006 parity/call_order.py:241:1 warning fix review placing _plain_after before the helpers it calls
+LAY006 parity/call_order.py:247:1 warning fix review placing commented before the helpers it calls
+LAY006 parity/call_order.py:251:1 warning fix review placing trailing_comment before the helpers it calls
+LAY006 parity/call_order.py:255:1 warning fix review placing one_line before the helpers it calls
+LAY006 parity/call_order.py:304:5 warning fix review placing after before the helpers it calls
+LAY006 parity/call_order.py:313:5 warning fix review placing _private_after before the helpers it calls
+LAY006 parity/call_order.py:32:1 warning fix review placing _private_caller before the helpers it calls
+LAY006 parity/call_order.py:330:5 warning fix review placing commented before the helpers it calls
+LAY006 parity/call_order.py:365:5 warning fix review placing caller before the helpers it calls
+LAY006 parity/call_order.py:395:5 warning review placing caller before the helpers it calls
+LAY006 parity/call_order.py:403:5 warning review placing caller before the helpers it calls
+LAY006 parity/call_order.py:48:1 warning fix review placing calls_cycle before the helpers it calls
+LAY006 parity/call_order.py:56:1 warning fix review placing many before the helpers it calls
+LAY006 parity/call_order.py:60:1 warning fix review placing nested_calls before the helpers it calls
+LAY006 parity/call_order_eof.py:5:1 warning fix review placing caller before the helpers it calls
+LAY006 parity/call_order_tight.py:3:1 warning fix review placing caller before the helpers it calls
+LAY006 parity/shadowed_aggregates.py:11:1 warning fix review placing run before the helpers it calls
+LAY006 parity/shadowed_builtins.py:8:1 warning fix review placing chain before the helpers it calls
 LAY008 parity/class_constants.py:100:5 warning fix move private constant Reads._MOVABLE to module scope
 LAY008 parity/class_constants.py:102:5 warning fix move private constant Reads._ANNOTATED_LITERAL to module scope
 LAY008 parity/class_constants.py:103:6 warning move private constant Reads._PARENTHESIZED to module scope
@@ -982,13 +982,13 @@ LAY008 parity/class_constants.py:96:5 warning move private constant OnlyConstant
 LAY008 parity/class_constants.py:9:5 warning fix move private constant Controller._MAPPING to module scope
 LAY008 parity/class_constants_eof.py:3:5 warning fix move private constant Tail._LAST to module scope
 LAY009 parity/generics/kept_generic.py:None:None hint module name "kept_generic" repeats "generic" from package "parity.generics"
-LAY010 parity/reexport_styles/plain_module.py:1:21 hint parity.reexport_styles.plain_module only re-exports imported names
-LAY010 parity/reexports/declared.py:5:21 hint parity.reexports.declared only re-exports imported names
-LAY010 parity/reexports/declared_after.py:1:15 hint parity.reexports.declared_after only re-exports imported names
-LAY010 parity/reexports/declared_twice.py:2:15 hint parity.reexports.declared_twice only re-exports imported names
-LAY010 parity/reexports/multiline.py:2:5 hint parity.reexports.multiline only re-exports imported names
-LAY010 parity/reexports/plain.py:1:21 hint parity.reexports.plain only re-exports imported names
-LAY010 parity/reexports/relative_future.py:1:25 hint parity.reexports.relative_future only re-exports imported names
+LAY010 parity/reexport_styles/plain_module.py:1:21 warning parity.reexport_styles.plain_module only re-exports imported names
+LAY010 parity/reexports/declared.py:5:21 warning parity.reexports.declared only re-exports imported names
+LAY010 parity/reexports/declared_after.py:1:15 warning parity.reexports.declared_after only re-exports imported names
+LAY010 parity/reexports/declared_twice.py:2:15 warning parity.reexports.declared_twice only re-exports imported names
+LAY010 parity/reexports/multiline.py:2:5 warning parity.reexports.multiline only re-exports imported names
+LAY010 parity/reexports/plain.py:1:21 warning parity.reexports.plain only re-exports imported names
+LAY010 parity/reexports/relative_future.py:1:25 warning parity.reexports.relative_future only re-exports imported names
 LAY011 parity/module_loggers/after_logger.py:5:1 warning fix place module logger other immediately after imports
 LAY011 parity/module_loggers/aliased.py:4:1 warning fix place module logger _logger immediately after imports
 LAY011 parity/module_loggers/annotated.py:5:1 warning fix place module logger _logger immediately after imports
@@ -1022,10 +1022,10 @@ LAY011 parity/module_loggers/two_before.py:2:1 warning place module logger _logg
 LAY011 parity/module_loggers/two_before.py:3:1 warning place module logger other immediately after imports
 LAY011 parity/module_loggers/two_loggers.py:4:1 warning fix place module logger _logger immediately after imports
 LAY011 parity/module_loggers/two_loggers.py:5:1 warning fix place module logger other immediately after imports
-LAY012 parity/domain_errors/__init__.py:1:1 hint docstring only repeats the name `domain_errors`
-LAY012 parity/module_loggers/docstring.py:1:1 hint docstring only repeats the name `docstring`
-LAY012 parity/module_loggers/docstring_only.py:1:1 hint docstring only repeats the name `docstring_only`
-LAY012 parity/quoted_annotations/docstring_only_code.py:1:1 hint docstring only repeats the name `docstring_only_code`
+LAY012 parity/domain_errors/__init__.py:1:1 warning docstring only repeats the name `domain_errors`
+LAY012 parity/module_loggers/docstring.py:1:1 warning docstring only repeats the name `docstring`
+LAY012 parity/module_loggers/docstring_only.py:1:1 warning docstring only repeats the name `docstring_only`
+LAY012 parity/quoted_annotations/docstring_only_code.py:1:1 warning docstring only repeats the name `docstring_only_code`
 MET001 parity/broad_handlers.py:162:24 warning fix unused suppression (all codes)
 MET001 parity/broad_handlers.py:166:24 warning fix unused suppression (all codes)
 MET001 parity/suppressed.py:14:41 warning fix unused suppression (all codes)
@@ -1089,42 +1089,42 @@ MOD003 parity/discriminators.py:36:5 hint consider a StrEnum member for Spelled.
 MOD003 parity/discriminators.py:43:9 hint consider a StrEnum member for Local.type's discriminator '\t\x7f\xad😀'
 MOD003 parity/discriminators.py:54:17 hint consider a StrEnum member for Inner.kind's discriminator 'deep'
 MOD003 parity/discriminators.py:9:5 hint consider a StrEnum member for Event.type's discriminator 'checkpoint.extension'
-MOD004 parity/enum_styles/__init__.py:10:1 hint fix StrEnum Plain derives values with auto()
-MOD004 parity/enum_styles/__init__.py:16:1 hint fix StrEnum Qualified derives values with auto()
-MOD004 parity/enum_styles/__init__.py:20:1 hint fix StrEnum Aliased derives values with auto()
-MOD004 parity/enum_styles/__init__.py:24:1 hint fix StrEnum Renamed derives values with auto()
-MOD004 parity/enum_styles/__init__.py:28:1 hint fix StrEnum Annotated derives values with auto()
-MOD004 parity/enum_styles/__init__.py:44:1 hint StrEnum Generated derives values with auto()
-MOD004 parity/enum_styles/__init__.py:51:1 hint StrEnum GeneratedAssign derives values with auto()
-MOD004 parity/enum_styles/__init__.py:56:1 hint fix StrEnum GeneratedAsync derives values with auto()
-MOD004 parity/enum_styles/__init__.py:63:1 hint fix StrEnum Duplicate derives values with auto()
-MOD004 parity/enum_styles/__init__.py:68:1 hint fix StrEnum DuplicateMixed derives values with auto()
-MOD004 parity/enum_styles/__init__.py:91:1 hint fix StrEnum Unicode derives values with auto()
-MOD004 parity/enum_styles/__init__.py:98:5 hint fix StrEnum Local derives values with auto()
-MOD004 parity/enum_styles/commented.py:7:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/derived/__init__.py:13:1 hint fix StrEnum Custom has custom values; spell its auto() members explicitly
-MOD004 parity/enum_styles/derived/__init__.py:23:1 hint fix StrEnum Qualified spells values that auto() derives
-MOD004 parity/enum_styles/derived/__init__.py:27:1 hint StrEnum Generated spells values that auto() derives
-MOD004 parity/enum_styles/derived/__init__.py:38:1 hint fix StrEnum Duplicate spells values that auto() derives
-MOD004 parity/enum_styles/derived/__init__.py:44:1 hint fix StrEnum Annotated spells values that auto() derives
-MOD004 parity/enum_styles/derived/__init__.py:7:1 hint fix StrEnum Redundant spells values that auto() derives
-MOD004 parity/enum_styles/derived/auto_taken.py:6:1 hint StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/derived/no_auto.py:5:1 hint fix StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/derived/no_import_line.py:4:1 hint fix StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/derived/two_autos.py:4:1 hint fix StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/derived/two_modules.py:5:1 hint fix StrEnum Literal spells values that auto() derives
-MOD004 parity/enum_styles/in_string.py:6:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/only_use.py:4:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/own_line.py:5:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/relative.py:4:1 hint fix StrEnum Relative derives values with auto()
-MOD004 parity/enum_styles/renamed_use.py:4:1 hint fix StrEnum Only derives values with auto()
-MOD004 parity/enum_styles/still_used.py:4:1 hint fix StrEnum Only derives values with auto()
-MOD005 parity/stateful.py:10:1 hint Dataclass Assigns mutates its own fields after construction in set, augmented, annotated, bare_annotation, deleted, unpacked, item, nested_function, default_argument, renamed
-MOD005 parity/stateful.py:150:1 hint Dataclass WithOptions mutates its own fields after construction in set
-MOD005 parity/stateful.py:159:1 hint Dataclass SecondDecorator mutates its own fields after construction in set
-MOD005 parity/stateful.py:168:1 hint Dataclass FirstDecides mutates its own fields after construction in set
-MOD005 parity/stateful.py:182:5 hint Dataclass Local mutates its own fields after construction in set
-MOD005 parity/stateful.py:75:1 hint Dataclass ExplicitlyMutable mutates its own fields after construction in append, update, add, pop_left, by_factory_call, uses_setattr
+MOD004 parity/enum_styles/__init__.py:10:1 warning fix StrEnum Plain derives values with auto()
+MOD004 parity/enum_styles/__init__.py:16:1 warning fix StrEnum Qualified derives values with auto()
+MOD004 parity/enum_styles/__init__.py:20:1 warning fix StrEnum Aliased derives values with auto()
+MOD004 parity/enum_styles/__init__.py:24:1 warning fix StrEnum Renamed derives values with auto()
+MOD004 parity/enum_styles/__init__.py:28:1 warning fix StrEnum Annotated derives values with auto()
+MOD004 parity/enum_styles/__init__.py:44:1 warning StrEnum Generated derives values with auto()
+MOD004 parity/enum_styles/__init__.py:51:1 warning StrEnum GeneratedAssign derives values with auto()
+MOD004 parity/enum_styles/__init__.py:56:1 warning fix StrEnum GeneratedAsync derives values with auto()
+MOD004 parity/enum_styles/__init__.py:63:1 warning fix StrEnum Duplicate derives values with auto()
+MOD004 parity/enum_styles/__init__.py:68:1 warning fix StrEnum DuplicateMixed derives values with auto()
+MOD004 parity/enum_styles/__init__.py:91:1 warning fix StrEnum Unicode derives values with auto()
+MOD004 parity/enum_styles/__init__.py:98:5 warning fix StrEnum Local derives values with auto()
+MOD004 parity/enum_styles/commented.py:7:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/derived/__init__.py:13:1 warning fix StrEnum Custom has custom values; spell its auto() members explicitly
+MOD004 parity/enum_styles/derived/__init__.py:23:1 warning fix StrEnum Qualified spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:27:1 warning StrEnum Generated spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:38:1 warning fix StrEnum Duplicate spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:44:1 warning fix StrEnum Annotated spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:7:1 warning fix StrEnum Redundant spells values that auto() derives
+MOD004 parity/enum_styles/derived/auto_taken.py:6:1 warning StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/no_auto.py:5:1 warning fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/no_import_line.py:4:1 warning fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/two_autos.py:4:1 warning fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/two_modules.py:5:1 warning fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/in_string.py:6:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/only_use.py:4:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/own_line.py:5:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/relative.py:4:1 warning fix StrEnum Relative derives values with auto()
+MOD004 parity/enum_styles/renamed_use.py:4:1 warning fix StrEnum Only derives values with auto()
+MOD004 parity/enum_styles/still_used.py:4:1 warning fix StrEnum Only derives values with auto()
+MOD005 parity/stateful.py:10:1 warning Dataclass Assigns mutates its own fields after construction in set, augmented, annotated, bare_annotation, deleted, unpacked, item, nested_function, default_argument, renamed
+MOD005 parity/stateful.py:150:1 warning Dataclass WithOptions mutates its own fields after construction in set
+MOD005 parity/stateful.py:159:1 warning Dataclass SecondDecorator mutates its own fields after construction in set
+MOD005 parity/stateful.py:168:1 warning Dataclass FirstDecides mutates its own fields after construction in set
+MOD005 parity/stateful.py:182:5 warning Dataclass Local mutates its own fields after construction in set
+MOD005 parity/stateful.py:75:1 warning Dataclass ExplicitlyMutable mutates its own fields after construction in append, update, add, pop_left, by_factory_call, uses_setattr
 MOD006 parity/dataclass_policy/__init__.py:101:1 warning fix Dataclass Parenthesized is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 MOD006 parity/dataclass_policy/__init__.py:106:1 warning fix Dataclass ParenthesizedCall is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 MOD006 parity/dataclass_policy/__init__.py:113:1 warning fix Dataclass MultiLine is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
@@ -1746,141 +1746,141 @@ TYP004 parity/async_contexts/unmatched.py:50:31 warning fix use AsyncGenerator[1
 TYP004 parity/async_contexts/word_boundary.py:8:24 warning fix use AsyncGenerator[int, None] for @asynccontextmanager function manager
 TYP005 parity/discriminators.py:28:11 hint consider a shared alias for Literal['a', 'b']; 2 occurrences in parity
 TYP005 parity/quoted_annotations/needs_future.py:14:14 hint consider a shared alias for Literal['a', 'b']; 2 occurrences in parity
-TYP006 parity/async_contexts/guarded.py:9:24 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/async_contexts/module_attributes.py:24:23 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/async_contexts/quoted.py:6:23 hint 7 quoted annotation(s); an annotations future import defers them
-TYP006 parity/async_contexts/quoted_only.py:6:21 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/callables.py:67:21 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/conditionals.py:29:49 hint 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/constructors.py:139:17 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/discriminators.py:9:15 hint 16 quoted annotation(s); an annotations future import defers them
-TYP006 parity/frameworks.py:18:20 hint 4 quoted annotation(s); an annotations future import defers them
-TYP006 parity/frozen.py:13:14 hint 5 quoted annotation(s); an annotations future import defers them
-TYP006 parity/future_policy/needed/quoted.py:4:18 hint fix 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/loop_collections.py:19:13 hint 9 quoted annotation(s); an annotations future import defers them
-TYP006 parity/none_defaults.py:42:15 hint 4 quoted annotation(s); an annotations future import defers them
-TYP006 parity/parallel_records.py:15:13 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/awaited.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/comment_first.py:3:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/concatenated.py:3:4 hint fix 2 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/decorated_class_first.py:3:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/decorated_first.py:3:14 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/deferred/__init__.py:1:8 hint fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
-TYP006 parity/quoted_annotations/deferred/forbidden/__init__.py:3:8 hint fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
-TYP006 parity/quoted_annotations/docstring_only_code.py:2:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/escaped.py:3:4 hint fix 3 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/first_statement.py:1:14 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/forbidden/with_future.py:3:8 hint fix 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/fstrings.py:3:6 hint 15 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/future_later.py:4:8 hint fix 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/guarded_future.py:4:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/has_future.py:4:14 hint fix 3 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/loose_operators.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/multiline.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/needs_future.py:6:14 hint fix 27 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/no_docstring.py:4:14 hint fix 2 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/older/__init__.py:1:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/other_future.py:3:8 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/quoted_annotations/spaced.py:3:4 hint fix 3 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/ternary.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/tstrings.py:3:6 hint 6 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/unicode.py:3:5 hint 3 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/unparsable.py:3:4 hint 2 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/walrus.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/quoted_annotations/yielded.py:3:4 hint 1 quoted annotation(s); the annotations future import already defers them
-TYP006 parity/signatures.py:15:26 hint fix 1 quoted annotation(s); an annotations future import defers them
-TYP006 parity/stateful.py:78:11 hint 2 quoted annotation(s); an annotations future import defers them
-TYP006 parity/tuples.py:21:9 hint fix 2 quoted annotation(s); an annotations future import defers them
-TYP006 parity/unit_durations.py:49:14 hint 4 quoted annotation(s); an annotations future import defers them
-TYP007 parity/tuples.py:10:11 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:15:19 hint tuple[int, int, str] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:16:14 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:17:10 hint Tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:18:12 hint typing.Tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
-TYP007 parity/tuples.py:19:12 hint typing_extensions.Tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:22:16 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:23:10 hint tuple[*Ts, int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:24:11 hint tuple[1, 1.0, 'a', b'b', None, True] leaves its fields unnamed (three or more elements)
-TYP007 parity/tuples.py:25:20 hint tuple[list[int], list[int], typing.Any] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:26:10 hint tuple[größe, größe] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:27:11 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:30:20 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:31:36 hint tuple[str, str, str] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:34:15 hint tuple[int, int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:35:19 hint tuple[T, T] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:39:8 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:41:8 hint tuple[str, str] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:42:9 hint tuple[bytes, bytes] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:43:8 hint tuple[float, float] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:44:10 hint tuple[bool, bool] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:45:6 hint tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
-TYP007 parity/tuples.py:46:12 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:51:12 hint tuple[str, str] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:63:19 hint tuple[bytes, bytes] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:68:24 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:73:25 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:78:12 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:81:21 hint tuple[str, str] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:87:34 hint tuple[int, int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:90:51 hint tuple[int, int] leaves its fields unnamed (repeated element type)
-TYP007 parity/tuples.py:9:8 hint tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
-TYP008 parity/generics/aliased.py:12:1 hint fix declare type parameters inline on class Two
-TYP008 parity/generics/aliased.py:8:1 hint fix declare type parameters inline on class One
-TYP008 parity/generics/bases.py:107:5 hint fix declare type parameters inline on class Nested
-TYP008 parity/generics/bases.py:10:1 hint fix declare type parameters inline on class BeforeBase
-TYP008 parity/generics/bases.py:14:1 hint fix declare type parameters inline on class WithMetaclass
-TYP008 parity/generics/bases.py:22:1 hint fix declare type parameters inline on class Middle
-TYP008 parity/generics/bases.py:26:1 hint fix declare type parameters inline on class SpacedName
-TYP008 parity/generics/bases.py:30:1 hint fix declare type parameters inline on class ManySpaces
-TYP008 parity/generics/bases.py:34:1 hint fix declare type parameters inline on class Trailing
-TYP008 parity/generics/bases.py:38:1 hint fix declare type parameters inline on class MultiLine
-TYP008 parity/generics/bases.py:44:1 hint fix declare type parameters inline on class MultiLineTwo
-TYP008 parity/generics/bases.py:51:1 hint declare type parameters inline on class CommentAfter
-TYP008 parity/generics/bases.py:58:1 hint declare type parameters inline on class CommentBefore
-TYP008 parity/generics/bases.py:65:1 hint declare type parameters inline on class CommentInside
-TYP008 parity/generics/bases.py:6:1 hint fix declare type parameters inline on class AfterBase
-TYP008 parity/generics/bases.py:71:1 hint declare type parameters inline on class Continued
-TYP008 parity/generics/bases.py:76:1 hint declare type parameters inline on class ParenthesizedBase
-TYP008 parity/generics/bases.py:80:1 hint declare type parameters inline on class ParenthesizedTwo
-TYP008 parity/generics/bases.py:86:1 hint fix declare type parameters inline on class Decorated
-TYP008 parity/generics/bases.py:90:1 hint fix declare type parameters inline on class TwoGenerics
-TYP008 parity/generics/bases.py:94:1 hint fix declare type parameters inline on class Duplicate
-TYP008 parity/generics/commented_import.py:10:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/guarded.py:7:1 hint declare type parameters inline on class Box
-TYP008 parity/generics/in_string.py:7:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/kept_generic.py:11:1 hint declare type parameters inline on class Refused
-TYP008 parity/generics/kept_generic.py:7:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/kept_imports.py:6:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/kinds.py:11:1 hint fix declare type parameters inline on class Everything
-TYP008 parity/generics/not_alone.py:6:1 hint declare type parameters inline on class Box
-TYP008 parity/generics/refused.py:100:1 hint declare type parameters inline on class U
-TYP008 parity/generics/refused.py:104:1 hint declare type parameters inline on class V
-TYP008 parity/generics/refused.py:108:1 hint declare type parameters inline on class W
-TYP008 parity/generics/refused.py:24:1 hint declare type parameters inline on class A
-TYP008 parity/generics/refused.py:28:1 hint declare type parameters inline on class B
-TYP008 parity/generics/refused.py:32:1 hint declare type parameters inline on class C
-TYP008 parity/generics/refused.py:36:1 hint declare type parameters inline on class D
-TYP008 parity/generics/refused.py:40:1 hint declare type parameters inline on class E
-TYP008 parity/generics/refused.py:44:1 hint declare type parameters inline on class F
-TYP008 parity/generics/refused.py:48:1 hint declare type parameters inline on class G
-TYP008 parity/generics/refused.py:52:1 hint declare type parameters inline on class H
-TYP008 parity/generics/refused.py:56:1 hint declare type parameters inline on class I
-TYP008 parity/generics/refused.py:60:1 hint declare type parameters inline on class J
-TYP008 parity/generics/refused.py:64:1 hint declare type parameters inline on class K
-TYP008 parity/generics/refused.py:68:1 hint declare type parameters inline on class L
-TYP008 parity/generics/refused.py:72:1 hint declare type parameters inline on class M
-TYP008 parity/generics/refused.py:76:1 hint declare type parameters inline on class N
-TYP008 parity/generics/refused.py:80:1 hint declare type parameters inline on class O
-TYP008 parity/generics/refused.py:84:1 hint declare type parameters inline on class P
-TYP008 parity/generics/refused.py:88:1 hint declare type parameters inline on class Q
-TYP008 parity/generics/refused.py:92:1 hint declare type parameters inline on class R
-TYP008 parity/generics/refused.py:96:1 hint declare type parameters inline on class S
-TYP008 parity/generics/shared.py:6:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/simple.py:6:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/split_imports.py:8:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/trailing_comment.py:6:1 hint fix declare type parameters inline on class Box
-TYP008 parity/generics/two_classes.py:10:1 hint fix declare type parameters inline on class Two
-TYP008 parity/generics/two_classes.py:6:1 hint fix declare type parameters inline on class One
+TYP006 parity/async_contexts/guarded.py:9:24 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/async_contexts/module_attributes.py:24:23 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/async_contexts/quoted.py:6:23 warning 7 quoted annotation(s); an annotations future import defers them
+TYP006 parity/async_contexts/quoted_only.py:6:21 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/callables.py:67:21 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/conditionals.py:29:49 warning 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/constructors.py:139:17 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/discriminators.py:9:15 warning 16 quoted annotation(s); an annotations future import defers them
+TYP006 parity/frameworks.py:18:20 warning 4 quoted annotation(s); an annotations future import defers them
+TYP006 parity/frozen.py:13:14 warning 5 quoted annotation(s); an annotations future import defers them
+TYP006 parity/future_policy/needed/quoted.py:4:18 warning fix 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/loop_collections.py:19:13 warning 9 quoted annotation(s); an annotations future import defers them
+TYP006 parity/none_defaults.py:42:15 warning 4 quoted annotation(s); an annotations future import defers them
+TYP006 parity/parallel_records.py:15:13 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/awaited.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/comment_first.py:3:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/concatenated.py:3:4 warning fix 2 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/decorated_class_first.py:3:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/decorated_first.py:3:14 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/deferred/__init__.py:1:8 warning fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
+TYP006 parity/quoted_annotations/deferred/forbidden/__init__.py:3:8 warning fix 1 quoted annotation(s); annotations are deferred on Python 3.14+
+TYP006 parity/quoted_annotations/docstring_only_code.py:2:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/escaped.py:3:4 warning fix 3 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/first_statement.py:1:14 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/forbidden/with_future.py:3:8 warning fix 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/fstrings.py:3:6 warning 15 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/future_later.py:4:8 warning fix 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/guarded_future.py:4:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/has_future.py:4:14 warning fix 3 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/loose_operators.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/multiline.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/needs_future.py:6:14 warning fix 27 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/no_docstring.py:4:14 warning fix 2 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/older/__init__.py:1:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/other_future.py:3:8 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/quoted_annotations/spaced.py:3:4 warning fix 3 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/ternary.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/tstrings.py:3:6 warning 6 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/unicode.py:3:5 warning 3 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/unparsable.py:3:4 warning 2 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/walrus.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/quoted_annotations/yielded.py:3:4 warning 1 quoted annotation(s); the annotations future import already defers them
+TYP006 parity/signatures.py:15:26 warning fix 1 quoted annotation(s); an annotations future import defers them
+TYP006 parity/stateful.py:78:11 warning 2 quoted annotation(s); an annotations future import defers them
+TYP006 parity/tuples.py:21:9 warning fix 2 quoted annotation(s); an annotations future import defers them
+TYP006 parity/unit_durations.py:49:14 warning 4 quoted annotation(s); an annotations future import defers them
+TYP007 parity/tuples.py:10:11 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:15:19 warning tuple[int, int, str] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:16:14 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:17:10 warning Tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:18:12 warning typing.Tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
+TYP007 parity/tuples.py:19:12 warning typing_extensions.Tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:22:16 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:23:10 warning tuple[*Ts, int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:24:11 warning tuple[1, 1.0, 'a', b'b', None, True] leaves its fields unnamed (three or more elements)
+TYP007 parity/tuples.py:25:20 warning tuple[list[int], list[int], typing.Any] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:26:10 warning tuple[größe, größe] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:27:11 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:30:20 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:31:36 warning tuple[str, str, str] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:34:15 warning tuple[int, int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:35:19 warning tuple[T, T] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:39:8 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:41:8 warning tuple[str, str] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:42:9 warning tuple[bytes, bytes] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:43:8 warning tuple[float, float] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:44:10 warning tuple[bool, bool] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:45:6 warning tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
+TYP007 parity/tuples.py:46:12 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:51:12 warning tuple[str, str] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:63:19 warning tuple[bytes, bytes] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:68:24 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:73:25 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:78:12 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:81:21 warning tuple[str, str] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:87:34 warning tuple[int, int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:90:51 warning tuple[int, int] leaves its fields unnamed (repeated element type)
+TYP007 parity/tuples.py:9:8 warning tuple[int, str, bytes] leaves its fields unnamed (three or more elements)
+TYP008 parity/generics/aliased.py:12:1 warning fix declare type parameters inline on class Two
+TYP008 parity/generics/aliased.py:8:1 warning fix declare type parameters inline on class One
+TYP008 parity/generics/bases.py:107:5 warning fix declare type parameters inline on class Nested
+TYP008 parity/generics/bases.py:10:1 warning fix declare type parameters inline on class BeforeBase
+TYP008 parity/generics/bases.py:14:1 warning fix declare type parameters inline on class WithMetaclass
+TYP008 parity/generics/bases.py:22:1 warning fix declare type parameters inline on class Middle
+TYP008 parity/generics/bases.py:26:1 warning fix declare type parameters inline on class SpacedName
+TYP008 parity/generics/bases.py:30:1 warning fix declare type parameters inline on class ManySpaces
+TYP008 parity/generics/bases.py:34:1 warning fix declare type parameters inline on class Trailing
+TYP008 parity/generics/bases.py:38:1 warning fix declare type parameters inline on class MultiLine
+TYP008 parity/generics/bases.py:44:1 warning fix declare type parameters inline on class MultiLineTwo
+TYP008 parity/generics/bases.py:51:1 warning declare type parameters inline on class CommentAfter
+TYP008 parity/generics/bases.py:58:1 warning declare type parameters inline on class CommentBefore
+TYP008 parity/generics/bases.py:65:1 warning declare type parameters inline on class CommentInside
+TYP008 parity/generics/bases.py:6:1 warning fix declare type parameters inline on class AfterBase
+TYP008 parity/generics/bases.py:71:1 warning declare type parameters inline on class Continued
+TYP008 parity/generics/bases.py:76:1 warning declare type parameters inline on class ParenthesizedBase
+TYP008 parity/generics/bases.py:80:1 warning declare type parameters inline on class ParenthesizedTwo
+TYP008 parity/generics/bases.py:86:1 warning fix declare type parameters inline on class Decorated
+TYP008 parity/generics/bases.py:90:1 warning fix declare type parameters inline on class TwoGenerics
+TYP008 parity/generics/bases.py:94:1 warning fix declare type parameters inline on class Duplicate
+TYP008 parity/generics/commented_import.py:10:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/guarded.py:7:1 warning declare type parameters inline on class Box
+TYP008 parity/generics/in_string.py:7:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/kept_generic.py:11:1 warning declare type parameters inline on class Refused
+TYP008 parity/generics/kept_generic.py:7:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/kept_imports.py:6:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/kinds.py:11:1 warning fix declare type parameters inline on class Everything
+TYP008 parity/generics/not_alone.py:6:1 warning declare type parameters inline on class Box
+TYP008 parity/generics/refused.py:100:1 warning declare type parameters inline on class U
+TYP008 parity/generics/refused.py:104:1 warning declare type parameters inline on class V
+TYP008 parity/generics/refused.py:108:1 warning declare type parameters inline on class W
+TYP008 parity/generics/refused.py:24:1 warning declare type parameters inline on class A
+TYP008 parity/generics/refused.py:28:1 warning declare type parameters inline on class B
+TYP008 parity/generics/refused.py:32:1 warning declare type parameters inline on class C
+TYP008 parity/generics/refused.py:36:1 warning declare type parameters inline on class D
+TYP008 parity/generics/refused.py:40:1 warning declare type parameters inline on class E
+TYP008 parity/generics/refused.py:44:1 warning declare type parameters inline on class F
+TYP008 parity/generics/refused.py:48:1 warning declare type parameters inline on class G
+TYP008 parity/generics/refused.py:52:1 warning declare type parameters inline on class H
+TYP008 parity/generics/refused.py:56:1 warning declare type parameters inline on class I
+TYP008 parity/generics/refused.py:60:1 warning declare type parameters inline on class J
+TYP008 parity/generics/refused.py:64:1 warning declare type parameters inline on class K
+TYP008 parity/generics/refused.py:68:1 warning declare type parameters inline on class L
+TYP008 parity/generics/refused.py:72:1 warning declare type parameters inline on class M
+TYP008 parity/generics/refused.py:76:1 warning declare type parameters inline on class N
+TYP008 parity/generics/refused.py:80:1 warning declare type parameters inline on class O
+TYP008 parity/generics/refused.py:84:1 warning declare type parameters inline on class P
+TYP008 parity/generics/refused.py:88:1 warning declare type parameters inline on class Q
+TYP008 parity/generics/refused.py:92:1 warning declare type parameters inline on class R
+TYP008 parity/generics/refused.py:96:1 warning declare type parameters inline on class S
+TYP008 parity/generics/shared.py:6:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/simple.py:6:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/split_imports.py:8:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/trailing_comment.py:6:1 warning fix declare type parameters inline on class Box
+TYP008 parity/generics/two_classes.py:10:1 warning fix declare type parameters inline on class Two
+TYP008 parity/generics/two_classes.py:6:1 warning fix declare type parameters inline on class One
 VIS001 parity/async_contexts/extended.py:15:1 warning stream is public, but has no observed use outside its module
 VIS001 parity/async_contexts/local_import.py:4:1 warning scope is public, but has no observed use outside its module
 VIS001 parity/async_contexts/reused.py:10:1 warning other is public, but has no observed use outside its module

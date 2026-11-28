@@ -7,7 +7,7 @@ class NestedConditionalExpression(Rule):
     code = "CPX005"
     name = "complexity/forbidden-nested-conditional"
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A conditional expression directly contains another result conditional.",
@@ -34,7 +34,7 @@ class NestedConditionalExpression(Rule):
             "Use explicit if/elif or match statements. Preserve branch order, "
             "precedence and lazy evaluation; an eagerly evaluated dictionary can "
             "change behavior. No automatic rewrite is performed. Enable "
-            "rules: {complexity/forbidden-nested-conditional: hint}, or select CPX005. "
+            "rules: {complexity/forbidden-nested-conditional: warning}, or select CPX005. "
             "Package overrides and reasoned suppressions are supported."
         ),
         canonical=(

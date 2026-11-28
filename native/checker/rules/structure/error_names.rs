@@ -40,7 +40,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     "kind": "class",
                     "name": name,
                     "suggested_name": suggested,
-                    "automatic_rename": false,
                 }),
                 hint: format!(
                     "Rename the class to \"{suggested}\"; update references, except clauses and \
@@ -96,7 +95,6 @@ fn check_modules(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 "kind": kind,
                 "name": segment,
                 "suggested_name": suggested,
-                "automatic_rename": false,
             }),
             hint,
             ..super::naming::named(context, module, path)

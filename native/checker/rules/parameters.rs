@@ -60,7 +60,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "function": name,
                 "positional": function.positional,
                 "keyword_only_candidates": excess,
-                "automatic_rewrite": false,
                 "suggested_rewrite": fix.is_some(),
             }),
             hint: format!(

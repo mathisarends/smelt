@@ -108,7 +108,6 @@ fn finding(
             "package": package,
             "names": names,
             "replacement": replacement,
-            "automatic_rewrite": edit_fix.is_some(),
         }),
         hint: format!(
             "Use {replacement}; combine imports from {package} in the same scope and guard, \

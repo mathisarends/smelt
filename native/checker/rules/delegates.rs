@@ -69,7 +69,6 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "method": caller.name.as_str(),
                     "delegate": name,
                     "delegate_line": delegate_line,
-                    "automatic_rewrite": false,
                 }),
                 hint: format!(
                     "Move the body of {name} into {} and delete {name}.",

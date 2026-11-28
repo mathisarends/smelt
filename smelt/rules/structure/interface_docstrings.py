@@ -7,7 +7,7 @@ class MissingInterfaceDocstring(Rule):
     code = "IDM005"
     name = "idioms/missing-interface-docstring"
     category = Category.IDIOMS
-    default_severity = Severity.HINT
+    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="An abstract or Protocol method has a placeholder body and no docstring.",
@@ -49,7 +49,7 @@ class MissingInterfaceDocstring(Rule):
             "method's contract; a docstring alone is a valid body, so drop the "
             "... (Ruff PIE790 reports a placeholder left after a docstring). "
             "No automatic rewrite is performed. Enable rules: "
-            "{idioms/missing-interface-docstring: hint}, or select IDM005. Package "
+            "{idioms/missing-interface-docstring: warning}, or select IDM005. Package "
             "overrides and reasoned inline suppressions are supported."
         ),
         canonical=(

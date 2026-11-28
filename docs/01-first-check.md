@@ -53,7 +53,9 @@ rules:
   tests/misplaced-test: error
 ```
 
-The value is `error`, `warning`, `hint`, `on` (catalog severity) or `off`. Find
+The value is `error`, `warning`, `hint`, `on` (catalog severity) or `off`.
+Errors and warnings are true findings to fix; a hint is a candidate to check
+first (see [severities](configuration.md#severities)). Find
 more with `smelt rules --unconfigured`, or try a family for one run with
 `smelt check --select typing`.
 

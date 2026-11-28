@@ -13,8 +13,8 @@ ARC013 src/app/session/infrastructure/repository.py:None:None error src/app/sess
 ARC013 src/lib/tests/lib/test_missing.py:None:None error src/lib/tests/lib/test_missing.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 src/lib/tests/lib/test_tools.py:None:None error src/lib/tests/lib/test_tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 src/lib/tools.py:None:None error src/lib/tools.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-IMP004 tests/app/billing/test_invoice.py:1:1 hint fix import these names from the existing app.billing package API
-IMP004 tests/app/billing/test_invoice_rounding.py:1:1 hint fix import these names from the existing app.billing package API
+IMP004 tests/app/billing/test_invoice.py:1:1 warning fix import these names from the existing app.billing package API
+IMP004 tests/app/billing/test_invoice_rounding.py:1:1 warning fix import these names from the existing app.billing package API
 LAY009 src/lib/tests/lib/test_missing.py:None:None hint module name "test_missing" repeats "test" from package "lib.tests"
 LAY009 src/lib/tests/lib/test_tools.py:None:None hint module name "test_tools" repeats "test" from package "lib.tests"
 TST001 tests/billing/test_payment.py:None:None error test_payment.py belongs in tests/app/billing/
