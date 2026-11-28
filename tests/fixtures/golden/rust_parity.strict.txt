@@ -1618,6 +1618,7 @@ TST011 parity_tests/test_random.py:28:None warning review random test data; pref
 TST011 parity_tests/test_random.py:33:None warning review random test data; prefer fixed inputs or a seeded local generator
 TST011 parity_tests/test_random.py:36:None warning review random test data; prefer fixed inputs or a seeded local generator
 TST011 parity_tests/test_random.py:40:None warning review random test data; prefer fixed inputs or a seeded local generator
+TST015 parity_tests/test_awaits.py:109:12 hint AsyncMock stands in for an object without a spec
 TYP001 parity/future_policy/deferred/__init__.py:1:1 error contract "future_deferred" forbids the annotations future import
 TYP001 parity/future_policy/forbidden/__init__.py:1:1 error contract "future_forbidden" forbids the annotations future import
 TYP001 parity/future_policy/forbidden/several.py:1:1 error contract "future_forbidden" forbids the annotations future import
