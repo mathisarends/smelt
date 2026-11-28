@@ -27,6 +27,15 @@ if TYPE_CHECKING:
             [],
         ),
         (
+            "if not result.ready:\n    pytest.skip('backend unavailable')\nelse:\n    assert result.value == 42",
+            [],
+        ),
+        (
+            "match result.kind:\n    case 'ready':\n        assert result.value == 42"
+            "\n    case _:\n        pytest.skip('backend unavailable')",
+            [],
+        ),
+        (
             "if result.ready:\n    assert result.value == 42\nelse:\n    assert result.error",
             [],
         ),

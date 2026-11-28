@@ -11,6 +11,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   only runs under a result-dependent `if` or `match`.
 - Enable [TST016](docs/rules/TST016.md) to review local fixtures that shadow a
   fixture of the same registered name from an ancestor `conftest.py`.
+- Project rules can use `references.to(...)` for resolved value and attribute
+  loads, and `.outside(...)` on either matcher to exclude named modules and
+  their descendants. See [project rules](docs/project-rules.md).
+- [MOD002](docs/rules/MOD002.md) is now `modeling/forbidden-class-affix`. Use
+  `style.forbidden_class_affixes` to set prefixes and suffixes per package.
+  The default still checks `Base`. Run `smelt config migrate` to update the name.
 - Enable [TST014](docs/rules/TST014.md) to review port doubles repeated across
   test modules in one workspace member. `tests.duplicate_test_double_min_modules`
   sets the threshold, which defaults to three modules.

@@ -224,7 +224,7 @@ fn vacuous_evidence<'a>(
         .chain(
             test.calls
                 .iter()
-                .filter(|call| call.qualified == "pytest.fail")
+                .filter(|call| matches!(call.qualified.as_str(), "pytest.fail" | "pytest.skip"))
                 .map(|call| expression_key(call.node)),
         )
         .collect();

@@ -41,7 +41,7 @@ class TestOnlyChecksPossiblyEmptyData(Rule):
             "Assertions confined to a result-dependent loop never execute if the result is empty. A positive all(...) assertion also accepts an empty collection. This opt-in review aid reports tests whose entire recognized evidence has one of these shapes, including assertions inside one directly executed same-file helper. Empty iteration inside a helper or around its call remains subject to review. Literal nonempty iteration without filters, explicit empty-result comparisons and tests with an additional independent outcome check are retained. It does not prove collection cardinality, reachability or test effectiveness, and can flag intentional universal properties over empty collections."
             " An if or match whose outcome checks can all be skipped is also reviewed. "
             "An explicit else or unguarded catch-all case with checks on every branch "
-            "is retained, including pytest.fail branches. Conditions based only on "
+            "is retained, including branches that call pytest.fail or pytest.skip. Conditions based only on "
             "direct pytest.mark.parametrize inputs or recognized platform and environment "
             "reads are exempt. Runtime reachability and match exhaustiveness beyond "
             "the catch-all shape are not inferred."

@@ -266,9 +266,57 @@ style:
   overrides:
     class-names:
       match: app
-      rules: {modeling/forbidden-base-class-affix: error}
+      rules: {modeling/forbidden-class-affix: error}
 """
 CLASS_OPTIONS = CheckOptions(select=("MOD002",))
+
+
+def test_class_affix_policy_reports_configured_words_and_honors_overrides(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 2
+                project: {root_packages: [app]}
+                rules: {modeling/forbidden-class-affix: error}
+                style:
+                  forbidden_class_affixes: [Data, Info]
+                  overrides:
+                    legacy: {match: app.legacy, forbidden_class_affixes: []}
+                """,
+            "app/__init__.py": "",
+            "app/records.py": """
+                class RouteInfo: ...
+                class DataSource: ...
+                class RouteBase: ...
+                class Dataset: ...
+                class Metadata: ...
+                class Data: ...
+                """,
+            "app/legacy/__init__.py": "class RouteInfo: ...",
+        },
+    )
+    found = violations(root, CLASS_OPTIONS)
+    assert codes_at(found) == [
+        ("MOD002", "app/records.py", 1),
+        ("MOD002", "app/records.py", 2),
+    ]
+    assert [item.expected for item in found] == [
+        {
+            "class": "RouteInfo",
+            "forbidden_affix": "Info",
+            "position": "suffix",
+            "automatic_rename": False,
+        },
+        {
+            "class": "DataSource",
+            "forbidden_affix": "Data",
+            "position": "prefix",
+            "automatic_rename": False,
+        },
+    ]
 
 
 @pytest.mark.parametrize(
@@ -308,15 +356,15 @@ def test_suffix_convention_is_opt_in_and_preserves_imports_and_nearby_names(
     assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": plain + "rules: {modeling/forbidden-base-class-affix: error}\n"},
+        {"smelt.yml": plain + "rules: {modeling/forbidden-class-affix: error}\n"},
     )
     assert [v.code for v in violations(root)] == ["MOD002"]
 
 
 def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
     config = CLASS_CONFIG.replace(
-        "modeling/forbidden-base-class-affix: error",
-        "modeling/forbidden-base-class-affix: off",
+        "modeling/forbidden-class-affix: error",
+        "modeling/forbidden-class-affix: off",
     )
     root = _module_project(
         tmp_path, {"app/service.py": "class MessageBase: pass\n"}, config
@@ -422,9 +470,7 @@ class TestBaseClassPrefix:
 
         assert violations(root) == []
 
-    @pytest.mark.parametrize(
-        "selector", ["MOD002", "modeling/forbidden-base-class-affix"]
-    )
+    @pytest.mark.parametrize("selector", ["MOD002", "modeling/forbidden-class-affix"])
     def test_default_is_off_and_explicit_selection_activates_the_rule(
         self, tmp_path: Path, selector: str
     ) -> None:
@@ -444,7 +490,7 @@ class TestBaseClassPrefix:
     ) -> None:
         config = (
             CLASS_CONFIG
-            + "    compatibility:\n      match: app.compat\n      rules: {modeling/forbidden-base-class-affix: off}\n"
+            + "    compatibility:\n      match: app.compat\n      rules: {modeling/forbidden-class-affix: off}\n"
             + "    modern:\n      match: app.compat.modern\n      rules: {MOD002: error}\n"
         )
         root = _module_project(
@@ -488,7 +534,7 @@ class TestBaseClassPrefix:
         root = _module_project(
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
-            "version: 2\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-base-class-affix: error}\n",
+            "version: 2\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: error}\n",
         )
 
         assert codes_at(violations(root)) == [("MOD002", "app/service.py", 1)]
@@ -498,8 +544,8 @@ class TestBaseClassPrefix:
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
             CLASS_CONFIG.replace(
-                "modeling/forbidden-base-class-affix: error",
-                "modeling/forbidden-base-class-affix: off",
+                "modeling/forbidden-class-affix: error",
+                "modeling/forbidden-class-affix: off",
             ),
         )
 

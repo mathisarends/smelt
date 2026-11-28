@@ -109,7 +109,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.module_symbols:InternalPublicModuleSymbol",
     "smelt.rules.structure.none_defaults:ImplicitOptionalDefault",
     "smelt.rules.structure.navigation:DeepObjectNavigation",
-    "smelt.rules.structure.naming:ForbiddenBaseClassAffix",
+    "smelt.rules.structure.naming:ForbiddenClassAffix",
     "smelt.rules.structure.error_names:PreferErrorName",
     "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",
     "smelt.rules.structure.call_order:CallerBeforeCallee",

@@ -75,7 +75,7 @@ ignore:
         },
     }
     assert data["architecture"]["import_graph"] == {"type_checking": "ignore"}
-    assert data["rules"]["modeling/forbidden-base-class-affix"] == "error"
+    assert data["rules"]["modeling/forbidden-class-affix"] == "error"
     assert list(data["rules"].values()).count("warning") == 5
     assert data["ignore"][0]["rule"] == "imports/prefer-package-import"
     assert main([*args, "--write"]) == 0

@@ -134,6 +134,11 @@ POLICIES = {
         "style.forbidden_names contains naming restrictions.",
         lambda config: bool(config.structure.forbidden_names),
     ),
+    "MOD002": _option(
+        "forbidden_class_affixes",
+        "style or a package override sets forbidden_class_affixes.",
+        required=False,
+    ),
     "ARC014": PolicyActivation(
         "A package API requires modules or named public entry points.",
         lambda config: any(
