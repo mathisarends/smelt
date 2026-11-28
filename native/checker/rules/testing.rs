@@ -1,4 +1,5 @@
 //! TST002 to TST011 and TST013: test-quality rules over the analyzed test modules.
+pub(in crate::checker) mod doubles;
 mod skips;
 
 use crate::checker::analysis::dump::dump_expr;
@@ -17,9 +18,9 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 11] = [
+pub const TEST_RULES: [&str; 13] = [
     "TST002", "TST003", "TST004", "TST005", "TST006", "TST007", "TST008", "TST009", "TST010",
-    "TST011", "TST013",
+    "TST011", "TST013", "TST014", "TST015",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -66,6 +67,7 @@ pub struct TestProject<'a> {
     pub known: &'a HashSet<&'a str>,
     pub forbidden_mocks: &'a [PathPattern],
     pub tracked_skip_reason: Option<Regex>,
+    pub mock_ban: Option<&'a CatalogRule>,
 }
 
 struct Report<'r, 'a> {
@@ -141,6 +143,7 @@ pub fn check(
     rule: &CatalogRule,
     module: &TestModule<'_>,
     project: &TestProject<'_>,
+    mock_banned: bool,
 ) -> Vec<Violation> {
     let report = Report { rule, module };
     match rule.code.as_str() {
@@ -155,6 +158,7 @@ pub fn check(
         "TST010" => missing_awaits(&report),
         "TST011" => nondeterministic(&report),
         "TST013" => untracked_skips(&report, project),
+        "TST015" if !mock_banned => doubles::missing_mock_specs(&report),
         _ => Vec::new(),
     }
 }

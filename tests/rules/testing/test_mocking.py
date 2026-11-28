@@ -101,6 +101,99 @@ def test_patch_count_includes_decorators_and_object_patching(tmp_path: Path) -> 
     assert len(finding.expected["patches"]) == 2
 
 
+@pytest.mark.parametrize(
+    ("construction", "use", "reported"),
+    [
+        ("Double()", "alias.fetch.return_value = 10", True),
+        ("Double(spec=None)", "alias.fetch.assert_awaited_once()", True),
+        ("Double(spec=Port)", "alias.fetch()", False),
+        ("Double(spec_set=Port)", "alias.fetch()", False),
+        ("Double(wraps=port)", "alias.fetch()", False),
+        ("Double(Port)", "alias.fetch()", False),
+        ("Double(**options)", "alias.fetch()", False),
+        ("create_autospec(Port)", "alias.fetch()", False),
+        ("Double()", "alias(); alias.assert_awaited_once()", False),
+        ("Double()", "alias.return_value = 10", False),
+        ("Double()", "alias = callback; alias.fetch()", False),
+    ],
+)
+def test_missing_mock_spec_requires_object_use(
+    tmp_path: Path, construction: str, *, use: str, reported: bool
+) -> None:
+    root = _project(
+        tmp_path,
+        "from unittest.mock import AsyncMock as Double, create_autospec\n"
+        f"def test_run():\n    mock = {construction}\n    alias = mock\n    {use}\n",
+        "rules: {tests/missing-mock-spec: hint}\n",
+    )
+    found = violations(root, CheckOptions(select=("TST015",)))
+    assert bool(found) is reported
+    if reported:
+        assert [finding.line for finding in found] == [3]
+
+
+def test_mock_ban_takes_precedence_over_missing_spec(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "from unittest.mock import Mock\ndef test_run():\n    mock = Mock()\n    mock.fetch()\n",
+        "  forbidden_mock_paths: ['tests/domain/**']\n"
+        "rules: {tests/forbidden-mock: error, tests/missing-mock-spec: hint}\n",
+    )
+    assert [finding.code for finding in violations(root)] == ["TST003"]
+
+
+@pytest.mark.parametrize(("minimum", "reported"), [(3, True), (4, False)])
+def test_duplicate_doubles_count_modules_and_list_each_definition(
+    tmp_path: Path, minimum: int, *, reported: bool
+) -> None:
+    root = write_policy_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            f"tests: {{duplicate_test_double_min_modules: {minimum}}}\n"
+            "rules: {tests/duplicate-test-double: hint}\n",
+            "app/__init__.py": "from app.ports import Port\n",
+            "app/ports.py": "from typing import Protocol\nclass Port(Protocol): ...\nclass Concrete(Port): ...\n",
+            "tests/test_a.py": "from app import Port as Contract\nclass First(Contract): ...\nclass Second(Contract): ...\n",
+            "tests/test_b.py": "from app.ports import Port\nclass Third(Port): ...\n",
+            "tests/test_c.py": "import app.ports\nclass Fourth(app.ports.Port): ...\n",
+            "tests/conftest.py": "from app import Port\nclass Shared(Port): ...\n",
+            "tests/support.py": "from app import Port\nclass Shared(Port): ...\n",
+            "tests/test_d.py": "from app import Port\ndef test_local():\n    class Local(Port): ...\n",
+        },
+    )
+    found = violations(root, CheckOptions(select=("TST014",)))
+    if reported:
+        [finding] = found
+        assert (finding.path, finding.line) == ("tests/test_a.py", 2)
+        assert finding.expected is not None
+        assert finding.expected["port"] == "app.ports.Port"
+        assert {item["class"] for item in finding.expected["doubles"]} == {
+            "First",
+            "Second",
+            "Third",
+            "Fourth",
+        }
+    else:
+        assert found == []
+
+
+def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None:
+    root = write_policy_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
+            "smelt.yml": "version: 2\nproject: {workspace: uv, source_roots: [src]}\n",
+            "libs/ports/src/ports/__init__.py": "from abc import ABC\nclass Port(ABC): ...\n",
+            "libs/ports/tests/test_a.py": "from ports import Port\nclass First(Port): ...\n",
+            "libs/client/src/client/__init__.py": "",
+            "libs/client/tests/test_b.py": "from ports import Port\nclass Second(Port): ...\n",
+            "libs/client/tests/test_c.py": "from ports import Port\nclass Third(Port): ...\n",
+        },
+    )
+    assert violations(root, CheckOptions(select=("TST014",))) == []
+
+
 def test_patch_limit_zero_and_quality_exclusion(tmp_path: Path) -> None:
     root = _project(
         tmp_path,

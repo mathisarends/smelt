@@ -63,6 +63,29 @@ pub fn is_mock_assertion(name: &str) -> bool {
     MOCK_ASSERTIONS.contains(&name)
 }
 
+fn is_mock_control(name: &str) -> bool {
+    name.starts_with('_')
+        || is_mock_assertion(name)
+        || matches!(
+            name,
+            "attach_mock"
+                | "await_args"
+                | "await_args_list"
+                | "await_count"
+                | "call_args"
+                | "call_args_list"
+                | "call_count"
+                | "called"
+                | "configure_mock"
+                | "method_calls"
+                | "mock_add_spec"
+                | "mock_calls"
+                | "reset_mock"
+                | "return_value"
+                | "side_effect"
+        )
+}
+
 fn factory_type(qualified: &str) -> Option<&'static str> {
     match qualified {
         "asyncio.get_running_loop" | "asyncio.get_event_loop" => Some("asyncio.AbstractEventLoop"),
@@ -1144,6 +1167,14 @@ impl<'a, 's> TestVisitor<'a, 's> {
             .attribute_binding(node)
             .map(|item| item.qualified.clone());
         let receiver = self.binding(&node.value);
+        if let Some(owner) = &receiver
+            && owner.kind == Kind::Mock
+            && owner.provenance == "constructor"
+            && !is_mock_control(node.attr.as_str())
+            && let Some(origin) = &owner.mock_origin
+        {
+            self.result.mock_object_uses.insert(origin.clone());
+        }
         if qualified.as_deref() == Some("asyncio.AbstractEventLoop.time")
             && node.ctx == ExprContext::Store
             && let Some(function) = self.current()
