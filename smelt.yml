@@ -112,6 +112,7 @@ rules:
   complexity/excess-attribute-depth: warning
   complexity/excess-comprehension-loops: hint
   complexity/excess-constructor-decisions: hint
+  complexity/excess-constructor-parameters: hint
   complexity/excess-positional-parameters: {severity: warning, max: 3}
   complexity/forbidden-nested-conditional: warning
   complexity/inline-call-argument: warning
@@ -190,6 +191,7 @@ rules:
 
   # Static types, annotation evaluation and optional defaults.
   # Equal tuple shapes and repeated literals can represent distinct concepts.
+  typing/anonymous-dict-type: hint
   typing/anonymous-tuple-type: hint
   typing/deprecated-async-contextmanager-return: warning
   typing/duplicate-literal-type: hint

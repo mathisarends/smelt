@@ -91,6 +91,10 @@ LIMIT_RULES = {
         "complexity/excess-constructor-decisions",
     ),
     "max_private_definitions": ("VIS007", "visibility/excess-private-definitions"),
+    "max_constructor_parameters": (
+        "CPX010",
+        "complexity/excess-constructor-parameters",
+    ),
     "max_patches_per_test": ("TST005", "tests/excess-patches"),
     "max_uncovered_facade_callers": ("MET005", "meta/uncovered-package-facade"),
 }
@@ -833,6 +837,11 @@ class PackagePolicy(_Model):
         default=None,
         description="StrEnum value convention (MOD004): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
     )
+    anonymous_dict_min_keys: int | None = Field(
+        default=None,
+        ge=2,
+        description="Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+    )
     dataclass_options: list[DataclassOption] | None = Field(
         default=None,
         description="Dataclass options every production @dataclass must set to True (MOD006): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
@@ -905,6 +914,7 @@ class RuleLimits(_Model):
     max_positional_parameters: int | None = None
     max_comprehension_loops: int | None = None
     max_constructor_decisions: int | None = None
+    max_constructor_parameters: int | None = None
     max_private_definitions: int | None = None
 
 
@@ -937,6 +947,8 @@ class PolicyDefaults:
     max_positional_parameters: int = 5
     max_comprehension_loops: int = 1
     max_constructor_decisions: int = 2
+    max_constructor_parameters: int = 8
+    anonymous_dict_min_keys: int = 3
     max_private_definitions: int = 12
     max_uncovered_facade_callers: int = 2
     call_argument_kinds: tuple[CallArgumentKind, ...] = (

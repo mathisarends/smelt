@@ -1173,6 +1173,63 @@
             }
           ]
         },
+        "anonymous_dict_min_keys": {
+          "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+              "title": "Anonymous Dict Min Keys"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "minimum": 2,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+                      "title": "Anonymous Dict Min Keys"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "dataclass_options": {
           "description": "Dataclass options every production @dataclass must set to True (MOD006): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
           "anyOf": [
@@ -2562,6 +2619,63 @@
             }
           ]
         },
+        "anonymous_dict_min_keys": {
+          "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+              "title": "Anonymous Dict Min Keys"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "minimum": 2,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+                      "title": "Anonymous Dict Min Keys"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "dataclass_options": {
           "description": "Dataclass options every production @dataclass must set to True (MOD006): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
           "anyOf": [
@@ -3588,6 +3702,63 @@
             }
           ]
         },
+        "anonymous_dict_min_keys": {
+          "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+              "title": "Anonymous Dict Min Keys"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "minimum": 2,
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+                      "title": "Anonymous Dict Min Keys"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "dataclass_options": {
           "description": "Dataclass options every production @dataclass must set to True (MOD006): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
           "anyOf": [
@@ -4234,6 +4405,15 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
+        "complexity/excess-constructor-parameters": {
+          "title": "CPX010: An explicit constructor takes more parameters than the configured limit.",
+          "description": "An explicit constructor takes more parameters than the configured limit. A long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight. Repair: Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
+          "markdownDescription": "**CPX010 \u2014 complexity/excess-constructor-parameters**\n\nAn explicit constructor takes more parameters than the configured limit.\n\nA long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
         "frameworks/prefer-secret-type": {
           "title": "FWK001: A secret-named settings field accepts an unwrapped str or bytes value.",
           "description": "A secret-named settings field accepts an unwrapped str or bytes value. Pydantic SecretStr and SecretBytes mask ordinary string/repr/JSON representations. This opt-in review recognizes top-level, undecorated BaseSettings classes and same-file subclasses through stable direct import aliases. Secret names are password, passwd, secret, api_key, private_key, access_token, refresh_token and token, including underscore-delimited suffixes. It reviews str/bytes inside quoted annotations, unions, Optional and Annotated. Correct Secret types, unknown/custom types, cross-file inheritance, dynamic aliases and shadowed bindings are outside this check. Public keys, token counts and nonsecret settings remain valid. Field names are review evidence, not proof of sensitivity or absence of leaks. Defaults and secret values are never included in diagnostics. Repair: Use SecretStr for textual credentials or SecretBytes for binary credentials. Update deliberate plaintext consumers to unwrap explicitly and verify serialization. Keep nonsecret fields unchanged or suppress a misleading field name with a reason. No type annotations or consumers are rewritten automatically. Enable rules: {frameworks/prefer-secret-type: warning}; package overrides can restrict adoption.",
@@ -4864,6 +5044,15 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
+        "typing/anonymous-dict-type": {
+          "title": "TYP009: A function returns a dictionary literal that spells out a fixed record.",
+          "description": "A function returns a dictionary literal that spells out a fixed record. Fixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.",
+          "markdownDescription": "**TYP009 \u2014 typing/anonymous-dict-type**\n\nA function returns a dictionary literal that spells out a fixed record.\n\nFixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom typing import TypedDict\n\nclass Totals(TypedDict):\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\nUse a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.\n\nRun `smelt explain typing/anonymous-dict-type` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
         "visibility/internal-public-member": {
           "title": "VIS001: A public module function or instance method has no observed use outside its module or class.",
           "description": "A public module function or instance method has no observed use outside its module or class. An implementation helper should not advertise a public interface solely because it lacks a leading underscore. This opt-in package review includes unused definitions and internally used sync/async functions and ordinary instance methods. Imports and module escapes preserve module functions; known test accesses also count as external use, leaving test-only public functions to VIS009. Explicit module __all__ exports and decorated functions are preserved. Methods on decorated, inherited or subclassed classes, special/private methods, properties and class/static methods are excluded. For methods, even unresolved same-named attribute accesses outside the owning class conservatively preserve visibility. External libraries, frameworks, dynamic reflection and unscanned callers cannot be ruled out. This finding asks for review and does not prove a rename is safe. Excluded files, unselected packages and external consumers are unassessed; findings expose usage_scope so absence of observed callers is not mistaken for a whole-project proof. Classes explicitly exported through __all__ or public package-facade bindings preserve their public methods, including aliased re-export chains. Literal lazy-export tables are recognized only with a matching guarded importlib.import_module/getattr forwarder and optional globals cache. The table may supply __all__ through sorted/list/tuple. Arbitrary __getattr__, mutated/escaped tables and stubs alone do not verify runtime exports. Declared composition roots can expose entry points to a runtime and are skipped. Repair: Review the supported interface and callers. For a genuine internal helper, add a leading underscore and update calls and callback references. Resolve existing private-name collisions before renaming. Preserve deliberate public APIs with __all__ for module functions or append `# smelt: ignore[VIS001] -- <specific API reason>` to the reported definition. Keep the concrete reason beside the code; Smelt cannot verify its truth. No automatic rename is performed.",
@@ -5015,7 +5204,7 @@
         "typing": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "typing: every rule in the typing family",
-          "description": "typing: every rule in the typing family. Members: typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters. Disable or cap active rules; individual entries take precedence.",
+          "description": "typing: every rule in the typing family. Members: typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, typing/anonymous-dict-type. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5023,7 +5212,7 @@
         "complexity": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "complexity: every rule in the complexity family",
-          "description": "complexity: every rule in the complexity family. Members: complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group. Disable or cap active rules; individual entries take precedence.",
+          "description": "complexity: every rule in the complexity family. Members: complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, complexity/excess-constructor-parameters. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5071,7 +5260,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/uncovered-source, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/file-name-convention, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, layout/workspace-layout-convention, meta/unused-suppression, meta/missing-suppression-reason, meta/resolved-debt, meta/missing-rule-policy, meta/uncovered-package-facade, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, tests/misplaced-test, tests/private-access, tests/forbidden-mock, tests/string-patch-target, tests/excess-patches, tests/missing-outcome-check, tests/vacuous-assertion, tests/unbounded-wait, tests/independent-case-loop, tests/missing-await-assertion, tests/nondeterministic-data, tests/missing-mirror-test, tests/missing-skip-reason, tests/duplicate-test-double, tests/missing-mock-spec, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/uncovered-source, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, complexity/excess-constructor-parameters, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/file-name-convention, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, layout/workspace-layout-convention, meta/unused-suppression, meta/missing-suppression-reason, meta/resolved-debt, meta/missing-rule-policy, meta/uncovered-package-facade, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, tests/misplaced-test, tests/private-access, tests/forbidden-mock, tests/string-patch-target, tests/excess-patches, tests/missing-outcome-check, tests/vacuous-assertion, tests/unbounded-wait, tests/independent-case-loop, tests/missing-await-assertion, tests/nondeterministic-data, tests/missing-mirror-test, tests/missing-skip-reason, tests/duplicate-test-double, tests/missing-mock-spec, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, typing/anonymous-dict-type, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5280,6 +5469,15 @@
           "title": "CPX009: A group of parameter names travels together through several functions.",
           "description": "A group of parameter names travels together through several functions. When the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share. Repair: Review the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.",
           "markdownDescription": "**CPX009 \u2014 complexity/duplicate-parameter-group**\n\nA group of parameter names travels together through several functions.\n\nWhen the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share.\n\n**Problem**\n```python\ndef listen(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef listen_all(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef subscribe(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Subscription:\n    event_name: str\n    event_type: type[Event]\n    max_queue_size: int\n    overflow: Overflow\n    timeout_seconds: float\n\ndef listen(subscription: Subscription): ...\ndef listen_all(subscription: Subscription): ...\ndef subscribe(subscription: Subscription): ...\n```\n\nReview the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.\n\nRun `smelt explain complexity/duplicate-parameter-group` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
+        "^CPX010$": {
+          "title": "CPX010: An explicit constructor takes more parameters than the configured limit.",
+          "description": "An explicit constructor takes more parameters than the configured limit. A long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight. Repair: Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
+          "markdownDescription": "**CPX010 \u2014 complexity/excess-constructor-parameters**\n\nAn explicit constructor takes more parameters than the configured limit.\n\nA long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters` for details.",
           "examples": [
             "hint"
           ],
@@ -5915,6 +6113,15 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
+        "^TYP009$": {
+          "title": "TYP009: A function returns a dictionary literal that spells out a fixed record.",
+          "description": "A function returns a dictionary literal that spells out a fixed record. Fixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.",
+          "markdownDescription": "**TYP009 \u2014 typing/anonymous-dict-type**\n\nA function returns a dictionary literal that spells out a fixed record.\n\nFixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom typing import TypedDict\n\nclass Totals(TypedDict):\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\nUse a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.\n\nRun `smelt explain typing/anonymous-dict-type` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
         "^VIS001$": {
           "title": "VIS001: A public module function or instance method has no observed use outside its module or class.",
           "description": "A public module function or instance method has no observed use outside its module or class. An implementation helper should not advertise a public interface solely because it lacks a leading underscore. This opt-in package review includes unused definitions and internally used sync/async functions and ordinary instance methods. Imports and module escapes preserve module functions; known test accesses also count as external use, leaving test-only public functions to VIS009. Explicit module __all__ exports and decorated functions are preserved. Methods on decorated, inherited or subclassed classes, special/private methods, properties and class/static methods are excluded. For methods, even unresolved same-named attribute accesses outside the owning class conservatively preserve visibility. External libraries, frameworks, dynamic reflection and unscanned callers cannot be ruled out. This finding asks for review and does not prove a rename is safe. Excluded files, unselected packages and external consumers are unassessed; findings expose usage_scope so absence of observed callers is not mistaken for a whole-project proof. Classes explicitly exported through __all__ or public package-facade bindings preserve their public methods, including aliased re-export chains. Literal lazy-export tables are recognized only with a matching guarded importlib.import_module/getattr forwarder and optional globals cache. The table may supply __all__ through sorted/list/tuple. Arbitrary __getattr__, mutated/escaped tables and stubs alone do not verify runtime exports. Declared composition roots can expose entry points to a runtime and are skipped. Repair: Review the supported interface and callers. For a genuine internal helper, add a leading underscore and update calls and callback references. Resolve existing private-name collisions before renaming. Preserve deliberate public APIs with __all__ for module functions or append `# smelt: ignore[VIS001] -- <specific API reason>` to the reported definition. Keep the concrete reason beside the code; Smelt cannot verify its truth. No automatic rename is performed.",
@@ -6226,6 +6433,15 @@
           "title": "CPX009: A group of parameter names travels together through several functions.",
           "description": "A group of parameter names travels together through several functions. When the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share. Repair: Review the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.",
           "markdownDescription": "**CPX009 \u2014 complexity/duplicate-parameter-group**\n\nA group of parameter names travels together through several functions.\n\nWhen the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share.\n\n**Problem**\n```python\ndef listen(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef listen_all(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef subscribe(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Subscription:\n    event_name: str\n    event_type: type[Event]\n    max_queue_size: int\n    overflow: Overflow\n    timeout_seconds: float\n\ndef listen(subscription: Subscription): ...\ndef listen_all(subscription: Subscription): ...\ndef subscribe(subscription: Subscription): ...\n```\n\nReview the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.\n\nRun `smelt explain complexity/duplicate-parameter-group` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
+        "complexity/excess-constructor-parameters": {
+          "title": "CPX010: An explicit constructor takes more parameters than the configured limit.",
+          "description": "An explicit constructor takes more parameters than the configured limit. A long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight. Repair: Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
+          "markdownDescription": "**CPX010 \u2014 complexity/excess-constructor-parameters**\n\nAn explicit constructor takes more parameters than the configured limit.\n\nA long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters` for details.",
           "examples": [
             "hint"
           ],
@@ -6663,6 +6879,15 @@
           ],
           "$ref": "#/$defs/RuleSetting"
         },
+        "typing/anonymous-dict-type": {
+          "title": "TYP009: A function returns a dictionary literal that spells out a fixed record.",
+          "description": "A function returns a dictionary literal that spells out a fixed record. Fixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.",
+          "markdownDescription": "**TYP009 \u2014 typing/anonymous-dict-type**\n\nA function returns a dictionary literal that spells out a fixed record.\n\nFixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom typing import TypedDict\n\nclass Totals(TypedDict):\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\nUse a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.\n\nRun `smelt explain typing/anonymous-dict-type` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
         "visibility/internal-public-member": {
           "title": "VIS001: A public module function or instance method has no observed use outside its module or class.",
           "description": "A public module function or instance method has no observed use outside its module or class. An implementation helper should not advertise a public interface solely because it lacks a leading underscore. This opt-in package review includes unused definitions and internally used sync/async functions and ordinary instance methods. Imports and module escapes preserve module functions; known test accesses also count as external use, leaving test-only public functions to VIS009. Explicit module __all__ exports and decorated functions are preserved. Methods on decorated, inherited or subclassed classes, special/private methods, properties and class/static methods are excluded. For methods, even unresolved same-named attribute accesses outside the owning class conservatively preserve visibility. External libraries, frameworks, dynamic reflection and unscanned callers cannot be ruled out. This finding asks for review and does not prove a rename is safe. Excluded files, unselected packages and external consumers are unassessed; findings expose usage_scope so absence of observed callers is not mistaken for a whole-project proof. Classes explicitly exported through __all__ or public package-facade bindings preserve their public methods, including aliased re-export chains. Literal lazy-export tables are recognized only with a matching guarded importlib.import_module/getattr forwarder and optional globals cache. The table may supply __all__ through sorted/list/tuple. Arbitrary __getattr__, mutated/escaped tables and stubs alone do not verify runtime exports. Declared composition roots can expose entry points to a runtime and are skipped. Repair: Review the supported interface and callers. For a genuine internal helper, add a leading underscore and update calls and callback references. Resolve existing private-name collisions before renaming. Preserve deliberate public APIs with __all__ for module functions or append `# smelt: ignore[VIS001] -- <specific API reason>` to the reported definition. Keep the concrete reason beside the code; Smelt cannot verify its truth. No automatic rename is performed.",
@@ -6814,7 +7039,7 @@
         "typing": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "typing: the source rules in the typing family",
-          "description": "typing: the source rules in the typing family. Members: typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters. Disable or cap active rules; individual entries take precedence.",
+          "description": "typing: the source rules in the typing family. Members: typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, typing/anonymous-dict-type. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6822,7 +7047,7 @@
         "complexity": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "complexity: the source rules in the complexity family",
-          "description": "complexity: the source rules in the complexity family. Members: complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group. Disable or cap active rules; individual entries take precedence.",
+          "description": "complexity: the source rules in the complexity family. Members: complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, complexity/excess-constructor-parameters. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6854,7 +7079,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: architecture/layer-boundary, architecture/cross-feature-import, architecture/forbidden-third-party-import, architecture/import-cycle, architecture/shared-imports-feature, architecture/composition-root-leak, architecture/non-public-module-import, architecture/missing-facade-export, architecture/member-boundary, architecture/undeclared-member-dependency, architecture/unknown-layer, architecture/unclassified-module, architecture/missing-required-module, complexity/excess-attribute-depth, complexity/inline-call-argument, complexity/excess-positional-parameters, complexity/duplicate-function, complexity/forbidden-nested-conditional, complexity/excess-comprehension-loops, complexity/excess-constructor-decisions, complexity/inline-constructor-receiver, complexity/duplicate-parameter-group, complexity/excess-constructor-parameters, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/prefer-match-type-dispatch, idioms/prefer-callable-instance, idioms/redundant-name-alias, idioms/missing-interface-docstring, idioms/missing-broad-except-reason, idioms/duplicate-narrowing-assert, idioms/loop-invariant-collection, idioms/redundant-getattr, imports/excess-package-imports, imports/excess-module-imports, imports/forbidden-import-style, imports/prefer-package-import, layout/forbidden-module-name, layout/module-docstring-convention, layout/forbidden-private-module, layout/definition-order, layout/misplaced-static-helper, layout/callee-before-caller, layout/misplaced-private-constant, layout/redundant-module-name, layout/reexport-only-module, layout/misplaced-module-logger, layout/redundant-comment, meta/missing-tool-suppression-reason, modeling/redundant-str-enum-value, modeling/forbidden-base-class-affix, modeling/prefer-str-enum-discriminator, modeling/str-enum-value-convention, modeling/dataclass-field-mutation, modeling/missing-dataclass-option, modeling/prefer-project-base-class, modeling/prefer-domain-exception, modeling/duplicate-class-name, modeling/implicit-duration-unit, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-error-name, typing/forbidden-future-annotations, typing/redundant-future-annotations, typing/implicit-optional-default, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/prefer-deferred-annotations, typing/anonymous-tuple-type, typing/prefer-inline-type-parameters, typing/anonymous-dict-type, visibility/internal-public-member, visibility/internal-public-module-symbol, visibility/misplaced-dunder-all, visibility/internal-public-attribute, visibility/foreign-private-access, visibility/redundant-private-delegate, visibility/excess-private-definitions, visibility/reexport-convention, visibility/test-only-public-function, visibility/test-only-public-attribute, visibility/deep-package-reexport, visibility/foreign-package-reexport. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -7054,6 +7279,15 @@
           "title": "CPX009: A group of parameter names travels together through several functions.",
           "description": "A group of parameter names travels together through several functions. When the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share. Repair: Review the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.",
           "markdownDescription": "**CPX009 \u2014 complexity/duplicate-parameter-group**\n\nA group of parameter names travels together through several functions.\n\nWhen the same values are passed together through several functions, each caller repeats the whole list and adding a field means editing every signature. The values usually form a concept that wants a name. The opt-in hint compares the named parameters of production functions and methods, without self, cls, *args and **kwargs, and reports a group of at least 5 names shared by at least 3 functions once, at its first definition, with every location. The functions must belong to at least 2 override families. Methods with the same name form one family, which covers overrides, Protocol and ABC implementations and signatures that an outside base class dictates. A function that passes at least 5 of its parameters on to self.<method>, super().<method>, <ProjectClass>.<method>, a project function, a project class or cls() constructor joins that callee's family, so forwarding wrappers, factories and DI providers that mirror a constructor stay quiet. @overload stubs, tests and excluded files are ignored. Matching on names cannot prove that the values mean the same thing; the thresholds and the family requirement keep unrelated collisions rare. The diagnostic lists annotations that all locations share.\n\n**Problem**\n```python\ndef listen(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef listen_all(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\ndef subscribe(event_name, event_type, max_queue_size, overflow, timeout_seconds): ...\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Subscription:\n    event_name: str\n    event_type: type[Event]\n    max_queue_size: int\n    overflow: Overflow\n    timeout_seconds: float\n\ndef listen(subscription: Subscription): ...\ndef listen_all(subscription: Subscription): ...\ndef subscribe(subscription: Subscription): ...\n```\n\nReview the locations together. If the names describe one concept, introduce a value object such as a frozen dataclass and pass it instead of the separate parameters, starting at the outermost caller. Keep separate parameters when the values only share names. No automatic rewrite is performed.\n\nRun `smelt explain complexity/duplicate-parameter-group` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
+        "^CPX010$": {
+          "title": "CPX010: An explicit constructor takes more parameters than the configured limit.",
+          "description": "An explicit constructor takes more parameters than the configured limit. A long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight. Repair: Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
+          "markdownDescription": "**CPX010 \u2014 complexity/excess-constructor-parameters**\n\nAn explicit constructor takes more parameters than the configured limit.\n\nA long construction signature can expose several responsibilities or a group of values that travels together. This opt-in hint counts positional and keyword-only parameters in explicit production __init__ methods, excluding the receiver and variadics. It counts all parameter roles. Generated constructors, recognized override and overload decorators, and classes with directly imported external bases are outside the check. The hint cannot judge whether fields or collaborators should be grouped. The limit defaults to eight.\n\n**Problem**\n```python\nclass Service:\n    def __init__(self, *, store, cache, clock, log, metrics, auth, users, mail, queue): ...\n```\n\n**Preferred**\n```python\nclass Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...\n```\n\nLook for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.\n\nRun `smelt explain complexity/excess-constructor-parameters` for details.",
           "examples": [
             "hint"
           ],
@@ -7486,6 +7720,15 @@
           "title": "TYP008: A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
           "description": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target. PEP 695 puts type parameters on the class declaration and scopes them to the class. This opt-in rule reports parameterized Generic bases resolved through stable, direct module imports from typing or typing_extensions, including aliases. It uses project.python_version or the owning project's requires-python. A minimum below 3.12 or an unknown minimum leaves legacy syntax valid. Generic subclasses without an explicit Generic base, functions and type aliases are outside this check. Ruff UP046 covers similar syntax. Use this rule to apply Smelt's version and package policy. Repair: Declare the parameters on the class, remove the Generic base and keep any other bases. Preserve parameter order, bounds and constraints, and check whether the target supports any parameter defaults. Review inferred variance, shared type variable uses and runtime introspection before migrating. A class that needs to retain explicit variance can use a reasoned Smelt suppression. check --fix --unsafe-fixes migrates classes whose parameters are module-level TypeVar, ParamSpec or TypeVarTuple declarations without variance or defaults, and removes declarations and imports nothing else uses; inferred variance can differ from the declared one. Enable rules: {typing/prefer-inline-type-parameters: hint}, or select TYP008.",
           "markdownDescription": "**TYP008 \u2014 typing/prefer-inline-type-parameters**\n\nA generic class uses an explicit Generic[...] base on a Python 3.12+ target.\n\nPEP 695 puts type parameters on the class declaration and scopes them to the class. This opt-in rule reports parameterized Generic bases resolved through stable, direct module imports from typing or typing_extensions, including aliases. It uses project.python_version or the owning project's requires-python. A minimum below 3.12 or an unknown minimum leaves legacy syntax valid. Generic subclasses without an explicit Generic base, functions and type aliases are outside this check. Ruff UP046 covers similar syntax. Use this rule to apply Smelt's version and package policy.\n\n**Problem**\n```python\nfrom typing import Generic, TypeVar\n\nT = TypeVar(\"T\")\n\nclass Box(Generic[T]):\n    value: T\n```\n\n**Preferred**\n```python\nclass Box[T]:\n    value: T\n```\n\nDeclare the parameters on the class, remove the Generic base and keep any other bases. Preserve parameter order, bounds and constraints, and check whether the target supports any parameter defaults. Review inferred variance, shared type variable uses and runtime introspection before migrating. A class that needs to retain explicit variance can use a reasoned Smelt suppression. check --fix --unsafe-fixes migrates classes whose parameters are module-level TypeVar, ParamSpec or TypeVarTuple declarations without variance or defaults, and removes declarations and imports nothing else uses; inferred variance can differ from the declared one. Enable rules: {typing/prefer-inline-type-parameters: hint}, or select TYP008.\n\nRun `smelt explain typing/prefer-inline-type-parameters` for details.",
+          "examples": [
+            "hint"
+          ],
+          "$ref": "#/$defs/RuleSetting"
+        },
+        "^TYP009$": {
+          "title": "TYP009: A function returns a dictionary literal that spells out a fixed record.",
+          "description": "A function returns a dictionary literal that spells out a fixed record. Fixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.",
+          "markdownDescription": "**TYP009 \u2014 typing/anonymous-dict-type**\n\nA function returns a dictionary literal that spells out a fixed record.\n\nFixed fields can be hard to discover and type-check when they only appear as string keys in a return expression. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. It checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return types, dict comprehensions, dunder methods, common serialization method names, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom typing import TypedDict\n\nclass Totals(TypedDict):\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\nUse a TypedDict for a record that stays a dictionary or a dataclass for a domain value. Preserve wire representations at serialization boundaries.\n\nRun `smelt explain typing/anonymous-dict-type` for details.",
           "examples": [
             "hint"
           ],

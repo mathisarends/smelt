@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [CPX010](docs/rules/CPX010.md) to review constructors with too many
+  named parameters, including keyword-only parameters. The default limit is eight.
+- Enable [TYP009](docs/rules/TYP009.md) to review dictionary returns that spell
+  out fixed string-key records. The default threshold is three distinct keys.
 - Enable [TST014](docs/rules/TST014.md) to review port doubles repeated across
   test modules in one workspace member. `tests.duplicate_test_double_min_modules`
   sets the threshold, which defaults to three modules.

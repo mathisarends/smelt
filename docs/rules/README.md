@@ -25,6 +25,7 @@
 | [CPX007](CPX007.md) | complexity/excess-constructor-decisions | complexity | explicit | hint |
 | [CPX008](CPX008.md) | complexity/inline-constructor-receiver | complexity | explicit | hint |
 | [CPX009](CPX009.md) | complexity/duplicate-parameter-group | complexity | explicit | hint |
+| [CPX010](CPX010.md) | complexity/excess-constructor-parameters | complexity | explicit | hint |
 | [FWK001](FWK001.md) | frameworks/prefer-secret-type | frameworks | explicit | warning |
 | [FWK002](FWK002.md) | frameworks/redundant-dishka-provider | frameworks | explicit | hint |
 | [IDM001](IDM001.md) | idioms/bundled-instance-assignment | idioms | explicit | error |
@@ -95,6 +96,7 @@
 | [TYP006](TYP006.md) | typing/prefer-deferred-annotations | typing | explicit | hint |
 | [TYP007](TYP007.md) | typing/anonymous-tuple-type | typing | explicit | hint |
 | [TYP008](TYP008.md) | typing/prefer-inline-type-parameters | typing | explicit | hint |
+| [TYP009](TYP009.md) | typing/anonymous-dict-type | typing | explicit | hint |
 | [VIS001](VIS001.md) | visibility/internal-public-member | visibility | explicit | warning |
 | [VIS002](VIS002.md) | visibility/internal-public-module-symbol | visibility | explicit | warning |
 | [VIS003](VIS003.md) | visibility/misplaced-dunder-all | visibility | explicit | error |

@@ -421,6 +421,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.constructors:ExcessConstructorParameters",
+    "code": "CPX010",
+    "name": "complexity/excess-constructor-parameters",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An explicit constructor takes more parameters than the configured limit.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.settings:SecretSettingsField",
     "code": "FWK001",
     "name": "frameworks/prefer-secret-type",
@@ -1610,6 +1626,26 @@
     "fix_availability": "sometimes",
     "summary": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.dict_returns:AnonymousDictType",
+    "code": "TYP009",
+    "name": "typing/anonymous-dict-type",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function returns a dictionary literal that spells out a fixed record.",
+    "activation": {
+      "description": "style or a package override sets anonymous_dict_min_keys.",
+      "option": "anonymous_dict_min_keys",
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.structure.members:InternalPublicMember",

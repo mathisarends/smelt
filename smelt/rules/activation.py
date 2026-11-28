@@ -122,6 +122,11 @@ POLICIES = {
         "style or a package override sets module_import_exemptions.",
         required=False,
     ),
+    "TYP009": _option(
+        "anonymous_dict_min_keys",
+        "style or a package override sets anonymous_dict_min_keys.",
+        required=False,
+    ),
     "ARC009": PolicyActivation(
         "architecture.members declares workspace member boundaries.",
         lambda config: bool(config.architecture.members),
