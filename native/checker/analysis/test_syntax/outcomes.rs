@@ -1,10 +1,11 @@
 //! Conservative evidence that all recognized checks can vanish on empty output.
-use super::deadlines::async_deadline;
+use super::deadlines::{async_deadline, in_body};
 use super::helpers::outcome_propagates;
 use super::subprocesses::child_status_propagates;
 use super::{HelperCall, TestFunction, TestModule, nonempty_literal};
-use crate::checker::analysis::walk::{NodeKey, TreeNode, expression_key};
-use ruff_python_ast::{Comprehension, Expr, Stmt};
+use crate::checker::analysis::bindings::BindingCounts;
+use crate::checker::analysis::walk::{NodeKey, TreeNode, expression_key, nodes_below};
+use ruff_python_ast::{Comprehension, Expr, Pattern, Stmt, StmtIf, StmtMatch};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -30,19 +31,20 @@ impl<'a> Evidence<'a> {
 pub enum Risk<'a> {
     Loop(&'a Stmt),
     All(&'a Expr),
+    Branch(&'a Stmt),
 }
 
 impl Risk<'_> {
     fn key(self) -> NodeKey {
         match self {
-            Self::Loop(statement) => TreeNode::Statement(statement).key(),
+            Self::Loop(statement) | Self::Branch(statement) => TreeNode::Statement(statement).key(),
             Self::All(call) => expression_key(call),
         }
     }
 
     pub fn start(self) -> ruff_text_size::TextSize {
         match self {
-            Self::Loop(statement) => statement.start(),
+            Self::Loop(statement) | Self::Branch(statement) => statement.start(),
             Self::All(call) => call.start(),
         }
     }
@@ -51,6 +53,8 @@ impl Risk<'_> {
         match self {
             Self::Loop(_) => "loop",
             Self::All(_) => "all",
+            Self::Branch(Stmt::If(_)) => "if",
+            Self::Branch(_) => "match",
         }
     }
 }
@@ -137,7 +141,7 @@ impl<'a> HelperCall<'a> {
     }
 }
 
-/// Report only when every recognized outcome is loop or `all` dependent.
+/// Report only when every recognized outcome can pass vacuously or be skipped.
 pub fn vacuous_outcomes<'a>(
     test: &TestFunction<'a>,
     module: &TestModule<'a>,
@@ -214,6 +218,17 @@ fn vacuous_evidence<'a>(
         .map(|call| expression_key(call.node))
         .collect();
     let mut risks: Vec<Risk<'a>> = Vec::new();
+    let outcomes: HashSet<_> = evidence
+        .iter()
+        .map(|item| item.node().key())
+        .chain(
+            test.calls
+                .iter()
+                .filter(|call| call.qualified == "pytest.fail")
+                .map(|call| expression_key(call.node)),
+        )
+        .collect();
+    let parameters = parametrized_inputs(test);
     for outcome in evidence {
         let mut child = outcome.node();
         let mut parent = test.parent(child);
@@ -223,10 +238,16 @@ fn vacuous_evidence<'a>(
                 break;
             }
             if let TreeNode::Statement(statement @ Stmt::For(node)) = current
-                && super::deadlines::in_body(&node.body, child)
+                && in_body(&node.body, child)
                 && possibly_empty(&node.iter, &test.nonempty_iterables)
             {
                 risky = Some(Risk::Loop(statement));
+                break;
+            }
+            if let TreeNode::Statement(statement) = current
+                && may_skip_branch(statement, child, test, module, &outcomes, &parameters)
+            {
+                risky = Some(Risk::Branch(statement));
                 break;
             }
             child = current;
@@ -268,6 +289,187 @@ fn vacuous_evidence<'a>(
         }
     }
     risks
+}
+
+fn may_skip_branch(
+    statement: &Stmt,
+    child: TreeNode<'_>,
+    test: &TestFunction<'_>,
+    module: &TestModule<'_>,
+    evidence: &HashSet<NodeKey>,
+    parameters: &HashSet<&str>,
+) -> bool {
+    let selected = |guard| case_selected(guard, test, module, parameters);
+    match statement {
+        Stmt::If(node)
+            if in_body(&node.body, child)
+                || matches!(child, TreeNode::Elif(_))
+                || node
+                    .elif_else_clauses
+                    .iter()
+                    .any(|clause| in_body(&clause.body, child)) =>
+        {
+            let conditions = std::iter::once(node.test.as_ref()).chain(
+                node.elif_else_clauses
+                    .iter()
+                    .filter_map(|clause| clause.test.as_ref()),
+            );
+            !conditions.into_iter().all(selected) && !checked_if(node, evidence)
+        }
+        Stmt::Match(node) if matches!(child, TreeNode::Case(_)) => {
+            let selected_by_case = selected(&node.subject)
+                && node
+                    .cases
+                    .iter()
+                    .filter_map(|case| case.guard.as_deref())
+                    .all(selected);
+            !selected_by_case && !checked_match(node, evidence)
+        }
+        _ => false,
+    }
+}
+
+fn checked_if(node: &StmtIf, evidence: &HashSet<NodeKey>) -> bool {
+    node.elif_else_clauses
+        .last()
+        .is_some_and(|clause| clause.test.is_none())
+        && checks_body(&node.body, evidence)
+        && node
+            .elif_else_clauses
+            .iter()
+            .all(|clause| checks_body(&clause.body, evidence))
+}
+
+fn checked_match(node: &StmtMatch, evidence: &HashSet<NodeKey>) -> bool {
+    node.cases.last().is_some_and(|case| {
+        case.guard.is_none()
+            && matches!(&case.pattern, Pattern::MatchAs(pattern) if pattern.pattern.is_none())
+    }) && node
+        .cases
+        .iter()
+        .all(|case| checks_body(&case.body, evidence))
+}
+
+fn checks_body(body: &[Stmt], evidence: &HashSet<NodeKey>) -> bool {
+    body.iter()
+        .take_while(|statement| {
+            !matches!(
+                statement,
+                Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_) | Stmt::Raise(_)
+            )
+        })
+        .any(|statement| match statement {
+            Stmt::If(node) => checked_if(node, evidence),
+            Stmt::Match(node) => checked_match(node, evidence),
+            Stmt::Expr(node) => evidence.contains(&expression_key(&node.value)),
+            Stmt::With(node) => node
+                .items
+                .iter()
+                .any(|item| evidence.contains(&expression_key(&item.context_expr))),
+            _ => evidence.contains(&TreeNode::Statement(statement).key()),
+        })
+}
+
+fn case_selected(
+    guard: &Expr,
+    test: &TestFunction<'_>,
+    module: &TestModule<'_>,
+    parameters: &HashSet<&str>,
+) -> bool {
+    if matches!(guard, Expr::BooleanLiteral(value) if value.value) {
+        return true;
+    }
+    let environments: Vec<_> = module
+        .attributes
+        .iter()
+        .filter(|(node, name)| {
+            guard.range().contains_range(node.range())
+                && matches!(
+                    name.as_str(),
+                    "sys.platform" | "os.name" | "sys.version_info" | "os.environ"
+                )
+        })
+        .map(|(node, _)| node.range())
+        .chain(
+            test.calls
+                .iter()
+                .filter(|call| {
+                    guard.range().contains_range(call.node.range())
+                        && matches!(call.qualified.as_str(), "platform.system" | "os.getenv")
+                })
+                .filter_map(|call| match call.node {
+                    Expr::Call(node) => Some(node.func.range()),
+                    _ => None,
+                }),
+        )
+        .collect();
+    let mut names = nodes_below(TreeNode::Expression(guard))
+        .into_iter()
+        .filter_map(|node| match node {
+            TreeNode::Expression(Expr::Name(name)) => Some(name),
+            _ => None,
+        })
+        .peekable();
+    names.peek().is_some()
+        && names.all(|name| {
+            parameters.contains(name.id.as_str())
+                || environments
+                    .iter()
+                    .any(|range| range.contains_range(name.range()))
+        })
+}
+
+fn parametrized_inputs<'a>(test: &TestFunction<'a>) -> HashSet<&'a str> {
+    let claimed: HashSet<_> = test
+        .node
+        .decorator_list
+        .iter()
+        .filter_map(|decorator| {
+            let Expr::Call(call) = &decorator.expression else {
+                return None;
+            };
+            if test.call_name(&decorator.expression) != Some("pytest.mark.parametrize") {
+                return None;
+            }
+            let args = &call.arguments;
+            let value = args.args.first().or_else(|| {
+                args.keywords
+                    .iter()
+                    .find(|keyword| keyword.arg.as_ref().is_some_and(|name| name == "argnames"))
+                    .map(|keyword| &keyword.value)
+            })?;
+            match value {
+                Expr::StringLiteral(item) => Some(
+                    item.value
+                        .to_str()
+                        .split(',')
+                        .map(str::trim)
+                        .collect::<Vec<_>>(),
+                ),
+                Expr::Tuple(tuple) => Some(tuple.elts.iter().filter_map(string_value).collect()),
+                Expr::List(list) => Some(list.elts.iter().filter_map(string_value).collect()),
+                _ => None,
+            }
+        })
+        .flatten()
+        .collect();
+    if claimed.is_empty() {
+        return claimed;
+    }
+    let reassigned = BindingCounts::of_statements(&test.node.body);
+    test.node
+        .parameters
+        .iter_non_variadic_params()
+        .map(|parameter| parameter.parameter.name.as_str())
+        .filter(|name| claimed.contains(name) && reassigned.get(name) == 0)
+        .collect()
+}
+
+fn string_value(expression: &Expr) -> Option<&str> {
+    match expression {
+        Expr::StringLiteral(item) => Some(item.value.to_str()),
+        _ => None,
+    }
 }
 
 fn possibly_empty(node: &Expr, known: &HashSet<NodeKey>) -> bool {

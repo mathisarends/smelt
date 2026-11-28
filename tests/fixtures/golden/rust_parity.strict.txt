@@ -1529,8 +1529,10 @@ TST006 parity_tests/test_star.py:45:None warning test_ambiguous_helper has no re
 TST006 parity_tests/test_star.py:54:None warning test_generator_helper has no recognized outcome assertion
 TST006 parity_tests/test_suppressed.py:8:None warning test_unsuppressed has no recognized outcome assertion
 TST006 parity_tests/test_waits.py:80:None warning test_move_on_only has no recognized outcome assertion
+TST007 parity_tests/test_cases.py:68:None warning test_control_flow has no independent outcome check outside conditional or possibly empty paths
 TST007 parity_tests/test_cases.py:99:None warning test_async_loop only checks possibly empty data; its assertions can pass or be skipped without checking an item
 TST007 parity_tests/test_private.py:54:None warning test_loop_binding only checks possibly empty data; its assertions can pass or be skipped without checking an item
+TST007 parity_tests/test_private.py:66:None warning test_walrus has no independent outcome check outside conditional or possibly empty paths
 TST007 parity_tests/test_vacuous.py:109:None warning test_all_nested_generators only checks possibly empty data; its assertions can pass or be skipped without checking an item
 TST007 parity_tests/test_vacuous.py:119:None warning test_two_loops only checks possibly empty data; its assertions can pass or be skipped without checking an item
 TST007 parity_tests/test_vacuous.py:126:None warning test_nested_loop only checks possibly empty data; its assertions can pass or be skipped without checking an item

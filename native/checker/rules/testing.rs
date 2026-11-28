@@ -1,5 +1,6 @@
 //! TST002 to TST011 and TST013: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
+pub(in crate::checker) mod fixtures;
 mod skips;
 
 use crate::checker::analysis::dump::dump_expr;
@@ -18,9 +19,9 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 13] = [
+pub const TEST_RULES: [&str; 14] = [
     "TST002", "TST003", "TST004", "TST005", "TST006", "TST007", "TST008", "TST009", "TST010",
-    "TST011", "TST013", "TST014", "TST015",
+    "TST011", "TST013", "TST014", "TST015", "TST016",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -406,14 +407,31 @@ fn vacuous_assertions(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec
             .iter()
             .map(|risk| json!({"line": module.line(risk.start()), "kind": risk.kind()}))
             .collect();
+        let conditional = risks
+            .iter()
+            .any(|risk| matches!(risk.kind(), "if" | "match"));
+        let (message, hint) = if conditional {
+            (
+                format!(
+                    "{} has no independent outcome check outside conditional or possibly empty paths",
+                    test.name
+                ),
+                "Assert the expected condition or match outcome, or check every case explicitly.",
+            )
+        } else {
+            (
+                format!(
+                    "{} only checks possibly empty data; its assertions can pass or be skipped without checking an item",
+                    test.name
+                ),
+                "Compare complete output or verify expected presence before iterating; review deliberate empty-result properties.",
+            )
+        };
         found.push(report.at_line(
-            format!(
-                "{} only checks possibly empty data; its assertions can pass or be skipped without checking an item",
-                test.name
-            ),
+            message,
             module.function_line(test.node),
             json!({"test": test.name, "evidence": evidence}),
-            "Compare complete output or verify expected presence before iterating; review deliberate empty-result properties.",
+            hint,
         ));
     }
     found

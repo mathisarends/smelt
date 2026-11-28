@@ -171,6 +171,7 @@ rules:
   modeling/str-enum-value-convention: warning
 
   # Mirrored layout, deterministic data and observable outcomes.
+  tests/duplicate-fixture-name: hint
   tests/duplicate-test-double: hint
   tests/excess-patches: {severity: error, max: 2}
   tests/forbidden-mock: error

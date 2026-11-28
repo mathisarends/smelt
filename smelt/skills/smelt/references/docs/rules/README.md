@@ -87,6 +87,7 @@
 | [TST013](TST013.md) | tests/missing-skip-reason | tests | explicit | warning |
 | [TST014](TST014.md) | tests/duplicate-test-double | tests | explicit | hint |
 | [TST015](TST015.md) | tests/missing-mock-spec | tests | explicit | hint |
+| [TST016](TST016.md) | tests/duplicate-fixture-name | tests | explicit | hint |
 | [TYP001](TYP001.md) | typing/forbidden-future-annotations | typing | explicit | error |
 | [TYP002](TYP002.md) | typing/redundant-future-annotations | typing | explicit | hint |
 | [TYP003](TYP003.md) | typing/implicit-optional-default | typing | explicit | warning |
