@@ -453,6 +453,38 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonWireModelInRouter",
+    "code": "FWK003",
+    "name": "frameworks/fastapi-canon-wire-model-in-router",
+    "category": "frameworks",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A FastAPI Canon router module defines a Pydantic wire model.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonErrorInRouter",
+    "code": "FWK004",
+    "name": "frameworks/fastapi-canon-error-in-router",
+    "category": "frameworks",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A FastAPI Canon router module defines an HTTP error value.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
     "code": "IDM001",
     "name": "idioms/bundled-instance-assignment",

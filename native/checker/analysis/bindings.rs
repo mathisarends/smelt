@@ -281,8 +281,25 @@ pub fn unshadowed_bindings(
 
 /// Local name to imported name for every import in the file, in `ast.walk` order.
 pub fn import_bindings<'a>(module: &'a ModModule, name: &str, is_package: bool) -> Names<'a> {
+    imports_from(walk_statements(module), name, is_package)
+}
+
+/// Imports written directly in the module body, without conditional imports.
+pub fn direct_import_bindings<'a>(
+    module: &'a ModModule,
+    name: &str,
+    is_package: bool,
+) -> Names<'a> {
+    imports_from(module.body.iter(), name, is_package)
+}
+
+fn imports_from<'a>(
+    statements: impl IntoIterator<Item = &'a Stmt>,
+    name: &str,
+    is_package: bool,
+) -> Names<'a> {
     let mut bindings = Names::new();
-    for statement in walk_statements(module) {
+    for statement in statements {
         match statement {
             Stmt::Import(node) => {
                 for alias in &node.names {
