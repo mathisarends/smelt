@@ -1105,6 +1105,11 @@ class TestsConfig(_Model):
         default=r"#\d+|https?://\S+",
         description="Rust regular expression a skip, xfail or rerun reason must contain unless an environment condition explains it (TST013). The default accepts an issue reference such as #123 or a link.",
     )
+    duplicate_test_double_min_modules: int = Field(
+        default=3,
+        ge=2,
+        description="Minimum number of test modules in a member with doubles for the same port (TST014).",
+    )
 
     @field_validator("quality_exclude", "forbidden_mock_paths")
     @classmethod

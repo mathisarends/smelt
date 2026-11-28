@@ -224,6 +224,7 @@ pub struct TestModule<'a> {
     pub tests: Vec<TestFunction<'a>>,
     pub helpers: HashMap<usize, TestFunction<'a>>,
     pub instance_attributes: Vec<InstanceAttribute<'a>>,
+    pub mock_object_uses: HashSet<String>,
 }
 
 impl<'a> TestModule<'a> {
@@ -237,6 +238,7 @@ impl<'a> TestModule<'a> {
             tests: Vec::new(),
             helpers: HashMap::new(),
             instance_attributes: Vec::new(),
+            mock_object_uses: HashSet::new(),
         }
     }
 

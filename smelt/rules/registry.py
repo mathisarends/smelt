@@ -166,6 +166,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.mocking:ForbiddenTestMock",
     "smelt.rules.testing.mocking:StringPatchTarget",
     "smelt.rules.testing.mocking:ExcessiveTestPatches",
+    "smelt.rules.testing.mocking:DuplicateTestDouble",
+    "smelt.rules.testing.mocking:MissingMockSpec",
     "smelt.rules.testing.outcomes:TestWithoutOutcomeCheck",
     "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
     "smelt.rules.testing.timing:UnboundedTestWait",

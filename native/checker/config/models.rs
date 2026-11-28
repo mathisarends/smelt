@@ -1207,6 +1207,11 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(Ty::Str, reason_pattern),
                 json!(DEFAULT_SKIP_REASON_PATTERN),
             ),
+            with_default(
+                "duplicate_test_double_min_modules",
+                Ty::Int(Some(2)),
+                json!(3),
+            ),
         ],
     )
 });

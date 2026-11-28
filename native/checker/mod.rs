@@ -634,6 +634,11 @@ fn check_files(
     let quality_exclude = path_patterns(&request.tests.quality_exclude)?;
     let forbidden_mocks = path_patterns(&request.tests.forbidden_mock_paths)?;
     let all_tests: Vec<&SourceFile> = files.tests.values().collect();
+    let members = if request.project.uv_workspace {
+        Some(analysis::workspace::member_paths(&files)?)
+    } else {
+        None
+    };
     let known: HashSet<&str> = files
         .sources
         .keys()
@@ -644,6 +649,10 @@ fn check_files(
         policy: &request.tests,
         known: &known,
         forbidden_mocks: &forbidden_mocks,
+        mock_ban: test_rules
+            .iter()
+            .copied()
+            .find(|rule| rule.code == "TST003"),
         tracked_skip_reason: test_rules
             .iter()
             .any(|rule| rule.code == "TST013")
@@ -889,6 +898,16 @@ fn check_files(
             .copied()
             .filter(|(test, _)| !quality_exclude.iter().any(|item| item.matches(&test.path)))
             .collect();
+        if let Some(rule) = test_rules.iter().find(|rule| rule.code == "TST014") {
+            outcomes.push(testing::doubles::duplicate_doubles(
+                rule,
+                &source_pairs,
+                &test_pairs,
+                members.as_deref().unwrap_or_default(),
+                request.tests.duplicate_test_double_min_modules,
+                |path| settings.severity(rule, &contracts, "", path, analysis.selected),
+            ));
+        }
         let test_modules = if test_rules.is_empty() {
             None
         } else {
@@ -1019,11 +1038,6 @@ fn check_files(
     let _span = profile::span("build report");
     violations.sort_by(Violation::compare);
     // In a uv workspace every finding names the member that owns its file.
-    let members = if request.project.uv_workspace {
-        Some(analysis::workspace::member_paths(&files)?)
-    } else {
-        None
-    };
     let report: Vec<_> = violations
         .iter()
         .map(|violation| {
@@ -1155,6 +1169,16 @@ impl Analysis<'_> {
         project: &TestProject<'_>,
     ) -> Vec<Violation> {
         let mut found = Vec::new();
+        let mock_banned = project.mock_ban.is_some_and(|rule| {
+            project
+                .forbidden_mocks
+                .iter()
+                .any(|pattern| pattern.matches(module.path))
+                && self
+                    .settings
+                    .severity(rule, self.project.contracts, "", module.path, self.selected)
+                    .is_some()
+        });
         for rule in test_rules {
             // A test belongs to no package, so package settings do not reach it.
             let severity = self.settings.severity(
@@ -1167,7 +1191,7 @@ impl Analysis<'_> {
             let Some(severity) = severity else {
                 continue;
             };
-            for mut violation in testing::check(rule, module, project) {
+            for mut violation in testing::check(rule, module, project, mock_banned) {
                 violation.severity = severity.to_owned();
                 found.push(violation);
             }
