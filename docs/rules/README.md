@@ -61,7 +61,7 @@
 | [MET005](MET005.md) | meta/uncovered-package-facade | meta | default | hint |
 | [MET006](MET006.md) | meta/missing-tool-suppression-reason | meta | explicit | warning |
 | [MOD001](MOD001.md) | modeling/redundant-str-enum-value | modeling | explicit | hint |
-| [MOD002](MOD002.md) | modeling/forbidden-base-class-affix | modeling | explicit | error |
+| [MOD002](MOD002.md) | modeling/forbidden-class-affix | modeling | explicit | error |
 | [MOD003](MOD003.md) | modeling/prefer-str-enum-discriminator | modeling | explicit | hint |
 | [MOD004](MOD004.md) | modeling/str-enum-value-convention | modeling | explicit | hint |
 | [MOD005](MOD005.md) | modeling/dataclass-field-mutation | modeling | explicit | hint |
@@ -88,6 +88,7 @@
 | [TST013](TST013.md) | tests/missing-skip-reason | tests | explicit | warning |
 | [TST014](TST014.md) | tests/duplicate-test-double | tests | explicit | hint |
 | [TST015](TST015.md) | tests/missing-mock-spec | tests | explicit | hint |
+| [TST016](TST016.md) | tests/duplicate-fixture-name | tests | explicit | hint |
 | [TYP001](TYP001.md) | typing/forbidden-future-annotations | typing | explicit | error |
 | [TYP002](TYP002.md) | typing/redundant-future-annotations | typing | explicit | hint |
 | [TYP003](TYP003.md) | typing/implicit-optional-default | typing | explicit | warning |

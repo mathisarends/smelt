@@ -808,6 +808,10 @@ class PackagePolicy(_Model):
         default=None,
         description="Naming convention (LAY003): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
     )
+    forbidden_class_affixes: list[str] | None = Field(
+        default=None,
+        description="Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+    )
     public_attribute_boundary: PublicAttributeBoundary | None = Field(
         default=None,
         description="Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables VIS004. VIS010 uses the same boundary when selected separately. Omitted means class.",
@@ -865,6 +869,20 @@ class PackagePolicy(_Model):
         cls, values: list[DataclassOption] | None
     ) -> list[DataclassOption] | None:
         return None if values is None else list(dict.fromkeys(values))
+
+    @field_validator("forbidden_class_affixes")
+    @classmethod
+    def _class_affixes(cls, values: list[str] | None) -> list[str] | None:
+        if values is None:
+            return None
+        for value in values:
+            if (
+                value.startswith("_")
+                or "." in value
+                or not _DOTTED_NAME.fullmatch(value)
+            ):
+                raise ValueError(f"expected a class-name affix, got {value!r}")
+        return list(dict.fromkeys(values))
 
     @field_validator("module_import_exemptions", "call_argument_kinds")
     @classmethod
@@ -957,6 +975,7 @@ class PolicyDefaults:
         "aggregate",
     )
     str_enum_values: Literal["auto", "explicit"] = "explicit"
+    forbidden_class_affixes: tuple[str, ...] = ("Base",)
     reexports: ReexportStyle = "all"
 
 

@@ -908,6 +908,14 @@ fn check_files(
                 |path| settings.severity(rule, &contracts, "", path, analysis.selected),
             ));
         }
+        if let Some(rule) = test_rules.iter().find(|rule| rule.code == "TST016") {
+            outcomes.push(testing::fixtures::fixture_shadows(
+                rule,
+                &all_test_pairs,
+                &test_pairs,
+                |path| settings.severity(rule, &contracts, "", path, analysis.selected),
+            ));
+        }
         let test_modules = if test_rules.is_empty() {
             None
         } else {

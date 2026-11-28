@@ -1,4 +1,4 @@
-//! Project-declared call matchers share the parsed source and a single call visitor.
+//! Project-declared matchers share binding resolution and a single syntax visitor.
 use super::{Finding, RuleInput};
 use crate::checker::Analysis;
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
@@ -6,8 +6,8 @@ use crate::checker::files::SourceFile;
 use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
-use ruff_python_ast::Expr;
 use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Expr, ExprContext};
 use ruff_text_size::Ranged;
 use serde::Deserialize;
 use serde_json::json;
@@ -16,15 +16,36 @@ use std::collections::HashMap;
 #[derive(Clone, Deserialize)]
 pub struct Declaration {
     name: String,
-    r#match: CallMatcher,
+    r#match: Matcher,
     message: String,
     guide: String,
 }
 
 #[derive(Clone, Deserialize)]
-struct CallMatcher {
+struct Matcher {
     target: String,
     layer: Option<String>,
+    #[serde(default)]
+    kind: Kind,
+    #[serde(default)]
+    excluded_modules: Vec<String>,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Kind {
+    #[default]
+    Call,
+    Reference,
+}
+
+impl Kind {
+    fn evidence_key(self) -> &'static str {
+        match self {
+            Self::Call => "call",
+            Self::Reference => "reference",
+        }
+    }
 }
 
 impl From<&Declaration> for CatalogRule {
@@ -48,29 +69,38 @@ struct Target<'a> {
     severity: &'a str,
 }
 
-struct Calls<'a> {
+struct Matches<'a> {
     bindings: HashMap<String, String>,
     targets: HashMap<&'a str, Vec<Target<'a>>>,
     layer: Option<&'a str>,
     found: Vec<Violation>,
 }
 
-impl<'ast> Visitor<'ast> for Calls<'_> {
+impl<'ast> Visitor<'ast> for Matches<'_> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
-        if let Expr::Call(call) = expr
-            && let Some(name) = qualified_name(&call.func, &self.bindings)
+        let candidate = match expr {
+            Expr::Call(call) => Some((Kind::Call, call.func.as_ref())),
+            Expr::Name(node) if node.ctx == ExprContext::Load => Some((Kind::Reference, expr)),
+            Expr::Attribute(node) if node.ctx == ExprContext::Load => Some((Kind::Reference, expr)),
+            _ => None,
+        };
+        if let Some((kind, subject)) = candidate
+            && let Some(name) = qualified_name(subject, &self.bindings)
             && let Some(targets) = self.targets.get(name.as_str())
         {
-            for target in targets {
-                let (line, column) = target.input.place(call.start());
-                let (end_line, end_column) = target.input.place(call.end());
+            for target in targets
+                .iter()
+                .filter(|target| target.declaration.r#match.kind == kind)
+            {
+                let (line, column) = target.input.place(expr.start());
+                let (end_line, end_column) = target.input.place(expr.end());
                 let mut finding = target.input.violation(Finding {
                     message: target.declaration.message.clone(),
                     line,
                     column,
                     end_line: Some(end_line),
                     end_column: Some(end_column),
-                    expected: json!({"call": name}),
+                    expected: json!({(kind.evidence_key()): name}),
                     hint: target.declaration.guide.clone(),
                     fix: None,
                 });
@@ -100,6 +130,13 @@ pub(in crate::checker) fn check(
             .layer
             .as_deref()
             .is_some_and(|wanted| Some(wanted) != layer)
+            || declaration.r#match.excluded_modules.iter().any(|module| {
+                source.module == *module
+                    || source
+                        .module
+                        .strip_prefix(module)
+                        .is_some_and(|suffix| suffix.starts_with('.'))
+            })
         {
             continue;
         }
@@ -133,12 +170,12 @@ pub(in crate::checker) fn check(
         return Vec::new();
     }
     let module = parsed.module();
-    let mut calls = Calls {
+    let mut matches = Matches {
         bindings: unshadowed_bindings(&parsed.text.text, module, &[]),
         targets,
         layer,
         found: Vec::new(),
     };
-    calls.visit_body(&module.body);
-    calls.found
+    matches.visit_body(&module.body);
+    matches.found
 }

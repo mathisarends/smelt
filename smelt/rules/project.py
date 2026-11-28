@@ -28,12 +28,22 @@ class ProjectRule:
 
     def explain(self) -> RuleDoc:
         rule = self._declaration
-        # A project rule states a finding and a guide; it has no separate
-        # rationale or preferred example, so those sections stay empty.
+        match = rule.match
+        matcher = "calls" if match.kind == "call" else "references"
+        declaration = f"{matcher}.to({match.target!r})"
+        if match.layer is not None:
+            declaration += f".in_layer({match.layer!r})"
+        if match.excluded_modules:
+            modules = ", ".join(repr(module) for module in match.excluded_modules)
+            declaration += f".outside({modules})"
         return RuleDoc(
             summary=rule.message,
-            rationale="",
-            bad=f"{rule.match.target}()",
+            rationale=(
+                f"Matches `{declaration}`."
+                if match.kind == "reference" or match.excluded_modules
+                else ""
+            ),
+            bad=f"{match.target}()" if match.kind == "call" else match.target,
             good="",
             fix=rule.guide,
             canonical=rule.guide,
@@ -41,7 +51,13 @@ class ProjectRule:
         )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        layer = self._declaration.match.layer
+        match = self._declaration.match
+        if any(
+            target.module == module or target.module.startswith(f"{module}.")
+            for module in match.excluded_modules
+        ):
+            return None
+        layer = match.layer
         if layer is None or (target.info and target.info.layer == layer):
             return self._declaration.guide
         return None
