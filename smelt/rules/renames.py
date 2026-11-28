@@ -150,11 +150,11 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     if key.lower() == "information-hiding":
         names = ", ".join(_INFORMATION_HIDING_RULES)
         return f"; the information-hiding selector was removed in 0.13.0. List {names} individually with the same severity (see {UPGRADE_GUIDE_URL})"
-    if (new := _CURRENT_RENAMES.get(key) or _RENAMED_RULES.get(key)) is not None:
-        change = (
-            "; run `smelt config migrate`" if key in _CURRENT_RENAMES else " in 0.13.0"
-        )
-        return f'; renamed to "{new}"{change} (see {UPGRADE_GUIDE_URL})'
+    previous = _RENAMED_RULES.get(key)
+    current = _CURRENT_RENAMES.get(previous or key)
+    if replacement := current or previous:
+        change = "; run `smelt config migrate`" if current else " in 0.13.0"
+        return f'; renamed to "{replacement}"{change} (see {UPGRADE_GUIDE_URL})'
     if (code := _MERGED_CODES.get(key.upper())) is not None:
         name = next(
             (name for name, value in codes.items() if value == code and name != code),

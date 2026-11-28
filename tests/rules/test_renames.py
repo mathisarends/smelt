@@ -20,7 +20,7 @@ CODES = {"MOD002": "MOD002", "modeling/forbidden-class-affix": "MOD002"}
     [
         (
             "no-base-class-prefix",
-            '; renamed to "modeling/forbidden-base-class-affix" in 0.13.0 '
+            '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",
         ),
         (

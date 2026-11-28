@@ -2,6 +2,11 @@
 use super::config::errors::upgrade_guide_url;
 use std::collections::HashMap;
 
+const CURRENT_RENAMES: [(&str, &str); 1] = [(
+    "modeling/forbidden-base-class-affix",
+    "modeling/forbidden-class-affix",
+)];
+
 /// Rule names renamed in 0.13.0.
 const RENAMED_RULES: [(&str, &str); 97] = [
     (
@@ -390,9 +395,11 @@ pub fn replacement_selectors(key: &str) -> Vec<&'static str> {
         return INFORMATION_HIDING_RULES.to_vec();
     }
     let upper = key.to_uppercase();
-    lookup(&RENAMED_RULES, key)
+    lookup(&CURRENT_RENAMES, key)
+        .or_else(|| lookup(&RENAMED_RULES, key))
         .or_else(|| lookup(&MERGED_CODES, &upper))
         .or_else(|| lookup(&LEGACY_CODES, &upper))
+        .map(|name| lookup(&CURRENT_RENAMES, name).unwrap_or(name))
         .into_iter()
         .collect()
 }
@@ -400,10 +407,9 @@ pub fn replacement_selectors(key: &str) -> Vec<&'static str> {
 /// Where a retired rule name or code went, if it did.
 pub fn retired_hint(key: &str, names: &HashMap<&str, &str>) -> String {
     let guide = upgrade_guide_url();
-    if key == "modeling/forbidden-base-class-affix" {
-        return format!(
-            "; renamed to \"modeling/forbidden-class-affix\"; run `smelt config migrate` (see {guide})"
-        );
+    let previous = lookup(&RENAMED_RULES, key);
+    if let Some(current) = lookup(&CURRENT_RENAMES, previous.unwrap_or(key)) {
+        return format!("; renamed to \"{current}\"; run `smelt config migrate` (see {guide})");
     }
     if key.to_lowercase() == "information-hiding" {
         return format!(
@@ -412,7 +418,7 @@ pub fn retired_hint(key: &str, names: &HashMap<&str, &str>) -> String {
             INFORMATION_HIDING_RULES.join(", ")
         );
     }
-    if let Some(current) = lookup(&RENAMED_RULES, key) {
+    if let Some(current) = previous {
         return format!("; renamed to \"{current}\" in 0.13.0 (see {guide})");
     }
     let name_of = |code: &str| {

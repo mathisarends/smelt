@@ -608,6 +608,23 @@ def test_unknown_suppression_identifier_is_only_suggested(tmp_path: Path) -> Non
     assert (root / "app/service.py").read_text() == source
 
 
+@pytest.mark.parametrize(
+    "selector", ["modeling/forbidden-base-class-affix", "no-base-class-prefix"]
+)
+def test_class_affix_suppression_is_migrated(tmp_path: Path, selector: str) -> None:
+    source = f"class BaseClient:  # smelt: ignore[{selector}] -- stable API\n    pass\n"
+    root = _defaults(tmp_path, source)
+    options = CheckOptions(select=("MOD002", "MET001"))
+
+    report = _fix(root, CheckOptions(select=("MET001",)), outcome=check(root, options))
+
+    assert report.applied == 1
+    assert (root / "app/service.py").read_text(encoding="utf-8") == source.replace(
+        selector, "modeling/forbidden-class-affix"
+    )
+    assert check(root, options).report.violations == []
+
+
 def test_diff_shows_suggestions_only_when_asked(tmp_path: Path) -> None:
     source = "def connect(user_id: int, run_id: int) -> None:\n    ...\n"
     root = _project(tmp_path, source=source, config=_EXAMPLES["CPX003"].config)
