@@ -218,4 +218,4 @@ ignore:
     reason: pre-commit discovers published hooks by this exact manifest filename.
   - rule: visibility/foreign-package-reexport
     paths: [smelt/rules/__init__.py]
-    reason: smelt.rules is the published plugin API; Rule and calls are defined in smelt.config.
+    reason: smelt.rules is the published plugin API for Rule, calls and references defined in smelt.config.

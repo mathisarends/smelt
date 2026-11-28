@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from smelt.config.calls import CallMatcher
 from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config.references import ReferenceMatcher
 
 if TYPE_CHECKING:
     from smelt.config.source import SourceStore
@@ -24,7 +25,7 @@ _NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Rule:
     name: str
-    match: CallMatcher
+    match: CallMatcher | ReferenceMatcher
     message: str
     guide: str
 
@@ -73,8 +74,10 @@ def _require_name(name: object) -> None:
 
 
 def _require_matcher(name: str, match: object) -> None:
-    if not isinstance(match, CallMatcher):
-        raise TypeError(f"{name}: expected match=calls.to(...), got {match!r}")
+    if not isinstance(match, CallMatcher | ReferenceMatcher):
+        raise TypeError(
+            f"{name}: expected match=calls.to(...) or references.to(...), got {match!r}"
+        )
 
 
 def _require_text(name: str, label: str, text: object) -> None:

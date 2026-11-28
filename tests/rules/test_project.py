@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from smelt.analysis.context import AnalysisContext
-from smelt.config import calls, parse_config
+from smelt.config import calls, parse_config, references
 from smelt.config.project_rules import Rule
 from smelt.diagnostics.violation import Category, Severity, docs_url
 from smelt.model import ModuleInfo, ModuleKind
@@ -13,7 +13,9 @@ from smelt.rules.project import ProjectRule
 _EVERYWHERE = calls.to("datetime.datetime.now")
 
 
-def _rule(match: calls.CallMatcher = _EVERYWHERE) -> ProjectRule:
+def _rule(
+    match: calls.CallMatcher | references.ReferenceMatcher = _EVERYWHERE,
+) -> ProjectRule:
     return ProjectRule(
         Rule(
             name="acme/domain-clock",
@@ -75,3 +77,15 @@ def test_guides_only_modules_the_rule_applies_to(
     tmp_path: Path, match: calls.CallMatcher, layer: str | None, guide: str | None
 ) -> None:
     assert _rule(match).guide(_context(tmp_path), _target(layer)) == guide
+
+
+def test_reference_explanation_and_guide_include_module_scope(tmp_path: Path) -> None:
+    rule = _rule(references.to("os.environ").in_layer("domain").outside("app.domain"))
+    doc = rule.explain()
+    assert doc.bad == "os.environ"
+    assert (
+        "references.to('os.environ').in_layer('domain').outside('app.domain')"
+        in doc.rationale
+    )
+    ctx = _context(tmp_path)
+    assert rule.guide(ctx, _target("domain")) is None
