@@ -157,7 +157,7 @@ rules:
   # Use consistent model contracts and explicit serialized enum values.
   modeling/dataclass-field-mutation: error
   modeling/duplicate-class-name: warning
-  modeling/forbidden-base-class-affix: error
+  modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
   modeling/missing-dataclass-option: warning
   # Frozen records can own mutable caches. Review ownership at each finding.

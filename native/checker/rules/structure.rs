@@ -182,7 +182,7 @@ fn rule_findings<'r>(
             "LAY009" => naming::check_redundant_names(context),
             "LAY013" => workspace_layout::check(context)?,
             "MOD001" => enum_values::check(context),
-            "MOD002" => naming::check_base_affixes(context),
+            "MOD002" => naming::check_class_affixes(context),
             "MOD009" => class_names::check(context),
             "MOD013" => error_names::check(context),
             "TST001" => test_location::check(context),
