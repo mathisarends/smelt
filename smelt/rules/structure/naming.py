@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from smelt.analysis.context import AnalysisContext, Index
+from smelt.config.models import POLICY_DEFAULTS
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import GuideTarget, Rule, RuleDoc
@@ -77,14 +78,15 @@ class ForbiddenPrivateModule(Rule):
         return self.doc.canonical
 
 
-class ForbiddenBaseClassAffix(Rule):
+class ForbiddenClassAffix(Rule):
+    activation = POLICIES["MOD002"]
     code = "MOD002"
-    name = "modeling/forbidden-base-class-affix"
+    name = "modeling/forbidden-class-affix"
     category = Category.MODELING
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary="A class definition carries a Base prefix or suffix instead of a responsibility.",
+        summary="A class definition uses a prefix or suffix forbidden by the naming policy.",
         rationale=(
             "BaseService and MessageBase name a position in an inheritance "
             "hierarchy rather than the abstraction's responsibility. A "
@@ -93,11 +95,13 @@ class ForbiddenBaseClassAffix(Rule):
             "coupling, and inheritance can be intentional, so this is an opt-in "
             "naming convention rather than a correctness check or an inheritance "
             "ban. It checks all class definitions in production modules, "
-            "including private, nested and local classes, without inferring "
-            "whether they have subclasses. After leading underscores, a prefix "
-            "Base must be the whole name or be followed by an uppercase letter or "
-            "underscore; a suffix Base must follow a non-empty name. Baseline, "
-            "Baseball, Database and Base64 remain valid. Imports, aliases, "
+            "including private, nested and local classes. The default forbids Base, "
+            "including a class named Base. To choose other affixes, set "
+            "style.forbidden_class_affixes at the project or package level. "
+            "After leading underscores, a configured prefix must be followed by an "
+            "uppercase letter or underscore and a suffix must follow a non-empty "
+            "name. Matching is case-sensitive, so Data, Database and Metadata "
+            "remain valid with Data configured. An empty list lifts the restriction. Imports, aliases, "
             "base-class expressions, function names and test files are outside "
             "scope; inheriting from an imported BaseModel is allowed."
         ),
@@ -118,14 +122,24 @@ class ForbiddenBaseClassAffix(Rule):
             "disable the convention for compatibility, or a reasoned suppression "
             "can preserve a published name. No symbols are renamed "
             "automatically. Enable with rules: "
-            "{modeling/forbidden-base-class-affix: error}, globally or in a "
+            "{modeling/forbidden-class-affix: error}, globally or in a "
             "style override, or --select MOD002."
         ),
-        canonical=(
-            "Name classes after their responsibility, without a Base prefix or suffix"
-        ),
-        config=("rules", "style.overrides"),
+        canonical="Name classes after their responsibility without a forbidden prefix or suffix",
+        config=("rules", "style.forbidden_class_affixes", "style.overrides"),
     )
+
+    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
+        contract = ctx.contracts.policy_for(target.module, "forbidden_class_affixes")
+        affixes = (
+            POLICY_DEFAULTS.forbidden_class_affixes
+            if contract is None
+            else contract.spec.forbidden_class_affixes
+        )
+        if not affixes:
+            return None
+        names = readable_list(affixes, conjunction="or")
+        return f"Name classes after their responsibility without these prefixes or suffixes: {names}"
 
 
 class RedundantModuleName(Rule):

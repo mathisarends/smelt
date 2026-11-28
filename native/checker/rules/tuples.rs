@@ -61,7 +61,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     found
 }
 
-fn dictated(function: &StmtFunctionDef) -> bool {
+pub(super) fn dictated(function: &StmtFunctionDef) -> bool {
     let name = function.name.as_str();
     if name.starts_with("__") && name.ends_with("__") {
         return true;

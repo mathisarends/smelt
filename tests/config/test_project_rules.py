@@ -142,6 +142,12 @@ def test_module_output_stays_off_stdout(
             "ValueError: expected a qualified call target",
         ),
         (
+            _CLOCK.replace("Rule, calls", "Rule, references")
+            .replace("calls.to", "references.to")
+            .replace('in_layer("domain")', 'outside("app.*")'),
+            "line 5: ValueError: expected a qualified module name",
+        ),
+        (
             _CLOCK.replace("Direct clock read", " "),
             "ValueError: acme/domain-clock: expected a non-empty message",
         ),

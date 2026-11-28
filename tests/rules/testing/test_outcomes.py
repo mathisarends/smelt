@@ -14,6 +14,72 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
+    ("body", "kinds"),
+    [
+        ("if result.ready:\n    assert result.value == 42", ["if"]),
+        ("if result.ready:\n    pass\nelse:\n    assert result.value == 42", ["if"]),
+        (
+            "match result.kind:\n    case 'ready':\n        assert result.value == 42",
+            ["match"],
+        ),
+        (
+            "if result.ready:\n    assert result.value == 42\nelse:\n    pytest.fail('not ready')",
+            [],
+        ),
+        (
+            "if not result.ready:\n    pytest.skip('backend unavailable')\nelse:\n    assert result.value == 42",
+            [],
+        ),
+        (
+            "match result.kind:\n    case 'ready':\n        assert result.value == 42"
+            "\n    case _:\n        pytest.skip('backend unavailable')",
+            [],
+        ),
+        (
+            "if result.ready:\n    assert result.value == 42\nelse:\n    assert result.error",
+            [],
+        ),
+        (
+            "match result.kind:\n    case 'ready':\n        assert result.value == 42\n    case _:\n        assert result.error",
+            [],
+        ),
+        (
+            "if result.ready:\n    assert result.value == 42\nassert result.kind == 'ready'",
+            [],
+        ),
+        ("if sys.platform == 'linux':\n    assert result.value == 42", []),
+        ("if case:\n    assert result.value == 42", []),
+        ("if case and result.ready:\n    assert result.value == 42", ["if"]),
+        ("case = result.ready\nif case:\n    assert result.value == 42", ["if"]),
+    ],
+)
+def test_conditional_outcomes_review_only_skippable_evidence(
+    tmp_path: Path, body: str, kinds: list[str]
+) -> None:
+    source = (
+        "import pytest\nimport sys\n\n"
+        "@pytest.mark.parametrize('case', [True])\n"
+        "def test_result(case):\n"
+        + "\n".join(f"    {line}" for line in body.splitlines())
+        + "\n"
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+            "tests/test_result.py": source,
+        },
+    )
+    found = violations(root, CheckOptions(select=("TST007",)))
+    assert [
+        entry["kind"]
+        for violation in found
+        for entry in (violation.expected or {})["evidence"]
+    ] == kinds
+
+
+@pytest.mark.parametrize(
     ("source", "reason"),
     [
         (

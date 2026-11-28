@@ -11,33 +11,36 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: [&str; 2] = ["ARC013", "architecture/uncovered-source"];
-pub const POLICY_FIELDS: [&str; 17] = [
+pub const POLICY_FIELDS: [&str; 19] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
     "future_annotations",
     "private_modules",
+    "forbidden_class_affixes",
     "public_attribute_boundary",
     "private_attribute_boundary",
     "ordering",
     "type_dispatch",
     "navigation",
     "call_argument_kinds",
+    "anonymous_dict_min_keys",
     "str_enum_values",
     "dataclass_options",
     "bases",
     "third_party_reexports",
     "errors",
 ];
-pub const RULE_LIMITS: [&str; 5] = [
+pub const RULE_LIMITS: [&str; 6] = [
     "max_module_imports",
     "max_positional_parameters",
     "max_comprehension_loops",
     "max_constructor_decisions",
+    "max_constructor_parameters",
     "max_private_definitions",
 ];
-const LIMIT_RULES: [(&str, [&str; 2]); 5] = [
+const LIMIT_RULES: [(&str, [&str; 2]); 6] = [
     (
         "max_module_imports",
         ["IMP002", "imports/excess-module-imports"],
@@ -57,6 +60,10 @@ const LIMIT_RULES: [(&str, [&str; 2]); 5] = [
     (
         "max_private_definitions",
         ["VIS007", "visibility/excess-private-definitions"],
+    ),
+    (
+        "max_constructor_parameters",
+        ["CPX010", "complexity/excess-constructor-parameters"],
     ),
 ];
 pub const MODULE_ORDER: [&str; 8] = [
@@ -886,6 +893,23 @@ fn reexport_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn class_affixes(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    let names = strings(value);
+    for name in &names {
+        if name.starts_with('_') || name.contains('.') || !DOTTED.is_match(name) {
+            return Err(format!(
+                "expected a class-name affix, got {}",
+                str_repr(name)
+            ));
+        }
+    }
+    *value = unique(names.into_iter().map(str::to_owned).collect());
+    Ok(())
+}
+
 fn base_names(value: &mut Value) -> Result<(), String> {
     let Some(entries) = value.as_object() else {
         return Ok(());
@@ -928,6 +952,11 @@ fn policy_fields() -> Vec<Field> {
             Ty::Lit(&["allow", "forbid", "when-needed"]),
         ),
         optional("private_modules", Ty::Lit(&["allow", "forbid"])),
+        with_default(
+            "forbidden_class_affixes",
+            checked(opt(list(Ty::Str)), class_affixes),
+            Value::Null,
+        ),
         optional("public_attribute_boundary", Ty::Lit(&["class", "module"])),
         optional(
             "private_attribute_boundary",
@@ -949,6 +978,7 @@ fn policy_fields() -> Vec<Field> {
             Value::Null,
         ),
         optional("str_enum_values", Ty::Lit(&["auto", "explicit"])),
+        optional("anonymous_dict_min_keys", Ty::Int(Some(2))),
         with_default(
             "dataclass_options",
             checked(

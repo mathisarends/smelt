@@ -24,6 +24,59 @@ class Client:
 """
 
 
+def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
+    tmp_path: Path,
+) -> None:
+    root = write_policy_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + """
+rules: {complexity/excess-constructor-parameters: hint}
+style:
+  overrides:
+    wide: {match: app.records, rules: {CPX010: {max: 10}}}
+""",
+            "app/__init__.py": "",
+            "app/services.py": """\
+                from dataclasses import dataclass
+                from external import Base
+                from typing import override as replaces
+
+                class Service:
+                    def __init__(self, a, /, b, *args, c, d, e, f, g, h, i, **kwargs): ...
+
+                @dataclass
+                class Generated:
+                    a: int
+                    b: int
+                    c: int
+                    d: int
+                    e: int
+                    f: int
+                    g: int
+                    h: int
+                    i: int
+
+                class Inherited(Base):
+                    def __init__(self, *, a, b, c, d, e, f, g, h, i): ...
+
+                class Specialized(Service):
+                    @replaces
+                    def __init__(self, *, a, b, c, d, e, f, g, h, i): ...
+                """,
+            "app/records/__init__.py": "class Record:\n    def __init__(self, *, a, b, c, d, e, f, g, h, i): ...\n",
+        },
+    )
+    [finding] = violations(root, CheckOptions(select=("CPX010",)))
+    assert (finding.path, finding.line) == ("app/services.py", 6)
+    assert finding.expected == {
+        "class": "Service",
+        "count": 9,
+        "max_constructor_parameters": 8,
+    }
+
+
 def test_reports_one_method_with_counted_node_locations(tmp_path: Path) -> None:
     root = _project(tmp_path, SOURCE)
     [finding] = violations(root, SELECT)

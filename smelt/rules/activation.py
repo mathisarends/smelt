@@ -122,6 +122,11 @@ POLICIES = {
         "style or a package override sets module_import_exemptions.",
         required=False,
     ),
+    "TYP009": _option(
+        "anonymous_dict_min_keys",
+        "style or a package override sets anonymous_dict_min_keys.",
+        required=False,
+    ),
     "ARC009": PolicyActivation(
         "architecture.members declares workspace member boundaries.",
         lambda config: bool(config.architecture.members),
@@ -133,6 +138,11 @@ POLICIES = {
     "LAY001": PolicyActivation(
         "style.forbidden_names contains naming restrictions.",
         lambda config: bool(config.structure.forbidden_names),
+    ),
+    "MOD002": _option(
+        "forbidden_class_affixes",
+        "style or a package override sets forbidden_class_affixes.",
+        required=False,
     ),
     "ARC014": PolicyActivation(
         "A package API requires modules or named public entry points.",
