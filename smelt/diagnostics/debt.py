@@ -135,6 +135,7 @@ def _edge_field(violation: Violation) -> str | None:
         "CPX007": "decision_edges",
         "VIS007": "definition_edges",
         "VIS011": "reexport_edges",
+        "VIS012": "reexport_edges",
         "TST005": "patch_edges",
     }.get(violation.code)
 

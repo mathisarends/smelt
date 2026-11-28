@@ -1772,5 +1772,22 @@
     "fix_availability": "none",
     "summary": "A package initializer re-exports a name through a deeper import path.",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.foreign_reexports:ForeignPackageReexport",
+    "code": "VIS012",
+    "name": "visibility/foreign-package-reexport",
+    "category": "visibility",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package initializer re-exports a name defined outside its package.",
+    "activation": null
   }
 ]

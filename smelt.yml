@@ -201,6 +201,7 @@ rules:
   # Review cohesion before splitting parsers, renderers or model modules.
   visibility/deep-package-reexport: error
   visibility/excess-private-definitions: hint
+  visibility/foreign-package-reexport: error
   visibility/foreign-private-access: error
   visibility/internal-public-attribute: error
   visibility/internal-public-member: error
@@ -215,3 +216,6 @@ ignore:
   - rule: layout/file-name-convention
     paths: [.pre-commit-hooks.yaml]
     reason: pre-commit discovers published hooks by this exact manifest filename.
+  - rule: visibility/foreign-package-reexport
+    paths: [smelt/rules/__init__.py]
+    reason: smelt.rules is the published plugin API; Rule and calls are defined in smelt.config.
