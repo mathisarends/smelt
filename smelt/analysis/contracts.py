@@ -31,6 +31,8 @@ type PolicyOption = Literal[
     "module_import_exemptions",
     "max_comprehension_loops",
     "max_constructor_decisions",
+    "max_constructor_parameters",
+    "anonymous_dict_min_keys",
     "max_private_definitions",
     "call_argument_kinds",
     "str_enum_values",
@@ -153,6 +155,8 @@ class ContractIndex:
             "max_positional_parameters",
             "max_comprehension_loops",
             "max_constructor_decisions",
+            "max_constructor_parameters",
+            "anonymous_dict_min_keys",
             "max_private_definitions",
         ],
     ) -> tuple[int, ResolvedContract | None]:

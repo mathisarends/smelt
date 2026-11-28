@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: [&str; 2] = ["ARC013", "architecture/uncovered-source"];
-pub const POLICY_FIELDS: [&str; 18] = [
+pub const POLICY_FIELDS: [&str; 19] = [
     "imports",
     "reexports",
     "module_import_exemptions",
@@ -25,20 +25,22 @@ pub const POLICY_FIELDS: [&str; 18] = [
     "type_dispatch",
     "navigation",
     "call_argument_kinds",
+    "anonymous_dict_min_keys",
     "str_enum_values",
     "dataclass_options",
     "bases",
     "third_party_reexports",
     "errors",
 ];
-pub const RULE_LIMITS: [&str; 5] = [
+pub const RULE_LIMITS: [&str; 6] = [
     "max_module_imports",
     "max_positional_parameters",
     "max_comprehension_loops",
     "max_constructor_decisions",
+    "max_constructor_parameters",
     "max_private_definitions",
 ];
-const LIMIT_RULES: [(&str, [&str; 2]); 5] = [
+const LIMIT_RULES: [(&str, [&str; 2]); 6] = [
     (
         "max_module_imports",
         ["IMP002", "imports/excess-module-imports"],
@@ -58,6 +60,10 @@ const LIMIT_RULES: [(&str, [&str; 2]); 5] = [
     (
         "max_private_definitions",
         ["VIS007", "visibility/excess-private-definitions"],
+    ),
+    (
+        "max_constructor_parameters",
+        ["CPX010", "complexity/excess-constructor-parameters"],
     ),
 ];
 pub const MODULE_ORDER: [&str; 8] = [
@@ -972,6 +978,7 @@ fn policy_fields() -> Vec<Field> {
             Value::Null,
         ),
         optional("str_enum_values", Ty::Lit(&["auto", "explicit"])),
+        optional("anonymous_dict_min_keys", Ty::Int(Some(2))),
         with_default(
             "dataclass_options",
             checked(
