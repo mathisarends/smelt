@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Project rules can use `references.to(...)` for resolved value and attribute
+  loads, and `.outside(...)` on either matcher to exclude named modules and
+  their descendants. See [project rules](docs/project-rules.md).
 - [MOD002](docs/rules/MOD002.md) is now `modeling/forbidden-class-affix`. Use
   `style.forbidden_class_affixes` to set prefixes and suffixes per package.
   The default still checks `Base`. Run `smelt config migrate` to update the name.

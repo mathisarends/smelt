@@ -132,6 +132,57 @@ def test_project_calls_resolve_module_and_class_imports(clock_project: Path) -> 
     ]
 
 
+def test_project_matchers_share_resolution_and_exclude_package_descendants(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+                version: 2
+                project: {root_packages: [app]}
+                plugins: [rules.py]
+                architecture: {layers: {domain: {path: domain}}}
+                rules: {acme/environment: warning, acme/getenv: warning}
+                """,
+            "rules.py": """
+                from smelt.rules import Rule, calls, references
+
+                rules = [
+                    Rule(name="acme/environment",
+                         match=references.to("os.environ").in_layer("domain").outside("app.domain.settings"),
+                         message="Direct environment read", guide="Use settings."),
+                    Rule(name="acme/getenv",
+                         match=calls.to("os.getenv").outside("app.domain.settings").in_layer("domain"),
+                         message="Direct getenv call", guide="Use settings."),
+                ]
+                """,
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+            "app/domain/settings_extra.py": (
+                "from os import environ as env, getenv\n"
+                "env['HOME']\n'HOME' in env\nenv.get('HOME')\npass_on(env)\ngetenv('HOME')\n"
+            ),
+            "app/domain/settings/__init__.py": "from os import environ\nvalue = environ\n",
+            "app/domain/settings/loader.py": "import os\nos.environ.get('HOME')\nos.getenv('HOME')\n",
+            "app/domain/shadow.py": "from os import environ as env\ndef f(env): return env.get('HOME')\n",
+            "app/other.py": "from os import environ\nvalue = environ\n",
+            "tests/test_env.py": "from os import environ\ndef test_env(): assert 'HOME' in environ\n",
+        },
+    )
+    _, output, _ = _check(root, ("--format", "json"), native=True)
+    findings = json.loads(output)["violations"]
+    assert {item["path"] for item in findings} == {"app/domain/settings_extra.py"}
+    assert [item["line"] for item in findings] == [2, 3, 4, 5, 6]
+    assert [item["expected"] for item in findings] == [
+        {"reference": "os.environ"},
+        {"reference": "os.environ"},
+        {"reference": "os.environ"},
+        {"reference": "os.environ"},
+        {"call": "os.getenv"},
+    ]
+
+
 def test_staged_project_rule_and_source_come_from_the_index(
     clock_project: Path,
 ) -> None:

@@ -30,3 +30,19 @@ def test_rejects_a_target_that_is_not_a_qualified_name(target: str) -> None:
 def test_rejects_a_blank_layer(layer: str) -> None:
     with pytest.raises(ValueError, match="layer name"):
         calls.to("datetime.datetime.now").in_layer(layer)
+
+
+def test_outside_can_be_combined_with_a_layer() -> None:
+    original = calls.to("os.getenv")
+    scoped = original.outside("acme", "app.settings").in_layer("domain")
+    assert (scoped.layer, scoped.excluded_modules) == (
+        "domain",
+        ("acme", "app.settings"),
+    )
+    assert original.excluded_modules == ()
+
+
+@pytest.mark.parametrize("module", ["", "app..settings", "app.*", "app/settings"])
+def test_outside_rejects_invalid_module_names(module: str) -> None:
+    with pytest.raises(ValueError, match="qualified module name"):
+        calls.to("os.getenv").outside(module)
