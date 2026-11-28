@@ -36,14 +36,20 @@ class TestOnlyChecksPossiblyEmptyData(Rule):
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
-        summary="Every recognized outcome can disappear or pass trivially on empty input.",
+        summary="Every recognized outcome can be skipped or pass trivially on empty input.",
         rationale=(
             "Assertions confined to a result-dependent loop never execute if the result is empty. A positive all(...) assertion also accepts an empty collection. This opt-in review aid reports tests whose entire recognized evidence has one of these shapes, including assertions inside one directly executed same-file helper. Empty iteration inside a helper or around its call remains subject to review. Literal nonempty iteration without filters, explicit empty-result comparisons and tests with an additional independent outcome check are retained. It does not prove collection cardinality, reachability or test effectiveness, and can flag intentional universal properties over empty collections."
+            " An if or match whose outcome checks can all be skipped is also reviewed. "
+            "An explicit else or unguarded catch-all case with checks on every branch "
+            "is retained, including branches that call pytest.fail or pytest.skip. Conditions based only on "
+            "direct pytest.mark.parametrize inputs or recognized platform and environment "
+            "reads are exempt. Runtime reachability and match exhaustiveness beyond "
+            "the catch-all shape are not inferred."
             " Checked inline Python subprocesses using an unshadowed sys.executable and literal or locally bound script text can provide direct top-level assert evidence. Dynamic scripts, files, optimized Python, shell commands and unchecked exits remain unknown; no analyzed code is executed."
         ),
         bad="def test_codegen():\n    for name, content in generate().items():\n        assert committed[name] == content",
         good="def test_codegen():\n    assert generate() == independently_loaded_committed_files()",
-        fix="Compare the complete result with an independent expectation, or check expected presence/cardinality before universal checks. Keep intentional empty-result cases explicit; do not add cosmetic assertions.",
+        fix="Compare the complete result with an independent expectation, check expected presence before universal checks or assert the expected condition before checking its fields.",
         canonical=(
             "Check expected presence or the complete result, not only checks "
             "that pass on empty data"

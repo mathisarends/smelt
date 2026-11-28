@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [TST007](docs/rules/TST007.md) now also reviews tests whose outcome evidence
+  only runs under a result-dependent `if` or `match`.
+- Enable [TST016](docs/rules/TST016.md) to review local fixtures that shadow a
+  fixture of the same registered name from an ancestor `conftest.py`.
 - Project rules can use `references.to(...)` for resolved value and attribute
   loads, and `.outside(...)` on either matcher to exclude named modules and
   their descendants. See [project rules](docs/project-rules.md).

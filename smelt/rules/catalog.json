@@ -1347,7 +1347,7 @@
     "architecture_scoped": false,
     "scope": "test",
     "fix_availability": "none",
-    "summary": "Every recognized outcome can disappear or pass trivially on empty input.",
+    "summary": "Every recognized outcome can be skipped or pass trivially on empty input.",
     "activation": null
   },
   {
@@ -1477,6 +1477,22 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A mock stands in for an object without specifying its interface.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.fixtures:DuplicateFixtureName",
+    "code": "TST016",
+    "name": "tests/duplicate-fixture-name",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A module-level test fixture shadows an ancestor conftest fixture.",
     "activation": null
   },
   {
