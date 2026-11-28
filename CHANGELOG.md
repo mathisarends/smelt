@@ -10,7 +10,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Project rules can use `references.to(...)` for resolved value and attribute
   loads, and `.outside(...)` on either matcher to exclude named modules and
   their descendants. See [project rules](docs/project-rules.md).
-
+- Enable [TST014](docs/rules/TST014.md) to review port doubles repeated across
+  test modules in one workspace member. `tests.duplicate_test_double_min_modules`
+  sets the threshold, which defaults to three modules.
+- Enable [TST015](docs/rules/TST015.md) to review unspecced mocks when a test uses
+  collaborator attributes. Callback-only mocks and mock control attributes stay quiet.
 - Enable [`visibility/foreign-package-reexport` (VIS012)](docs/rules/VIS012.md)
   to report package initializers that re-export names defined outside their
   package. Composition roots and declared wiring modules are skipped.

@@ -171,6 +171,7 @@ rules:
   modeling/str-enum-value-convention: warning
 
   # Mirrored layout, deterministic data and observable outcomes.
+  tests/duplicate-test-double: hint
   tests/excess-patches: {severity: error, max: 2}
   tests/forbidden-mock: error
   tests/independent-case-loop: warning
@@ -178,6 +179,7 @@ rules:
   tests/missing-await-assertion: warning
   # CLI and integration tests also exercise modules through their callers.
   tests/missing-mirror-test: hint
+  tests/missing-mock-spec: hint
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
