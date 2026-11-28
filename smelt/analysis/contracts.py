@@ -21,6 +21,7 @@ type PolicyOption = Literal[
     "module_docstrings",
     "future_annotations",
     "private_modules",
+    "forbidden_class_affixes",
     "public_attribute_boundary",
     "private_attribute_boundary",
     "ordering",
