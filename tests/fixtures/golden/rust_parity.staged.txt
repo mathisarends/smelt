@@ -525,6 +525,8 @@ FWK002 parity/frameworks_copy.py:70:5 hint review direct constructor registratio
 FWK002 parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
 FWK002 parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
 FWK002 parity/frameworks_copy.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
+FWK005 parity/frameworks_copy.py:17:5 warning settings field Settings.database_password declares a default
+FWK005 parity/frameworks_copy.py:19:5 warning settings field Settings.private_key declares a default
 IDM002 parity/versioned/__init___copy.py:11:5 hint consider match value: for 2 type-dispatch branches
 IDM003 parity/loop_collections_copy.py:210:5 hint review Nested.method as __call__ with an operation-based class name
 IDM003 parity/ordering/comments_copy.py:13:1 hint review Holder.public as __call__ with an operation-based class name

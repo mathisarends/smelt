@@ -121,6 +121,7 @@ rules:
   # Framework-specific checks apply when their imports are present.
   frameworks/fastapi-canon-error-in-router: warning
   frameworks/fastapi-canon-wire-model-in-router: warning
+  frameworks/forbidden-settings-default: warning
   frameworks/prefer-secret-type: warning
   frameworks/redundant-dishka-provider: warning
 

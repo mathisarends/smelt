@@ -115,6 +115,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.call_order:CallerBeforeCallee",
     "smelt.rules.structure.providers:RedundantDishkaProvider",
     "smelt.rules.structure.settings:SecretSettingsField",
+    "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
     "smelt.rules.structure.fastapi_canon:FastapiCanonWireModelInRouter",
     "smelt.rules.structure.fastapi_canon:FastapiCanonErrorInRouter",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
