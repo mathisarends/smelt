@@ -1,9 +1,12 @@
-//! Narrow candidates for independent literal test cases, never lifecycle replay.
-use super::TestFunction;
+//! Narrow candidates for independent literal test cases, never lifecycle replay,
+//! and branches of a parametrized test that depend only on its parameters.
+use super::outcomes::Evidence;
+use super::{TestFunction, TestModule};
 use crate::checker::analysis::nodes::is_constant;
-use crate::checker::analysis::walk::{TreeNode, nodes_below};
-use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFor};
-use std::collections::HashSet;
+use crate::checker::analysis::walk::{TreeNode, children, nodes_below};
+use ruff_python_ast::{Expr, ExprContext, ExprList, ExprTuple, Stmt, StmtFor};
+use ruff_text_size::{Ranged, TextRange};
+use std::collections::{BTreeSet, HashSet};
 
 const MIN_CASES: usize = 2;
 const MAX_CASES: usize = 12;
@@ -116,4 +119,159 @@ fn independent_body(loop_node: &StmtFor) -> bool {
         );
     }
     action && assertion
+}
+
+/// An `if` or `match` of a parametrized test whose condition reads only its parameters.
+pub struct ParameterBranch<'a> {
+    pub statement: &'a Stmt,
+    pub parameters: BTreeSet<&'a str>,
+    /// A recognized outcome check runs only inside this statement.
+    pub guards_outcome: bool,
+}
+
+/// The parameter-dependent branches of a test, outermost first and in source order.
+pub fn parameter_branches<'a>(
+    test: &TestFunction<'a>,
+    module: &TestModule<'a>,
+    assertion_helpers: &[String],
+) -> Vec<ParameterBranch<'a>> {
+    let mut names = parametrized_names(test);
+    for node in nodes_below(TreeNode::Statement(test.statement)) {
+        if let TreeNode::Expression(Expr::Name(name)) = node
+            && name.ctx != ExprContext::Load
+        {
+            names.remove(name.id.as_str());
+        }
+    }
+    if names.is_empty() {
+        return Vec::new();
+    }
+    let mut branches = Vec::new();
+    for statement in &test.node.body {
+        collect_branches(statement, &names, &mut branches);
+    }
+    if branches.is_empty() {
+        return branches;
+    }
+    let outcomes: Vec<TextRange> = test
+        .outcome_evidence(module, assertion_helpers)
+        .into_iter()
+        .map(|evidence| match evidence {
+            Evidence::Assert(statement) => statement.range(),
+            Evidence::Call(call) => call.range(),
+        })
+        .collect();
+    for branch in &mut branches {
+        let guarded = branch.statement.range();
+        branch.guards_outcome = outcomes.iter().any(|item| guarded.contains_range(*item));
+    }
+    branches
+}
+
+/// Direct `pytest.mark.parametrize` argument names that the test also declares.
+fn parametrized_names<'a>(test: &TestFunction<'a>) -> HashSet<&'a str> {
+    let declared: HashSet<&str> = test
+        .node
+        .parameters
+        .iter_non_variadic_params()
+        .map(|item| item.parameter.name.as_str())
+        .collect();
+    let mut names = HashSet::new();
+    for decorator in &test.node.decorator_list {
+        let Expr::Call(call) = &decorator.expression else {
+            continue;
+        };
+        if test.call_name(&decorator.expression) != Some("pytest.mark.parametrize") {
+            continue;
+        }
+        let keyword = |name: &str| {
+            call.arguments
+                .keywords
+                .iter()
+                .find(|item| item.arg.as_ref().is_some_and(|arg| arg == name))
+                .map(|item| &item.value)
+        };
+        // An indirect parameter reaches the test as its fixture's value.
+        if keyword("indirect")
+            .is_some_and(|value| !matches!(value, Expr::BooleanLiteral(flag) if !flag.value))
+        {
+            continue;
+        }
+        let Some(argnames) = call.arguments.args.first().or_else(|| keyword("argnames")) else {
+            continue;
+        };
+        match argnames {
+            Expr::StringLiteral(text) => names.extend(
+                text.value
+                    .to_str()
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty()),
+            ),
+            Expr::List(ExprList { elts, .. }) | Expr::Tuple(ExprTuple { elts, .. }) => {
+                names.extend(elts.iter().filter_map(|item| match item {
+                    Expr::StringLiteral(text) => Some(text.value.to_str()),
+                    _ => None,
+                }));
+            }
+            _ => {}
+        }
+    }
+    names.retain(|name| declared.contains(name));
+    names
+}
+
+fn collect_branches<'a>(
+    statement: &'a Stmt,
+    names: &HashSet<&'a str>,
+    found: &mut Vec<ParameterBranch<'a>>,
+) {
+    let condition = match statement {
+        Stmt::If(node) => Some(node.test.as_ref()),
+        Stmt::Match(node) => Some(node.subject.as_ref()),
+        // A nested definition has its own parameters and runs on its own terms.
+        Stmt::FunctionDef(_) | Stmt::ClassDef(_) => return,
+        _ => None,
+    };
+    if let Some(parameters) = condition.and_then(|test| parameters_read(test, names)) {
+        found.push(ParameterBranch {
+            statement,
+            parameters,
+            guards_outcome: false,
+        });
+        return;
+    }
+    for child in children(TreeNode::Statement(statement)) {
+        collect_nested(child, names, found);
+    }
+}
+
+fn collect_nested<'a>(
+    node: TreeNode<'a>,
+    names: &HashSet<&'a str>,
+    found: &mut Vec<ParameterBranch<'a>>,
+) {
+    match node {
+        TreeNode::Statement(statement) => collect_branches(statement, names, found),
+        TreeNode::Expression(_) | TreeNode::Pattern(_) | TreeNode::Parameters(_) => {}
+        other => {
+            for child in children(other) {
+                collect_nested(child, names, found);
+            }
+        }
+    }
+}
+
+/// The parameters a condition reads, when it reads no other name.
+fn parameters_read<'a>(condition: &'a Expr, names: &HashSet<&'a str>) -> Option<BTreeSet<&'a str>> {
+    let mut read = BTreeSet::new();
+    for node in nodes_below(TreeNode::Expression(condition)) {
+        if let TreeNode::Expression(Expr::Name(name)) = node {
+            if !names.contains(name.id.as_str()) {
+                return None;
+            }
+            read.insert(name.id.as_str());
+        }
+    }
+    (!read.is_empty()).then_some(read)
 }

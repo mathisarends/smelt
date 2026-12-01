@@ -188,6 +188,7 @@ rules:
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
+  tests/parameter-dependent-branch: hint
   tests/private-access: error
   tests/string-patch-target: error
   tests/unbounded-wait: error
