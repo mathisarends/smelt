@@ -9,6 +9,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 - Enable [FWK005](docs/rules/FWK005.md) to flag default values on fields of
   Pydantic `BaseSettings` classes, including subclasses of a project base class.
+- Enable [TST017](docs/rules/TST017.md) to review parametrized tests that check
+  an outcome only inside an `if` or `match` on their own parameters.
+- Enable [TST018](docs/rules/TST018.md) to review tests that run cleanup in the
+  `finally` block of their own `try` statement instead of a fixture or context
+  manager.
 - Enable [TYP010](docs/rules/TYP010.md) to review multi-value `Literal` types
   that repeat the member values of a `StrEnum` in the same root package.
 

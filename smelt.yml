@@ -180,6 +180,7 @@ rules:
   tests/excess-patches: {severity: error, max: 2}
   tests/forbidden-mock: error
   tests/independent-case-loop: warning
+  tests/inline-cleanup: hint
   tests/misplaced-test: error
   tests/missing-await-assertion: warning
   # CLI and integration tests also exercise modules through their callers.
@@ -188,6 +189,7 @@ rules:
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
+  tests/parameter-dependent-branch: hint
   tests/private-access: error
   tests/string-patch-target: error
   tests/unbounded-wait: error

@@ -1560,6 +1560,38 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.cases:ParameterDependentBranch",
+    "code": "TST017",
+    "name": "tests/parameter-dependent-branch",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A parametrized test checks an outcome only in a branch on its parameter.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.cleanup:InlineTestCleanup",
+    "code": "TST018",
+    "name": "tests/inline-cleanup",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test runs cleanup in the finally block of its own try statement.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.headers:ForbiddenFutureAnnotations",
     "code": "TYP001",
     "name": "typing/forbidden-future-annotations",

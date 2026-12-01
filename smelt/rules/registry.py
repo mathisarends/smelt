@@ -176,6 +176,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
     "smelt.rules.testing.timing:UnboundedTestWait",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
+    "smelt.rules.testing.cases:ParameterDependentBranch",
+    "smelt.rules.testing.cleanup:InlineTestCleanup",
     "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
     "smelt.rules.testing.public_functions:TestOnlyPublicFunction",
     "smelt.rules.testing.public_attributes:TestOnlyPublicAttribute",
