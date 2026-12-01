@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [TST018](docs/rules/TST018.md) to review tests that run cleanup in the
+  `finally` block of their own `try` statement instead of a fixture or context
+  manager.
+
 ## [0.21.0] - 2026-11-28
 
 See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for hook pins,

@@ -1544,6 +1544,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.cleanup:InlineTestCleanup",
+    "code": "TST018",
+    "name": "tests/inline-cleanup",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test runs cleanup in the finally block of its own try statement.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.headers:ForbiddenFutureAnnotations",
     "code": "TYP001",
     "name": "typing/forbidden-future-annotations",

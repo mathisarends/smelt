@@ -54,6 +54,7 @@ rules:
 | [TST014](rules/TST014.md) | Explicit doubles of the same project port across test modules in one workspace member (hint) |
 | [TST015](rules/TST015.md) | Unspecced mocks used through collaborator attributes (hint) |
 | [TST016](rules/TST016.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
+| [TST018](rules/TST018.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | VIS009 | Public module functions accessed from tests but not from other analyzed production modules (warning) |
 | VIS010 | Public data attributes read from tests with no observed production access outside their visibility boundary (warning) |
 
