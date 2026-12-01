@@ -1700,6 +1700,22 @@
     }
   },
   {
+    "target": "smelt.rules.structure.literal_types:DuplicateEnumLiteral",
+    "code": "TYP010",
+    "name": "typing/duplicate-enum-literal",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A multi-value Literal type repeats the values of a project StrEnum.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.members:InternalPublicMember",
     "code": "VIS001",
     "name": "visibility/internal-public-member",

@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [TYP010](docs/rules/TYP010.md) to review multi-value `Literal` types
+  that repeat the member values of a `StrEnum` in the same root package.
+
 ## [0.21.0] - 2026-11-28
 
 See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for hook pins,
