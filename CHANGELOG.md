@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [TST017](docs/rules/TST017.md) to review parametrized tests that check
+  an outcome only inside an `if` or `match` on their own parameters.
+
 ## [0.21.0] - 2026-11-28
 
 See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for hook pins,
