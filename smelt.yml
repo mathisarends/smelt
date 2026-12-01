@@ -198,6 +198,7 @@ rules:
   typing/anonymous-dict-type: hint
   typing/anonymous-tuple-type: hint
   typing/deprecated-async-contextmanager-return: warning
+  typing/duplicate-enum-literal: hint
   typing/duplicate-literal-type: hint
   typing/forbidden-future-annotations: error
   typing/implicit-optional-default: error

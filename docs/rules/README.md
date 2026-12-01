@@ -101,6 +101,7 @@
 | [TYP007](TYP007.md) | typing/anonymous-tuple-type | typing | explicit | hint |
 | [TYP008](TYP008.md) | typing/prefer-inline-type-parameters | typing | explicit | hint |
 | [TYP009](TYP009.md) | typing/anonymous-dict-type | typing | explicit | hint |
+| [TYP010](TYP010.md) | typing/duplicate-enum-literal | typing | explicit | hint |
 | [VIS001](VIS001.md) | visibility/internal-public-member | visibility | explicit | warning |
 | [VIS002](VIS002.md) | visibility/internal-public-module-symbol | visibility | explicit | warning |
 | [VIS003](VIS003.md) | visibility/misplaced-dunder-all | visibility | explicit | error |

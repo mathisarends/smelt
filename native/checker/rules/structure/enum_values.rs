@@ -1,4 +1,5 @@
-//! MOD001: `.value` read directly on a known `StrEnum` member.
+//! MOD001: `.value` read directly on a known `StrEnum` member, and the
+//! project's `StrEnum` classes with their values for TYP010.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::namespace::{
@@ -12,7 +13,7 @@ use rayon::prelude::*;
 use ruff_python_ast::{Alias, Expr, ExprAttribute, ExprContext, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 const RESERVED: [&str; 6] = [
     "value",
@@ -30,16 +31,29 @@ struct Assignment<'a> {
 }
 
 enum AssignmentKind<'a> {
-    Text,
+    Text(&'a str),
     Alias(&'a str),
     Call(Vec<&'a str>),
+    /// A value this check cannot read, such as a tuple or a call with arguments.
+    Unknown,
 }
 
 /// A uniquely bound top-level class with one dotted base and a plain body.
 struct Candidate<'a> {
     name: &'a str,
+    node: &'a StmtClassDef,
     base: Vec<&'a str>,
     assignments: Vec<Assignment<'a>>,
+    /// The body holds only assignments, functions, expressions and `pass`.
+    flat: bool,
+}
+
+/// The members of a `StrEnum` with their string values.
+#[derive(Default)]
+struct Members<'a> {
+    values: HashMap<&'a str, String>,
+    /// Every assignment of the class body is one of the known members.
+    complete: bool,
 }
 
 struct Access<'a> {
@@ -56,7 +70,90 @@ struct ModuleEnums<'a> {
     accesses: Vec<Access<'a>>,
 }
 
+/// Every module's enum inputs with the namespaces that resolve them.
+struct Scan<'a> {
+    modules: Vec<ModuleEnums<'a>>,
+    enums: Enums<'a>,
+    /// A project module named `enum` replaces the standard library one.
+    shadowed: bool,
+}
+
+/// A project `StrEnum` with the distinct string values of its members.
+pub(super) struct StringEnum<'a> {
+    /// The defining module and class name.
+    pub name: String,
+    pub path: &'a str,
+    pub line: usize,
+    pub values: BTreeSet<String>,
+}
+
+/// The recognized `StrEnum` classes of the project whose members are all known.
+pub(super) fn string_enums<'a>(context: &StructureContext<'a>) -> Vec<StringEnum<'a>> {
+    let scan = scan(context);
+    if scan.shadowed {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    for facts in &scan.modules {
+        let source = facts.source;
+        for candidate in &facts.candidates {
+            let members = scan.enums.members(candidate, &source.module);
+            if !members.complete || !candidate.flat {
+                continue;
+            }
+            let values: BTreeSet<String> = members.values.into_values().collect();
+            if values.is_empty() {
+                continue;
+            }
+            let start = usize::from(candidate.node.start());
+            found.push(StringEnum {
+                name: format!("{}.{}", source.module, candidate.name),
+                path: source.path.as_str(),
+                line: facts.parsed.text.position(start).0,
+                values,
+            });
+        }
+    }
+    found
+}
+
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let Scan {
+        modules,
+        enums,
+        shadowed,
+    } = scan(context);
+    let mut members: HashMap<String, HashMap<&str, String>> = HashMap::new();
+    for facts in &modules {
+        let module = facts.source.module.as_str();
+        for candidate in &facts.candidates {
+            let defined = if shadowed {
+                HashMap::new()
+            } else {
+                enums.members(candidate, module).values
+            };
+            members.insert(format!("{module}.{}", candidate.name), defined);
+        }
+    }
+    let mut found = Vec::new();
+    for facts in &modules {
+        let module = facts.source.module.as_str();
+        for access in &facts.accesses {
+            let Some(resolved) = enums.resolve(&access.receiver, module) else {
+                continue;
+            };
+            if members
+                .get(&resolved)
+                .is_some_and(|defined| defined.contains_key(access.member))
+            {
+                found.push(finding(facts, access, &resolved));
+            }
+        }
+    }
+    found
+}
+
+fn scan<'a>(context: &StructureContext<'a>) -> Scan<'a> {
     let mut sources: Vec<&(&SourceFile, &ParsedSource)> = context.sources.iter().collect();
     sources.sort_by(|left, right| left.0.path.cmp(&right.0.path));
     let scanned: Vec<(ModuleEnums<'_>, Namespace)> = sources
@@ -78,36 +175,11 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         imported: HashMap::new(),
         defined: HashSet::from(["StrEnum".to_owned(), "auto".to_owned()]),
     });
-    let shadowed = context.files.sources.contains_key("enum");
-    let enums = Enums { namespaces };
-    let mut members: HashMap<String, HashSet<&str>> = HashMap::new();
-    for facts in &modules {
-        let module = facts.source.module.as_str();
-        for candidate in &facts.candidates {
-            let defined = if shadowed {
-                HashSet::new()
-            } else {
-                enums.members(candidate, module)
-            };
-            members.insert(format!("{module}.{}", candidate.name), defined);
-        }
+    Scan {
+        modules,
+        shadowed: context.files.sources.contains_key("enum"),
+        enums: Enums { namespaces },
     }
-    let mut found = Vec::new();
-    for facts in &modules {
-        let module = facts.source.module.as_str();
-        for access in &facts.accesses {
-            let Some(resolved) = enums.resolve(&access.receiver, module) else {
-                continue;
-            };
-            if members
-                .get(&resolved)
-                .is_some_and(|defined| defined.contains(access.member))
-            {
-                found.push(finding(facts, access, &resolved));
-            }
-        }
-    }
-    found
 }
 
 fn finding(facts: &ModuleEnums<'_>, access: &Access<'_>, enum_name: &str) -> StructureFinding {
@@ -174,21 +246,30 @@ impl Enums<'_> {
         resolved
     }
 
-    fn members<'c>(&self, candidate: &Candidate<'c>, module: &str) -> HashSet<&'c str> {
-        let mut members = HashSet::new();
+    /// Each member of a `StrEnum` with its string value.
+    fn members<'c>(&self, candidate: &Candidate<'c>, module: &str) -> Members<'c> {
+        let mut members = Members::default();
         if self.resolve(&candidate.base, module).as_deref() != Some("enum.StrEnum") {
             return members;
         }
+        members.complete = true;
         for assignment in &candidate.assignments {
-            let defines = match &assignment.kind {
-                AssignmentKind::Text => true,
-                AssignmentKind::Alias(name) => members.contains(name),
+            let shared = match &assignment.kind {
+                AssignmentKind::Text(value) => Some(Some((*value).to_owned())),
+                AssignmentKind::Alias(name) => members.values.get(name).cloned().map(Some),
                 AssignmentKind::Call(callee) => {
-                    self.resolve(callee, module).as_deref() == Some("enum.auto")
+                    // `auto()` gives a StrEnum member its lowercased name.
+                    (self.resolve(callee, module).as_deref() == Some("enum.auto")).then_some(None)
                 }
+                AssignmentKind::Unknown => None,
             };
-            if defines {
-                members.extend(assignment.targets.iter().copied());
+            let Some(shared) = shared else {
+                members.complete = false;
+                continue;
+            };
+            for target in &assignment.targets {
+                let value = shared.clone().unwrap_or_else(|| target.to_lowercase());
+                members.values.insert(*target, value);
             }
         }
         members
@@ -312,8 +393,19 @@ fn candidates<'a>(tree: &'a ModModule, bound: &BindingCounts<'a>) -> Vec<Candida
         if let Some(base) = chain(base) {
             found.push(Candidate {
                 name: class.name.as_str(),
+                node: class,
                 base,
                 assignments: assignments(class),
+                flat: class.body.iter().all(|child| {
+                    matches!(
+                        child,
+                        Stmt::Assign(_)
+                            | Stmt::AnnAssign(_)
+                            | Stmt::FunctionDef(_)
+                            | Stmt::Expr(_)
+                            | Stmt::Pass(_)
+                    )
+                }),
             });
         }
     }
@@ -370,18 +462,25 @@ fn assignments(class: &StmtClassDef) -> Vec<Assignment<'_>> {
             .map(|target| target.id.as_str())
             .filter(|name| !name.starts_with('_'))
             .collect();
+        if value.is_some() && !targets.iter().all(Expr::is_name_expr) {
+            // Unpacking and attribute targets can bind members this check cannot name.
+            found.push(Assignment {
+                targets: Vec::new(),
+                kind: AssignmentKind::Unknown,
+            });
+        }
         let kind = match value {
-            Some(Expr::StringLiteral(_)) => AssignmentKind::Text,
+            // An annotation without a value binds nothing.
+            None => continue,
+            Some(_) if names.is_empty() => continue,
+            Some(Expr::StringLiteral(text)) => AssignmentKind::Text(text.value.to_str()),
             Some(Expr::Name(name)) => AssignmentKind::Alias(name.id.as_str()),
             Some(Expr::Call(call))
                 if call.arguments.args.is_empty() && call.arguments.keywords.is_empty() =>
             {
-                let Some(callee) = chain(&call.func) else {
-                    continue;
-                };
-                AssignmentKind::Call(callee)
+                chain(&call.func).map_or(AssignmentKind::Unknown, AssignmentKind::Call)
             }
-            _ => continue,
+            Some(_) => AssignmentKind::Unknown,
         };
         found.push(Assignment {
             targets: names,

@@ -1083,6 +1083,8 @@ TYP008 parity/generics/kept_generic_copy.py:7:1 hint fix declare type parameters
 TYP008 parity/generics/not_alone_copy.py:6:1 hint declare type parameters inline on class Box
 TYP008 parity/generics/shared_copy.py:6:1 hint fix declare type parameters inline on class Box
 TYP008 parity/generics/trailing_comment_copy.py:6:1 hint fix declare type parameters inline on class Box
+TYP010 parity/discriminators_copy.py:28:11 hint Literal['a', 'b'] repeats the values of StrEnum Chained, Duplicate
+TYP010 parity/quoted_annotations/needs_future_copy.py:14:14 hint Literal['a', 'b'] repeats the values of StrEnum Chained, Duplicate
 VIS001 parity/call_kinds/comprehensions/__init___copy.py:1:1 warning run is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:4:1 warning helper is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:8:1 warning caller is public, but has no observed use outside its module

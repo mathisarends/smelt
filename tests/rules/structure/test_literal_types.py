@@ -207,3 +207,166 @@ def test_related_locations_are_bounded_for_large_groups(tmp_path: Path) -> None:
     assert finding.expected["count"] == 20
     assert len(finding.expected["locations"]) == 5
     assert finding.expected["locations_truncated"] is True
+
+
+ENUM_OPTIONS = CheckOptions(select=("TYP010",))
+SIDES = """
+    from enum import StrEnum, auto
+
+
+    class OrderSide(StrEnum):
+        BUY = "buy"
+        SELL = auto()
+        ASK = SELL
+    """
+
+
+def _trading(tmp_path: Path, orders: str, sides: str = SIDES) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "",
+            "app/sides.py": sides,
+            "app/orders.py": orders,
+        },
+    )
+
+
+def test_reports_a_literal_that_repeats_the_values_of_a_string_enum(
+    tmp_path: Path,
+) -> None:
+    root = _trading(
+        tmp_path,
+        """
+        from typing import Literal
+
+        type Side = Literal["sell", "buy"]
+
+
+        def fee(side: Literal["buy", "sell"], venue: Literal["xetra", "nyse"]) -> int:
+            return 1
+        """,
+    )
+
+    [finding] = violations(root, ENUM_OPTIONS)
+
+    assert finding.code == "TYP010"
+    assert finding.severity is Severity.HINT
+    assert finding.path == "app/orders.py"
+    assert (finding.line, finding.column) == (3, 13)
+    assert finding.message == (
+        "Literal['buy', 'sell'] repeats the values of StrEnum OrderSide"
+    )
+    assert finding.expected == {
+        "literal": "Literal['buy', 'sell']",
+        "enum": "OrderSide",
+        "enums": [{"name": "app.sides.OrderSide", "path": "app/sides.py", "line": 4}],
+        "lines": [3, 6],
+        "automatic_rewrite": False,
+    }
+
+
+def test_lists_every_enum_with_the_same_values_and_reports_each_file(
+    tmp_path: Path,
+) -> None:
+    root = _trading(
+        tmp_path,
+        """
+        import enum
+        from typing import Literal
+
+
+        class Direction(enum.StrEnum):
+            SELL = "sell"
+            BUY = "buy"
+
+
+        def turn(direction: Literal["buy", "sell"]) -> None: ...
+        """,
+    )
+    write_project(
+        root,
+        {"app/fees.py": 'import typing\nside: typing.Literal["buy", "sell"]\n'},
+    )
+
+    found = violations(root, ENUM_OPTIONS)
+
+    assert [(item.path, item.line) for item in found] == [
+        ("app/fees.py", 2),
+        ("app/orders.py", 10),
+    ]
+    for finding in found:
+        assert finding.expected is not None
+        assert [item["name"] for item in finding.expected["enums"]] == [
+            "app.orders.Direction",
+            "app.sides.OrderSide",
+        ]
+
+
+@pytest.mark.parametrize(
+    "orders",
+    [
+        # A subset or a superset is a different value set.
+        'from typing import Literal\nside: Literal["buy"]\n',
+        'from typing import Literal\nside: Literal["buy", "sell", "hold"]\n',
+        # Literal[Enum.MEMBER] already names the enum.
+        "from typing import Literal\nfrom app.sides import OrderSide\n"
+        "side: Literal[OrderSide.BUY, OrderSide.SELL]\n",
+        # Other member types only share their spelling.
+        'from typing import Literal\nside: Literal[b"buy", b"sell"]\n',
+        'side = ["buy", "sell"]\n',
+    ],
+)
+def test_keeps_literals_with_other_value_sets(tmp_path: Path, orders: str) -> None:
+    assert not violations(_trading(tmp_path, orders), ENUM_OPTIONS)
+
+
+@pytest.mark.parametrize(
+    "sides",
+    [
+        # Only StrEnum members are their string values.
+        'from enum import Enum\nclass OrderSide(Enum):\n    BUY = "buy"\n    SELL = "sell"\n',
+        'class OrderSide:\n    BUY = "buy"\n    SELL = "sell"\n',
+        # One value cannot be told apart from an unrelated constant.
+        'from enum import StrEnum\nclass OrderSide(StrEnum):\n    BUY = "buy"\n',
+        # A computed member has an unknown value.
+        "from enum import StrEnum\nclass OrderSide(StrEnum):\n"
+        '    BUY = "buy"\n    SELL = "sell"\n    HOLD = label()\n',
+    ],
+)
+def test_keeps_literals_without_a_matching_string_enum(
+    tmp_path: Path, sides: str
+) -> None:
+    orders = 'from typing import Literal\nside: Literal["buy", "sell"]\n'
+    assert not violations(_trading(tmp_path, orders, sides), ENUM_OPTIONS)
+
+
+def test_ignores_enums_of_another_root_package_and_test_files(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app, other]}\n",
+            "app/__init__.py": "",
+            "app/sides.py": SIDES,
+            "other/__init__.py": "",
+            "other/orders.py": 'from typing import Literal\nside: Literal["buy", "sell"]\n',
+            "tests/test_orders.py": 'from typing import Literal\nside: Literal["buy", "sell"]\n',
+        },
+    )
+    assert not violations(root, ENUM_OPTIONS)
+
+
+def test_enum_literal_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
+    orders = 'from typing import Literal\nside: Literal["buy", "sell"]\n'
+    root = _trading(tmp_path, orders)
+    assert not violations(root)
+    config = CONFIG + "rules: {typing/duplicate-enum-literal: warning}\n"
+    (root / "smelt.yml").write_text(config, encoding="utf-8")
+    assert [item.severity for item in violations(root)] == [Severity.WARNING]
+    (root / "app/orders.py").write_text(
+        "from typing import Literal\n"
+        'side: Literal["buy", "sell"]  # smelt: ignore[TYP010] -- Wire contract of the venue.\n',
+        encoding="utf-8",
+    )
+    assert not violations(root)
