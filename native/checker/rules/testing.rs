@@ -1,4 +1,4 @@
-//! TST002 to TST011, TST013 and TST017: test-quality rules over the analyzed test modules.
+//! TST002 to TST011, TST013, TST017 and TST018: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
 pub(in crate::checker) mod fixtures;
 mod skips;
@@ -6,7 +6,7 @@ mod skips;
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
     TestModule, call_only_async_mocks, helper_outcome_review, independent_case_loops,
-    parameter_branches, unbounded_waits, vacuous_outcomes,
+    inline_cleanups, parameter_branches, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::config::TestPolicy;
 use crate::checker::patterns::PathPattern;
@@ -19,9 +19,9 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 15] = [
+pub const TEST_RULES: [&str; 16] = [
     "TST002", "TST003", "TST004", "TST005", "TST006", "TST007", "TST008", "TST009", "TST010",
-    "TST011", "TST013", "TST014", "TST015", "TST016", "TST017",
+    "TST011", "TST013", "TST014", "TST015", "TST016", "TST017", "TST018",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -161,6 +161,7 @@ pub fn check(
         "TST013" => untracked_skips(&report, project),
         "TST015" if !mock_banned => doubles::missing_mock_specs(&report),
         "TST017" => parameter_dependent_branches(&report, project),
+        "TST018" => cleanups(&report),
         _ => Vec::new(),
     }
 }
@@ -546,6 +547,34 @@ fn parameter_dependent_branches(
             module.line(first.statement.start()),
             json!({"test": test.name, "parameters": parameters, "branches": listed}),
             "Split the cases into separate tests, or pass the differing expectation as a parameter.",
+        ));
+    }
+    found
+}
+
+fn cleanups(report: &Report<'_, '_>) -> Vec<Violation> {
+    let module = report.module;
+    let mut found = Vec::new();
+    for test in &module.tests {
+        let blocks = inline_cleanups(test);
+        let Some(first) = blocks.first() else {
+            continue;
+        };
+        let listed: Vec<Value> = blocks
+            .iter()
+            .map(|block| {
+                json!({
+                    "line": module.line(block.start()),
+                    "cleanup_line": module.line(block.finalbody[0].start()),
+                    "statements": block.finalbody.len(),
+                })
+            })
+            .collect();
+        found.push(report.at_line(
+            format!("{} cleans up in its own finally block", test.name),
+            module.line(first.start()),
+            json!({"test": test.name, "cleanups": listed}),
+            "Move the setup and this cleanup into a yield fixture or a context manager.",
         ));
     }
     found

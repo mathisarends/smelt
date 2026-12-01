@@ -2,6 +2,7 @@
 mod awaits;
 mod binding;
 mod cases;
+mod cleanup;
 mod deadlines;
 mod helpers;
 mod outcomes;
@@ -12,6 +13,7 @@ mod visitor;
 
 pub use awaits::call_only_async_mocks;
 pub use cases::{independent_case_loops, parameter_branches};
+pub use cleanup::inline_cleanups;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use timing::unbounded_waits;
 

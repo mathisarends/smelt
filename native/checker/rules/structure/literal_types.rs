@@ -1,4 +1,6 @@
 //! TYP005: multi-value `Literal` types repeated within a root package.
+//! TYP010: multi-value `Literal` types that spell the values of a `StrEnum`.
+use super::enum_values::{StringEnum, string_enums};
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{Names, typing_bindings, typing_name};
 use crate::checker::analysis::nodes::{parse_eval, subscript_parts};
@@ -65,6 +67,100 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         }
     }
     found
+}
+
+/// Report string `Literal` types whose value set equals a `StrEnum` of the package.
+pub fn check_enum_duplicates(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let enums = string_enums(context);
+    let mut by_values: BTreeMap<(&str, Members), Vec<&StringEnum<'_>>> = BTreeMap::new();
+    for item in &enums {
+        if item.values.len() < 2 {
+            continue;
+        }
+        let mut members: Members = item
+            .values
+            .iter()
+            .map(|value| ("str".to_owned(), str_repr(value)))
+            .collect();
+        members.sort();
+        by_values
+            .entry((root_package(&item.name), members))
+            .or_default()
+            .push(item);
+    }
+    if by_values.is_empty() {
+        return Vec::new();
+    }
+    let mut sources: Vec<&(&SourceFile, &ParsedSource)> = context.sources.iter().collect();
+    sources.sort_by(|left, right| left.0.path.cmp(&right.0.path));
+    let scanned: Vec<Vec<(Members, Site)>> = sources
+        .par_iter()
+        .map(|(_, parsed)| literal_types(parsed))
+        .collect();
+    let mut found = Vec::new();
+    for (entry, occurrences) in sources.iter().zip(scanned) {
+        let source = entry.0;
+        let package = root_package(&source.module);
+        let mut grouped: BTreeMap<Members, Vec<Site>> = BTreeMap::new();
+        for (members, site) in occurrences {
+            grouped.entry(members).or_default().push(site);
+        }
+        for (members, sites) in grouped {
+            let key = (package, members);
+            let Some(matching) = by_values.get(&key) else {
+                continue;
+            };
+            found.push(enum_duplicate(source, &key.1, &sites, matching));
+        }
+    }
+    found
+}
+
+fn root_package(module: &str) -> &str {
+    module.split('.').next().unwrap_or(module)
+}
+
+fn enum_duplicate(
+    source: &SourceFile,
+    members: &Members,
+    sites: &[Site],
+    matching: &[&StringEnum<'_>],
+) -> StructureFinding {
+    let values: Vec<&str> = members.iter().map(|(_, value)| value.as_str()).collect();
+    let label = format!("Literal[{}]", values.join(", "));
+    // Enums of the same name in two modules are named once; `enums` lists each.
+    let mut names: Vec<&str> = Vec::new();
+    for item in matching {
+        let short = item.name.rsplit('.').next().unwrap_or(&item.name);
+        if !names.contains(&short) {
+            names.push(short);
+        }
+    }
+    let listed: Vec<Value> = matching
+        .iter()
+        .map(|item| json!({"name": item.name, "path": item.path, "line": item.line}))
+        .collect();
+    let lines: Vec<usize> = sites.iter().map(|site| site.line).collect();
+    let first = &sites[0];
+    StructureFinding {
+        message: format!("{label} repeats the values of StrEnum {}", names.join(", ")),
+        path: source.path.clone(),
+        position: Some((first.line, first.column)),
+        end_line: Some(first.end_line),
+        end_column: Some(first.end_column),
+        source_module: Some(source.module.clone()),
+        expected: json!({
+            "literal": label,
+            "enum": names[0],
+            "enums": listed,
+            "lines": lines,
+            "automatic_rewrite": false,
+        }),
+        hint: "Annotate with the enum, or with Literal[Enum.MEMBER] for one variant; keep the \
+               raw Literal where the enum cannot be imported."
+            .to_owned(),
+        ..StructureFinding::default()
+    }
 }
 
 fn report(

@@ -55,6 +55,7 @@ rules:
 | [TST015](rules/TST015.md) | Unspecced mocks used through collaborator attributes (hint) |
 | [TST016](rules/TST016.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
 | [TST017](rules/TST017.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
+| [TST018](rules/TST018.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | VIS009 | Public module functions accessed from tests but not from other analyzed production modules (warning) |
 | VIS010 | Public data attributes read from tests with no observed production access outside their visibility boundary (warning) |
 

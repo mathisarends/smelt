@@ -179,6 +179,7 @@ rules:
   tests/excess-patches: {severity: error, max: 2}
   tests/forbidden-mock: error
   tests/independent-case-loop: warning
+  tests/inline-cleanup: hint
   tests/misplaced-test: error
   tests/missing-await-assertion: warning
   # CLI and integration tests also exercise modules through their callers.
@@ -198,6 +199,7 @@ rules:
   typing/anonymous-dict-type: hint
   typing/anonymous-tuple-type: hint
   typing/deprecated-async-contextmanager-return: warning
+  typing/duplicate-enum-literal: hint
   typing/duplicate-literal-type: hint
   typing/forbidden-future-annotations: error
   typing/implicit-optional-default: error
