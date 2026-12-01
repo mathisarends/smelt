@@ -1884,6 +1884,8 @@ TYP008 parity/generics/split_imports.py:8:1 hint fix declare type parameters inl
 TYP008 parity/generics/trailing_comment.py:6:1 hint fix declare type parameters inline on class Box
 TYP008 parity/generics/two_classes.py:10:1 hint fix declare type parameters inline on class Two
 TYP008 parity/generics/two_classes.py:6:1 hint fix declare type parameters inline on class One
+TYP010 parity/discriminators.py:28:11 hint Literal['a', 'b'] repeats the values of StrEnum Chained, Duplicate, Only
+TYP010 parity/quoted_annotations/needs_future.py:14:14 hint Literal['a', 'b'] repeats the values of StrEnum Chained, Duplicate, Only
 VIS001 parity/async_contexts/extended.py:15:1 warning stream is public, but has no observed use outside its module
 VIS001 parity/async_contexts/local_import.py:4:1 warning scope is public, but has no observed use outside its module
 VIS001 parity/async_contexts/reused.py:10:1 warning other is public, but has no observed use outside its module
