@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [FWK005](docs/rules/FWK005.md) to flag default values on fields of
+  Pydantic `BaseSettings` classes, including subclasses of a project base class.
 - Enable [TYP010](docs/rules/TYP010.md) to review multi-value `Literal` types
   that repeat the member values of a `StrEnum` in the same root package.
 

@@ -501,6 +501,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
+    "code": "FWK005",
+    "name": "frameworks/forbidden-settings-default",
+    "category": "frameworks",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An environment-backed settings field declares a fallback value.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
     "code": "IDM001",
     "name": "idioms/bundled-instance-assignment",

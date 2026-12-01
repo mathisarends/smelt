@@ -601,6 +601,8 @@ FWK002 parity/frameworks.py:70:5 hint review direct constructor registration for
 FWK002 parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
 FWK002 parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
 FWK002 parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
+FWK005 parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
+FWK005 parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
 IDM001 parity/constructors.py:140:9 error assignment writes 2 instance attributes; use separate statements
 IDM001 parity/instance_assignments.py:108:13 error fix assignment writes 2 instance attributes; use separate statements
 IDM001 parity/instance_assignments.py:110:13 error fix assignment writes 2 instance attributes; use separate statements

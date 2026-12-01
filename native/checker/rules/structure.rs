@@ -20,6 +20,7 @@ pub mod package_imports;
 mod parameter_groups;
 mod private_access;
 mod required_modules;
+mod settings_defaults;
 mod test_location;
 mod untested;
 mod workspace_layout;
@@ -42,11 +43,11 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 34] = [
+pub const STRUCTURE_RULES: [&str; 35] = [
     "ARC011", "ARC012", "ARC013", "ARC014", "CPX001", "CPX004", "CPX009", "FWK003", "FWK004",
-    "IDM009", "IMP003", "IMP004", "LAY001", "LAY003", "LAY005", "LAY007", "LAY009", "LAY013",
-    "MOD001", "MOD002", "MOD009", "MOD013", "TST001", "TST012", "TYP005", "TYP010", "VIS001",
-    "VIS002", "VIS004", "VIS005", "VIS009", "VIS010", "VIS011", "VIS012",
+    "FWK005", "IDM009", "IMP003", "IMP004", "LAY001", "LAY003", "LAY005", "LAY007", "LAY009",
+    "LAY013", "MOD001", "MOD002", "MOD009", "MOD013", "TST001", "TST012", "TYP005", "TYP010",
+    "VIS001", "VIS002", "VIS004", "VIS005", "VIS009", "VIS010", "VIS011", "VIS012",
 ];
 
 /// The structure rules that read discovered tests.
@@ -175,6 +176,7 @@ fn rule_findings<'r>(
             "CPX009" => parameter_groups::check(context),
             "FWK003" => fastapi_canon::check_models(context),
             "FWK004" => fastapi_canon::check_errors(context),
+            "FWK005" => settings_defaults::check(context),
             "IDM009" => attribute_reflection::check(context),
             "IMP003" => import_style::check(context),
             "IMP004" => package_imports::check(context),

@@ -30,6 +30,7 @@
 | [FWK002](FWK002.md) | frameworks/redundant-dishka-provider | frameworks | explicit | hint |
 | [FWK003](FWK003.md) | frameworks/fastapi-canon-wire-model-in-router | frameworks | explicit | warning |
 | [FWK004](FWK004.md) | frameworks/fastapi-canon-error-in-router | frameworks | explicit | warning |
+| [FWK005](FWK005.md) | frameworks/forbidden-settings-default | frameworks | explicit | warning |
 | [IDM001](IDM001.md) | idioms/bundled-instance-assignment | idioms | explicit | error |
 | [IDM002](IDM002.md) | idioms/prefer-match-type-dispatch | idioms | explicit | hint |
 | [IDM003](IDM003.md) | idioms/prefer-callable-instance | idioms | explicit | hint |
