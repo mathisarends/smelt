@@ -37,6 +37,8 @@ rules:
   tests/unbounded-wait: warning
   tests/independent-case-loop: hint
   tests/missing-await-assertion: warning
+  tests/parameter-dependent-branch: hint
+  tests/inline-cleanup: hint
   visibility/test-only-public-function: warning
 ```
 
@@ -154,6 +156,11 @@ mocks, or `tests/duplicate-fixture-name` to review shadowing fixtures.
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
 prepare input and conditional expressions are not reported.
+
+Enable TST018 with `tests/inline-cleanup` to review cleanup in a test's own
+`finally` block. Put shared resource setup and teardown in a yield fixture, or
+use a context manager for cleanup scoped to one test. Keep test-specific cleanup
+that helps explain the scenario.
 
 VIS009 reviews functions such as `drag_gesture` that are used inside their own
 module but exposed publicly only to tests. Its finding points at the definition,

@@ -216,7 +216,7 @@ SIDES = """
 
     class OrderSide(StrEnum):
         BUY = "buy"
-        SELL = auto()
+        SELL = OFFER = auto()
         ASK = SELL
     """
 
@@ -333,6 +333,11 @@ def test_keeps_literals_with_other_value_sets(tmp_path: Path, orders: str) -> No
         # A computed member has an unknown value.
         "from enum import StrEnum\nclass OrderSide(StrEnum):\n"
         '    BUY = "buy"\n    SELL = "sell"\n    HOLD = label()\n',
+        # A custom generator can assign values unrelated to the member names.
+        "from enum import StrEnum, auto\nclass OrderSide(StrEnum):\n"
+        "    def _generate_next_value_(name, start, count, last_values):\n"
+        "        return name.upper()\n"
+        "    BUY = auto()\n    SELL = auto()\n",
     ],
 )
 def test_keeps_literals_without_a_matching_string_enum(

@@ -176,9 +176,8 @@ def test_workspace_init_drafts_mirror_and_defers_incomplete_layers(
     config = load_config(root / "smelt.yml").config
     assert config.tests.layout == ("none" if clash else "mirror")
     assert ("mirror not enabled because pytest" in output) is clash
-    if clash:
-        assert "apps/worker/tests/jobs/test_sync.py" in output
-        assert "apps/runner/tests/adapters/test_sync.py" in output
+    assert ("apps/worker/tests/jobs/test_sync.py" in output) is clash
+    assert ("apps/runner/tests/adapters/test_sync.py" in output) is clash
     assert config.members["apps/worker"].architecture is None
     assert "worker.jobs" in (root / "apps/worker/smelt.yml").read_text(encoding="utf-8")
     assert "ARC011" not in {v.code for v in check(root).report.violations}

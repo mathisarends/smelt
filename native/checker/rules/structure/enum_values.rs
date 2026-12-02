@@ -98,7 +98,10 @@ pub(super) fn string_enums<'a>(context: &StructureContext<'a>) -> Vec<StringEnum
         let source = facts.source;
         for candidate in &facts.candidates {
             let members = scan.enums.members(candidate, &source.module);
-            if !members.complete || !candidate.flat {
+            if !members.complete
+                || !candidate.flat
+                || binds_name(candidate.node, |name| name == "_generate_next_value_")
+            {
                 continue;
             }
             let values: BTreeSet<String> = members.values.into_values().collect();
@@ -255,21 +258,22 @@ impl Enums<'_> {
         members.complete = true;
         for assignment in &candidate.assignments {
             let shared = match &assignment.kind {
-                AssignmentKind::Text(value) => Some(Some((*value).to_owned())),
-                AssignmentKind::Alias(name) => members.values.get(name).cloned().map(Some),
-                AssignmentKind::Call(callee) => {
-                    // `auto()` gives a StrEnum member its lowercased name.
-                    (self.resolve(callee, module).as_deref() == Some("enum.auto")).then_some(None)
+                AssignmentKind::Text(value) => Some((*value).to_owned()),
+                AssignmentKind::Alias(name) => members.values.get(name).cloned(),
+                AssignmentKind::Call(callee)
+                    if self.resolve(callee, module).as_deref() == Some("enum.auto") =>
+                {
+                    // Chained targets reuse the value generated for the first name.
+                    assignment.targets.first().map(|name| name.to_lowercase())
                 }
-                AssignmentKind::Unknown => None,
+                _ => None,
             };
             let Some(shared) = shared else {
                 members.complete = false;
                 continue;
             };
             for target in &assignment.targets {
-                let value = shared.clone().unwrap_or_else(|| target.to_lowercase());
-                members.values.insert(*target, value);
+                members.values.insert(*target, shared.clone());
             }
         }
         members
@@ -386,7 +390,7 @@ fn candidates<'a>(tree: &'a ModModule, bound: &BindingCounts<'a>) -> Vec<Candida
         if bound.get(class.name.as_str()) != 1
             || !class.keywords().is_empty()
             || !class.decorator_list.is_empty()
-            || reserves_names(class)
+            || binds_name(class, |name| RESERVED.contains(&name))
         {
             continue;
         }
@@ -412,35 +416,25 @@ fn candidates<'a>(tree: &'a ModModule, bound: &BindingCounts<'a>) -> Vec<Candida
     found
 }
 
-fn is_reserved(name: &str) -> bool {
-    RESERVED.contains(&name)
-}
-
-fn reserves_names(class: &StmtClassDef) -> bool {
+fn binds_name(class: &StmtClassDef, matches: impl Fn(&str) -> bool) -> bool {
     class.body.iter().any(|child| match child {
         Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) => {
             nodes_below(TreeNode::Statement(child))
                 .into_iter()
                 .any(|node| match node {
                     TreeNode::Expression(Expr::Name(name)) => {
-                        name.ctx != ExprContext::Load && is_reserved(name.id.as_str())
+                        name.ctx != ExprContext::Load && matches(name.id.as_str())
                     }
-                    TreeNode::Parameter(parameter) => is_reserved(parameter.name.as_str()),
+                    TreeNode::Parameter(parameter) => matches(parameter.name.as_str()),
                     _ => false,
                 })
         }
-        Stmt::FunctionDef(node) => is_reserved(node.name.as_str()),
-        Stmt::ClassDef(node) => is_reserved(node.name.as_str()),
-        Stmt::Import(node) => node
-            .names
-            .iter()
-            .any(|alias| is_reserved(imported_name(alias))),
-        Stmt::ImportFrom(node) => node
-            .names
-            .iter()
-            .any(|alias| is_reserved(imported_name(alias))),
-        Stmt::Global(node) => node.names.iter().any(|name| is_reserved(name.as_str())),
-        Stmt::Nonlocal(node) => node.names.iter().any(|name| is_reserved(name.as_str())),
+        Stmt::FunctionDef(node) => matches(node.name.as_str()),
+        Stmt::ClassDef(node) => matches(node.name.as_str()),
+        Stmt::Import(node) => node.names.iter().any(|alias| matches(imported_name(alias))),
+        Stmt::ImportFrom(node) => node.names.iter().any(|alias| matches(imported_name(alias))),
+        Stmt::Global(node) => node.names.iter().any(|name| matches(name.as_str())),
+        Stmt::Nonlocal(node) => node.names.iter().any(|name| matches(name.as_str())),
         _ => false,
     })
 }

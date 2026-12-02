@@ -470,6 +470,33 @@ def clean_project(tmp_path: Path) -> Path:
     )
 
 
+@pytest.fixture
+def cyclic_layer_policy(tmp_path: Path) -> Path:
+    root = write_policy_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    application: {path: application, may_depend_on: [infrastructure]}\n    infrastructure: {path: infrastructure, may_depend_on: [application]}",
+            "app/__init__.py": "",
+        },
+    )
+    return root / "smelt.yml"
+
+
+@pytest.fixture
+def nested_policy(tmp_path: Path) -> Path:
+    write_policy_project(
+        tmp_path,
+        {
+            ".git": "",
+            "service/smelt.yml": LAYERED_CONFIG,
+            "service/app/__init__.py": "",
+            "service/app/domain/model.py": "from app.infra import db\n",
+            "service/app/infra/db.py": "",
+        },
+    )
+    return tmp_path / "service/smelt.yml"
+
+
 def test_retired_keys_selectors_and_unknown_layers_share_one_report(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -536,25 +563,19 @@ class TestCheckCommand:
     @pytest.mark.parametrize(
         "output_format", ["json", "sarif", "github", "text", "concise"]
     )
-    def test_configuration_warnings_are_structured_and_affect_the_threshold(
+    def test_configuration_warnings_affect_the_threshold_in_every_format(
         self,
         capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
+        cyclic_layer_policy: Path,
+        *,
         fail_on: str,
         output_format: str,
     ) -> None:
-        root = write_policy_project(
-            tmp_path,
-            {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    application: {path: application, may_depend_on: [infrastructure]}\n    infrastructure: {path: infrastructure, may_depend_on: [application]}",
-                "app/__init__.py": "",
-            },
-        )
         code, out, err = _run(
             capsys,
             "check",
             "--config",
-            str(root / "smelt.yml"),
+            str(cyclic_layer_policy),
             "--format",
             output_format,
             "--fail-on",
@@ -565,27 +586,61 @@ class TestCheckCommand:
         assert code == (0 if fail_on == "error" else 1)
         assert "cyclic may_depend_on" in out
         assert not err
-        if output_format == "json":
-            report = json.loads(out)
-            assert report["status"] == ("passed" if fail_on == "error" else "failed")
-            assert report["summary"]["warnings"] == 1
-            assert report["violations"] == []
-            [diagnostic] = report["configuration_diagnostics"]
-            assert diagnostic["key"] == "architecture.layers"
-            assert diagnostic["path"] == "smelt.yml"
-            assert diagnostic["severity"] == "warning"
-        elif output_format == "sarif":
-            [run] = json.loads(out)["runs"]
-            [invocation] = run["invocations"]
-            assert invocation["executionSuccessful"]
-            [notification] = invocation["toolConfigurationNotifications"]
-            assert notification["level"] == "warning"
-            assert (
-                notification["locations"][0]["physicalLocation"]["artifactLocation"][
-                    "uri"
-                ]
-                == "smelt.yml"
-            )
+
+    @pytest.mark.parametrize(
+        ("fail_on", "status"), [("error", "passed"), ("warning", "failed")]
+    )
+    def test_json_separates_configuration_warnings_from_findings(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        cyclic_layer_policy: Path,
+        *,
+        fail_on: str,
+        status: str,
+    ) -> None:
+        _, out, _ = _run(
+            capsys,
+            "check",
+            "--config",
+            str(cyclic_layer_policy),
+            "--format",
+            "json",
+            "--fail-on",
+            fail_on,
+            "--select",
+            "MET001",
+        )
+        report = json.loads(out)
+        assert report["status"] == status
+        assert report["summary"]["warnings"] == 1
+        assert report["violations"] == []
+        [diagnostic] = report["configuration_diagnostics"]
+        assert diagnostic["key"] == "architecture.layers"
+        assert diagnostic["path"] == "smelt.yml"
+        assert diagnostic["severity"] == "warning"
+
+    def test_sarif_emits_configuration_warnings_as_notifications(
+        self, capsys: pytest.CaptureFixture[str], cyclic_layer_policy: Path
+    ) -> None:
+        _, out, _ = _run(
+            capsys,
+            "check",
+            "--config",
+            str(cyclic_layer_policy),
+            "--format",
+            "sarif",
+            "--select",
+            "MET001",
+        )
+        [run] = json.loads(out)["runs"]
+        [invocation] = run["invocations"]
+        assert invocation["executionSuccessful"]
+        [notification] = invocation["toolConfigurationNotifications"]
+        assert notification["level"] == "warning"
+        assert (
+            notification["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            == "smelt.yml"
+        )
 
     def test_all_prefix_enables_cycle_check_and_explicit_off_wins(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -988,50 +1043,44 @@ class TestCheckCommand:
         assert not (root / ".smelt").exists()
         assert (root / "smelt.yml").read_bytes() == before
 
-    @pytest.mark.parametrize("output_format", ["json", "sarif", "github"])
-    def test_nested_configuration_identifies_and_rebases_paths(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, output_format: str
+    def test_json_identifies_a_nested_project_and_uses_project_relative_paths(
+        self, capsys: pytest.CaptureFixture[str], nested_policy: Path
     ) -> None:
-        write_policy_project(
-            tmp_path,
-            {
-                ".git": "",
-                "service/smelt.yml": LAYERED_CONFIG,
-                "service/app/__init__.py": "",
-                "service/app/domain/model.py": "from app.infra import db\n",
-                "service/app/infra/db.py": "",
-            },
-        )
-
         code, out, err = _run(
-            capsys,
-            "check",
-            "--config",
-            str(tmp_path / "service/smelt.yml"),
-            "--format",
-            output_format,
+            capsys, "check", "--config", str(nested_policy), "--format", "json"
+        )
+        assert (code, err) == (1, "")
+        document = json.loads(out)
+        assert document["project"]["root"] == nested_policy.parent.as_posix()
+        assert (
+            document["project"]["repository_root"]
+            == nested_policy.parent.parent.as_posix()
+        )
+        assert document["project"]["repository_prefix"] == "service"
+        assert document["project"]["config"] == nested_policy.as_posix()
+        assert document["violations"][0]["path"] == "app/domain/model.py"
+
+    def test_sarif_rebases_nested_finding_paths_to_the_repository(
+        self, capsys: pytest.CaptureFixture[str], nested_policy: Path
+    ) -> None:
+        code, out, err = _run(
+            capsys, "check", "--config", str(nested_policy), "--format", "sarif"
+        )
+        assert (code, err) == (1, "")
+        location = json.loads(out)["runs"][0]["results"][0]["locations"][0]
+        assert (
+            location["physicalLocation"]["artifactLocation"]["uri"]
+            == "service/app/domain/model.py"
         )
 
-        assert code == 1
-        assert err == ""
-        if output_format == "json":
-            document = json.loads(out)
-            assert document["project"]["root"] == (tmp_path / "service").as_posix()
-            assert document["project"]["repository_root"] == tmp_path.as_posix()
-            assert document["project"]["repository_prefix"] == "service"
-            assert (
-                document["project"]["config"]
-                == (tmp_path / "service/smelt.yml").as_posix()
-            )
-            assert document["violations"][0]["path"] == "app/domain/model.py"
-        elif output_format == "sarif":
-            location = json.loads(out)["runs"][0]["results"][0]["locations"][0]
-            assert (
-                location["physicalLocation"]["artifactLocation"]["uri"]
-                == "service/app/domain/model.py"
-            )
-        else:
-            assert "file=service/app/domain/model.py," in out
+    def test_github_rebases_nested_finding_paths_to_the_repository(
+        self, capsys: pytest.CaptureFixture[str], nested_policy: Path
+    ) -> None:
+        code, out, err = _run(
+            capsys, "check", "--config", str(nested_policy), "--format", "github"
+        )
+        assert (code, err) == (1, "")
+        assert "file=service/app/domain/model.py," in out
 
     def test_public_hook_checks_incoming_edges_and_unrelated_python_files(
         self,
@@ -1493,22 +1542,27 @@ class TestInfoCommands:
             ("ARC999", ""),
             ("ARC002x", ""),
             ("ARC018", ""),  # Ambiguous between ARC008 and ARC010-ARC014.
-            ("TST001", None),
             ("XRC001", ' (did you mean "ARC001"?)'),
             ("layer-boundry", ' (did you mean "architecture/layer-boundary"?)'),
         ],
     )
     def test_explain_suggests_only_close_rules(
-        self, capsys: pytest.CaptureFixture[str], raw: str, suggestion: str | None
+        self, capsys: pytest.CaptureFixture[str], raw: str, *, suggestion: str
     ) -> None:
         code, _, err = _run(capsys, "explain", raw)
 
-        if suggestion is None:
-            assert code == 0
-            return
+        assert code == 2
         assert err.strip() == (
             f'error: unknown rule "{raw}"{suggestion}; `smelt rules` lists them all'
         )
+
+    def test_explain_accepts_a_known_rule_code(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        code, out, err = _run(capsys, "explain", "TST001")
+
+        assert (code, err) == (0, "")
+        assert "tests/misplaced-test" in out
 
     def test_config_schema_is_json(self, capsys: pytest.CaptureFixture[str]) -> None:
         code, out, _ = _run(capsys, "config", "schema")
@@ -2110,13 +2164,9 @@ OPTIONAL_DEFAULT_SOURCE = (
 )
 
 
-@pytest.mark.parametrize(
-    "flags", [(), ("--unsafe-fixes",), ("--fix",), ("--fix", "--unsafe-fixes")]
-)
-def test_optional_default_cli_requires_both_fix_flags(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
-) -> None:
-    root = write_policy_project(
+@pytest.fixture
+def optional_default_project(tmp_path: Path) -> Path:
+    return write_policy_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -2124,7 +2174,10 @@ def test_optional_default_cli_requires_both_fix_flags(
             "app/service.py": OPTIONAL_DEFAULT_SOURCE,
         },
     )
-    arguments = [
+
+
+def _optional_default_check_args(root: Path) -> list[str]:
+    return [
         "check",
         "--config",
         str(root / "smelt.yml"),
@@ -2135,29 +2188,56 @@ def test_optional_default_cli_requires_both_fix_flags(
         "--format",
         "json",
     ]
-    code = main([*arguments, *flags])
-    output = capsys.readouterr()
-    assert output.err == ""
-    report = json.loads(output.out)
-    if flags == ("--fix", "--unsafe-fixes"):
-        assert code == 0
-        assert report["fixes"] == {
-            "applied": 1,
-            "files": ["app/service.py"],
-            "skipped": [],
-        }
-        assert (
-            "options if options is not None else"
-            in (root / "app/service.py").read_text()
-        )
-        assert main([*arguments, *flags]) == 0
-        assert json.loads(capsys.readouterr().out)["fixes"]["files"] == []
-    else:
-        assert code == 1
-        assert report["violations"][0]["code"] == "TYP003"
-        assert (root / "app/service.py").read_text() == OPTIONAL_DEFAULT_SOURCE
-        if "--fix" in flags:
-            assert "--unsafe-fixes" in report["fixes"]["skipped"][0]["reason"]
+
+
+@pytest.mark.parametrize(
+    ("flags", "fix_skipped"),
+    [((), False), (("--unsafe-fixes",), False), (("--fix",), True)],
+)
+def test_optional_default_cli_keeps_source_without_both_fix_flags(
+    optional_default_project: Path,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    flags: tuple[str, ...],
+    fix_skipped: bool,
+) -> None:
+    arguments = _optional_default_check_args(optional_default_project)
+    code, out, err = _run(capsys, *arguments, *flags)
+
+    assert (code, err) == (1, "")
+    report = json.loads(out)
+    assert report["violations"][0]["code"] == "TYP003"
+    assert (
+        optional_default_project / "app/service.py"
+    ).read_text() == OPTIONAL_DEFAULT_SOURCE
+    skipped = report.get("fixes", {}).get("skipped", [])
+    assert ["--unsafe-fixes" in fix["reason"] for fix in skipped] == (
+        [True] if fix_skipped else []
+    )
+
+
+def test_optional_default_cli_applies_the_fix_once_with_both_flags(
+    optional_default_project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments = [
+        *_optional_default_check_args(optional_default_project),
+        "--fix",
+        "--unsafe-fixes",
+    ]
+    code, out, err = _run(capsys, *arguments)
+
+    assert (code, err) == (0, "")
+    assert json.loads(out)["fixes"] == {
+        "applied": 1,
+        "files": ["app/service.py"],
+        "skipped": [],
+    }
+    assert (
+        "options if options is not None else"
+        in (optional_default_project / "app/service.py").read_text()
+    )
+    assert main(arguments) == 0
+    assert json.loads(capsys.readouterr().out)["fixes"]["files"] == []
 
 
 def test_ordering_and_optional_defaults_are_rechecked_between_fixers(

@@ -367,15 +367,12 @@ class Query{base}:
 
     found = violations(root, CheckOptions(select=("LAY005",)))
 
-    assert [finding.code for finding in found] == ([] if base else ["LAY005", "LAY005"])
-    if not base:
-        assert [
-            finding.expected["method"] for finding in found if finding.expected
-        ] == ["_build_match_clause", "_created_at_sort"]
-        assert all(
-            finding.expected and finding.expected["automatic_extraction"] is False
-            for finding in found
-        )
+    methods = [] if base else ["_build_match_clause", "_created_at_sort"]
+    assert [finding.code for finding in found] == ["LAY005"] * len(methods)
+    assert [(finding.expected or {}).get("method") for finding in found] == methods
+    assert [
+        (finding.expected or {}).get("automatic_extraction") for finding in found
+    ] == [False] * len(methods)
     assert (root / "app/browser.py").read_text() == source
 
 

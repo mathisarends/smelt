@@ -76,10 +76,9 @@ def test_declared_version_and_future_control_annotation_dependencies(
 
     found = violations(tmp_path, OPTIONS)
 
-    assert len(found) == count
-    if count:
-        assert found[0].expected is not None
-        assert found[0].expected["deferred_annotations"]
+    assert [
+        (finding.expected or {}).get("deferred_annotations") for finding in found
+    ] == [True] * count
 
 
 def test_check_exposes_execution_barriers_and_expected_order(tmp_path: Path) -> None:

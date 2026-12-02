@@ -127,9 +127,7 @@ def test_missing_mock_spec_requires_object_use(
         "rules: {tests/missing-mock-spec: hint}\n",
     )
     found = violations(root, CheckOptions(select=("TST015",)))
-    assert bool(found) is reported
-    if reported:
-        assert [finding.line for finding in found] == [3]
+    assert [finding.line for finding in found] == ([3] if reported else [])
 
 
 def test_mock_ban_takes_precedence_over_missing_spec(tmp_path: Path) -> None:
@@ -163,19 +161,16 @@ def test_duplicate_doubles_count_modules_and_list_each_definition(
         },
     )
     found = violations(root, CheckOptions(select=("TST014",)))
-    if reported:
-        [finding] = found
-        assert (finding.path, finding.line) == ("tests/test_a.py", 2)
-        assert finding.expected is not None
-        assert finding.expected["port"] == "app.ports.Port"
-        assert {item["class"] for item in finding.expected["doubles"]} == {
-            "First",
-            "Second",
-            "Third",
-            "Fourth",
-        }
-    else:
-        assert found == []
+    assert [(finding.path, finding.line) for finding in found] == (
+        [("tests/test_a.py", 2)] if reported else []
+    )
+    details = [finding.expected or {} for finding in found]
+    assert [item.get("port") for item in details] == (
+        ["app.ports.Port"] if reported else []
+    )
+    assert [{double["class"] for double in item["doubles"]} for item in details] == (
+        [{"First", "Second", "Third", "Fourth"}] if reported else []
+    )
 
 
 def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None:

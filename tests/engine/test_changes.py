@@ -672,9 +672,16 @@ class TestChangedMode:
 
         assert violations(repo, CheckOptions(changed=True, select=(code,))) == []
 
-    @pytest.mark.parametrize("existing_exposure", [False, True])
+    @pytest.mark.parametrize(
+        ("existing_exposure", "expected"),
+        [(False, [("VIS010", "app/application/service.py", 2)]), (True, [])],
+    )
     def test_changed_attribute_exposure_reports_only_a_new_public_contract(
-        self, repo: Path, existing_exposure: bool
+        self,
+        repo: Path,
+        existing_exposure: bool,
+        *,
+        expected: list[tuple[str, str, int]],
     ) -> None:
         add_rules(repo, {"visibility/test-only-public-attribute": "warning"})
         test = "from app.application.service import Worker\ndef test_state(): assert Worker().pending == []"
@@ -690,15 +697,7 @@ class TestChangedMode:
 
         findings = violations(repo, CheckOptions(changed=True, select=("VIS010",)))
 
-        if existing_exposure:
-            assert findings == []
-        else:
-            [finding] = findings
-            assert (finding.code, finding.path, finding.line) == (
-                "VIS010",
-                "app/application/service.py",
-                2,
-            )
+        assert [(item.code, item.path, item.line) for item in findings] == expected
 
     def test_new_ordering_inversions_cannot_hide_in_an_existing_section(
         self, repo: Path

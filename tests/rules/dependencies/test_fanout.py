@@ -301,17 +301,23 @@ def test_mixed_facade_and_error_imports_propose_one_api_without_known_cycles(
     assert finding.expected is not None
     assert finding.expected["count"] == 2
     assert finding.expected["cycle_check"] == ("cycle" if cycle else "no-cycle-found")
-    exports = finding.expected["blocked_exports" if cycle else "proposed_exports"]
+    destination = "blocked_exports" if cycle else "proposed_exports"
+    other_destination = "proposed_exports" if cycle else "blocked_exports"
+    exports = finding.expected[destination]
     assert exports[0]["definition"] == "app.user.application.update_user.UpdateUser"
     assert exports[0]["suggested_import"] == "from .update_user import UpdateUser"
     assert finding.expected["automatic_rewrite"] is False
-    if cycle:
-        assert finding.expected["proposed_exports"] == []
-        assert finding.expected["cycle"] == [
+    assert finding.expected[other_destination] == []
+    expected_cycle = (
+        [
             "app.user.application",
             "app.user.application.update_user",
             "app.user.application",
         ]
+        if cycle
+        else []
+    )
+    assert finding.expected["cycle"] == expected_cycle
 
 
 def test_new_caller_facade_edge_is_checked_for_cycles(tmp_path: Path) -> None:
