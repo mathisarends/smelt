@@ -138,6 +138,14 @@ def test_keeps_fixtures_helpers_and_checking_finally_blocks(tmp_path: Path) -> N
                 assert recorder.closed
 
 
+        def test_finally_checks_conditionally(recorder):
+            try:
+                fail(recorder)
+            finally:
+                if recorder.has_events():
+                    assert recorder.closed
+
+
         def test_placeholder():
             try:
                 assert run()
