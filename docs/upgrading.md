@@ -1,5 +1,12 @@
 # Upgrading Smelt
 
+## 0.22.0 to 0.22.1
+
+1. Update your [hook and CI pins](integrations.md) to 0.22.1 and refresh the
+   bundled agent reference with `smelt skill install --force`.
+2. You can run Smelt on Python 3.15. CI exercises the full suite and checks
+   distribution installs on Linux, Windows and macOS.
+
 ## 0.21.0 to 0.22.0
 
 1. Update your [hook and CI pins](integrations.md) to 0.22.0 and refresh the

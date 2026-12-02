@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-03
+
 - Python 3.15 is supported and tested on Linux, Windows and macOS.
 
 ## [0.22.0] - 2026-12-02
@@ -1866,7 +1868,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/mathisarends/smelt/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/mathisarends/smelt/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/mathisarends/smelt/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/mathisarends/smelt/compare/v0.19.0...v0.20.0
