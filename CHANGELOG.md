@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Python 3.15 is supported and tested on Linux, Windows and macOS.
+
 ## [0.22.0] - 2026-12-02
 
 See [upgrading from 0.21.0](docs/upgrading.md#0210-to-0220) for updated pins and
