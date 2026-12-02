@@ -5,6 +5,12 @@ description = "Static guardrails for Python codebases maintained by humans and c
 readme = "README.pypi.md"
 authors = [{ name = "Mathis Arends", email = "mathisarends27@gmail.com" }]
 requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
     "packaging>=24.2",
     "pydantic>=2.13.5",
