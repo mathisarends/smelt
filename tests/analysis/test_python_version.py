@@ -79,11 +79,11 @@ def test_nearest_project_owns_runtime_target(tmp_path: Path, root_first: bool) -
             "member/pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
         },
     )
-    if root_first:
-        assert ctx.python_targets.for_path().minimum == (3, 14)
+    initial_minimum = ctx.python_targets.for_path().minimum if root_first else None
 
     target = ctx.python_targets.for_path(tmp_path / "member/src/client/api.py")
 
+    assert initial_minimum == ((3, 14) if root_first else None)
     assert target.minimum == (3, 12)
     assert target.source == "member/pyproject.toml"
     assert ctx.python_targets.for_path().minimum == (3, 14)

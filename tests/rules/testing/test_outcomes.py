@@ -224,8 +224,7 @@ def test_child_assertion_failure_is_observed_by_the_parent(
         [sys.executable, str(child)], capture_output=True, timeout=10, check=False
     )
     assert (result.returncode == 0) is (observed == 1)
-    if observed == 0:
-        assert b"CalledProcessError" in result.stderr
+    assert (b"CalledProcessError" in result.stderr) is (observed == 0)
 
 
 @pytest.mark.parametrize(

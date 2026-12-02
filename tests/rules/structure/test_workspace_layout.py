@@ -41,12 +41,17 @@ def test_workspace_policy_checks_source_location_and_package_name(
 
     found = violations(root)
 
-    if expected is None:
-        assert found == []
-        return
-    [finding] = found
-    assert (finding.code, finding.path, finding.member) == ("LAY013", path, member)
-    assert finding.expected == {"path": f"{member}/{expected}", "layout": layout}
+    expected_findings = (
+        []
+        if expected is None
+        else [
+            ("LAY013", path, member, {"path": f"{member}/{expected}", "layout": layout})
+        ]
+    )
+    assert [
+        (finding.code, finding.path, finding.member, finding.expected)
+        for finding in found
+    ] == expected_findings
 
 
 def test_workspace_policy_uses_one_layout_across_members(tmp_path: Path) -> None:

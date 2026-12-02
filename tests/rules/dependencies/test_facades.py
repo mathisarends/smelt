@@ -272,11 +272,13 @@ def test_tests_only_drive_the_threshold_when_explicitly_requested(
         },
     )
     found = violations(root, OPTIONS)
-    assert len(found) == int(count_tests)
-    if count_tests:
-        assert found[0].expected is not None
-        assert found[0].expected["test_importers"] == ["tests.test_browser"]
-        assert found[0].expected["source_importers"] == ["app.first", "app.second"]
+    expected = (
+        [(["tests.test_browser"], ["app.first", "app.second"])] if count_tests else []
+    )
+    details = [finding.expected or {} for finding in found]
+    assert [
+        (item.get("test_importers"), item.get("source_importers")) for item in details
+    ] == expected
 
 
 @pytest.mark.parametrize("policy", ["include", "ignore"])

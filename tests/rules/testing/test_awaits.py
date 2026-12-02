@@ -4,6 +4,7 @@ import asyncio
 import gc
 import runpy
 import warnings
+from contextlib import nullcontext
 from typing import TYPE_CHECKING
 
 import pytest
@@ -41,18 +42,16 @@ def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
         },
     )
     found = violations(tmp_path, CheckOptions(select=("TST010",)))
-    assert len(found) == int(enabled)
-    if enabled:
-        [finding] = found
-        assert finding.code == "TST010"
-        assert finding.line == 2
-        assert finding.severity.value == "warning"
-        assert finding.expected == {
-            "test": "test_connect",
-            "receiver": "accounts.connect",
-            "async_callable": "app.Accounts.connect",
-            "provenance": "fixture-return",
-        }
+    expected = {
+        "test": "test_connect",
+        "receiver": "accounts.connect",
+        "async_callable": "app.Accounts.connect",
+        "provenance": "fixture-return",
+    }
+    assert [
+        (finding.code, finding.line, finding.severity.value, finding.expected)
+        for finding in found
+    ] == ([("TST010", 2, "warning", expected)] if enabled else [])
 
 
 def test_async_review_respects_exclusion_and_rule_off(tmp_path: Path) -> None:
@@ -132,12 +131,14 @@ def test_await_assertion_rejects_the_missing_await_mutation(
         [] if check_await else ["TST010"]
     )
     test_connect = runpy.run_path(str(tmp_path / test_path))["test_connect"]
+    outcome = (
+        pytest.raises(AssertionError, match="to have been awaited once")
+        if missing_await and check_await
+        else nullcontext()
+    )
     with warnings.catch_warnings(record=True) as observed:
         warnings.simplefilter("always", RuntimeWarning)
-        if missing_await and check_await:
-            with pytest.raises(AssertionError, match="to have been awaited once"):
-                asyncio.run(test_connect())
-        else:
+        with outcome:
             asyncio.run(test_connect())
         gc.collect()
 
