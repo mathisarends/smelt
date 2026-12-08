@@ -39,7 +39,7 @@ Old `SMTnnn` codes are rejected with the new code; see the
 For a project containing `src/harnessed/` and `tests/`:
 
 ```yaml
-# yaml-language-server: $schema=.smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.23.0/smelt.schema.json
 version: 2
 
 project:
@@ -402,10 +402,10 @@ Use `smelt init --member packages/new` to draft just one declared Python member
 under an existing `project.workspace: uv` root. The path is workspace-relative.
 The root config and other member configs are preserved. Existing `.yml`/`.yaml`
 filenames are respected. Without `--force`, any existing target refuses the
-entire write before the root config, member configs or editor schema change.
+entire write before the root config or member configs change.
 With `--force`, ordinary workspace init overwrites all generated config targets;
-with `--member`, only that member's target is overwritten. Editor schemas are
-replaced only when identified as Smelt-generated.
+with `--member`, only that member's target is overwritten. With `--schema-file`,
+an editor schema is replaced only when identified as Smelt-generated.
 
 ### Boundaries between members
 
@@ -604,30 +604,29 @@ Turning a check off in a package does not report its old debt as fixed.
 
 ## Editor completion, hover and validation
 
-`smelt init` writes `.smelt.schema.json` beside the config and adds the modeline
-shown above. The schema is generated from the installed version's real rule
-catalog. Hover content includes the precise pattern, a bad/good example, repair
-advice and analysis limits. Completions show canonical problem names and allowed
-severities; unknown names, old switches and invalid values are flagged.
+`smelt init` adds the modeline shown above. It names the schema published with
+the installed release, generated from that version's rule catalog. Hover content
+includes the precise pattern, a bad/good example, repair advice and analysis
+limits. Completions show canonical problem names and allowed severities; unknown
+names, old switches and invalid values are flagged. After updating Smelt, change
+the version in the modeline.
 
-The schema artifact has no effect on checking or activation. You can commit it
-with the YAML for shared offline editing support, or ignore `.smelt.schema.json`
-and regenerate it locally to keep generated hover content out of the repository.
-After updating Smelt, refresh it from the config directory:
+The schema has no effect on checking or activation. For offline editing, write a
+local copy beside the config instead; the modeline then names that file:
 
 ```bash
+smelt init --schema-file             # in a new project
 smelt config schema > .smelt.schema.json
 ```
 
-For an existing YAML, export that file and add the modeline manually. Paths in the
-modeline are relative to the config file. `init` refreshes its own generated schema;
-it refuses to overwrite an unrelated file at that path. A custom `--config`
-gets a schema beside that config, leaving reviewed configs elsewhere alone.
+For an existing YAML, add the modeline manually. A local path in the modeline is
+relative to the config file. `init --schema-file` refreshes its own generated
+schema and refuses to overwrite an unrelated file at that path.
 
 - **VS Code / Cursor:** install Red Hat's YAML extension. The modeline associates
   the schema with the file. Other YAML Language Server clients can use the same
   comment. See the [language server's schema association documentation](https://github.com/redhat-developer/yaml-language-server#associating-schemas).
-- **PyCharm / IntelliJ:** select the local `.smelt.schema.json` using the schema
+- **PyCharm / IntelliJ:** map the schema URL or a local `.smelt.schema.json` using the schema
   switcher or **Languages & Frameworks → Schemas and DTDs → JSON Schema Mappings**.
   See [YAML schemas in PyCharm](https://www.jetbrains.com/help/pycharm/yaml.html#json_schema).
 

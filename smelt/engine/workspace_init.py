@@ -19,6 +19,7 @@ from smelt.engine.inference import (
     InferredConfig,
     infer_config,
     maintainability_rules,
+    modeline,
     policy_rules,
     render_config,
 )
@@ -62,7 +63,7 @@ def workspace_drafts(
         if inferred is None:
             data.pop("architecture", None)
         drafts[root_filename] = (
-            "# yaml-language-server: $schema=.smelt.schema.json\n"
+            f"{modeline()}\n"
             "# Shared style and member boundaries live here; member architectures live in their own smelt.yml.\n"
             "# Member rules that lower inherited severity need {severity: ..., reason: '...'}.\n"
             + yaml.safe_dump(data, sort_keys=False)

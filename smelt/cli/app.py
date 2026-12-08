@@ -247,6 +247,12 @@ def _add_maintenance(sub: _Subparsers) -> None:
         action="store_true",
         help="write explicit source and test review rules into the starter",
     )
+    init.add_argument(
+        "--schema-file",
+        action="store_true",
+        help="write .smelt.schema.json beside the config for offline editors "
+        "instead of naming the published schema",
+    )
     init.set_defaults(handler=commands.handler("init"))
 
     debt = sub.add_parser("debt", help="record current violations as known debt")

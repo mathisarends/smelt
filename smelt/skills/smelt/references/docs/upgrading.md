@@ -40,6 +40,15 @@
    `architecture/layer-boundary: error` beside `architecture.layers`, are no
    longer needed; keep them when you want the list in one place.
    `smelt rules` shows which rules the configuration enables.
+4. Optionally replace a committed `.smelt.schema.json` with the published
+   schema. Change the modeline and delete the file:
+
+   ```yaml
+   # yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.23.0/smelt.schema.json
+   ```
+
+   Keep the local file if your editor works offline; `smelt init --schema-file`
+   still writes it.
 
 ## 0.22.0 to 0.22.1
 
