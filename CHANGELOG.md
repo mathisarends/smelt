@@ -38,6 +38,12 @@ See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
   reporting a clean result.
 - `smelt debt` names ARC013 `architecture/uncovered-source` and the command that
   lists the gaps when strict coverage blocks recording debt.
+- `tests/missing-mirror-test` no longer asks for a mirrored test of a module
+  that `architecture.wiring` or `architecture.composition_root` declares, such
+  as dependency-injection providers or the application factory. On prompster
+  the rule reports 46 instead of 57 modules, on maximus-trading 562 instead of
+  655. **Compatibility:** recorded debt for these modules is reported as
+  resolved; the modules were not tested.
 - An `architecture/cross-feature-import` finding lists only the allowances that
   can apply to its importing feature: layer pairs and edges from that feature.
   It no longer repeats the whole `cross_feature.allow` list in `expected` and

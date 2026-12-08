@@ -133,3 +133,28 @@ def test_file_suppression_with_a_reason_keeps_a_deliberately_covered_module(
     )
 
     assert violations(root, ONLY_TST012) == []
+
+
+@pytest.mark.parametrize(
+    "architecture",
+    ["{wiring: [app.billing.di]}", "{composition_root: [app.billing.di]}"],
+)
+def test_declared_assembly_modules_need_no_mirrored_test(
+    tmp_path: Path, architecture: str
+) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/billing/di.py": "def provide_total():\n    return sum([])\n",
+            "app/billing/invoice.py": BEHAVIOUR,
+        },
+    )
+    config = root / "smelt.yml"
+    config.write_text(
+        config.read_text(encoding="utf-8") + f"architecture: {architecture}\n",
+        encoding="utf-8",
+    )
+
+    assert [found.path for found in violations(root, ONLY_TST012)] == [
+        "app/billing/invoice.py"
+    ]
