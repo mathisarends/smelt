@@ -24,7 +24,6 @@ from tests.helpers import (
     MEMBER_BOUNDARIES,
     check,
     violations,
-    write_policy_project,
     write_project,
 )
 
@@ -49,7 +48,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
 
 @pytest.mark.parametrize("value", ["off", "warning", "hint", "on"])
 def test_member_weakening_requires_a_reason(tmp_path: Path, value: str) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -67,7 +66,7 @@ def test_member_weakening_requires_a_reason(tmp_path: Path, value: str) -> None:
 
 
 def test_member_weakening_names_the_yaml_selector_once(tmp_path: Path) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -99,7 +98,7 @@ def test_member_weakening_names_the_yaml_selector_once(tmp_path: Path) -> None:
 def test_reasoned_member_and_contract_exceptions_are_accepted(
     tmp_path: Path, policy: str
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -113,7 +112,7 @@ def test_reasoned_member_and_contract_exceptions_are_accepted(
 
 
 def test_specific_member_entry_cannot_borrow_a_broader_reason(tmp_path: Path) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -130,7 +129,7 @@ def test_specific_member_entry_cannot_borrow_a_broader_reason(tmp_path: Path) ->
 def test_an_inherited_root_rule_is_included_in_the_member_guard(
     tmp_path: Path,
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -145,7 +144,7 @@ def test_an_inherited_root_rule_is_included_in_the_member_guard(
 
 
 def test_a_member_cannot_enable_the_workspace_coverage_guard(tmp_path: Path) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -159,7 +158,7 @@ def test_a_member_cannot_enable_the_workspace_coverage_guard(tmp_path: Path) -> 
 
 @pytest.mark.parametrize("reason", ["''", "'  '"])
 def test_blank_member_override_reasons_are_invalid(tmp_path: Path, reason: str) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
@@ -172,7 +171,7 @@ def test_blank_member_override_reasons_are_invalid(tmp_path: Path, reason: str) 
 
 
 def _project(tmp_path: Path, policy: str) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n" + policy,
@@ -396,7 +395,7 @@ _INDIVIDUAL_VISIBILITY = ", ".join(
 
 
 def _visibility_project(tmp_path: Path, policy: str = _INDIVIDUAL_VISIBILITY) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\nrules: {{{policy}}}\n",
@@ -517,7 +516,7 @@ def test_family_in_scoped_path_ignores(tmp_path: Path) -> None:
 
 def test_package_group_and_closest_individual_override(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path, "visibility: off")
-    write_policy_project(
+    write_project(
         root,
         {
             "app/legacy/__init__.py": "",
@@ -549,7 +548,7 @@ def test_closest_group_overrides_parent_individual_setting(tmp_path: Path) -> No
 
 def test_group_configuration_preserves_stable_suppressions(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path)
-    write_policy_project(
+    write_project(
         root,
         {
             "app/api.py": _VISIBILITY_SOURCE.replace(
@@ -642,7 +641,7 @@ def test_all_remains_available_for_cli_exploration(tmp_path: Path) -> None:
 
 def test_family_caps_only_active_rules_in_a_base(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path, "")
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": "rules: {VIS001: error, VIS004: hint}\n",
@@ -661,7 +660,7 @@ def test_family_caps_only_active_rules_in_a_base(tmp_path: Path) -> None:
 
 def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path, "")
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
@@ -711,7 +710,7 @@ def test_broad_override_error_names_the_style_key(tmp_path: Path) -> None:
 
 def test_a_broad_child_setting_does_not_reactivate_an_off_rule(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path, "")
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": "rules: {VIS001: error, visibility/internal-public-attribute: off}\n",
@@ -738,7 +737,7 @@ _WORKSPACE = {
 
 
 def _members(tmp_path: Path, files: dict[str, str]) -> Path:
-    return write_policy_project(tmp_path, {**_WORKSPACE, **files})
+    return write_project(tmp_path, {**_WORKSPACE, **files})
 
 
 def test_a_member_rule_setting_refines_a_broad_root_cap(tmp_path: Path) -> None:
@@ -901,7 +900,7 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
 def test_a_max_is_validated_where_it_is_written(
     tmp_path: Path, policy: str, location: str, message: str
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\n{policy}\n",
@@ -919,7 +918,7 @@ def test_a_package_max_refines_the_root_limit_and_keeps_its_severity(
     tmp_path: Path,
 ) -> None:
     source = "def wide(a, b, c):\n    return a\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": """\

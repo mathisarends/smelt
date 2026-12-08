@@ -6,7 +6,7 @@ import pytest
 
 from smelt.diagnostics.debt import Debt
 from smelt.engine.check import CheckOptions, snippet_reader
-from tests.helpers import check, violations, write_policy_project
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -16,7 +16,7 @@ def _project(
     tmp_path: Path, source: str, policy: str, path: str = "tests/domain/test_service.py"
 ) -> Path:
     section = "tests:\n" if policy.startswith("  ") else ""
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\n{section}{policy}",
@@ -58,7 +58,7 @@ def test_fixture_file_is_covered_but_integration_path_is_allowed(
         "  forbidden_mock_paths: ['tests/**/domain/**']\n",
         "tests/domain/conftest.py",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "tests/integration/test_http.py": "from unittest.mock import Mock\ndef test_run(): Mock()"
@@ -144,7 +144,7 @@ def test_mock_ban_takes_precedence_over_missing_spec(tmp_path: Path) -> None:
 def test_duplicate_doubles_count_modules_and_list_each_definition(
     tmp_path: Path, minimum: int, *, reported: bool
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
@@ -174,7 +174,7 @@ def test_duplicate_doubles_count_modules_and_list_each_definition(
 
 
 def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
@@ -205,7 +205,7 @@ def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
         "from unittest.mock import patch\ndef test_run():\n    patch('app.repo')  # smelt: ignore[TST004] -- deliberately test lookup\n",
         "rules: {tests/string-patch-target: error}\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "tests/test_other.py": "from unittest.mock import patch\ndef test_run(): patch('app.repo')"

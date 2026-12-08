@@ -5,11 +5,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from smelt.config import load_config
-from smelt.config.errors import ConfigError
 from smelt.engine.check import CheckOptions, CheckOutcome, run_check
 from smelt.engine.migration import RuleEnablement, enable_rules
-from smelt.engine.rule_settings import RuleSettings
-from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
@@ -22,32 +19,6 @@ def write_project(root: Path, files: dict[str, str]) -> Path:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(textwrap.dedent(content).lstrip("\n"), encoding="utf-8")
-    return root
-
-
-def write_policy_project(root: Path, files: dict[str, str]) -> Path:
-    """Write a project and name the rules of its declared policies, as `smelt config migrate` does.
-
-    Rule tests exercise a rule's findings; activation itself is covered in
-    tests/rules/test_activation.py. Invalid configs are left for the test to observe.
-    """
-    write_project(root, files)
-    path = root / "smelt.yml"
-    if not path.exists():
-        return root
-    try:
-        settings = RuleSettings(build_rule_set(lazy=True), load_config(path))
-        enablements = settings.policy_enablements()
-    except ConfigError:
-        return root
-    entries = [
-        RuleEnablement(location, rule.name, rule.default_severity.value)
-        for rule, locations in enablements
-        for location in locations
-    ]
-    if entries:
-        text = path.read_text(encoding="utf-8")
-        path.write_text(enable_rules(text, entries).text, encoding="utf-8")
     return root
 
 

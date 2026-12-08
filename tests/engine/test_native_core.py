@@ -21,7 +21,6 @@ from tests.helpers import (
     MEMBER_BOUNDARIES,
     check,
     violations,
-    write_policy_project,
     write_project,
 )
 
@@ -114,7 +113,7 @@ def test_fix_leaves_a_source_edited_since_the_check(
 def test_member_architecture_follows_only_its_own_import_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,

@@ -16,6 +16,19 @@ See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
   [policy from an installed package](docs/configuration.md#policy-from-an-installed-package).
   **Compatibility:** a single local path keeps working. The message for an
   invalid `extends` value changed.
+- A declared policy enables the rule that checks it. `tests.layout: mirror`,
+  `architecture.layers` or `style.dataclass_options` run their rule at the
+  catalog severity without a matching `rules` entry. A `rules` entry still sets
+  the severity, and `off` keeps the policy unchecked. An option that has a
+  built-in default and is set only in a style override enables its rule in the
+  matching packages. See
+  [activation and precedence](docs/rule-selection.md#activation-and-precedence).
+  **Breaking:** a policy whose rule no entry named was a configuration warning
+  and went unchecked; its rule now reports findings, which can fail a check
+  that passed with `--fail-on error`. Set the rule to `off` to keep the
+  previous result. The `... is not enabled` configuration warning is removed.
+  `smelt rules --format json` reports these rules with
+  `activation.mode: policy` instead of `explicit`.
 
 ## [0.22.1] - 2026-12-03
 

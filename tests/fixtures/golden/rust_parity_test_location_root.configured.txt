@@ -1,2 +1,5 @@
 modules: 23, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 10, "governed": 0, "unclassified": 13, "uncovered": 0} complete=False
+TST001 tests/billing/test_payment.py:None:None error test_payment.py belongs in tests/app/billing/
+TST001 tests/lib/test_tool.py:None:None error test_tool.py has no source module at its mirrored path src/lib/tool.py (did you mean "tools.py"?)
+TST001 tests/other/test_service.py:None:None error test_service.py belongs in tests/app/other/

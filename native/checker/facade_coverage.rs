@@ -44,7 +44,7 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
     else {
         return Vec::new();
     };
-    if !inputs.settings.has_explicit_activation(&rule.code) {
+    if !inputs.settings.has_activation(&rule.code) {
         return Vec::new();
     }
     let facades = package_facades(inputs.sources);
@@ -54,7 +54,7 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
             || inputs.files.is_test_path(&source.path, inputs.test_roots)
             || inputs
                 .settings
-                .explicit_activation(&rule.code, inputs.contracts, &source.module, &source.path)
+                .severity(rule, inputs.contracts, &source.module, &source.path, false)
                 .is_none()
         {
             continue;

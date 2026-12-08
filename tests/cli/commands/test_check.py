@@ -36,12 +36,12 @@ VARIANTS = {
     ),
     "github": ("--format", "github", "--fail-on", "warning", "--no-debt"),
 }
-# The Python CLI handles syntax errors and checks of installed re-exports.
+# The Python CLI handles syntax errors and checks of installed re-exports, which
+# the package-import fixture's third_party_reexports enables in every variant.
 PYTHON_ONLY = {
     ("rust_parity_syntax_error", "concise"),
     ("rust_parity_syntax_error", "json"),
-    ("rust_parity_package_imports", "concise"),
-    ("rust_parity_package_imports", "json"),
+    *(("rust_parity_package_imports", variant) for variant in VARIANTS),
 }
 # Workspace members a check starts in, with and without their own config.
 MEMBERS = (

@@ -7,7 +7,7 @@ import pytest
 from smelt.config import ConfigError
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_policy_project
+from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +27,7 @@ class Client:
 def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
     tmp_path: Path,
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG
@@ -171,7 +171,7 @@ def test_zero_limit_counts_each_documented_decision(
 
 def test_ignores_other_methods_free_functions_and_tests(tmp_path: Path) -> None:
     root = _project(tmp_path, SOURCE.replace("__init__", "__new__"))
-    write_policy_project(
+    write_project(
         root,
         {
             "app/validators.py": SOURCE.replace("__init__", "validate"),
@@ -194,9 +194,7 @@ style:
     inner: {match: app.legacy, rules: {complexity/excess-constructor-decisions: {max: 3}}}
 """,
     )
-    write_policy_project(
-        root, {"app/legacy/__init__.py": "", "app/legacy/model.py": SOURCE}
-    )
+    write_project(root, {"app/legacy/__init__.py": "", "app/legacy/model.py": SOURCE})
     [finding] = violations(root)
     assert (finding.path, finding.severity) == ("app/model.py", Severity.WARNING)
     assert finding.expected is not None
@@ -216,7 +214,7 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
         settings="rules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
     )
     assert [v.code for v in violations(root)] == ["CPX007"]
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": CONFIG
@@ -250,7 +248,7 @@ def test_rejects_negative_limits(tmp_path: Path, setting: str) -> None:
 
 
 def _project(tmp_path: Path, source: str, *, settings: str = "") -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG + settings,

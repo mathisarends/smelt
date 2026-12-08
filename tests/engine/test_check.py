@@ -20,7 +20,6 @@ from tests.helpers import (
     check,
     codes_at,
     violations,
-    write_policy_project,
     write_project,
 )
 
@@ -39,7 +38,7 @@ GATEWAY_EXPECTED = [
 
 
 def _layered(tmp_path: Path, service: str, config: str = LAYERED_CONFIG) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": config,
@@ -196,7 +195,7 @@ class TestSuppressions:
             check=False,
         )
         assert formatted.returncode == 0, formatted.stderr
-        write_policy_project(
+        write_project(
             tmp_path,
             {
                 "smelt.yml": (
@@ -218,7 +217,7 @@ class TestSuppressions:
 
     def test_ruff_format_preserves_a_definition_exception(self, tmp_path: Path) -> None:
         source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[VIS001] -- deliberate external API\n    return first_parameter\n"
-        write_policy_project(
+        write_project(
             tmp_path,
             {
                 "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
@@ -246,7 +245,7 @@ class TestSuppressions:
     def test_signature_suppression_does_not_cover_function_body(
         self, tmp_path: Path
     ) -> None:
-        write_policy_project(
+        write_project(
             tmp_path,
             {
                 "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning, idioms/bundled-instance-assignment: warning}\n",

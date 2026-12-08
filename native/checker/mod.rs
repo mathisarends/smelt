@@ -1,5 +1,6 @@
 //! The Rust analysis core. `--internal-check` serves the check engine;
 //! `scripts/compare_rust_core.py` compares its findings with the Python engine's.
+pub(crate) mod activation;
 mod analysis;
 pub(crate) mod config;
 mod contracts;

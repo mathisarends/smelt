@@ -170,6 +170,14 @@ class RuleSettings:
             )
             for path, member in loaded.config.members.items()
         }
+        # A declared policy enables its rule wherever no entry decides it.
+        self._enablements = self._declared_enablements()
+        self._implied = frozenset(
+            rule.code
+            for rule, locations in self._enablements
+            if locations == (_ROOT_RULES,)
+        )
+        self._implied_packages = self._package_enablements()
         pending.extend(self._root_limit_issues(loaded))
         pending.extend(
             ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
@@ -313,7 +321,11 @@ class RuleSettings:
         """Whether a package contract or workspace member enables the rule locally."""
         return any(
             setting.enables
-            for settings in (*self._packages.values(), *self._members.values())
+            for settings in (
+                *self._implied_packages.values(),
+                *self._packages.values(),
+                *self._members.values(),
+            )
             if (setting := settings.get(code)) is not None
         )
 
@@ -377,73 +389,11 @@ class RuleSettings:
             else RuleDecision(severity)
         )
 
-    def unused_policies(self) -> list[ConfigIssue]:
-        """Declared policies whose rule no rules entry names, enabled or off."""
-        return [
-            ConfigIssue(
-                f"rules.{rule.name}",
-                f"{POLICIES[rule.code].description.rstrip('.')}, "
-                f"but {rule.name} is not enabled; "
-                f'add "{rule.name}: {rule.default_severity.value}" under rules, '
-                'or "off" to keep the policy unchecked',
-            )
-            for rule, _ in self.policy_enablements()
-        ]
-
     def policy_enablements(
         self,
     ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
-        """Unnamed rules with a declared policy, and the rules maps that enable them.
-
-        Built-in defaults would let an optional policy's rule check every package,
-        so a policy set only in style overrides is enabled in those overrides.
-        """
-        named = {
-            code
-            for layer in (
-                *self._layers,
-                *self._members.values(),
-                *self._packages.values(),
-            )
-            for code, setting in layer.items()
-            if not setting.broad or setting.value == "off"
-        }
-        root = self.config.workspace_base or self.config
-        result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
-        for rule in self.rules.rules:
-            activation = POLICIES.get(rule.code)
-            if (
-                activation is None
-                or getattr(rule, "enabled_by_default", False)
-                or not any(activation.matches(policy) for policy in self._policies)
-            ):
-                continue
-            option = activation.option
-            accept = activation.accept or (lambda value: value is not None)
-            root_declares_policy = (
-                activation.matches(root)
-                if option is None
-                else accept(getattr(root.structure, option))
-            )
-            # A member or package exception leaves the root's policy in effect elsewhere.
-            if rule.code in named and (
-                not root_declares_policy or self.global_value(rule) is not None
-            ):
-                continue
-            if root_declares_policy or activation.required or option is None:
-                result.append((rule, (("rules",),)))
-                continue
-            result.append(
-                (
-                    rule,
-                    tuple(
-                        ("style", "overrides", name, "rules")
-                        for name, contract in self.config.structure.contracts.items()
-                        if accept(getattr(contract, option))
-                    ),
-                )
-            )
-        return result
+        """Rules a declared policy enables, and the rules maps that would name them."""
+        return self._enablements
 
     def migration_severity(self, rule: RuleContract, location: tuple[str, ...]) -> str:
         """Resolve caps on the old implicit activation before naming the rule."""
@@ -466,6 +416,7 @@ class RuleSettings:
                 *self._layers,
                 *self._members.values(),
                 *self._packages.values(),
+                *self._implied_packages.values(),
             )
             for code, setting in layer.items()
             if not setting.broad
@@ -502,8 +453,61 @@ class RuleSettings:
                 key=lambda contract: len(contract.package),
             )
             for contract in candidates:
-                if (setting := self._packages[contract.name].get(code)) is not None:
-                    yield setting
+                # A cap in the override still applies to the rule its policy enables.
+                for settings in (self._implied_packages, self._packages):
+                    if (setting := settings[contract.name].get(code)) is not None:
+                        yield setting
+
+    def _declared_enablements(
+        self,
+    ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
+        """Unnamed rules with a declared policy, and the rules maps that would name them.
+
+        Built-in defaults would let an optional policy's rule check every package,
+        so a policy set only in style overrides enables it in those overrides.
+        """
+        named = {
+            code
+            for layer in (*self._members.values(), *self._packages.values())
+            for code, setting in layer.items()
+            if not setting.broad or setting.value == "off"
+        }
+        root = self.config.workspace_base or self.config
+        result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
+        for rule in self.rules.rules:
+            activation = POLICIES.get(rule.code)
+            if (
+                activation is None
+                or getattr(rule, "enabled_by_default", False)
+                or not any(activation.matches(policy) for policy in self._policies)
+                # A root entry decides the rule, whether it enables or disables it.
+                or self._apply_layers(rule.code, None) is not None
+            ):
+                continue
+            option = activation.option
+            accept = activation.accept or (lambda value: value is not None)
+            root_declares_policy = (
+                activation.matches(root)
+                if option is None
+                else accept(getattr(root.structure, option))
+            )
+            # A member or package exception leaves the root's policy in effect elsewhere.
+            if rule.code in named and not root_declares_policy:
+                continue
+            if root_declares_policy or activation.required or option is None:
+                result.append((rule, (_ROOT_RULES,)))
+                continue
+            result.append(
+                (
+                    rule,
+                    tuple(
+                        ("style", "overrides", name, "rules")
+                        for name, contract in self.config.structure.contracts.items()
+                        if accept(getattr(contract, option))
+                    ),
+                )
+            )
+        return result
 
     def _apply_layers(
         self, code: str, value: str | None, *, upto: int | None = None
@@ -622,7 +626,29 @@ class RuleSettings:
         )
 
     def _default_enabled(self, rule: RuleContract) -> bool:
-        return bool(getattr(rule, "enabled_by_default", False))
+        return (
+            bool(getattr(rule, "enabled_by_default", False))
+            or rule.code in self._implied
+        )
+
+    def _package_enablements(self) -> dict[str, dict[str, _Setting]]:
+        """The rules each style override's own policy enables, by contract name."""
+        implied: dict[str, dict[str, _Setting]] = {name: {} for name in self._packages}
+        for rule, locations in self._enablements:
+            for location in locations:
+                match location:
+                    case ("style", "overrides", name, "rules"):
+                        contract = self.config.structure.contracts[name]
+                        where = contract.style_location or f"style.overrides.{name}"
+                        implied[name][rule.code] = _Setting(
+                            rule.name,
+                            rule.default_severity.value,
+                            broad=False,
+                            location=f"{where}.{POLICIES[rule.code].option}",
+                            reason=None,
+                            source=None,
+                        )
+        return implied
 
     def _validate_policies(self) -> None:
         """An enabled rule whose policy is required must find that policy."""
@@ -961,6 +987,7 @@ def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:
 
 
 _ROOT_SCOPE = "this limit applies to the whole project; set it in the root rules"
+_ROOT_RULES = ("rules",)
 
 
 def _raw_value(setting: RuleSetting) -> str | None:

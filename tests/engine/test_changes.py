@@ -19,7 +19,7 @@ from tests.helpers import (
     check,
     codes_at,
     violations,
-    write_policy_project,
+    write_project,
 )
 
 if TYPE_CHECKING:
@@ -34,7 +34,7 @@ pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 def test_changed_checks_find_new_deep_test_imports(
     tmp_path: Path, code: str, count: int
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n",
@@ -49,7 +49,7 @@ def test_changed_checks_find_new_deep_test_imports(
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "public API baseline")
     assert violations(root, CheckOptions(changed=True, select=(code,))) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "tests/test_api.py": "from app.api.impl import Item\nfrom app.api.other import Other\n"
@@ -63,7 +63,7 @@ def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
     tmp_path: Path,
 ) -> None:
     source = "from typing import Literal\ndef first(x: Literal[1, 2]): pass\n"
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -77,9 +77,7 @@ def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
     _git(tmp_path, "commit", "-qm", "accept duplicate group")
     options = CheckOptions(changed=True, select=("TYP005",))
     assert not violations(tmp_path, options)
-    write_policy_project(
-        tmp_path, {"app/third.py": source.replace("def first", "def third")}
-    )
+    write_project(tmp_path, {"app/third.py": source.replace("def first", "def third")})
     found = violations(tmp_path, options)
     assert [v.path for v in found] == ["app/third.py"]
     (tmp_path / "app/first.py").write_text(
@@ -98,7 +96,7 @@ def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
 def test_changed_deep_reexport_detects_a_new_name_in_an_existing_import(
     tmp_path: Path,
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -112,11 +110,9 @@ def test_changed_deep_reexport_detects_a_new_name_in_an_existing_import(
     _git(root, "commit", "-qm", "existing deep re-export")
 
     options = CheckOptions(changed=True, select=("VIS011",))
-    write_policy_project(root, {"app/__init__.py": "from app.api.impl import Item\n"})
+    write_project(root, {"app/__init__.py": "from app.api.impl import Item\n"})
     assert violations(root, options) == []
-    write_policy_project(
-        root, {"app/__init__.py": "from app.api.impl import Item, Other\n"}
-    )
+    write_project(root, {"app/__init__.py": "from app.api.impl import Item, Other\n"})
     assert codes_at(violations(root, options)) == [("VIS011", "app/__init__.py", 1)]
 
 
@@ -124,7 +120,7 @@ def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
     tmp_path: Path,
 ) -> None:
     exports = "__all__ = ['Item', 'Other']\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -138,11 +134,11 @@ def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
     _git(root, "commit", "-qm", "existing foreign re-export")
 
     options = CheckOptions(changed=True, select=("VIS012",))
-    write_policy_project(
+    write_project(
         root, {"app/api/__init__.py": "from app.impl import Item\n" + exports}
     )
     assert violations(root, options) == []
-    write_policy_project(
+    write_project(
         root, {"app/api/__init__.py": "from app.impl import Item, Other\n" + exports}
     )
     assert codes_at(violations(root, options)) == [("VIS012", "app/api/__init__.py", 1)]
@@ -152,7 +148,7 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     tmp_path: Path,
 ) -> None:
     source = "from app.first import First\nfrom app.second import Second\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {imports/excess-module-imports: {severity: hint, max: 1}}\n",
@@ -168,7 +164,7 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     _git(root, "commit", "-qm", "accept existing imports")
     options = CheckOptions(changed=True, select=("IMP002",))
     assert violations(root, options) == []
-    write_policy_project(
+    write_project(
         root,
         {"app/client.py": source.replace("second import Second", "third import Third")},
     )
@@ -184,7 +180,7 @@ def test_changed_private_definitions_detect_new_names(
     tmp_path: Path, change: str
 ) -> None:
     source = "class _First: pass\nclass _Second: pass\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
@@ -198,20 +194,20 @@ def test_changed_private_definitions_detect_new_names(
     options = CheckOptions(changed=True, select=("VIS007",))
     assert violations(root, options) == []
     # Moving declarations and adding constants do not add counted definitions.
-    write_policy_project(root, {"app/client.py": "_LIMIT = 10\n" + "\n" + source})
+    write_project(root, {"app/client.py": "_LIMIT = 10\n" + "\n" + source})
     assert violations(root, options) == []
     updated = (
         source + "class _Added: pass\n"
         if change == "append"
         else source.replace("_Second", "_Added")
     )
-    write_policy_project(root, {"app/client.py": updated})
+    write_project(root, {"app/client.py": updated})
     [finding] = violations(root, options)
     assert (finding.code, finding.path) == ("VIS007", "app/client.py")
     assert finding.expected is not None
     assert "class:_Added" in finding.expected["definition_edges"]
     assert violations(root, CheckOptions(changed=True, select=("VIS007",))) == [finding]
-    write_policy_project(root, {"app/client.py": "class _First: pass\n"})
+    write_project(root, {"app/client.py": "class _First: pass\n"})
     assert violations(root, options) == []
 
 
@@ -219,7 +215,7 @@ def test_changed_multiline_comprehension_detects_new_logic_below_its_anchor(
     tmp_path: Path,
 ) -> None:
     source = "value = [\n    x for group in groups for x in group\n]\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -232,7 +228,7 @@ def test_changed_multiline_comprehension_detects_new_logic_below_its_anchor(
     _git(root, "commit", "-qm", "accept existing comprehension")
     options = CheckOptions(changed=True, select=("CPX006",))
     assert violations(root, options) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "app/client.py": source.replace(
@@ -251,7 +247,7 @@ def test_changed_constructor_detects_an_added_decision_at_the_same_method(
     tmp_path: Path,
 ) -> None:
     source = "class Client:\n    def __init__(self, values):\n        self.values = [x for x in values]\n"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
@@ -264,7 +260,7 @@ def test_changed_constructor_detects_an_added_decision_at_the_same_method(
     _git(root, "commit", "-qm", "accept existing constructor decision")
     options = CheckOptions(changed=True, select=("CPX007",))
     assert violations(root, options) == []
-    write_policy_project(
+    write_project(
         root, {"app/client.py": source + "        self.other = [x for x in values]\n"}
     )
     [finding] = violations(root, options)
@@ -277,7 +273,7 @@ def test_changed_constructor_detects_an_added_decision_at_the_same_method(
 def test_changed_private_access_detects_an_owner_change_in_a_facade(
     tmp_path: Path,
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
@@ -302,7 +298,7 @@ def test_changed_private_access_detects_an_owner_change_in_a_facade(
 
 
 def test_changed_filename_policy_reports_only_new_paths(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle: {file_naming: {yaml_extension: yml, compose_basename: compose}}\n",
@@ -315,7 +311,7 @@ def test_changed_filename_policy_reports_only_new_paths(tmp_path: Path) -> None:
     _git(tmp_path, "commit", "-qm", "initial")
     options = CheckOptions(changed=True, select=("LAY007",))
     assert not violations(tmp_path, options)
-    write_policy_project(tmp_path, {"deploy/docker-compose.prod.yaml": ""})
+    write_project(tmp_path, {"deploy/docker-compose.prod.yaml": ""})
     found = violations(tmp_path, options)
     assert [(v.code, v.path) for v in found] == [
         ("LAY007", "deploy/docker-compose.prod.yaml"),
@@ -330,7 +326,7 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
     tmp_path: Path,
 ) -> None:
     caller = "from app.api.impl import Item\n"
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
@@ -346,7 +342,7 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
     _git(tmp_path, "commit", "-qm", "initial")
     options = CheckOptions(select=("ARC008",), changed=True)
     assert violations(tmp_path, options) == []
-    write_policy_project(tmp_path, {"app/second.py": caller})
+    write_project(tmp_path, {"app/second.py": caller})
     [finding] = violations(tmp_path, options)
     assert finding.path == "app/api/impl.py"
     assert finding.expected is not None
@@ -354,7 +350,7 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "accept existing gap")
     assert violations(tmp_path, options) == []
-    write_policy_project(tmp_path, {"app/third.py": caller})
+    write_project(tmp_path, {"app/third.py": caller})
     [expanded] = violations(tmp_path, options)
     assert expanded.expected is not None
     assert expanded.expected["count"] == 3
@@ -381,7 +377,7 @@ def test_repository_capture_keeps_the_observed_head_when_head_moves(
 def test_export_ignore_does_not_hide_existing_findings(
     tmp_path: Path,
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": LAYERED_CONFIG,
@@ -401,13 +397,13 @@ def test_export_ignore_does_not_hide_existing_findings(
 
 def test_changed_optional_defaults_distinguish_a_replaced_function(repo: Path) -> None:
     original = "def upload(value: int | None = None):\n    return value or 7\n"
-    write_policy_project(repo, {"app/application/service.py": original})
+    write_project(repo, {"app/application/service.py": original})
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "existing optional default")
     options = CheckOptions(changed=True, select=("TYP003",))
-    write_policy_project(repo, {"app/application/service.py": "\n\n" + original})
+    write_project(repo, {"app/application/service.py": "\n\n" + original})
     assert violations(repo, options) == []
-    write_policy_project(
+    write_project(
         repo,
         {
             "app/application/service.py": "def upload(value: int | None = None):\n    return value if value is not None else 7\n"
@@ -431,7 +427,7 @@ def _git(root: Path, *args: str) -> bytes:
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": LAYERED_CONFIG,
@@ -515,12 +511,12 @@ class TestChangedMode:
     ) -> None:
         source = "class Controller:\n    def run(self):\n        self.browser.input.motor()\n"
         add_rules(repo, {"complexity/excess-attribute-depth": "hint"})
-        write_policy_project(repo, {"app/application/service.py": source})
+        write_project(repo, {"app/application/service.py": source})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "existing navigation")
         options = CheckOptions(changed=True, select=("CPX001",))
         assert violations(repo, options) == []
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": source
@@ -554,10 +550,10 @@ class TestChangedMode:
             encoding="utf-8",
         )
         source = f"class Original:\n{decorator}    def emit(self): pass\n"
-        write_policy_project(repo, {"app/application/service.py": source})
+        write_project(repo, {"app/application/service.py": source})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "original member")
-        write_policy_project(
+        write_project(
             repo,
             {"app/application/service.py": source.replace("Original", "Replacement")},
         )
@@ -575,7 +571,7 @@ class TestChangedMode:
             + "\nstyle:\n  overrides:\n    members:\n      match: app\n      rules:\n        visibility/internal-public-member: warning\n",
             encoding="utf-8",
         )
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": "class Browser:\n    def emit(self): pass",
@@ -584,7 +580,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "external method user")
-        write_policy_project(repo, {"app/application/consumer.py": ""})
+        write_project(repo, {"app/application/consumer.py": ""})
 
         [finding] = violations(repo, CheckOptions(changed=True, select=("VIS001",)))
 
@@ -614,7 +610,7 @@ class TestChangedMode:
     ) -> None:
         code, line = expected
         add_rules(repo, {policy: "warning"})
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": source,
@@ -622,7 +618,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "before direct helper tests")
-        write_policy_project(
+        write_project(
             repo,
             {"tests/test_service.py": test},
         )
@@ -656,7 +652,7 @@ class TestChangedMode:
         self, repo: Path, code: str, policy: str, source: str, test: str
     ) -> None:
         add_rules(repo, {policy: "warning"})
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": source,
@@ -665,7 +661,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "existing direct helper test")
-        write_policy_project(
+        write_project(
             repo,
             {"tests/test_other.py": test},
         )
@@ -690,10 +686,10 @@ class TestChangedMode:
         }
         if existing_exposure:
             files["tests/test_service.py"] = test
-        write_policy_project(repo, files)
+        write_project(repo, files)
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "before additional attribute test")
-        write_policy_project(repo, {"tests/test_other.py": test})
+        write_project(repo, {"tests/test_other.py": test})
 
         findings = violations(repo, CheckOptions(changed=True, select=("VIS010",)))
 
@@ -708,13 +704,13 @@ class TestChangedMode:
             + "\nstyle:\n  overrides:\n    order:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n",
             encoding="utf-8",
         )
-        write_policy_project(
+        write_project(
             repo,
             {"app/application/service.py": "def _existing(): pass\ndef api(): pass\n"},
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "accept existing ordering")
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": "def _existing(): pass\ndef _new(): pass\ndef api(): pass\n"
@@ -736,13 +732,13 @@ class TestChangedMode:
             + "\nstyle:\n  overrides:\n    order:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n",
             encoding="utf-8",
         )
-        write_policy_project(
+        write_project(
             repo,
             {"app/application/service.py": "def _existing(): pass\ndef api(): pass\n"},
         )
         options = CheckOptions(select=("LAY004",))
         baseline = Debt.from_violations(violations(repo, options), lambda _: "")
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": "def _existing(): pass\ndef _new(): pass\ndef api(): pass\n"
@@ -766,13 +762,13 @@ class TestChangedMode:
             + "\nstyle:\n  overrides:\n    order:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n",
             encoding="utf-8",
         )
-        write_policy_project(
+        write_project(
             repo,
             {"app/application/service.py": "def _existing(): pass\ndef api(): pass\n"},
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "existing order")
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/application/service.py": "# comment\ndef _existing():\n    pass\n\n\ndef api():\n    pass\n"
@@ -790,10 +786,10 @@ class TestChangedMode:
             + "\nstyle:\n  overrides:\n    names: {match: app, private_modules: forbid}\n",
             encoding="utf-8",
         )
-        write_policy_project(repo, {"app/domain/_legacy.py": ""})
+        write_project(repo, {"app/domain/_legacy.py": ""})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "declare module naming convention")
-        write_policy_project(repo, {"app/domain/_new.py": ""})
+        write_project(repo, {"app/domain/_new.py": ""})
 
         found = violations(repo, CheckOptions(changed=True, select=("LAY003",)))
 
@@ -808,7 +804,7 @@ class TestChangedMode:
             + "\n  packages:\n    api: {match: app.domain, min_imports_to_bundle: 2}\nstyle:\n  overrides:\n    style: {match: app, imports: {style: absolute}}\n",
             encoding="utf-8",
         )
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/domain/one.py": "",
@@ -818,7 +814,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "declare import conventions")
-        write_policy_project(
+        write_project(
             repo, {"app/application/service.py": "from ..domain import one, two\n"}
         )
 
@@ -835,7 +831,7 @@ class TestChangedMode:
             + "\n  packages:\n    core: {match: app.domain, required: [api]}\n",
             encoding="utf-8",
         )
-        write_policy_project(repo, {"app/domain/api.py": ""})
+        write_project(repo, {"app/domain/api.py": ""})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "add package contract")
         (repo / "app/domain/api.py").unlink()
@@ -857,7 +853,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "declare public facade")
-        write_policy_project(
+        write_project(
             repo, {"app/application/service.py": "from app.infra import db\n"}
         )
 
@@ -871,7 +867,7 @@ class TestChangedMode:
         self, repo: Path
     ) -> None:
         add_rules(repo, {"architecture/uncovered-source": "error"})
-        write_policy_project(repo, {"client/api.py": "VALUE = 1\n"})
+        write_project(repo, {"client/api.py": "VALUE = 1\n"})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "Existing coverage gap")
 
@@ -883,10 +879,10 @@ class TestChangedMode:
         self, tmp_path: Path
     ) -> None:
         _git(tmp_path, "init", "-q")
-        write_policy_project(tmp_path, {"README.md": "Project\n"})
+        write_project(tmp_path, {"README.md": "Project\n"})
         _git(tmp_path, "add", "README.md")
         _git(tmp_path, "commit", "-qm", "Readme")
-        write_policy_project(
+        write_project(
             tmp_path,
             {
                 "smelt.yml": LAYERED_CONFIG,
@@ -911,7 +907,7 @@ class TestChangedMode:
             check(repo, CheckOptions(changed=True))
 
     def test_replacing_an_indirect_forbidden_target_is_new(self, repo: Path) -> None:
-        write_policy_project(
+        write_project(
             repo,
             {
                 "smelt.yml": LAYERED_CONFIG
@@ -924,7 +920,7 @@ class TestChangedMode:
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "Existing indirect violation")
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/__init__.py": "from app.presentation.api import Api\n",
@@ -958,7 +954,7 @@ class TestChangedMode:
         introduced: bool,
     ) -> None:
         def write_edges(edges: dict[str, str]) -> None:
-            write_policy_project(
+            write_project(
                 repo,
                 {
                     f"app/domain/{name}.py": f"from app.domain import {targets}\n"
@@ -980,7 +976,7 @@ class TestChangedMode:
     def test_pruning_a_growing_cycle_preserves_only_known_edges(
         self, repo: Path
     ) -> None:
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/domain/a.py": "from app.domain import b\n",
@@ -990,7 +986,7 @@ class TestChangedMode:
         )
         options = CheckOptions(select=("ARC004",))
         debt = Debt.from_violations(violations(repo, options), lambda v: "")
-        write_policy_project(
+        write_project(
             repo,
             {
                 "app/domain/b.py": "from app.domain import a, c\n",

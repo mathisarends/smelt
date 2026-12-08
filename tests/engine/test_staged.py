@@ -13,7 +13,7 @@ from smelt.diagnostics.debt import Debt
 from smelt.engine import staged
 from smelt.engine.changes import GitIndex, capture_index
 from smelt.engine.check import snippet_reader
-from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_policy_project
+from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,7 +31,7 @@ style:
 def test_staged_member_dependencies_use_index_metadata(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             **MEMBER_BOUNDARIES,
@@ -41,12 +41,12 @@ def test_staged_member_dependencies_use_index_metadata(
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "workspace without imports")
-    write_policy_project(
+    write_project(
         repo, {"services/api/src/api/http.py": "from core.model import Order\n"}
     )
     _git(repo, "add", "services/api/src/api/http.py")
     # The unstaged dependency repair must not change a staged import finding.
-    write_policy_project(
+    write_project(
         repo,
         {
             "services/api/pyproject.toml": MEMBER_BOUNDARIES[
@@ -70,7 +70,7 @@ def test_staged_member_dependencies_use_index_metadata(
 def test_staged_member_reason_cannot_be_supplied_by_an_unstaged_repair(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             **MEMBER_BOUNDARIES,
@@ -83,7 +83,7 @@ def test_staged_member_reason_cannot_be_supplied_by_an_unstaged_repair(
         },
     )
     _git(repo, "add", ".")
-    write_policy_project(
+    write_project(
         repo,
         {
             "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {severity: warning, reason: Migration review.}}\n"
@@ -118,7 +118,7 @@ def test_staged_member_scope_uses_workspace_paths_and_metadata(
     }
     if explicit:
         files["services/api/smelt.yml"] = "{}\n"
-    write_policy_project(repo, files)
+    write_project(repo, files)
     _git(repo, "add", ".")
     monkeypatch.chdir(repo / "services/api")
     options = ["--config", "smelt.yml"] if explicit else []
@@ -139,7 +139,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = "from typing import Literal\ndef click(x: Literal[1, 2]): pass\n"
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {TYP005: warning}\n",
@@ -148,10 +148,10 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "single literal contract")
-    write_policy_project(repo, {"app/second.py": source})
+    write_project(repo, {"app/second.py": source})
     _git(repo, "add", "app/second.py")
     # Neither unstaged removal nor disabling the rule may change the index view.
-    write_policy_project(repo, {"app/second.py": "", "smelt.yml": CONFIG})
+    write_project(repo, {"app/second.py": "", "smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "TYP005")
     assert status == 1
@@ -168,7 +168,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
 def test_staged_private_symbols_use_index_definitions_and_callers(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "app/service.py": "def _helper(): pass\n",
@@ -176,7 +176,7 @@ def test_staged_private_symbols_use_index_definitions_and_callers(
         },
     )
     _git(repo, "add", ".")
-    write_policy_project(repo, {"app/service.py": "", "app/caller.py": ""})
+    write_project(repo, {"app/service.py": "", "app/caller.py": ""})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "VIS005")
     assert status == 1
@@ -190,7 +190,7 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     original = "def upload(value: int | None = None):\n    return value or 7\n"
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": CONFIG + "debt: debt.json\nrules: {TYP003: warning}\n",
@@ -203,7 +203,7 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "accept scoped optional default")
-    write_policy_project(
+    write_project(
         repo,
         {
             "app/storage.py": "def upload(value: int | None = None):\n    return value if value is not None else 7\n"
@@ -212,7 +212,7 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
     )
     _git(repo, "add", "app/storage.py")
     # The working tree would report no new finding; only the staged blob has one.
-    write_policy_project(repo, {"app/storage.py": original})
+    write_project(repo, {"app/storage.py": original})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "TYP003")
     assert status == 1
@@ -233,7 +233,7 @@ def _git(root: Path, *args: str) -> None:
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG,
@@ -308,9 +308,7 @@ def test_staged_redundant_module_name_uses_index_paths(
 project: {root_packages: [app]}
 rules: {layout/redundant-module-name: warning}
 """
-    write_policy_project(
-        repo, {"smelt.yml": config, "app/cars/application/exporter.py": ""}
-    )
+    write_project(repo, {"smelt.yml": config, "app/cars/application/exporter.py": ""})
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "concise module name")
     original = repo / "app/cars/application/exporter.py"
@@ -319,7 +317,7 @@ rules: {layout/redundant-module-name: warning}
     _git(repo, "add", "app/cars")
     # Only the index contains the redundant filename and enabled rule.
     redundant.rename(original)
-    write_policy_project(repo, {"smelt.yml": CONFIG})
+    write_project(repo, {"smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
 
     code, data = _check(repo, capsys, "--select", "LAY009")
@@ -334,7 +332,7 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     policy = "style: {file_naming: {yaml_extension: yml, compose_basename: compose}}\n"
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n" + policy,
@@ -348,7 +346,7 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     _git(repo, "add", "deploy")
     # An unstaged rename and policy edit must not affect the captured inventory.
     (repo / "deploy/docker-compose.yaml").rename(repo / "deploy/compose.yml")
-    write_policy_project(repo, {"smelt.yml": CONFIG})
+    write_project(repo, {"smelt.yml": CONFIG})
     code, data = _check(repo, capsys, "--select", "LAY007")
     assert code == 1
     assert [(v["code"], v["path"]) for v in data["violations"]] == [
@@ -386,7 +384,7 @@ def test_staged_discovery_prefers_the_current_config_name(
 def test_staged_inheritance_uses_parent_blobs(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "policy/base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
@@ -429,14 +427,14 @@ def test_staged_check_reads_an_installed_base_from_its_package(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     site = tmp_path_factory.mktemp("site")
-    write_policy_project(
+    write_project(
         site,
         {
             "house_policy/base.yml": "rules: {visibility/internal-public-member: warning}\n"
         },
     )
     monkeypatch.syspath_prepend(str(site))
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": "version: 2\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n"
@@ -457,7 +455,7 @@ def test_staged_check_reads_an_installed_base_from_its_package(
 def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
@@ -491,7 +489,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     caller = "from app.api.impl import Item\n"
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
@@ -503,10 +501,10 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "facade baseline")
-    write_policy_project(repo, {"app/second.py": caller})
+    write_project(repo, {"app/second.py": caller})
     _git(repo, "add", "app/second.py")
     # Unstaged exports and caller removals must not hide the index's gap.
-    write_policy_project(
+    write_project(
         repo, {"app/api/__init__.py": "from .impl import Item\n", "app/second.py": ""}
     )
     code, report = _check(repo, capsys, "--select", "ARC008")
@@ -526,7 +524,7 @@ def test_staged_test_imports_use_index_callers_policy_and_exports(
     repo: Path, capsys: pytest.CaptureFixture[str], code: str, *, count: int
 ) -> None:
     config = "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n"
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": config,
@@ -538,7 +536,7 @@ def test_staged_test_imports_use_index_callers_policy_and_exports(
     )
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "public API baseline")
-    write_policy_project(
+    write_project(
         repo,
         {
             "tests/test_api.py": "from app.api.impl import Item\nfrom app.api.other import Other\n"
@@ -546,7 +544,7 @@ def test_staged_test_imports_use_index_callers_policy_and_exports(
     )
     _git(repo, "add", "tests/test_api.py")
     # Working-tree repairs and policy changes must not hide staged imports.
-    write_policy_project(
+    write_project(
         repo,
         {
             "tests/test_api.py": "from app.api import Item\n",
@@ -632,7 +630,7 @@ def test_first_commit_and_removed_working_config(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    empty = write_policy_project(
+    empty = write_project(
         repo / "new",
         {
             "smelt.yml": CONFIG,
@@ -655,7 +653,7 @@ def test_nested_config_and_sibling_source_roots(
     repo: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "policy/architecture.yml": CONFIG.replace(
@@ -803,7 +801,7 @@ def test_staged_policy_wins_over_its_working_tree_copy(
 def test_staged_results_and_baseline_follow_installed_package_exports(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
@@ -859,7 +857,7 @@ def test_arbitrary_markdown_debt_file_is_an_observed_input(
 def test_staged_native_import_graph_ignores_unstaged_repairs_and_missing_working_files(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_policy_project(
+    write_project(
         repo,
         {
             "smelt.yml": LAYERED_CONFIG,

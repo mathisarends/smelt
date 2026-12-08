@@ -5,13 +5,14 @@ import pytest
 from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
+from smelt.diagnostics.violation import Severity
 from smelt.engine.check import (
     CheckOptions,
     InvalidOptionError,
     _resolve_active_rules,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
     rule_meta,
 )
-from smelt.engine.rule_settings import RuleSettings
+from smelt.engine.rule_settings import RuleSettings, RuleStatus
 from smelt.rules.activation import PolicyActivation
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
@@ -35,15 +36,9 @@ def _active(extra: dict[str, object], options: CheckOptions | None = None) -> se
     }
 
 
-def _checked(extra: dict[str, object]) -> tuple[set[str], set[str]]:
-    """The enabled non-baseline rules and the rules of unnamed declared policies."""
-    unused = RuleSettings(build_rule_set(), _loaded(extra)).policy_enablements()
-    return _active(extra) - BASELINE, {rule.code for rule, _ in unused}
-
-
-def _expected(extra: dict[str, object], codes: set[str]) -> tuple[set[str], set[str]]:
-    """Rules entries enable rules; a policy alone only reports its unnamed rule."""
-    return (codes, set()) if "rules" in extra else (set(), codes)
+def _checked(extra: dict[str, object]) -> set[str]:
+    """The rules a configuration enables beyond the baseline."""
+    return _active(extra) - BASELINE
 
 
 def test_minimal_configuration_runs_only_the_small_baseline() -> None:
@@ -103,10 +98,10 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
         ({"rules": {"complexity/excess-attribute-depth": "hint"}}, {"CPX001"}),
     ],
 )
-def test_a_project_policy_needs_its_named_rule(
+def test_a_project_policy_or_a_rules_entry_enables_its_rule(
     extra: dict[str, object], expected: set[str]
 ) -> None:
-    assert _checked(extra) == _expected(extra, expected)
+    assert _checked(extra) == expected
 
 
 @pytest.mark.parametrize(
@@ -147,7 +142,7 @@ def test_a_project_policy_needs_its_named_rule(
         ),
     ],
 )
-def test_a_package_policy_needs_its_named_rule(
+def test_a_package_policy_or_a_rules_entry_enables_its_rule(
     policy: dict[str, object], expected: set[str]
 ) -> None:
     entry = {"api": {"match": "app", **policy}}
@@ -157,7 +152,7 @@ def test_a_package_policy_needs_its_named_rule(
         & {"public", "required", "min_imports_to_bundle", "min_importers_to_export"}
         else {"style": {"overrides": entry}}
     )
-    assert _checked(options) == _expected(policy, expected)
+    assert _checked(options) == expected
 
 
 SHARED_OPTIONS = [
@@ -182,7 +177,7 @@ SHARED_OPTIONS = [
 
 @pytest.mark.parametrize(("policy", "expected"), SHARED_OPTIONS)
 @pytest.mark.parametrize("level", ["style", "contract"])
-def test_a_single_rule_option_is_reported_until_its_rule_is_named(
+def test_a_single_rule_option_enables_its_rule(
     policy: dict[str, object], expected: set[str], level: str
 ) -> None:
     structure = (
@@ -190,7 +185,7 @@ def test_a_single_rule_option_is_reported_until_its_rule_is_named(
         if level == "style"
         else {"overrides": {"api": {"match": "app", **policy}}}
     )
-    assert _checked({"style": structure}) == (set(), expected)
+    assert _checked({"style": structure}) == expected
 
 
 @pytest.mark.parametrize(
@@ -204,34 +199,71 @@ def test_a_single_rule_option_is_reported_until_its_rule_is_named(
 def test_modifiers_and_allow_values_declare_no_policy(
     policy: dict[str, object],
 ) -> None:
-    assert _checked({"style": policy}) == (set(), set())
+    assert _checked({"style": policy}) == set()
 
 
-def test_off_keeps_a_declared_policy_unchecked_without_a_warning() -> None:
-    assert _checked(
-        {
-            "style": {"module_import_exemptions": []},
-            "rules": {"imports/excess-module-imports": "off"},
-        }
-    ) == (set(), set())
+def test_off_keeps_a_declared_policy_unchecked() -> None:
+    assert (
+        _checked(
+            {
+                "style": {"module_import_exemptions": []},
+                "rules": {"imports/excess-module-imports": "off"},
+            }
+        )
+        == set()
+    )
 
 
-def test_a_broad_off_acknowledges_a_declared_policy() -> None:
-    assert _checked(
-        {
-            "architecture": {"layers": {"domain": {"path": "domain"}}},
-            "rules": {"architecture": "off"},
-        }
-    ) == (set(), set())
+def test_a_broad_off_keeps_a_declared_policy_unchecked() -> None:
+    assert (
+        _checked(
+            {
+                "architecture": {"layers": {"domain": {"path": "domain"}}},
+                "rules": {"architecture": "off"},
+            }
+        )
+        == set()
+    )
 
 
-def test_a_named_rule_runs_with_its_declared_policy() -> None:
-    assert _checked(
-        {
-            "architecture": {"layers": {"domain": {"path": "domain"}}},
-            "rules": {"architecture/layer-boundary": "error"},
-        }
-    ) == ({"ARC001"}, set())
+def test_a_rules_entry_sets_the_severity_of_a_declared_policy() -> None:
+    extra: dict[str, object] = {
+        "architecture": {"layers": {"domain": {"path": "domain"}}},
+        "rules": {"architecture/layer-boundary": "warning"},
+    }
+
+    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+
+    assert [severity.value for rule, severity in active if rule.code == "ARC001"] == [
+        "warning"
+    ]
+
+
+def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
+    extra: dict[str, object] = {
+        "architecture": {"layers": {"domain": {"path": "domain"}}}
+    }
+
+    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+
+    assert [
+        (severity, rule.default_severity)
+        for rule, severity in active
+        if rule.code == "ARC001"
+    ] == [(Severity.ERROR, Severity.ERROR)]
+
+
+def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
+    extra: dict[str, object] = {
+        "architecture": {"layers": {"domain": {"path": "domain"}}},
+        "rules": {"architecture": "hint"},
+    }
+
+    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+
+    assert [severity for rule, severity in active if rule.code == "ARC001"] == [
+        Severity.HINT
+    ]
 
 
 @pytest.mark.parametrize(
@@ -245,10 +277,9 @@ def test_a_rule_without_its_required_policy_is_a_config_error(rule: str) -> None
 
 
 def test_a_rule_with_built_in_defaults_needs_no_policy() -> None:
-    assert _checked({"rules": {"complexity/excess-positional-parameters": "on"}}) == (
-        {"CPX003"},
-        set(),
-    )
+    assert _checked({"rules": {"complexity/excess-positional-parameters": "on"}}) == {
+        "CPX003"
+    }
 
 
 def test_an_override_option_is_enabled_in_that_override() -> None:
@@ -269,6 +300,8 @@ def test_an_override_option_is_enabled_in_that_override() -> None:
 
     assert rule.code == "IMP002"
     assert locations == (("style", "overrides", "api", "rules"),)
+    assert settings.status(rule) == RuleStatus("scoped")
+    assert settings.global_value(rule) is None
 
 
 def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
@@ -340,9 +373,10 @@ def test_catalog_exposes_every_rule_activation_decision() -> None:
         rule.code: rule_meta(rule).activation["mode"] for rule in build_rule_set().rules
     }
     assert {code for code, mode in modes.items() if mode == "default"} == BASELINE
-    assert set(modes.values()) == {"default", "explicit"}
+    assert set(modes.values()) == {"default", "policy", "explicit"}
     for rule in build_rule_set().rules:
         activation = getattr(rule, "activation", None)
+        assert (modes[rule.code] == "policy") == (activation is not None)
         if activation is not None:
             assert isinstance(activation, PolicyActivation)
             assert activation.description.strip()

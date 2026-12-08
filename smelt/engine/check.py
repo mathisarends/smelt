@@ -89,10 +89,13 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
     default = bool(getattr(rule, "enabled_by_default", False))
     activation = getattr(rule, "activation", None)
     if default:
+        mode = "default"
         description = "Enabled by default."
     elif activation:
+        mode = "policy"
         description = _policy_description(activation)
     else:
+        mode = "explicit"
         description = "Enable by rule setting or --select."
     return RuleMeta(
         code=rule.code,
@@ -104,10 +107,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         docs_url=docs_url(rule.code, rule.category),
         requires=tuple(sorted(index.value for index in rule.requires)),
         config=rule.explain().config,
-        activation={
-            "mode": "default" if default else "explicit",
-            "description": description,
-        },
+        activation={"mode": mode, "description": description},
         scope=getattr(rule, "scope", "source"),
         fix=getattr(rule, "fix_availability", FixAvailability.NONE),
     )
@@ -235,10 +235,7 @@ def _run_check(
                 issue.message,
                 Severity.WARNING,
             )
-            for issue in (
-                *loaded.warnings,
-                *RuleSettings(rules, loaded).unused_policies(),
-            )
+            for issue in loaded.warnings
         ],
     )
     return CheckOutcome(
@@ -499,5 +496,8 @@ def _under_any(path: str | None, scopes: tuple[str, ...]) -> bool:
 def _policy_description(activation: PolicyActivation) -> str:
     policy = activation.description[0].lower() + activation.description[1:]
     if activation.required:
-        return f"Enable by rule setting or --select; requires that {policy}"
-    return f"Enable by rule setting or --select; configurable when {policy}"
+        return f"Enabled when {policy}"
+    return (
+        f"Enabled when {policy} "
+        "Enable by rule setting or --select to check the built-in default."
+    )

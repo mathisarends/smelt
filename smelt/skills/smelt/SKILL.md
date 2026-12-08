@@ -46,9 +46,9 @@ installed skill records the CLI version that installed it.
 - Enable rules individually by name or stable code. A named `on` uses the
   catalog severity. Families and `ALL` in YAML can only disable or cap
   active rules. Use local `extends` files to share explicit policy.
-  Policies never enable rules: name each rule that checks a declared policy.
-  An unnamed policy is a configuration warning; enabling a rule without its
-  required policy is a configuration error.
+  A declared policy enables the rule that checks it at the catalog severity;
+  name the rule only to change the severity or to turn it `off`. Enabling a
+  rule without its required policy is a configuration error.
   Use `smelt rules --unconfigured` to find named checks to review after upgrades.
 - `--select` replaces normal selection and accepts names, families,
   code prefixes and `ALL`. Explicit `off` entries still apply. Once enabled,

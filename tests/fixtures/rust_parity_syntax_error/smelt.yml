@@ -13,6 +13,8 @@ style:
   file_naming: {yaml_extension: yaml}
 
 rules:
+  # The layers classify modules; checking their imports would read syntax.
+  architecture/layer-boundary: off
   architecture/unclassified-module: warning
   layout/file-name-convention: warning
   layout/redundant-module-name: warning

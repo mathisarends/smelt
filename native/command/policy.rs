@@ -3,12 +3,12 @@
 //!
 //! Every configuration the Python settings would reject returns `Err(())`, so
 //! the Python CLI reports it instead.
-use super::activation::{Activation, Metadata};
 use super::finding::Severity;
 use super::validate::Inventory;
+use crate::checker::activation::{Activation, Declared, Named, Scope, declared};
 use crate::checker::patterns::ModulePattern;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const STRICT_COVERAGE: &str = "ARC013";
@@ -74,8 +74,6 @@ pub struct Rule {
     pub scope: String,
     #[serde(default)]
     pub summary: String,
-    #[serde(default)]
-    pub activation: Option<Metadata>,
 }
 
 impl Rule {
@@ -190,6 +188,11 @@ impl Setting {
         !self.broad && self.value != "off"
     }
 
+    /// Whether the entry decides its rule: an individual entry or a broad `off`.
+    fn decides(&self) -> bool {
+        !self.broad || self.value == "off"
+    }
+
     fn apply(&self, inherited: Option<String>) -> Option<String> {
         if !self.broad || self.value == "off" {
             return Some(self.value.clone());
@@ -239,8 +242,12 @@ pub struct Policy<'a> {
     members: Vec<(String, Entries)>,
     /// The indexes of `members`, the longest path first.
     member_order: Vec<usize>,
-    /// Each member architecture, as the config whose architecture it is.
-    scoped: Vec<Value>,
+    /// The rules whose policy the root or a member architecture declares.
+    declared: Vec<Declared>,
+    /// The rules a declared policy enables at the level of the root rules.
+    implied: HashSet<&'static str>,
+    /// The rules the policy of a style override enables, parallel to `packages`.
+    implied_packages: Vec<HashSet<&'static str>>,
     strict: bool,
 }
 
@@ -289,17 +296,20 @@ impl<'a> Policy<'a> {
         }
         let mut member_order: Vec<usize> = (0..members.len()).collect();
         member_order.sort_by_key(|index| std::cmp::Reverse(members[*index].0.len()));
-        let policy = Self {
+        let mut policy = Self {
             catalog,
             config,
             raw_layers: layers,
             layers: resolved_layers,
+            implied_packages: vec![HashSet::new(); packages.len()],
             packages,
             members,
             member_order,
-            scoped: member_policies(config),
+            declared: declared(config),
+            implied: HashSet::new(),
             strict,
         };
+        policy.enable_declared_policies();
         issues += policy.root_limit_issues(layers);
         let refinements = config["style"]["overrides"]
             .as_object()
@@ -365,8 +375,38 @@ impl<'a> Policy<'a> {
         Ok(policy)
     }
 
+    /// `_declared_enablements`: a declared policy enables its rule wherever no
+    /// entry decides it.
+    fn enable_declared_policies(&mut self) {
+        for policy in &self.declared {
+            let decided =
+                |entries: &Entries| entries.get(policy.code).is_some_and(Setting::decides);
+            let named = Named {
+                root: self.layers.iter().any(decided),
+                scoped: self
+                    .members
+                    .iter()
+                    .chain(&self.packages)
+                    .any(|(_, entries)| decided(entries)),
+            };
+            match policy.enables(&named) {
+                None => {}
+                Some(Scope::Root) => {
+                    self.implied.insert(policy.code);
+                }
+                Some(Scope::Overrides(names)) => {
+                    for (index, (name, _)) in self.packages.iter().enumerate() {
+                        if names.contains(name) {
+                            self.implied_packages[index].insert(policy.code);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn default_value(&self, rule: &Rule) -> Option<String> {
-        rule.enabled_by_default
+        (rule.enabled_by_default || self.implied.contains(rule.code.as_str()))
             .then(|| rule.default_severity.clone())
     }
 
@@ -389,12 +429,10 @@ impl<'a> Policy<'a> {
             .iter()
             .chain(&self.members)
             .any(|(_, settings)| settings.get(code).is_some_and(Setting::enables))
-    }
-
-    /// Whether the root policy or a member architecture declares the rule's policy.
-    fn declares(&self, activation: &Activation) -> bool {
-        activation.matches(self.config)
-            || self.scoped.iter().any(|config| activation.matches(config))
+            || self
+                .implied_packages
+                .iter()
+                .any(|codes| codes.contains(code))
     }
 
     /// `_root_limit_issues`: a root entry that sets only max leaves its rule off.
@@ -477,10 +515,7 @@ impl<'a> Policy<'a> {
     /// `_validate_policies`: an enabled rule whose required policy is missing.
     fn policy_issues(&self) -> bool {
         self.catalog.rules.iter().any(|rule| {
-            let Some(activation) = Activation::of(rule) else {
-                return false;
-            };
-            if !activation.required {
+            if !Activation::of(&rule.code).is_some_and(|activation| activation.required) {
                 return false;
             }
             let enabled = self
@@ -489,7 +524,7 @@ impl<'a> Policy<'a> {
                 .chain(self.members.iter().map(|(_, entries)| entries))
                 .chain(self.packages.iter().map(|(_, entries)| entries))
                 .any(|layer| layer.get(&rule.code).is_some_and(Setting::enables));
-            enabled && !self.declares(&activation)
+            enabled && !self.declared.iter().any(|policy| policy.code == rule.code)
         })
     }
 
@@ -707,7 +742,7 @@ impl<'a> Policy<'a> {
                     let Some(rule) = self.catalog.by_code(code) else {
                         continue;
                     };
-                    let option = Activation::of(rule).and_then(|activation| activation.option);
+                    let option = Activation::of(&rule.code).and_then(Activation::option);
                     let default =
                         if option.is_some_and(|option| base["__structure__"][option].is_null()) {
                             root.apply_layers(code, None, usize::MAX)
@@ -783,10 +818,18 @@ impl<'a> Policy<'a> {
                 value = setting.apply(value);
             }
         }
-        let member = target.member.map(|index| &self.members[index].1);
-        let packages = target.packages.iter().map(|index| &self.packages[*index].1);
-        for entries in member.into_iter().chain(packages) {
-            if let Some(setting) = entries.get(&rule.code) {
+        if let Some(setting) = target
+            .member
+            .and_then(|index| self.members[index].1.get(&rule.code))
+        {
+            value = setting.apply(value);
+        }
+        for index in &target.packages {
+            // A cap in the override still applies to the rule its policy enables.
+            if self.implied_packages[*index].contains(rule.code.as_str()) {
+                value = Some(rule.default_severity.clone());
+            }
+            if let Some(setting) = self.packages[*index].1.get(&rule.code) {
                 value = setting.apply(value);
             }
         }
@@ -816,45 +859,6 @@ impl<'a> Policy<'a> {
         let target = self.target(resolved, module.as_deref(), path);
         Ok(self.severity_at(rule, &target, selected))
     }
-
-    /// `unused_policies`: declared policies whose rule no entry names.
-    pub fn unused_policies(&self) -> Vec<(String, String)> {
-        let named: HashSet<&str> = self
-            .layers
-            .iter()
-            .chain(self.members.iter().map(|(_, entries)| entries))
-            .chain(self.packages.iter().map(|(_, entries)| entries))
-            .flat_map(|layer| layer.iter())
-            .filter(|(_, setting)| !setting.broad || setting.value == "off")
-            .map(|(code, _)| code.as_str())
-            .collect();
-        let root = self.config.get("__workspace_base__").unwrap_or(self.config);
-        let mut issues = Vec::new();
-        for rule in &self.catalog.rules {
-            let Some(activation) = Activation::of(rule) else {
-                continue;
-            };
-            if rule.enabled_by_default || !self.declares(&activation) {
-                continue;
-            }
-            let root_declares = activation.root_declares(root);
-            if named.contains(rule.code.as_str())
-                && (!root_declares || self.global_value(rule).is_some())
-            {
-                continue;
-            }
-            let description = activation.description.trim_end_matches('.');
-            issues.push((
-                format!("rules.{}", rule.name),
-                format!(
-                    "{description}, but {name} is not enabled; add \"{name}: {severity}\" under rules, or \"off\" to keep the policy unchecked",
-                    name = rule.name,
-                    severity = rule.default_severity,
-                ),
-            ));
-        }
-        issues
-    }
 }
 
 /// `_strict_guard`: the codes broad selectors leave alone.
@@ -864,35 +868,6 @@ fn guard(strict: bool) -> HashSet<&'static str> {
     } else {
         HashSet::new()
     }
-}
-
-/// `architecture_scopes(config)[1:]`: each workspace member's architecture as
-/// a config whose architecture it is, by member path.
-fn member_policies(config: &Value) -> Vec<Value> {
-    let Some(packages) = config
-        .get("__workspace_packages__")
-        .and_then(Value::as_object)
-        .filter(|packages| !packages.is_empty())
-    else {
-        return Vec::new();
-    };
-    let mut paths: Vec<&String> = packages.keys().filter(|path| !path.is_empty()).collect();
-    paths.sort();
-    paths
-        .into_iter()
-        .map(|path| {
-            let mut architecture = config["members"]
-                .get(path)
-                .and_then(|member| member.get("architecture"))
-                .filter(|architecture| !architecture.is_null())
-                .cloned()
-                .unwrap_or_else(|| json!({}));
-            architecture["import_graph"] = config["architecture"]["import_graph"].clone();
-            let mut scoped = config.clone();
-            scoped["architecture"] = architecture;
-            scoped
-        })
-        .collect()
 }
 
 /// `severity_for_path`'s module: the source at `path`, or the module a path

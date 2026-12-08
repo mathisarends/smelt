@@ -1,4 +1,5 @@
 //! Rule activation and severity with the precedence of `RuleSettings`.
+use super::activation::{Activation, Named, Scope};
 use super::config::{Request, RuleMap};
 use super::contracts::Contracts;
 use super::patterns::is_within;
@@ -38,6 +39,11 @@ impl<'a> Setting<'a> {
         !self.broad && self.value != "off"
     }
 
+    /// Whether the entry decides its rule: an individual entry or a broad `off`.
+    fn decides(&self) -> bool {
+        !self.broad || self.value == "off"
+    }
+
     fn apply(&self, inherited: Option<&'a str>) -> Option<&'a str> {
         if !self.broad || self.value == "off" {
             return Some(self.value);
@@ -68,6 +74,10 @@ pub struct Settings<'a> {
     packages: HashMap<&'a str, Entries<'a>>,
     /// Workspace members with their own rules, the most specific path first.
     members: Vec<(&'a str, Entries<'a>)>,
+    /// The rules a declared policy enables at the level of the root rules.
+    implied: HashSet<&'a str>,
+    /// The rules the policy of a style override enables in its contract.
+    implied_packages: HashMap<&'a str, Entries<'a>>,
     /// Strict coverage runs its guard whatever the selection.
     strict_coverage: bool,
 }
@@ -118,13 +128,67 @@ impl<'a> Settings<'a> {
             })
             .collect();
         members.sort_by_key(|(path, _)| std::cmp::Reverse(path.len()));
-        Self {
+        let mut settings = Self {
             catalog,
             layers,
             packages,
             members,
+            implied: HashSet::new(),
+            implied_packages: HashMap::new(),
             strict_coverage: request.strict_coverage,
+        };
+        settings.enable_declared_policies(request);
+        settings
+    }
+
+    /// A declared policy enables its rule wherever no entry decides it.
+    fn enable_declared_policies(&mut self, request: &'a Request) {
+        for policy in &request.declared_policies {
+            let decided =
+                |entries: &Entries| entries.get(policy.code).is_some_and(Setting::decides);
+            let named = Named {
+                root: self.layers.iter().any(decided),
+                scoped: self
+                    .packages
+                    .values()
+                    .chain(self.members.iter().map(|(_, entries)| entries))
+                    .any(decided),
+            };
+            let Some(rule) = self.catalog.iter().find(|rule| rule.code == policy.code) else {
+                continue;
+            };
+            match policy.enables(&named) {
+                None => {}
+                Some(Scope::Root) => {
+                    self.implied.insert(policy.code);
+                }
+                Some(Scope::Overrides(names)) => {
+                    let option = Activation::of(policy.code).and_then(Activation::option);
+                    for name in names {
+                        let style = request
+                            .contracts
+                            .get(name)
+                            .and_then(|contract| contract.style_location.clone())
+                            .unwrap_or_else(|| format!("style.overrides.{name}"));
+                        let setting = Setting {
+                            value: rule.default_severity.as_str(),
+                            broad: false,
+                            location: format!("{style}.{}", option.unwrap_or_default()),
+                            source: None,
+                        };
+                        self.implied_packages
+                            .entry(name.as_str())
+                            .or_default()
+                            .insert(policy.code, setting);
+                    }
+                }
+            }
         }
+    }
+
+    fn default_value(&self, rule: &'a CatalogRule) -> Option<&'a str> {
+        (rule.enabled_by_default || self.implied.contains(rule.code.as_str()))
+            .then_some(rule.default_severity.as_str())
     }
 
     /// The innermost workspace member with a config that contains `path`.
@@ -161,10 +225,11 @@ impl<'a> Settings<'a> {
                 .filter(|contract| is_within(module, contract.package))
                 .collect();
             candidates.sort_by_key(|contract| contract.package.len());
-            settings.extend(candidates.into_iter().filter_map(|contract| {
-                self.packages
-                    .get(contract.name)
-                    .and_then(|entries| entries.get(code))
+            // A cap in the override still applies to the rule its policy enables.
+            settings.extend(candidates.into_iter().flat_map(|contract| {
+                [&self.implied_packages, &self.packages]
+                    .into_iter()
+                    .filter_map(|packages| packages.get(contract.name)?.get(code))
             }));
         }
         settings
@@ -191,6 +256,7 @@ impl<'a> Settings<'a> {
         let package_enabled = self
             .packages
             .values()
+            .chain(self.implied_packages.values())
             .chain(self.members.iter().map(|(_, entries)| entries))
             .any(|settings| {
                 settings
@@ -212,9 +278,7 @@ impl<'a> Settings<'a> {
     }
 
     fn global_value(&self, rule: &'a CatalogRule) -> Option<&'a str> {
-        let mut value = rule
-            .enabled_by_default
-            .then_some(rule.default_severity.as_str());
+        let mut value = self.default_value(rule);
         for layer in &self.layers {
             if let Some(setting) = layer.get(rule.code.as_str()) {
                 value = setting.apply(value);
@@ -230,6 +294,16 @@ impl<'a> Settings<'a> {
             .chain(self.packages.values())
             .chain(self.members.iter().map(|(_, entries)| entries))
             .any(|entries| entries.get(code).is_some_and(Setting::enables))
+    }
+
+    /// Whether a named setting or a declared policy can enable the rule.
+    pub fn has_activation(&self, code: &str) -> bool {
+        self.has_explicit_activation(code)
+            || self.implied.contains(code)
+            || self
+                .implied_packages
+                .values()
+                .any(|entries| entries.contains_key(code))
     }
 
     /// The location and file of the named setting enabling `code` in `module`,
@@ -265,9 +339,7 @@ impl<'a> Settings<'a> {
         path: &str,
         selected: bool,
     ) -> Option<&'a str> {
-        let mut value = rule
-            .enabled_by_default
-            .then_some(rule.default_severity.as_str());
+        let mut value = self.default_value(rule);
         for setting in self.target_settings(&rule.code, contracts, module, path) {
             value = setting.apply(value);
         }

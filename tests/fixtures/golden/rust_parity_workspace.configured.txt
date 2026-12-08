@@ -1,2 +1,9 @@
 modules: 12, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 5, "governed": 0, "unclassified": 7, "uncovered": 0} complete=False
+ARC009 packages/core/src/core/model.py:4:26 error member=packages/core member packages/core must not depend on services/api
+ARC009 packages/core/src/core/views.py:1:22 error member=packages/core member packages/core must not depend on services/api
+ARC009 packages/tools/src/tools/helpers.py:1:24 error member=packages/tools member packages/tools must not depend on packages/core
+ARC009 services/admin/src/admin/panel.py:1:22 error member=services/admin member services/admin must not depend on services/api
+ARC010 packages/core/src/core/model.py:4:26 error member=packages/core member packages/core imports services/api without a declared dependency on web-api
+ARC010 packages/core/src/core/views.py:1:22 error member=packages/core member packages/core imports services/api without a declared dependency on web-api
+ARC010 services/admin/src/admin/panel.py:1:22 error member=services/admin member services/admin imports services/api without a declared dependency on web-api

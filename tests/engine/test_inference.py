@@ -6,13 +6,11 @@ import pytest
 
 from smelt.config import load_config, parse_config
 from smelt.config.loader import (
-    LoadedConfig,
     _load_yaml,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
 )
 from smelt.config.models import CrossFeatureAllowance
 from smelt.engine.check import CheckOptions, run_check
 from smelt.engine.inference import InferredLayer, infer_config, render_config
-from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 from tests.helpers import write_project
 
@@ -248,8 +246,6 @@ class TestInferConfig:
 
         assert config.architecture.layers
         assert config.rules["architecture/layer-boundary"] == "error"
-        loaded = LoadedConfig(config, tmp_path / "smelt.yml")
-        assert RuleSettings(build_rule_set(), loaded).unused_policies() == []
 
     def test_feature_pattern_without_container(self, tmp_path: Path) -> None:
         write_project(
