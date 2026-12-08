@@ -161,3 +161,58 @@ def test_explain_states_when_a_finding_is_a_smell_and_how_to_list_them(
     explained = json.loads(capsys.readouterr().out)
     assert explained["no_smell"].startswith("A published name")
     assert explained["repair"].startswith("Rename to the suggested name")
+
+
+def test_counts_order_undecided_rules_by_their_findings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
+
+    found = {rule["code"]: rule for rule in json.loads(capsys.readouterr().out)}
+    assert found["IDM004"]["findings"] == 1
+    assert found["TYP007"]["findings"] == 0
+    # A rule whose policy is missing cannot be enabled, so it is not counted.
+    assert found["ARC001"]["status"] == "needs policy"
+    assert found["ARC001"]["findings"] is None
+
+
+def test_counts_list_the_cheapest_rules_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["rules", "--unconfigured", "--counts"]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].split() == ["findings", "code", "rule", "severity"]
+    counts = [int(line.split()[0]) for line in lines[1:] if line.strip()[:1].isdigit()]
+    assert counts == sorted(counts)
+    assert any(line.split()[:2] == ["1", "IDM004"] for line in lines)
+    assert any(line.startswith("needs policy") for line in lines)
+
+
+def test_counts_require_the_unconfigured_listing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["rules", "--counts"]) == 2
+    assert "--counts requires --unconfigured" in capsys.readouterr().err

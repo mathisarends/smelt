@@ -49,7 +49,8 @@ installed skill records the CLI version that installed it.
   A declared policy enables the rule that checks it at the catalog severity;
   name the rule only to change the severity or to turn it `off`. Enabling a
   rule without its required policy is a configuration error.
-  Use `smelt rules --unconfigured` to find named checks to review after upgrades.
+  After upgrades, run `smelt rules --unconfigured --counts`: enable the rules
+  with 0 findings together, then adopt one remaining rule per change.
 - `--select` replaces normal selection and accepts names, families,
   code prefixes and `ALL`. Explicit `off` entries still apply. Once enabled,
   `architecture/uncovered-source` takes precedence over selection and severity settings.

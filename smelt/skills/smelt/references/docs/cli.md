@@ -38,6 +38,7 @@ smelt context user                   # what applies to a feature, module or path
 smelt context app/orders/refund.py --guide  # how to write it: one instruction per active rule
 smelt explain ARC001                 # how to enable it, options, status, rationale and examples
 smelt rules                          # full catalog with project status and severity
+smelt rules --unconfigured --counts  # undecided rules, fewest findings first
 smelt debt                           # record today's violations as known debt
 smelt debt --prune                   # drop debt entries that were fixed
 smelt debt --show src/app            # inspect stored debt for a file/directory

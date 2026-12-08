@@ -71,7 +71,7 @@ Upgrading to 0.22.1? See the [upgrade guide](https://github.com/mathisarends/sme
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Get the rules for a file before writing it | `smelt context src/shop/application/refunds.py --guide` |
 | Understand a finding | `smelt explain ARC001` |
-| Find rules you haven't decided on | `smelt rules --unconfigured` |
+| Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |
 | Give agents the offline reference | `smelt skill install` |
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from typing import TYPE_CHECKING
 
 import yaml
@@ -10,7 +11,7 @@ from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
 from smelt.diagnostics.violation import Category
-from smelt.engine.check import rule_meta
+from smelt.engine.check import CheckOptions, rule_meta, run_check
 from smelt.engine.rule_settings import (
     RuleSettings,
     RuleStatus,
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
+    from smelt.diagnostics.report import RuleMeta
     from smelt.rules.base import RuleSet
 
 
@@ -106,6 +108,8 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 
 
 def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
+    if args.counts and not args.unconfigured:
+        raise CliError("--counts requires --unconfigured", option="--counts")
     settings = _project_settings(args, cwd, required=args.unconfigured)
     rule_set = settings.rules if settings else build_rule_set()
     codes = (
@@ -119,16 +123,40 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         for rule in selected
     }
     metas = [rule_meta(rule) for rule in selected]
+    counts = (
+        _finding_counts(
+            args,
+            cwd,
+            {
+                code
+                for code, status in statuses.items()
+                if status.state != "needs policy"
+            },
+        )
+        if args.counts
+        else None
+    )
     if args.format == "json":
         console.print(
             json.dumps(
                 [
-                    {**meta.to_json(), **_status_json(statuses[meta.code])}
+                    {
+                        **meta.to_json(),
+                        **_status_json(statuses[meta.code]),
+                        **(
+                            {"findings": counts.get(meta.code)}
+                            if counts is not None
+                            else {}
+                        ),
+                    }
                     for meta in metas
                 ],
                 indent=2,
             )
         )
+        return EXIT_OK
+    if counts is not None:
+        _print_queue(console, metas, counts)
         return EXIT_OK
     width = max((len(meta.name) for meta in metas), default=0)
     console.print(f"  {'code':<6}  {'rule':<{width}} {'status':<12} severity")
@@ -233,6 +261,47 @@ def _project_settings(
         ):
             raise
         return None
+
+
+def _finding_counts(
+    args: argparse.Namespace, cwd: Path, codes: set[str]
+) -> dict[str, int]:
+    """Findings per rule when only ``codes`` run, before debt."""
+    loaded = load_project_config(getattr(args, "config", None), cwd)
+    outcome = run_check(
+        loaded, CheckOptions(select=tuple(sorted(codes)), use_debt=False)
+    )
+    found = Counter(v.code for v in outcome.unfiltered if v.code in codes)
+    return {code: found[code] for code in codes}
+
+
+def _print_queue(
+    console: Console, metas: list[RuleMeta], counts: dict[str, int]
+) -> None:
+    """Undecided rules, the cheapest to enable first."""
+    ready = sorted(
+        (meta for meta in metas if meta.code in counts),
+        key=lambda meta: (counts[meta.code], meta.code),
+    )
+    width = max((len(meta.name) for meta in ready), default=0)
+    console.print(f"  {'findings':>8}  {'code':<6}  {'rule':<{width}} severity")
+    for meta in ready:
+        console.print(
+            f"  {counts[meta.code]:>8}  {meta.code}  {meta.name:<{width}} "
+            f"{meta.default_severity.value}"
+        )
+    waiting = [meta for meta in metas if meta.code not in counts]
+    if waiting:
+        console.print(
+            "\nneeds policy (declare its policy to enable it): "
+            + ", ".join(meta.name for meta in waiting)
+        )
+    clean = sum(counts[meta.code] == 0 for meta in ready)
+    console.print(
+        f"\n{clean} of {len(ready)} rules have no findings and can be enabled as they are. "
+        "Adopt the others one rule per change, or record their findings with `smelt debt`. "
+        "Counts include hints and ignore recorded debt."
+    )
 
 
 def _status_text(status: RuleStatus) -> str:

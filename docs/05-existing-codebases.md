@@ -10,7 +10,16 @@ smelt init
 smelt check --statistics   # counts per rule
 ```
 
-Enable few rules first; add more later with `smelt rules --unconfigured`.
+Enable few rules first. Then list the rules you have not decided on, ordered
+by how many findings each would report:
+
+```bash
+smelt rules --unconfigured --counts
+```
+
+Enable the rules with no findings in one change. Adopt each other rule in its
+own change: fix its findings, or record them with `smelt debt`. A rule marked
+`needs policy` runs once you declare the policy it checks.
 
 ## 2. Decide edges, not findings
 
