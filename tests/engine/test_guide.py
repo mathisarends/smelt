@@ -13,7 +13,7 @@ from smelt.engine.guide import (
     resolve_guide_target,
 )
 from smelt.engine.native_core import project_context
-from tests.helpers import add_rules, write_policy_project
+from tests.helpers import add_rules, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,7 +46,7 @@ SOURCES = {
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
-    root = write_policy_project(tmp_path, {"smelt.yml": POLICY, **SOURCES})
+    root = write_project(tmp_path, {"smelt.yml": POLICY, **SOURCES})
     add_rules(
         root,
         {
@@ -145,7 +145,7 @@ def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
 def test_future_annotation_guide_follows_the_python_target(
     tmp_path: Path, python_version: str, code: str, instruction: str
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\n"

@@ -6,14 +6,14 @@ import pytest
 
 from smelt.analysis.errors import AnalysisError
 from smelt.engine.check import CheckOptions
-from tests.helpers import MEMBER_BOUNDARIES, violations, write_policy_project
+from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
 def _workspace(tmp_path: Path, files: dict[str, str]) -> Path:
-    return write_policy_project(tmp_path, {**MEMBER_BOUNDARIES, **files})
+    return write_project(tmp_path, {**MEMBER_BOUNDARIES, **files})
 
 
 def test_allowed_member_and_same_member_imports_pass(tmp_path: Path) -> None:

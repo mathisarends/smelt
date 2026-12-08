@@ -7,7 +7,7 @@ import pytest
 from smelt.config import ConfigError
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_policy_project
+from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -107,9 +107,7 @@ def test_initializers_and_composition_roots_have_configurable_exemptions(
         settings += "style: {module_import_exemptions: []}\n"
     settings += "architecture: {composition_root: [app.bootstrap]}\n"
     root = _project(tmp_path, "", settings=settings)
-    write_policy_project(
-        root, {"app/__init__.py": IMPORTS, "app/bootstrap.py": IMPORTS}
-    )
+    write_project(root, {"app/__init__.py": IMPORTS, "app/bootstrap.py": IMPORTS})
     found = violations(root, SELECT)
     assert [finding.path for finding in found] == (
         [] if exempt else ["app/__init__.py", "app/bootstrap.py"]
@@ -129,7 +127,7 @@ style:
     facade: {match: app.loose, module_import_exemptions: []}
 """,
     )
-    write_policy_project(
+    write_project(
         root, {"app/loose/__init__.py": IMPORTS, "app/loose/client.py": IMPORTS}
     )
     [finding] = violations(root, SELECT)
@@ -150,7 +148,7 @@ def test_contract_threshold_activates_only_the_configured_scope(tmp_path: Path) 
         IMPORTS,
         settings="style:\n  overrides:\n    users: {match: app.users, rules: {imports/excess-module-imports: {severity: hint, max: 0}}}\n",
     )
-    write_policy_project(root, {"app/users/client.py": "from other.pay import Pay\n"})
+    write_project(root, {"app/users/client.py": "from other.pay import Pay\n"})
     [finding] = violations(root)
     assert finding.path == "app/users/client.py"
 
@@ -160,7 +158,7 @@ def test_rule_selection_uses_the_default_limit_and_zero_is_supported(
 ) -> None:
     root = _project(tmp_path, IMPORTS, settings="")
     assert violations(root, SELECT) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": CONFIG
@@ -184,7 +182,7 @@ style:
     quiet: {match: app.quiet, rules: {imports/excess-module-imports: off}}
 """,
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/quiet/__init__.py": "",
@@ -207,14 +205,14 @@ def test_imported_submodules_count_as_modules_but_exported_values_do_not(
         tmp_path,
         "from app.users import read_api, write_api\nfrom other.pay import Pay\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/users/__init__.py": "from .read import Read as read_api\nfrom .write import Write as write_api\n",
         },
     )
     assert violations(root, SELECT) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "app/users/__init__.py": "",
@@ -250,7 +248,7 @@ def _project(
     *,
     settings: str = "rules: {imports/excess-module-imports: {severity: hint, max: 2}}\n",
 ) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG + settings,

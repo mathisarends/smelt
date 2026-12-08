@@ -6,7 +6,7 @@ import json
 from typing import TYPE_CHECKING
 
 from smelt.cli import main
-from tests.helpers import write_policy_project
+from tests.helpers import write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -46,7 +46,7 @@ def test_maintainability_init_lists_individual_rules_and_optional_hints(
 def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "app/__init__.py": "",
@@ -91,7 +91,7 @@ def test_rule_listing_explains_its_columns_without_a_config(
 def test_rule_listing_reports_the_status_in_the_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "app/__init__.py": "",
@@ -111,7 +111,7 @@ def test_rule_listing_reports_the_status_in_the_project(
 def test_explain_shows_how_to_enable_and_the_project_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "app/__init__.py": "",

@@ -1,5 +1,8 @@
 modules: 389, suppressed: 10, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 347, "uncovered": 1} complete=False
+CPX002 parity/call_kinds/aggregates/__init__.py:4:10 hint Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/awaits/__init__.py:2:10 hint name the awaited result before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init__.py:3:10 hint Name the collection transformation before passing it to show()
 CPX003 parity/callables.py:75:5 warning fix run accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
@@ -94,6 +97,28 @@ CPX005 parity/suppressed.py:14:14 hint This conditional expression contains mult
 CPX005 parity/suppressed.py:21:8 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX006 parity/relaxed/thresholds.py:5:14 hint Complex comprehension: too many for clauses
 CPX007 parity/relaxed/thresholds.py:16:5 hint Constructor Excessive.__init__ contains 5 decisions (limit 4); name its normalization or validation steps
+IDM002 parity/dispatch.py:100:5 hint consider match event: for 3 type-dispatch guards that each return or raise
+IDM002 parity/dispatch.py:19:5 hint consider match event: for 4 type-dispatch branches
+IDM002 parity/dispatch.py:31:9 hint consider match value: for 2 type-dispatch branches
+IDM002 parity/dispatch.py:88:13 hint consider match item: for 2 type-dispatch branches
+IDM002 parity/dispatch.py:8:5 hint consider match event: for 3 type-dispatch branches
+IDM002 parity/dispatch.py:91:17 hint consider match value: for 2 type-dispatch branches
+IDM002 parity/relaxed/dispatch.py:14:5 hint consider match value: for 4 type-dispatch branches
+IDM002 parity/versioned/__init__.py:11:5 hint consider match value: for 2 type-dispatch branches
+LAY002 parity/doc_policy/forbidden/__init__.py:1:1 error contract "docs_forbidden" forbids module docstrings
+LAY002 parity/doc_policy/forbidden/empty_doc.py:1:1 error contract "docs_forbidden" forbids module docstrings
+LAY002 parity/doc_policy/forbidden/indented_after_comment.py:3:1 error contract "docs_forbidden" forbids module docstrings
+LAY002 parity/doc_policy/forbidden/multi_line.py:1:1 error contract "docs_forbidden" forbids module docstrings
+LAY002 parity/doc_policy/required/__init__.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/__main__.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/blank_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/bytes_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/comment_only.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/control_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/empty_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/fstring_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/later_string.py:1:1 error contract "docs_required" requires a non-empty module docstring
+LAY002 parity/doc_policy/required/no_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
 MET001 parity/broad_handlers.py:162:24 warning fix unused suppression (all codes)
 MET001 parity/broad_handlers.py:166:24 warning fix unused suppression (all codes)
 MET001 parity/suppressed.py:14:41 warning fix unused suppression (all codes)
@@ -105,7 +130,178 @@ MET001 parity_tests/test_suppressed.py:1:53 warning fix unused suppression (all 
 MET001 parity_tests/test_suppressed.py:4:31 warning fix unused suppression (all codes)
 MET002 parity/broad_handlers.py:162:24 error suppression without a reason
 MET002 parity/broad_handlers.py:166:24 error suppression without a reason
+MOD004 parity/enum_styles/derived/__init__.py:13:1 hint fix StrEnum Custom has custom values; spell its auto() members explicitly
+MOD004 parity/enum_styles/derived/__init__.py:23:1 hint fix StrEnum Qualified spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:27:1 hint StrEnum Generated spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:38:1 hint fix StrEnum Duplicate spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:44:1 hint fix StrEnum Annotated spells values that auto() derives
+MOD004 parity/enum_styles/derived/__init__.py:7:1 hint fix StrEnum Redundant spells values that auto() derives
+MOD004 parity/enum_styles/derived/auto_taken.py:6:1 hint StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/no_auto.py:5:1 hint fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/no_import_line.py:4:1 hint fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/two_autos.py:4:1 hint fix StrEnum Literal spells values that auto() derives
+MOD004 parity/enum_styles/derived/two_modules.py:5:1 hint fix StrEnum Literal spells values that auto() derives
+MOD006 parity/dataclass_policy/__init__.py:101:1 warning fix Dataclass Parenthesized is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:106:1 warning fix Dataclass ParenthesizedCall is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:113:1 warning fix Dataclass MultiLine is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:119:1 warning fix Dataclass EmptyMultiLine is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:126:1 warning fix Dataclass Decorated is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:140:1 warning fix Dataclass ExternalBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:145:1 warning fix Dataclass ExternalAttribute is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:150:1 warning fix Dataclass ExternalSubscript is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:155:1 warning fix Dataclass BuiltinBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:160:1 warning fix Dataclass BuiltinError is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:165:1 warning fix Dataclass BuiltinGeneric is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:170:1 warning fix Dataclass OddBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:175:1 warning fix Dataclass WindowsBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:180:1 warning fix Dataclass ObjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:185:1 warning fix Dataclass ProjectBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:190:1 warning fix Dataclass ProjectModule is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:195:1 warning fix Dataclass AbcBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:200:1 warning fix Dataclass AbcAttribute is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:205:1 warning fix Dataclass TypingBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:210:1 warning fix Dataclass TypingGeneric is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:215:1 warning fix Dataclass TypingNamedTuple is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:220:1 warning fix Dataclass TypingExtensions is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:225:1 warning fix Dataclass ContainerBase is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:230:1 warning fix Dataclass RelativeBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:235:1 warning fix Dataclass LocalBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:240:1 warning fix Dataclass AssignedBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:245:1 warning fix Dataclass UnknownBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:250:1 warning fix Dataclass CallBase is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:255:1 warning fix Dataclass CachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:264:1 warning fix Dataclass QualifiedCachedProperty is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:26:1 warning fix Dataclass Bare is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:273:1 warning fix Dataclass NestedCachedProperty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:284:5 warning fix Dataclass Local is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:31:1 warning fix Dataclass Empty is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:36:1 warning fix Dataclass OtherOption is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:41:1 warning fix Dataclass AllFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:46:1 warning fix Dataclass OnlyFrozen is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:61:1 warning fix Dataclass MixedFalse is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:66:1 warning Dataclass Unpacked is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:71:1 warning Dataclass UnpackedAfter is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:76:1 warning fix Dataclass Positional is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:81:1 warning fix Dataclass BareGenerator is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:86:1 warning fix Dataclass Qualified is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:91:1 warning fix Dataclass QualifiedCall is missing slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/__init__.py:96:1 warning fix Dataclass OtherOwner is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/only_frozen/__init__.py:5:1 warning fix Dataclass OnlyNeedsFrozen is missing frozen=True; contract "dataclass_frozen" requires it
+MOD006 parity/dataclass_policy/shadowed_builtin.py:12:1 warning fix Dataclass LocalClass is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/shadowed_builtin.py:17:1 warning fix Dataclass LocalAssignment is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
+MOD006 parity/dataclass_policy/shadowed_builtin.py:22:1 warning fix Dataclass StillBuiltin is missing frozen=True, kw_only=True; contract "dataclass_policy" requires it
+MOD007 parity/modeling/__init__.py:9:1 warning Class FromPackage inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:20:1 warning Class Manifest inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:24:1 warning Class Aliased inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:28:1 warning Class ThroughModule inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:32:1 warning Class ThroughAlias inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:36:1 warning Class Generic inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:40:1 warning Class Several inherits external.Base directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:40:1 warning Class Several inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:44:1 warning Class Twice inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:44:1 warning Class Twice inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:48:1 warning Class Other inherits external.Base directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:54:1 warning Class DecoratedModel inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD007 parity/modeling/models.py:81:5 warning Class Nested inherits pydantic.BaseModel directly; style expects parity.modeling.base.Options
+MOD008 parity/broad_handlers.py:277:9 warning Raise of builtin RuntimeError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:106:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:111:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:119:23 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:13:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:38:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:67:17 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/constructors.py:90:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:101:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:104:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:107:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:143:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:147:5 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:28:5 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:29:5 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:30:5 warning Raise of builtin RuntimeError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:50:5 warning Raise of builtin ArithmeticError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:51:5 warning Raise of builtin OverflowError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:58:5 warning Raise of builtin OSError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:62:5 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:63:5 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:64:5 warning Raise of builtin KeyError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:73:5 warning Raise of builtin PythonFinalizationError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:74:5 warning Raise of builtin EnvironmentError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:75:5 warning Raise of builtin IOError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:76:5 warning Raise of builtin ExceptionGroup; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:77:5 warning Raise of builtin BaseExceptionGroup; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:78:5 warning Raise of builtin Warning; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:79:5 warning Raise of builtin UserWarning; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:84:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:88:13 warning Raise of builtin KeyError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/raising.py:98:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/domain_errors/strict/__init__.py:2:5 warning Raise of builtin TypeError; contract "errors_strict" expects a subclass of parity.domain_errors.base.StrictError
+MOD008 parity/domain_errors/strict/__init__.py:3:5 warning Raise of builtin ValueError; contract "errors_strict" expects a subclass of parity.domain_errors.base.StrictError
+MOD008 parity/interfaces.py:33:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:195:17 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:221:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:642:13 warning Raise of builtin RuntimeError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:648:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:651:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:654:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:657:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:660:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:663:13 warning Raise of builtin KeyError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/loop_collections.py:669:13 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+MOD008 parity/test_support/checks.py:3:9 warning Raise of builtin ValueError; style expects a subclass of parity.domain_errors.base.AppError
+TST003 parity_tests/domain/test_mocks.py:20:12 error mock operation unittest.mock.Mock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:20:23 error mock operation unittest.mock.MagicMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:20:39 error mock operation unittest.mock.AsyncMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:21:12 error mock operation unittest.mock.NonCallableMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:21:34 error mock operation unittest.mock.NonCallableMagicMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:22:12 error mock operation unittest.mock.PropertyMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:22:31 error mock operation unittest.mock.mock_open is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:22:47 error mock operation unittest.mock.create_autospec is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:23:12 error mock operation unittest.mock.Mock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:23:28 error mock operation unittest.mock.MagicMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:27:10 error mock operation unittest.mock.patch is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:29:5 error mock operation unittest.mock.patch.object is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:30:5 error mock operation unittest.mock.patch.dict is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:31:5 error mock operation unittest.mock.patch.multiple is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:32:5 error mock operation pytest.MonkeyPatch.setattr is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:33:5 error mock operation pytest.MonkeyPatch.setattr is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:34:5 error mock operation pytest.MonkeyPatch.delattr is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:39:5 error mock operation pytest_mock.MockerFixture.patch is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:40:5 error mock operation pytest_mock.MockerFixture.patch.object is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:41:5 error mock operation pytest_mock.MockerFixture.spy is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:42:5 error mock operation pytest_mock.MockerFixture.stub is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:43:5 error mock operation pytest_mock.MockerFixture.async_stub is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:44:5 error mock operation pytest_mock.MockerFixture.Mock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:45:12 error mock operation pytest_mock.MockerFixture.MagicMock is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:50:9 error mock operation pytest.MonkeyPatch.setattr is forbidden in this test path
+TST003 parity_tests/domain/test_mocks.py:57:16 error mock operation unittest.mock.Mock is forbidden in this test path
 TST005 parity_tests/domain/test_mocks.py:26:None warning test_patches has 7 patch calls; maximum is 2
 TST005 parity_tests/test_patches.py:23:None warning test_string_forms has 9 patch calls; maximum is 2
 TST005 parity_tests/test_patches.py:8:None warning test_many_patches has 6 patch calls; maximum is 2
+TYP001 parity/future_policy/deferred/__init__.py:1:1 error contract "future_deferred" forbids the annotations future import
+TYP001 parity/future_policy/forbidden/__init__.py:1:1 error contract "future_forbidden" forbids the annotations future import
+TYP001 parity/future_policy/forbidden/several.py:1:1 error contract "future_forbidden" forbids the annotations future import
+TYP001 parity/future_policy/forbidden/several.py:2:1 error contract "future_forbidden" forbids the annotations future import
+TYP001 parity/quoted_annotations/deferred/forbidden/__init__.py:1:1 error contract "quotes_deferred_forbidden" forbids the annotations future import
+TYP001 parity/quoted_annotations/forbidden/with_future.py:1:1 error contract "quotes_forbidden" forbids the annotations future import
+TYP002 parity/future_policy/generics/simple.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/__init__.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/async_def.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/backward.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/builtin.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/def_end.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/imported.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/multi_line.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/no_annotations.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/none_annotation.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/plain_class.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/tuple_value.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/needed/variadic.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/old/plain.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/unions/__init__.py:1:1 hint no static postponement need found; review the annotations future import
+TYP002 parity/future_policy/unions/nested.py:1:1 hint no static postponement need found; review the annotations future import
 VIS007 parity/relaxed/thresholds.py:24:1 hint Module parity.relaxed.thresholds contains 2 private definitions (limit 1): 0 classes, 2 functions, 0 type aliases; review its responsibilities
+VIS008 parity/reexport_styles/alias/__init__.py:1:21 warning fix mark the re-export of Event with a same-name alias
+VIS008 parity/reexport_styles/alias/multi/__init__.py:2:5 warning fix mark the re-export of Event with a same-name alias
+VIS008 parity/reexport_styles/alias/multi/__init__.py:3:5 warning fix mark the re-export of Other with a same-name alias
+VIS008 parity/reexport_styles/alias/rebound/__init__.py:1:21 warning fix mark the re-export of Event with a same-name alias

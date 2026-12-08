@@ -1,2 +1,14 @@
 modules: 19, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 9, "governed": 0, "unclassified": 10, "uncovered": 0} complete=False
+TST001 tests/app/billing/test_payment.py:None:None error test_payment.py belongs in tests/billing/
+TST001 tests/billing/test_invoise.py:None:None error test_invoise.py has no source module at its mirrored path app/billing/invoise.py (did you mean "invoice.py"?)
+TST001 tests/health/presentation/test_health_presentation_router.py:None:None error test_health_presentation_router.py should be named test_router.py
+TST001 tests/orders/test_repository_extra.py:None:None error test_repository_extra.py has no source module at its mirrored path app/orders/repository_extra.py
+TST001 tests/orders/test_unknown.py:None:None error test_unknown.py has no source module at its mirrored path app/orders/unknown.py
+TST001 tests/payment_test.py:None:None error payment_test.py belongs in tests/billing/
+TST001 tests/test_erors.py:None:None error test_erors.py has no source module at its mirrored path app/erors.py (did you mean "errors.py"?)
+TST001 tests/test_nothing.py:None:None error test_nothing.py has no source module at its mirrored path app/nothing.py
+TST001 tests/test_orders.py:None:None error test_orders.py belongs in tests/orders/
+TST001 tests/test_payment.py:None:None error test_payment.py belongs in tests/billing/
+TST001 tests/test_service.py:None:None error test_service.py has no source module at its mirrored path app/service.py; it imports 2 modules named service
+TST001 tests/test_session_infrastructure_repository.py:None:None error test_session_infrastructure_repository.py belongs in tests/session/infrastructure/

@@ -8,7 +8,7 @@ import pytest
 
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
-from tests.helpers import check, violations, write_policy_project
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,7 +29,7 @@ _SOURCE = """class Readiness:
 
 
 def _project(tmp_path: Path, source: str = _SOURCE) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": _CONFIG,
@@ -95,9 +95,9 @@ def test_any_external_access_preserves_visibility(
     root = _project(
         tmp_path, "class Readiness:\n    def __init__(self): self.initial = 1"
     )
-    write_policy_project(root, {path: consumer})
+    write_project(root, {path: consumer})
     assert violations(root) == []
-    write_policy_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
+    write_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
     assert violations(root) == []
 
 
@@ -123,7 +123,7 @@ def test_module_boundary_reviews_same_module_accesses(
         f"class Readiness:\n    def __init__(self): self.initial = 1\n\n{consumer}",
     )
     assert violations(root) == []
-    write_policy_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
+    write_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
     [finding] = violations(root)
     assert (finding.code, finding.path, finding.line) == (
         "VIS004",
@@ -141,7 +141,7 @@ def test_module_boundary_can_be_overridden_by_package(tmp_path: Path) -> None:
     root = _project(
         tmp_path, "class Readiness:\n    initial = 1\nvalue = Readiness.initial"
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": """version: 2
@@ -196,7 +196,7 @@ def test_uncertain_contracts_and_non_fields_are_preserved(
 )
 def test_public_facades_preserve_data_contracts(tmp_path: Path, facade: str) -> None:
     root = _project(tmp_path)
-    write_policy_project(
+    write_project(
         root,
         {
             "app/__init__.py": facade,
@@ -204,7 +204,7 @@ def test_public_facades_preserve_data_contracts(tmp_path: Path, facade: str) -> 
         },
     )
     assert violations(root) == []
-    write_policy_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
+    write_project(root, {"smelt.yml": _CONFIG + _MODULE_BOUNDARY})
     assert violations(root) == []
 
 
@@ -222,7 +222,7 @@ def test_repeated_writes_custom_receiver_and_name_collisions(tmp_path: Path) -> 
     assert finding.expected is not None
     assert finding.expected["suggested_name"] == "_initial_internal_2"
     assert finding.expected["internal_references"] == [3, 6]
-    write_policy_project(
+    write_project(
         root,
         {
             "app/readiness.py": "class Readiness:\n    def __init__(self): self._initial = 1"
@@ -249,7 +249,7 @@ def test_test_only_attributes_are_owned_by_vis010(
         )
         + style
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": config,
@@ -257,7 +257,7 @@ def test_test_only_attributes_are_owned_by_vis010(
         },
     )
     assert [v.code for v in violations(root)] == ["VIS010"]
-    write_policy_project(
+    write_project(
         root, {"smelt.yml": config + "tests: {quality_exclude: ['tests/**']}\n"}
     )
     assert violations(root) == []
@@ -270,7 +270,7 @@ def test_rule_is_opt_in_and_supports_explicit_selection(
     tmp_path: Path, selection: str
 ) -> None:
     root = _project(tmp_path, "class Readiness:\n    initial = 1")
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": _CONFIG.replace(
@@ -288,7 +288,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
     source = "class Readiness:\n    initial = 1"
     root = _project(tmp_path, source)
     assert violations(root, CheckOptions(ignore=("VIS004",))) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": _CONFIG
@@ -296,7 +296,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
         },
     )
     assert violations(root, CheckOptions(select=("VIS004",))) == []
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": _CONFIG.replace("warning", "error"),
@@ -307,5 +307,5 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
     outcome = check(root)
     assert outcome.report.violations == []
     assert outcome.report.suppressed == 1
-    write_policy_project(root, {"app/readiness.py": source})
+    write_project(root, {"app/readiness.py": source})
     assert [v.severity for v in violations(root)] == [Severity.ERROR]

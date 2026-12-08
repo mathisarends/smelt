@@ -5,7 +5,6 @@
 //! anything else, and for every error, it returns `None` and the launcher runs
 //! the Python CLI, which reports the error exactly. `SMELT_NATIVE_CHECK=0`
 //! always runs the Python CLI.
-mod activation;
 mod args;
 mod changes;
 mod coverage;
@@ -620,7 +619,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let mut diagnostics: Vec<Diagnostic> = loaded
+    let diagnostics: Vec<Diagnostic> = loaded
         .warnings
         .iter()
         .map(|issue| Diagnostic {
@@ -633,16 +632,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             message: issue.message.clone(),
         })
         .collect();
-    diagnostics.extend(
-        policy
-            .unused_policies()
-            .into_iter()
-            .map(|(key, message)| Diagnostic {
-                path: config_name.clone(),
-                key,
-                message,
-            }),
-    );
     let checked_files = outcome
         .paths
         .iter()

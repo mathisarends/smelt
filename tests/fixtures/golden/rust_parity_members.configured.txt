@@ -1,2 +1,3 @@
 modules: 15, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 2, "governed": 1, "unclassified": 12, "uncovered": 0} complete=False
+VIS004 app/modular/record.py:6:9 warning Record.name is public, but has no observed access outside its module

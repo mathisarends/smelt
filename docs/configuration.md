@@ -570,8 +570,8 @@ only applicable source rules.
 
 Architecture/interface policies and parameterized conventions such as import
 style, required modules, mirror layout, forbidden mock paths and patch limits
-describe what their rule checks. Only a `rules` entry enables the rule. A
-declared policy whose rule no entry names is a configuration warning; enabling
+describe what their rule checks. Declaring one enables its rule at the catalog
+severity; a `rules` entry changes the severity or turns the rule `off`. Enabling
 a rule whose required policy is missing is a configuration error. See
 [rule activation](rule-selection.md#activation-and-precedence).
 

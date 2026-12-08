@@ -1,10 +1,10 @@
 """Typed, declarative policy metadata for configuration-driven rules.
 
-A policy never enables a rule: only a rules entry or --select does. The metadata
-names the policy a rule reads. A required policy must exist once the rule is
-enabled, and a declared policy whose rule is named nowhere is reported, so a
-configured option cannot silently go unchecked. An option set in a style
-override limits the rule to that package.
+The metadata names the policy a rule reads. Declaring that policy enables the
+rule at its catalog severity, so a configured option cannot go unchecked; a
+rules entry changes the severity or turns the rule off. Naming a rule whose
+required policy is missing is a configuration error. An optional policy set
+only in a style override enables its rule in that package.
 """
 
 from __future__ import annotations

@@ -16,6 +16,30 @@
    Keep project-specific architecture and deviations in the project's file.
    `smelt config show --sources` lists the files a project loads. An existing
    `extends: ../smelt.base.yml` needs no change.
+3. A declared policy now enables the rule that checks it. If 0.22 reported the
+   configuration warning `... is not enabled; add "<rule>: <severity>" under
+   rules`, that rule now runs at its catalog severity instead:
+
+   ```yaml
+   tests:
+     layout: mirror      # 0.22: warning about tests/misplaced-test
+                         # 0.23: tests/misplaced-test reports errors
+   ```
+
+   Run `smelt check` once after upgrading. For each rule that starts to report,
+   fix the findings, record them with `smelt debt record`, or keep the policy
+   unchecked as before:
+
+   ```yaml
+   rules:
+     tests/misplaced-test: off
+   ```
+
+   A configuration without that warning behaves as before. Entries that only
+   repeat a declared policy at the catalog severity, such as
+   `architecture/layer-boundary: error` beside `architecture.layers`, are no
+   longer needed; keep them when you want the list in one place.
+   `smelt rules` shows which rules the configuration enables.
 
 ## 0.22.0 to 0.22.1
 
@@ -282,8 +306,9 @@ with its new code. Prefer rule names in suppressions; they do not change. Existi
 
 ### Enable the rules your policies used to enable
 
-A declared policy no longer enables its rule. Name every rule you want checked
-under `rules`:
+Version 0.23.0 [enables the rule of a declared policy](#0221-to-0230) again;
+this step applies to 0.14 through 0.22. A declared policy no longer enables its
+rule. Name every rule you want checked under `rules`:
 
 ```yaml
 # before: layers and the mirror layout enabled their rules implicitly

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.helpers import violations, write_policy_project
+from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,7 +25,7 @@ def test_workspace_policy_checks_source_location_and_package_name(
 ) -> None:
     member = "services/backend"
     path = f"{member}/{package_path}/__init__.py"
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": (
@@ -55,7 +55,7 @@ def test_workspace_policy_checks_source_location_and_package_name(
 
 
 def test_workspace_policy_uses_one_layout_across_members(tmp_path: Path) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": (
@@ -85,7 +85,7 @@ def test_workspace_policy_uses_one_layout_across_members(tmp_path: Path) -> None
 def test_workspace_policy_checks_namespace_at_custom_source_root(
     tmp_path: Path,
 ) -> None:
-    root = write_policy_project(
+    root = write_project(
         tmp_path,
         {
             "smelt.yml": (

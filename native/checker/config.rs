@@ -11,6 +11,7 @@ mod semantics;
 pub(crate) mod workspace;
 pub mod yaml;
 
+use super::activation::{Declared, declared};
 use architecture::Architecture;
 use schema::string_list;
 use serde::Deserialize;
@@ -53,6 +54,8 @@ pub struct Request {
     pub member_architectures: BTreeMap<String, Architecture>,
     /// The rules of each member's own config, by member path.
     pub member_rules: Vec<(String, RuleMap)>,
+    /// The rules whose policy the configuration declares.
+    pub declared_policies: Vec<Declared>,
 }
 
 impl Request {
@@ -183,6 +186,7 @@ impl Request {
             },
             rule_layers,
             ignore_entries,
+            declared_policies: declared(policy),
         })
     }
 }

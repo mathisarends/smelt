@@ -44,8 +44,9 @@ src/shop/application/checkout.py:2:42  ARC001 architecture/layer-boundary  [erro
 
 ## Why Smelt?
 
-- **The config is the style guide.** A rule runs only when `smelt.yml` names it,
-  so the file is the complete, reviewable list of your conventions.
+- **The config is the style guide.** A rule runs only when `smelt.yml` names it
+  or declares the policy it checks, so the file is the complete, reviewable
+  list of your conventions.
 - **Architecture, tests and code style.** Layers, features, package APIs,
   mirrored tests, test quality, typing, visibility and modeling conventions.
 - **Built for agents.** `smelt context` tells an agent the rules for a file

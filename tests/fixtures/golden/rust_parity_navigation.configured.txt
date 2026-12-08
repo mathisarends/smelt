@@ -1,2 +1,33 @@
 modules: 5, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 4, "uncovered": 0} complete=False
+CPX001 app/client.py:100:9 hint review method call through self.generic.client; it traverses 2 instance attributes
+CPX001 app/client.py:101:9 hint review method call through self.twice.path; it traverses 2 instance attributes
+CPX001 app/client.py:104:9 hint review method call through self.counter.real; it traverses 2 instance attributes
+CPX001 app/client.py:105:9 hint review method call through self.dynamic.part; it traverses 2 instance attributes
+CPX001 app/client.py:106:9 hint review method call through self.loop.value; it traverses 2 instance attributes
+CPX001 app/client.py:111:9 hint review method call through self.browser.input; it traverses 2 instance attributes
+CPX001 app/client.py:113:9 hint review method call through self.a.b.c.d; it traverses 4 instance attributes
+CPX001 app/client.py:120:15 hint review method call through self.a.b; it traverses 2 instance attributes
+CPX001 app/client.py:120:33 hint review method call through self.d.e; it traverses 2 instance attributes
+CPX001 app/client.py:121:20 hint review method call through self.d.e; it traverses 2 instance attributes
+CPX001 app/client.py:121:9 hint review method call through self.a.b; it traverses 2 instance attributes
+CPX001 app/client.py:122:9 hint review method call through self.a.b; it traverses 2 instance attributes
+CPX001 app/client.py:125:19 hint review method call through self.x.y; it traverses 2 instance attributes
+CPX001 app/client.py:161:9 hint review method call through this.settings.service; it traverses 2 instance attributes
+CPX001 app/client.py:164:15 hint review method call through self.a.b; it traverses 2 instance attributes
+CPX001 app/client.py:173:13 hint review method call through self.a.b; it traverses 2 instance attributes
+CPX001 app/client.py:184:9 hint review method call through self.service.client; it traverses 2 instance attributes
+CPX001 app/client.py:66:9 hint review method call through self.settings.service; it traverses 2 instance attributes
+CPX001 app/client.py:69:9 hint review method call through self.settings.spaced.root; it traverses 3 instance attributes
+CPX001 app/client.py:74:9 hint review method call through self.settings.either; it traverses 2 instance attributes
+CPX001 app/client.py:76:9 hint review method call through self.settings.missing; it traverses 2 instance attributes
+CPX001 app/client.py:80:9 hint review method call through self.space.service; it traverses 2 instance attributes
+CPX001 app/client.py:81:9 hint review method call through self.space.unknown; it traverses 2 instance attributes
+CPX001 app/client.py:82:9 hint review method call through self.spread.path; it traverses 2 instance attributes
+CPX001 app/client.py:87:9 hint review method call through self.models.Settings; it traverses 2 instance attributes
+CPX001 app/client.py:89:9 hint review method call through self.proc.args; it traverses 2 instance attributes
+CPX001 app/client.py:91:9 hint review method call through self.service.client; it traverses 2 instance attributes
+CPX001 app/client.py:92:9 hint review method call through self.name.part; it traverses 2 instance attributes
+CPX001 app/client.py:98:9 hint review method call through self.made.client; it traverses 2 instance attributes
+CPX001 app/client.py:99:9 hint review method call through self.built.client; it traverses 2 instance attributes
+CPX001 app/plain/__init__.py:8:9 hint review method call through self.sdk.api; it traverses 2 instance attributes

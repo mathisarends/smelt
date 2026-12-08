@@ -6,7 +6,7 @@ import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.config.loader import config_files
-from tests.helpers import write_policy_project
+from tests.helpers import write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
     tmp_path: Path,
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "policy/base.yml": "version: 2\nrules: {architecture/import-cycle: error, tests/unbounded-wait: warning}\nsuppressions: {require_reason: false}\nproject: {source_roots: [src], test_roots: [tests]}\n",
@@ -52,7 +52,7 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
 
 
 def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": "version: 2\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {path: domain, may_depend_on: [application]}\n    application: {path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: ARC001, paths: ['**']}]\n",
@@ -77,7 +77,7 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
 def test_replacing_style_options_drops_their_inherited_legacy_reasons(
     tmp_path: Path,
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": """
@@ -117,7 +117,7 @@ def test_replacing_style_options_drops_their_inherited_legacy_reasons(
 
 
 def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "style.yml": "rules: {tests/unbounded-wait: warning, architecture/import-cycle: warning}\n",
@@ -145,7 +145,7 @@ def test_package_base_is_read_from_the_import_search_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     site = tmp_path / "site"
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "site/house_policy/python/base.yml": "extends: shared.yml\nrules: {tests/unbounded-wait: error}\n",
@@ -174,7 +174,7 @@ def test_package_base_is_read_from_the_import_search_path(
 
 
 def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path, {"smelt.yml": "extends: pkg:smelt_absent_policy/base.yml\n"}
     )
 
@@ -208,7 +208,7 @@ def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
 def test_extends_requires_local_relative_paths_or_package_files(
     tmp_path: Path, value: str
 ) -> None:
-    write_policy_project(tmp_path, {"smelt.yml": f"extends: {value}\n"})
+    write_project(tmp_path, {"smelt.yml": f"extends: {value}\n"})
 
     with pytest.raises(ConfigError, match="local relative file path") as caught:
         load_config(tmp_path / "smelt.yml")
@@ -219,7 +219,7 @@ def test_extends_requires_local_relative_paths_or_package_files(
 
 
 def test_missing_parent_names_the_referring_file_and_key(tmp_path: Path) -> None:
-    write_policy_project(tmp_path, {"smelt.yml": "extends: missing.yml\n"})
+    write_project(tmp_path, {"smelt.yml": "extends: missing.yml\n"})
 
     with pytest.raises(ConfigError, match=r"cannot read.*missing.yml") as caught:
         load_config(tmp_path / "smelt.yml")
@@ -230,7 +230,7 @@ def test_missing_parent_names_the_referring_file_and_key(tmp_path: Path) -> None
 
 
 def test_cycles_report_the_chain_even_with_equivalent_paths(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "extends: policy/base.yml\n",
@@ -265,7 +265,7 @@ def test_cycles_report_the_chain_even_with_equivalent_paths(tmp_path: Path) -> N
 def test_effective_validation_reports_the_base_origin(
     tmp_path: Path, base: str, location: str
 ) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": base,
@@ -284,7 +284,7 @@ def test_effective_validation_reports_the_base_origin(
 
 
 def test_inherited_duplicate_yaml_keys_are_still_errors(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": "rules: {architecture/import-cycle: error, architecture/import-cycle: off}\n",
@@ -300,7 +300,7 @@ def test_inherited_duplicate_yaml_keys_are_still_errors(tmp_path: Path) -> None:
 
 
 def test_composition_never_supplies_missing_required_values(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "base.yml": "rules: {}\n",
@@ -313,7 +313,7 @@ def test_composition_never_supplies_missing_required_values(tmp_path: Path) -> N
 
 
 def test_recursive_yaml_aliases_are_configuration_errors(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: &loop {root_packages: [app], nested: *loop}\n"
@@ -327,7 +327,7 @@ def test_recursive_yaml_aliases_are_configuration_errors(tmp_path: Path) -> None
 
 
 def test_deep_inheritance_is_bounded(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path,
         {
             f"policy{index}.yml": f"extends: policy{index + 1}.yml\n"
@@ -340,7 +340,7 @@ def test_deep_inheritance_is_bounded(tmp_path: Path) -> None:
 
 
 def test_absolute_parent_paths_are_rejected(tmp_path: Path) -> None:
-    write_policy_project(
+    write_project(
         tmp_path, {"smelt.yml": f"extends: '{(tmp_path / 'base.yml').as_posix()}'\n"}
     )
 
@@ -349,9 +349,7 @@ def test_absolute_parent_paths_are_rejected(tmp_path: Path) -> None:
 
 
 def test_removed_preset_points_to_explicit_rules(tmp_path: Path) -> None:
-    write_policy_project(
-        tmp_path, {"smelt.yml": "extends: smelt:recommended\nversion: 2\n"}
-    )
+    write_project(tmp_path, {"smelt.yml": "extends: smelt:recommended\nversion: 2\n"})
 
     with pytest.raises(ConfigError, match="list rules individually") as caught:
         load_config(tmp_path / "smelt.yml")

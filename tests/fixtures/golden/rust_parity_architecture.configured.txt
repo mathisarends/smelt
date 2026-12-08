@@ -1,8 +1,222 @@
 modules: 126, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 24, "governed": 38, "unclassified": 64, "uncovered": 0} complete=False
+ARC001 shop/features/billing/application/charges.py:2:54 error application must not depend on infra (indirectly)
+ARC001 shop/features/billing/domain/invoice.py:1:47 error domain must not depend on application (indirectly)
+ARC001 shop/features/billing/domain/invoice.py:1:47 error domain must not depend on infra (indirectly)
+ARC001 shop/features/orders/application/service.py:5:44 error application must not depend on infra
+ARC001 shop/features/orders/domain/order.py:11:58 error domain must not depend on application
+ARC001 shop/features/orders/domain/order.py:11:58 error domain must not depend on infra (indirectly)
+ARC002 shop/features/billing/application/charges.py:2:54 error feature billing must not import feature orders (application -> infra)
+ARC002 shop/features/billing/application/charges.py:4:44 error feature billing must not import feature orders (application -> (feature root))
+ARC002 shop/features/billing/domain/invoice.py:1:47 error feature billing must not import feature orders (domain -> (feature root))
+ARC002 shop/features/billing/domain/invoice.py:1:47 error feature billing must not import feature orders (domain -> application)
+ARC002 shop/features/billing/domain/invoice.py:1:47 error feature billing must not import feature orders (domain -> domain)
+ARC002 shop/features/billing/domain/invoice.py:1:47 error feature billing must not import feature orders (domain -> domain)
+ARC002 shop/features/billing/domain/invoice.py:1:47 error feature billing must not import feature orders (domain -> infra)
+ARC002 shop/features/billing/infra/gateway.py:1:55 error feature billing must not import feature orders (infra -> (feature root))
+ARC002 shop/features/billing/infra/gateway.py:1:55 error feature billing must not import feature orders (infra -> application)
+ARC002 shop/features/billing/infra/gateway.py:1:55 error feature billing must not import feature orders (infra -> domain)
+ARC002 shop/features/billing/infra/gateway.py:1:55 error feature billing must not import feature orders (infra -> domain)
+ARC002 shop/features/billing/infra/gateway.py:2:44 error feature billing must not import feature orders (infra -> infra)
+ARC002 shop/features/billing/root_helper.py:1:47 error feature billing must not import feature orders ((feature root) -> (feature root))
+ARC002 shop/features/billing/root_helper.py:1:47 error feature billing must not import feature orders ((feature root) -> application)
+ARC002 shop/features/billing/root_helper.py:1:47 error feature billing must not import feature orders ((feature root) -> domain)
+ARC002 shop/features/billing/root_helper.py:1:47 error feature billing must not import feature orders ((feature root) -> domain)
+ARC002 shop/features/billing/root_helper.py:1:47 error feature billing must not import feature orders ((feature root) -> infra)
+ARC002 shop/features/orders/__init__.py:1:24 error feature orders must not import feature billing ((feature root) -> (feature root))
+ARC002 shop/features/orders/__init__.py:1:24 error feature orders must not import feature billing ((feature root) -> (feature root))
+ARC002 shop/features/orders/__init__.py:1:24 error feature orders must not import feature billing ((feature root) -> application)
+ARC002 shop/features/orders/__init__.py:1:24 error feature orders must not import feature billing ((feature root) -> domain)
+ARC002 shop/features/orders/__init__.py:1:24 error feature orders must not import feature billing ((feature root) -> infra)
+ARC002 shop/features/orders/application/service.py:2:50 error feature orders must not import feature billing (application -> (feature root))
+ARC002 shop/features/orders/application/service.py:3:49 error feature orders must not import feature billing (application -> application)
+ARC002 shop/features/orders/application/service.py:3:49 error feature orders must not import feature billing (application -> infra)
+ARC002 shop/features/orders/application/service.py:6:23 error feature orders must not import feature billing (application -> (feature root))
+ARC002 shop/features/orders/domain/order.py:11:58 error feature orders must not import feature billing (domain -> (feature root))
+ARC002 shop/features/orders/domain/order.py:11:58 error feature orders must not import feature billing (domain -> (feature root))
+ARC002 shop/features/orders/domain/order.py:11:58 error feature orders must not import feature billing (domain -> application)
+ARC002 shop/features/orders/domain/order.py:11:58 error feature orders must not import feature billing (domain -> domain)
+ARC002 shop/features/orders/domain/order.py:11:58 error feature orders must not import feature billing (domain -> infra)
+ARC002 shop/features/orders/infra/sql.py:2:49 error feature orders must not import feature billing (infra -> application)
+ARC002 shop/features/orders/infra/sql.py:2:49 error feature orders must not import feature billing (infra -> infra)
+ARC002 shop/features/orders/infra/sql.py:3:54 error feature orders must not import feature billing (infra -> (feature root))
+ARC002 shop/features/orders/infra/sql.py:3:54 error feature orders must not import feature billing (infra -> (feature root))
+ARC002 shop/features/orders/infra/sql.py:3:54 error feature orders must not import feature billing (infra -> domain)
+ARC003 shop/features/billing/application/charges.py:2:54 error application must not import sqlalchemy (denied: sqlalchemy) (indirectly)
+ARC003 shop/features/billing/domain/invoice.py:1:47 error domain must not import attrs (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/billing/domain/invoice.py:1:47 error domain must not import boto3 (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/billing/domain/invoice.py:1:47 error domain must not import requests (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/billing/domain/invoice.py:1:47 error domain must not import sqlalchemy (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/orders/application/service.py:1:8 error application must not import sqlalchemy (denied: sqlalchemy)
+ARC003 shop/features/orders/domain/events.py:1:31 error domain must not import requests (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/orders/domain/events.py:1:31 error domain must not import sqlalchemy (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/orders/domain/order.py:10:12 error domain must not import boto3 (domain allows only: pydantic, attrs.validators)
+ARC003 shop/features/orders/domain/order.py:11:58 error domain must not import sqlalchemy (domain allows only: pydantic, attrs.validators) (indirectly)
+ARC003 shop/features/orders/domain/order.py:3:8 error domain must not import requests (domain allows only: pydantic, attrs.validators)
+ARC003 shop/features/orders/domain/order.py:5:6 error domain must not import attrs (domain allows only: pydantic, attrs.validators)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import attrs (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import boto3 (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import httpx (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import pydantic (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import requests (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/__init__.py:1:20 error platform must not import sqlalchemy (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/guard.py:1:8 error platform must not import httpx (platform allows no third-party packages)
+ARC003 shop/platform/auth/guard.py:2:54 error platform must not import sqlalchemy (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/guard.py:3:47 error platform must not import attrs (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/guard.py:3:47 error platform must not import boto3 (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/guard.py:3:47 error platform must not import pydantic (platform allows no third-party packages) (indirectly)
+ARC003 shop/platform/auth/guard.py:3:47 error platform must not import requests (platform allows no third-party packages) (indirectly)
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature billing
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature billing
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature billing
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature billing
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature billing
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature orders
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature orders
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature orders
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature orders
+ARC005 shop/platform/auth/__init__.py:1:20 error central module shop.platform.auth must not import feature orders
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature billing
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature billing
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature billing
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature billing
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature orders
+ARC005 shop/platform/auth/guard.py:2:54 error central module shop.platform.auth.guard must not import feature orders
+ARC005 shop/platform/auth/guard.py:3:47 error central module shop.platform.auth.guard must not import feature orders
+ARC005 shop/platform/auth/guard.py:3:47 error central module shop.platform.auth.guard must not import feature orders
+ARC005 shop/platform/auth/guard.py:4:23 error central module shop.platform.auth.guard must not import feature billing
+ARC005 shop/platform/auth/guard.py:4:23 error central module shop.platform.auth.guard must not import feature orders
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature billing
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature billing
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature billing
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature billing
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature billing
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature orders
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature orders
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature orders
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature orders
+ARC005 shop/shared/money.py:1:50 error shared module shop.shared.money must not import feature orders
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature billing
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature billing
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature billing
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature billing
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature billing
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature orders
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature orders
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature orders
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature orders
+ARC005 shop/shared/wired.py:1:44 error shared module shop.shared.wired must not import feature orders
+ARC006 shop/features/billing/application/charges.py:2:54 error shop.features.billing.application.charges must not import the composition root shop.main
+ARC006 shop/features/billing/application/charges.py:2:54 error shop.features.billing.application.charges must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/billing/application/charges.py:4:44 error shop.features.billing.application.charges must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/billing/domain/invoice.py:1:47 error shop.features.billing.domain.invoice must not import the composition root shop.main
+ARC006 shop/features/billing/domain/invoice.py:1:47 error shop.features.billing.domain.invoice must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/billing/domain/invoice.py:1:47 error shop.features.billing.domain.invoice must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/billing/infra/gateway.py:1:55 error shop.features.billing.infra.gateway must not import the composition root shop.main
+ARC006 shop/features/billing/infra/gateway.py:1:55 error shop.features.billing.infra.gateway must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/billing/infra/gateway.py:1:55 error shop.features.billing.infra.gateway must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/billing/root_helper.py:1:47 error shop.features.billing.root_helper must not import the composition root shop.main
+ARC006 shop/features/billing/root_helper.py:1:47 error shop.features.billing.root_helper must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/billing/root_helper.py:1:47 error shop.features.billing.root_helper must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/orders/__init__.py:1:24 error shop.features.orders must not import the composition root shop.main
+ARC006 shop/features/orders/__init__.py:1:24 error shop.features.orders must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/orders/application/service.py:6:23 error shop.features.orders.application.service must not import the composition root shop.main
+ARC006 shop/features/orders/application/service.py:6:23 error shop.features.orders.application.service must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/orders/application/service.py:6:23 error shop.features.orders.application.service must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/orders/domain/order.py:11:58 error shop.features.orders.domain.order must not import the composition root shop.main
+ARC006 shop/features/orders/domain/order.py:11:58 error shop.features.orders.domain.order must not import the wiring module shop.features.billing.providers
+ARC006 shop/features/orders/domain/order.py:11:58 error shop.features.orders.domain.order must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/orders/infra/sql.py:2:49 error shop.features.orders.infra.sql must not import the wiring module shop.features.orders.providers
+ARC006 shop/features/orders/infra/sql.py:3:54 error shop.features.orders.infra.sql must not import the composition root shop.main
+ARC006 shop/features/orders/infra/sql.py:3:54 error shop.features.orders.infra.sql must not import the wiring module shop.features.billing.providers
+ARC006 shop/platform/auth/__init__.py:1:20 error shop.platform.auth must not import the composition root shop.main
+ARC006 shop/platform/auth/guard.py:4:23 error shop.platform.auth.guard must not import the composition root shop.main
+ARC006 shop/shared/money.py:1:50 error shop.shared.money must not import the composition root shop.main
+ARC006 shop/shared/wired.py:1:44 error shop.shared.wired must not import the composition root shop.main
+ARC006 shop/tools/style/__init__.py:1:22 error shop.tools.style must not import the composition root shop.main
+ARC006 shop/tools/style/__init__.py:1:22 error shop.tools.style must not import the wiring module shop.features.billing.providers
+ARC006 shop/tools/style/__init__.py:1:22 error shop.tools.style must not import the wiring module shop.features.orders.providers
+ARC006 shop/tools/style/sibling.py:20:27 error shop.tools.style.sibling must not import the composition root shop.main
+ARC006 shop/tools/style/sibling.py:20:27 error shop.tools.style.sibling must not import the wiring module shop.features.billing.providers
+ARC006 shop/tools/style/sibling.py:20:27 error shop.tools.style.sibling must not import the wiring module shop.features.orders.providers
+ARC007 shop/features/billing/application/charges.py:3:47 error shop.features.billing.application.charges imports private module shop.features.orders.domain.order of contract "slices"
+ARC007 shop/features/billing/application/charges.py:4:44 error shop.features.billing.application.charges imports private module shop.features.orders.providers of contract "slices"
+ARC007 shop/features/billing/infra/gateway.py:2:44 error shop.features.billing.infra.gateway imports private module shop.features.orders.infra.sql of contract "slices"
+ARC007 shop/features/billing/root_helper.py:1:47 error shop.features.billing.root_helper imports private module shop.features.orders.domain.order of contract "slices"
+ARC007 shop/features/orders/application/service.py:2:50 error shop.features.orders.application.service imports private module shop.features.billing.domain.invoice of contract "slices"
+ARC007 shop/features/orders/application/service.py:3:49 error shop.features.orders.application.service imports private module shop.features.billing.infra.gateway of contract "slices"
+ARC007 shop/features/orders/infra/sql.py:2:49 error shop.features.orders.infra.sql imports private module shop.features.billing.infra.gateway of contract "slices"
+ARC007 shop/features/orders/providers.py:1:49 error shop.features.orders.providers imports private module shop.features.billing.infra.gateway of contract "slices"
+ARC007 shop/main.py:1:45 error shop.main imports private module shop.features.billing.providers of contract "slices"
+ARC007 shop/main.py:2:44 error shop.main imports private module shop.features.orders.providers of contract "slices"
+ARC007 shop/platform/auth/guard.py:3:47 error shop.platform.auth.guard imports private module shop.features.orders.domain.order of contract "slices"
+ARC007 shop/shared/money.py:1:50 error shop.shared.money imports private module shop.features.billing.domain.invoice of contract "slices"
+ARC007 shop/shared/wired.py:1:44 error shop.shared.wired imports private module shop.features.orders.providers of contract "slices"
+ARC007 shop/tools/style/sibling.py:20:27 error shop.tools.style.sibling imports private module shop.platform.auth of contract "platform_api"
 ARC011 shop/features/billing/root_helper.py:None:None error billing contains module root_helper.py, which is in no layer (domain, application, infra, alpha, beta, platform)
 ARC011 shop/features/catalog/nested/loose.py:None:None error catalog contains module loose.py, which is in no layer (domain, application, infra, alpha, beta, platform)
 ARC011 shop/features/catalog/nested/other/__init__.py:None:None error catalog contains package other, which is not a declared layer (domain, application, infra, alpha, beta, platform)
 ARC011 shop/features/orders/_hidden/__init__.py:None:None error orders contains package _hidden, which is not a declared layer (domain, application, infra, alpha, beta, platform)
 ARC011 shop/features/orders/loose.py:None:None error orders contains module loose.py, which is in no layer (domain, application, infra, alpha, beta, platform)
 ARC011 shop/features/orders/models/__init__.py:None:None error orders contains package models, which is not a declared layer (domain, application, infra, alpha, beta, platform)
+ARC014 shop/features/billing/__init__.py:None:None error contract "slices" on shop.features.billing is missing public entry point shop.features.billing.missing.*
+ARC014 shop/features/billing/__init__.py:None:None error contract "slices" on shop.features.billing is missing required module shop.features.billing.api
+ARC014 shop/features/catalog/__init__.py:None:None error contract "slices" on shop.features.catalog is missing public entry point shop.features.catalog.application.*
+ARC014 shop/features/catalog/__init__.py:None:None error contract "slices" on shop.features.catalog is missing public entry point shop.features.catalog.missing.*
+ARC014 shop/features/catalog/__init__.py:None:None error contract "slices" on shop.features.catalog is missing required module shop.features.catalog.api
+ARC014 shop/features/catalog/__init__.py:None:None error contract "slices" on shop.features.catalog is missing required module shop.features.catalog.domain
+ARC014 shop/features/orders/__init__.py:None:None error contract "slices" on shop.features.orders is missing public entry point shop.features.orders.missing.*
+ARC014 shop/features/orders/__init__.py:None:None error contract "slices" on shop.features.orders is missing required module shop.features.orders.api
+ARC014 shop/platform/__init__.py:None:None error contract "platform_api" on shop.platform is missing required module shop.platform.absent
+IMP003 shop/features/billing/providers.py:1:1 error fix style expects a relative import of shop.features.billing.infra.gateway
+IMP003 shop/features/orders/providers.py:2:1 error fix style expects a relative import of shop.features.orders.infra.sql
+IMP003 shop/main.py:1:1 error fix style expects a relative import of shop.features.billing.providers
+IMP003 shop/main.py:2:1 error fix style expects a relative import of shop.features.orders.providers
+IMP003 shop/tools/enums/uses.py:1:1 error style expects a relative import of shop.tools.enums.kinds
+IMP003 shop/tools/enums/uses.py:2:1 error style expects a relative import of shop.tools.enums.kinds
+IMP003 shop/tools/enums/uses.py:4:1 error fix style expects a relative import of shop.tools.enums
+IMP003 shop/tools/enums/uses.py:5:1 error fix style expects a relative import of shop.tools.enums
+IMP003 shop/tools/style/__init__.py:2:1 error fix style expects a relative import of shop.tools.style.sibling
+IMP003 shop/tools/style/nested/leaf.py:1:1 error fix style expects an absolute import of shop.tools.style.other
+IMP003 shop/tools/style/nested/leaf.py:2:1 error fix style expects an absolute import of shop.tools.fan
+IMP003 shop/tools/style/nested/leaf.py:4:1 error fix style expects a relative import of shop.tools.style.nested
+IMP003 shop/tools/style/sibling.py:13:1 error fix style expects an absolute import of shop.tools
+IMP003 shop/tools/style/sibling.py:14:1 error fix style expects an absolute import of shop.tools.fan
+IMP003 shop/tools/style/sibling.py:15:1 error fix style expects an absolute import of shop
+IMP003 shop/tools/style/sibling.py:17:1 error fix style expects a relative import of shop.tools.style
+IMP003 shop/tools/style/sibling.py:18:1 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:19:1 error fix style expects a relative import of shop.tools.style.nested.leaf
+IMP003 shop/tools/style/sibling.py:21:1 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:22:1 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:23:1 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:27:1 error style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:29:1 error style expects a relative import of shop.tools.style
+IMP003 shop/tools/style/sibling.py:30:1 error style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:30:32 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:34:5 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:35:5 error fix style expects an absolute import of shop.tools.fan
+IMP003 shop/tools/style/sibling.py:36:5 error style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:40:5 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:41:5 error fix style expects an absolute import of shop.tools.fan
+IMP003 shop/tools/style/sibling.py:42:5 error style expects a relative import of shop.tools.style.nested
+IMP003 shop/tools/style/sibling.py:46:5 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:50:5 error fix style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/sibling.py:52:5 error fix style expects an absolute import of shop.tools.fan
+IMP003 shop/tools/style/sibling.py:8:1 error style expects a relative import of shop.tools.style.other
+IMP003 shop/tools/style/strict/mod.py:1:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.strict
+IMP003 shop/tools/style/strict/mod.py:2:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.strict.sibling
+IMP003 shop/tools/style/strict/mod.py:3:1 error fix contract "absolute_imports" expects an absolute import of shop.tools.style.other
+LAY001 shop/shared/utils.py:None:None error module name "utils" is not allowed (shop.shared.utils)
+LAY001 shop/tools/helpers/__init__.py:None:None error package name "helpers" is not allowed (shop.tools.helpers)
+LAY001 shop/tools/misc.py:None:None error module name "misc" is not allowed (shop.tools.misc)
+LAY003 shop/_private.py:None:None error style forbids underscore-prefixed module name "_private" (shop._private)
+LAY003 shop/features/billing/infra/_billing_client.py:None:None error style forbids underscore-prefixed module name "_billing_client" (shop.features.billing.infra._billing_client)
+LAY003 shop/features/orders/_hidden/__init__.py:None:None error style forbids underscore-prefixed package name "_hidden" (shop.features.orders._hidden)
+LAY003 shop/tools/__tools__.py:None:None error style forbids underscore-prefixed module name "__tools__" (shop.tools.__tools__)
+LAY003 shop/tools/_tools/__init__.py:None:None error style forbids underscore-prefixed package name "_tools" (shop.tools._tools)
+LAY007 .config/tool.yml:None:None error filename must use .yaml: .config/tool.yml
+LAY007 deploy/compose.yml:None:None error filename must use .yaml: deploy/compose.yml
+LAY007 deploy/docker-compose.override.yaml:None:None error filename must use compose: deploy/docker-compose.override.yaml
+LAY007 deploy/docker-compose.yml:None:None error filename must use .yaml and compose: deploy/docker-compose.yml
+LAY007 settings.yml:None:None error filename must use .yaml: settings.yml
+LAY007 smelt.yml:None:None error filename must use .yaml: smelt.yml

@@ -7,7 +7,7 @@ import pytest
 from smelt.config import ConfigError
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_policy_project
+from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,7 +17,7 @@ SELECT = CheckOptions(select=("VIS005",))
 
 
 def _symbol_project(tmp_path: Path, client: str, *, config: str = CONFIG) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": config,
@@ -191,7 +191,7 @@ def test_only_own_initializer_public_reexports_are_exempt(
     tmp_path: Path, initializer: str, flagged: bool
 ) -> None:
     root = _symbol_project(tmp_path, "")
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": CONFIG.replace("[app]", "[app, other]"),
@@ -212,7 +212,7 @@ def test_public_reexport_stays_public_and_private_module_names_are_separate(
         "from . import helper\nfrom . import _impl\nimport app._impl\n"
         "app._impl._helper()\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/__init__.py": "from ._impl import _helper as helper",
@@ -227,7 +227,7 @@ def test_public_reexport_stays_public_and_private_module_names_are_separate(
 
 def test_test_files_remain_exclusively_with_tst002(tmp_path: Path) -> None:
     root = _symbol_project(tmp_path, "")
-    write_policy_project(
+    write_project(
         root,
         {"tests/test_service.py": "from app.service import _helper\n"},
     )
@@ -245,7 +245,7 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
     assert [v.code for v in violations(root, CheckOptions(select=("VIS005",)))] == [
         "VIS005"
     ]
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": CONFIG
@@ -255,7 +255,7 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
         },
     )
     assert violations(root, SELECT) == []
-    write_policy_project(
+    write_project(
         root,
         {"smelt.yml": CONFIG + "rules: {visibility/foreign-private-access: error}\n"},
     )
@@ -271,7 +271,7 @@ def test_private_reads_need_a_definition_in_the_target_module(
     tmp_path: Path, definitions: str, count: int
 ) -> None:
     root = _symbol_project(tmp_path, "import app.service as s\ns._helper()")
-    write_policy_project(root, {"app/service.py": definitions})
+    write_project(root, {"app/service.py": definitions})
     assert len(violations(root, SELECT)) == count
 
 
@@ -286,7 +286,7 @@ def test_nested_relative_imports_and_namespace_source_layouts(
     }
     if with_init:
         files.update({"src/app/__init__.py": "", "src/app/feature/__init__.py": ""})
-    root = write_policy_project(tmp_path, files)
+    root = write_project(tmp_path, files)
     [finding] = violations(root, SELECT)
     assert finding.path == "src/app/feature/client.py"
     assert finding.expected is not None
@@ -299,7 +299,7 @@ def test_reexported_module_aliases_and_private_symbol_chains(tmp_path: Path) -> 
         "from .bridge import service as s\ns._helper()\n"
         "from .bridge import _helper\nfrom .bridge import _external\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/bridge.py": "from . import service\nfrom .service import _helper\n"
@@ -398,7 +398,7 @@ def test_resolves_annotations_constructors_aliases_and_reexports(
     tmp_path: Path, source: str
 ) -> None:
     root = _attribute_project(tmp_path, source)
-    write_policy_project(
+    write_project(
         root, {"app/__init__.py": "from .session import SessionLog as PublicLog\n"}
     )
     [finding] = violations(root, SELECT)
@@ -411,7 +411,7 @@ def test_inherited_members_keep_the_defining_class_owner(tmp_path: Path) -> None
         tmp_path,
         "from app.special import SpecialLog\ndef persist(log: SpecialLog):\n    return log._images\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/special.py": "from .session import SessionLog\nclass SpecialLog(SessionLog):\n    pass\n"
@@ -487,7 +487,7 @@ def test_skips_ambiguous_inherited_ownership(tmp_path: Path) -> None:
         tmp_path,
         "from app.special import SpecialLog\ndef persist(log: SpecialLog):\n    return log._images\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/special.py": "from .session import SessionLog\nclass Other: pass\nclass SpecialLog(Other, SessionLog): pass\n"
@@ -512,9 +512,7 @@ def test_global_package_boundary_keeps_subpackages_separate(tmp_path: Path) -> N
     root = _attribute_project(
         tmp_path, source, settings="style: {private_attribute_boundary: package}\n"
     )
-    write_policy_project(
-        root, {"app/runtime/__init__.py": "", "app/runtime/inbox.py": source}
-    )
+    write_project(root, {"app/runtime/__init__.py": "", "app/runtime/inbox.py": source})
     [finding] = violations(root, SELECT)
     assert finding.path == "app/runtime/inbox.py"
 
@@ -532,7 +530,7 @@ style:
     inner: {match: app.runtime, private_attribute_boundary: package}
 """,
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/runtime/__init__.py": "",
@@ -550,7 +548,7 @@ def test_package_initializer_shares_its_package_boundary(tmp_path: Path) -> None
         "from app import SessionLog\ndef persist(log: SessionLog):\n    return log._images\n",
         settings="style: {private_attribute_boundary: package}\n",
     )
-    write_policy_project(root, {"app/__init__.py": OWNER})
+    write_project(root, {"app/__init__.py": OWNER})
     assert violations(root, SELECT) == []
 
 
@@ -560,7 +558,7 @@ def test_opt_in_package_off_suppression_and_test_exclusion(tmp_path: Path) -> No
         tmp_path, source, settings="style: {private_attribute_boundary: module}\n"
     )
     assert [v.code for v in violations(root)] == ["VIS005"]
-    write_policy_project(
+    write_project(
         root,
         {
             "smelt.yml": CONFIG
@@ -591,7 +589,7 @@ def test_reexported_owner_resolves_through_the_facade(
         tmp_path,
         "from app import PublicLog\ndef persist(log: PublicLog):\n    return log._images\n",
     )
-    write_policy_project(
+    write_project(
         root,
         {
             "app/__init__.py": f"from .{owner} import SessionLog as PublicLog\n",
@@ -620,7 +618,7 @@ def test_rejects_invalid_or_conflicting_boundaries(
 def _attribute_project(
     tmp_path: Path, source: str, *, settings: str = "", owner: str = OWNER
 ) -> Path:
-    return write_policy_project(
+    return write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG + settings,

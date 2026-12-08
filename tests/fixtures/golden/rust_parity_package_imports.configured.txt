@@ -1,2 +1,29 @@
 modules: 25, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 7, "governed": 0, "unclassified": 18, "uncovered": 0} complete=False
+IMP004 app/client.py:10:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:23:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:24:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:27:8 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:28:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:31:1 hint fix import these names from the existing pydantic package API
+IMP004 app/client.py:33:1 hint fix import these names from the existing pydantic package API
+IMP004 app/client.py:34:1 hint fix import these names from the existing pydantic package API
+IMP004 app/client.py:35:1 hint fix import these names from the existing yaml package API
+IMP004 app/client.py:36:1 hint fix import these names from the existing yaml package API
+IMP004 app/client.py:44:5 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:49:5 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:54:5 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:7:1 hint fix import these names from the existing app.sub package API
+IMP004 app/client.py:8:1 hint import these names from the existing app.sub package API
+IMP004 app/client.py:9:1 hint fix import these names from the existing app.sub package API
+IMP004 app/nested/deep/mod.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 app/plain/mod.py:2:1 hint fix import these names from the existing app.sub package API
+IMP004 app/sub/checks/test_relative.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 app/sub/checks/test_relative.py:2:1 hint fix import these names from the existing app package API
+IMP004 app/sub/checks/test_relative.py:3:1 hint fix import these names from the existing app.sub package API
+IMP004 tests/Upper/test_case.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 tests/conftest.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 tests/excluded/test_excluded.py:1:1 hint fix import these names from the existing app.sub package API
+IMP004 tests/test_client.py:2:1 hint fix import these names from the existing app.sub package API
+IMP004 tests/test_client.py:3:1 hint fix import these names from the existing app package API
+IMP004 tests/test_client.py:4:1 hint fix import these names from the existing pydantic package API
