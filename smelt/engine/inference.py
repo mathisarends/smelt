@@ -578,14 +578,21 @@ def _module_file(packages: list[Path], module: str) -> Path | None:
 type _Node = tuple[str, str | None]
 # Each first-party module file's symbols, None for one that does not parse.
 type _Symbols = Mapping[Path, ModuleSymbols | None]
+LOCAL_SCHEMA = ".smelt.schema.json"
 # Symbols followed from one composition root; plenty for hundreds of features.
 _TRACE_LIMIT = 2000
 _SERVER_TARGET = re.compile(r"([A-Za-z_][\w.]*):([A-Za-z_]\w*)")
 
 
-def render_config(inferred: InferredConfig, *, maintainability: bool = False) -> str:
+def render_config(
+    inferred: InferredConfig,
+    *,
+    maintainability: bool = False,
+    schema: str = LOCAL_SCHEMA,
+) -> str:
+    """Render the starter config; ``schema`` is the editor schema its modeline names."""
     out = [
-        "# yaml-language-server: $schema=.smelt.schema.json",
+        modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
         "# rule details: `smelt explain <rule>`.",
         "version: 2",
@@ -639,6 +646,11 @@ def render_config(inferred: InferredConfig, *, maintainability: bool = False) ->
         ]
     )
     return "\n".join(out) + "\n"
+
+
+def modeline(schema: str = LOCAL_SCHEMA) -> str:
+    """The comment that associates a config with its editor schema."""
+    return f"# yaml-language-server: $schema={schema}"
 
 
 def policy_rules(*drafts: Mapping[str, Any]) -> list[str]:

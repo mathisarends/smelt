@@ -29,6 +29,15 @@ See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
   previous result. The `... is not enabled` configuration warning is removed.
   `smelt rules --format json` reports these rules with
   `activation.mode: policy` instead of `explicit`.
+- `smelt init` no longer writes the 1.5 MB `.smelt.schema.json`. Its modeline
+  names the schema published with the installed release; `--schema-file` keeps
+  the local copy for offline editors.
+- `smelt init` reports how many rules run beyond the baseline and names
+  `smelt rules --unconfigured` for the next decisions. When the inferred config
+  declares no policy, it says that only the baseline checks run instead of
+  reporting a clean result.
+- `smelt debt` names ARC013 `architecture/uncovered-source` and the command that
+  lists the gaps when strict coverage blocks recording debt.
 
 ## [0.22.1] - 2026-12-03
 

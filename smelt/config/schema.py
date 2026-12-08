@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 from smelt.config.models import PackagePolicy, SmeltConfig
@@ -5,6 +6,14 @@ from smelt.config.models import PackagePolicy, SmeltConfig
 SCHEMA_ID = (
     "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"
 )
+_RELEASE = re.compile(r"\d+\.\d+\.\d+")
+
+
+def schema_url(version: str) -> str:
+    """The schema published with a release; the main branch's for other builds."""
+    if _RELEASE.fullmatch(version) is None:
+        return SCHEMA_ID
+    return f"https://raw.githubusercontent.com/mathisarends/smelt/v{version}/smelt.schema.json"
 
 
 def config_json_schema() -> dict[str, Any]:

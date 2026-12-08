@@ -171,8 +171,8 @@ the current explicit policy on both sides.
 Use `smelt init --maintainability` to write a visible selection of source/test
 reviews by individual name, with optional hints commented out. Use
 `smelt rules --unconfigured` to discover rules to review. Plain `init` infers architecture,
-enables the rules that check the inferred policy and leaves conventions opt-in;
-both commands write an editor schema beside the YAML. The complete small-project
+enables the rules that check the inferred policy and leaves conventions opt-in.
+Both report how many rules run beyond the baseline. The complete small-project
 API, package exceptions, editor setup and removed-field/name mapping are in
 [configuration and migration](configuration.md). See the
 [generated catalog](rules/README.md) for every rule's activation decision.

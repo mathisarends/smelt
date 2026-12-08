@@ -18,7 +18,8 @@ checks by name or by stable code, such as `VIS001`.
 smelt init                           # draft smelt.yml from the code (also uv workspaces)
 smelt init --maintainability         # write source/test reviews by individual name
 smelt init --member packages/new    # draft one member under an existing uv workspace root
-smelt init --config other.yml       # write a config and editor schema in that directory
+smelt init --config other.yml       # write the config in that directory
+smelt init --schema-file            # also write .smelt.schema.json for offline editors
 smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
 smelt check --staged --fail-on warning  # review the actual commit, including new warnings
