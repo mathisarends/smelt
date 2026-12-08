@@ -1,5 +1,6 @@
 //! TST012: modules with behaviour but no test at their mirrored path.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::mirror::Mirroring;
 use crate::checker::analysis::nodes::is_constant;
 use crate::checker::analysis::walk::{TreeNode, tree_nodes};
@@ -36,6 +37,13 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             continue;
         }
         let info = context.model.info(module);
+        // Assembly code is exercised by the tests that start the application.
+        if info
+            .as_ref()
+            .is_some_and(|info| info.wiring || matches!(info.kind, ModuleKind::CompositionRoot))
+        {
+            continue;
+        }
         found.push(StructureFinding {
             message: format!("{module} has no test at its mirrored path {expected}"),
             path: source.path.clone(),

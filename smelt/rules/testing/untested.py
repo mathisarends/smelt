@@ -20,7 +20,9 @@ class MissingMirrorTest(Rule):
             "have no test file at the path tests.mirror gives them, or, with "
             "tests.mirror_suffixes, no topic test next to it. Packages (`__init__.py`), "
             "`__main__.py` and modules that only declare data, constants, protocols or "
-            "abstract stubs are not reported. A module may still be covered by "
+            "abstract stubs are not reported, nor are the modules architecture.wiring "
+            "and architecture.composition_root declare: the tests that start the "
+            "application exercise them. A module may still be covered by "
             "behaviour, integration or package tests elsewhere; the rule does not "
             "follow imports or measure coverage."
         ),
@@ -42,6 +44,8 @@ class MissingMirrorTest(Rule):
             "tests.mirror",
             "tests.mirror_suffixes",
             "project.test_roots",
+            "architecture.wiring",
+            "architecture.composition_root",
         ),
         smell="A module with real function bodies has no test file at its mirrored path.",
         no_smell="A module another test deliberately covers: mark it with # smelt: ignore-file[TST012] -- <reason>, or turn the rule off for its package.",
