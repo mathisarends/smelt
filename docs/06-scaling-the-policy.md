@@ -63,8 +63,17 @@ ignore:
 extends: ../smelt.base.yml
 ```
 
-Mappings merge, lists replace. `smelt config show --sources` shows where each
-value came from. See [shared local policy](configuration.md#shared-local-policy).
+To reuse one policy across repositories, install it as a package beside Smelt
+and list it first:
+
+```yaml
+extends: [pkg:house_policy/base.yml, ../smelt.base.yml]
+```
+
+Bases apply in order, mappings merge, lists replace. `smelt config show
+--sources` shows where each value came from. See
+[shared local policy](configuration.md#shared-local-policy) and
+[policy from an installed package](configuration.md#policy-from-an-installed-package).
 
 ## uv workspaces
 

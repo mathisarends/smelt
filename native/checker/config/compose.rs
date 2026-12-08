@@ -1,11 +1,12 @@
-//! Explicit local policy composition, as in `smelt.config.composition`.
+//! Explicit policy composition from named bases, as in `smelt.config.composition`.
 use super::errors::{ConfigError, Issue, Segment, format_loc};
 use super::models::POLICY_FIELDS;
 use super::paths;
 use super::schema::key_segment;
 use super::workspace::member_raw_issues;
 use super::yaml::{self, Yaml};
-use std::collections::BTreeMap;
+use crate::checker::analysis::installed;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
 const MAX_DEPTH: usize = 32;
@@ -20,6 +21,8 @@ pub struct Composition {
     pub origins: Origins,
     pub rule_layers: Vec<Yaml>,
     pub rule_sources: Vec<String>,
+    /// Whether a base came from an installed package.
+    pub installed: bool,
 }
 
 impl Composition {
@@ -84,7 +87,7 @@ pub fn source_for(origins: &Origins, location: &str) -> Option<String> {
         .map(|(_, source)| source.clone())
 }
 
-/// Read one parent per file and merge raw values before applying defaults.
+/// Read each file's bases first and merge raw values before applying defaults.
 pub fn compose_config(path: &Path) -> Result<Composition, ConfigError> {
     let mut composed = Composition::default();
     visit(&paths::resolve(path), &mut Vec::new(), &mut composed)?;
@@ -208,9 +211,22 @@ fn visit(
         ));
     };
     check_tree(&raw, &mut Vec::new(), &source)?;
-    if let Some(parent) = raw.get("extends") {
-        let parent = check_parent(parent, &source)?;
-        let next = paths::resolve(&path.parent().unwrap_or(path).join(parent));
+    for entry in bases(&raw, &source)? {
+        let next = match package_file(entry) {
+            None => paths::resolve(&path.parent().unwrap_or(path).join(entry)),
+            Some((package, file)) => {
+                composed.installed = true;
+                installed::locate(package, file).ok_or_else(|| {
+                    ConfigError::one(
+                        "extends",
+                        format!(
+                            "cannot find {entry}: no import search path entry holds {package}/{file}; install the package into the environment that runs smelt"
+                        ),
+                        &source,
+                    )
+                })?
+            }
+        };
         parents.push(path.to_path_buf());
         let outcome = visit(&next, parents, composed);
         parents.pop();
@@ -232,26 +248,63 @@ fn visit(
     Ok(())
 }
 
-fn check_parent<'a>(parent: &'a Yaml, source: &str) -> Result<&'a str, ConfigError> {
-    if let Some(text) = parent.as_str()
-        && text.starts_with("smelt:")
-    {
+const BASE_FORMS: &str = "each base must be a local relative file path or pkg:<package>/<file> for a file of an installed package; list several bases to apply them in order";
+
+/// The bases a file extends, in the order they apply.
+fn bases<'a>(raw: &'a Yaml, source: &str) -> Result<Vec<&'a str>, ConfigError> {
+    let Some(declared) = raw.get("extends") else {
+        return Ok(Vec::new());
+    };
+    let entries: Vec<&Yaml> = match declared {
+        Yaml::Seq(items) => items.iter().collect(),
+        single => vec![single],
+    };
+    if entries.iter().any(|entry| {
+        entry
+            .as_str()
+            .is_some_and(|text| text.starts_with("smelt:"))
+    }) {
         return Err(ConfigError::one(
             "extends",
-            "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a local base file",
+            "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a base file",
             source,
         ));
     }
-    match parent.as_str() {
-        Some(text) if !text.trim().is_empty() && !has_anchor(text) && !text.contains("://") => {
-            Ok(text)
-        }
-        _ => Err(ConfigError::one(
-            "extends",
-            "must be one nonempty local relative file path",
-            source,
-        )),
+    let named: Vec<&str> = entries
+        .iter()
+        .filter_map(|entry| entry.as_str())
+        .filter(|text| is_base(text))
+        .collect();
+    let distinct: BTreeSet<&str> = named.iter().copied().collect();
+    if named.is_empty() || named.len() != entries.len() || distinct.len() != named.len() {
+        return Err(ConfigError::one("extends", BASE_FORMS, source));
     }
+    Ok(named)
+}
+
+fn is_base(text: &str) -> bool {
+    if text.trim().is_empty() {
+        return false;
+    }
+    if text.starts_with("pkg:") {
+        return package_file(text).is_some();
+    }
+    !has_anchor(text) && !text.contains("://")
+}
+
+/// The package and file a valid `pkg:<package>/<file>` reference names.
+fn package_file(entry: &str) -> Option<(&str, &str)> {
+    let (package, file) = entry.strip_prefix("pkg:")?.split_once('/')?;
+    let mut characters = package.chars();
+    let identifier = characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        && characters.all(|character| character.is_ascii_alphanumeric() || character == '_');
+    let relative = !file.contains('\\')
+        && file
+            .split('/')
+            .all(|segment| !matches!(segment, "" | "." | ".."));
+    (identifier && relative).then_some((package, file))
 }
 
 fn has_anchor(text: &str) -> bool {

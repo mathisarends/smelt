@@ -394,6 +394,10 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     };
     let mut loaded = profile::time("load configuration", || load_config(&config_path))
         .map_err(|_| "a configuration error")?;
+    if loaded.installed_bases && env::var_os("SMELT_PYTHON").is_some() {
+        // Installed bases come from that interpreter's environment, not this one's.
+        return Err("an installed base with an explicit interpreter");
+    }
     if args.config.as_deref().is_none_or(str::is_empty)
         && loaded.config["project"]["workspace"] == "uv"
     {

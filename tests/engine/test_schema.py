@@ -3,11 +3,17 @@ from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set
 
 
-def test_editor_schema_accepts_local_extends_and_policy_fragments() -> None:
+def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> None:
     schema = config_json_schema()
 
-    assert schema["properties"]["extends"]["type"] == "string"
-    assert schema["properties"]["extends"]["minLength"] == 1
+    single, several = schema["properties"]["extends"]["anyOf"]
+    assert single == {"type": "string", "minLength": 1}
+    assert several == {
+        "type": "array",
+        "items": single,
+        "minItems": 1,
+        "uniqueItems": True,
+    }
     assert "required" not in schema
     assert "required" not in schema["$defs"]["LayerConfig"]
 

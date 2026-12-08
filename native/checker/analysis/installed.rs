@@ -7,6 +7,7 @@
 use super::imports::is_type_checking;
 use super::namespace::resolve_relative;
 use super::walk::{TreeNode, expression_key, tree_nodes};
+use crate::checker::config::paths;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{Expr, ExprContext, ModModule, Operator, Stmt};
@@ -24,6 +25,39 @@ static REQUESTED: OnceLock<Vec<PathBuf>> = OnceLock::new();
 /// Read installed packages from `entries` for the rest of this process.
 pub fn use_search_path(entries: Vec<PathBuf>) {
     let _ = REQUESTED.set(entries);
+}
+
+/// The file of an installed package in the first search path entry that holds it.
+///
+/// A check the engine requests searches that interpreter's path. The native
+/// client searches what its own interpreter would: `PYTHONPATH`, then the
+/// environment that holds this executable. Nothing is imported.
+pub fn locate(package: &str, file: &str) -> Option<PathBuf> {
+    let entries = match REQUESTED.get() {
+        Some(requested) => requested.clone(),
+        None => own_search_path(),
+    };
+    entries
+        .into_iter()
+        .map(|entry| entry.join(package).join(file))
+        .find(|candidate| candidate.is_file())
+        .map(|found| paths::resolve(&found))
+}
+
+fn own_search_path() -> Vec<PathBuf> {
+    let mut entries: Vec<PathBuf> = env::var_os("PYTHONPATH")
+        .map(|value| {
+            env::split_paths(&value)
+                .filter(|entry| !entry.as_os_str().is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    if let Ok(executable) = env::current_exe()
+        && let Some(prefix) = executable.parent().and_then(Path::parent)
+    {
+        environment_entries(prefix, &mut entries);
+    }
+    entries
 }
 
 /// Public name to imported name.

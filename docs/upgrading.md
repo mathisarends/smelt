@@ -1,5 +1,22 @@
 # Upgrading Smelt
 
+## 0.22.1 to 0.23.0
+
+1. Update your [hook and CI pins](integrations.md) to 0.23.0 and refresh the
+   bundled agent reference with `smelt skill install --force`.
+2. Optionally move the rules and conventions you repeat in every repository
+   into one [installed policy package](configuration.md#policy-from-an-installed-package).
+   Create a package that holds a `base.yml`, install it beside `smelt-cli` in
+   the dependency group, hook and CI, and replace the copied entries with:
+
+   ```yaml
+   extends: [pkg:house_policy/base.yml]
+   ```
+
+   Keep project-specific architecture and deviations in the project's file.
+   `smelt config show --sources` lists the files a project loads. An existing
+   `extends: ../smelt.base.yml` needs no change.
+
 ## 0.22.0 to 0.22.1
 
 1. Update your [hook and CI pins](integrations.md) to 0.22.1 and refresh the

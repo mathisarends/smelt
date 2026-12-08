@@ -25,6 +25,8 @@ pub struct LoadedConfig {
     pub origins: BTreeMap<String, String>,
     pub member: Option<String>,
     pub rule_sources: Vec<String>,
+    /// Whether a base came from an installed package.
+    pub installed_bases: bool,
 }
 
 /// Load a project config; a workspace member's config selects its root.
@@ -161,6 +163,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         origins: composed.origins,
         member,
         rule_sources: composed.rule_sources,
+        installed_bases: composed.installed,
     })
 }
 

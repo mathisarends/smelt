@@ -78,6 +78,18 @@ latency for your project, measure a full check after an API edit as well as an
 identical retry. The [full-policy edit benchmark](https://github.com/mathisarends/smelt/blob/ceadc918696dbe4b11c9e9f0d1d6240977161c6a/docs/benchmarks/full-policy-edit-2026-11-19.json)
 records these workloads on the Smelt corpus.
 
+A policy shared as an [installed package](configuration.md#policy-from-an-installed-package)
+belongs in the same environment. Add it next to the Smelt pin:
+
+```yaml
+        additional_dependencies:
+          - smelt-cli==0.22.1
+          - house-policy @ git+https://github.com/acme/house-policy@v3
+```
+
+In CI, pass it with `uvx --with`:
+`uvx --with "house-policy @ git+https://github.com/acme/house-policy@v3" --from smelt-cli==0.22.1 smelt check`.
+
 Projects already depending on Smelt can instead use a local `language: system`
 hook with `entry: uv run --locked smelt check --staged --fail-on warning`.
 Use the project environment when `style.third_party_reexports` lists packages

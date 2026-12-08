@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError, load_config
+from smelt.config.loader import config_files
 from tests.helpers import write_policy_project
 
 if TYPE_CHECKING:
@@ -115,10 +116,98 @@ def test_replacing_style_options_drops_their_inherited_legacy_reasons(
     assert "style.overrides.app.reasons.future_annotations" not in loaded.origins
 
 
+def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> None:
+    write_policy_project(
+        tmp_path,
+        {
+            "style.yml": "rules: {tests/unbounded-wait: warning, architecture/import-cycle: warning}\n",
+            "team.yml": "rules: {tests/unbounded-wait: error}\nsuppressions: {require_reason: false}\n",
+            "smelt.yml": "version: 2\nextends: [style.yml, team.yml]\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\n",
+        },
+    )
+
+    loaded = load_config(tmp_path / "smelt.yml")
+
+    assert loaded.config.rules == {
+        "tests/unbounded-wait": "error",
+        "architecture/import-cycle": "error",
+    }
+    assert loaded.config.suppressions.require_reason is False
+    assert [path.name for path in loaded.inputs] == [
+        "style.yml",
+        "team.yml",
+        "smelt.yml",
+    ]
+    assert loaded.origins["rules.tests/unbounded-wait"].endswith("team.yml")
+
+
+def test_package_base_is_read_from_the_import_search_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site = tmp_path / "site"
+    write_policy_project(
+        tmp_path,
+        {
+            "site/house_policy/python/base.yml": "extends: shared.yml\nrules: {tests/unbounded-wait: error}\n",
+            "site/house_policy/python/shared.yml": "rules: {architecture/import-cycle: error}\n",
+            "project/smelt.yml": "version: 2\nextends: pkg:house_policy/python/base.yml\nproject: {root_packages: [app]}\n",
+            "project/app/__init__.py": "",
+        },
+    )
+    monkeypatch.syspath_prepend(str(site))
+
+    loaded = load_config(tmp_path / "project/smelt.yml")
+
+    assert loaded.config.rules == {
+        "architecture/import-cycle": "error",
+        "tests/unbounded-wait": "error",
+    }
+    assert loaded.inputs == (
+        (site / "house_policy/python/shared.yml").resolve(),
+        (site / "house_policy/python/base.yml").resolve(),
+        (tmp_path / "project/smelt.yml").resolve(),
+    )
+    # A migration rewrites the project's files, never an installed package's.
+    assert config_files(tmp_path / "project/smelt.yml").project == (
+        (tmp_path / "project/smelt.yml").resolve(),
+    )
+
+
+def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
+    write_policy_project(
+        tmp_path, {"smelt.yml": "extends: pkg:smelt_absent_policy/base.yml\n"}
+    )
+
+    with pytest.raises(
+        ConfigError, match=r"cannot find pkg:smelt_absent_policy/base\.yml"
+    ) as caught:
+        load_config(tmp_path / "smelt.yml")
+
+    assert caught.value.issues[0].path == "extends"
+    assert caught.value.source is not None
+    assert caught.value.source.endswith("smelt.yml")
+
+
 @pytest.mark.parametrize(
-    "value", ["[]", "null", "''", "'https://example.com/policy.yml'", "42"]
+    "value",
+    [
+        "[]",
+        "null",
+        "''",
+        "'https://example.com/policy.yml'",
+        "42",
+        "[base.yml, 42]",
+        "[base.yml, base.yml]",
+        "pkg:house_policy",
+        "pkg:house_policy/",
+        "pkg:house_policy/../base.yml",
+        "pkg:house.policy/base.yml",
+        "pkg:1policy/base.yml",
+    ],
 )
-def test_extends_requires_one_local_relative_path(tmp_path: Path, value: str) -> None:
+def test_extends_requires_local_relative_paths_or_package_files(
+    tmp_path: Path, value: str
+) -> None:
     write_policy_project(tmp_path, {"smelt.yml": f"extends: {value}\n"})
 
     with pytest.raises(ConfigError, match="local relative file path") as caught:
