@@ -38,6 +38,11 @@ See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
   reporting a clean result.
 - `smelt debt` names ARC013 `architecture/uncovered-source` and the command that
   lists the gaps when strict coverage blocks recording debt.
+- An `architecture/cross-feature-import` finding lists only the allowances that
+  can apply to its importing feature: layer pairs and edges from that feature.
+  It no longer repeats the whole `cross_feature.allow` list in `expected` and
+  the hint. On a project with 796 such findings, the JSON report shrank from
+  13.3 MB to 2.4 MB. Findings and debt fingerprints are unchanged.
 
 ## [0.22.1] - 2026-12-03
 

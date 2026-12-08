@@ -161,7 +161,9 @@ pub fn check_cross_feature(
             source.layer.as_deref().unwrap_or("(feature root)"),
             target.layer.as_deref().unwrap_or("(feature root)")
         );
-        let allowed = cross.labels();
+        // Other features' allowances cannot apply, and repeating them made each
+        // finding as long as the whole policy.
+        let allowed = cross.labels_from(source_feature);
         let mut hints = Vec::new();
         if !allowed.is_empty() {
             hints.push(format!("Use an allowed pair ({}).", join(&allowed)));
