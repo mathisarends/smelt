@@ -1,4 +1,4 @@
-"""Explicit local policy composition, independent of configuration defaults."""
+"""Explicit policy composition from named bases, independent of configuration defaults."""
 
 from __future__ import annotations
 
@@ -8,16 +8,21 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from smelt.config.bases import is_package_reference, package_file
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.models import PackagePolicy
+from smelt.config.source import SourceStore
 from smelt.config.workspace import member_raw_issues
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from smelt.config.source import SourceStore
-
 _MAX_DEPTH = 32
+_INSTALLED = SourceStore()
+_BASE_FORMS = (
+    "each base must be a local relative file path or pkg:<package>/<file> "
+    "for a file of an installed package; list several bases to apply them in order"
+)
 
 
 @dataclass(slots=True)
@@ -27,6 +32,8 @@ class ConfigComposition:
     origins: dict[str, str] = field(default_factory=dict)
     rule_layers: list[dict[str, Any]] = field(default_factory=list)
     rule_sources: list[str] = field(default_factory=list)
+    # Bases read from installed packages; they belong to no project.
+    installed: set[Path] = field(default_factory=set)
 
     @property
     def composite(self) -> bool:
@@ -45,7 +52,7 @@ class ConfigComposition:
 def compose_config(
     path: Path, store: SourceStore, parse_yaml: Callable[[str], object]
 ) -> ConfigComposition:
-    """Read one parent per file; merge raw values before applying any defaults."""
+    """Read each file's bases first; merge raw values before applying any defaults."""
     composed = ConfigComposition()
     _visit(store.resolve(path), store, parse_yaml, parents=(), composed=composed)
     return composed
@@ -123,36 +130,29 @@ def _visit(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     _check_tree(raw, (), frozenset(), source=source)
-    if "extends" in raw:
-        parent = raw["extends"]
-        if isinstance(parent, str) and parent.startswith("smelt:"):
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        "extends",
-                        "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a local base file",
-                    )
-                ],
-                source,
-            )
-        if (
-            not isinstance(parent, str)
-            or not parent.strip()
-            or Path(parent).anchor
-            or "://" in parent
-        ):
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        "extends",
-                        "must be one nonempty local relative file path",
-                    )
-                ],
-                source,
-            )
+    for entry in _bases(raw, source):
+        reference = package_file(entry)
+        if reference is None:
+            base, reader = store.resolve(path.parent / entry), store
+        else:
+            found = reference.locate()
+            if found is None:
+                raise ConfigError(
+                    [
+                        ConfigIssue(
+                            "extends",
+                            f"cannot find {entry}: no import search path entry holds "
+                            f"{reference.package}/{reference.file}; install the "
+                            "package into the environment that runs smelt",
+                        )
+                    ],
+                    source,
+                )
+            # An installed base is read from disk, also in a check of the Git index.
+            base, reader = found, _INSTALLED
         _visit(
-            store.resolve(path.parent / parent),
-            store,
+            base,
+            reader,
             parse_yaml,
             parents=(*parents, path),
             composed=composed,
@@ -166,6 +166,41 @@ def _visit(
     )
     _collect_rules(raw, composed, source=source)
     composed.files.append(path)
+    if store is _INSTALLED:
+        composed.installed.add(path)
+
+
+def _bases(raw: dict[str, Any], source: str) -> list[str]:
+    """The bases a file extends, in the order they apply."""
+    if "extends" not in raw:
+        return []
+    declared = raw["extends"]
+    entries = declared if isinstance(declared, list) else [declared]
+    if any(isinstance(entry, str) and entry.startswith("smelt:") for entry in entries):
+        raise ConfigError(
+            [
+                ConfigIssue(
+                    "extends",
+                    "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a base file",
+                )
+            ],
+            source,
+        )
+    if (
+        not entries
+        or not all(_is_base(entry) for entry in entries)
+        or len(set(entries)) != len(entries)
+    ):
+        raise ConfigError([ConfigIssue("extends", _BASE_FORMS)], source)
+    return entries
+
+
+def _is_base(entry: object) -> bool:
+    if not isinstance(entry, str) or not entry.strip():
+        return False
+    if is_package_reference(entry):
+        return package_file(entry) is not None
+    return not Path(entry).anchor and "://" not in entry
 
 
 def _collect_rules(

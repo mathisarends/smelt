@@ -164,13 +164,16 @@ def config_files(path: Path, *, store: SourceStore | None = None) -> ConfigFiles
     """Configuration files in inheritance order: bases, root, then workspace members.
 
     Only the YAML is read, so a version 1 workspace can be migrated as a whole.
+    Bases of installed packages are left out: their package owns them.
     """
     view = store if store is not None else SourceStore()
     path = view.resolve(path)
     if (workspace := _workspace_of(path, view)) is not None:
         path = workspace[0]
     composed = compose_config(path, view, _load_yaml)
-    project = tuple(dict.fromkeys(composed.files))
+    project = tuple(
+        file for file in dict.fromkeys(composed.files) if file not in composed.installed
+    )
     members = (
         member_config_files(path.parent, store=view).values()
         if _declares_workspace(composed.raw)

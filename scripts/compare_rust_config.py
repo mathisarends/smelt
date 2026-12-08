@@ -503,7 +503,25 @@ def _composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         "ignore": [{"rule": "CPX005", "paths": ["app/x.py"], "reason": "new"}],
     }
     yield Case("valid extends", "smelt.yml", _dump(child))
-    for parent in ("missing.yml", "smelt:strict", "/abs.yml", "a://b", "", "smelt.yml"):
+    parents: tuple[object, ...] = (
+        "missing.yml",
+        "smelt:strict",
+        "/abs.yml",
+        "a://b",
+        "",
+        "smelt.yml",
+        ["base.yml"],
+        ["base.yml", "base.yml"],
+        ["base.yml", "missing.yml"],
+        ["base.yml", 3],
+        ["smelt:strict"],
+        [],
+        "pkg:smelt_absent_policy/base.yml",
+        "pkg:smelt_absent_policy",
+        "pkg:smelt_absent_policy/../base.yml",
+        "pkg:1policy/base.yml",
+    )
+    for parent in parents:
         yield Case(
             f"extends {parent!r}",
             "smelt.yml",

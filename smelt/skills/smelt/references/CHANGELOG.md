@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
+
+- Share one policy across repositories: `extends` now takes a list of bases and
+  `pkg:<package>/<file>`, a YAML file of a package installed beside Smelt.
+  Bases apply in the listed order; staged checks read a package base from the
+  installed package. See
+  [policy from an installed package](docs/configuration.md#policy-from-an-installed-package).
+  **Compatibility:** a single local path keeps working. The message for an
+  invalid `extends` value changed.
+
 ## [0.22.1] - 2026-12-03
 
 - Python 3.15 is supported and tested on Linux, Windows and macOS.

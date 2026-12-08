@@ -458,6 +458,57 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert fell_back == (exit_code == 2)
 
 
+@pytest.fixture
+def packaged_policy_project(tmp_path: Path) -> Path:
+    write_project(
+        tmp_path,
+        {
+            "site/house_policy/base.yml": "rules: {idioms/redundant-name-alias: error}\n",
+            "project/smelt.yml": (
+                "version: 2\n"
+                "extends: [pkg:house_policy/base.yml, local.yml]\n"
+                "project: {root_packages: [app]}\n"
+            ),
+            "project/local.yml": "rules: {typing/implicit-optional-default: warning}\n",
+            "project/app/__init__.py": "class Password:\n    pass\n\n\nSecret = Password\n",
+        },
+    )
+    return tmp_path
+
+
+def test_native_check_reads_installed_bases_like_python(
+    packaged_policy_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    monkeypatch.setenv("PYTHONPATH", str(packaged_policy_project / "site"))
+    project = packaged_policy_project / "project"
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(project, args, native=True)
+
+    assert not fell_back
+    assert (code, report) == _check(project, args, native=False)[:2]
+    assert [v["code"] for v in json.loads(report)["violations"]] == ["IDM004"]
+
+
+def test_native_check_leaves_a_missing_installed_base_to_python(
+    packaged_policy_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    project = packaged_policy_project / "project"
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(project, args, native=True)
+
+    assert fell_back
+    assert (code, report) == _check(project, args, native=False)[:2]
+    assert code == 2
+    assert b"cannot find pkg:house_policy/base.yml" in report
+
+
 def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
