@@ -170,12 +170,17 @@ impl CrossFeature {
         })
     }
 
-    pub fn labels(&self) -> Vec<String> {
+    /// The allowances that can apply to an import from `feature`: every layer
+    /// pair and the edges that start in that feature.
+    pub fn labels_from(&self, feature: &str) -> Vec<String> {
         self.allow
             .iter()
-            .map(|allowance| match allowance {
-                Allowance::Layers { label, .. } => label.clone(),
-                Allowance::Edge { source, target } => format!("{source} -> {target}"),
+            .filter_map(|allowance| match allowance {
+                Allowance::Layers { label, .. } => Some(label.clone()),
+                Allowance::Edge { source, target } => source
+                    .strip_prefix(feature)
+                    .is_some_and(|layer| layer.starts_with('.'))
+                    .then(|| format!("{source} -> {target}")),
             })
             .collect()
     }

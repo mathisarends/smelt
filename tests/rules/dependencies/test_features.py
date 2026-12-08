@@ -154,6 +154,36 @@ class TestCrossFeatureImport:
             "{from: billing.application, to: voice.domain}."
         )
 
+    def test_a_finding_lists_only_the_allowances_of_the_importing_feature(
+        self, tmp_path: Path
+    ) -> None:
+        allow = (
+            "    allow:\n"
+            '      - "application -> application"\n'
+            "      - {from: billing.application, to: voice.application}\n"
+            "      - {from: voice.domain, to: billing.domain}\n"
+        )
+        root = _project(
+            tmp_path,
+            {
+                "smelt.yml": CONFIG.replace(
+                    '    allow: ["application -> application"]\n', allow
+                ),
+                "gw/features/billing/application/invoices.py": "from gw.features.voice.domain import call\n",
+            },
+        )
+
+        [found] = violations(root, CheckOptions(select=("ARC002",)))
+
+        assert found.expected == {
+            "cross_feature_allow": [
+                "application -> application",
+                "billing.application -> voice.application",
+            ]
+        }
+        assert found.hint is not None
+        assert "voice.domain -> billing.domain" not in found.hint
+
     def test_shared_module_edge_names_the_shared_entry(self, tmp_path: Path) -> None:
         root = _project(
             tmp_path,
