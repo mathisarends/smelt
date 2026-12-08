@@ -143,6 +143,18 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
+With `extends: [pkg:house_policy/base.yml, ../smelt.base.yml]` the package base
+applies first, then `../smelt.base.yml`, then the file itself:
+
+| Setting | `house_policy/base.yml` | `../smelt.base.yml` | `smelt.yml` | Result |
+| --- | --- | --- | --- | --- |
+| `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
+| `style.imports` | `{style: relative}` | `{max_relative_level: 2}` | | both keys: mappings merge |
+| `tests/misplaced-test` | `error` | | `warning` | `warning` |
+| `visibility/internal-public-member` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
+
+`smelt config show --sources` names the file behind each effective value.
+
 ### Policy from an installed package
 
 One policy can serve many repositories as a small Python package that holds
