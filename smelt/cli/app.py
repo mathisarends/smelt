@@ -209,6 +209,11 @@ def _add_discovery(sub: _Subparsers) -> None:
         action="store_true",
         help="list rules without an explicit setting or policy activation",
     )
+    rules.add_argument(
+        "--counts",
+        action="store_true",
+        help="with --unconfigured: check those rules once and order them by findings",
+    )
     rules.set_defaults(handler=commands.handler("rules"))
 
     context = sub.add_parser(
