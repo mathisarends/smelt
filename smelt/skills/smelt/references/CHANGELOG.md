@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-09
+
 See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
 
 - Share one policy across repositories: `extends` now takes a list of bases and
@@ -1915,7 +1917,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/mathisarends/smelt/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/mathisarends/smelt/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/mathisarends/smelt/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/mathisarends/smelt/compare/v0.20.0...v0.21.0

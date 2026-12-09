@@ -8,7 +8,7 @@ Install it beside Smelt from this repository:
 
 ```toml
 [dependency-groups]
-dev = ["smelt", "house-policy"]
+dev = ["smelt-cli==0.23.0", "house-policy"]
 
 [tool.uv.sources]
 house-policy = { git = "https://github.com/mathisarends/smelt", subdirectory = "policies" }

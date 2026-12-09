@@ -27,7 +27,7 @@
    ```
 
    Run `smelt check` once after upgrading. For each rule that starts to report,
-   fix the findings, record them with `smelt debt record`, or keep the policy
+   fix the findings, record them with `smelt debt`, or keep the policy
    unchecked as before:
 
    ```yaml
