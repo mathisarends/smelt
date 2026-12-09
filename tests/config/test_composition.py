@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.config.loader import config_files
-from tests.helpers import write_project
+from tests.helpers import check, write_project
 
-if TYPE_CHECKING:
-    from pathlib import Path
+_POLICIES = Path(__file__).resolve().parents[2] / "policies"
 
 
 def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
@@ -171,6 +170,25 @@ def test_package_base_is_read_from_the_import_search_path(
     assert config_files(tmp_path / "project/smelt.yml").project == (
         (tmp_path / "project/smelt.yml").resolve(),
     )
+
+
+def test_repository_house_policy_activates_every_rule_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+        },
+    )
+    monkeypatch.syspath_prepend(str(_POLICIES))
+
+    named = set(load_config(tmp_path / "smelt.yml").config.rules)
+    outcome = check(tmp_path)
+
+    assert named <= {rule.name for rule, _ in outcome.active}
+    assert outcome.report.configuration_diagnostics == []
 
 
 def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:

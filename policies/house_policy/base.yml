@@ -1,0 +1,99 @@
+# Shared rule settings for the maintainer's Python projects.
+# A project extends it with `extends: [pkg:house_policy/base.yml]` and adds
+# its own layers, packages and test layout; its own rules entries win.
+
+rules:
+  # Import cycles and complete source classification.
+  architecture/import-cycle: error
+  architecture/unclassified-module: error
+  architecture/uncovered-source: error
+
+  # Keep decisions and collaborator calls readable.
+  complexity/duplicate-function: warning
+  complexity/duplicate-parameter-group: hint
+  complexity/excess-attribute-depth: warning
+  complexity/excess-comprehension-loops: {severity: warning, max: 1}
+  complexity/excess-constructor-decisions: {severity: hint, max: 2}
+  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  complexity/forbidden-nested-conditional: error
+  complexity/inline-call-argument: error
+  complexity/inline-constructor-receiver: warning
+
+  # Framework checks apply where their imports are present.
+  frameworks/prefer-secret-type: error
+
+  # Prefer explicit control flow and interface contracts.
+  idioms/bundled-instance-assignment: error
+  idioms/duplicate-narrowing-assert: error
+  idioms/loop-invariant-collection: warning
+  idioms/missing-broad-except-reason: error
+  idioms/missing-interface-docstring: warning
+  idioms/redundant-getattr: warning
+  idioms/redundant-name-alias: error
+
+  # Import through the owning package where it exposes an API.
+  imports/excess-module-imports: {severity: hint, max: 10}
+  imports/prefer-package-import: error
+
+  # File names, definition order and module organization.
+  layout/definition-order: error
+  layout/misplaced-module-logger: error
+  layout/misplaced-private-constant: error
+  layout/misplaced-static-helper: error
+  layout/redundant-comment: warning
+  layout/redundant-module-name: error
+  layout/reexport-only-module: error
+
+  # Explain suppressions so reviewers can reevaluate them.
+  meta/missing-tool-suppression-reason: error
+
+  # Consistent model contracts and explicit serialized enum values.
+  modeling/dataclass-field-mutation: error
+  modeling/duplicate-class-name: error
+  modeling/forbidden-class-affix: error
+  modeling/implicit-duration-unit: error
+  modeling/mutable-field-in-frozen-dataclass: error
+  modeling/parallel-record-fields: error
+  modeling/prefer-error-name: error
+  modeling/prefer-str-enum-discriminator: error
+  modeling/redundant-str-enum-value: error
+  modeling/str-enum-value-convention: error
+
+  # Deterministic tests with observable outcomes.
+  tests/duplicate-fixture-name: hint
+  tests/excess-patches: {severity: error, max: 3}
+  tests/independent-case-loop: warning
+  tests/inline-cleanup: hint
+  tests/missing-await-assertion: error
+  tests/missing-mock-spec: hint
+  tests/missing-outcome-check: error
+  tests/missing-skip-reason: error
+  tests/nondeterministic-data: error
+  tests/parameter-dependent-branch: hint
+  tests/private-access: error
+  tests/string-patch-target: error
+  tests/unbounded-wait: error
+  tests/vacuous-assertion: error
+
+  # Precise, named types.
+  typing/anonymous-dict-type: hint
+  typing/anonymous-tuple-type: error
+  typing/deprecated-async-contextmanager-return: error
+  typing/duplicate-enum-literal: hint
+  typing/duplicate-literal-type: error
+  typing/implicit-optional-default: error
+  typing/prefer-deferred-annotations: error
+  typing/prefer-inline-type-parameters: error
+
+  # Keep implementation details private and exports deliberate.
+  visibility/deep-package-reexport: error
+  visibility/excess-private-definitions: {severity: warning, max: 12}
+  visibility/foreign-private-access: error
+  visibility/internal-public-attribute: error
+  visibility/internal-public-member: error
+  visibility/internal-public-module-symbol: error
+  visibility/misplaced-dunder-all: error
+  visibility/redundant-private-delegate: error
+  visibility/reexport-convention: error
+  visibility/test-only-public-attribute: error
+  visibility/test-only-public-function: error
