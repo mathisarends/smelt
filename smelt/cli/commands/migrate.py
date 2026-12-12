@@ -50,16 +50,15 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     # A broad selector can depend on an implicit activation we have yet to name.
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))
+    enablements = [
+        RuleEnablement(location, rule.name, settings.migration_severity(rule, location))
+        for rule, locations in settings.policy_enablements()
+        for location in locations
+    ]
     root.apply(
         enable_rules(
             root.after,
-            [
-                RuleEnablement(
-                    location, rule.name, settings.migration_severity(rule, location)
-                )
-                for rule, locations in settings.policy_enablements()
-                for location in locations
-            ],
+            enablements,
         )
     )
     base = loaded.root
@@ -157,7 +156,8 @@ def _migrate_files(path: Path) -> dict[Path, _File]:
 
 
 def _preview(files: Mapping[Path, _File]) -> _Preview:
-    return _Preview({path: file.content for path, file in files.items()})
+    contents = {path: file.content for path, file in files.items()}
+    return _Preview(contents)
 
 
 def _label(path: Path, root: Path) -> str:

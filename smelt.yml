@@ -83,7 +83,6 @@ style:
     pydantic.BaseModel: smelt.config.input_model.InputModel
 
   dataclass_options: [slots]
-  call_argument_kinds: [await]
 
   overrides:
     config-inputs:

@@ -68,11 +68,12 @@ def _groups(
 
 
 def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
+    codes = {v.code for v in found}
     group: dict[str, Any] = {
         "kind": kind,
         "key": key,
         "count": len(found),
-        "codes": sorted({v.code for v in found}),
+        "codes": sorted(codes),
         "violations": [v.finding_id for v in found],
     }
     if kind in ("facade", "edge"):
@@ -80,7 +81,8 @@ def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
         group["direct"] = len(found) - transitive
         group["transitive"] = transitive
     if kind == "facade":
-        group["edges"] = sorted({v.edge for v in found if v.edge})
+        edges = {v.edge for v in found if v.edge}
+        group["edges"] = sorted(edges)
     if kind == "cycle":
         first = found[0]
         group["witness"] = [link.to_json() for link in first.import_chain]
@@ -89,6 +91,15 @@ def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
         )
     if kind == "shared_helper":
         expected = found[0].expected or {}
+        affected_tests = [
+            {
+                "test": (v.expected or {})["test"],
+                "call_line": (v.expected or {})["helper"]["call_line"],
+                "call_lines": (v.expected or {})["helper"]["call_lines"],
+                "violation": v.finding_id,
+            }
+            for v in found
+        ]
         group.update(
             operation=expected["operation"],
             location={"path": found[0].path, **expected["operation_location"]},
@@ -98,15 +109,7 @@ def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
             },
             repair=found[0].hint,
             affected_tests=sorted(
-                [
-                    {
-                        "test": (v.expected or {})["test"],
-                        "call_line": (v.expected or {})["helper"]["call_line"],
-                        "call_lines": (v.expected or {})["helper"]["call_lines"],
-                        "violation": v.finding_id,
-                    }
-                    for v in found
-                ],
+                affected_tests,
                 key=lambda test: (
                     test["call_line"] or 0,
                     test["test"],

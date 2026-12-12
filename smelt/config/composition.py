@@ -157,9 +157,10 @@ def _visit(
             parents=(*parents, path),
             composed=composed,
         )
+    own_options = {k: v for k, v in raw.items() if k != "extends"}
     _merge(
         composed.raw,
-        {k: v for k, v in raw.items() if k != "extends"},
+        own_options,
         (),
         source=source,
         origins=composed.origins,

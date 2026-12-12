@@ -206,12 +206,11 @@ def expand_workspace(
         raise ConfigError([ConfigIssue("project.workspace", str(exc))]) from exc
     unknown = sorted(set(config.members) - set(members))
     if unknown:
-        raise ConfigError(
-            [
-                ConfigIssue(f"members.{path}", "not a declared uv workspace member")
-                for path in unknown
-            ]
-        )
+        issues = [
+            ConfigIssue(f"members.{path}", "not a declared uv workspace member")
+            for path in unknown
+        ]
+        raise ConfigError(issues)
     project = config.project
     bases = ([""] if _declares_project(root, store=store) else []) + members
     if "source_roots" in project.model_fields_set:

@@ -88,9 +88,10 @@ def _clashing_test_roots(root: Path, test_roots: list[str]) -> tuple[str, ...]:
                     break
                 names.append(parent.name)
             found[".".join(reversed(names))].add(path.relative_to(root).as_posix())
-    return tuple(
-        sorted(path for paths in found.values() if len(paths) > 1 for path in paths)
+    duplicates = sorted(
+        path for paths in found.values() if len(paths) > 1 for path in paths
     )
+    return tuple(duplicates)
 
 
 def _module_paths(package: Path) -> set[str]:

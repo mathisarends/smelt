@@ -79,7 +79,8 @@ def _brief_lines(brief: RuleBrief, fix: str) -> list[str]:
 def _counts(report: Report, findings: list[Violation], brief: RuleBrief) -> str:
     parts = [_plural(len(findings), "finding")]
     if findings:
-        parts.append(_plural(len({v.path for v in findings}), "file"))
+        paths = {v.path for v in findings}
+        parts.append(_plural(len(paths), "file"))
     groups = {decision(v, brief.group_by) for v in findings}
     if len(groups) > 1:
         parts.append(f"{len(groups)} groups")
