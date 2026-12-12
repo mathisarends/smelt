@@ -7,6 +7,7 @@ import yaml
 
 from smelt.cli import main
 from smelt.config import load_config
+from smelt.config.models import RuleOverride
 from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 
 if TYPE_CHECKING:
@@ -563,3 +564,52 @@ ignore: [{rule: VIS009, paths: [app/tool.py], reason: plugin}]
     path = tmp_path / "smelt.yml"
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
     assert path.read_text(encoding="utf-8") == source
+
+
+def test_moved_parameters_keep_their_v2_selector_during_review(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """version: 2
+project: {root_packages: [app]}
+rules: {TYP009: warning, TST013: warning, TST014: off, TST018: error}
+style:
+  anonymous_dict_min_keys: 4
+  overrides:
+    domain:
+      match: app.domain
+      rules: {typing/anonymous-dict-type: hint}
+      anonymous_dict_min_keys: 5
+tests:
+  skip_reason_pattern: 'PROJ-'
+  duplicate_test_double_min_modules: 3
+  repeated_cleanup: {min_tests: 2}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": source,
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+    assert main([*args, "--review-v3"]) == 0
+    review = capsys.readouterr().out
+    assert "TYP009 -> modeling/anonymous-dict-return" in review
+    assert "TST014 -> tests/duplicate-test-double" in review
+    assert path.read_text(encoding="utf-8") == source
+    assert main([*args, "--write"]) == 0
+    config = load_config(path).config
+    assert config.structure.anonymous_dict_min_keys == 4
+    assert config.structure.contracts["domain"].anonymous_dict_min_keys == 5
+    assert config.tests.skip_reason_pattern == "PROJ-"
+    assert config.tests.duplicate_test_double_min_modules == 3
+    assert config.tests.repeated_cleanup is not None
+    assert config.tests.repeated_cleanup.min_tests == 2
+    assert config.rules["tests/duplicate-test-double"] == RuleOverride(
+        severity="off", min_modules=3
+    )
+    assert config.rules["modeling/anonymous-dict-return"] == RuleOverride(
+        severity="warning", min_keys=4
+    )

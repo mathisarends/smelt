@@ -349,6 +349,13 @@ def _parameter(
         return
     rule, field = destination
     rules = _mapping(owner, "rules")
+    # The review still needs the original selector to explain its rename.
+    # Attach the parameter to that entry instead of selecting the rule twice.
+    if rule not in rules:
+        for selector in rules:
+            if isinstance(selector, str) and replacement_selectors(selector) == (rule,):
+                rule = selector
+                break
     if passive and rule not in rules:
         raise ConfigError(
             [
