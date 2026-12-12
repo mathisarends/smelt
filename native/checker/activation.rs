@@ -217,7 +217,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 39] = [
+static POLICIES: [(&str, Activation); 40] = [
     (
         "LAY007",
         config(|config| {
@@ -360,6 +360,13 @@ static POLICIES: [(&str, Activation); 39] = [
         config(|config| truthy(&config["tests"]["forbidden_mock_paths"])),
     ),
     ("TST005", config(max_patches_per_test)),
+    (
+        "TST018",
+        Activation {
+            required: false,
+            condition: Condition::Config(|config| is_set(&config["tests"]["repeated_cleanup"])),
+        },
+    ),
 ];
 
 #[cfg(test)]

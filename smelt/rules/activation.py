@@ -243,6 +243,11 @@ POLICIES = {
         "tests.forbidden_mock_paths contains test path patterns.",
         lambda config: bool(config.tests.forbidden_mock_paths),
     ),
+    "TST018": PolicyActivation(
+        "tests.repeated_cleanup selects review of repeated lifecycle code.",
+        lambda config: config.tests.repeated_cleanup is not None,
+        required=False,
+    ),
     "TST005": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,

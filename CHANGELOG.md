@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set `tests.repeated_cleanup: {}` for one [TST018](docs/rules/TST018.md)
+  hint per module with at least three matching cleanup frames. Plain
+  `tests/inline-cleanup` keeps its existing per-test behavior.
+
 - Inspect `coverage.allowance_usage` with `check --show-coverage --format json`.
   [MET007](docs/rules/MET007.md) optionally flags unused cross-feature
   allowances after a complete check.

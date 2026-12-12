@@ -6,7 +6,7 @@ mod skips;
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
     TestModule, call_only_async_mocks, helper_outcome_review, independent_case_loops,
-    inline_cleanups, parameter_branches, unbounded_waits, vacuous_outcomes,
+    inline_cleanups, parameter_branches, repeated_cleanup, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::config::TestPolicy;
 use crate::checker::patterns::PathPattern;
@@ -161,7 +161,10 @@ pub fn check(
         "TST013" => untracked_skips(&report, project),
         "TST015" if !mock_banned => doubles::missing_mock_specs(&report),
         "TST017" => parameter_dependent_branches(&report, project),
-        "TST018" => cleanups(&report),
+        "TST018" => match project.policy.repeated_cleanup_min_tests {
+            Some(minimum) => repeated_cleanups(&report, minimum),
+            None => cleanups(&report),
+        },
         _ => Vec::new(),
     }
 }
@@ -550,6 +553,36 @@ fn parameter_dependent_branches(
         ));
     }
     found
+}
+
+fn repeated_cleanups(report: &Report<'_, '_>, minimum: usize) -> Vec<Violation> {
+    let module = report.module;
+    let repeated = repeated_cleanup(&module.tests, minimum);
+    let Some(first) = repeated.first() else {
+        return Vec::new();
+    };
+    let anchor = first.tests[0];
+    let groups: Vec<_> = repeated.iter().map(|group| {
+        let locations: Vec<_> = group.tests.iter().map(|test| json!({
+            "test": test.name, "line": module.function_line(test.node),
+        })).collect();
+        json!({
+            "factory": group.lifecycle.factory, "method": group.lifecycle.method,
+            "await_factory": group.lifecycle.await_factory, "await_cleanup": group.lifecycle.await_cleanup,
+            "locations": locations,
+        })
+    }).collect();
+    let message = format!(
+        "{} tests release {}() with {}() in their own finally blocks",
+        first.tests.len(),
+        first.lifecycle.factory,
+        first.lifecycle.method
+    );
+    vec![report.at_line(
+        message, module.function_line(anchor.node),
+        json!({"test":anchor.name, "min_tests": minimum, "groups": groups}),
+        "Share setup and release in a yield fixture or context manager if the tests need the same lifecycle.",
+    )]
 }
 
 fn cleanups(report: &Report<'_, '_>) -> Vec<Violation> {

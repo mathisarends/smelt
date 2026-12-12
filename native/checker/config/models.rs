@@ -1269,10 +1269,18 @@ fn mirror_pattern(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "RepeatedCleanup",
+        vec![with_default("min_tests", Ty::Int(Some(2)), json!(3))],
+    )
+});
+
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "TestsConfig",
         vec![
+            optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

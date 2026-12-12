@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from smelt.diagnostics.violation import Severity
 from tests.helpers import violations, write_project
 
@@ -187,4 +189,70 @@ def test_inline_cleanup_review_is_opt_in_and_suppressible(tmp_path: Path) -> Non
             suppression="  # smelt: ignore[TST018] -- Stops the server of this scenario."
         ),
     )
+    assert violations(root) == []
+
+
+def _frames(count: int) -> str:
+    return "".join(
+        f"async def test_stream_{n}():\n"
+        f"    server{n} = await start_server()\n"
+        "    try:\n"
+        f"        assert await server{n}.read()\n"
+        "    finally:\n"
+        f"        await server{n}.close()\n"
+        for n in range(count)
+    )
+
+
+def test_repeated_cleanup_groups_local_resources_at_the_first_test(
+    tmp_path: Path,
+) -> None:
+    config = (
+        "version: 2\nproject: {root_packages: [app]}\ntests: {repeated_cleanup: {}}\n"
+    )
+    root = _project(tmp_path, _frames(3), config)
+    [found] = violations(root)
+    assert (found.code, found.line, found.severity) == ("TST018", 1, Severity.HINT)
+    assert found.expected is not None
+    [group] = found.expected["groups"]
+    assert group["factory"] == "start_server"
+    assert group["method"] == "close"
+    assert group["locations"] == [
+        {"test": "test_stream_0", "line": 1},
+        {"test": "test_stream_1", "line": 7},
+        {"test": "test_stream_2", "line": 13},
+    ]
+
+
+@pytest.mark.parametrize(
+    "neighbor",
+    [
+        "",
+        "async def test_fixture(server):\n    try: assert server.ready\n    finally: await server.close()\n",
+        _frames(1)
+        .replace("stream_0", "different")
+        .replace("start_server", "open_socket"),
+        "async def test_lifecycle():\n    server = await start_server()\n    try: await server.read()\n    finally: await server.close()\n    assert server.closed\n",
+        "async def test_assertion():\n    server = await start_server()\n    try: await server.read()\n    finally: assert await server.close()\n",
+        "async def test_handled():\n    server = await start_server()\n    try: await server.read()\n    except TimeoutError: pass\n    finally: await server.close()\n",
+        "async def test_rebound():\n    server = await start_server()\n    try: server = other\n    finally: await server.close()\n",
+        "async def test_cancel():\n    server = await start_server()\n    try: await server.read()\n    finally:\n        server.cancel()\n        await server\n",
+    ],
+)
+def test_two_frames_and_unrelated_cleanup_stay_quiet(
+    tmp_path: Path, neighbor: str
+) -> None:
+    config = POLICY + "\n    tests: {repeated_cleanup: {min_tests: 3}}\n"
+    assert violations(_project(tmp_path, _frames(2) + neighbor, config)) == []
+
+
+def test_repeated_cleanup_threshold_and_explicit_off(tmp_path: Path) -> None:
+    config = POLICY + "\n    tests: {repeated_cleanup: {min_tests: 2}}\n"
+    root = _project(tmp_path, _frames(2), config)
+    [found] = violations(root)
+    assert (
+        found.message
+        == "2 tests release start_server() with close() in their own finally blocks"
+    )
+    write_project(root, {"smelt.yml": config.replace("hint", "off")})
     assert violations(root) == []
