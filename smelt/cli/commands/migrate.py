@@ -28,15 +28,45 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.cli.support import Console
+    from smelt.engine.rule_migration import RuleReview
 
 
 _REVIEW_VERSION = 2
 _CURRENT_VERSION = 3
 
 
+class _InstalledBases(SourceStore):
+    """Bases of installed packages, converted in memory for one migration step.
+
+    Their package owns the files. It can be upgraded before or after the project,
+    so a base may still use the v2 catalog or already use the v3 catalog.
+    """
+
+    def __init__(self, *, review: bool) -> None:
+        self._review = review
+        self.outdated: set[Path] = set()
+
+    def installed(self) -> SourceStore:
+        return self
+
+    def read_bytes(self, path: Path) -> bytes:
+        text = super().read_bytes(path).decode("utf-8-sig")
+        try:
+            converted = migrate_policy(text, review=self._review).text
+        except ConfigError as exc:
+            raise ConfigError(exc.issues, path.as_posix()) from exc
+        if converted != text:
+            self.outdated.add(path)
+        return converted.encode()
+
+
 class _Preview(SourceStore):
-    def __init__(self, contents: Mapping[Path, bytes]) -> None:
+    def __init__(self, contents: Mapping[Path, bytes], bases: SourceStore) -> None:
         self._contents = contents
+        self._bases = bases
+
+    def installed(self) -> SourceStore:
+        return self._bases
 
     def read_bytes(self, path: Path) -> bytes:
         content = self._contents.get(path)
@@ -63,16 +93,15 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     if args.review_v3:
         return _review_v3(path, console)
     if version == _REVIEW_VERSION:
-        review = review_rules(
-            load_config(path, store=_preview(_migrate_files(path, review=True)))
-        )
+        review = _review(path)
         if review.decisions:
             issues = [
                 ConfigIssue("migration", decision) for decision in review.decisions
             ]
             raise ConfigError(issues)
     files = _migrate_files(path)
-    loaded = load_config(path, store=_preview(files))
+    bases = _InstalledBases(review=False)
+    loaded = load_config(path, store=_preview(files, bases))
     rules = build_rule_set(loaded, lazy=True)
     # A broad selector can depend on an implicit activation we have yet to name.
     settings = RuleSettings(rules, loaded, validate=False)
@@ -105,10 +134,15 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
                 ),
                 end="",
             )
-    store = _preview(files)
+    store = _preview(files, bases)
     loaded = load_config(path, store=store)
     policy = RuleSettings(rules, loaded)
     policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
+    for source in sorted(bases.outdated):
+        console.print(
+            f"{source.as_posix()}: this installed base still uses version 2 names; "
+            "upgrade its package before the next check."
+        )
     changed = [file for file in files.values() if file.changed]
     if not changed:
         console.print("Configuration already uses the current keys and selectors.")
@@ -119,9 +153,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
 
 
 def _review_v3(path: Path, console: Console) -> int:
-    review = review_rules(
-        load_config(path, store=_preview(_migrate_files(path, review=True)))
-    )
+    review = _review(path)
     console.print("v3 rule review (read-only). Stored debt entries are not converted.")
     if review.changes:
         console.print("Renames and effective merged settings:")
@@ -136,6 +168,12 @@ def _review_v3(path: Path, console: Console) -> int:
     return EXIT_OK
 
 
+def _review(path: Path) -> RuleReview:
+    files = _migrate_files(path, review=True)
+    bases = _InstalledBases(review=True)
+    return review_rules(load_config(path, store=_preview(files, bases)))
+
+
 class _File:
     """One config file of the migration, keeping its encoding and line endings."""
 
@@ -145,7 +183,11 @@ class _File:
         self._encoding = (
             "utf-8-sig" if self.original.startswith(b"\xef\xbb\xbf") else "utf-8"
         )
-        self.before = self.original.decode(self._encoding)
+        text = self.original.decode(self._encoding)
+        unified = text.replace("\r\n", "\n")
+        # The YAML round trip drops blank lines that end in CRLF.
+        self._crlf = "\r\n" in text and unified.count("\n") == text.count("\r\n")
+        self.before = unified if self._crlf else text
         self.after = self.before
         self.notes: list[str] = []
 
@@ -155,9 +197,7 @@ class _File:
 
     @property
     def content(self) -> bytes:
-        after = self.after
-        if "\r\n" in self.before and "\n" not in self.before.replace("\r\n", ""):
-            after = after.replace("\r\n", "\n").replace("\n", "\r\n")
+        after = self.after.replace("\n", "\r\n") if self._crlf else self.after
         return after.encode(self._encoding)
 
     @property
@@ -173,7 +213,8 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
     )
     bases = set(inputs.project[:-1])
     inherited_rules: frozenset[str] = frozenset()
-    original = _preview(files)
+    disk = SourceStore()
+    original = _preview(files, disk)
     project_layers = LayerModuleMigration()
     for source, file in files.items():
         layers = project_layers if source in inputs.project else LayerModuleMigration()
@@ -201,9 +242,9 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
     return files
 
 
-def _preview(files: Mapping[Path, _File]) -> _Preview:
+def _preview(files: Mapping[Path, _File], bases: SourceStore) -> _Preview:
     contents = {path: file.content for path, file in files.items()}
-    return _Preview(contents)
+    return _Preview(contents, bases)
 
 
 def _label(path: Path, root: Path) -> str:

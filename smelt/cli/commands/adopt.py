@@ -195,7 +195,7 @@ def _update_debt(
     )
     if any(v.code == "architecture/uncovered-source" for v in outcome.unfiltered):
         raise CliError(
-            "Resolve strict coverage gaps (architecture/uncovered-source before "
+            "Resolve strict coverage gaps (architecture/uncovered-source) before "
             "recording or pruning debt; coverage cannot be accepted as debt. "
             "`smelt check --select architecture/uncovered-source` lists them."
         )

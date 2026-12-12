@@ -8,7 +8,8 @@ static MIGRATIONS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
         .expect("generated rule migration catalog")
 });
 
-fn replacement(key: &str) -> Option<&'static str> {
+/// The v3 rule that covers a retired selector.
+pub fn replacement(key: &str) -> Option<&'static str> {
     MIGRATIONS
         .get(key)
         .or_else(|| MIGRATIONS.get(key.to_ascii_uppercase().as_str()))

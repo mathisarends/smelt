@@ -11,14 +11,14 @@ import yaml
 from smelt.config.bases import is_package_reference, package_file
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.models import PackagePolicy
-from smelt.config.source import SourceStore
 from smelt.config.workspace import member_raw_issues
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from smelt.config.source import SourceStore
+
 _MAX_DEPTH = 32
-_INSTALLED = SourceStore()
 _BASE_FORMS = (
     "each base must be a local relative file path or pkg:<package>/<file> "
     "for a file of an installed package; list several bases to apply them in order"
@@ -148,8 +148,8 @@ def _visit(
                     ],
                     source,
                 )
-            # An installed base is read from disk, also in a check of the Git index.
-            base, reader = found, _INSTALLED
+            base, reader = found, store.installed()
+        inherited = len(composed.files)
         _visit(
             base,
             reader,
@@ -157,6 +157,8 @@ def _visit(
             parents=(*parents, path),
             composed=composed,
         )
+        if reference is not None:
+            composed.installed.update(composed.files[inherited:])
     own_options = {k: v for k, v in raw.items() if k != "extends"}
     _merge(
         composed.raw,
@@ -167,8 +169,6 @@ def _visit(
     )
     _collect_rules(raw, composed, source=source)
     composed.files.append(path)
-    if store is _INSTALLED:
-        composed.installed.add(path)
 
 
 def _bases(raw: dict[str, Any], source: str) -> list[str]:

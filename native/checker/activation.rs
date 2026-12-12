@@ -190,11 +190,9 @@ fn layers(config: &Value) -> impl Iterator<Item = &Value> {
 
 fn max_patches_per_test(config: &Value) -> bool {
     let rules = &config["rules"];
-    ["tests/excess-patches", "tests/excess-patches"]
-        .iter()
-        .any(|key| {
-            rules[*key].is_object() && rules[*key].get("max").is_some_and(|max| !max.is_null())
-        })
+    rules["tests/excess-patches"]
+        .get("max")
+        .is_some_and(|max| !max.is_null())
 }
 
 const fn config(matches: fn(&Value) -> bool) -> Activation {

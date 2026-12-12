@@ -180,7 +180,8 @@ importing the package, so the package needs no code and none of it runs.
   packages with `pkg:`.
 - A package base cannot declare `plugins`; project rules stay in the project.
 - `smelt config migrate --write` rewrites the project's own files only. Migrate
-  the policy package in its repository.
+  the policy package in its repository, through a project that extends the base
+  by its relative path.
 - A missing package is a configuration error that names the reference.
 
 ### Reviewing the v3 rule catalog
@@ -197,7 +198,8 @@ family membership, missing reasons, plugin namespace collisions
 and configured debt files. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
 before reviewing the remaining rules. The review reads the Python
 files in the project inventory. It cannot determine whether a justification
-still covers a broader rule or convert individual debt entries.
+still covers a broader rule or convert individual debt entries. An exception
+that already uses the new name of a merged rule counts as reviewed.
 
 The command returns 1 for decisions to review, 2 for invalid input and 0
 otherwise. It never writes files and cannot be combined with `--write`.

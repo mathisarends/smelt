@@ -613,3 +613,122 @@ tests:
     assert config.rules["modeling/anonymous-dict-return"] == RuleOverride(
         severity="warning", min_keys=4
     )
+
+
+_OUTDATED_BASE = "rules: {typing/unstructured-kwargs: warning, IDM011: warning, typing/anonymous-dict-type: {severity: hint, min_keys: 4}}\n"
+_UPGRADED_BASE = "rules: {typing/implicit-keyword-contract: warning, modeling/anonymous-dict-return: {severity: hint, min_keys: 4}}\n"
+
+
+@pytest.fixture
+def shared_policy_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A v2 project extending a base that its environment installs."""
+    write_project(
+        tmp_path,
+        {
+            "site/house_policy/base.yml": _OUTDATED_BASE,
+            "project/smelt.yml": (
+                "version: 2\n"
+                "extends: [pkg:house_policy/base.yml]\n"
+                "project: {root_packages: [app]}\n"
+                "rules: {IMP004: warning}\n"
+            ),
+            "project/app/__init__.py": "",
+        },
+    )
+    monkeypatch.syspath_prepend(tmp_path / "site")
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("policy", "outdated"), [(_OUTDATED_BASE, True), (_UPGRADED_BASE, False)]
+)
+def test_migrate_accepts_an_installed_base_before_and_after_its_upgrade(
+    shared_policy_project: Path,
+    capsys: pytest.CaptureFixture[str],
+    policy: str,
+    outdated: bool,
+) -> None:
+    base = shared_policy_project / "site/house_policy/base.yml"
+    base.write_text(policy, encoding="utf-8")
+    path = shared_policy_project / "project/smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main([*args, "--review-v3"]) == 0
+    assert "root: typing/implicit-keyword-contract: warning" in capsys.readouterr().out
+    assert main([*args, "--write"]) == 0
+
+    noted = "this installed base still uses version 2 names" in capsys.readouterr().out
+    assert noted is outdated
+    assert base.read_text(encoding="utf-8") == policy
+    migrated = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert migrated["version"] == 3
+    assert migrated["rules"] == {"api/prefer-facade-import": "warning"}
+
+
+def test_merged_rule_name_settles_a_conflict_with_an_upgraded_base(
+    shared_policy_project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = shared_policy_project / "site/house_policy/base.yml"
+    base.write_text(_UPGRADED_BASE, encoding="utf-8")
+    path = shared_policy_project / "project/smelt.yml"
+    partial = path.read_text(encoding="utf-8").replace(
+        "IMP004: warning", "TYP011: hint"
+    )
+    path.write_text(partial, encoding="utf-8")
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main([*args, "--write"]) == 2
+    assert "choose one severity for typing/implicit-keyword-contract" in (
+        capsys.readouterr().err
+    )
+
+    chosen = partial.replace("TYP011", "typing/implicit-keyword-contract")
+    path.write_text(chosen, encoding="utf-8")
+    assert main([*args, "--write"]) == 0
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == {
+        "typing/implicit-keyword-contract": "hint"
+    }
+
+
+def test_merged_rule_name_accepts_the_wider_scope_of_an_exception(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = """version: 2
+project: {root_packages: [app]}
+ignore: [{rule: LAY003, paths: [app/_tool.py], reason: Generated}]
+"""
+    source = "value = 1  # smelt: ignore[VIS009] -- Plugin API\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": source})
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main([*args, "--write"]) == 2
+    error = capsys.readouterr().err
+    assert "write layout/module-name-convention to accept that scope" in error
+    assert "write visibility/prefer-private-symbol to accept that scope" in error
+
+    path.write_text(
+        config.replace("LAY003", "layout/module-name-convention"), encoding="utf-8"
+    )
+    (tmp_path / "app/__init__.py").write_text(
+        source.replace("VIS009", "visibility/prefer-private-symbol"), encoding="utf-8"
+    )
+    assert main([*args, "--write"]) == 0
+    [entry] = yaml.safe_load(path.read_text(encoding="utf-8"))["ignore"]
+    assert entry["rule"] == "layout/module-name-convention"
+
+
+def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
+    source = (
+        "version: 2\n\nproject:\n  root_packages: [app]\n\nrules:\n  IMP004: warning\n"
+    )
+    write_project(tmp_path, {"app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    path.write_bytes(source.replace("\n", "\r\n").encode())
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    expected = source.replace("version: 2", "version: 3").replace(
+        "IMP004", "api/prefer-facade-import"
+    )
+    assert path.read_bytes() == expected.replace("\n", "\r\n").encode()

@@ -51,6 +51,10 @@ class SourceStore:
     def inventory(self) -> Iterable[Path] | None:
         return None
 
+    def installed(self) -> SourceStore:
+        """The store for bases of installed packages, on disk even for a Git view."""
+        return SourceStore()
+
     def yaml_inventory(self, root: Path) -> Iterable[str] | None:
         """Project-relative YAML candidates from an immutable inventory, if available."""
         return None

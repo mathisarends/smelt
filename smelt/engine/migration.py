@@ -20,8 +20,9 @@ from smelt.config.models import (
     UNCOVERED_SOURCE,
     PackageBoundary,
 )
+from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import replacement_selectors
+from smelt.rules.renames import replacement_selectors, v2_rule_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -203,6 +204,7 @@ def migrate_policy(
     notes: list[str] = []
     if review:
         _v3_layout(root, notes, review=True)
+        _split_merged_rules(root)
         return _dump(yaml, root, before, text=text, notes=notes)
     _structure(root)
     _coverage(root, notes)
@@ -318,6 +320,26 @@ def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) ->
             )
         if not tests:
             del root["tests"]
+
+
+def _split_merged_rules(root: CommentedMap) -> None:
+    """Compare a merged v3 name as each v2 rule it stands for."""
+    overrides = root.get("overrides")
+    scopes = [root, *(overrides.values() if isinstance(overrides, dict) else ())]
+    for scope in scopes:
+        rules = scope.get("rules") if isinstance(scope, dict) else None
+        if not isinstance(rules, CommentedMap):
+            continue
+        names = [name for name in rules if isinstance(name, str)]
+        configured = {V2_NAMES.get(name.upper(), name) for name in names}
+        for name in names:
+            sources = v2_rule_names(name)
+            if len(sources) > 1:
+                value = rules.pop(name)
+                for source in sources:
+                    # A setting of the former rule stays visible as a conflict.
+                    if source not in configured:
+                        rules[source] = deepcopy(value)
 
 
 def _nest_overrides(root: CommentedMap) -> None:

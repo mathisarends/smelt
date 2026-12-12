@@ -346,11 +346,7 @@ impl TestPolicy {
                 .as_u64()
                 .and_then(|value| usize::try_from(value).ok())
                 .unwrap_or(3),
-            // Both spellings may be set; the name is read last, so it wins.
-            max_patches_per_test: ["tests/excess-patches", "tests/excess-patches"]
-                .iter()
-                .rev()
-                .find_map(|key| rules[*key]["max"].as_u64()),
+            max_patches_per_test: rules["tests/excess-patches"]["max"].as_u64(),
         }
     }
 }

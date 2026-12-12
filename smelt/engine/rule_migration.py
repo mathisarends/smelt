@@ -20,7 +20,7 @@ from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
 from smelt.rules.project import ProjectRule
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import v3_rule_name
+from smelt.rules.renames import v2_rule_names, v3_rule_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -72,16 +72,25 @@ _V2_POLICY = {
 class _ReviewRuleSet(RuleSet):
     def selectors(self) -> dict[str, str]:
         selectors = super().selectors()
-        # The preview moves the old style threshold to the rule before review.
-        selectors["modeling/anonymous-dict-return"] = selectors[
-            "typing/anonymous-dict-type"
-        ]
-        return selectors | {code: selectors[name] for code, name in V2_NAMES.items()}
+        selectors |= {code: selectors[name] for code, name in V2_NAMES.items()}
+        # Shared bases and reviewed files can already use the new names.
+        return selectors | {
+            v3_rule_name(name): selectors[name]
+            for name in V2_NAMES.values()
+            if v3_rule_name(name) not in _MERGED
+        }
 
     def lookup(self, code_or_name: str) -> RuleContract | None:
-        if code_or_name == "modeling/anonymous-dict-return":
-            return self.by_code(code_or_name)
+        previous = v2_rule_names(code_or_name)
+        if len(previous) == 1:
+            return super().lookup(previous[0])
         return super().lookup(V2_NAMES.get(code_or_name.upper(), code_or_name))
+
+    def matching_codes(self, selector: str) -> tuple[str, ...]:
+        if selector in _MERGED:
+            previous = v2_rule_names(selector)
+            return tuple(rule.code for rule in self.rules if rule.name in previous)
+        return super().matching_codes(selector)
 
     def family_codes(self, selector: str) -> tuple[str, ...] | None:
         prefix = selector.lower().removesuffix("/") + "/"
@@ -94,7 +103,9 @@ class _ReviewRuleSet(RuleSet):
 def review_rules(loaded: LoadedConfig) -> RuleReview:
     rules = _review_catalog(loaded)
     ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-    settings = RuleSettings(rules, loaded)
+    # Merged names can enable a former rule without its policy. The comparison
+    # leaves that rule out, and the converted file is validated in full.
+    settings = RuleSettings(rules, loaded, validate=False)
     settings.validate_packages(ctx)
 
     groups: dict[str, list[RuleContract]] = defaultdict(list)
@@ -257,6 +268,8 @@ def _review_exceptions(
         if exception.problem:
             decisions.append(f"{location}: {exception.problem}")
             continue
+        if selector in _MERGED:
+            continue  # The new name already accepts every merged finding.
         rule = rules.lookup(selector)
         if rule is None:
             if exception.inline:
@@ -271,7 +284,8 @@ def _review_exceptions(
         target = v3_rule_name(rule.name)
         if rule.category != Category.PROJECT and len(groups.get(target, [])) > 1:
             decisions.append(
-                f"{location}: {selector} would also suppress other findings under {target} ({exception.reason})"
+                f"{location}: {selector} would also suppress other findings under {target}; "
+                f"write {target} to accept that scope or remove the exception ({exception.reason})"
             )
         elif selector != target:
             changes.append(f"{location}: {selector} -> {target}")
@@ -316,8 +330,16 @@ class _ExceptionSite:
 
 
 def _exceptions(ctx: AnalysisContext) -> Iterator[_ExceptionSite]:
-    for index, entry in enumerate(ctx.config.ignore):
-        yield _ExceptionSite(f"ignore[{index}].rule", entry.rule, entry.reason)
+    members = ctx.config.members
+    # The loader appends each member's entries to those of the root.
+    own = len(ctx.config.ignore) - sum(len(m.ignore) for m in members.values())
+    declared = {"": ctx.config.ignore[:own]} | {
+        f"members.{path}.": member.ignore for path, member in members.items()
+    }
+    for owner, entries in declared.items():
+        for index, entry in enumerate(entries):
+            location = f"{owner}ignore[{index}].rule"
+            yield _ExceptionSite(location, entry.rule, entry.reason)
     for path in sorted(ctx.files.all_python_paths()):
         source = ctx.files.read_text(path)
         if "smelt:" not in source:
