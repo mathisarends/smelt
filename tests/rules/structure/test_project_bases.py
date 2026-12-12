@@ -156,7 +156,7 @@ def test_nested_package_can_lift_the_mapping(tmp_path: Path) -> None:
 def test_accepts_a_reasoned_suppression(tmp_path: Path) -> None:
     source = (
         "from pydantic import BaseModel\n\n\n"
-        "class Raw(BaseModel):  # smelt: ignore[MOD007] -- mirrors a vendor schema\n"
+        "class Raw(BaseModel):  # smelt: ignore[modeling/prefer-project-base-class] -- mirrors a vendor schema\n"
         "    name: str\n"
     )
 

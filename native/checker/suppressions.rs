@@ -21,56 +21,26 @@ pub struct Suppression {
     pub column: usize,
     /// The byte offset of the directive within its line.
     byte_column: usize,
-    file_level: bool,
-    /// Codes, code prefixes and unresolved names; empty for every code.
-    pub codes: Vec<String>,
-    /// The identifiers as the comment spells them, parallel to `codes`.
-    written: Vec<String>,
+    pub file_level: bool,
+    pub selector: String,
+    pub rule: Option<String>,
     pub reason: Option<String>,
     span: Option<(usize, usize)>,
 }
 
 impl Suppression {
-    /// The identifier as the comment spells it.
-    pub fn label<'s>(&'s self, code: &'s str) -> &'s str {
-        self.codes
-            .iter()
-            .zip(&self.written)
-            .rev()
-            .find(|(resolved, _)| *resolved == code)
-            .map_or(code, |(_, written)| written.as_str())
-    }
-
-    /// The listed code prefixes that match none of the `used` codes.
-    pub fn unused_codes<'s>(&'s self, used: &[String]) -> Vec<&'s str> {
-        self.codes
-            .iter()
-            .filter(|prefix| !used.iter().any(|code| code.starts_with(prefix.as_str())))
-            .map(String::as_str)
-            .collect()
-    }
-
-    /// Replace rule names with their codes; unknown names stay as written.
     pub fn resolve_names(mut self, names: &HashMap<&str, &str>) -> Self {
-        for code in &mut self.codes {
-            if is_rule_name(code)
-                && let Some(resolved) = names.get(code.as_str())
-            {
-                *code = (*resolved).to_owned();
-            }
-        }
+        self.rule = names
+            .get(self.selector.as_str())
+            .map(|code| (*code).to_owned());
         self
     }
 
     pub fn matches(&self, violation: &Violation) -> bool {
-        let covers = self.codes.is_empty()
-            || self
-                .codes
-                .iter()
-                .any(|prefix| violation.code.starts_with(prefix.as_str()));
-        covers
-            && (self.file_level
-                || violation.line == Some(self.line)
+        !self.file_level
+            && self.reason.is_some()
+            && self.rule.as_ref() == Some(&violation.code)
+            && (violation.line == Some(self.line)
                 || self
                     .span
                     .zip(violation.line)
@@ -112,13 +82,11 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
         let Some(captures) = DIRECTIVE.captures(comment) else {
             continue;
         };
-        let codes: Vec<String> = captures
+        let selector = captures
             .name("codes")
-            .map_or("", |codes| codes.as_str())
-            .split(',')
-            .filter(|code| !code.trim().is_empty())
-            .map(identifier)
-            .collect();
+            .map_or("", |s| s.as_str())
+            .trim()
+            .to_owned();
         let reason = captures
             .name("reason")
             .map(|reason| reason.as_str().trim())
@@ -146,8 +114,8 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
                 .count(),
             byte_column,
             file_level: &captures["kind"] == "ignore-file",
-            written: codes.clone(),
-            codes,
+            selector,
+            rule: None,
             reason,
             span,
         });
@@ -155,44 +123,24 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
     found
 }
 
-/// Rewrite the directive's identifiers through `drop`, or remove it entirely.
-///
-/// `drop` maps identifiers to their replacements, none removing them; `None`, or
-/// nothing left, removes the directive and the whitespace before it, or its whole
-/// line when nothing else is on it.
+/// Edit just the selector, or remove the whole directive and any now-empty line.
 pub fn directive_edit(
     text: &SourceText,
     suppression: &Suppression,
-    drop: Option<&[(String, Vec<String>)]>,
+    replacement: Option<&str>,
 ) -> Option<Value> {
     let start = text.line_start(suppression.line);
     let end = text.line_end(suppression.line);
     let line = text.text[start..end].trim_end_matches(['\r', '\n']);
     let column = suppression.byte_column;
     let captures = DIRECTIVE_AT.captures(line.get(column..)?)?;
-    if let (Some(drop), Some(codes)) = (drop, captures.name("codes")) {
-        let kept: Vec<String> = codes
-            .as_str()
-            .split(',')
-            .map(str::trim)
-            .filter(|item| !item.is_empty())
-            .flat_map(|item| {
-                let key = identifier(item);
-                drop.iter()
-                    .find(|(dropped, _)| *dropped == key)
-                    .map_or_else(
-                        || vec![item.to_owned()],
-                        |(_, replacements)| replacements.clone(),
-                    )
-            })
-            .collect();
-        if !kept.is_empty() {
-            return Some(text.edit(
-                start + column + codes.start(),
-                start + column + codes.end(),
-                &kept.join(", "),
-            ));
-        }
+    if let Some(replacement) = replacement {
+        let codes = captures.name("codes")?;
+        return Some(text.edit(
+            start + column + codes.start(),
+            start + column + codes.end(),
+            replacement,
+        ));
     }
     let matched = captures.get(0)?;
     let directive_end = column + matched.end();
@@ -207,17 +155,3 @@ pub fn directive_edit(
 static DIRECTIVE_AT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!("^(?:{})", DIRECTIVE.as_str())).expect("the directive pattern is valid")
 });
-
-pub fn is_rule_name(identifier: &str) -> bool {
-    identifier.contains('/') || identifier.contains('-')
-}
-
-/// Rule names keep their spelling; codes and code prefixes ignore case.
-pub fn identifier(raw: &str) -> String {
-    let value = raw.trim();
-    if is_rule_name(value) {
-        value.to_owned()
-    } else {
-        value.to_uppercase()
-    }
-}

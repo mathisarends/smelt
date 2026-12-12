@@ -74,7 +74,7 @@ class ModuleDocstringConvention(Rule):
         ),
         bad="# module_docstrings: require\nVALUE = 1",
         good='"""Constants for the calculation service."""\nVALUE = 1',
-        fix="Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Mark an intentional file exception with # smelt: ignore-file[LAY002] -- reason. No documentation is generated or deleted automatically.",
+        fix="Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.",
         canonical="Follow the package's module docstring convention",
         config=("style.module_docstrings", "style.overrides"),
     )

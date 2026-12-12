@@ -186,7 +186,7 @@ def test_inline_cleanup_review_is_opt_in_and_suppressible(tmp_path: Path) -> Non
     root = _project(
         tmp_path,
         source.format(
-            suppression="  # smelt: ignore[TST018] -- Stops the server of this scenario."
+            suppression="  # smelt: ignore[tests/inline-cleanup] -- Stops the server of this scenario."
         ),
     )
     assert violations(root) == []

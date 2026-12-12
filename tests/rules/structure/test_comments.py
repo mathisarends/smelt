@@ -98,7 +98,7 @@ def test_docstrings_that_restate_the_name_are_reported(
         "# noqa: E501\ndef users(): ...\n",
         "# type: ignore\nusers = []\n",
         "# pragma: no cover\ndef users(): ...\n",
-        "# smelt: ignore[LAY012] -- kept for the docs\ndef users(): ...\n",
+        "# smelt: ignore[layout/redundant-comment] -- kept for the docs\ndef users(): ...\n",
         "# Copyright 2026 Example\n# License: MIT\ndef users(): ...\n",
         "# TODO(#12): users\ndef users(): ...\n",
         "# ---- users ----\ndef users(): ...\n",

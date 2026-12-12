@@ -83,7 +83,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {}; otherwise export it or add `# smelt: ignore[VIS001] -- <reason>` on the definition.",
+                "Unless public by design, {}; otherwise export it or add `# smelt: ignore[visibility/internal-public-member] -- <reason>` on the definition.",
                 rename_advice(&node.name, &suggested)
             ),
             ..StructureFinding::default()

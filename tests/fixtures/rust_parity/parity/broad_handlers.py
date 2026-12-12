@@ -159,7 +159,7 @@ def directives(work):
         pass
     try:
         work()
-    except Exception:  # smelt: ignore[CPX003]
+    except Exception:  # smelt: ignore[complexity/excess-positional-parameters]
         pass
     try:
         work()

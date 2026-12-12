@@ -95,7 +95,7 @@ def test_deliberate_private_test_import_can_be_suppressed(tmp_path: Path) -> Non
     write_project(
         tmp_path,
         {
-            "tests/test_orders.py": "from app.orders.storage import OrderStore  # smelt: ignore[ARC007] -- integration test of storage adapter\n"
+            "tests/test_orders.py": "from app.orders.storage import OrderStore  # smelt: ignore[architecture/non-public-module-import] -- integration test of storage adapter\n"
         },
     )
     report = check(tmp_path, OPTIONS).report

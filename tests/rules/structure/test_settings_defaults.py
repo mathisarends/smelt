@@ -163,7 +163,9 @@ def test_settings_default_rule_is_opt_in_and_suppressible(tmp_path: Path) -> Non
     )
     assert [item.severity for item in violations(root)] == [Severity.ERROR]
     (root / "app/settings.py").write_text(
-        _field("port: int = 80  # smelt: ignore[FWK005] -- Same port everywhere."),
+        _field(
+            "port: int = 80  # smelt: ignore[frameworks/forbidden-settings-default] -- Same port everywhere."
+        ),
         encoding="utf-8",
     )
     assert violations(root) == []

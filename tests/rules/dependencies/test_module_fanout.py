@@ -189,7 +189,7 @@ style:
             "app/quiet/client.py": IMPORTS,
             "app/intentional.py": IMPORTS.replace(
                 "from app.users.read import Read",
-                "from app.users.read import Read  # smelt: ignore[IMP002] -- deliberate coordinator",
+                "from app.users.read import Read  # smelt: ignore[imports/excess-module-imports] -- deliberate coordinator",
             ),
             "tests/test_client.py": IMPORTS,
         },

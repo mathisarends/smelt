@@ -226,16 +226,15 @@ def test_docstring_file_exceptions_require_a_reason(
     )
 
     outcome = check(tmp_path)
-
-    assert outcome.report.violations == []
-    assert outcome.report.suppressed == 1
-
-    write_project(
-        tmp_path,
-        {"app/module.py": f"# smelt: ignore-file[{code}]\n{source}"},
+    assert {v.code for v in outcome.report.violations} == {code, "MET001"}
+    assert outcome.report.suppressed == 0
+    write_project(tmp_path, {"app/module.py": source})
+    path = tmp_path / "smelt.yml"
+    path.write_text(
+        path.read_text()
+        + "\nignore: [{rule: layout/module-docstring-convention, paths: [app/module.py], reason: Documented elsewhere}]\n"
     )
-
-    assert [v.code for v in violations(tmp_path)] == ["MET002"]
+    assert violations(tmp_path) == []
 
 
 @pytest.mark.parametrize("outer", ["require", "forbid"])

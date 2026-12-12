@@ -217,7 +217,7 @@ def test_is_opt_in_and_supports_package_overrides_and_suppression(
         {
             "app/state.py": SNAPSHOT.replace(
                 "if step.turn_id not in {turn.id for turn in self.turns}:",
-                "if step.turn_id not in {turn.id for turn in self.turns}:  # smelt: ignore[IDM008] -- preserve evaluation at this guard",
+                "if step.turn_id not in {turn.id for turn in self.turns}:  # smelt: ignore[idioms/loop-invariant-collection] -- preserve evaluation at this guard",
             )
         },
     )

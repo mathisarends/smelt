@@ -79,7 +79,7 @@ def test_reasoned_suppression_is_supported(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG,
             "app/__init__.py": "",
-            "app/api.py": "__all__ = []  # smelt: ignore[VIS003] -- Retain published star-import behavior.\n",
+            "app/api.py": "__all__ = []  # smelt: ignore[visibility/misplaced-dunder-all] -- Retain published star-import behavior.\n",
         },
     )
     assert violations(tmp_path, OPTIONS) == []
@@ -171,8 +171,8 @@ def test_reexport_module_review_is_opt_in_and_accepts_a_compatibility_exception(
     write_project(
         tmp_path,
         {
-            "app/events_api.py": "# smelt: ignore-file[LAY010] -- Keep the published import path.\n"
-            + source,
+            "smelt.yml": CONFIG
+            + "rules: {layout/reexport-only-module: hint}\nignore: [{rule: layout/reexport-only-module, paths: [app/events_api.py], reason: Published path}]\n",
         },
     )
     assert violations(tmp_path) == []

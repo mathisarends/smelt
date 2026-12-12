@@ -174,7 +174,7 @@ class TestSuppressions:
     ) -> None:
         expression = (
             "(\n    service._state()\n"
-            "    is None  # smelt: ignore[TST002] -- deliberate internal seam\n)\n"
+            "    is None  # smelt: ignore[tests/private-access] -- deliberate internal seam\n)\n"
         )
         statement = {
             "assertion": "assert " + expression,
@@ -216,7 +216,7 @@ class TestSuppressions:
         assert remaining.line == len(formatted.stdout.splitlines())
 
     def test_ruff_format_preserves_a_definition_exception(self, tmp_path: Path) -> None:
-        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[VIS001] -- deliberate external API\n    return first_parameter\n"
+        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[visibility/internal-public-member] -- deliberate external API\n    return first_parameter\n"
         write_project(
             tmp_path,
             {
@@ -250,7 +250,7 @@ class TestSuppressions:
             {
                 "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning, idioms/bundled-instance-assignment: warning}\n",
                 "app/__init__.py": "",
-                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[VIS001, IDM001] -- deliberate API\n        self.first = self.second = 0\n",
+                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/internal-public-member] -- deliberate API\n        self.first = self.second = 0\n",
             },
         )
         outcome = check(tmp_path)
@@ -258,14 +258,13 @@ class TestSuppressions:
         assert outcome.report.suppressed == 1
         assert {(v.code, v.line) for v in outcome.report.violations} == {
             ("IDM001", 5),
-            ("MET001", 4),
         }
 
     @pytest.mark.parametrize("comment_line", ["opening", "closing"])
     def test_multiline_statement_suppression_survives_formatting(
         self, tmp_path: Path, comment_line: str
     ) -> None:
-        comment = "  # smelt: ignore[ARC001] -- migration"
+        comment = "  # smelt: ignore[architecture/layer-boundary] -- migration"
         source = (
             "from app.infra import ("
             + (comment if comment_line == "opening" else "")
@@ -281,7 +280,7 @@ class TestSuppressions:
     def test_statement_suppression_does_not_cover_the_next_statement(
         self, tmp_path: Path
     ) -> None:
-        source = "from app.infra import (\n    db,\n)  # smelt: ignore[ARC001] -- migration\nfrom app.infra import db\n"
+        source = "from app.infra import (\n    db,\n)  # smelt: ignore[architecture/layer-boundary] -- migration\nfrom app.infra import db\n"
         outcome = check(_layered(tmp_path, source))
 
         assert [(v.code, v.line) for v in outcome.report.violations] == [("ARC001", 4)]
@@ -289,7 +288,8 @@ class TestSuppressions:
 
     def test_inline_suppression_with_reason(self, tmp_path: Path) -> None:
         root = _layered(
-            tmp_path, "from app.infra import db  # smelt: ignore[ARC001] -- migrating\n"
+            tmp_path,
+            "from app.infra import db  # smelt: ignore[architecture/layer-boundary] -- migrating\n",
         )
 
         outcome = check(root)
@@ -298,38 +298,54 @@ class TestSuppressions:
         assert outcome.report.suppressed == 1
 
     def test_suppression_without_reason(self, tmp_path: Path) -> None:
-        root = _layered(tmp_path, "from app.infra import db  # smelt: ignore[ARC001]\n")
-
-        assert codes_at(violations(root)) == [
-            ("MET002", "app/application/service.py", 1)
-        ]
-
-    def test_file_level_prefix_suppression(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
-            "# smelt: ignore-file[ARC] -- generated\nfrom app.infra import db\n",
+            "from app.infra import db  # smelt: ignore[architecture/layer-boundary]\n",
         )
 
-        assert violations(root) == []
+        assert codes_at(violations(root)) == [
+            ("ARC001", "app/application/service.py", 1),
+            ("MET002", "app/application/service.py", 1),
+        ]
+
+    @pytest.mark.parametrize(
+        "directive",
+        [
+            "ignore-file[architecture/layer-boundary] -- generated",
+            "ignore[ARC001] -- old code",
+            "ignore[ARC] -- prefix",
+            "ignore[architecture] -- family",
+            "ignore -- blanket",
+            "ignore[architecture/layer-boundary, architecture/import-cycle] -- mixed",
+            "ignore[architecture/layer-boundary] --  ",
+        ],
+    )
+    def test_invalid_exception_never_hides_the_original_finding(
+        self, tmp_path: Path, directive: str
+    ) -> None:
+        root = _layered(tmp_path, f"from app.infra import db  # smelt: {directive}\n")
+        assert [v.code for v in violations(root, CheckOptions(select=("ARC001",)))] == [
+            "ARC001"
+        ]
+        result = check(root).report
+        assert result.suppressed == 0
+        assert {v.code for v in result.violations} == {
+            "ARC001",
+            "MET002" if directive.endswith("  ") else "MET001",
+        }
 
     def test_unused_suppression(self, tmp_path: Path) -> None:
-        root = _layered(tmp_path, "import os  # smelt: ignore[ARC001] -- stale\n")
+        root = _layered(
+            tmp_path,
+            "import os  # smelt: ignore[architecture/layer-boundary] -- stale\n",
+        )
 
         [found] = violations(root)
 
         assert (found.code, found.message) == (
             "MET001",
-            "unused suppression (all codes)",
+            "unused suppression (architecture/layer-boundary)",
         )
-
-    def test_partially_used_suppression(self, tmp_path: Path) -> None:
-        root = _layered(
-            tmp_path, "from app.infra import db  # smelt: ignore[ARC001, ARC003] -- x\n"
-        )
-
-        [found] = violations(root)
-
-        assert found.message == "unused suppression (ARC003)"
 
     def test_rule_name_suppresses_its_finding(self, tmp_path: Path) -> None:
         root = _layered(
@@ -343,62 +359,34 @@ class TestSuppressions:
         assert outcome.report.suppressed == 1
         assert outcome.report.violations == []
 
-    def test_unused_rule_name_is_reported_as_written(self, tmp_path: Path) -> None:
-        root = _layered(
-            tmp_path,
-            "from app.infra import db  # smelt: ignore[ARC001, "
-            "architecture/forbidden-third-party-import] -- x\n",
-        )
-
-        [found] = violations(root)
-
-        assert found.message == (
-            "unused suppression (architecture/forbidden-third-party-import)"
-        )
-
     def test_suppression_for_unselected_rule_is_not_unused(
         self, tmp_path: Path
     ) -> None:
         root = _layered(
             tmp_path,
-            "import os  # smelt: ignore[ARC004] -- x\n",
+            "import os  # smelt: ignore[architecture/import-cycle] -- x\n",
             LAYERED_POLICY + "rules:\n  ARC004: error\n",
         )
-
-        assert violations(root, CheckOptions(select=("ARC001", "MET001"))) == []
-
-    def test_unused_blanket_suppression(self, tmp_path: Path) -> None:
-        root = _layered(tmp_path, "import os  # smelt: ignore -- stale\n")
-
-        [found] = violations(root)
-
-        assert (found.code, found.message) == (
-            "MET001",
-            "unused suppression (all codes)",
-        )
-
-    def test_blanket_suppression_in_a_narrowed_run(self, tmp_path: Path) -> None:
-        root = _layered(tmp_path, "import os  # smelt: ignore -- stale\n")
 
         assert violations(root, CheckOptions(select=("ARC001", "MET001"))) == []
 
     def test_suppression_for_a_rule_that_is_off(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
-            "import os  # smelt: ignore[ARC012] -- x\n",
+            "import os  # smelt: ignore[architecture/unclassified-module] -- x\n",
             LAYERED_POLICY + "rules:\n  ARC012: off\n",
         )
 
         [found] = violations(root)
 
-        assert found.message == "unused suppression (all codes)"
+        assert found.message == "unused suppression (architecture/unclassified-module)"
 
 
 @pytest.mark.parametrize(
     ("identifier", "reported"),
     [
         ("XYZ999", "XYZ999"),
-        ("arcx", "ARCX"),
+        ("arcx", "arcx"),
         ("ARC0010", "ARC0010"),
         ("tests/no-such-finding", "tests/no-such-finding"),
     ],
@@ -411,7 +399,7 @@ def test_unknown_suppression_identifiers_are_diagnosed_in_narrowed_checks(
     assert finding.code == "MET001"
     assert finding.expected == {"unknown_identifiers": [reported]}
     assert finding.line == 1
-    assert finding.hint == ("Use a rule name or a rule code; `smelt rules` lists both.")
+    assert finding.hint == ("Use one full rule name from 'smelt rules'.")
 
 
 def test_retired_rule_name_in_a_suppression_names_its_replacement(
@@ -445,14 +433,17 @@ def test_misspelled_rule_name_in_a_suppression_suggests_the_rule(
     )
 
 
-def test_unknown_identifier_does_not_hide_a_valid_suppression(tmp_path: Path) -> None:
+def test_unknown_identifier_invalidates_the_entire_list(tmp_path: Path) -> None:
     root = _layered(
         tmp_path,
         "from app.infra import db  # smelt: ignore[ARC001, SMT999] -- reviewed\n",
     )
     outcome = check(root)
-    assert outcome.report.suppressed == 1
-    assert [finding.code for finding in outcome.report.violations] == ["MET001"]
+    assert outcome.report.suppressed == 0
+    assert {finding.code for finding in outcome.report.violations} == {
+        "ARC001",
+        "MET001",
+    }
 
 
 class TestDebt:

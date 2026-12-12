@@ -257,7 +257,6 @@ _SINGLE: dict[str, Any] = {
             "reason": "scheduled for removal",
         }
     ],
-    "suppressions": {"require_reason": False},
     "debt": ".smelt/debt.json",
 }
 _WORKSPACE_ROOT: dict[str, Any] = {

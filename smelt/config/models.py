@@ -1293,12 +1293,6 @@ class IgnoreEntry(_Model):
         return self
 
 
-class SuppressionsConfig(_Model):
-    """Inline `# smelt: ignore[CODE] -- reason` comments."""
-
-    require_reason: bool = True
-
-
 class MemberProjectConfig(_Model):
     """Exclusions of one workspace member; its roots come from the workspace root."""
 
@@ -1423,10 +1417,6 @@ class SmeltConfig(_Model):
     )
     ignore: list[IgnoreEntry] = Field(
         default_factory=list, description="Rules to skip for modules or paths."
-    )
-    suppressions: SuppressionsConfig = Field(
-        default_factory=SuppressionsConfig,
-        description="Inline `# smelt: ignore` rules.",
     )
     debt: str | None = Field(
         default=None,

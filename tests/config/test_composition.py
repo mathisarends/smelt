@@ -17,7 +17,7 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
     write_project(
         tmp_path,
         {
-            "policy/base.yml": "version: 2\nrules: {architecture/import-cycle: error, tests/unbounded-wait: warning}\nsuppressions: {require_reason: false}\nproject: {source_roots: [src], test_roots: [tests]}\n",
+            "policy/base.yml": "version: 2\nrules: {architecture/import-cycle: error, tests/unbounded-wait: warning}\ntests: {duplicate_test_double_min_modules: 5}\nproject: {source_roots: [src], test_roots: [tests]}\n",
             "first/smelt.yml": "extends: ../policy/base.yml\nrules: {architecture/uncovered-source: error}\narchitecture: {layers: {domain: {path: domain, modules: [first]}}}\n",
             "second/smelt.yml": "extends: ../policy/base.yml\nrules: {tests/unbounded-wait: error}\narchitecture: {layers: {domain: {path: domain, modules: [second]}}}\n",
             "first/src/first/__init__.py": "",
@@ -41,7 +41,7 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
     assert second.config.project.root_packages == ["second"]
     assert first.config.strict_coverage
     assert not second.config.strict_coverage
-    assert first.config.suppressions.require_reason is False
+    assert first.config.tests.duplicate_test_double_min_modules == 5
     assert first.inputs == (
         (tmp_path / "policy/base.yml").resolve(),
         (tmp_path / "first/smelt.yml").resolve(),
@@ -120,7 +120,7 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         tmp_path,
         {
             "style.yml": "rules: {tests/unbounded-wait: warning, architecture/import-cycle: warning}\n",
-            "team.yml": "rules: {tests/unbounded-wait: error}\nsuppressions: {require_reason: false}\n",
+            "team.yml": "rules: {tests/unbounded-wait: error}\ntests: {duplicate_test_double_min_modules: 5}\n",
             "smelt.yml": "version: 2\nextends: [style.yml, team.yml]\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\n",
         },
     )
@@ -131,7 +131,7 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         "tests/unbounded-wait": "error",
         "architecture/import-cycle": "error",
     }
-    assert loaded.config.suppressions.require_reason is False
+    assert loaded.config.tests.duplicate_test_double_min_modules == 5
     assert [path.name for path in loaded.inputs] == [
         "style.yml",
         "team.yml",

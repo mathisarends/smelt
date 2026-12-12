@@ -80,7 +80,7 @@ def test_opt_in_override_and_reasoned_suppression(tmp_path: Path) -> None:
         tmp_path,
         source.replace(
             "def load():",
-            "def load():  # smelt: ignore[LAY006] -- Retains a published narrative order.\n   ",
+            "def load():  # smelt: ignore[layout/callee-before-caller] -- Retains a published narrative order.\n   ",
         ),
     )
     assert violations(root, OPTIONS) == []

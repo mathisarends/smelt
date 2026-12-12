@@ -1,16 +1,26 @@
-modules: 5, suppressed: 10, in debt: 0
+modules: 5, suppressed: 3, in debt: 0
 coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 4, "uncovered": 0} complete=False
-MET001 audit/cases.py:20:43 warning fix unused suppression (CPX005)
-MET001 audit/cases.py:41:46 warning fix unused suppression (CPX003)
-MET001 audit/cases.py:44:13 warning fix unused suppression (all codes)
-MET001 audit/cases.py:45:18 warning fix unused suppression (all codes)
-MET001 audit/cases.py:46:19 warning fix unused suppression (all codes)
-MET001 audit/cases.py:47:15 warning fix unused suppression (all codes)
-MET001 audit/cases.py:49:1 warning fix unused suppression (all codes)
-MET001 audit/cases.py:50:13 warning fix unused suppression (all codes)
-MET001 audit/cases.py:51:12 warning fix unused suppression (all codes)
-MET001 audit/file_level.py:1:1 warning fix unused suppression (all codes)
-MET001 audit/ignored.py:4:37 warning fix unused suppression (all codes)
+CPX003 audit/cases.py:12:1 warning fix used_prefix accepts 3 positional parameters; style allows 2
+CPX003 audit/cases.py:16:1 warning fix lower_case accepts 3 positional parameters; style allows 2
+CPX003 audit/cases.py:20:1 warning fix partly_unused accepts 3 positional parameters; style allows 2
+CPX003 audit/cases.py:24:1 warning fix without_reason accepts 3 positional parameters; style allows 2
+CPX003 audit/cases.py:28:1 warning fix bare accepts 3 positional parameters; style allows 2
+CPX003 audit/file_level.py:6:1 warning fix generated accepts 3 positional parameters; style allows 2
+CPX005 audit/cases.py:41:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+MET001 audit/cases.py:12:41 warning fix unknown suppression identifiers (CPX)
+MET001 audit/cases.py:16:40 warning fix unknown suppression identifiers (cpx003)
+MET001 audit/cases.py:20:43 warning invalid inline suppression
+MET001 audit/cases.py:28:34 warning invalid inline suppression
+MET001 audit/cases.py:41:46 warning invalid inline suppression
+MET001 audit/cases.py:44:13 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases.py:45:18 warning invalid inline suppression
+MET001 audit/cases.py:47:15 warning fix unused suppression (typing/forbidden-future-annotations)
+MET001 audit/cases.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases.py:50:13 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases.py:51:12 warning invalid inline suppression
+MET001 audit/file_level.py:1:1 warning invalid inline suppression
+MET001 audit/file_level.py:2:1 warning invalid inline suppression
+MET001 audit/ignored.py:4:37 warning fix unused suppression (complexity/excess-positional-parameters)
 MET001 audit/unknown.py:10:16 warning fix unknown suppression identifiers (made-up-rule)
 MET001 audit/unknown.py:3:11 warning fix unknown suppression identifiers (complexity/excess-positonal-parameters)
 MET001 audit/unknown.py:4:14 warning fix unknown suppression identifiers (complexity/deep-object-navigation)
@@ -18,10 +28,8 @@ MET001 audit/unknown.py:5:13 warning fix unknown suppression identifiers (SMT325
 MET001 audit/unknown.py:6:13 warning fix unknown suppression identifiers (SMT901)
 MET001 audit/unknown.py:7:17 warning fix unknown suppression identifiers (SMT999)
 MET001 audit/unknown.py:8:13 warning fix unknown suppression identifiers (information-hiding)
-MET001 audit/unknown.py:9:15 warning fix unknown suppression identifiers (XYZ123)
-MET001 audit/unknown.py:9:15 warning fix unused suppression (CPX003)
-MET001 tests/test_cases.py:4:22 warning fix unused suppression (all codes)
-MET001 tests/test_cases.py:8:25 warning fix unused suppression (all codes)
+MET001 audit/unknown.py:9:15 warning invalid inline suppression
+MET001 tests/test_cases.py:4:22 warning fix unused suppression (tests/private-access)
 MET002 audit/cases.py:24:44 error suppression without a reason
 MET002 audit/cases.py:46:19 error suppression without a reason
 MET002 audit/unknown.py:10:16 error suppression without a reason

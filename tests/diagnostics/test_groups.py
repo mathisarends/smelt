@@ -91,7 +91,7 @@ def test_shared_helper_groups_separate_operations_and_respect_suppression(
         {
             "tests/test_imports.py": SHARED_WAIT.replace(
                 "check=False)",
-                "check=False)  # smelt: ignore[TST008] -- parent enforces a deadline",
+                "check=False)  # smelt: ignore[tests/unbounded-wait] -- parent enforces a deadline",
             )
         },
     )

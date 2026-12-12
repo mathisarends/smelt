@@ -601,7 +601,7 @@ def test_reasoned_api_exception_survives_caching_and_staging(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[VIS001] -- Called by plugin hosts.\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/internal-public-member] -- Called by plugin hosts.\n        pass\n"
     )
     _git(repo, "add", "app")
     for _ in range(2):
@@ -617,12 +617,12 @@ def test_exception_without_reason_blocks_the_commit(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[VIS001]\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/internal-public-member]\n        pass\n"
     )
     _git(repo, "add", "app")
     code, report = _check(repo, capsys)
     assert code == 1
-    assert [v["code"] for v in report["violations"]] == ["MET002"]
+    assert {v["code"] for v in report["violations"]} == {"MET002", "VIS001"}
 
 
 def test_first_commit_and_removed_working_config(
@@ -919,7 +919,7 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
         output = capsys.readouterr().out
         assert code == 1
         assert "def callback(self)" in output
-        assert "smelt: ignore[VIS001]" in output
+        assert "smelt: ignore[visibility/internal-public-member]" in output
         assert "staged Git index" in output
 
 

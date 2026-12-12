@@ -87,7 +87,7 @@ def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -
     source.write_text(
         SOURCE.replace(
             "delta_y=delta_y\n",
-            "delta_y=delta_y  # smelt: ignore[MOD001] -- API requires an exact str\n",
+            "delta_y=delta_y  # smelt: ignore[modeling/redundant-str-enum-value] -- API requires an exact str\n",
         ),
         encoding="utf-8",
     )

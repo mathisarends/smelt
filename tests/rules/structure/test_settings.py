@@ -102,7 +102,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
         tmp_path,
         source.replace(
             "password: str",
-            "password: str  # smelt: ignore[FWK001] -- Nonsecret protocol vocabulary.",
+            "password: str  # smelt: ignore[frameworks/prefer-secret-type] -- Nonsecret protocol vocabulary.",
         ),
     )
     assert violations(root, OPTIONS) == []
