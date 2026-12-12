@@ -127,6 +127,33 @@ Type-only imports follow the graph setting. Indirect consumers can call
 the adapter even with transitive checking on. All other boundaries still
 apply to the adapter. Use `smelt context` to see the owners and reasons.
 
+### Restrict names on a public entry point
+
+A public facade can serve multiple callers. Limit the names available to
+one of them with [ARC016](rules/ARC016.md).
+
+```yaml
+architecture:
+  packages:
+    auth:
+      match: app.auth
+      public: [api]
+      symbols:
+        api:
+          app.orders.presentation.**: [current_user]
+```
+
+The key must occur literally in `public` (use `.` for the package).
+Selectors use the direct importer syntax. Every matching list applies.
+Unlisted consumers retain their existing access. The rule checks directly
+resolved names before local aliasing, so `from app.auth.api import
+CookieSettings as Settings` still requests `CookieSettings`. It follows
+static re-exports and includes verified canonical ownership where available.
+A module alias, submodule, star import, dynamic attribute or ambiguous
+re-export provides no evidence of a particular symbol use. This check covers
+production imports and respects the type-only setting. It never grants access
+through another boundary. Inspect matching policies with `smelt context`.
+
 ### Cross-feature allowances
 
 The starter leaves `cross_feature.allow` empty; declare intended

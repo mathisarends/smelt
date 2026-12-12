@@ -288,6 +288,26 @@
     }
   },
   {
+    "target": "smelt.rules.dependencies.permissions:ForbiddenSymbolImport",
+    "code": "ARC016",
+    "name": "architecture/forbidden-symbol-import",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A consumer imports a name outside its public entry point contract.",
+    "activation": {
+      "description": "A package restricts named imports from a public entry point for specific consumers.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.navigation:DeepObjectNavigation",
     "code": "CPX001",
     "name": "complexity/excess-attribute-depth",

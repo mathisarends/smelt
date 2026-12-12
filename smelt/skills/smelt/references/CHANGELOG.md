@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Limit named imports from a package facade per consumer with
+  [ARC016](docs/rules/ARC016.md). Add `symbols` to an existing package API.
+
 - Restrict direct dependency access with [ARC015](docs/rules/ARC015.md).
   Declaring `architecture.importers` activates the rule. Indirect consumers
   can still call the adapter.

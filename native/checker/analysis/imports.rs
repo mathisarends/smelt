@@ -14,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 #[derive(Clone)]
 pub struct ImportDetail {
+    pub from_module: Option<String>,
     pub loader: Option<&'static str>,
     pub importer: String,
     /// The resolved target; external packages are reduced to their top level.
@@ -236,6 +237,7 @@ impl<'a> Resolver<'a> {
                         &contents,
                     );
                     ImportDetail {
+                        from_module: node.and_then(|node| node.entry_module(source)),
                         loader: None,
                         importer: module.to_owned(),
                         imported: imported.clone(),
@@ -276,6 +278,7 @@ impl<'a> Resolver<'a> {
             let contents =
                 &parsed.text.text[parsed.text.line_start(line)..parsed.text.line_end(line)];
             details.push(ImportDetail {
+                from_module: None,
                 loader: Some(load.loader),
                 importer: module.to_owned(),
                 imported,
@@ -389,6 +392,13 @@ enum ImportStatement<'a> {
 }
 
 impl<'a> ImportStatement<'a> {
+    fn entry_module(self, source: &SourceFile) -> Option<String> {
+        match self {
+            Self::From(node) => Some(from_base(node, &source.module, source.is_package)),
+            Self::Plain(_) => None,
+        }
+    }
+
     fn start(self) -> TextSize {
         match self {
             Self::Plain(node) => node.start(),
@@ -659,6 +669,7 @@ fn test_details(
                 contents,
             );
             details.push(ImportDetail {
+                from_module: statement.entry_module(test),
                 loader: None,
                 importer: test.module.clone(),
                 imported,

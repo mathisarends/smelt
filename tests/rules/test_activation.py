@@ -109,6 +109,10 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
     ("policy", "expected"),
     [
         ({"public": []}, {"ARC007"}),
+        (
+            {"public": ["."], "symbols": {".": {"app.consumer": []}}},
+            {"ARC007", "ARC014", "ARC016"},
+        ),
         ({"public": ["."]}, {"ARC007", "ARC014"}),
         ({"required": ["api"]}, {"ARC014"}),
         ({"min_imports_to_bundle": 3}, {"IMP001"}),

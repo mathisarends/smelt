@@ -103,6 +103,31 @@ impl Request {
                         .get("public")
                         .filter(|value| !value.is_null())
                         .map(|value| string_list(Some(value))),
+                    symbols: contract["symbols"]
+                        .as_object()
+                        .into_iter()
+                        .flatten()
+                        .flat_map(|(entry, consumers)| {
+                            consumers.as_object().into_iter().flatten().map(
+                                move |(consumer, allowed)| {
+                                    let package_key = name.split_once(':').map_or_else(
+                                        || format!("architecture.packages.{name}"),
+                                        |(member, contract)| {
+                                            format!(
+                                                "members.{member}.architecture.packages.{contract}"
+                                            )
+                                        },
+                                    );
+                                    SymbolPolicy {
+                                        entry: entry.clone(),
+                                        consumer: consumer.clone(),
+                                        allowed: string_list(Some(allowed)),
+                                        key: format!("{package_key}.symbols.{entry}.{consumer}"),
+                                    }
+                                },
+                            )
+                        })
+                        .collect(),
                     min_imports_to_bundle: limit(&contract["min_imports_to_bundle"]),
                     min_importers_to_export: limit(&contract["min_importers_to_export"]),
                     count_tests: contract["count_tests"].as_bool().unwrap_or(false),
@@ -330,7 +355,15 @@ impl TestPolicy {
     }
 }
 
+pub struct SymbolPolicy {
+    pub entry: String,
+    pub consumer: String,
+    pub allowed: Vec<String>,
+    pub key: String,
+}
+
 pub struct Contract {
+    pub symbols: Vec<SymbolPolicy>,
     pub pattern: String,
     pub style_override: bool,
     /// Where the style part of the contract is configured, if not `style.overrides.<name>`.

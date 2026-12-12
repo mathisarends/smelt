@@ -91,3 +91,86 @@ def test_importer_policy_can_be_disabled(tmp_path: Path) -> None:
         },
     )
     assert violations(root) == []
+
+
+def test_named_exports_are_checked_before_local_aliases(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "extends: api.yml\n",
+            "api.yml": """
+            version: 2
+            project: {root_packages: [app]}
+            architecture:
+              packages:
+                auth:
+                  match: app.auth
+                  public: [api, api.tools]
+                  symbols:
+                    api:
+                      app.orders.**: [current_user]
+              canonical_exports: {app.auth.impl.Settings: app.auth.api.CookieSettings}
+              importers: {app.auth.api: {only: [app.orders.**, app.main]}}
+        """,
+            "app/__init__.py": "",
+            "app/auth/__init__.py": "",
+            "app/auth/impl.py": "class Settings: pass\ndef current_user(): pass\n",
+            "app/auth/api/__init__.py": "from ..impl import Settings as CookieSettings, current_user\n__all__ = ['CookieSettings','current_user']\n",
+            "app/auth/api/tools.py": "",
+            "app/main.py": "from app.auth.api import CookieSettings\n",
+            "app/orders/__init__.py": "",
+            "app/orders/router.py": """
+            from app.auth.api import current_user as principal
+            from ..auth.api import CookieSettings as Options
+            from app.auth.api import tools, unknown
+            from app.auth.api import *
+            import app.auth.api as api
+            obj = api.CookieSettings
+            from app.auth.impl import current_user
+        """,
+        },
+    )
+    result = check(root)
+    assert [(v.code, v.line) for v in result.report.violations] == [
+        ("ARC016", 2),
+        ("ARC007", 7),
+    ]
+    symbol = result.report.violations[0]
+    assert symbol.expected == {
+        "entry": "app.auth.api",
+        "consumer": "app.orders.router",
+        "selector": "app.orders.**",
+        "allowed": ["current_user"],
+        "symbol": "CookieSettings",
+        "definition": "app.auth.impl.Settings",
+        "canonical_export": "app.auth.api.CookieSettings",
+        "key": "architecture.packages.auth.symbols.api.app.orders.**",
+        "source": "api.yml",
+    }
+    target = resolve_target(result.context, "app/orders/router.py")
+    brief = build_briefing(
+        result.context, target, result.report, loaded=load_config(root / "smelt.yml")
+    )
+    [policy] = brief.to_json()["symbol_access"]
+    assert policy["allowed"] == ["current_user"]
+    assert "api.yml" in render_briefing(brief, result.context)
+
+
+def test_allowed_export_does_not_grant_module_access(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 2
+            project: {root_packages: [app]}
+            architecture:
+              packages:
+                auth: {match: app.auth, public: ['.'], symbols: {'.': {app.caller: [read]}}}
+              importers: {app.auth: {only: []}}
+        """,
+            "app/__init__.py": "",
+            "app/auth/__init__.py": "def read(): pass\n",
+            "app/caller.py": "from .auth import read\n",
+        },
+    )
+    assert [v.code for v in violations(root)] == ["ARC015"]

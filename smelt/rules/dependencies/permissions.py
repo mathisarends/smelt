@@ -24,3 +24,29 @@ class ForbiddenImporter(Rule):
         group_by=("dependency",),
         subject="{dependency}",
     )
+
+
+class ForbiddenSymbolImport(Rule):
+    activation = POLICIES["ARC016"]
+    code = "ARC016"
+    name = "architecture/forbidden-symbol-import"
+    category = Category.ARCHITECTURE
+    requires = frozenset({Index.IMPORTS})
+    doc = RuleDoc(
+        summary="A consumer imports a name outside its public entry point contract.",
+        rationale="A facade can serve several consumers with different responsibilities. Restrict exact public entries to a set of exported names per consumer. Direct named production imports, including relative imports, are checked before local aliasing. The facade resolver follows unambiguous definitions and static re-exports. Module imports, star imports, dynamic attributes and unresolved or module-valued exports supply no symbol evidence. All other boundaries still apply.",
+        bad="from app.auth.api import CookieSettings as Settings",
+        good="from app.auth.api import current_user as principal",
+        fix="Use an allowed name or ask the facade owner to expose the operation the consumer needs.",
+        canonical="Use only the public names allowed for this consumer",
+        config=(
+            "architecture.packages.<name>.symbols",
+            "architecture.packages.<name>.public",
+            "architecture.import_graph.type_checking",
+        ),
+        smell="A consumer reaches beyond the subset of a facade it needs.",
+        no_smell="When the responsibility belongs to this consumer, update its contract with the owner.",
+        repair="Use an allowed operation or move the responsibility to the owning module.",
+        group_by=("entry", "selector"),
+        subject="{consumer} imports {symbol}",
+    )

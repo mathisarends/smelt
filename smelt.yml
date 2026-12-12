@@ -61,6 +61,9 @@ architecture:
       match: smelt.model
       required: [architecture]
       public: ['.']
+      symbols:
+        '.':
+          smelt.rules.**: [ModuleInfo, ModuleKind]
       min_imports_to_bundle: 2
       min_importers_to_export: 2
 

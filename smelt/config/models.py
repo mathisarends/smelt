@@ -465,6 +465,10 @@ class PackageBoundary(_PackageTarget):
         default=None,
         description="Relative public module patterns (ARC007). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
     )
+    symbols: dict[str, dict[str, list[str]]] = Field(
+        default_factory=dict,
+        description="Exact public entry point to consumer selector and allowed exported names (ARC016).",
+    )
     min_imports_to_bundle: int | None = Field(
         default=None,
         ge=2,
@@ -505,6 +509,19 @@ class PackageBoundary(_PackageTarget):
                     "public entries must be relative dotted module patterns or '.'"
                 )
         return list(dict.fromkeys(values))
+
+    @model_validator(mode="after")
+    def _symbol_contracts(self) -> Self:
+        for entry, consumers in self.symbols.items():
+            if entry not in (self.public or ()) or "*" in entry:
+                raise ValueError("symbols requires an exact entry in public")
+            _check_dotted([name.removesuffix(".**") for name in consumers])
+            for names in consumers.values():
+                if any(
+                    "." in name or not _DOTTED_NAME.fullmatch(name) for name in names
+                ):
+                    raise ValueError("symbols requires simple exported names")
+        return self
 
     @model_validator(mode="after")
     def _has_export_threshold(self) -> Self:
