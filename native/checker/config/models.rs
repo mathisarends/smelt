@@ -731,6 +731,17 @@ static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
+static OPTIONAL_IMPORTS: LazyLock<ModelDef> = LazyLock::new(|| {
+    let modules = || checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules);
+    ModelDef::new(
+        "OptionalImports",
+        vec![
+            required("entries", modules()),
+            required("imports", modules()),
+        ],
+    )
+});
+
 pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ArchitectureConfig",
@@ -748,6 +759,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default(
                 "importers",
                 checked(dict(Ty::Model(&IMPORTER_POLICY)), dependency_names),
+                json!({}),
+            ),
+            with_default(
+                "optional_imports",
+                dict(Ty::Model(&OPTIONAL_IMPORTS)),
                 json!({}),
             ),
             nested("import_graph", &IMPORTS),

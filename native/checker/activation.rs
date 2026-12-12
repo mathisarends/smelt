@@ -217,7 +217,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 38] = [
+static POLICIES: [(&str, Activation); 39] = [
     (
         "LAY007",
         config(|config| {
@@ -238,6 +238,10 @@ static POLICIES: [(&str, Activation); 38] = [
     (
         "ARC016",
         config(|config| contracts(config).any(|(_, contract)| truthy(&contract["symbols"]))),
+    ),
+    (
+        "ARC017",
+        config(|config| truthy(&config["architecture"]["optional_imports"])),
     ),
     (
         "ARC001",

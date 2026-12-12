@@ -61,6 +61,16 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"ARC001", "ARC003"},
         ),
         ({"architecture": {"importers": {"yaml": {"only": []}}}}, {"ARC015"}),
+        (
+            {
+                "architecture": {
+                    "optional_imports": {
+                        "audio": {"entries": ["app"], "imports": ["sounddevice"]}
+                    }
+                }
+            },
+            {"ARC017"},
+        ),
         ({"architecture": {"shared": ["app.shared"]}}, {"ARC005"}),
         (
             {

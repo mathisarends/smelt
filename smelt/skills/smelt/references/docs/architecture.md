@@ -127,6 +127,29 @@ Type-only imports follow the graph setting. Indirect consumers can call
 the adapter even with transitive checking on. All other boundaries still
 apply to the adapter. Use `smelt context` to see the owners and reasons.
 
+### Keep optional extras out of startup
+
+```yaml
+architecture:
+  optional_imports:
+    audio:
+      entries: [app, app.cli]
+      imports: [sounddevice]
+```
+
+Declare this policy at the project or workspace root to enable
+[ARC017](rules/ARC017.md). Map each extra explicitly to its Python imports.
+Distribution names do not reliably identify import roots. The check follows
+unconditional imports and re-exports from the listed modules, independently
+of the graph's transitive and type-only settings. It reports the first import
+on a shortest path to each optional dependency.
+
+Direct literal loader calls in expressions and assignments count. Conditions,
+fallbacks, deferred bodies and unresolved loaders are outside this analysis.
+Smelt does not simulate calls, implicit parent initialization or import order.
+Keep smoke tests for package imports and CLI help in an installation without
+the extra. Check the protected entries with `smelt context`.
+
 ### Restrict names on a public entry point
 
 A public facade can serve multiple callers. Limit the names available to

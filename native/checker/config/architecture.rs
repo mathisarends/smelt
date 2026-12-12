@@ -11,7 +11,14 @@ pub struct ImporterPolicy {
     pub reason: Option<String>,
 }
 
+pub struct OptionalImports {
+    pub extra: String,
+    pub entries: Vec<String>,
+    pub imports: Vec<String>,
+}
+
 pub struct Architecture {
+    pub optional_imports: Vec<OptionalImports>,
     pub importers: Vec<ImporterPolicy>,
     pub features: Option<Features>,
     pub shared: Vec<String>,
@@ -37,6 +44,16 @@ impl Architecture {
             .map(|(name, layer)| Layer::from_config(name, layer))
             .collect();
         Ok(Self {
+            optional_imports: section["optional_imports"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(extra, policy)| OptionalImports {
+                    extra: extra.clone(),
+                    entries: string_list(policy.get("entries")),
+                    imports: string_list(policy.get("imports")),
+                })
+                .collect(),
             importers: section["importers"]
                 .as_object()
                 .into_iter()

@@ -65,6 +65,13 @@ class _SymbolAccess:
 
 
 @dataclass(frozen=True, slots=True)
+class _OptionalExtra:
+    extra: str
+    entries: tuple[str, ...]
+    imports: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Briefing:
     target: Target
     package: str | None
@@ -84,6 +91,7 @@ class Briefing:
     type_checking: str = "include"
     cycles: tuple[str, ...] = ()
     type_checking_cycles: str = "include"
+    optional_imports: tuple[_OptionalExtra, ...] = ()
     symbol_access: tuple[_SymbolAccess, ...] = ()
     importers: dict[str, dict[str, Any]] = field(default_factory=dict)
     canonical_exports: dict[str, str] = field(default_factory=dict)
@@ -157,6 +165,13 @@ class Briefing:
             if self.workspace_policy
             else [],
             "policy_hash": self.policy_hash,
+            "optional_imports": {
+                policy.extra: {
+                    "entries": list(policy.entries),
+                    "imports": list(policy.imports),
+                }
+                for policy in self.optional_imports
+            },
             "symbol_access": [
                 {
                     "entry": item.entry,
@@ -319,6 +334,10 @@ def build_briefing(
         type_checking=arch.import_graph.type_checking,
         cycles=tuple(arch.import_graph.cycles),
         type_checking_cycles=arch.import_graph.type_checking_cycles,
+        optional_imports=tuple(
+            _OptionalExtra(extra, tuple(policy.entries), tuple(policy.imports))
+            for extra, policy in policy_file.config.architecture.optional_imports.items()
+        ),
         symbol_access=_symbol_access(ctx, module, policy_file),
         importers={
             name: {
@@ -407,6 +426,10 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         if briefing.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
+    for extra in briefing.optional_imports:
+        lines.append(
+            f"Keep {', '.join(extra.entries)} loadable without extra {extra.extra} ({', '.join(extra.imports)})"
+        )
     for item in briefing.symbol_access:
         names = ", ".join(item.allowed) or "(none)"
         lines.append(

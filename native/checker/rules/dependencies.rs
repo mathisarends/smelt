@@ -5,6 +5,7 @@ mod cycles;
 mod facades;
 mod fanout;
 mod members;
+mod optional;
 mod permissions;
 
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
@@ -28,9 +29,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
-pub const IMPORT_RULES: [&str; 14] = [
+pub const IMPORT_RULES: [&str; 15] = [
     "ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006", "ARC007", "ARC008", "ARC009",
-    "ARC010", "ARC015", "ARC016", "IMP001", "IMP002",
+    "ARC010", "ARC015", "ARC016", "ARC017", "IMP001", "IMP002",
 ];
 
 /// The import rules that read the project imports of discovered tests.
@@ -231,6 +232,7 @@ fn rule_findings<'r>(
         let raised = match rule.code.as_str() {
             "ARC015" => permissions::check_importers(rule, context),
             "ARC016" => permissions::check_symbols(rule, context),
+            "ARC017" => optional::check(rule, context),
             "ARC001" => boundaries::check_layers(rule, context, boundary),
             "ARC002" => boundaries::check_cross_feature(rule, context, boundary),
             "ARC003" => boundaries::check_third_party(rule, context, boundary),

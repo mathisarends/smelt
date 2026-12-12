@@ -18,6 +18,7 @@
 | [ARC014](ARC014.md) | architecture/missing-required-module | architecture | policy | error |
 | [ARC015](ARC015.md) | architecture/forbidden-importer | architecture | policy | error |
 | [ARC016](ARC016.md) | architecture/forbidden-symbol-import | architecture | policy | error |
+| [ARC017](ARC017.md) | architecture/eager-optional-import | architecture | policy | error |
 | [CPX001](CPX001.md) | complexity/excess-attribute-depth | complexity | policy | hint |
 | [CPX002](CPX002.md) | complexity/inline-call-argument | complexity | policy | hint |
 | [CPX003](CPX003.md) | complexity/excess-positional-parameters | complexity | explicit | warning |

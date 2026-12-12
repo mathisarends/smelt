@@ -172,6 +172,15 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
             return Err(());
         }
     }
+    for (_, extra) in architecture["optional_imports"]
+        .as_object()
+        .into_iter()
+        .flatten()
+    {
+        if !texts(&extra["entries"]).all(|module| inventory.modules.contains(module)) {
+            return Err(());
+        }
+    }
     for key in ["shared", "composition_root"] {
         if !texts(&architecture[key]).all(|module| inventory.modules.contains(module)) {
             return Err(());

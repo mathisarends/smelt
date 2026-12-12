@@ -15,9 +15,10 @@ const SUMMARY: [&str; 5] = [
     "unexplained_exclusions",
     "discovery_errors",
 ];
-const NON_LAYOUT: [&str; 5] = [
+const NON_LAYOUT: [&str; 6] = [
     "packages",
     "canonical_exports",
+    "optional_imports",
     "importers",
     "import_graph",
     "members",

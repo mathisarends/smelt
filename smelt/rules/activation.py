@@ -79,6 +79,10 @@ POLICIES = {
             contract.symbols for contract in config.structure.contracts.values()
         ),
     ),
+    "ARC017": PolicyActivation(
+        "architecture.optional_imports declares entry modules and optional imports.",
+        lambda config: bool(config.architecture.optional_imports),
+    ),
     "ARC001": PolicyActivation(
         "architecture.layers defines layer dependencies.",
         lambda config: bool(config.architecture.layers),

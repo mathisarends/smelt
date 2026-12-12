@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Declare [optional imports](docs/rules/ARC017.md) by extra and entry point
+  to detect eager SDK loads. ARC017 leaves lazy function bodies and guarded
+  fallbacks out of the startup graph.
+
 - Limit named imports from a package facade per consumer with
   [ARC016](docs/rules/ARC016.md). Add `symbols` to an existing package API.
 
