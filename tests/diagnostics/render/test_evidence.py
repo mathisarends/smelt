@@ -14,7 +14,7 @@ EXPECTED = {
 
 def _finding(expected: dict[str, object] | None) -> Violation:
     return Violation(
-        code="CPX001",
+        code="complexity/excess-attribute-depth",
         rule="complexity/excess-attribute-depth",
         severity=Severity.HINT,
         message="review the call",

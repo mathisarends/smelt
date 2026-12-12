@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DuplicateClassName(Rule):
-    code = "MOD009"
     name = "modeling/duplicate-class-name"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -44,7 +44,7 @@ class DuplicateClassName(Rule):
             "is meant, or merge them when they describe the same thing. A "
             "class that only exists as a private implementation detail can "
             "take a leading underscore. No automatic rewrite is performed. "
-            "Enable rules: {modeling/duplicate-class-name: warning}, or select MOD009."
+            "Enable rules: {modeling/duplicate-class-name: warning}, or select modeling/duplicate-class-name."
         ),
         canonical="Give public classes in one package distinct names",
         config=("rules",),

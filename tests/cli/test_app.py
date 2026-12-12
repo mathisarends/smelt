@@ -56,10 +56,10 @@ def test_statistics_by_member_includes_source_findings_and_test_hints(
     assert "1  services/api" in out
     _, out, _ = _run(capsys, "check", "--format", "json")
     found = json.loads(out)["violations"]
-    assert [(v["code"], v["member"]) for v in found] == [
-        ("ARC009", "packages/core"),
-        ("ARC010", "packages/core"),
-        ("TST009", "services/api"),
+    assert [(v["rule"], v["member"]) for v in found] == [
+        ("architecture/member-boundary", "packages/core"),
+        ("architecture/undeclared-member-dependency", "packages/core"),
+        ("tests/independent-case-loop", "services/api"),
     ]
 
 
@@ -196,7 +196,7 @@ def test_a_workspace_rule_replaces_its_base_under_another_alias(
         tmp_path,
         {
             "base.yml": "rules: {architecture/import-cycle: error}\n",
-            "smelt.yml": "extends: base.yml\nversion: 2\nproject: {root_packages: [app]}\nrules: {ARC004: off}\n",
+            "smelt.yml": "extends: base.yml\nversion: 2\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: off}\n",
         },
     )
     code, _, error = _run(
@@ -278,7 +278,7 @@ def test_an_explicit_base_path_widens_the_check_to_its_workspace(
     report = json.loads(output)
     assert code == 1
     assert error == ""
-    assert [v["code"] for v in report["violations"]] == ["TST008"]
+    assert [v["rule"] for v in report["violations"]] == ["tests/unbounded-wait"]
     assert report["scope"]["paths"] == []
 
 
@@ -290,8 +290,8 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
             "smelt.yml": "version: 2\nproject: {workspace: uv}\n"
-            "rules: {visibility/internal-public-member: warning}\n",
-            "services/api/smelt.yml": "rules: {visibility/internal-public-member: error}\n"
+            "rules: {visibility/prefer-private-symbol: warning}\n",
+            "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: error}\n"
             "architecture: {shared: [api]}\n",
             "services/api/src/api/__init__.py": "",
             "services/api/src/api/views.py": "def helper(): return 1\n",
@@ -334,7 +334,7 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
             ["smelt.yml", "services/api/smelt.yaml"],
         ),
         (
-            "rules: {visibility/internal-public-member: warning}\n",
+            "rules: {visibility/prefer-private-symbol: warning}\n",
             None,
             ["smelt.yml", "services/api/smelt.yaml"],
         ),
@@ -392,7 +392,7 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
                 project: {workspace: uv}
                 rules:
                   complexity/excess-positional-parameters: {severity: warning, max: 3}
-                  visibility/internal-public-member: warning
+                  visibility/prefer-private-symbol: warning
                 """,
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
             "services/api/src/api/__init__.py": "",
@@ -406,7 +406,7 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
                       match: api
                       rules:
                         complexity/excess-positional-parameters: {max: 6, reason: Match generated driver calls.}
-                        visibility/internal-public-member: {severity: hint, reason: Plugin entry points.}
+                        visibility/prefer-private-symbol: {severity: hint, reason: Plugin entry points.}
                 architecture:
                   packages:
                     legacy: {match: api, public: ['.']}
@@ -429,7 +429,7 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
         brief["rule_details"]["complexity/excess-positional-parameters"]["activation"]
         == "rules"
     )
-    rule = brief["rule_details"]["visibility/internal-public-member"]
+    rule = brief["rule_details"]["visibility/prefer-private-symbol"]
     assert (rule["severity"], rule["source"], rule["reason"]) == (
         "hint",
         "services/api/smelt.yaml",
@@ -558,7 +558,7 @@ class TestCheckCommand:
 
         assert code == 1
         assert err == ""
-        assert "tests/test_smoke.py:1:1 TST006" in out
+        assert "tests/test_smoke.py:1:1 tests/missing-outcome-check" in out
         assert "Expected" not in out
 
     @pytest.mark.parametrize("fail_on", ["error", "warning"])
@@ -583,7 +583,7 @@ class TestCheckCommand:
             "--fail-on",
             fail_on,
             "--select",
-            "MET001",
+            "meta/unused-suppression",
         )
         assert code == (0 if fail_on == "error" else 1)
         assert "cyclic may_depend_on" in out
@@ -610,7 +610,7 @@ class TestCheckCommand:
             "--fail-on",
             fail_on,
             "--select",
-            "MET001",
+            "meta/unused-suppression",
         )
         report = json.loads(out)
         assert report["status"] == status
@@ -632,7 +632,7 @@ class TestCheckCommand:
             "--format",
             "sarif",
             "--select",
-            "MET001",
+            "meta/unused-suppression",
         )
         [run] = json.loads(out)["runs"]
         [invocation] = run["invocations"]
@@ -662,11 +662,13 @@ class TestCheckCommand:
         assert json.loads(out)["violations"] == []
         code, out, _ = _run(capsys, *args, "--select", "ALL")
         assert code == 1
-        assert "ARC004" in {item["code"] for item in json.loads(out)["violations"]}
-        add_rules(root, {"ARC004": "off"})
+        assert "architecture/import-cycle" in {
+            item["rule"] for item in json.loads(out)["violations"]
+        }
+        add_rules(root, {"architecture/import-cycle": "off"})
         code, out, _ = _run(capsys, *args, "--select", "ALL")
         assert code == 0
-        assert "ARC004" not in json.loads(out)["scope"]["rules"]
+        assert "architecture/import-cycle" not in json.loads(out)["scope"]["rules"]
 
     def test_enabled_rule_debt_can_still_be_resolved_and_pruned(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -674,11 +676,13 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {ARC004: error}\ndebt: .smelt/debt.json",
+                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\ndebt: .smelt/debt.json",
                 "app/__init__.py": "",
             },
         )
-        entry = DebtEntry("b" * 32, "ARC004", "app/old.py", "removed cycle")
+        entry = DebtEntry(
+            "b" * 32, "architecture/import-cycle", "app/old.py", "removed cycle"
+        )
         Debt([entry]).write(root / ".smelt/debt.json")
         assert check(root).resolved_debt == [entry]
         code, _, _ = _run(
@@ -705,12 +709,12 @@ class TestCheckCommand:
         report = json.loads(out)
         assert code == 0
         assert set(report["scope"]["rules"]) == {
-            "ARC011",
-            "MET001",
-            "MET002",
-            "MET003",
-            "MET004",
-            "MET005",
+            "architecture/unknown-layer",
+            "meta/unused-suppression",
+            "meta/missing-suppression-reason",
+            "meta/resolved-debt",
+            "meta/missing-rule-policy",
+            "meta/uncovered-package-facade",
         }
         assert report["violations"] == []
 
@@ -726,7 +730,10 @@ class TestCheckCommand:
             },
         )
         entry = DebtEntry(
-            "a" * 32, "ARC004", "app/old.py", "cycle not currently checked"
+            "a" * 32,
+            "architecture/import-cycle",
+            "app/old.py",
+            "cycle not currently checked",
         )
         Debt([entry]).write(root / ".smelt/debt.json")
         outcome = check(root)
@@ -756,13 +763,16 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "IDM002",
+            "idioms/prefer-match-type-dispatch",
             "--fix",
             "--format",
             "json",
         )
         assert code == 0
-        assert json.loads(out)["violations"][0]["code"] == "IDM002"
+        assert (
+            json.loads(out)["violations"][0]["rule"]
+            == "idioms/prefer-match-type-dispatch"
+        )
         assert json.loads(out)["violations"][0]["severity"] == "hint"
         assert (root / "app/events.py").read_bytes() == before
 
@@ -785,13 +795,16 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "IDM001",
+            "idioms/bundled-instance-assignment",
             "--fix",
             "--format",
             "json",
         )
         assert code == 1
-        assert json.loads(out)["violations"][0]["code"] == "IDM001"
+        assert (
+            json.loads(out)["violations"][0]["rule"]
+            == "idioms/bundled-instance-assignment"
+        )
         assert (root / "app/service.py").read_bytes() == before
 
     def test_test_quality_rule_reports_json_and_sarif(
@@ -810,17 +823,20 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "TST004",
+            "tests/string-patch-target",
         )
         code, out, _ = _run(capsys, *arguments, "--format", "json")
         assert code == 1
         report = json.loads(out)
-        assert report["violations"][0]["code"] == "TST004"
+        assert report["violations"][0]["rule"] == "tests/string-patch-target"
         assert "tests" not in report["coverage"]
-        assert "TST004" in report["scope"]["rules"]
+        assert "tests/string-patch-target" in report["scope"]["rules"]
         code, out, _ = _run(capsys, *arguments, "--format", "sarif")
         assert code == 1
-        assert json.loads(out)["runs"][0]["results"][0]["ruleId"] == "TST004"
+        assert (
+            json.loads(out)["runs"][0]["results"][0]["ruleId"]
+            == "tests/string-patch-target"
+        )
 
     def test_ordering_fixes_require_explicit_request_and_report_result(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -839,7 +855,7 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "LAY004",
+            "layout/definition-order",
             "--format",
             "json",
         )
@@ -884,7 +900,7 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "LAY003",
+            "layout/module-name-convention",
             "--show-coverage",
             "--format",
             "json",
@@ -893,7 +909,7 @@ class TestCheckCommand:
 
         assert code == 1
         assert err == ""
-        assert document["violations"][0]["code"] == "LAY003"
+        assert document["violations"][0]["rule"] == "layout/module-name-convention"
         assert document["violations"][0]["path"] == "app/_service.py"
         assert document["coverage"]["contracts"][0]["private_modules"] == "forbid"
 
@@ -927,7 +943,10 @@ class TestCheckCommand:
 
         assert code == 1
         assert err == ""
-        assert {"LAY002", "TYP001"} <= {item["code"] for item in document["violations"]}
+        assert {
+            "layout/module-docstring-convention",
+            "typing/forbidden-future-annotations",
+        } <= {item["rule"] for item in document["violations"]}
         assert document["coverage"]["python_targets"][0]["minimum"] == "3.14"
 
         code, out, err = _run(
@@ -971,7 +990,7 @@ class TestCheckCommand:
             "--config",
             str(root / "smelt.yml"),
             "--select",
-            "ARC014",
+            "api/missing-required-module",
             "--show-coverage",
             "--format",
             "json",
@@ -980,7 +999,7 @@ class TestCheckCommand:
 
         assert code == 1
         assert err == ""
-        assert document["violations"][0]["code"] == "ARC014"
+        assert document["violations"][0]["rule"] == "api/missing-required-module"
         assert document["coverage"]["contracts"][0]["missing"] == ["library.api"]
 
     def test_strict_coverage_override_and_optional_inventory(
@@ -1012,7 +1031,7 @@ class TestCheckCommand:
         assert err == ""
         assert document["coverage"]["mode"] == "strict"
         assert document["coverage"]["complete"] is False
-        assert document["violations"][0]["code"] == "ARC013"
+        assert document["violations"][0]["rule"] == "architecture/uncovered-source"
         assert any(
             item["path"] == "client/api.py"
             for item in document["coverage"]["inventory"]
@@ -1110,7 +1129,7 @@ class TestCheckCommand:
         code, out, err = _run(capsys, *args)
 
         assert code == 1
-        assert "ARC001" in out
+        assert "architecture/forbidden-layer-dependency" in out
         assert "app/domain/model.py" in out
         assert err == ""
 
@@ -1130,15 +1149,30 @@ class TestCheckCommand:
         )
         monkeypatch.chdir(clean_project)
 
-        _, text, _ = _run(capsys, "check", "--select", "ARC012", "--verbose")
-        _, output, _ = _run(capsys, "check", "--select", "ARC012", "--format", "json")
-        _, statistics, _ = _run(capsys, "check", "--select", "ARC012", "--statistics")
+        _, text, _ = _run(
+            capsys, "check", "--select", "architecture/unclassified-module", "--verbose"
+        )
+        _, output, _ = _run(
+            capsys,
+            "check",
+            "--select",
+            "architecture/unclassified-module",
+            "--format",
+            "json",
+        )
+        _, statistics, _ = _run(
+            capsys,
+            "check",
+            "--select",
+            "architecture/unclassified-module",
+            "--statistics",
+        )
 
-        assert text.count("ARC012 architecture/unclassified-module") == 1
+        assert text.count("architecture/unclassified-module") == 1
         assert "2 modules have no architecture classification" in text
         assert "Give app.platform a layer" in text
         assert len(json.loads(output)["violations"]) == 2
-        assert "2  ARC012 architecture/unclassified-module" in statistics
+        assert "2  architecture/unclassified-module" in statistics
 
     @pytest.mark.parametrize("path", ["app/domian", "README.md"])
     def test_rejects_missing_or_unanalyzed_scope(
@@ -1173,13 +1207,13 @@ class TestCheckCommand:
     ) -> None:
         monkeypatch.chdir(clean_project)
 
-        code, out, err = _run(capsys, "check", option, "ARC,SMT999")
+        code, out, err = _run(capsys, "check", option, "architecture,SMT999")
 
         assert code == 2
         assert out == ""
         assert option in err
-        assert 'unknown rule prefix "SMT999"' in err
-        assert "MET003" not in err
+        assert 'unknown rule selector "SMT999"' in err
+        assert "meta/resolved-debt" not in err
 
     def test_usage_error_is_json_when_json_was_asked_for(
         self,
@@ -1194,11 +1228,11 @@ class TestCheckCommand:
         document = json.loads(out)
         assert code == 2
         assert err == ""
-        assert document["schema_version"] == 2
+        assert document["schema_version"] == 3
         assert document["status"] == "error"
         assert document["error"]["kind"] == "usage"
         assert document["error"]["input"] == {"option": "--select", "value": "SMT999"}
-        assert 'unknown rule prefix "SMT999"' in document["error"]["message"]
+        assert 'unknown rule selector "SMT999"' in document["error"]["message"]
 
     @pytest.mark.parametrize(
         ("args", "given"),
@@ -1249,7 +1283,7 @@ class TestCheckCommand:
         scope = json.loads(out)["scope"]
         assert scope["paths"] == ["app/application"]
         assert scope["files"] == 2
-        assert "ARC001" in scope["rules"]
+        assert "architecture/forbidden-layer-dependency" in scope["rules"]
         assert (
             "Scope: app/application (2 analyzed source/test files)"
             in _run(capsys, "check", "app/application")[1]
@@ -1297,10 +1331,10 @@ class TestCheckCommand:
 
         document = json.loads(out)
         assert code == 1
-        assert document["schema_version"] == 2
+        assert document["schema_version"] == 3
         assert document["status"] == "failed"
         assert document["summary"]["errors"] == 7
-        assert document["violations"][0]["code"] == "ARC004"
+        assert document["violations"][0]["rule"] == "architecture/import-cycle"
 
     def test_select_narrows_rules(self, capsys: pytest.CaptureFixture[str]) -> None:
         _, out, _ = _run(
@@ -1311,10 +1345,12 @@ class TestCheckCommand:
             "--format",
             "json",
             "--select",
-            "ARC005",
+            "architecture/shared-imports-feature",
         )
 
-        assert [v["code"] for v in json.loads(out)["violations"]] == ["ARC005"]
+        assert [v["rule"] for v in json.loads(out)["violations"]] == [
+            "architecture/shared-imports-feature"
+        ]
 
     def test_positional_paths_filter_results(
         self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
@@ -1369,7 +1405,7 @@ class TestCheckCommand:
                 "smelt.yml": "version: 2\nproject: {root_packages: [app]}\ndebt: debt.json\n",
                 "app/__init__.py": "",
                 "app/model.py": "VALUE = 1\n",
-                "debt.json": '{"version":1,"violations":[]}',
+                "debt.json": '{"version":3,"violations":[]}',
             },
         )
         (root / input_file).write_bytes(b"# invalid encoding \xff\n")
@@ -1452,7 +1488,7 @@ class TestChangedHints:
             ["commit", "-qm", "i"],
         ):
             subprocess.run([*git, *args], cwd=clean_project, check=True)  # noqa: S603 -- Git receives a list of arguments without shell expansion.
-        add_rules(clean_project, {"ARC012": "hint"})
+        add_rules(clean_project, {"architecture/unclassified-module": "hint"})
         (clean_project / "app" / "misc.py").write_text("", encoding="utf-8")
         monkeypatch.chdir(clean_project)
         return clean_project
@@ -1461,13 +1497,13 @@ class TestChangedHints:
     def test_changed_mode_shows_hints(self, capsys: pytest.CaptureFixture[str]) -> None:
         _, out, _ = _run(capsys, "check", "--changed", "--no-color")
 
-        assert "app/misc.py  ARC012 architecture/unclassified-module  [hint]" in out
+        assert "app/misc.py  architecture/unclassified-module  [hint]" in out
 
     @pytest.mark.usefixtures("repo")
     def test_full_check_folds_hints(self, capsys: pytest.CaptureFixture[str]) -> None:
         _, out, _ = _run(capsys, "check", "--no-color")
 
-        assert "ARC012" not in out
+        assert "architecture/unclassified-module" not in out
         assert "1 hint (use --show-hints)" in out
 
 
@@ -1497,34 +1533,46 @@ class TestInfoCommands:
         assert (code, err) == (0, "")
         assert load_config(path).config == before
 
-    def test_rules_json_lists_codes(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_rules_json_lists_unique_names(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         code, out, _ = _run(capsys, "rules", "--format", "json")
 
-        codes = [rule["code"] for rule in json.loads(out)]
+        codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert codes[:6] == ["ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006"]
+        assert len(set(codes)) == len(codes) == 114
+        assert codes == sorted(codes)
+        assert all("code" not in entry for entry in json.loads(out))
 
     def test_catalog_and_explanation_share_config_metadata(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         code, out, _ = _run(capsys, "rules", "--format", "json")
         assert code == 0
-        entry = next(rule for rule in json.loads(out) if rule["code"] == "IMP003")
+        entry = next(
+            rule
+            for rule in json.loads(out)
+            if rule["name"] == "layout/import-style-convention"
+        )
         assert entry["requires"] == ["syntax"]
         assert "style.overrides" in entry["config"]
 
-        code, out, _ = _run(capsys, "explain", "IMP003", "--format", "json")
+        code, out, _ = _run(
+            capsys, "explain", "layout/import-style-convention", "--format", "json"
+        )
         assert code == 0
         explanation = json.loads(out)
         assert explanation["requires"] == entry["requires"]
         assert explanation["config"] == entry["config"]
 
     def test_explain_by_name(self, capsys: pytest.CaptureFixture[str]) -> None:
-        code, out, _ = _run(capsys, "explain", "architecture/layer-boundary")
+        code, out, _ = _run(
+            capsys, "explain", "architecture/forbidden-layer-dependency"
+        )
 
         assert code == 0
         assert out.startswith(
-            "ARC001 architecture/layer-boundary  [architecture, error]\n"
+            "architecture/forbidden-layer-dependency  [architecture, error]\n"
         )
 
     def test_explain_unknown_rule(self, capsys: pytest.CaptureFixture[str]) -> None:
@@ -1541,11 +1589,12 @@ class TestInfoCommands:
     @pytest.mark.parametrize(
         ("raw", "suggestion"),
         [
-            ("ARC999", ""),
-            ("ARC002x", ""),
-            ("ARC018", ""),  # Ambiguous between ARC008 and ARC010-ARC014.
-            ("XRC001", ' (did you mean "ARC001"?)'),
-            ("layer-boundry", ' (did you mean "architecture/layer-boundary"?)'),
+            ("unknown-rule", ""),
+            ("nothing/here", ""),
+            (
+                "architecture/forbidden-layer-dependenc",
+                ' (did you mean "architecture/forbidden-layer-dependency"?)',
+            ),
         ],
     )
     def test_explain_suggests_only_close_rules(
@@ -1561,7 +1610,7 @@ class TestInfoCommands:
     def test_explain_accepts_a_known_rule_code(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        code, out, err = _run(capsys, "explain", "TST001")
+        code, out, err = _run(capsys, "explain", "tests/misplaced-test")
 
         assert (code, err) == (0, "")
         assert "tests/misplaced-test" in out
@@ -1644,8 +1693,7 @@ class TestDiscoveryCommands:
             "domain",
         )
         assert {
-            "code": "ARC001",
-            "rule": "architecture/layer-boundary",
+            "rule": "architecture/forbidden-layer-dependency",
             "family": "architecture",
             "severity": "error",
             "applies_to": "source",
@@ -1663,20 +1711,28 @@ class TestDiscoveryCommands:
         monkeypatch.chdir(clean_project)
         code, report, err = _run(capsys, "check", "--format", "json")
         assert (code, err) == (1, "")
-        assert "ARC001" in {v["code"] for v in json.loads(report)["violations"]}
+        assert "architecture/forbidden-layer-dependency" in {
+            v["rule"] for v in json.loads(report)["violations"]
+        }
 
         code, output, err = _run(
             capsys, "context", "app.domain.order", "--format", "json"
         )
         assert (code, err) == (0, "")
-        assert "ARC001" in json.loads(output)["violations"]["codes"]
+        assert (
+            "architecture/forbidden-layer-dependency"
+            in json.loads(output)["violations"]["rules"]
+        )
 
         module.write_text("", encoding="utf-8")
         code, output, err = _run(
             capsys, "context", "app.domain.order", "--format", "json"
         )
         assert (code, err) == (0, "")
-        assert "ARC001" not in json.loads(output)["violations"]["codes"]
+        assert (
+            "architecture/forbidden-layer-dependency"
+            not in json.loads(output)["violations"]["rules"]
+        )
 
     def test_context_survives_unrelated_syntax_error(
         self,
@@ -1774,15 +1830,15 @@ class TestInitCommand:
         assert "for editor completion" in out
         written = (tmp_path / "smelt.yml").read_text(encoding="utf-8")
         assert "preset:" not in written
-        assert "visibility/internal-public-member: warning" in written
+        assert "visibility/prefer-private-symbol: warning" in written
         assert "architecture:" not in written
         schema_path = tmp_path / ".smelt.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         properties = schema["$defs"]["RuleSettings"]["properties"]
-        assert "visibility/internal-public-member" in properties
+        assert "visibility/prefer-private-symbol" in properties
         assert (
-            "class Browser"
-            in properties["visibility/internal-public-member"]["markdownDescription"]
+            "def _normalize"
+            in properties["visibility/prefer-private-symbol"]["markdownDescription"]
         )
         assert written.startswith(
             "# yaml-language-server: $schema=.smelt.schema.json\n"
@@ -1797,8 +1853,8 @@ class TestInitCommand:
         assert code == 1
         assert err == ""
         report = json.loads(out)
-        assert {"LAY004", "VIS001"} <= {
-            finding["code"] for finding in report["violations"]
+        assert {"layout/definition-order", "visibility/prefer-private-symbol"} <= {
+            finding["rule"] for finding in report["violations"]
         }
 
     def test_explicit_maintainability_rules_keeps_workspace_and_layer_inference(
@@ -1833,9 +1889,11 @@ class TestInitCommand:
         assert architecture is not None
         assert set(architecture.layers) == {"domain", "infrastructure"}
         assert config.tests.layout == "none"
-        assert {"ARC001", "LAY004", "VIS001"} <= {
-            v.code for v in check(tmp_path).report.violations
-        }
+        assert {
+            "architecture/forbidden-layer-dependency",
+            "layout/definition-order",
+            "visibility/prefer-private-symbol",
+        } <= {v.code for v in check(tmp_path).report.violations}
 
     def test_writes_inferred_config_and_reports_violations(
         self,
@@ -2045,7 +2103,7 @@ class TestDebtCommand:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
+                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
                 "app/__init__.py": "",
                 "app/api.py": "def helper(): pass\n",
                 "app/legacy/__init__.py": "",
@@ -2059,7 +2117,7 @@ class TestDebtCommand:
         config = tmp_path / "smelt.yml"
         with config.open("a", encoding="utf-8") as target:
             target.write(
-                "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/internal-public-member: off}\n"
+                "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: off}\n"
             )
 
         code, _, err = _run(capsys, "debt", "--prune")
@@ -2102,7 +2160,7 @@ class TestDebtCommand:
 
     @pytest.mark.parametrize(
         "content",
-        ['{"version":1,"violations":[{}]}', '{"version":3,"violations":[]}', "{broken"],
+        ['{"version":1,"violations":[{}]}', '{"version":4,"violations":[]}', "{broken"],
     )
     def test_malformed_debt_is_a_config_error(
         self,
@@ -2225,7 +2283,7 @@ def _optional_default_check_args(root: Path) -> list[str]:
         "--config",
         str(root / "smelt.yml"),
         "--select",
-        "TYP003",
+        "idioms/fallback-on-falsy-value",
         "--fail-on",
         "warning",
         "--format",
@@ -2249,7 +2307,7 @@ def test_optional_default_cli_keeps_source_without_both_fix_flags(
 
     assert (code, err) == (1, "")
     report = json.loads(out)
-    assert report["violations"][0]["code"] == "TYP003"
+    assert report["violations"][0]["rule"] == "idioms/fallback-on-falsy-value"
     assert (
         optional_default_project / "app/service.py"
     ).read_text() == OPTIONAL_DEFAULT_SOURCE
@@ -2301,7 +2359,7 @@ def test_ordering_and_optional_defaults_are_rechecked_between_fixers(
                 "--config",
                 str(root / "smelt.yml"),
                 "--select",
-                "LAY004,TYP003",
+                "layout/definition-order,idioms/fallback-on-falsy-value",
                 "--fail-on",
                 "warning",
                 "--fix",
@@ -2331,11 +2389,17 @@ def test_diff_previews_fixes_and_findings_mark_their_fix(
             "app/service.py": OPTIONAL_DEFAULT_SOURCE,
         },
     )
-    arguments = ["check", "--config", str(root / "smelt.yml"), "--select", "TYP003"]
+    arguments = [
+        "check",
+        "--config",
+        str(root / "smelt.yml"),
+        "--select",
+        "idioms/fallback-on-falsy-value",
+    ]
 
     assert main([*arguments, "--format", "concise"]) == 0
     concise = capsys.readouterr().out
-    assert "TYP003 typing/implicit-optional-default [unsafe fix] " in concise
+    assert "idioms/fallback-on-falsy-value [unsafe fix] " in concise
     assert "1 fixable with --fix --unsafe-fixes" in concise
 
     assert main([*arguments, "--format", "json"]) == 0
@@ -2376,11 +2440,17 @@ def test_suggestions_are_marked_counted_and_shown_only_with_diff(
             "app/service.py": source,
         },
     )
-    arguments = ["check", "--config", str(root / "smelt.yml"), "--select", "CPX003"]
+    arguments = [
+        "check",
+        "--config",
+        str(root / "smelt.yml"),
+        "--select",
+        "complexity/excess-positional-parameters",
+    ]
 
     assert main([*arguments, "--format", "concise"]) == 0
     concise = capsys.readouterr().out
-    assert "CPX003 complexity/excess-positional-parameters [suggestion] " in concise
+    assert "complexity/excess-positional-parameters [suggestion] " in concise
     assert "1 suggestion with --diff --suggestions" in concise
 
     assert main([*arguments, "--diff", "--unsafe-fixes"]) == 0
@@ -2403,4 +2473,4 @@ def test_explain_points_a_retired_smt_code_to_its_family_code(
     code, _, err = _run(capsys, "explain", "SMT401")
 
     assert code != 0
-    assert 'renamed to TST001 "tests/misplaced-test" in 0.14.0' in err
+    assert 'renamed to "tests/misplaced-test"' in err

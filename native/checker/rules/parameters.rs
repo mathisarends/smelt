@@ -1,4 +1,4 @@
-//! CPX003: `complexity/excess-positional-parameters`.
+//! complexity/excess-positional-parameters: `complexity/excess-positional-parameters`.
 use super::{Finding, RuleInput};
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;

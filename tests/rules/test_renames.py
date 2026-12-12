@@ -12,7 +12,9 @@ from tests.helpers import check, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CODES = {"MOD002": "MOD002", "modeling/forbidden-class-affix": "MOD002"}
+CODES = {
+    "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
+}
 
 
 @pytest.mark.parametrize(
@@ -25,18 +27,13 @@ CODES = {"MOD002": "MOD002", "modeling/forbidden-class-affix": "MOD002"}
         ),
         (
             "SMT326",
-            '; merged into MOD002 "modeling/forbidden-class-affix" in 0.13.0 '
+            '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",
         ),
         (
             "information-hiding",
-            "; the information-hiding selector was removed in 0.13.0. List "
-            "visibility/internal-public-member, "
-            "visibility/internal-public-module-symbol, "
-            "visibility/internal-public-attribute, "
-            "visibility/test-only-public-function, "
-            "visibility/test-only-public-attribute individually with the same "
-            f"severity (see {UPGRADE_GUIDE_URL})",
+            '; renamed to "visibility/prefer-private-symbol"; run `smelt config migrate` '
+            f"(see {UPGRADE_GUIDE_URL})",
         ),
         ("modeling/forbidden-class-affix", ""),
         (
@@ -60,8 +57,7 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ),
         (
             "rules: {SMT366: hint}",
-            'unknown rule "SMT366"; merged into CPX002 '
-            '"complexity/inline-call-argument"',
+            'unknown rule "SMT366"; renamed to "complexity/inline-call-argument"',
         ),
     ],
 )

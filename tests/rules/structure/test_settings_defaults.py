@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("FWK005",))
+OPTIONS = CheckOptions(select=("frameworks/forbidden-settings-default",))
 
 
 def _project(tmp_path: Path, source: str, **modules: str) -> Path:

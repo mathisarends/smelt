@@ -13,24 +13,9 @@ import pytest
 import smelt.rules
 from smelt.analysis.context import Index
 from smelt.config.models import SmeltConfig
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Severity
 from smelt.rules.base import Rule, RuleContract, RuleSet
 from smelt.rules.registry import build_rule_set
-
-# Code prefixes per family, as listed in CONTRIBUTING.md.
-_CODE_PREFIXES = {
-    Category.ARCHITECTURE: "ARC",
-    Category.IMPORTS: "IMP",
-    Category.LAYOUT: "LAY",
-    Category.VISIBILITY: "VIS",
-    Category.MODELING: "MOD",
-    Category.TYPING: "TYP",
-    Category.COMPLEXITY: "CPX",
-    Category.IDIOMS: "IDM",
-    Category.FRAMEWORKS: "FWK",
-    Category.TESTS: "TST",
-    Category.META: "MET",
-}
 
 # Qualifiers the naming scheme in CONTRIBUTING.md replaces with
 # forbidden-, redundant- or a finding noun.
@@ -79,10 +64,10 @@ class TestBuiltins:
     def test_lookup_by_code_and_by_name(self) -> None:
         rule_set = build_rule_set()
 
-        assert rule_set.lookup("arc001") is rule_set.by_code("ARC001")
-        assert rule_set.lookup("architecture/layer-boundary") is rule_set.by_code(
-            "ARC001"
-        )
+        assert rule_set.lookup("arc001") is None
+        assert rule_set.lookup(
+            "architecture/forbidden-layer-dependency"
+        ) is rule_set.by_code("architecture/forbidden-layer-dependency")
         assert rule_set.lookup("nope") is None
 
 
@@ -122,7 +107,7 @@ def test_member_check_does_not_import_inactive_test_rules(tmp_path: Path) -> Non
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("def helper(): pass\n")
     (tmp_path / "smelt.yml").write_text(
-        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n"
+        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
     )
     script = """
 import sys
@@ -147,9 +132,7 @@ def _catalog_problems(rule: RuleContract) -> list[str]:
     family, _, finding = rule.name.partition("/")
     doc = rule.explain()
     checks = {
-        "code must be the family prefix and three digits": re.fullmatch(
-            rf"{_CODE_PREFIXES[rule.category]}\d{{3}}", rule.code
-        ),
+        "one public identifier": rule.code == rule.name,
         "name must start with its family": family == rule.category.value,
         "finding must be kebab-case": re.fullmatch(
             r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", finding

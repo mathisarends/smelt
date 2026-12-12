@@ -6,5 +6,5 @@ MERGED = 3  # smelt: ignore[SMT325] -- merged code
 LEGACY = 4  # smelt: ignore[SMT901] -- legacy code
 OLD_FAMILY = 5  # smelt: ignore[SMT999] -- an SMT code that never existed
 HIDING = 6  # smelt: ignore[information-hiding] -- removed selector
-NONSENSE = 7  # smelt: ignore[XYZ123, CPX003] -- unknown next to a known code
+NONSENSE = 7  # smelt: ignore[XYZ123, complexity/excess-positional-parameters] -- unknown next to a known code
 NAME_ONLY = 8  # smelt: ignore[made-up-rule]

@@ -68,7 +68,7 @@ def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) ->
 
 def _brief_lines(brief: RuleBrief, fix: str) -> list[str]:
     lines = [
-        f"{brief.code} {brief.name}{_SEPARATOR}{brief.status}",
+        f"{brief.name}{_SEPARATOR}{brief.status}",
         textwrap.fill(brief.instruction, width=_WIDTH, break_long_words=False),
     ]
     labelled = (("Smell", brief.smell), ("No smell", brief.no_smell), ("Fix", fix))

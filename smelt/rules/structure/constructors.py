@@ -6,8 +6,8 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ConstructorLogic(Rule):
-    code = "CPX007"
     name = "complexity/excess-constructor-decisions"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -44,7 +44,7 @@ class ConstructorLogic(Rule):
             "or classmethod and assign its result. Preserve evaluation order, exceptions "
             "and initialization side effects. Do not extract arbitrary fragments merely "
             "to lower a count. No automatic rewrite is performed. Enable rules: "
-            "{complexity/excess-constructor-decisions: hint} or select CPX007; "
+            "{complexity/excess-constructor-decisions: hint} or select complexity/excess-constructor-decisions; "
             "set max on the entry, in the root or a style override's rules. "
             "The limit defaults to 2; 0 forbids any counted decision. Reasoned "
             "suppressions and package off overrides are supported."
@@ -66,8 +66,8 @@ class ConstructorLogic(Rule):
 
 
 class ExcessConstructorParameters(Rule):
-    code = "CPX010"
     name = "complexity/excess-constructor-parameters"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

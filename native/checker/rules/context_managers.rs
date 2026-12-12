@@ -1,4 +1,4 @@
-//! TYP004: `typing/deprecated-async-contextmanager-return`.
+//! typing/deprecated-async-contextmanager-return: `typing/deprecated-async-contextmanager-return`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, Names, qualified_name};
 use crate::checker::analysis::edits::{

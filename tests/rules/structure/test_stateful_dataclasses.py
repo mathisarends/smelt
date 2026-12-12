@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("MOD005",))
+SELECT = CheckOptions(select=("modeling/dataclass-field-mutation",))
 HEADER = (
     "from collections.abc import Iterable\n"
     "from dataclasses import dataclass, field\n"
@@ -64,7 +64,7 @@ def test_reports_accumulating_dataclass_from_the_issue(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "MOD005",
+        "modeling/dataclass-field-mutation",
         "app/activity.py",
         7,
         1,
@@ -214,4 +214,7 @@ def test_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
     assert violations(_project(tmp_path / "default", source)) == []
     config = CONFIG + "rules: {modeling/dataclass-field-mutation: warning}\n"
     [finding] = violations(_project(tmp_path / "enabled", source, config=config))
-    assert (finding.code, finding.severity) == ("MOD005", Severity.WARNING)
+    assert (finding.code, finding.severity) == (
+        "modeling/dataclass-field-mutation",
+        Severity.WARNING,
+    )

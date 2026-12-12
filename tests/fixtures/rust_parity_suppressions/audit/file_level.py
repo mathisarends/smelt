@@ -1,5 +1,5 @@
-# smelt: ignore-file[CPX005] -- generated module
-# smelt: ignore-file[CPX003] -- generated signatures
+# smelt: ignore-file[complexity/forbidden-nested-conditional] -- generated module
+# smelt: ignore-file[complexity/excess-positional-parameters] -- generated signatures
 """File-level suppressions: one hides findings, the other hides nothing."""
 
 

@@ -8,10 +8,10 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ImportStyle(Rule):
-    activation = POLICIES["IMP003"]
-    code = "IMP003"
-    name = "imports/forbidden-import-style"
-    category = Category.IMPORTS
+    activation = POLICIES["layout/import-style-convention"]
+    name = "layout/import-style-convention"
+    code = name
+    category = Category.LAYOUT
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES

@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class MissingInterfaceDocstring(Rule):
-    code = "IDM005"
-    name = "idioms/missing-interface-docstring"
-    category = Category.IDIOMS
+    name = "layout/missing-interface-docstring"
+    code = name
+    category = Category.LAYOUT
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
@@ -49,7 +49,7 @@ class MissingInterfaceDocstring(Rule):
             "method's contract; a docstring alone is a valid body, so drop the "
             "... (Ruff PIE790 reports a placeholder left after a docstring). "
             "No automatic rewrite is performed. Enable rules: "
-            "{idioms/missing-interface-docstring: hint}, or select IDM005. Package "
+            "{layout/missing-interface-docstring: hint}, or select layout/missing-interface-docstring. Package "
             "overrides and reasoned inline suppressions are supported."
         ),
         canonical=(

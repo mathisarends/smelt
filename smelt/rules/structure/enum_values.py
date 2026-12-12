@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantStrEnumValue(Rule):
-    code = "MOD001"
     name = "modeling/redundant-str-enum-value"
+    code = name
     category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

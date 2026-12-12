@@ -7,8 +7,8 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 class UnknownLayer(Rule):
     enabled_by_default = True
-    code = "ARC011"
     name = "architecture/unknown-layer"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR
@@ -44,8 +44,8 @@ class UnknownLayer(Rule):
 
 
 class UnclassifiedModule(Rule):
-    code = "ARC012"
     name = "architecture/unclassified-module"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.WARNING

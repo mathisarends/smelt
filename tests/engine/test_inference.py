@@ -245,7 +245,7 @@ class TestInferConfig:
         config, _ = parse_config(_load_yaml(render_config(inferred)), root=tmp_path)
 
         assert config.architecture.layers
-        assert config.rules["architecture/layer-boundary"] == "error"
+        assert config.rules["architecture/forbidden-layer-dependency"] == "error"
 
     def test_feature_pattern_without_container(self, tmp_path: Path) -> None:
         write_project(
@@ -304,7 +304,7 @@ class TestRenderConfig:
             and not getattr(rule, "enabled_by_default", False)
         ]
         assert all(text.count(f"{name}:") == 1 for name in explicit)
-        assert "typing/implicit-optional-default: warning" in text
+        assert "idioms/fallback-on-falsy-value: warning" in text
         assert "meta/unused-suppression" not in text
         assert "\n# rules:\n" not in text
         write_project(tmp_path, {"smelt.yml": text})

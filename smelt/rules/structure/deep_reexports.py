@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DeepPackageReexport(Rule):
-    code = "VIS011"
-    name = "visibility/deep-package-reexport"
-    category = Category.VISIBILITY
+    name = "api/deep-reexport"
+    code = name
+    category = Category.API
     default_severity = Severity.WARNING
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(

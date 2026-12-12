@@ -1,4 +1,4 @@
-//! TST001: test files that do not live where `tests.layout` expects them.
+//! tests/misplaced-test: test files that do not live where `tests.layout` expects them.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::import_bindings;
 use crate::checker::analysis::mirror::{Mirror, Mirroring, is_conftest, module_of};

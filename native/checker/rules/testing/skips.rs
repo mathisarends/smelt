@@ -1,4 +1,4 @@
-//! TST013: skips, expected failures and reruns that name no tracked reason.
+//! tests/missing-skip-reason: skips, expected failures and reruns that name no tracked reason.
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::analysis::comments::Comments;
 use crate::checker::analysis::test_syntax::TestModule;

@@ -108,9 +108,9 @@ style:
       type_dispatch: {style: match, min_branches: 4}
       rules:
         complexity/excess-positional-parameters: {severity: hint, max: 4}
-        complexity/excess-comprehension-loops: {severity: hint, max: 3}
+        complexity/excess-comprehension-steps: {severity: hint, max: 3}
         complexity/excess-constructor-decisions: {severity: hint, max: 4}
-        visibility/excess-private-definitions: {severity: hint, max: 1}
+        complexity/excess-private-definitions: {severity: hint, max: 1}
     free_bases:
       match: parity.modeling.free
       bases: {}

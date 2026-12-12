@@ -10,8 +10,8 @@ tests:
   layout: mirror
 
 rules:
-  tests/misplaced-test: error          # TST001: test in the wrong place
-  tests/missing-mirror-test: warning   # TST012: module with behavior but no test
+  tests/misplaced-test: error          # tests/misplaced-test: test in the wrong place
+  tests/missing-mirror-test: warning   # tests/missing-mirror-test: module with behavior but no test
 ```
 
 | Source | Test |
@@ -30,17 +30,17 @@ tests:
   forbidden_mock_paths: ["tests/domain/**"]
 
 rules:
-  tests/forbidden-mock: error                       # TST003: no mocks in domain tests
-  tests/string-patch-target: error                  # TST004: patch("pkg.mod.Name")
-  tests/excess-patches: {severity: error, max: 2}   # TST005
-  tests/missing-outcome-check: warning              # TST006: test asserts nothing
-  tests/unbounded-wait: warning                     # TST008: wait without timeout
-  tests/missing-await-assertion: warning            # TST010: called, but awaited?
-  visibility/test-only-public-function: warning     # VIS009: public only for tests
+  tests/forbidden-mock: error                       # tests/forbidden-mock: no mocks in domain tests
+  tests/string-patch-target: error                  # tests/string-patch-target: patch("pkg.mod.Name")
+  tests/excess-patches: {severity: error, max: 2}   # tests/excess-patches
+  tests/missing-outcome-check: warning              # tests/missing-outcome-check: test asserts nothing
+  tests/unbounded-wait: warning                     # tests/unbounded-wait: wait without timeout
+  tests/missing-await-assertion: warning            # tests/missing-await-assertion: called, but awaited?
+  visibility/prefer-private-symbol: warning     # visibility/prefer-private-symbol: public only for tests
 ```
 
 ```text
-tests/domain/test_orders.py:5:10 TST003  mock operation unittest.mock.patch is forbidden in this test path
+tests/domain/test_orders.py:5:10 tests/forbidden-mock  mock operation unittest.mock.patch is forbidden in this test path
   -> Exercise the domain with real values and an injected fake instead of a mock.
 ```
 

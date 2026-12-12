@@ -28,13 +28,13 @@ architecture:
     infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
 
 rules:
-  architecture/layer-boundary: error
+  architecture/forbidden-layer-dependency: error
 ```
 
 **And what an agent sees when it breaks it:**
 
 ```text
-src/shop/application/checkout.py:2:42  ARC001 architecture/layer-boundary  [error]
+src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency  [error]
   application must not depend on infrastructure
     from shop.infrastructure.database import SqlOrderRepository
   Allowed: application → domain
@@ -70,7 +70,7 @@ Upgrading to 0.24.0? See the [upgrade guide](https://github.com/mathisarends/sme
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Get the rules for a file before writing it | `smelt context src/shop/application/refunds.py --guide` |
-| Understand a finding | `smelt explain ARC001` |
+| Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |
 | Give agents the offline reference | `smelt skill install` |

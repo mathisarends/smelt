@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantGetattr(Rule):
-    code = "IDM009"
     name = "idioms/redundant-getattr"
+    code = name
     category = Category.IDIOMS
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})

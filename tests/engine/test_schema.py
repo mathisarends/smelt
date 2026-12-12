@@ -34,7 +34,7 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         assert rule.code in entry["title"]
         assert rule.explain().bad in entry["markdownDescription"]
         assert rule.explain().good in entry["markdownDescription"]
-        assert settings["patternProperties"][f"^{rule.code}$"] == entry
+        assert f"^{rule.name}$" not in settings["patternProperties"]
     assert schema["$defs"]["StyleOverride"]["properties"]["rules"] == {
         "$ref": "#/$defs/SourceRuleSettings"
     }
@@ -99,6 +99,6 @@ def test_package_completion_and_runtime_rule_scope_agree() -> None:
     assert "tests" not in source
     assert "tests/unbounded-wait" not in source["ALL"]["description"]
     assert "architecture/uncovered-source" not in source["architecture"]["description"]
-    assert "visibility/test-only-public-attribute" in source
+    assert "visibility/prefer-private-symbol" in source
     assert "tests/unbounded-wait" not in source
     assert "architecture/uncovered-source" not in source

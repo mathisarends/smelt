@@ -127,12 +127,12 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument(
         "--select",
         metavar="CODES",
-        help="run only these rule names, families, code prefixes or ALL; rules that need configuration (layers, style options) still need it in smelt.yml",
+        help="run only these rule names, families or ALL; rules that need configuration (layers, style options) still need it in smelt.yml",
     )
     check.add_argument(
         "--ignore",
         metavar="CODES",
-        help="skip rule names, families, code prefixes or ALL; strict coverage remains mandatory",
+        help="skip rule names, families or ALL; strict coverage remains mandatory",
     )
     check.add_argument(
         "--show-hints",

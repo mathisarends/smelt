@@ -1,4 +1,4 @@
-//! IDM008: `idioms/loop-invariant-collection`.
+//! idioms/loop-invariant-collection: `idioms/loop-invariant-collection`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, qualified_name, root_name, unshadowed_bindings,

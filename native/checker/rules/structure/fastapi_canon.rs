@@ -1,4 +1,4 @@
-//! FWK003 and FWK004: separate FastAPI Canon routers from wire models and errors.
+//! frameworks/fastapi-canon-contract-in-router and frameworks/fastapi-canon-contract-in-router: separate FastAPI Canon routers from wire models and errors.
 use super::{StructureContext, StructureFinding, naming};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, direct_import_bindings, qualified_name,

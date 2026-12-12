@@ -166,6 +166,9 @@ class RuleSet:
             codes.add(rule.code)
             names.add(rule.name)
 
+    def selectors(self) -> dict[str, str]:
+        return {rule.name: rule.code for rule in self.rules}
+
     def by_code(self, code: str) -> RuleContract | None:
         return next((r for r in self.rules if r.code == code), None)
 
@@ -184,15 +187,10 @@ class RuleSet:
         return tuple(rule.code for rule in self.rules if rule.category == wanted)
 
     def matching_codes(self, selector: str) -> tuple[str, ...]:
-        """Resolve a name, family, code prefix or ALL against this rule set."""
+        """Resolve a full name, family or ALL against this rule set."""
         wanted = selector.strip()
         if (family := self.family_codes(wanted)) is not None:
             return family
         if rule := self.lookup(wanted.lower()):
             return (rule.code,)
-        prefix = wanted.upper()
-        return tuple(
-            rule.code
-            for rule in self.rules
-            if prefix and (prefix == "ALL" or rule.code.startswith(prefix))
-        )
+        return tuple(rule.code for rule in self.rules if wanted.upper() == "ALL")

@@ -6,7 +6,7 @@ from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-OPTIONS = CheckOptions(select=("IDM003",))
+OPTIONS = CheckOptions(select=("idioms/prefer-callable-instance",))
 SINGLE_METHOD = (
     "class ReportService:\n    def generate(self, report_id): return report_id\n"
 )
@@ -36,7 +36,7 @@ def test_review_keeps_constructor_and_call_arguments_separate(tmp_path: Path) ->
     [finding] = violations(root, OPTIONS)
 
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "IDM003",
+        "idioms/prefer-callable-instance",
         "app/reports.py",
         1,
         1,
@@ -105,16 +105,19 @@ def test_callable_and_richer_or_uncertain_apis_remain_valid(
 def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
     root = _project(tmp_path, SINGLE_METHOD)
     assert violations(root) == []
-    assert [v.code for v in violations(root, CheckOptions(select=("IDM003",)))] == [
-        "IDM003"
-    ]
+    assert [
+        v.code
+        for v in violations(
+            root, CheckOptions(select=("idioms/prefer-callable-instance",))
+        )
+    ] == ["idioms/prefer-callable-instance"]
 
     write_project(
         root,
         {"smelt.yml": CONFIG + "rules: {idioms/prefer-callable-instance: warning}\n"},
     )
     [finding] = violations(root)
-    assert finding.code == "IDM003"
+    assert finding.code == "idioms/prefer-callable-instance"
     assert finding.severity.value == "warning"
 
     write_project(
@@ -124,7 +127,7 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
             + "style:\n  overrides:\n    api: {match: app, rules: {idioms/prefer-callable-instance: hint}}\n"
         },
     )
-    assert [v.code for v in violations(root)] == ["IDM003"]
+    assert [v.code for v in violations(root)] == ["idioms/prefer-callable-instance"]
 
     write_project(
         root,

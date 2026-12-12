@@ -61,9 +61,9 @@ def _mirror_target(ctx: AnalysisContext, test_root: str, module: str) -> str:
 
 class MisplacedTestFile(Rule):
     scope = "test"
-    activation = POLICIES["TST001"]
-    code = "TST001"
+    activation = POLICIES["tests/misplaced-test"]
     name = "tests/misplaced-test"
+    code = name
     category = Category.TESTS
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})

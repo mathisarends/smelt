@@ -40,9 +40,9 @@ smelt context src/shop/application/refunds.py --guide
 ```text
 Layer: application
 Required:
-  ARC001  From layer application, import only domain; reach other layers through a port
+  architecture/forbidden-layer-dependency  From layer application, import only domain; reach other layers through a port
 Expected:
-  TYP003  Check optional parameters with is not None, not truthiness, before falling back
+  idioms/fallback-on-falsy-value  Check optional parameters with is not None, not truthiness, before falling back
 Tests (tests/application/test_refunds.py)
 ```
 

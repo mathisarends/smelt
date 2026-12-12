@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class ImportCycle(Rule):
-    code = "ARC004"
     name = "architecture/import-cycle"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR
@@ -17,7 +17,7 @@ class ImportCycle(Rule):
             "They also cause import-order bugs at runtime, unless one edge is imported "
             "only under `if TYPE_CHECKING:`; such cycles are marked "
             "`(type checking only)`. Imports that other rules "
-            "already forbid (ARC001, ARC002, ARC006) and outbound imports from "
+            "already forbid (architecture/forbidden-layer-dependency, architecture/cross-feature-import, architecture/composition-root-leak) and outbound imports from "
             "declared wiring are left out, so a cycle report means the cycle is built "
             "entirely from ordinary allowed dependencies."
             " Existing features/layers/siblings scopes aggregate nodes and do not prove a connected concrete runtime module cycle. The opt-in modules scope uses exact resolved modules; its witness prefers runtime edges when a runtime cycle exists. witness_edges records each selected edge's runtime or type-checking phase. Runtime here means outside TYPE_CHECKING, including deferred imports; it does not prove eager import-time failure. type_checking_cycles: ignore excludes annotation edges from cycle analysis while other boundary checks can still include them. Defaults and existing finding identities are retained."

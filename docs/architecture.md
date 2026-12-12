@@ -45,7 +45,7 @@ tests:
   other wiring modules and their package facades may import declared wiring. Central or
   shared wiring keeps the prohibition on importing features.
 - Every module should belong somewhere: an unclassified module is exempt from all
-  layer and feature boundary checks, so ARC012 warns about it. Composition-root/wiring
+  layer and feature boundary checks, so architecture/unclassified-module warns about it. Composition-root/wiring
   import restrictions and configured cycle checks still apply.
 
 `smelt init` infers most of this: features, layers, shared and settings modules, the
@@ -88,7 +88,7 @@ Direct violations are not repeated as indirect ones for the same target.
 This is a module-graph check: importing one name from a facade also makes the
 facade's other imports reachable. A layer's `may_depend_on` and cross-feature
 allowances must permit all reachable targets when transitive checking is enabled.
-The package's public-entry-point contract ([ARC007](rules/ARC007.md)) still
+The package's public-entry-point contract ([api/forbidden-module-import](rules/api/forbidden-module-import.md)) still
 allows intentional symbol re-exports. External packages are leaves; smelt does
 not inspect their implementation. No `import-linter`
 dependency or separate contracts are needed for these indirect checks.
@@ -118,7 +118,7 @@ architecture:
       reason: Keep parsing in one place.
 ```
 
-This activates [ARC015](rules/ARC015.md). In a uv workspace declare it at
+This activates [architecture/forbidden-importer](rules/architecture/forbidden-importer.md). In a uv workspace declare it at
 the root. The dependency includes dotted descendants (`yaml.events`, but
 not `yaml_tools`). An importer is exact unless it ends in `.**`, which
 includes the named module and its descendants. An empty list denies all
@@ -138,7 +138,7 @@ architecture:
 ```
 
 Declare this policy at the project or workspace root to enable
-[ARC017](rules/ARC017.md). Map each extra explicitly to its Python imports.
+[architecture/eager-optional-import](rules/architecture/eager-optional-import.md). Map each extra explicitly to its Python imports.
 Distribution names do not reliably identify import roots. The check follows
 unconditional imports and re-exports from the listed modules, independently
 of the graph's transitive and type-only settings. It reports the first import
@@ -153,7 +153,7 @@ the extra. Check the protected entries with `smelt context`.
 ### Restrict names on a public entry point
 
 A public facade can serve multiple callers. Limit the names available to
-one of them with [ARC016](rules/ARC016.md).
+one of them with [api/forbidden-symbol-import](rules/api/forbidden-symbol-import.md).
 
 ```yaml
 architecture:
@@ -179,7 +179,7 @@ through another boundary. Inspect matching policies with `smelt context`.
 
 ### Review cross-feature permissions
 
-Run `smelt check --show-coverage --format json` with ARC002 or MET007 active.
+Run `smelt check --show-coverage --format json` with architecture/cross-feature-import or meta/unused-allowance active.
 Under `coverage.allowance_usage` each default-deny entry has a source file,
 key and distinct importer/target pairs. Locations, resolved symbol names
 and a shortest indirect path explain the matches. `also_allowed_by` lists
@@ -189,7 +189,7 @@ zero-based indexes in the same allow list. Two names on one edge count once.
 - `overlapping` means every match has another permission. Review the selectors
   together. Removing all overlapping permissions can break valid imports.
 - `unused` means no observed match. Enable `meta/unused-allowance: hint`
-  for [MET007](rules/MET007.md). Document planned access and review future
+  for [meta/unused-allowance](rules/meta/unused-allowance.md). Document planned access and review future
   uses before removing a permission. Smelt never removes it.
 - `unassessed` covers partial, staged or changed checks, coverage gaps,
   excluded sources, omitted workspace members and unresolved imports in
@@ -298,9 +298,9 @@ and exclusion reason. Text output groups related missing files into one decision
 while JSON retains every path. The text summary also reports incomplete policy
 assignment in `configured` mode, which preserves the existing exit behavior.
 
-Strict coverage findings (`ARC013`) remain errors even in `--changed`, path-scoped
+Strict coverage findings (`architecture/uncovered-source`) remain errors even in `--changed`, path-scoped
 and `--select` runs. Inline/config ignores and debt cannot hide them; disabling or
-demoting ARC013 in strict mode is rejected. Recording or pruning debt requires
+demoting architecture/uncovered-source in strict mode is rejected. Recording or pruning debt requires
 complete coverage first. Resolve the placement or document a deliberate exclusion.
 
 `smelt context <path> --format json` includes the file's coverage status and policy.

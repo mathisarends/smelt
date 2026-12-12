@@ -283,7 +283,7 @@ fn group_ordering(violations: Vec<Finding>) -> Vec<Finding> {
         let group = groups
             .get(&(violation.path.clone(), violation.message.clone()))
             .map_or(&[][..], Vec::as_slice);
-        if violation.code != "LAY004" || group.len() <= 1 {
+        if violation.code != "layout/definition-order" || group.len() <= 1 {
             result.push(violation.clone());
         } else if group[0] == index {
             let affected: Vec<String> = group
@@ -331,11 +331,13 @@ fn common_path(paths: &[&str]) -> String {
 /// `_group_unclassified`: one block per rule for coverage gaps.
 fn group_unclassified(violations: &[&Finding]) -> Vec<Finding> {
     let gap = |violation: &Finding| {
-        matches!(violation.code.as_str(), "ARC012" | "ARC013")
-            && violation
-                .path
-                .as_deref()
-                .is_some_and(|path| !path.is_empty())
+        matches!(
+            violation.code.as_str(),
+            "architecture/unclassified-module" | "architecture/uncovered-source"
+        ) && violation
+            .path
+            .as_deref()
+            .is_some_and(|path| !path.is_empty())
     };
     let mut groups: HashMap<(&str, Severity, Option<&str>), Vec<usize>> = HashMap::new();
     for (index, violation) in violations.iter().enumerate() {
@@ -371,7 +373,7 @@ fn group_unclassified(violations: &[&Finding]) -> Vec<Finding> {
                 .collect();
             let mut grouped = (*violation).clone();
             grouped.path = Some(common_path(&paths));
-            grouped.message = if violation.code == "ARC013" {
+            grouped.message = if violation.code == "architecture/uncovered-source" {
                 format!(
                     "{} source files have incomplete policy coverage; --format json lists individual paths",
                     group.len()
@@ -494,10 +496,10 @@ fn statistics(violations: &[&Finding], style: &Style) -> String {
         .unwrap_or(0);
     ordered
         .iter()
-        .map(|((code, rule, severity), count)| {
+        .map(|((_, rule, severity), count)| {
             format!(
-                "{count:>width$}  {} {rule:<name_width$}  {}",
-                style.paint(code, BOLD),
+                "{count:>width$}  {}  {}",
+                style.paint(&format!("{rule:<name_width$}"), BOLD),
                 style.paint(
                     &format!("[{}]", severity.value()),
                     severity_color(*severity)
@@ -557,8 +559,7 @@ fn render_violation(
             format!(" {marker}")
         };
         return Ok(format!(
-            "{location} {} {}{tag} {}{hint}",
-            violation.code,
+            "{location} {}{tag} {}{hint}",
             violation.rule,
             squash(&violation.message)
         ));
@@ -568,10 +569,9 @@ fn render_violation(
         severity_color(violation.severity),
     );
     let mut header = format!(
-        "{}  {} {}  {severity}",
+        "{}  {}  {severity}",
         style.paint(&location, BOLD),
-        style.paint(&violation.code, BOLD),
-        violation.rule
+        style.paint(&violation.rule, BOLD)
     );
     if !marker.is_empty() {
         header.push(' ');

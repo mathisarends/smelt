@@ -16,10 +16,10 @@ if TYPE_CHECKING:
 
 
 class ReexportConvention(Rule):
-    activation = POLICIES["VIS008"]
-    code = "VIS008"
-    name = "visibility/reexport-convention"
-    category = Category.VISIBILITY
+    activation = POLICIES["api/reexport-convention"]
+    name = "api/reexport-convention"
+    code = name
+    category = Category.API
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES

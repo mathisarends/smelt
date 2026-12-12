@@ -7,7 +7,7 @@ Smelt never runs the agent or rewrites source in this workflow.
 
 ## Enable the review policy and hook
 
-Enable VIS001 explicitly; the hook alone does not enable review rules.
+Enable visibility/prefer-private-symbol explicitly; the hook alone does not enable review rules.
 For example:
 
 ```yaml
@@ -19,7 +19,7 @@ style:
     internal-helpers:
       match: app
       rules:
-        visibility/internal-public-member: warning
+        visibility/prefer-private-symbol: warning
 ```
 
 In the existing Smelt prek repository entry, choose `id: smelt-staged`.
@@ -52,12 +52,12 @@ contents are not part of this repository's staged snapshot.
 
 ## Keep a deliberate public API
 
-VIS001 means no external use was observed in the analyzed code. It does not prove
+visibility/prefer-private-symbol means no external use was observed in the analyzed code. It does not prove
 the method can be renamed: plugins, frameworks or downstream packages may call it.
 
 ```python
 class Plugin:
-    def on_event(self, event):  # smelt: ignore[visibility/internal-public-member] -- Public callback invoked by plugin hosts.
+    def on_event(self, event):  # smelt: ignore[visibility/prefer-private-symbol] -- Public callback invoked by plugin hosts.
         ...
 ```
 
@@ -66,7 +66,7 @@ that is the line starting with `def` or `async def`. State the actual API contra
 "intentional" alone gives the next reviewer little evidence. For public module
 functions, explicit `__all__` exports can express the interface instead.
 
-By default MET002 reports missing reasons, and MET001 reports obsolete exceptions.
+By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.
 With the staged hook's warning threshold, a newly added reasonless exception blocks
 the commit. Smelt cannot verify the truth of a reason. Agents should preserve the
 project's policy and review the reported evidence rather than disable rules or

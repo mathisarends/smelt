@@ -104,7 +104,7 @@ class TestParsing:
         "repeated",
         [
             "architecture: {}\narchitecture: {}\n",
-            "rules:\n  ARC001: error\n  ARC001: off\n",
+            "rules:\n  architecture/forbidden-layer-dependency: error\n  architecture/forbidden-layer-dependency: off\n",
             "architecture:\n  layers:\n    domain: {path: domain, path: other}\n",
         ],
     )
@@ -204,12 +204,12 @@ class TestParsing:
 
     def test_severity_off_is_not_a_boolean(self) -> None:
         raw = _load_yaml(
-            "version: 2\nproject: {root_packages: [app]}\nrules:\n  ARC001: off\n"
+            "version: 2\nproject: {root_packages: [app]}\nrules:\n  architecture/forbidden-layer-dependency: off\n"
         )
 
         config, _ = parse_config(raw)
 
-        assert config.rules == {"ARC001": "off"}
+        assert config.rules == {"architecture/forbidden-layer-dependency": "off"}
 
     def test_rejects_malformed_rule_key(self) -> None:
         with pytest.raises(ConfigError, match='"Layer Boundary" is not a rule code'):

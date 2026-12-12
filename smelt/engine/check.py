@@ -41,17 +41,17 @@ if TYPE_CHECKING:
 
 # The test-quality rules, which `smelt evaluate` selects by default.
 TEST_QUALITY_CODES = (
-    "TST002",
-    "TST003",
-    "TST004",
-    "TST005",
-    "TST006",
-    "TST007",
-    "TST008",
-    "TST009",
-    "TST010",
+    "tests/private-access",
+    "tests/forbidden-mock",
+    "tests/string-patch-target",
+    "tests/excess-patches",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/independent-case-loop",
+    "tests/missing-await-assertion",
 )
-_COVERAGE = "ARC013"
+_COVERAGE = "architecture/uncovered-source"
 
 
 _CATEGORY_ORDER = [category for category in Category if category is not Category.META]
@@ -295,11 +295,15 @@ def _match_debt(
         violations, known, scope_resolved = debt.match(violations, snippet_reader(ctx))
         resolved.extend(scope_resolved)
         in_debt += len(known)
-        if "MET003" in severity_of and not options.paths and not options.changed:
+        if (
+            "meta/resolved-debt" in severity_of
+            and not options.paths
+            and not options.changed
+        ):
             violations.extend(
                 replace(finding, member=debt_scope.member)
                 for finding in _resolved_violations(
-                    scope_resolved, debt_scope.path, severity_of["MET003"]
+                    scope_resolved, debt_scope.path, severity_of["meta/resolved-debt"]
                 )
             )
     return _DebtMatch(violations, in_debt, resolved)
@@ -386,8 +390,8 @@ def _resolve_active_rules(
             matches = rules.matching_codes(prefix)
             if not matches:
                 msg = (
-                    f'unknown rule prefix "{prefix}" for --{key}{retired_hint(prefix, {}) or _prefix_suggestion(prefix, known)}; '
-                    "`smelt rules` lists valid codes"
+                    f'unknown rule selector "{prefix}" for --{key}{retired_hint(prefix, {}) or did_you_mean(prefix, sorted(known))}; '
+                    "`smelt rules` lists valid names"
                 )
                 raise InvalidOptionError(msg, option=f"--{key}", value=prefix)
             selectors.extend(matches)
@@ -438,17 +442,6 @@ def _validate_strict_coverage(
             option="--ignore",
             value=",".join(options.ignore),
         )
-
-
-def _prefix_suggestion(raw: str, known: set[str]) -> str:
-    wanted = raw.strip().upper()
-    candidates = {code[: len(wanted)] for code in known if len(code) >= len(wanted)}
-    close = [
-        code
-        for code in candidates
-        if sum(a != b for a, b in zip(code, wanted, strict=True)) == 1
-    ]
-    return f' (did you mean "{close[0]}"?)' if len(close) == 1 else ""
 
 
 def _resolved_violations(

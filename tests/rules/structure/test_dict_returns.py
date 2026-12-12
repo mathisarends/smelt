@@ -13,10 +13,10 @@ def test_fixed_key_returns_keep_named_types_and_wire_formats_quiet(
             "smelt.yml": """
                 version: 2
                 project: {root_packages: [app]}
-                rules: {typing/anonymous-dict-type: hint}
+                rules: {modeling/anonymous-dict-return: hint}
                 style:
                   overrides:
-                    wire: {match: app.wire, rules: {typing/anonymous-dict-type: off}}
+                    wire: {match: app.wire, rules: {modeling/anonymous-dict-return: off}}
                 """,
             "app/__init__.py": "",
             "app/records.py": """\
@@ -50,8 +50,8 @@ def test_fixed_key_returns_keep_named_types_and_wire_formats_quiet(
             "app/wire/__init__.py": "def payload(): return {'a': 1, 'b': 2, 'c': 3}\n",
         },
     )
-    found = violations(root, CheckOptions(select=("TYP009",)))
-    assert codes_at(found) == [("TYP009", "app/records.py", 9)]
+    found = violations(root, CheckOptions(select=("modeling/anonymous-dict-return",)))
+    assert codes_at(found) == [("modeling/anonymous-dict-return", "app/records.py", 9)]
     assert found[0].expected == {
         "keys": ["cents", "orders", "units"],
         "count": 3,
@@ -64,13 +64,13 @@ def test_fixed_key_threshold_counts_distinct_keys(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
-            "style: {anonymous_dict_min_keys: 2}\nrules: {typing/anonymous-dict-type: hint}\n",
+            "style: {anonymous_dict_min_keys: 2}\nrules: {modeling/anonymous-dict-return: hint}\n",
             "app/__init__.py": "def record(): return {'a': 1, 'b': 2}\ndef duplicate(): return {'a': 1, 'a': 2}\n",
         },
     )
-    assert codes_at(violations(root, CheckOptions(select=("TYP009",)))) == [
-        ("TYP009", "app/__init__.py", 1)
-    ]
+    assert codes_at(
+        violations(root, CheckOptions(select=("modeling/anonymous-dict-return",)))
+    ) == [("modeling/anonymous-dict-return", "app/__init__.py", 1)]
 
 
 def test_local_record_points_to_literal_even_after_consumer_call(
@@ -98,8 +98,8 @@ def test_local_record_points_to_literal_even_after_consumer_call(
     )
     found = violations(root)
     assert codes_at(found) == [
-        ("TYP009", "app/__init__.py", 4),
-        ("TYP009", "app/__init__.py", 10),
+        ("modeling/anonymous-dict-return", "app/__init__.py", 4),
+        ("modeling/anonymous-dict-return", "app/__init__.py", 10),
     ]
     assert found[0].expected == {"keys": ["id", "name"], "count": 2, "min_keys": 2}
 
@@ -142,4 +142,6 @@ def test_local_lookup_stops_at_mutation_rebinding_or_another_scope(
                 """,
         },
     )
-    assert violations(root, CheckOptions(select=("TYP009",))) == []
+    assert (
+        violations(root, CheckOptions(select=("modeling/anonymous-dict-return",))) == []
+    )

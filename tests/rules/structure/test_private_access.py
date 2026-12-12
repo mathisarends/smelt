@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("VIS005",))
+SELECT = CheckOptions(select=("visibility/foreign-private-access",))
 
 
 def _symbol_project(tmp_path: Path, client: str, *, config: str = CONFIG) -> Path:
@@ -84,7 +84,7 @@ def test_reports_project_private_imports_and_qualified_reads(
     root = _symbol_project(tmp_path, client)
     before = (root / "app/client.py").read_bytes()
     [finding] = violations(root, SELECT)
-    assert finding.code == "VIS005"
+    assert finding.code == "visibility/foreign-private-access"
     assert finding.severity is Severity.WARNING
     assert finding.source_module == "app.client"
     assert finding.target_module == "app.service"
@@ -231,8 +231,15 @@ def test_test_files_remain_exclusively_with_tst002(tmp_path: Path) -> None:
         root,
         {"tests/test_service.py": "from app.service import _helper\n"},
     )
-    found = violations(root, CheckOptions(select=("VIS005", "TST002")))
-    assert [(v.code, v.path) for v in found] == [("TST002", "tests/test_service.py")]
+    found = violations(
+        root,
+        CheckOptions(
+            select=("visibility/foreign-private-access", "tests/private-access")
+        ),
+    )
+    assert [(v.code, v.path) for v in found] == [
+        ("tests/private-access", "tests/test_service.py")
+    ]
 
 
 def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None:
@@ -242,9 +249,12 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
         root, CheckOptions(select=("visibility/foreign-private-access",))
     )
     assert finding.severity is Severity.WARNING
-    assert [v.code for v in violations(root, CheckOptions(select=("VIS005",)))] == [
-        "VIS005"
-    ]
+    assert [
+        v.code
+        for v in violations(
+            root, CheckOptions(select=("visibility/foreign-private-access",))
+        )
+    ] == ["visibility/foreign-private-access"]
     write_project(
         root,
         {
@@ -347,7 +357,11 @@ def test_reports_resolved_private_operations(
     source = f"from app.session import SessionLog\ndef persist(log: SessionLog):\n    {expression}\n"
     root = _attribute_project(tmp_path, source)
     [finding] = violations(root, SELECT)
-    assert (finding.code, finding.path, finding.line) == ("VIS005", "app/client.py", 3)
+    assert (finding.code, finding.path, finding.line) == (
+        "visibility/foreign-private-access",
+        "app/client.py",
+        3,
+    )
     assert finding.severity == Severity.WARNING
     assert finding.target_module == f"app.session.SessionLog.{attribute}"
     assert finding.expected == {
@@ -557,7 +571,7 @@ def test_opt_in_package_off_suppression_and_test_exclusion(tmp_path: Path) -> No
     root = _attribute_project(
         tmp_path, source, settings="style: {private_attribute_boundary: module}\n"
     )
-    assert [v.code for v in violations(root)] == ["VIS005"]
+    assert [v.code for v in violations(root)] == ["visibility/foreign-private-access"]
     write_project(
         root,
         {

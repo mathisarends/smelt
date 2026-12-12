@@ -35,14 +35,14 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
-const COVERAGE: &str = "ARC013";
-const RESOLVED_DEBT: &str = "MET003";
+const COVERAGE: &str = "architecture/uncovered-source";
+const RESOLVED_DEBT: &str = "meta/resolved-debt";
 /// The rule that imports installed packages from the interpreter's search path.
-const INSTALLED_PACKAGES: &str = "IMP004";
+const INSTALLED_PACKAGES: &str = "api/prefer-facade-import";
 /// The report's category order; meta findings judge the run, not a category.
 const CATEGORIES: [&str; 10] = [
     "architecture",
-    "imports",
+    "api",
     "layout",
     "visibility",
     "modeling",

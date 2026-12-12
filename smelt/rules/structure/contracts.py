@@ -5,10 +5,10 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class MissingRequiredModule(Rule):
-    activation = POLICIES["ARC014"]
-    code = "ARC014"
-    name = "architecture/missing-required-module"
-    category = Category.ARCHITECTURE
+    activation = POLICIES["api/missing-required-module"]
+    name = "api/missing-required-module"
+    code = name
+    category = Category.API
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(

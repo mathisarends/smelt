@@ -1,4 +1,4 @@
-//! FWK001: `frameworks/prefer-secret-type`.
+//! frameworks/prefer-secret-type: `frameworks/prefer-secret-type`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, Names, qualified_name};
 use crate::checker::analysis::nodes::{parse_eval, subscript_parts};

@@ -1,4 +1,4 @@
-//! IMP003: imports that break the package's relative or absolute style.
+//! layout/import-style-convention: imports that break the package's relative or absolute style.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
 use crate::checker::analysis::imports::type_checking_lines;

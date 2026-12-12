@@ -1,4 +1,4 @@
-//! IMP004: implementation imports of names a package already re-exports.
+//! api/prefer-facade-import: implementation imports of names a package already re-exports.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::edits::{fix, rewrite_from_module};
 use crate::checker::analysis::imports::type_checking_lines;

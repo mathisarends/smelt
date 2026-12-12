@@ -31,7 +31,7 @@ def config_json_schema() -> dict[str, Any]:
             "title": f"{rule.code}: {doc.summary}",
             "description": f"{doc.summary} {doc.rationale} Repair: {doc.fix}",
             "markdownDescription": (
-                f"**{rule.code} — {rule.name}**\n\n{doc.summary}\n\n{doc.rationale}"
+                f"**{rule.name}**\n\n{doc.summary}\n\n{doc.rationale}"
                 f"\n\n**Problem**\n```{doc.example_language}\n{doc.bad}\n```"
                 f"\n\n**Preferred**\n```{doc.example_language}\n{doc.good}\n```"
                 f"\n\n{doc.fix}\n\nRun `smelt explain {rule.name}` for details."
@@ -39,10 +39,8 @@ def config_json_schema() -> dict[str, Any]:
             "examples": [rule.default_severity.value],
         }
         properties[rule.name] = definition
-        codes[f"^{rule.code}$"] = definition
         if getattr(rule, "scope", "source") == "source":
             source_properties[rule.name] = definition
-            source_codes[f"^{rule.code}$"] = definition
     custom_name = (
         r"^(?!(?:"
         + "|".join(family.value for family in Category)
@@ -88,7 +86,7 @@ def config_json_schema() -> dict[str, Any]:
     }
     rule_settings = {
         "type": "object",
-        "description": "Enable individual checks by name or code. Families and ALL can disable or cap active rules.",
+        "description": "Enable individual checks by name. Families and ALL can disable or cap active rules.",
         "properties": properties,
         "patternProperties": codes,
         "additionalProperties": False,
@@ -96,7 +94,7 @@ def config_json_schema() -> dict[str, Any]:
     schema["$defs"]["RuleSettings"] = rule_settings
     schema["$defs"]["SourceRuleSettings"] = {
         **rule_settings,
-        "description": "Enable source rules by name or code. ALL and families disable or cap active source rules. Configure test-file and project rules at project level.",
+        "description": "Enable source rules by name. ALL and families disable or cap active source rules. Configure test-file and project rules at project level.",
         "properties": source_properties,
         "patternProperties": source_codes,
     }

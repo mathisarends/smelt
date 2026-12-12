@@ -76,8 +76,8 @@ ignore:
     }
     assert data["architecture"]["import_graph"] == {"type_checking": "ignore"}
     assert data["rules"]["modeling/forbidden-class-affix"] == "error"
-    assert list(data["rules"].values()).count("warning") == 5
-    assert data["ignore"][0]["rule"] == "imports/prefer-package-import"
+    assert data["rules"]["visibility/prefer-private-symbol"] == "warning"
+    assert data["ignore"][0]["rule"] == "api/prefer-facade-import"
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == after
 
@@ -312,7 +312,7 @@ def test_migrate_keeps_a_rule_active_outside_its_local_exception(
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
     assert [(finding.code, finding.path) for finding in violations(tmp_path)] == [
-        ("LAY002", "app/api.py")
+        ("layout/module-docstring-convention", "app/api.py")
     ]
 
 
@@ -340,7 +340,7 @@ def test_migrate_preserves_a_family_severity_cap(tmp_path: Path) -> None:
 
     assert [
         (finding.code, finding.severity.value) for finding in violations(tmp_path)
-    ] == [("ARC001", "hint")]
+    ] == [("architecture/forbidden-layer-dependency", "hint")]
 
 
 @pytest.mark.parametrize(
@@ -377,7 +377,7 @@ def test_migrate_preserves_broad_severity_for_a_moved_limit(
     assert [
         finding.severity.value
         for finding in violations(tmp_path)
-        if finding.code == "CPX003"
+        if finding.code == "complexity/excess-positional-parameters"
     ] == expected
 
 
@@ -414,7 +414,9 @@ def test_migrate_preserves_inherited_severity_for_a_scoped_limit(
     assert [
         (finding.code, finding.path, finding.severity.value)
         for finding in violations(tmp_path)
-    ] == [("CPX003", "app/domain/__init__.py", "error")]
+    ] == [
+        ("complexity/excess-positional-parameters", "app/domain/__init__.py", "error")
+    ]
 
 
 def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
@@ -436,7 +438,7 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
     assert "base.yml: Moved style.max_module_imports" in output
     assert "services/api/smelt.yml: Updated version 1 to version 2." in output
     assert yaml.safe_load((tmp_path / "base.yml").read_text(encoding="utf-8")) == {
-        "rules": {"imports/excess-module-imports": {"severity": "hint", "max": 12}}
+        "rules": {"complexity/excess-module-imports": {"severity": "hint", "max": 12}}
     }
     assert yaml.safe_load(
         (tmp_path / "services/api/smelt.yml").read_text(encoding="utf-8")

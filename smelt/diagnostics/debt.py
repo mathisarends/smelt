@@ -5,14 +5,13 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Annotated, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.input_model import InputModel
 from smelt.config.source import SourceStore
-from smelt.diagnostics.legacy_codes import LEGACY_CODES, legacy_code
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -20,27 +19,15 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-_DEBT_VERSION = 2
+_DEBT_VERSION = 3
 
 
 class _DebtModel(InputModel):
     model_config = ConfigDict(strict=True)
 
 
-class _DebtItem(_DebtModel):
-    fingerprint: str
-    code: str
-    path: str | None = None
-    message: str = ""
-
-
-class _DebtDocument(_DebtModel):
-    version: Literal[1]
-    violations: list[_DebtItem]
-
-
 class _DebtGroup(_DebtModel):
-    code: str
+    rule: str
     path: str | None = None
     message: str = ""
     scope: str | None = None
@@ -48,13 +35,11 @@ class _DebtGroup(_DebtModel):
 
 
 class _GroupedDebtDocument(_DebtModel):
-    version: Literal[2]
+    version: Literal[3]
     violations: list[_DebtGroup]
 
 
-_DOCUMENT = TypeAdapter(
-    Annotated[_DebtDocument | _GroupedDebtDocument, Field(discriminator="version")]
-)
+_DOCUMENT = TypeAdapter(_GroupedDebtDocument)
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,18 +59,25 @@ def fingerprint(violation: Violation, snippet: str, *, legacy: bool = False) -> 
         if violation.target_module and not legacy
         else re.sub(r"\s+", " ", snippet).strip()
     )
-    # Fingerprints hash the pre-family SMT code so earlier baselines stay valid.
     payload = "\x1f".join(
         [
-            legacy_code(violation.code),
+            violation.rule,
             violation.path or "",
             violation.source_module or "",
             violation.target_module or "",
             normalized,
         ]
     )
-    if violation.code == "TYP003" and not legacy and (scope := _scope(violation)):
+    if (
+        violation.code == "idioms/fallback-on-falsy-value"
+        and not legacy
+        and (scope := _scope(violation))
+    ):
         payload += f"\x1f{scope}"
+    if violation.rule == "visibility/prefer-private-symbol" and (
+        violation.expected or {}
+    ).get("test_references"):
+        payload += "\x1ftest-access"
     return hashlib.sha256(payload.encode()).hexdigest()[:32]
 
 
@@ -101,10 +93,10 @@ def _fingerprints(violation: Violation, snippet: str) -> list[str]:
         # One baseline token per cyclic architecture edge, independent of the
         # displayed shortest witness. Subtracting edges is an improvement; adding
         # an edge or expanding/splitting a component cannot hide behind a witness.
-        code = legacy_code(violation.code)
+        code = violation.rule
         prefix = (
             code
-            if violation.code == "ARC004"
+            if violation.code == "architecture/import-cycle"
             else f"{code}\x1f{violation.path}\x1f{violation.source_module}"
         )
         return [
@@ -123,21 +115,21 @@ def _semantic_edges(violation: Violation) -> list[str]:
 
 def _edge_field(violation: Violation) -> str | None:
     return {
-        "ARC004": "cyclic_edges",
-        "ARC008": "export_edges",
-        "IMP002": "import_edges",
-        "LAY004": "ordering_edges",
-        "IDM002": "dispatch_edges",
-        "TYP005": "literal_edges",
-        "MOD012": "pairing_edges",
-        "IDM008": "lookup_edges",
-        "CPX006": "comprehension_edges",
-        "CPX007": "decision_edges",
-        "VIS007": "definition_edges",
-        "VIS011": "reexport_edges",
-        "VIS012": "reexport_edges",
-        "TST005": "patch_edges",
-        "TST014": "double_edges",
+        "architecture/import-cycle": "cyclic_edges",
+        "api/missing-facade-export": "export_edges",
+        "complexity/excess-module-imports": "import_edges",
+        "layout/definition-order": "ordering_edges",
+        "idioms/prefer-match-type-dispatch": "dispatch_edges",
+        "typing/duplicate-literal-type": "literal_edges",
+        "modeling/parallel-record-fields": "pairing_edges",
+        "idioms/loop-invariant-collection": "lookup_edges",
+        "complexity/excess-comprehension-steps": "comprehension_edges",
+        "complexity/excess-constructor-decisions": "decision_edges",
+        "complexity/excess-private-definitions": "definition_edges",
+        "api/deep-reexport": "reexport_edges",
+        "api/foreign-reexport": "reexport_edges",
+        "tests/excess-patches": "patch_edges",
+        "tests/duplicate-test-double": "double_edges",
     }.get(violation.code)
 
 
@@ -172,25 +164,24 @@ class Debt:
                 [ConfigIssue("", f"cannot read debt file: {exc}")], path.as_posix()
             ) from exc
         except ValidationError as exc:
+            if any(error["loc"] == ("version",) for error in exc.errors()):
+                raise ConfigError(
+                    [
+                        ConfigIssue(
+                            "version",
+                            "debt requires version 3 and qualified rule names. Review old entries individually before accepting any new debt.",
+                        )
+                    ],
+                    path.as_posix(),
+                ) from exc
             issues = [
                 ConfigIssue(format_loc(e["loc"]), str(e["msg"])) for e in exc.errors()
             ]
             raise ConfigError(issues, path.as_posix()) from exc
-        if isinstance(data, _GroupedDebtDocument):
-            entries = [
-                DebtEntry(key, _current(item.code), item.path, item.message, item.scope)
-                for item in data.violations
-                for key in item.fingerprints
-            ]
-            return cls(entries)
         entries = [
-            DebtEntry(
-                fingerprint=item.fingerprint,
-                code=_current(item.code),
-                path=item.path,
-                message=item.message,
-            )
+            DebtEntry(key, item.rule, item.path, item.message, item.scope)
             for item in data.violations
+            for key in item.fingerprints
         ]
         return cls(entries)
 
@@ -222,7 +213,7 @@ class Debt:
             "version": _DEBT_VERSION,
             "violations": [
                 _DebtGroup(
-                    code=key.code,
+                    rule=key.code,
                     path=key.path,
                     message=key.message,
                     scope=key.scope,
@@ -264,7 +255,10 @@ class Debt:
             if (
                 not matched
                 and not _semantic_edges(violation)
-                and not (violation.code == "TYP003" and _scope(violation))
+                and not (
+                    violation.code == "idioms/fallback-on-falsy-value"
+                    and _scope(violation)
+                )
             ):
                 # Existing version-1 debt files used the complete source line.
                 if violation.target_module:
@@ -300,8 +294,3 @@ class Debt:
                 available[entry.fingerprint] -= 1
                 resolved.append(entry)
         return DebtMatch(new, known, resolved)
-
-
-def _current(code: str) -> str:
-    """The family code of an entry written with a pre-family SMT code."""
-    return LEGACY_CODES.get(code, code)

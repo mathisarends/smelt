@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-_ENABLED = _CONFIG + "rules: {visibility/deep-package-reexport: warning}\n"
+_ENABLED = _CONFIG + "rules: {api/deep-reexport: warning}\n"
 _RUNTIME = {
     "app/runtime/__init__.py": "",
     "app/runtime/hooks.py": "class ExecuteTool: pass\nclass Next: pass\nclass Helper: pass\n",
@@ -41,8 +41,8 @@ def test_batches_public_names_bypassing_an_initializer(
     )
 
     assert violations(tmp_path) == []
-    found = violations(tmp_path, CheckOptions(select=("VIS011",)))
-    assert codes_at(found) == [("VIS011", "app/__init__.py", 1)]
+    found = violations(tmp_path, CheckOptions(select=("api/deep-reexport",)))
+    assert codes_at(found) == [("api/deep-reexport", "app/__init__.py", 1)]
     finding = found[0]
     assert finding.expected == {
         "package": "app.runtime",
@@ -71,8 +71,8 @@ def test_each_initializer_exposes_its_immediate_children(tmp_path: Path) -> None
 
     found = violations(tmp_path)
     assert codes_at(found) == [
-        ("VIS011", "app/__init__.py", 1),
-        ("VIS011", "app/runtime/__init__.py", 1),
+        ("api/deep-reexport", "app/__init__.py", 1),
+        ("api/deep-reexport", "app/runtime/__init__.py", 1),
     ]
     assert [v.expected and v.expected["package"] for v in found] == [
         "app.runtime",

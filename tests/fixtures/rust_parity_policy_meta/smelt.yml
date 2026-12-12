@@ -1,4 +1,4 @@
-# Rules enabled where their policy is missing, and facades too empty for IMP004.
+# Rules enabled where their policy is missing, and facades too empty for api/prefer-facade-import.
 version: 2
 extends: base.yml
 
@@ -18,21 +18,21 @@ style:
       match: shop.billing
       imports: {style: absolute}
       rules:
-        imports/forbidden-import-style: warning
+        layout/import-style-convention: warning
     legacy:
       match: shop.legacy
       rules:
-        "architecture/missing-facade-export": {severity: hint, reason: Legacy exports are reviewed.}
+        "api/missing-facade-export": {severity: hint, reason: Legacy exports are reviewed.}
 
 rules:
-  architecture/missing-facade-export: hint
-  imports/prefer-package-import: hint
+  api/missing-facade-export: hint
+  api/prefer-facade-import: hint
   meta/uncovered-package-facade: {severity: hint, max: 1}
 
 ignore:
   - rule: meta/uncovered-package-facade
     modules: [shop.hidden]
     reason: The hidden package is facade-less on purpose.
-  - rule: imports/prefer-package-import
+  - rule: api/prefer-facade-import
     paths: ["shop/ignored_caller.py"]
     reason: Ignored evidence does not count as an uncovered caller.

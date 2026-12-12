@@ -12,8 +12,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-OPTIONS = CheckOptions(select=("VIS003",))
-_REEXPORT_OPTIONS = CheckOptions(select=("LAY010",))
+OPTIONS = CheckOptions(select=("api/misplaced-dunder-all",))
+_REEXPORT_OPTIONS = CheckOptions(select=("api/reexport-only-module",))
 
 
 @pytest.mark.parametrize(
@@ -33,7 +33,7 @@ def test_module_export_declarations_are_reported_without_rewriting(
         tmp_path, {"smelt.yml": CONFIG, "app/__init__.py": "", "app/api.py": source}
     )
     [finding] = violations(tmp_path, OPTIONS)
-    assert finding.code == "VIS003"
+    assert finding.code == "api/misplaced-dunder-all"
     assert finding.path == "app/api.py"
     assert finding.line == (2 if source.startswith("if ") else 1)
     assert (tmp_path / "app/api.py").read_text() == source
@@ -60,14 +60,14 @@ def test_rule_is_opt_in_and_closest_off_wins(tmp_path: Path) -> None:
     assert violations(tmp_path) == []
     write_project(
         tmp_path,
-        {"smelt.yml": CONFIG + "rules: {visibility/misplaced-dunder-all: error}\n"},
+        {"smelt.yml": CONFIG + "rules: {api/misplaced-dunder-all: error}\n"},
     )
-    assert [v.code for v in violations(tmp_path)] == ["VIS003"]
+    assert [v.code for v in violations(tmp_path)] == ["api/misplaced-dunder-all"]
     write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG
-            + "style:\n  overrides:\n    legacy: {match: app, rules: {visibility/misplaced-dunder-all: off}}\n"
+            + "style:\n  overrides:\n    legacy: {match: app, rules: {api/misplaced-dunder-all: off}}\n"
         },
     )
     assert violations(tmp_path, OPTIONS) == []
@@ -79,7 +79,7 @@ def test_reasoned_suppression_is_supported(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG,
             "app/__init__.py": "",
-            "app/api.py": "__all__ = []  # smelt: ignore[visibility/misplaced-dunder-all] -- Retain published star-import behavior.\n",
+            "app/api.py": "__all__ = []  # smelt: ignore[api/misplaced-dunder-all] -- Retain published star-import behavior.\n",
         },
     )
     assert violations(tmp_path, OPTIONS) == []
@@ -119,7 +119,7 @@ def test_module_with_only_explicit_reexports_is_reported_once(
     [finding] = violations(tmp_path, _REEXPORT_OPTIONS)
 
     assert (finding.code, finding.path, finding.line) == (
-        "LAY010",
+        "api/reexport-only-module",
         "app/events_api.py",
         line,
     )
@@ -164,15 +164,17 @@ def test_reexport_module_review_is_opt_in_and_accepts_a_compatibility_exception(
     assert violations(tmp_path) == []
 
     write_project(
-        tmp_path, {"smelt.yml": CONFIG + "rules: {layout/reexport-only-module: hint}\n"}
+        tmp_path, {"smelt.yml": CONFIG + "rules: {api/reexport-only-module: hint}\n"}
     )
-    assert [finding.code for finding in violations(tmp_path)] == ["LAY010"]
+    assert [finding.code for finding in violations(tmp_path)] == [
+        "api/reexport-only-module"
+    ]
 
     write_project(
         tmp_path,
         {
             "smelt.yml": CONFIG
-            + "rules: {layout/reexport-only-module: hint}\nignore: [{rule: layout/reexport-only-module, paths: [app/events_api.py], reason: Published path}]\n",
+            + "rules: {api/reexport-only-module: hint}\nignore: [{rule: api/reexport-only-module, paths: [app/events_api.py], reason: Published path}]\n",
         },
     )
     assert violations(tmp_path) == []

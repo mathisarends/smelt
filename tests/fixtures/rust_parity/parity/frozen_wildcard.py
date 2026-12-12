@@ -1,4 +1,4 @@
-"""MOD011 and CPX008 skip files with wildcard imports."""
+"""modeling/mutable-field-in-frozen-dataclass and complexity/inline-constructor-receiver skip files with wildcard imports."""
 
 from dataclasses import dataclass
 from os.path import *

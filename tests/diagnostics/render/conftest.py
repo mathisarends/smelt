@@ -14,8 +14,8 @@ SOURCES = {
 }
 
 LAYER_VIOLATION = Violation(
-    code="ARC001",
-    rule="architecture/layer-boundary",
+    code="architecture/forbidden-layer-dependency",
+    rule="architecture/forbidden-layer-dependency",
     severity=Severity.ERROR,
     message="domain must not import infrastructure",
     path="gw/features/voice/domain/calls.py",
@@ -33,13 +33,13 @@ LAYER_VIOLATION = Violation(
     expected={"may_depend_on": []},
     hint="Depend on a port instead.",
     edge="voice.domain -> voice.infra",
-    docs_url="https://example.test/rules/ARC001",
+    docs_url="https://example.test/rules/architecture/forbidden-layer-dependency",
     category=Category.ARCHITECTURE,
 )
 
 ROLE_VIOLATION = Violation(
-    code="SMT303",
-    rule="role-file",
+    code="layout/role-file",
+    rule="layout/role-file",
     severity=Severity.WARNING,
     message="port Sessions must be defined in voice/application/ports.py",
     path="gw/features/voice/infra/sql.py",
@@ -49,38 +49,38 @@ ROLE_VIOLATION = Violation(
     end_column=18,
     expected={"path": "voice/application/ports.py"},
     hint="Move Sessions to voice/application/ports.py and update its imports.",
-    docs_url="https://example.test/rules/SMT303",
+    docs_url="https://example.test/rules/layout/role-file",
     category=Category.LAYOUT,
 )
 
 HINT_VIOLATION = Violation(
-    code="ARC012",
-    rule="crowded-package",
+    code="architecture/unclassified-module",
+    rule="architecture/unclassified-module",
     severity=Severity.HINT,
     message="voice/infra has 12 modules",
     path="gw/features/voice/infra/",
-    docs_url="https://example.test/rules/ARC012",
+    docs_url="https://example.test/rules/architecture/unclassified-module",
     category=Category.LAYOUT,
 )
 
 RULES = [
     RuleMeta(
-        code="ARC001",
-        name="architecture/layer-boundary",
+        code="architecture/forbidden-layer-dependency",
+        name="architecture/forbidden-layer-dependency",
         category=Category.ARCHITECTURE,
         default_severity=Severity.ERROR,
         enabled_by_default=True,
         summary="A module imports a layer it may not depend on.",
-        docs_url="https://example.test/rules/ARC001",
+        docs_url="https://example.test/rules/architecture/forbidden-layer-dependency",
     ),
     RuleMeta(
-        code="SMT303",
-        name="role-file",
+        code="layout/role-file",
+        name="layout/role-file",
         category=Category.LAYOUT,
         default_severity=Severity.ERROR,
         enabled_by_default=True,
         summary="A class with a role lives in another module.",
-        docs_url="https://example.test/rules/SMT303",
+        docs_url="https://example.test/rules/layout/role-file",
     ),
 ]
 

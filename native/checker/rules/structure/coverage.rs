@@ -1,4 +1,4 @@
-//! ARC013: source outside the architecture policy and exclusions without a reason.
+//! architecture/uncovered-source: source outside the architecture policy and exclusions without a reason.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::coverage::{Coverage, CoverageInputs, Status};
 use serde_json::json;

@@ -1,4 +1,4 @@
-//! MOD013: exception classes and modules named with Exception instead of Error.
+//! modeling/prefer-error-name: exception classes and modules named with Exception instead of Error.
 use super::{StructureContext, StructureFinding, last_segment};
 use crate::checker::analysis::nodes::all_classes;
 use ruff_python_ast::{Expr, StmtClassDef};

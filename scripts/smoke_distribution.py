@@ -60,8 +60,8 @@ def check_skill(binary: Path, catalog: Path, root: Path) -> None:
     if run([str(binary), "--version"], root).strip() != f"smelt {installed_version}":
         raise AssertionError("skill version differs from installed CLI")
     for rule in json.loads(catalog.read_text(encoding="utf-8")):
-        if not (skill / f"references/docs/rules/{rule['code']}.md").is_file():
-            raise AssertionError(f"missing packaged skill rule {rule['code']}")
+        if not (skill / f"references/docs/rules/{rule['name']}.md").is_file():
+            raise AssertionError(f"missing packaged skill rule {rule['name']}")
     stale = skill / "obsolete.md"
     stale.write_text("old skill content", encoding="utf-8")
     run([str(binary), "skill", "install", "--force"], root)
@@ -102,8 +102,8 @@ def smoke(directory: Path) -> None:
             for arguments in (
                 ["--version"],
                 ["rules"],
-                ["explain", "ARC001"],
-                ["explain", "LAY009", "--format", "json"],
+                ["explain", "architecture/forbidden-layer-dependency"],
+                ["explain", "layout/redundant-module-name", "--format", "json"],
                 ["explain", "visibility", "--format", "json"],
                 ["config", "schema"],
             ):
@@ -124,14 +124,16 @@ def smoke(directory: Path) -> None:
                 "architecture:\n  layers:\n    domain: {path: domain}\n"
                 "  import_graph: {transitive: true}\n"
                 "style:\n  overrides:\n"
-                "    api: {match: app, rules: {visibility/internal-public-member: warning}}\n"
+                "    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}\n"
             )
             command = [str(binary), "check", "--format", "json"]
             if json.loads(run(command, project))["violations"]:
                 raise AssertionError("installed checker reported the valid caller")
             caller.write_text("")
             edited = json.loads(run(command, project))
-            if [finding["code"] for finding in edited["violations"]] != ["VIS001"]:
+            if [finding["rule"] for finding in edited["violations"]] != [
+                "visibility/prefer-private-symbol"
+            ]:
                 raise AssertionError("installed checker lost the removed caller")
             print(f"Installed and checked {distribution.name}")  # noqa: T201
 

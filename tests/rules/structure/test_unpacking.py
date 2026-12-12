@@ -30,8 +30,12 @@ def test_conditional_unpacking_reports_one_decision_per_dictionary(
         },
     )
     assert violations(root) == []
-    found = violations(root, CheckOptions(select=("IDM010",)))
-    assert codes_at(found) == [("IDM010", "app/__init__.py", 4)]
+    found = violations(
+        root, CheckOptions(select=("idioms/conditional-dict-unpacking",))
+    )
+    assert codes_at(found) == [
+        ("idioms/conditional-dict-unpacking", "app/__init__.py", 4)
+    ]
     assert found[0].expected == {"count": 2}
 
 
@@ -42,7 +46,7 @@ def test_local_options_point_to_the_call_with_visible_keyword_names(
         tmp_path,
         {
             "smelt.yml": _CONFIG
-            + "rules: {idioms/implicit-keyword-arguments: warning}\n",
+            + "rules: {typing/implicit-keyword-contract: warning}\n",
             "app/__init__.py": """\
                 async def send(client, enabled):
                     if enabled:
@@ -58,8 +62,8 @@ def test_local_options_point_to_the_call_with_visible_keyword_names(
     )
     found = violations(root)
     assert codes_at(found) == [
-        ("IDM011", "app/__init__.py", 4),
-        ("IDM011", "app/__init__.py", 8),
+        ("typing/implicit-keyword-contract", "app/__init__.py", 4),
+        ("typing/implicit-keyword-contract", "app/__init__.py", 8),
     ]
     assert found[0].expected == {"name": "options", "keys": ["limit", "retries"]}
     assert found[0].column == 44
@@ -87,4 +91,7 @@ def test_only_single_use_local_keyword_sets_are_candidates(
 ) -> None:
     source = "def send():\n    " + body.replace("\n", "\n    ") + "\n"
     root = write_project(tmp_path, {"smelt.yml": _CONFIG, "app/__init__.py": source})
-    assert violations(root, CheckOptions(select=("IDM011",))) == []
+    assert (
+        violations(root, CheckOptions(select=("typing/implicit-keyword-contract",)))
+        == []
+    )

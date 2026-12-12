@@ -1,4 +1,4 @@
-//! MOD007: `modeling/prefer-project-base-class`.
+//! modeling/prefer-project-base-class: `modeling/prefer-project-base-class`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
 use crate::checker::analysis::nodes::all_classes;

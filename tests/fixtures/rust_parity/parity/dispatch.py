@@ -1,4 +1,4 @@
-"""Type dispatch chains for IDM002."""
+"""Type dispatch chains for idioms/prefer-match-type-dispatch."""
 
 import builtins as b
 from builtins import isinstance as check

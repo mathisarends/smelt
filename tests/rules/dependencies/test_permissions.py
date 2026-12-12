@@ -34,9 +34,9 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
     result = check(root)
     found = result.report.violations
     assert [(v.code, v.source_module, v.line) for v in found] == [
-        ("ARC015", "app.load", 1),
-        ("ARC015", "app.skills.files.child", 1),
-        ("ARC015", "app.skills.other", 2),
+        ("architecture/forbidden-importer", "app.load", 1),
+        ("architecture/forbidden-importer", "app.skills.files.child", 1),
+        ("architecture/forbidden-importer", "app.skills.other", 2),
     ]
     assert found[-1].expected == {
         "dependency": "yaml",
@@ -76,9 +76,9 @@ def test_relative_import_and_independent_layer_policy(tmp_path: Path) -> None:
         },
     )
     assert [(v.code, v.source_module) for v in violations(root)] == [
-        ("ARC001", "app.domain.adapter"),
-        ("ARC001", "app.domain.other"),
-        ("ARC015", "app.domain.other"),
+        ("architecture/forbidden-layer-dependency", "app.domain.adapter"),
+        ("architecture/forbidden-importer", "app.domain.other"),
+        ("architecture/forbidden-layer-dependency", "app.domain.other"),
     ]
 
 
@@ -86,7 +86,7 @@ def test_importer_policy_can_be_disabled(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture: {importers: {yaml: {only: []}}}\nrules: {ARC015: off}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture: {importers: {yaml: {only: []}}}\nrules: {architecture/forbidden-importer: off}\n",
             "app/__init__.py": "import yaml\n",
         },
     )
@@ -132,8 +132,8 @@ def test_named_exports_are_checked_before_local_aliases(tmp_path: Path) -> None:
     )
     result = check(root)
     assert [(v.code, v.line) for v in result.report.violations] == [
-        ("ARC016", 2),
-        ("ARC007", 7),
+        ("api/forbidden-symbol-import", 2),
+        ("api/forbidden-module-import", 7),
     ]
     symbol = result.report.violations[0]
     assert symbol.expected == {
@@ -173,4 +173,4 @@ def test_allowed_export_does_not_grant_module_access(tmp_path: Path) -> None:
             "app/caller.py": "from .auth import read\n",
         },
     )
-    assert [v.code for v in violations(root)] == ["ARC015"]
+    assert [v.code for v in violations(root)] == ["architecture/forbidden-importer"]

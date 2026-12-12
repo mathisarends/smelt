@@ -1,4 +1,4 @@
-//! ARC007 private modules of contracted packages and IMP001 package import fan-out.
+//! api/forbidden-module-import private modules of contracted packages and api/excess-package-import-paths package import fan-out.
 use super::{GraphContext, ImportFinding, import_violation_at, join_or, skip_import};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::namespace::resolve_dotted;
@@ -9,7 +9,7 @@ use crate::checker::violation::Violation;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
-/// ARC007: code outside a contracted package imports one of its private modules.
+/// api/forbidden-module-import: code outside a contracted package imports one of its private modules.
 pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
     let contracts: Vec<(&ResolvedContract<'_>, Vec<String>)> = context
         .contracts
@@ -85,7 +85,7 @@ fn module_targets(context: &GraphContext<'_>, detail: &ImportDetail) -> Vec<Stri
     targets
 }
 
-/// IMP001: one caller spreads a package API across several import paths.
+/// api/excess-package-import-paths: one caller spreads a package API across several import paths.
 pub fn check_bundles(
     rule: &CatalogRule,
     context: &GraphContext<'_>,

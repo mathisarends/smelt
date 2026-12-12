@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-OPTIONS = CheckOptions(select=("TST013",))
+OPTIONS = CheckOptions(select=("tests/missing-skip-reason",))
 
 
 def _tests(root: Path, source: str, *, path: str = "tests/test_sync.py") -> None:
@@ -68,7 +68,7 @@ def test_decorators_without_a_tracked_reason_are_reported(
     _tests(tmp_path, f"{header}\n\n{marker}\ndef test_sync():\n    assert True\n")
     [finding] = violations(tmp_path, OPTIONS)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "TST013",
+        "tests/missing-skip-reason",
         "tests/test_sync.py",
         3,
         2,

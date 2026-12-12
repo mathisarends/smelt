@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("VIS007",))
+SELECT = CheckOptions(select=("complexity/excess-private-definitions",))
 
 
 def test_authentication_state_support_definitions_are_reported_once(
@@ -29,7 +29,7 @@ def test_authentication_state_support_definitions_are_reported_once(
     root = _project(tmp_path, source)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "VIS007",
+        "complexity/excess-private-definitions",
         "app/state.py",
         2,
         1,
@@ -78,7 +78,7 @@ def test_allows_exactly_the_limit_and_reports_the_next_definition(
     root = _project(
         tmp_path,
         source,
-        settings=f"rules: {{visibility/excess-private-definitions: {{severity: hint, max: {limit}}}}}\n",
+        settings=f"rules: {{complexity/excess-private-definitions: {{severity: hint, max: {limit}}}}}\n",
     )
     assert violations(root, SELECT) == []
     write_project(root, {"app/state.py": source + "class _Added: pass\n"})
@@ -109,7 +109,7 @@ _DECLARED: int
         _project(
             tmp_path,
             source,
-            settings="rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+            settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
         ),
         SELECT,
     )
@@ -163,7 +163,7 @@ except ImportError:
             _project(
                 tmp_path,
                 source,
-                settings="rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+                settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
             ),
             SELECT,
         )
@@ -178,7 +178,7 @@ def test_constants_alone_never_exceed_the_definition_limit(tmp_path: Path) -> No
             _project(
                 tmp_path,
                 source,
-                settings="rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+                settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
             ),
             SELECT,
         )
@@ -192,7 +192,7 @@ def test_checks_initializers_and_excludes_tests_and_excluded_sources(
     root = _project(
         tmp_path,
         "",
-        settings="rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
     )
     write_project(
         root,
@@ -200,7 +200,7 @@ def test_checks_initializers_and_excludes_tests_and_excluded_sources(
             "app/__init__.py": "class _Model: pass\n",
             "tests/test_state.py": "class _TestModel: pass\n",
             "app/excluded.py": "class _Excluded: pass\n",
-            "smelt.yml": "version: 2\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 2\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
         },
     )
     [finding] = violations(root, SELECT)
@@ -213,12 +213,12 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         tmp_path,
         source,
         settings="""\
-rules: {visibility/excess-private-definitions: {severity: warning, max: 1}}
+rules: {complexity/excess-private-definitions: {severity: warning, max: 1}}
 style:
   overrides:
-    outer: {match: app, rules: {visibility/excess-private-definitions: {max: 0}}}
+    outer: {match: app, rules: {complexity/excess-private-definitions: {max: 0}}}
     inherited: {match: app.legacy, module_docstrings: allow}
-    inner: {match: app.legacy.models, rules: {visibility/excess-private-definitions: {max: 1}}}
+    inner: {match: app.legacy.models, rules: {complexity/excess-private-definitions: {max: 1}}}
 """,
     )
     write_project(
@@ -243,7 +243,7 @@ style:
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {visibility/excess-private-definitions: {severity: hint, max: 1}}\n"
+            + "rules: {complexity/excess-private-definitions: {severity: hint, max: 1}}\n"
         },
     )
     assert violations(root) == []
@@ -256,21 +256,23 @@ def test_requires_opt_in_and_supports_off_overrides_and_suppression(
     root = _project(
         tmp_path,
         source,
-        settings="rules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
     )
-    assert [v.code for v in violations(root)] == ["VIS007"]
+    assert [v.code for v in violations(root)] == [
+        "complexity/excess-private-definitions"
+    ]
     write_project(
         root,
         {
             "smelt.yml": CONFIG
             + """\
-rules: {visibility/excess-private-definitions: {severity: warning, max: 0}}
+rules: {complexity/excess-private-definitions: {severity: warning, max: 0}}
 style:
   overrides:
-    quiet: {match: app.quiet, rules: {visibility/excess-private-definitions: off}}
+    quiet: {match: app.quiet, rules: {complexity/excess-private-definitions: off}}
 """,
             "app/quiet/__init__.py": source,
-            "app/intentional.py": "class _Local: pass  # smelt: ignore[visibility/excess-private-definitions] -- cohesive parser implementation\n",
+            "app/intentional.py": "class _Local: pass  # smelt: ignore[complexity/excess-private-definitions] -- cohesive parser implementation\n",
         },
     )
     [finding] = violations(root)
@@ -280,8 +282,8 @@ style:
 @pytest.mark.parametrize(
     "setting",
     [
-        "rules: {visibility/excess-private-definitions: {severity: hint, max: -1}}",
-        "style: {overrides: {bad: {match: app, rules: {visibility/excess-private-definitions: {max: -1}}}}}",
+        "rules: {complexity/excess-private-definitions: {severity: hint, max: -1}}",
+        "style: {overrides: {bad: {match: app, rules: {complexity/excess-private-definitions: {max: -1}}}}}",
     ],
 )
 def test_rejects_negative_limits(tmp_path: Path, setting: str) -> None:

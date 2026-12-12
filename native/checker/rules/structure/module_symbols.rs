@@ -1,4 +1,4 @@
-//! VIS002: public module constants and PEP 695 aliases used only inside their module.
+//! visibility/prefer-private-symbol: public module constants and PEP 695 aliases used only inside their module.
 use super::members::{is_composition_root, private_name, rename_advice};
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::members::MemberUsageIndex;
@@ -82,7 +82,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                     "automatic_rename": false,
                 }),
                 hint: format!(
-                    "Unless public by design, {}; otherwise export it or suppress VIS002 with a reason.",
+                    "Unless public by design, {}; otherwise export it or suppress visibility/prefer-private-symbol with a reason.",
                     rename_advice(name, &suggested)
                 ),
                 ..StructureFinding::default()

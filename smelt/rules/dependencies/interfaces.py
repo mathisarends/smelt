@@ -5,10 +5,10 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PrivateModuleImport(Rule):
-    activation = POLICIES["ARC007"]
-    code = "ARC007"
-    name = "architecture/non-public-module-import"
-    category = Category.ARCHITECTURE
+    activation = POLICIES["api/forbidden-module-import"]
+    name = "api/forbidden-module-import"
+    code = name
+    category = Category.API
     default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS, Index.SYNTAX})
     doc = RuleDoc(

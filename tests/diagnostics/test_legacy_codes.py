@@ -1,13 +1,16 @@
-from smelt.diagnostics.legacy_codes import LEGACY_CODES, legacy_code
+from smelt.diagnostics.legacy_codes import LEGACY_CODES, V2_NAMES
 from smelt.rules.registry import build_rule_set
+from smelt.rules.renames import v3_rule_name
 
 
-def test_every_smt_code_names_a_distinct_current_rule() -> None:
-    codes = {rule.code for rule in build_rule_set().rules}
-
-    assert set(LEGACY_CODES.values()) <= codes
+def test_every_smt_code_names_a_distinct_v2_rule() -> None:
+    assert set(LEGACY_CODES.values()) <= V2_NAMES.keys()
     assert len(set(LEGACY_CODES.values())) == len(LEGACY_CODES)
 
 
-def test_legacy_code_maps_back_and_leaves_new_codes_alone() -> None:
-    assert (legacy_code("ARC001"), legacy_code("NEW001")) == ("SMT101", "NEW001")
+def test_old_codes_are_migration_inputs_only() -> None:
+    rules = build_rule_set()
+    assert all(rules.lookup(code) is None for code in V2_NAMES)
+    assert {v3_rule_name(name) for name in V2_NAMES.values()} == {
+        rule.name for rule in rules.rules
+    }

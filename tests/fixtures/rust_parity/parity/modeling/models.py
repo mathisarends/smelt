@@ -1,4 +1,4 @@
-"""MOD007: every way to name an outside base."""
+"""modeling/prefer-project-base-class: every way to name an outside base."""
 
 import external
 import external.nested

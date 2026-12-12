@@ -32,7 +32,7 @@ pub struct ReportInputs<'a> {
     pub ordering: bool,
     /// The analyzed tests, when a test-quality rule ran.
     pub test_modules: Option<&'a [TestModule<'a>]>,
-    /// The coverage ARC013 built, when it ran with the same inputs.
+    /// The coverage architecture/uncovered-source built, when it ran with the same inputs.
     pub coverage: &'a OnceLock<Coverage>,
 }
 

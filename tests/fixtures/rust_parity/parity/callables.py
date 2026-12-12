@@ -1,4 +1,4 @@
-"""IDM003: classes with one public method, and their signatures."""
+"""idioms/prefer-callable-instance: classes with one public method, and their signatures."""
 
 
 def decorator(target):

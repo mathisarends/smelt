@@ -35,25 +35,25 @@ Setting an option enables its rule:
 
 | Option | Rule | Default when the option is unset |
 | --- | --- | --- |
-| `imports` | IMP003 | none; nothing is checked without a style |
-| `reexports` | VIS008 | `all` |
-| `module_import_exemptions` | IMP002 | `[facades, composition_root]` |
-| `module_docstrings` | LAY002 | none |
-| `future_annotations` | TYP001, TYP002 | none |
-| `private_modules` | LAY003 | none |
-| `forbidden_class_affixes` | [MOD002](rules/MOD002.md) | `[Base]` |
-| `public_attribute_boundary` | VIS004 | `class` |
-| `private_attribute_boundary` | VIS005 | `module` |
-| `type_dispatch` | IDM002 | none |
-| `navigation` | CPX001 | none |
-| `str_enum_values` | MOD004 | `explicit` |
-| `anonymous_dict_min_keys` | [TYP009](rules/TYP009.md) | 3 |
-| `dataclass_options` | MOD006 | none |
-| `bases` | MOD007 | none |
-| `third_party_reexports` | IMP004 | none |
-| `errors` | MOD008 | none |
+| `imports` | layout/import-style-convention | none; nothing is checked without a style |
+| `reexports` | api/reexport-convention | `all` |
+| `module_import_exemptions` | complexity/excess-module-imports | `[facades, composition_root]` |
+| `module_docstrings` | layout/module-docstring-convention | none |
+| `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
+| `private_modules` | layout/module-name-convention | none |
+| `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
+| `public_attribute_boundary` | visibility/prefer-private-symbol | `class` |
+| `private_attribute_boundary` | visibility/foreign-private-access | `module` |
+| `type_dispatch` | idioms/prefer-match-type-dispatch | none |
+| `navigation` | complexity/excess-attribute-depth | none |
+| `str_enum_values` | modeling/str-enum-value-convention | `explicit` |
+| `anonymous_dict_min_keys` | [modeling/anonymous-dict-return](rules/modeling/anonymous-dict-return.md) | 3 |
+| `dataclass_options` | modeling/missing-dataclass-option | none |
+| `bases` | modeling/prefer-project-base-class | none |
+| `third_party_reexports` | api/prefer-facade-import | none |
+| `errors` | modeling/prefer-domain-exception | none |
 
-[CPX001](rules/CPX001.md) only accepts namespace evidence it can read in analyzed
+[complexity/excess-attribute-depth](rules/complexity/excess-attribute-depth.md) only accepts namespace evidence it can read in analyzed
 code. `navigation` declares it for code Smelt cannot analyze, using the qualified
 names the project imports:
 
@@ -99,17 +99,17 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 
 | Rule | Default `max` |
 | --- | --- |
-| [IMP002 `imports/excess-module-imports`](rules/IMP002.md) | 20 |
-| [CPX003 `complexity/excess-positional-parameters`](rules/CPX003.md) | 5 |
-| [CPX006 `complexity/excess-comprehension-loops`](rules/CPX006.md) | 1 (minimum 1) |
-| [CPX007 `complexity/excess-constructor-decisions`](rules/CPX007.md) | 2 |
-| [CPX010 `complexity/excess-constructor-parameters`](rules/CPX010.md) | 8 |
-| [VIS007 `visibility/excess-private-definitions`](rules/VIS007.md) | 12 |
-| [TST005 `tests/excess-patches`](rules/TST005.md) | required; project-wide only |
+| [complexity/excess-module-imports](rules/complexity/excess-module-imports.md) | 20 |
+| [complexity/excess-positional-parameters](rules/complexity/excess-positional-parameters.md) | 5 |
+| [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) | 1 (minimum 1) |
+| [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) | 2 |
+| [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
+| [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) | 12 |
+| [tests/excess-patches](rules/tests/excess-patches.md) | required; project-wide only |
 
 ## Source conventions
 
-Opt-in [CPX002 `complexity/inline-call-argument`](rules/CPX002.md) reviews
+Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
 three kinds of direct call arguments: awaited results (`await`), list, set and
 dict comprehensions (`comprehension`) and builtin `all`, `any`, `max`, `min`,
 `sorted` or `sum` reductions of a generator (`aggregate`). Enable
@@ -117,7 +117,7 @@ dict comprehensions (`comprehension`) and builtin `all`, `any`, `max`, `min`,
 values before construction or consumption. All three forms share one
 severity. A package override can adjust or disable the entire review.
 
-Unlike CPX006, comprehensions include simple mappings: the concern is separating
+Unlike complexity/excess-comprehension-steps, comprehensions include simple mappings: the concern is separating
 calculation from the consuming call. Generator expressions passed directly,
 starred arguments and conditionally or repeatedly evaluated expression contexts
 are excluded; a reported reduction is named as a whole so its generator stays
@@ -125,30 +125,30 @@ lazy. Each finding carries its `kind` in the machine-readable payload. No
 automatic rewrite is performed; preserve callable lookup and argument evaluation
 order when extracting a variable.
 
-Opt-in [CPX008 `complexity/inline-constructor-receiver`](rules/CPX008.md) reviews
+Opt-in [complexity/inline-constructor-receiver](rules/complexity/inline-constructor-receiver.md) reviews
 direct calls such as `PointerTools().tool(...)`. To require a named instance
 before the method call, enable
 `rules: {complexity/inline-constructor-receiver: warning}`. It checks call
 statements, assignments and returns in production code, using same-module class
 declarations or class-like import names as evidence.
 
-Opt-in [VIS004 `visibility/internal-public-attribute`](rules/VIS004.md) reviews
+Opt-in [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) reviews
 public data attributes whose observed use stays within the owning class. Set
 `public_attribute_boundary: module` under `style` or in a style override to
 enable the rule and also treat reads and writes by same-module helpers or other
 classes as internal. Set `class` in a closer override to use the class boundary
 there. A possible access from another production module preserves visibility,
-as do explicitly exported classes. [VIS010](rules/VIS010.md) uses the same
+as do explicitly exported classes. [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) uses the same
 boundary when reviewing test-only reads.
 
-Opt-in [VIS005 `visibility/foreign-private-access`](rules/VIS005.md) complements
+Opt-in [visibility/foreign-private-access](rules/visibility/foreign-private-access.md) complements
 Ruff SLF001 with statically resolved ownership. Enable
 `rules: {visibility/foreign-private-access: warning}`. Imports and module-qualified
 reads of another module's private symbols (`kind: symbol`) are reported, as are
 known reads, writes, calls, updates and deletes of private members owned by
 another module (`kind: attribute`); same-module cooperation, direct
 own/inherited receiver accesses and dunders are allowed. Tests remain the
-responsibility of TST002. Unresolved receivers are skipped.
+responsibility of tests/private-access. Unresolved receivers are skipped.
 `private_attribute_boundary` defaults to `module`; `package` permits
 attribute cooperation within the same immediate Python package, including its
 initializer. Private module symbols always use the module boundary.
@@ -157,22 +157,22 @@ style override, and `smelt context` shows the effective value.
 No automatic rewrite is performed. Review the documented inference limits before
 depending on the review as an error gate.
 
-Opt-in `complexity/excess-comprehension-loops` (CPX006) reviews list, set, dict and generator
+Opt-in `complexity/excess-comprehension-steps` (complexity/excess-comprehension-steps) reviews list, set, dict and generator
 comprehensions with multiple iteration or decision steps. Enable
-`rules: {complexity/excess-comprehension-loops: hint}`; a `max` (default 1)
+`rules: {complexity/excess-comprehension-steps: hint}`; a `max` (default 1)
 in the entry, or in a style override's entry, permits intentional flattening,
 for example in one package. Simple filters and conditional elements with names, attributes
-or constants on both branches remain valid. See [CPX006](rules/CPX006.md) for the
+or constants on both branches remain valid. See [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) for the
 exact triggers and repairs that preserve generator laziness.
 
-Opt-in `complexity/excess-constructor-decisions` (CPX007) reviews decision nodes in `__init__` and
+Opt-in `complexity/excess-constructor-decisions` (complexity/excess-constructor-decisions) reviews decision nodes in `__init__` and
 `__post_init__`. Enable `rules: {complexity/excess-constructor-decisions: hint}`
 and set its `max` (default 2) there or in a style override's entry. Zero forbids counted decisions. A single fallback or guard remains valid at the default threshold;
-nested helper bodies are excluded. See [CPX007](rules/CPX007.md) for the exact
+nested helper bodies are excluded. See [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) for the exact
 counting rules and repairs that preserve initialization behavior.
 
-Opt-in [VIS007 `visibility/excess-private-definitions`](rules/VIS007.md) reviews modules with
-many private supporting definitions. Enable `rules: {visibility/excess-private-definitions: hint}`.
+Opt-in [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) reviews modules with
+many private supporting definitions. Enable `rules: {complexity/excess-private-definitions: hint}`.
 Its `max` (default 12, zero allowed), in the entry or in a style override's
 entry, sets the limit for that scope.
 Private classes, sync/async functions and PEP 695 type aliases directly in the
@@ -194,7 +194,7 @@ style:
     compose_basename: compose   # compose or docker-compose
 ```
 
-[LAY007](rules/LAY007.md) reports files that use another YAML extension or
+[layout/file-name-convention](rules/layout/file-name-convention.md) reports files that use another YAML extension or
 Compose basename, with one finding per file that lists every correction. The two
 policies are independent: omitting either allows both spellings for that part of
 the name.
@@ -224,14 +224,14 @@ rules:
   layout/misplaced-static-helper: warning
 ```
 
-`smelt check --select LAY005` reviews helpers such as `_build_match_clause` and
+`smelt check --select layout/misplaced-static-helper` reviews helpers such as `_build_match_clause` and
 `_created_at_sort` when they need no instance or class state. Findings include a
 collision-free `suggested_name`, the destination module, observed internal
 references and `automatic_extraction: false`. Move the helper deliberately and
 update its class-qualified callers. Decorated, inherited or subclassed classes
 and external static APIs are conservatively retained. A missing finding in those
 cases does not mean the rule is inactive; inspect its documented scope with
-`smelt explain LAY005`.
+`smelt explain layout/misplaced-static-helper`.
 
 To bundle a facade import with its implementation imports, set a package API
 threshold explicitly:
@@ -244,7 +244,7 @@ architecture:
       min_imports_to_bundle: 2
 ```
 
-IMP001 reviews `from ...application import PasswordHasher` alongside
+api/excess-package-import-paths reviews `from ...application import PasswordHasher` alongside
 `from ...application.errors import AccountAlreadyExistsError`. Its JSON finding
 includes `proposed_exports` for missing static re-exports, or `blocked_exports`
 and a `cycle` witness when the proposed facade edges close a known runtime cycle.
@@ -286,8 +286,8 @@ callers, while the facade can deliberately re-export symbols from it.
   Wiring and composition roots follow the same interface rules. Existing layer
   and feature restrictions still apply, and public entries do not classify code
   into architecture roles or grant cross-feature access.
-- ARC014 reports missing required modules or public entry points. A `match`
-  pattern selecting no analyzed package is a configuration error. ARC007 reports
+- api/missing-required-module reports missing required modules or public entry points. A `match`
+  pattern selecting no analyzed package is a configuration error. api/forbidden-module-import reports
   private imports, including explicit module-valued aliases through facades;
   intentional symbol re-exports through a public entry point are permitted.
 - These are static module policies. They do not check `__all__`, arbitrary
@@ -297,8 +297,8 @@ callers, while the facade can deliberately re-export symbols from it.
 
 `smelt context` shows the applicable package APIs, including required/public
 modules, missing entries and the visibility of the target module. Check JSON includes
-resolved package policies under `coverage.contracts`. `smelt explain ARC007`
-and `smelt explain ARC014` describe the rules.
+resolved package policies under `coverage.contracts`. `smelt explain api/forbidden-module-import`
+and `smelt explain api/missing-required-module` describe the rules.
 
 ## Positional parameter limits
 
@@ -316,12 +316,12 @@ style:
         complexity/excess-positional-parameters: {max: 2}
 ```
 
-[CPX003](rules/CPX003.md) reports definitions accepting more than that limit:
+[complexity/excess-positional-parameters](rules/complexity/excess-positional-parameters.md) reports definitions accepting more than that limit:
 `connect(user_id, run_id, tab_id)` becomes
 `connect(user_id, run_id, *, tab_id)` and callers supply `tab_id=...`.
 Zero requires all ordinary parameters to be keyword-only. `self`/`cls`, variadic
 arguments, dunders, overload/override definitions and tests are exempt.
-Enabling CPX003 without a `max` uses a limit of 5; the closest style
+Enabling complexity/excess-positional-parameters without a `max` uses a limit of 5; the closest style
 override's `max` wins.
 `smelt context` exposes the effective limit, including for planned paths.
 Update every caller and partial application; keep externally dictated callback
@@ -335,31 +335,31 @@ These reviews are independent and opt-in:
 rules:
   visibility/redundant-private-delegate: hint
   idioms/redundant-name-alias: hint
-  typing/prefer-deferred-annotations: hint
-  typing/anonymous-tuple-type: hint
-  typing/anonymous-dict-type: hint
+  typing/prefer-unquoted-annotations: hint
+  modeling/anonymous-tuple-record: hint
+  modeling/anonymous-dict-return: hint
 ```
 
-[VIS006](rules/VIS006.md) reviews methods that only forward unchanged arguments
-to one exclusive private helper. [IDM004](rules/IDM004.md) reviews module-level
+[visibility/redundant-private-delegate](rules/visibility/redundant-private-delegate.md) reviews methods that only forward unchanged arguments
+to one exclusive private helper. [idioms/redundant-name-alias](rules/idioms/redundant-name-alias.md) reviews module-level
 aliases that only repeat a class or function name. Review external consumers,
 decorators and framework contracts before inlining or removing an alias.
 
-[TYP006](rules/TYP006.md) reviews quoted annotations. With the annotations future
+[typing/prefer-unquoted-annotations](rules/typing/prefer-unquoted-annotations.md) reviews quoted annotations. With the annotations future
 import or a declared Python 3.14+ minimum, remove redundant quotes; on older
 targets, consider the future import first. Verify runtime annotation consumers
 such as Pydantic and dependency injection. A package that forbids future
 annotations keeps quotes before 3.14. Runtime strings, `Literal` values and
 `Annotated` metadata are excluded.
 
-[TYP007](rules/TYP007.md) suggests named records for fixed tuple types with
+[modeling/anonymous-tuple-record](rules/modeling/anonymous-tuple-record.md) suggests named records for fixed tuple types with
 repeated element types or at least three fields. Prefer a `NamedTuple` or frozen
 dataclass when field names clarify a record's meaning. Composite mapping keys,
 source spans and version pairs may intentionally retain tuple semantics. The
 rule excludes variable-length tuples, two distinct element types, quoted
 annotations and externally defined override/dunder/overload signatures.
 
-[TYP009](rules/TYP009.md) reviews returned dictionary literals with at least
+[modeling/anonymous-dict-return](rules/modeling/anonymous-dict-return.md) reviews returned dictionary literals with at least
 three distinct fixed string keys, including a local record assigned shortly
 before its return. A standalone call such as `save_user(user)` can intervene.
 The check stops at control flow and direct mutations. Serializers such as
@@ -375,14 +375,14 @@ scope and valid counterexamples before deciding on a repair.
 Choose a frozen dataclass for an internal value, a Pydantic model for input
 validation or a `TypedDict` for an API that requires a mapping. A package that
 owns validated inputs can review explicit `TypedDict` declarations with
-[FWK006](rules/FWK006.md). It works with both class and functional declarations.
-Use [MOD007](rules/MOD007.md) separately to enforce a project model base.
+[frameworks/prefer-pydantic-model](rules/frameworks/prefer-pydantic-model.md). It works with both class and functional declarations.
+Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-class.md) separately to enforce a project model base.
 
 ```yaml
 rules:
-  typing/unstructured-kwargs: warning
+  typing/implicit-keyword-contract: warning
   idioms/conditional-dict-unpacking: error
-  idioms/implicit-keyword-arguments: warning
+  typing/implicit-keyword-contract: warning
 style:
   overrides:
     validated-inputs:
@@ -391,14 +391,14 @@ style:
         frameworks/prefer-pydantic-model: hint
 ```
 
-- [TYP011](rules/TYP011.md) reviews signatures with an unannotated `**kwargs`
+- [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
   or a value type of `Any` or `object`. Prefer keyword-only parameters or
   a named options model. Typed forwarding and pure wrappers stay quiet.
-- [IDM010](rules/IDM010.md) reports a dictionary containing
+- [idioms/conditional-dict-unpacking](rules/idioms/conditional-dict-unpacking.md) reports a dictionary containing
   `**(fields if enabled else {})` once. Preserve the difference between
   missing fields and falsy values. Ordinary `{**defaults, **overrides}` merges
   are fine.
-- [IDM011](rules/IDM011.md) reviews `options = {"retries": 3}` immediately
+- [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews `options = {"retries": 3}` immediately
   followed by `connect(**options)` when the dictionary is used only there.
   Prefer `connect(retries=3)`. Dynamic and shared mappings stay quiet.
   Ruff PIE804 covers literals passed directly with `**`.
@@ -419,7 +419,7 @@ style:
       private_modules: forbid
 ```
 
-LAY003 (`layout/forbidden-private-module`) rejects `_service.py`, `_internal/` and other
+layout/module-name-convention (`layout/module-name-convention`) rejects `_service.py`, `_internal/` and other
 underscore-prefixed module/package names, including double-underscore names.
 Python's special `__init__.py` and `__main__.py` files are allowed; arbitrary names
 such as `__service__.py` are still checked. This exception applies to files, not
@@ -444,7 +444,7 @@ update imports and facade exports; Smelt never renames files or symbols itself.
 
 ## Separate instance attribute assignments
 
-To keep field initialization readable, opt into `IDM001`:
+To keep field initialization readable, opt into `idioms/bundled-instance-assignment`:
 
 ```yaml
 style:
@@ -480,7 +480,7 @@ then assigning each field while preserving evaluation timing.
 
 ## Type dispatch with match/case
 
-`IDM002 idioms/prefer-match-type-dispatch` suggests reviewing longer positive
+`idioms/prefer-match-type-dispatch` suggests reviewing longer positive
 `isinstance`/`elif` chains over the same simple name:
 
 ```yaml
@@ -495,7 +495,7 @@ style:
 
 The default threshold is three type-tested branches; it counts branches rather
 than members of a type tuple/union. The closest policy wins. Use `style: allow`
-for an exception and `rules: {IDM002: error}` if this convention must fail CI.
+for an exception and `rules: {idioms/prefer-match-type-dispatch: error}` if this convention must fail CI.
 The default severity is a hint, since class-pattern equivalence needs review.
 
 ```python
@@ -566,7 +566,7 @@ for siblings. Omitting `imports` preserves either form.
 The most specific enclosing package with an `imports` policy wins. Conflicting
 styles for the same concrete package are config errors. Initializers and namespace
 packages use their logical package, independently of filesystem source roots.
-IMP003 reports the expected form without rewriting bindings or aliases. As with
+layout/import-style-convention reports the expected form without rewriting bindings or aliases. As with
 other import rules, `architecture.import_graph.type_checking` controls guarded imports.
 Ruff's [TID252](https://docs.astral.sh/ruff/rules/relative-imports/) already covers
 forbidding parent-relative imports; Smelt additionally checks the preferred form
@@ -574,7 +574,7 @@ under these style overrides.
 
 ## Re-export spelling in package initializers
 
-Set `style.reexports` and enable [VIS008](rules/VIS008.md) to check package
+Set `style.reexports` and enable [api/reexport-convention](rules/api/reexport-convention.md) to check package
 initializers. `all` uses ordinary imports and an explicit list of public names.
 
 ```python
@@ -605,33 +605,33 @@ style:
 
 The rule uses direct, unambiguous import bindings. Real renames such as
 `from .models import Event as PublicEvent` can use `__all__` in either style.
-Selecting VIS008 directly uses `all` wherever the project has set no convention.
+Selecting api/reexport-convention directly uses `all` wherever the project has set no convention.
 
-Enable [VIS012](rules/VIS012.md) to review re-exports from other project packages.
+Enable [api/foreign-reexport](rules/api/foreign-reexport.md) to review re-exports from other project packages.
 Declared composition roots and wiring modules are exempt. Check supported import
 paths before moving a public re-export.
 
 ## Suggestions to bundle implementation imports
 
 For total coupling across all project packages, configure
-[IMP002 `imports/excess-module-imports`](rules/IMP002.md):
+[complexity/excess-module-imports](rules/complexity/excess-module-imports.md):
 
 ```yaml
 rules:
-  imports/excess-module-imports: {severity: hint, max: 20}
+  complexity/excess-module-imports: {severity: hint, max: 20}
 style:
   module_import_exemptions: [facades, composition_root]  # default; [] checks both
   overrides:
     core:
       match: app.core
       rules:
-        imports/excess-module-imports: {max: 12}
+        complexity/excess-module-imports: {max: 12}
 ```
 
 The entry's `max` sets the limit, and the closest style override's `max`
 refines it for its packages. Enabling the rule or selecting it with `--select`
 without a `max` uses a limit of 20. `module_import_exemptions` without an
-IMP002 entry in `rules` is a configuration warning.
+complexity/excess-module-imports entry in `rules` is a configuration warning.
 Counts include direct internal imports across every root package, follow
 `architecture.import_graph.type_checking`, and retain facade paths without following
 re-exports to definitions. Repeated imports count once. Standard-library and
@@ -659,7 +659,7 @@ architecture:
       min_imports_to_bundle: 3
 ```
 
-IMP001 suggests the matching `application` package facade once one outside file
+api/excess-package-import-paths suggests the matching `application` package facade once one outside file
 imports at least three distinct implementation modules there. Repeated imports,
 multiple symbols from one module, and imports in separate callers do not inflate
 the count. Imports from inside the package and symbols already exported by its
@@ -681,13 +681,13 @@ rewritten automatically.
 These package API checks also cover discovered tests and `conftest.py` under
 `project.test_roots`, for example `backend/tests`. Tests are outside callers even
 when their configured test root is inside the package matched by the policy. Thus
-`public: ['.']` rejects deep test imports with [ARC007](rules/ARC007.md), and
-`min_imports_to_bundle` reviews per-test-file fanout with [IMP001](rules/IMP001.md).
+`public: ['.']` rejects deep test imports with [api/forbidden-module-import](rules/api/forbidden-module-import.md), and
+`min_imports_to_bundle` reviews per-test-file fanout with [api/excess-package-import-paths](rules/api/excess-package-import-paths.md).
 Production implementation imports inside the package remain allowed.
 
 When unit tests deliberately exercise a package's internals, set
 `test_access: mirrored` on its contract. A test whose `tests.mirror` path mirrors a
-module inside the package then counts as inside it for ARC007 and IMP001, so
+module inside the package then counts as inside it for api/forbidden-module-import and api/excess-package-import-paths, so
 `tests/recording/test_timeline.py` may import `app.recording.capture`. Tests that
 mirror another package, integration tests outside the mirror pattern and
 `conftest.py` remain outside callers. The option applies per contract, so an
@@ -704,15 +704,15 @@ architecture:
 `tests.quality_exclude` only affects test-quality reviews; use ordinary reasoned
 suppressions for deliberate API exceptions. Project exclusions still apply.
 
-When the exports already exist, enable `rules: {imports/prefer-package-import: hint}`
-or `--select IMP004`. For example, if `app.observation.__init__` directly exports
+When the exports already exist, enable `rules: {api/prefer-facade-import: hint}`
+or `--select api/prefer-facade-import`. For example, if `app.observation.__init__` directly exports
 `Observe` and `Snapshot`, it suggests replacing
 `from app.observation.models import Snapshot` with a package import that can join
 `from app.observation import Observe, Snapshot`. Every imported name must have a
 direct, unconditional public re-export; aliases and relative imports are preserved
 in suggestions. Tests use the same existing-export suggestions. Internal production
 imports, package initializers and uncertain exports are excluded. See
-[IMP004](rules/IMP004.md).
+[api/prefer-facade-import](rules/api/prefer-facade-import.md).
 
 Third-party packages are checked only when `style.third_party_reexports` (or a
 style override) lists their top-level import names:
@@ -721,7 +721,7 @@ style override) lists their top-level import names:
 style:
   third_party_reexports: [fastapi, pydantic]
 rules:
-  imports/prefer-package-import: hint
+  api/prefer-facade-import: hint
 ```
 
 `from fastapi.routing import APIRouter` then becomes `from fastapi import APIRouter`.
@@ -734,7 +734,7 @@ imported under `TYPE_CHECKING` count when a module `__getattr__` serves them and
 sources again, so upgrading a dependency refreshes the findings.
 
 To find names that are widely imported but missing from a facade, configure
-[ARC008 `architecture/missing-facade-export`](rules/ARC008.md):
+[api/missing-facade-export](rules/api/missing-facade-export.md):
 
 ```yaml
 architecture:
@@ -745,8 +745,8 @@ architecture:
       count_tests: false  # default; true also counts discovered test files
 ```
 
-ARC008 counts distinct outside modules importing each public implementation name,
-including mixed import statements that IMP004 cannot shorten yet. It reports one
+api/missing-facade-export counts distinct outside modules importing each public implementation name,
+including mixed import statements that api/prefer-facade-import cannot shorten yet. It reports one
 hint per name and package, anchored at the definition, with source/test importer
 lists, existing re-exports elsewhere and a concrete import suggestion. Repeated
 imports and aliases in one caller count once. Static re-export chains are resolved
@@ -773,8 +773,8 @@ implicit initializer execution and import order are outside this check. Existing
 cycles can also appear in the witness. Treat the result as a design review;
 frequency alone does not establish API ownership. No source or configuration is
 changed, and there is no automatic facade rewrite. Once exports are
-deliberately added, IMP004 can suggest the corresponding caller imports, and
-`public: ['.']` can enforce a chosen facade boundary through ARC007.
+deliberately added, api/prefer-facade-import can suggest the corresponding caller imports, and
+`public: ['.']` can enforce a chosen facade boundary through api/forbidden-module-import.
 
 ## Module headers and Python-version-aware annotations
 
@@ -795,11 +795,11 @@ style:
 
 Choose one canonical `module_docstrings` convention for a package:
 
-- `require` makes LAY002 require a non-empty initial docstring in every
+- `require` makes layout/module-docstring-convention require a non-empty initial docstring in every
   analyzed production module, including empty files, `__init__.py` and `__main__.py`.
   Empty/whitespace-only strings, comments, later strings and class/function
   documentation do not satisfy the requirement.
-- `forbid` makes LAY002 reject any initial module docstring, even an empty one.
+- `forbid` makes layout/module-docstring-convention reject any initial module docstring, even an empty one.
   Class/function documentation and ordinary string values are unaffected.
 - `allow` explicitly permits either style in a more specific package. Omitting
   the field inherits the closest explicit package policy, or adds no policy
@@ -824,9 +824,9 @@ documentation automatically.
 `future_annotations` supports three modes:
 
 - `allow`: preserve the import, including a deliberate runtime compatibility use.
-- `forbid`: TYP001 rejects `from __future__ import annotations` at any version.
-- `when-needed`: TYP001 rejects it for a declared minimum of Python 3.14 or newer.
-  With an earlier or unknown minimum, TYP002 gives a conservative review hint for
+- `forbid`: typing/forbidden-future-annotations rejects `from __future__ import annotations` at any version.
+- `when-needed`: typing/forbidden-future-annotations rejects it for a declared minimum of Python 3.14 or newer.
+  With an earlier or unknown minimum, typing/redundant-future-annotations gives a conservative review hint for
   modules with no detected postponement need. It retains imports for unresolved
   or quoted forward references, `TYPE_CHECKING`, runtime annotation inspection,
   decorators, inherited models and unknown annotation expressions. Builtin
@@ -853,7 +853,7 @@ behavior. Smelt never removes imports or documentation automatically. Verify
 annotation consumers and tests before removing an import, and use an explicit
 package exception where its string-based behavior is intentional.
 
-Enable [LAY011](rules/LAY011.md) with `rules: {layout/misplaced-module-logger: warning}`
+Enable [layout/misplaced-module-logger](rules/layout/misplaced-module-logger.md) with `rules: {layout/misplaced-module-logger: warning}`
 to place module-level `logging.getLogger(__name__)` assignments immediately after
 imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
@@ -861,7 +861,7 @@ for manual review so initialization dependencies can be preserved.
 
 ## Definition order with execution dependencies
 
-Enable `LAY004 layout/definition-order` to put the public interface first while keeping
+Enable `layout/definition-order` to put the public interface first while keeping
 prerequisites, binding versions and runtime boundaries intact:
 
 ```yaml
@@ -917,7 +917,7 @@ definition-time reads. Modules with explicit global/nonlocal mutation declaratio
 or detected writes to the `builtins` module retain conservative union barriers.
 
 On Python 3.12/3.13, keep `from __future__ import annotations` when the chosen
-public-first order uses forward references. TYP002's `when-needed` policy retains
+public-first order uses forward references. typing/redundant-future-annotations's `when-needed` policy retains
 the import in that case. Without it, eager annotation dependencies take priority
 over public-first order; Smelt does not require inserting a future import just
 to reorder definitions. `Self` is an alternative only when a method's return
@@ -942,8 +942,8 @@ or rename symbols. If another tool changes visibility, run it before ordering.
 Plain `smelt check` is always read-only. Request fixes explicitly:
 
 ```bash
-smelt check --select LAY004 --format json
-smelt check --select LAY004 --fix --format json
+smelt check --select layout/definition-order --format json
+smelt check --select layout/definition-order --fix --format json
 ```
 
 The fixer applies only visible, non-suppressed, non-debt sections within the
@@ -981,26 +981,26 @@ style:
     internal-helpers:
       match: app
       rules:
-        visibility/internal-public-member: warning
+        visibility/prefer-private-symbol: warning
         layout/misplaced-static-helper: hint
     deliberate-api:
       match: app.integrations
       rules:
-        visibility/internal-public-member: 'off'
+        visibility/prefer-private-symbol: 'off'
         layout/misplaced-static-helper: 'off'
 ```
 
-[VIS001](rules/VIS001.md) reviews public module functions and ordinary instance
+[visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) reviews public module functions and ordinary instance
 methods with no observed use outside their defining module or class, including
 unused definitions. For example, `emit` called or passed as `self.emit` only
 inside `Browser` gets a private-name suggestion such as `_emit`. The JSON lists
 internal reference lines and distinguishes unused members from internal helpers.
 Existing private-name collisions get a distinct suggested name. Explicit module
 exports, decorated members and inherited/subclassed classes are preserved.
-Discovered test accesses count as external uses; VIS009 separately reviews
+Discovered test accesses count as external uses; visibility/prefer-private-symbol separately reviews
 test-only public module functions when that named rule is enabled.
 
-[LAY005](rules/LAY005.md) suggests moving an internal `@staticmethod` helper
+[layout/misplaced-static-helper](rules/layout/misplaced-static-helper.md) suggests moving an internal `@staticmethod` helper
 to a private module function, such as `Browser._normalize(value)` becoming
 `_normalize(value)`. It supports sync/async helpers and builtin decorator aliases;
 class-namespace dependencies, inheritance, extra decorators and possible external
@@ -1014,11 +1014,11 @@ the effective policies even for planned files.
 
 ## Internal public module constants and type aliases
 
-Enable [VIS002](rules/VIS002.md) separately to review module data:
+Enable [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) separately to review module data:
 
 ```yaml
 rules:
-  visibility/internal-public-module-symbol: warning
+  visibility/prefer-private-symbol: warning
 ```
 
 The rule covers single, unconditional uppercase assignments and PEP 695

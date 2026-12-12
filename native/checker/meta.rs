@@ -1,7 +1,7 @@
-//! MET001 and MET002: inline suppressions that are unused, unknown or unexplained.
+//! meta/unused-suppression and meta/missing-suppression-reason: inline suppressions that are unused, unknown or unexplained.
 use super::analysis::edits::fix;
 use super::config::errors::did_you_mean;
-use super::renames::{replacement_selectors, retired_hint};
+use super::renames::{retired_hint, safe_replacement};
 use super::settings::CatalogRule;
 use super::source::SourceText;
 use super::suppressions::{Suppression, directive_edit};
@@ -10,13 +10,20 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The meta rules evaluated after filtering rather than by a rule check.
-pub const META_RULES: [&str; 6] = ["MET001", "MET002", "MET003", "MET004", "MET005", "MET007"];
+pub const META_RULES: [&str; 6] = [
+    "meta/unused-suppression",
+    "meta/missing-suppression-reason",
+    "meta/resolved-debt",
+    "meta/missing-rule-policy",
+    "meta/uncovered-package-facade",
+    "meta/unused-allowance",
+];
 
-/// What MET001 and MET002 need to judge the suppressions of a run.
+/// What meta/unused-suppression and meta/missing-suppression-reason need to judge the suppressions of a run.
 pub struct SuppressionAudit<'a> {
-    /// MET001 and its severity, when active.
+    /// meta/unused-suppression and its severity, when active.
     pub unused: Option<(&'a CatalogRule, &'a str)>,
-    /// MET002 and its severity, when active.
+    /// meta/missing-suppression-reason and its severity, when active.
     pub reason: Option<(&'a CatalogRule, &'a str)>,
     /// The rules a full run with this configuration executes.
     pub enabled: HashSet<&'a str>,
@@ -156,8 +163,7 @@ fn violation(
 
 /// Never turn a list or ambiguous legacy identifier into a broader exception.
 fn unknown_fix(text: &SourceText, suppression: &Suppression) -> Option<Value> {
-    let replacements = replacement_selectors(&suppression.selector);
-    if let [replacement] = replacements.as_slice() {
+    if let Some(replacement) = safe_replacement(&suppression.selector) {
         let edit = directive_edit(text, suppression, Some(replacement))?;
         return Some(fix("safe", "Replace the retired rule name", vec![edit]));
     }

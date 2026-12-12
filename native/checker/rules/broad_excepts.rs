@@ -1,4 +1,4 @@
-//! IDM006: `idioms/missing-broad-except-reason`.
+//! idioms/missing-broad-except-reason: `idioms/missing-broad-except-reason`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::comments::{Comments, is_reason};
 use crate::checker::source::ParsedSource;

@@ -227,7 +227,7 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     (tmp_path / "smelt.yml").write_text(
         "version: 2\nproject: {root_packages: [app]}\n"
         "style:\n  overrides:\n    api:\n      match: app\n"
-        "      rules: {visibility/internal-public-member: warning}\n"
+        "      rules: {visibility/prefer-private-symbol: warning}\n"
     )
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("")
@@ -251,4 +251,6 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     monkeypatch.setattr(subprocess, "run", no_git)
     assert main(args) == 1
     report = json.loads(capsys.readouterr().out)
-    assert [finding["code"] for finding in report["violations"]] == ["VIS001"]
+    assert [finding["rule"] for finding in report["violations"]] == [
+        "visibility/prefer-private-symbol"
+    ]

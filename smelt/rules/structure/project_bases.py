@@ -7,9 +7,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class PreferProjectBaseClass(Rule):
-    activation = POLICIES["MOD007"]
-    code = "MOD007"
+    activation = POLICIES["modeling/prefer-project-base-class"]
     name = "modeling/prefer-project-base-class"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

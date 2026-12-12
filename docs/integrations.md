@@ -93,7 +93,7 @@ In CI, pass it with `uvx --with`:
 Projects already depending on Smelt can instead use a local `language: system`
 hook with `entry: uv run --locked smelt check --staged --fail-on warning`.
 Use the project environment when `style.third_party_reexports` lists packages
-for IMP004. Smelt can inspect only the packages available to its interpreter.
+for api/prefer-facade-import. Smelt can inspect only the packages available to its interpreter.
 
 To install from source, use `repo: https://github.com/mathisarends/smelt`,
 `rev: v0.24.0` and `id: smelt-staged` (or `id: smelt` for full checks). This source

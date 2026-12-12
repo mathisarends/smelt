@@ -17,7 +17,7 @@ PROJECT = {
         style:
           forbidden_names: [utils]
         rules:
-          layout/forbidden-module-name: error
+          layout/module-name-convention: error
     """,
     "shop/__init__.py": "",
     "shop/orders.py": "ORDERS = 1\n",
@@ -36,7 +36,7 @@ def test_profiled_check_reports_core_phases_to_stderr(
 
     phases = capsys.readouterr().err.splitlines()
     assert any(line.endswith(" discover files") for line in phases)
-    assert any(line.endswith(" rule LAY001") for line in phases)
+    assert any(line.endswith(" rule layout/module-name-convention") for line in phases)
     assert phases[-1].startswith("smelt profile: --internal-check took ")
 
 

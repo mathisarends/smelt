@@ -190,9 +190,11 @@ fn layers(config: &Value) -> impl Iterator<Item = &Value> {
 
 fn max_patches_per_test(config: &Value) -> bool {
     let rules = &config["rules"];
-    ["TST005", "tests/excess-patches"].iter().any(|key| {
-        rules[*key].is_object() && rules[*key].get("max").is_some_and(|max| !max.is_null())
-    })
+    ["tests/excess-patches", "tests/excess-patches"]
+        .iter()
+        .any(|key| {
+            rules[*key].is_object() && rules[*key].get("max").is_some_and(|max| !max.is_null())
+        })
 }
 
 const fn config(matches: fn(&Value) -> bool) -> Activation {
@@ -217,150 +219,171 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 39] = [
+static POLICIES: [(&str, Activation); 37] = [
     (
-        "LAY007",
+        "layout/file-name-convention",
         config(|config| {
             let naming = &config["__structure__"]["file_naming"];
             is_set(&naming["yaml_extension"]) || is_set(&naming["compose_basename"])
         }),
     ),
     (
-        "LAY013",
+        "layout/workspace-layout-convention",
         config(|config| {
             config["project"]["workspace"] == "uv" && is_set(&config["project"]["workspace_layout"])
         }),
     ),
     (
-        "ARC015",
+        "architecture/forbidden-importer",
         config(|config| truthy(&config["architecture"]["importers"])),
     ),
     (
-        "ARC016",
+        "api/forbidden-symbol-import",
         config(|config| contracts(config).any(|(_, contract)| truthy(&contract["symbols"]))),
     ),
     (
-        "ARC017",
+        "architecture/eager-optional-import",
         config(|config| truthy(&config["architecture"]["optional_imports"])),
     ),
     (
-        "ARC001",
+        "architecture/forbidden-layer-dependency",
         config(|config| truthy(&config["architecture"]["layers"])),
     ),
     (
-        "ARC002",
+        "architecture/cross-feature-import",
         config(|config| is_set(&config["architecture"]["features"])),
     ),
     (
-        "ARC003",
-        config(|config| {
-            layers(config).any(|layer| {
-                layer["third_party"]["default"] == "deny" || truthy(&layer["third_party"]["deny"])
-            })
-        }),
-    ),
-    (
-        "ARC005",
+        "architecture/shared-imports-feature",
         config(|config| {
             truthy(&config["architecture"]["shared"])
                 || layers(config).any(|layer| truthy(&layer["modules"]))
         }),
     ),
     (
-        "ARC006",
+        "architecture/composition-root-leak",
         config(|config| {
             truthy(&config["architecture"]["composition_root"])
                 || truthy(&config["architecture"]["wiring"])
         }),
     ),
     (
-        "ARC007",
+        "api/forbidden-module-import",
         config(|config| contracts(config).any(|(_, contract)| is_set(&contract["public"]))),
     ),
     (
-        "IMP001",
+        "api/excess-package-import-paths",
         config(|config| {
             contracts(config).any(|(_, contract)| is_set(&contract["min_imports_to_bundle"]))
         }),
     ),
     (
-        "ARC008",
+        "api/missing-facade-export",
         config(|config| {
             contracts(config).any(|(_, contract)| is_set(&contract["min_importers_to_export"]))
         }),
     ),
-    ("IMP002", optional("module_import_exemptions", is_set)),
-    ("TYP009", optional("anonymous_dict_min_keys", is_set)),
     (
-        "ARC009",
+        "complexity/excess-module-imports",
+        optional("module_import_exemptions", is_set),
+    ),
+    (
+        "modeling/anonymous-dict-return",
+        optional("anonymous_dict_min_keys", is_set),
+    ),
+    (
+        "architecture/member-boundary",
         config(|config| truthy(&config["architecture"]["members"])),
     ),
     (
-        "ARC010",
+        "architecture/undeclared-member-dependency",
         config(|config| config["project"]["workspace"] == "uv"),
     ),
     (
-        "LAY001",
-        config(|config| truthy(&config["__structure__"]["forbidden_names"])),
+        "layout/module-name-convention",
+        config(|config| {
+            truthy(&config["__structure__"]["forbidden_names"])
+                || policies(config).any(|policy| policy["private_modules"] == "forbid")
+        }),
     ),
-    ("MOD002", optional("forbidden_class_affixes", is_set)),
     (
-        "ARC014",
+        "modeling/forbidden-class-affix",
+        optional("forbidden_class_affixes", is_set),
+    ),
+    (
+        "api/missing-required-module",
         config(|config| {
             contracts(config)
                 .any(|(_, contract)| truthy(&contract["required"]) || truthy(&contract["public"]))
         }),
     ),
-    ("IMP003", option("imports", is_set)),
+    ("layout/import-style-convention", option("imports", is_set)),
     (
-        "LAY002",
+        "layout/module-docstring-convention",
         option("module_docstrings", |value| {
             value == "forbid" || value == "require"
         }),
     ),
     (
-        "TYP001",
+        "typing/forbidden-future-annotations",
         option("future_annotations", |value| {
             value == "forbid" || value == "when-needed"
         }),
     ),
     (
-        "TYP002",
+        "typing/redundant-future-annotations",
         option("future_annotations", |value| value == "when-needed"),
     ),
     (
-        "LAY003",
-        option("private_modules", |value| value == "forbid"),
-    ),
-    (
-        "IDM002",
+        "idioms/prefer-match-type-dispatch",
         option("type_dispatch", |value| {
             !value.is_null() && value["style"] == "match"
         }),
     ),
-    ("VIS004", optional("public_attribute_boundary", is_set)),
-    ("VIS005", optional("private_attribute_boundary", is_set)),
-    ("CPX001", optional("navigation", is_set)),
-    ("MOD004", optional("str_enum_values", is_set)),
-    ("MOD006", option("dataclass_options", is_set)),
-    ("IMP004", optional("third_party_reexports", truthy)),
-    ("MOD007", option("bases", is_set)),
-    ("MOD008", option("errors", is_set)),
     (
-        "VIS008",
+        "visibility/prefer-private-symbol",
+        optional("public_attribute_boundary", is_set),
+    ),
+    (
+        "visibility/foreign-private-access",
+        optional("private_attribute_boundary", is_set),
+    ),
+    (
+        "complexity/excess-attribute-depth",
+        optional("navigation", is_set),
+    ),
+    (
+        "modeling/str-enum-value-convention",
+        optional("str_enum_values", is_set),
+    ),
+    (
+        "modeling/missing-dataclass-option",
+        option("dataclass_options", is_set),
+    ),
+    (
+        "api/prefer-facade-import",
+        optional("third_party_reexports", truthy),
+    ),
+    (
+        "modeling/prefer-project-base-class",
+        option("bases", is_set),
+    ),
+    ("modeling/prefer-domain-exception", option("errors", is_set)),
+    (
+        "api/reexport-convention",
         optional("reexports", |value| value == "all" || value == "alias"),
     ),
     (
-        "TST001",
+        "tests/misplaced-test",
         config(|config| config["tests"]["layout"] == "mirror"),
     ),
     (
-        "TST003",
+        "tests/forbidden-mock",
         config(|config| truthy(&config["tests"]["forbidden_mock_paths"])),
     ),
-    ("TST005", config(max_patches_per_test)),
+    ("tests/excess-patches", config(max_patches_per_test)),
     (
-        "TST018",
+        "tests/inline-cleanup",
         Activation {
             required: false,
             condition: Condition::Config(|config| is_set(&config["tests"]["repeated_cleanup"])),
@@ -425,7 +448,7 @@ mod tests {
         let [navigation] = found.as_slice() else {
             panic!("one declared policy");
         };
-        assert_eq!(navigation.code, "CPX001");
+        assert_eq!(navigation.code, "complexity/excess-attribute-depth");
         assert!(matches!(
             navigation.enables(&UNNAMED),
             Some(Scope::Overrides(names)) if names == &["api"]

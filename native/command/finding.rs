@@ -188,7 +188,6 @@ impl Finding {
     pub fn to_json(&self) -> Value {
         let mut data = Map::new();
         data.insert("id".into(), json!(self.finding_id()));
-        data.insert("code".into(), json!(self.code));
         data.insert("rule".into(), json!(self.rule));
         data.insert("severity".into(), json!(self.severity.value()));
         data.insert("category".into(), json!(self.category));

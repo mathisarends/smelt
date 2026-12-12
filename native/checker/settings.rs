@@ -8,7 +8,7 @@ use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 const ALL_RULES: &str = "ALL";
-const STRICT_COVERAGE: &str = "ARC013";
+const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 
 #[derive(Deserialize)]
 pub struct CatalogRule {
@@ -28,7 +28,7 @@ pub struct CatalogRule {
 struct Setting<'a> {
     value: &'a str,
     broad: bool,
-    /// The config key that set it, such as `rules.ARC007`.
+    /// The config key that set it, such as `rules.api/forbidden-module-import`.
     location: String,
     /// The file of its rule layer; `None` outside the root rules.
     source: Option<&'a str>,
@@ -250,7 +250,7 @@ impl<'a> Settings<'a> {
         }
         let selected = select.iter().any(|prefix| {
             let wanted = prefix.trim().to_uppercase();
-            wanted == ALL_RULES || rule.code == prefix.trim() || rule.code.starts_with(&wanted)
+            wanted == ALL_RULES || rule.code == prefix.trim()
         });
         let setting = self.global_value(rule);
         let package_enabled = self
@@ -366,9 +366,7 @@ impl<'a> Settings<'a> {
         let prefix = wanted.to_uppercase();
         self.catalog
             .iter()
-            .filter(|rule| {
-                !prefix.is_empty() && (prefix == ALL_RULES || rule.code.starts_with(&prefix))
-            })
+            .filter(|_| prefix == ALL_RULES)
             .map(|rule| rule.code.clone())
             .collect()
     }

@@ -1,4 +1,4 @@
-"""Discriminator fields for MOD003."""
+"""Discriminator fields for modeling/prefer-str-enum-discriminator."""
 
 import typing
 import typing_extensions as te

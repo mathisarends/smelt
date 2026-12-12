@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class NestedConditionalExpression(Rule):
-    code = "CPX005"
     name = "complexity/forbidden-nested-conditional"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -34,7 +34,7 @@ class NestedConditionalExpression(Rule):
             "Use explicit if/elif or match statements. Preserve branch order, "
             "precedence and lazy evaluation; an eagerly evaluated dictionary can "
             "change behavior. No automatic rewrite is performed. Enable "
-            "rules: {complexity/forbidden-nested-conditional: hint}, or select CPX005. "
+            "rules: {complexity/forbidden-nested-conditional: hint}, or select complexity/forbidden-nested-conditional. "
             "Package overrides and reasoned suppressions are supported."
         ),
         canonical=(

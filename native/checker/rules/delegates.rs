@@ -1,4 +1,4 @@
-//! VIS006: `visibility/redundant-private-delegate`.
+//! visibility/redundant-private-delegate: `visibility/redundant-private-delegate`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::dump::joined_constants;
 use crate::checker::analysis::nodes::walk_statements;

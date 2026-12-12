@@ -1,4 +1,4 @@
-//! MOD010: `modeling/implicit-duration-unit`.
+//! modeling/implicit-duration-unit: `modeling/implicit-duration-unit`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
 use crate::checker::analysis::nodes::{is_upper, parse_eval, walk_statements};

@@ -1,3 +1,5 @@
 modules: 15, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 2, "governed": 1, "unclassified": 12, "uncovered": 0} complete=False
-VIS004 app/modular/record.py:6:9 warning Record.name is public, but has no observed access outside its module
+visibility/prefer-private-symbol app/modular/record.py:10:1 warning describe is public, but has no observed use outside its module
+visibility/prefer-private-symbol app/modular/record.py:6:9 warning Record.name is public, but has no observed access outside its module
+visibility/prefer-private-symbol app/modular/record.py:7:9 warning Record.size is public; among analyzed modules, only tests read it outside its defining module

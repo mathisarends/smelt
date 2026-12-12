@@ -1,4 +1,4 @@
-//! MOD008: `modeling/prefer-domain-exception`.
+//! modeling/prefer-domain-exception: `modeling/prefer-domain-exception`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
 use crate::checker::violation::Violation;

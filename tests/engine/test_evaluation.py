@@ -18,7 +18,7 @@ from tests.helpers import write_project
 
 def test_comparison_retains_multiplicity_and_changed_evidence() -> None:
     original: dict[str, Any] = {
-        "code": "TST004",
+        "rule": "tests/string-patch-target",
         "path": "tests/test_run.py",
         "line": 3,
         "expected": {"operation": "unittest.mock.patch"},
@@ -27,8 +27,8 @@ def test_comparison_retains_multiplicity_and_changed_evidence() -> None:
     result = _compare_reports(
         {"violations": [original, original]}, {"violations": [revised]}
     )
-    assert result["before"] == {"TST004": 2}
-    assert result["after"] == {"TST004": 1}
+    assert result["before"] == {"tests/string-patch-target": 2}
+    assert result["after"] == {"tests/string-patch-target": 1}
     assert result["removed"] == [original]
     assert result["added"] == []
     assert result["updated"] == [{"before": original, "after": revised}]

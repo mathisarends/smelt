@@ -230,7 +230,7 @@ def _group_ordering(violations: list[Violation]) -> list[Violation]:
     groups: dict[tuple[str | None, str], list[Violation]] = {}
     for violation in violations:
         if (
-            violation.code == "LAY004"
+            violation.code == "layout/definition-order"
             and (violation.expected or {}).get("scope") == "module"
             and violation.message
             in {
@@ -242,7 +242,7 @@ def _group_ordering(violations: list[Violation]) -> list[Violation]:
     result: list[Violation] = []
     for violation in violations:
         group = groups.get((violation.path, violation.message), [])
-        if violation.code != "LAY004" or len(group) <= 1:
+        if violation.code != "layout/definition-order" or len(group) <= 1:
             result.append(violation)
         elif violation is group[0]:
             affected = ", ".join(str(v.line) for v in group)
@@ -287,13 +287,21 @@ class _Style:
 def _group_unclassified(violations: list[Violation]) -> list[Violation]:
     groups: dict[tuple[str, Severity, str | None], list[Violation]] = {}
     for violation in violations:
-        if violation.code in ("ARC012", "ARC013") and violation.path:
+        if (
+            violation.code
+            in ("architecture/unclassified-module", "architecture/uncovered-source")
+            and violation.path
+        ):
             groups.setdefault(
                 (violation.code, violation.severity, violation.hint), []
             ).append(violation)
     result: list[Violation] = []
     for violation in violations:
-        if violation.code not in ("ARC012", "ARC013") or not violation.path:
+        if (
+            violation.code
+            not in ("architecture/unclassified-module", "architecture/uncovered-source")
+            or not violation.path
+        ):
             result.append(violation)
             continue
         group = groups[(violation.code, violation.severity, violation.hint)]
@@ -306,7 +314,7 @@ def _group_unclassified(violations: list[Violation]) -> list[Violation]:
                 violation,
                 path=directory,
                 message=f"{len(group)} source files have incomplete policy coverage; --format json lists individual paths"
-                if violation.code == "ARC013"
+                if violation.code == "architecture/uncovered-source"
                 else f"{len(group)} modules have no architecture classification; --format json lists individual paths",
             )
             result.append(grouped)
@@ -368,9 +376,9 @@ def _statistics(violations: list[Violation], style: _Style) -> str:
     width = len(str(ordered[0][1]))
     name_width = max(len(rule) for (_, rule, _), _ in ordered)
     return "\n".join(
-        f"{count:>{width}}  {style(code, _BOLD)} {rule:<{name_width}}  "
+        f"{count:>{width}}  {style(rule.ljust(name_width), _BOLD)}  "
         + style(f"[{severity.value}]", _COLORS[severity])
-        for (code, rule, severity), count in ordered
+        for (_, rule, severity), count in ordered
     )
 
 
@@ -408,9 +416,9 @@ def _render_violation(
         hint = f" -> {' '.join(shown_hint.split())}" if shown_hint else ""
         message = " ".join(violation.message.split())
         tag = f" {marker}" if marker else ""
-        return f"{location} {violation.code} {violation.rule}{tag} {message}{hint}"
+        return f"{location} {violation.rule}{tag} {message}{hint}"
     severity = style(f"[{violation.severity.value}]", _COLORS[violation.severity])
-    header = f"{style(location, _BOLD)}  {style(violation.code, _BOLD)} {violation.rule}  {severity}"
+    header = f"{style(location, _BOLD)}  {style(violation.rule, _BOLD)}  {severity}"
     if marker:
         header += f" {style(marker, _GREEN)}"
     out = [header, f"  {violation.message}"]

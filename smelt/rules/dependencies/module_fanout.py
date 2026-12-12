@@ -7,17 +7,17 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ModuleImportFanout(Rule):
-    activation = POLICIES["IMP002"]
-    code = "IMP002"
-    name = "imports/excess-module-imports"
-    category = Category.IMPORTS
+    activation = POLICIES["complexity/excess-module-imports"]
+    name = "complexity/excess-module-imports"
+    code = name
+    category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         summary="A module imports more project modules than its policy allows.",
         rationale=(
             "Many independent project dependencies can signal that a module coordinates "
-            "too many responsibilities. Unlike IMP001, this review counts distinct "
+            "too many responsibilities. Unlike api/excess-package-import-paths, this review counts distinct "
             "direct target modules across every project root package, without requiring "
             "a contract on each target package. Repeated imports and multiple symbols "
             "from one module count once. Facade re-exports count at the facade path "
@@ -33,7 +33,7 @@ class ModuleImportFanout(Rule):
             "Split a cohesive responsibility into its own module or depend on deliberate "
             "package facades. Review import cycles and initializer side effects before "
             "adding re-exports. No automatic rewrite is performed. Enable it with "
-            "rules: {imports/excess-module-imports: {severity: hint, max: 15}}; "
+            "rules: {complexity/excess-module-imports: {severity: hint, max: 15}}; "
             "max defaults to 20, zero is supported, and an entry in a style "
             "override's rules refines it for that package. module_import_exemptions "
             "defaults to [facades, composition_root]; [] checks both."

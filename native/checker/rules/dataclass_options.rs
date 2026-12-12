@@ -1,4 +1,4 @@
-//! MOD006: `modeling/missing-dataclass-option`.
+//! modeling/missing-dataclass-option: `modeling/missing-dataclass-option`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_tail;
 use crate::checker::analysis::edits::fix;

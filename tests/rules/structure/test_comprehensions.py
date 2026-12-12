@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("CPX006",))
+SELECT = CheckOptions(select=("complexity/excess-comprehension-steps",))
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_reports_named_conditions(
     root = _project(tmp_path, source)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "CPX006",
+        "complexity/excess-comprehension-steps",
         "app/model.py",
         1,
         9,
@@ -105,11 +105,11 @@ def test_global_limit_and_closest_package_override(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/excess-comprehension-loops: {severity: warning, max: 3}}
+rules: {complexity/excess-comprehension-steps: {severity: warning, max: 3}}
 style:
   overrides:
-    outer: {match: app, rules: {complexity/excess-comprehension-loops: {max: 2}}}
-    inner: {match: app.quiet, rules: {complexity/excess-comprehension-loops: {max: 3}}}
+    outer: {match: app, rules: {complexity/excess-comprehension-steps: {max: 2}}}
+    inner: {match: app.quiet, rules: {complexity/excess-comprehension-steps: {max: 3}}}
 """,
             "app/quiet/__init__.py": "",
             "app/quiet/model.py": source,
@@ -121,7 +121,7 @@ style:
     assert finding.expected["max_comprehension_loops"] == 2
     (root / "smelt.yml").write_text(
         CONFIG
-        + "rules: {complexity/excess-comprehension-loops: {severity: hint, max: 3}}\n",
+        + "rules: {complexity/excess-comprehension-steps: {severity: hint, max: 3}}\n",
         encoding="utf-8",
     )
     assert violations(root) == []
@@ -134,7 +134,7 @@ def test_explicit_selection_off_override_suppression_and_test_exclusion(
     root = _project(tmp_path, source)
     (root / "smelt.yml").write_text(
         CONFIG
-        + "rules: {complexity/excess-comprehension-loops: {severity: off, max: 1}}\n",
+        + "rules: {complexity/excess-comprehension-steps: {severity: off, max: 1}}\n",
         encoding="utf-8",
     )
     assert violations(root) == []
@@ -142,23 +142,25 @@ def test_explicit_selection_off_override_suppression_and_test_exclusion(
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {complexity/excess-comprehension-loops: {severity: hint, max: 1}}\n"
+            + "rules: {complexity/excess-comprehension-steps: {severity: hint, max: 1}}\n"
         },
     )
-    assert [v.code for v in violations(root)] == ["CPX006"]
+    assert [v.code for v in violations(root)] == [
+        "complexity/excess-comprehension-steps"
+    ]
     write_project(
         root,
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/excess-comprehension-loops: warning}
+rules: {complexity/excess-comprehension-steps: warning}
 style:
   overrides:
-    quiet: {match: app.quiet, rules: {complexity/excess-comprehension-loops: off}}
+    quiet: {match: app.quiet, rules: {complexity/excess-comprehension-steps: off}}
 """,
             "app/quiet/__init__.py": source,
             "app/intentional.py": source.rstrip()
-            + "  # smelt: ignore[complexity/excess-comprehension-loops] -- deliberate flattening\n",
+            + "  # smelt: ignore[complexity/excess-comprehension-steps] -- deliberate flattening\n",
             "tests/test_model.py": source,
         },
     )
@@ -169,8 +171,8 @@ style:
 @pytest.mark.parametrize(
     "setting",
     [
-        "rules: {complexity/excess-comprehension-loops: {severity: hint, max: 0}}",
-        "style: {overrides: {bad: {match: app, rules: {complexity/excess-comprehension-loops: {max: 0}}}}}",
+        "rules: {complexity/excess-comprehension-steps: {severity: hint, max: 0}}",
+        "style: {overrides: {bad: {match: app, rules: {complexity/excess-comprehension-steps: {max: 0}}}}}",
     ],
 )
 def test_rejects_limits_below_one(tmp_path: Path, setting: str) -> None:

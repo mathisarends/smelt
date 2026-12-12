@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class ForeignPrivateAccess(Rule):
-    activation = POLICIES["VIS005"]
-    code = "VIS005"
+    activation = POLICIES["visibility/foreign-private-access"]
     name = "visibility/foreign-private-access"
+    code = name
     category = Category.VISIBILITY
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -43,7 +43,7 @@ class ForeignPrivateAccess(Rule):
             "class decorators, local imports in attribute evidence, "
             "comprehension/lambda receiver bodies, closure/global-variable flow, "
             "rebound or shadowed bindings and wildcard imports are skipped. Tests "
-            "are covered by tests/private-access (TST002). No control-flow "
+            "are covered by tests/private-access. No control-flow "
             "narrowing, runtime dispatch or analyzed code execution is used."
         ),
         bad=(
@@ -66,7 +66,7 @@ class ForeignPrivateAccess(Rule):
             "do not merely rename or wrap internal state to silence the report. "
             "Preserve evaluation order, exceptions and side effects. No automatic "
             "rewrite is performed. Enable rules: {visibility/foreign-private-access: "
-            "warning}, select VIS005, or set private_attribute_boundary under "
+            "warning}, select visibility/foreign-private-access, or set private_attribute_boundary under "
             "style or in a style override. The boundary defaults to module; "
             "package permits attribute cooperation between modules of the same "
             "immediate Python package and does not relax private symbols. "

@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class ForbiddenImporter(Rule):
-    activation = POLICIES["ARC015"]
-    code = "ARC015"
+    activation = POLICIES["architecture/forbidden-importer"]
     name = "architecture/forbidden-importer"
+    code = name
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
@@ -27,10 +27,10 @@ class ForbiddenImporter(Rule):
 
 
 class ForbiddenSymbolImport(Rule):
-    activation = POLICIES["ARC016"]
-    code = "ARC016"
-    name = "architecture/forbidden-symbol-import"
-    category = Category.ARCHITECTURE
+    activation = POLICIES["api/forbidden-symbol-import"]
+    name = "api/forbidden-symbol-import"
+    code = name
+    category = Category.API
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
         summary="A consumer imports a name outside its public entry point contract.",

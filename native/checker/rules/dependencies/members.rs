@@ -1,4 +1,4 @@
-//! ARC009 member boundaries and ARC010 undeclared member dependencies.
+//! architecture/member-boundary member boundaries and architecture/undeclared-member-dependency undeclared member dependencies.
 use super::{GraphContext, ImportFinding, import_violation, skip_import};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::workspace::WorkspaceIndex;
@@ -8,7 +8,7 @@ use crate::checker::violation::Violation;
 use serde_json::json;
 use std::collections::BTreeSet;
 
-/// ARC009: a member imports a member outside its `may_depend_on` allowlist.
+/// architecture/member-boundary: a member imports a member outside its `may_depend_on` allowlist.
 pub fn check_boundaries(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -45,7 +45,7 @@ pub fn check_boundaries(
     Ok(found)
 }
 
-/// ARC010: a member imports another member without declaring a project dependency.
+/// architecture/undeclared-member-dependency: a member imports another member without declaring a project dependency.
 pub fn check_declarations(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -70,7 +70,7 @@ pub fn check_declarations(
         }
         let hint = if boundary_restriction(context, source, target)?.is_some() {
             "Remove this import or move the dependency behind an allowed member boundary. The \
-             root architecture.members policy forbids this dependency (ARC009)."
+             root architecture.members policy forbids this dependency (architecture/member-boundary)."
                 .to_owned()
         } else {
             format!(

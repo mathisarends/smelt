@@ -230,7 +230,7 @@ def _apply(text: str, *, ranges: tuple[_Range, ...]) -> str:
 def _skip(violation: Violation, reason: str) -> dict[str, Any]:
     return {
         "path": violation.path,
-        "code": violation.code,
+        "rule": violation.rule,
         "line": violation.line,
         "reason": reason,
     }

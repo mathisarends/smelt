@@ -150,12 +150,15 @@ impl Request {
             })
             .collect();
         // Both spellings may be set; the name is read last, so it wins.
-        let max_uncovered_facade_callers = ["MET005", "meta/uncovered-package-facade"]
-            .iter()
-            .rev()
-            .find_map(|key| policy["rules"][*key]["max"].as_u64())
-            .and_then(|limit| usize::try_from(limit).ok())
-            .unwrap_or(2);
+        let max_uncovered_facade_callers = [
+            "meta/uncovered-package-facade",
+            "meta/uncovered-package-facade",
+        ]
+        .iter()
+        .rev()
+        .find_map(|key| policy["rules"][*key]["max"].as_u64())
+        .and_then(|limit| usize::try_from(limit).ok())
+        .unwrap_or(2);
         Ok(Self {
             root,
             config_path: loaded.path.clone(),
@@ -311,7 +314,7 @@ pub struct TestPolicy {
     pub forbidden_mock_paths: Vec<String>,
     pub assertion_helpers: Vec<String>,
     pub timeout_helpers: Vec<String>,
-    /// What a quarantine reason must match, such as an issue reference (TST013).
+    /// What a quarantine reason must match, such as an issue reference (tests/missing-skip-reason).
     pub skip_reason_pattern: String,
     pub repeated_cleanup_min_tests: Option<usize>,
     pub duplicate_test_double_min_modules: usize,
@@ -344,7 +347,7 @@ impl TestPolicy {
                 .and_then(|value| usize::try_from(value).ok())
                 .unwrap_or(3),
             // Both spellings may be set; the name is read last, so it wins.
-            max_patches_per_test: ["TST005", "tests/excess-patches"]
+            max_patches_per_test: ["tests/excess-patches", "tests/excess-patches"]
                 .iter()
                 .rev()
                 .find_map(|key| rules[*key]["max"].as_u64()),

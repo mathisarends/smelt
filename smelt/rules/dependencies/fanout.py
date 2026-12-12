@@ -5,10 +5,10 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PackageImportFanout(Rule):
-    activation = POLICIES["IMP001"]
-    code = "IMP001"
-    name = "imports/excess-package-imports"
-    category = Category.IMPORTS
+    activation = POLICIES["api/excess-package-import-paths"]
+    name = "api/excess-package-import-paths"
+    code = name
+    category = Category.API
     default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS, Index.SYNTAX})
     doc = RuleDoc(
@@ -26,7 +26,7 @@ class PackageImportFanout(Rule):
             "and conftest.py also count as outside callers, including configured "
             "test roots inside the package. Test-quality exclusions do not exempt "
             "imports; project exclusions and normal suppressions apply. This does "
-            "not change ARC008's separate count_tests opt-in for API expansion."
+            "not change api/missing-facade-export's separate count_tests opt-in for API expansion."
         ),
         bad="# caller.py\nfrom app.users.application.get_user import GetUser\nfrom app.users.application.update_user import UpdateUser\nfrom app.users.application.delete_user import DeleteUser",
         good="# caller.py, after deliberate facade exports are defined\nfrom app.users.application import DeleteUser, GetUser, UpdateUser",

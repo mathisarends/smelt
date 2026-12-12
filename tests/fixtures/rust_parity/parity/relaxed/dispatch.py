@@ -1,4 +1,4 @@
-"""The relaxed package requires four branches before IDM002 reports."""
+"""The relaxed package requires four branches before idioms/prefer-match-type-dispatch reports."""
 
 
 def three(value):

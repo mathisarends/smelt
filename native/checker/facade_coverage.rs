@@ -1,4 +1,4 @@
-//! MET005: package facades too empty for an enabled IMP004 to check anything.
+//! meta/uncovered-package-facade: package facades too empty for an enabled api/prefer-facade-import to check anything.
 use super::analysis::imports::type_checking_lines;
 use super::analysis::installed::Exports;
 use super::analysis::namespace::resolve_relative;
@@ -15,11 +15,11 @@ use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-const PREFER_PACKAGE_IMPORT: &str = "IMP004";
-const EXPORT_GAP: &str = "ARC008";
+const PREFER_PACKAGE_IMPORT: &str = "api/prefer-facade-import";
+const EXPORT_GAP: &str = "api/missing-facade-export";
 const SAMPLE: usize = 5;
 
-/// What MET005 reads from the run.
+/// What meta/uncovered-package-facade reads from the run.
 pub struct FacadeInputs<'a> {
     pub catalog: &'a [CatalogRule],
     pub settings: &'a Settings<'a>,
@@ -32,9 +32,9 @@ pub struct FacadeInputs<'a> {
     pub limit: usize,
 }
 
-/// IMP004-coded evidence: outside imports no eligible facade can supply.
+/// api/prefer-facade-import-coded evidence: outside imports no eligible facade can supply.
 ///
-/// The caller filters them through ignore entries like real IMP004 findings
+/// The caller filters them through ignore entries like real api/prefer-facade-import findings
 /// before [`uncovered_facades`] counts them.
 pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
     let Some(rule) = inputs
@@ -87,7 +87,7 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
             }
             let names: Vec<&str> = node.names.iter().map(|alias| alias.name.as_str()).collect();
             if covering_package(&facades, &base, &source.module, &names, false).is_some() {
-                continue; // IMP004 itself reports this statement.
+                continue; // api/prefer-facade-import itself reports this statement.
             }
             let Some(package) = enclosing_facade(&facades, &base, &source.module) else {
                 continue;
@@ -178,7 +178,7 @@ pub fn uncovered_facades(
             severity: severity.to_owned(),
             message: format!(
                 "{package} does not re-export {} names that {} outside modules import from \
-                 {} implementation modules, so imports/prefer-package-import cannot apply",
+                 {} implementation modules, so api/prefer-facade-import cannot apply",
                 names.len(),
                 callers.len(),
                 evidence.modules.len()
@@ -205,7 +205,7 @@ pub fn uncovered_facades(
             }),
             hint: Some(format!(
                 "Review whether to re-export these names. Re-exports can change import-time \
-                 behavior. For an intentionally facade-less package, add a reasoned MET005 \
+                 behavior. For an intentionally facade-less package, add a reasoned meta/uncovered-package-facade \
                  ignore entry for {package}."
             )),
             fix: None,
@@ -230,7 +230,7 @@ fn enclosing_facade<'f>(
     None
 }
 
-/// Whether an active ARC008 export threshold already reviews this package.
+/// Whether an active api/missing-facade-export export threshold already reviews this package.
 fn governed_by_export_gap(inputs: &FacadeInputs<'_>, package: &str, path: &str) -> bool {
     let Some(rule) = inputs.catalog.iter().find(|rule| rule.code == EXPORT_GAP) else {
         return false;

@@ -15,8 +15,8 @@ class _EngineRule(Rule):
 
 
 class UnusedSuppression(_EngineRule):
-    code = "MET001"
     name = "meta/unused-suppression"
+    code = name
     default_severity = Severity.WARNING
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -27,7 +27,7 @@ class UnusedSuppression(_EngineRule):
             " Inline exceptions require one full rule name and a reason. "
             "File exceptions belong in a reasoned YAML ignore entry."
         ),
-        bad="import os  # smelt: ignore[architecture/layer-boundary] -- legacy",
+        bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
         fix=(
             "Remove an unused comment. Check the intended scope before renaming "
@@ -39,8 +39,8 @@ class UnusedSuppression(_EngineRule):
 
 
 class SuppressionWithoutReason(_EngineRule):
-    code = "MET002"
     name = "meta/missing-suppression-reason"
+    code = name
     default_severity = Severity.ERROR
     doc = RuleDoc(
         summary="An inline suppression without a `-- reason`.",
@@ -48,8 +48,8 @@ class SuppressionWithoutReason(_EngineRule):
             "Every exception to the architecture should explain itself, so the next "
             "person (or agent) knows whether it can be removed."
         ),
-        bad="from app.infra import Db  # smelt: ignore[architecture/layer-boundary]",
-        good="from app.infra import Db  # smelt: ignore[architecture/layer-boundary] -- migration tracked in #123",
+        bad="from app.infra import Db  # smelt: ignore[architecture/forbidden-layer-dependency]",
+        good="from app.infra import Db  # smelt: ignore[architecture/forbidden-layer-dependency] -- migration tracked in #123",
         fix="Append ` -- <reason>` to the comment.",
         canonical="Give every smelt suppression comment a -- reason",
         config=("rules", "ignore"),
@@ -57,8 +57,8 @@ class SuppressionWithoutReason(_EngineRule):
 
 
 class MissingToolSuppressionReason(Rule):
-    code = "MET006"
     name = "meta/missing-tool-suppression-reason"
+    code = name
     category = Category.META
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -92,7 +92,7 @@ class MissingToolSuppressionReason(Rule):
             "Fix the reported problem so the directive can go. When the suppression "
             "must stay, append ` -- <reason>` to the comment or put the reason on "
             "the comment line above. No source is rewritten. Enable rules: "
-            "{meta/missing-tool-suppression-reason: warning}, or select MET006."
+            "{meta/missing-tool-suppression-reason: warning}, or select meta/missing-tool-suppression-reason."
         ),
         canonical="Give every noqa, type: ignore and pylint: disable comment a -- reason",
         config=("rules", "project.exclude"),
@@ -100,8 +100,8 @@ class MissingToolSuppressionReason(Rule):
 
 
 class ResolvedDebt(_EngineRule):
-    code = "MET003"
     name = "meta/resolved-debt"
+    code = name
     default_severity = Severity.WARNING
     doc = RuleDoc(
         summary="A debt entry that no longer matches any violation.",
@@ -109,7 +109,7 @@ class ResolvedDebt(_EngineRule):
             "Fixed violations should leave the debt file, otherwise they could silently "
             "come back."
         ),
-        bad='{"code": "ARC001", "path": "app/application/old.py", ...}',
+        bad='{"code": "architecture/forbidden-layer-dependency", "path": "app/application/old.py", ...}',
         good="(entry removed after the violation was fixed)",
         fix="Run `smelt debt --prune`.",
         canonical="Prune resolved debt with smelt debt --prune",
@@ -118,8 +118,8 @@ class ResolvedDebt(_EngineRule):
 
 
 class MissingRulePolicy(_EngineRule):
-    code = "MET004"
     name = "meta/missing-rule-policy"
+    code = name
     default_severity = Severity.WARNING
     doc = RuleDoc(
         summary="An explicitly enabled rule is missing the policy it needs in its scope.",
@@ -130,7 +130,7 @@ class MissingRulePolicy(_EngineRule):
             "warning covers the narrower case. On full checks, it "
             "reports effective rule settings with no applicable public, "
             "min_imports_to_bundle, min_importers_to_export or import style policy "
-            "for ARC007, IMP001, ARC008 or IMP003 respectively. It uses the declared "
+            "for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively. It uses the declared "
             "policy and setting scope, independent of the number of source findings. "
             "Public and bundling contracts can govern callers across the project. "
             "An explicit public: [] is a policy. Changed, staged, and path-scoped "
@@ -139,13 +139,13 @@ class MissingRulePolicy(_EngineRule):
         bad=(
             "style:\n  overrides:\n"
             "    api: {match: app.api, imports: {style: absolute}}\n"
-            "    jobs: {match: app.jobs, rules: {imports/forbidden-import-style: error}}"
+            "    jobs: {match: app.jobs, rules: {layout/import-style-convention: error}}"
         ),
         good=(
             "style:\n  overrides:\n"
             "    api: {match: app.api, imports: {style: absolute}}\n"
             "    jobs:\n      match: app.jobs\n      imports: {style: relative}\n"
-            "      rules: {imports/forbidden-import-style: error}"
+            "      rules: {layout/import-style-convention: error}"
         ),
         fix=(
             "Configure the named policy for the intended scope. Remove the explicit "
@@ -158,24 +158,24 @@ class MissingRulePolicy(_EngineRule):
 
 
 class UncoveredPackageFacade(_EngineRule):
-    code = "MET005"
     name = "meta/uncovered-package-facade"
+    code = name
     default_severity = Severity.HINT
     doc = RuleDoc(
-        summary="A package facade cannot supply names that IMP004 is enabled to check.",
+        summary="A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
         rationale=(
-            "imports/prefer-package-import only reports an implementation import "
+            "api/prefer-facade-import only reports an implementation import "
             "when an ancestor initializer already re-exports every imported name. "
-            "Where the facade is empty or partial, an enabled IMP004 passes without "
+            "Where the facade is empty or partial, an enabled api/prefer-facade-import passes without "
             "checking anything. On full checks, this hint counts distinct outside "
-            "production modules whose effective IMP004 setting is explicit and that "
+            "production modules whose effective api/prefer-facade-import setting is explicit and that "
             "import public names from an implementation module that no eligible "
             "facade can supply. The evidence goes to the nearest enclosing package "
             "with an initializer outside the caller; package-internal, test, "
             "initializer, private, star and facade imports do not count, and "
-            "IMP004 ignore entries exclude their callers. It reports the package once "
+            "api/prefer-facade-import ignore entries exclude their callers. It reports the package once "
             "its callers exceed max (default 2). A facade with its own active "
-            "architecture/missing-facade-export threshold is left to that rule. "
+            "api/missing-facade-export threshold is left to that rule. "
             "Changed, staged and path-scoped checks skip this hint."
         ),
         bad=(
@@ -190,7 +190,7 @@ class UncoveredPackageFacade(_EngineRule):
         fix=(
             "Review whether to re-export these names. Re-exports can change "
             "import-time behavior. For an intentionally facade-less package, add an "
-            "ignore entry for MET005 matching the package with a reason."
+            "ignore entry for meta/uncovered-package-facade matching the package with a reason."
         ),
         canonical="Re-export from package facades the names other modules import",
         config=("rules", "ignore"),
@@ -198,8 +198,8 @@ class UncoveredPackageFacade(_EngineRule):
 
 
 class UnusedAllowance(_EngineRule):
-    code = "MET007"
     name = "meta/unused-allowance"
+    code = name
     default_severity = Severity.HINT
     enabled_by_default = False
     requires = frozenset({Index.IMPORTS})

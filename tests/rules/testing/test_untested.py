@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-ONLY_TST012 = CheckOptions(select=("TST012",))
+ONLY_TST012 = CheckOptions(select=("tests/missing-mirror-test",))
 BEHAVIOUR = "def total(items):\n    return sum(items)\n"
 
 
@@ -38,7 +38,7 @@ def test_module_with_behaviour_and_no_mirrored_test_is_reported(
     [found] = violations(root, ONLY_TST012)
 
     assert (found.code, found.path, found.line) == (
-        "TST012",
+        "tests/missing-mirror-test",
         "app/billing/invoice.py",
         1,
     )

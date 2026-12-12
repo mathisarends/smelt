@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class TestWithoutOutcomeCheck(Rule):
     scope = "test"
-    code = "TST006"
     name = "tests/missing-outcome-check"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
@@ -30,8 +30,8 @@ class TestWithoutOutcomeCheck(Rule):
 
 class TestOnlyChecksPossiblyEmptyData(Rule):
     scope = "test"
-    code = "TST007"
     name = "tests/vacuous-assertion"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})

@@ -39,8 +39,8 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
     )
     found = violations(root)
     assert codes_at(found) == [
-        ("FWK006", "app/inputs/__init__.py", 6),
-        ("FWK006", "app/inputs/__init__.py", 9),
+        ("frameworks/prefer-pydantic-model", "app/inputs/__init__.py", 6),
+        ("frameworks/prefer-pydantic-model", "app/inputs/__init__.py", 9),
     ]
     assert found[0].expected == {"name": "User", "kind": "class"}
     assert found[1].expected == {"name": "Address", "kind": "functional"}
@@ -60,4 +60,7 @@ def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
                 """,
         },
     )
-    assert violations(root, CheckOptions(select=("FWK006",))) == []
+    assert (
+        violations(root, CheckOptions(select=("frameworks/prefer-pydantic-model",)))
+        == []
+    )

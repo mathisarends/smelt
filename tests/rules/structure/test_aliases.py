@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("IDM004",))
+SELECT = CheckOptions(select=("idioms/redundant-name-alias",))
 
 
 def _project(tmp_path: Path, source: str) -> Path:
@@ -26,7 +26,7 @@ def test_reports_second_name_for_a_local_class(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "IDM004",
+        "idioms/redundant-name-alias",
         "app/autofill.py",
         5,
         1,

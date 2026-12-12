@@ -62,7 +62,7 @@ class NativeRun:
     select: tuple[str, ...]
     ignore: tuple[str, ...]
     strict_coverage: bool
-    # Judge the configuration itself (MET004, MET005); a scoped run does not.
+    # Judge the configuration itself (meta/missing-rule-policy, meta/uncovered-package-facade); a scoped run does not.
     configuration_findings: bool
     baseline: Baseline | None = None
     # Without rules, the core only describes the files and their coverage.

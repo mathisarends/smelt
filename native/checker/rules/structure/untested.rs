@@ -1,4 +1,4 @@
-//! TST012: modules with behaviour but no test at their mirrored path.
+//! tests/missing-mirror-test: modules with behaviour but no test at their mirrored path.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::mirror::Mirroring;

@@ -1,4 +1,4 @@
-//! MET006: `meta/missing-tool-suppression-reason`.
+//! meta/missing-tool-suppression-reason: `meta/missing-tool-suppression-reason`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::comments::{Comments, is_reason, tool_suppressions};
 use crate::checker::violation::Violation;

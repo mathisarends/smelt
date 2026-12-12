@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("TYP007",))
+SELECT = CheckOptions(select=("modeling/anonymous-tuple-record",))
 HEADER = "from uuid import UUID\n\n\n"
 
 
@@ -31,7 +31,7 @@ def test_reports_dict_value_tuple_from_the_issue(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "TYP007",
+        "modeling/anonymous-tuple-record",
         "app/browser.py",
         6,
         39,

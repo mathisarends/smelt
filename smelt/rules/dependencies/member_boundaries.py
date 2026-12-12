@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class MemberBoundary(Rule):
-    activation = POLICIES["ARC009"]
-    code = "ARC009"
+    activation = POLICIES["architecture/member-boundary"]
     name = "architecture/member-boundary"
+    code = name
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS, Index.WORKSPACE})
     doc = RuleDoc(
@@ -41,9 +41,9 @@ class MemberBoundary(Rule):
 
 
 class UndeclaredMemberDependency(Rule):
-    activation = POLICIES["ARC010"]
-    code = "ARC010"
+    activation = POLICIES["architecture/undeclared-member-dependency"]
     name = "architecture/undeclared-member-dependency"
+    code = name
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS, Index.WORKSPACE})
     doc = RuleDoc(

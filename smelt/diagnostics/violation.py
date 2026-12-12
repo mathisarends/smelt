@@ -28,7 +28,7 @@ class Category(StrEnum):
     """The rule family; every rule name starts with its family and a slash."""
 
     ARCHITECTURE = "architecture"
-    IMPORTS = "imports"
+    API = "api"
     LAYOUT = "layout"
     VISIBILITY = "visibility"
     MODELING = "modeling"
@@ -106,7 +106,6 @@ class Violation:
     def to_json(self) -> dict[str, Any]:
         data: dict[str, Any] = {
             "id": self.finding_id,
-            "code": self.code,
             "rule": self.rule,
             "severity": self.severity.value,
             "category": self.category.value if self.category else None,

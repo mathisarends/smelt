@@ -24,7 +24,7 @@ CONFIG = """version: 2
 project: {root_packages: [app]}
 style:
   overrides:
-    api: {match: app, rules: {visibility/internal-public-member: warning}}
+    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
 """
 
 
@@ -56,13 +56,20 @@ def test_staged_member_dependencies_use_index_metadata(
     )
     monkeypatch.chdir(repo)
 
-    status, data = _check(repo, capsys, "--select", "ARC010")
+    status, data = _check(
+        repo, capsys, "--select", "architecture/undeclared-member-dependency"
+    )
     assert status == 1
     [found] = data["violations"]
-    assert (found["code"], found["member"]) == ("ARC010", "services/api")
+    assert (found["rule"], found["member"]) == (
+        "architecture/undeclared-member-dependency",
+        "services/api",
+    )
 
     _git(repo, "add", "services/api/pyproject.toml")
-    status, data = _check(repo, capsys, "--select", "ARC010")
+    status, data = _check(
+        repo, capsys, "--select", "architecture/undeclared-member-dependency"
+    )
     assert status == 0
     assert data["violations"] == []
 
@@ -142,7 +149,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {TYP005: warning}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {typing/duplicate-literal-type: warning}\n",
             "app/first.py": source,
         },
     )
@@ -153,14 +160,14 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     # Neither unstaged removal nor disabling the rule may change the index view.
     write_project(repo, {"app/second.py": "", "smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
-    status, data = _check(repo, capsys, "--select", "TYP005")
+    status, data = _check(repo, capsys, "--select", "typing/duplicate-literal-type")
     assert status == 1
     assert [v["path"] for v in data["violations"]] == [
         "app/first.py",
         "app/second.py",
     ]
     _git(repo, "add", "app/second.py")
-    status, data = _check(repo, capsys, "--select", "TYP005")
+    status, data = _check(repo, capsys, "--select", "typing/duplicate-literal-type")
     assert status == 0
     assert not data["violations"]
 
@@ -178,10 +185,10 @@ def test_staged_private_symbols_use_index_definitions_and_callers(
     _git(repo, "add", ".")
     write_project(repo, {"app/service.py": "", "app/caller.py": ""})
     monkeypatch.chdir(repo)
-    status, data = _check(repo, capsys, "--select", "VIS005")
+    status, data = _check(repo, capsys, "--select", "visibility/foreign-private-access")
     assert status == 1
     [finding] = data["violations"]
-    assert finding["code"] == "VIS005"
+    assert finding["rule"] == "visibility/foreign-private-access"
     assert finding["path"] == "app/caller.py"
     assert finding["expected"]["private_target"] == "app.service._helper"
 
@@ -193,7 +200,8 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
     write_project(
         repo,
         {
-            "smelt.yml": CONFIG + "debt: debt.json\nrules: {TYP003: warning}\n",
+            "smelt.yml": CONFIG
+            + "debt: debt.json\nrules: {idioms/fallback-on-falsy-value: warning}\n",
             "app/storage.py": original,
         },
     )
@@ -214,10 +222,10 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
     # The working tree would report no new finding; only the staged blob has one.
     write_project(repo, {"app/storage.py": original})
     monkeypatch.chdir(repo)
-    status, data = _check(repo, capsys, "--select", "TYP003")
+    status, data = _check(repo, capsys, "--select", "idioms/fallback-on-falsy-value")
     assert status == 1
     [finding] = data["violations"]
-    assert finding["code"] == "TYP003"
+    assert finding["rule"] == "idioms/fallback-on-falsy-value"
     assert finding["expected"]["scope"] == "download"
 
 
@@ -296,8 +304,8 @@ def test_tracked_directory_link_preserves_new_findings(
     report = json.loads(capsys.readouterr().out)
 
     assert status == 1
-    assert [(v["code"], v["path"]) for v in report["violations"]] == [
-        ("VIS001", "app/browser.py")
+    assert [(v["rule"], v["path"]) for v in report["violations"]] == [
+        ("visibility/prefer-private-symbol", "app/browser.py")
     ]
 
 
@@ -320,10 +328,10 @@ rules: {layout/redundant-module-name: warning}
     write_project(repo, {"smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
 
-    code, data = _check(repo, capsys, "--select", "LAY009")
+    code, data = _check(repo, capsys, "--select", "layout/redundant-module-name")
     assert code == 1
     [finding] = data["violations"]
-    assert finding["code"] == "LAY009"
+    assert finding["rule"] == "layout/redundant-module-name"
     assert finding["path"] == "app/cars/application/car_exporter.py"
     assert finding["expected"]["suggested_name"] == "exporter.py"
 
@@ -347,13 +355,13 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     # An unstaged rename and policy edit must not affect the captured inventory.
     (repo / "deploy/docker-compose.yaml").rename(repo / "deploy/compose.yml")
     write_project(repo, {"smelt.yml": CONFIG})
-    code, data = _check(repo, capsys, "--select", "LAY007")
+    code, data = _check(repo, capsys, "--select", "layout/file-name-convention")
     assert code == 1
-    assert [(v["code"], v["path"]) for v in data["violations"]] == [
-        ("LAY007", "deploy/docker-compose.yaml"),
+    assert [(v["rule"], v["path"]) for v in data["violations"]] == [
+        ("layout/file-name-convention", "deploy/docker-compose.yaml"),
     ]
     _git(repo, "add", "deploy")
-    code, data = _check(repo, capsys, "--select", "LAY007")
+    code, data = _check(repo, capsys, "--select", "layout/file-name-convention")
     assert code == 0
     assert not data["violations"]
 
@@ -387,7 +395,7 @@ def test_staged_inheritance_uses_parent_blobs(
     write_project(
         repo,
         {
-            "policy/base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
+            "policy/base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "smelt.yml": "extends: policy/base.yml\n",
         },
     )
@@ -397,7 +405,9 @@ def test_staged_inheritance_uses_parent_blobs(
     _git(repo, "add", "app/consumer.py")
     staged = _check(repo, capsys)
     assert staged[0] == 1
-    assert [v["code"] for v in staged[1]["violations"]] == ["VIS001"]
+    assert [v["rule"] for v in staged[1]["violations"]] == [
+        "visibility/prefer-private-symbol"
+    ]
 
     # Unstaged (even malformed) parent edits do not change the staged result.
     (repo / "policy/base.yml").write_text("invalid: [", encoding="utf-8")
@@ -405,7 +415,7 @@ def test_staged_inheritance_uses_parent_blobs(
 
     # Only the inherited policy changes in the index. The child is untouched.
     (repo / "policy/base.yml").write_text(
-        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: off}\n",
+        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
         encoding="utf-8",
     )
     _git(repo, "add", "policy/base.yml")
@@ -430,7 +440,7 @@ def test_staged_check_reads_an_installed_base_from_its_package(
     write_project(
         site,
         {
-            "house_policy/base.yml": "rules: {visibility/internal-public-member: warning}\n"
+            "house_policy/base.yml": "rules: {visibility/prefer-private-symbol: warning}\n"
         },
     )
     monkeypatch.syspath_prepend(str(site))
@@ -449,7 +459,9 @@ def test_staged_check_reads_an_installed_base_from_its_package(
 
     # The package is outside the index, so the staged check reads it from disk.
     assert code == 1
-    assert [v["code"] for v in report["violations"]] == ["VIS001"]
+    assert [v["rule"] for v in report["violations"]] == [
+        "visibility/prefer-private-symbol"
+    ]
 
 
 def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
@@ -458,7 +470,7 @@ def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     write_project(
         repo,
         {
-            "base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
+            "base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "smelt.yml": "extends: base.yml\n",
         },
     )
@@ -480,8 +492,8 @@ def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     )
     report = json.loads(capsys.readouterr().out)
     assert code == 1
-    assert [(v["code"], v["path"]) for v in report["violations"]] == [
-        ("VIS001", "app/browser.py")
+    assert [(v["rule"], v["path"]) for v in report["violations"]] == [
+        ("visibility/prefer-private-symbol", "app/browser.py")
     ]
 
 
@@ -507,18 +519,23 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     write_project(
         repo, {"app/api/__init__.py": "from .impl import Item\n", "app/second.py": ""}
     )
-    code, report = _check(repo, capsys, "--select", "ARC008")
+    code, report = _check(repo, capsys, "--select", "api/missing-facade-export")
     assert code == 0
     [finding] = report["violations"]
     assert finding["path"] == "app/api/impl.py"
     assert finding["expected"]["count"] == 2
     _git(repo, "add", "app/api/__init__.py")
-    _, exported = _check(repo, capsys, "--select", "ARC008")
+    _, exported = _check(repo, capsys, "--select", "api/missing-facade-export")
     assert exported["violations"] == []
 
 
 @pytest.mark.parametrize(
-    ("code", "count"), [("ARC007", 2), ("IMP001", 1), ("IMP004", 1)]
+    ("code", "count"),
+    [
+        ("api/forbidden-module-import", 2),
+        ("api/excess-package-import-paths", 1),
+        ("api/prefer-facade-import", 1),
+    ],
 )
 def test_staged_test_imports_use_index_callers_policy_and_exports(
     repo: Path, capsys: pytest.CaptureFixture[str], code: str, *, count: int
@@ -553,7 +570,7 @@ def test_staged_test_imports_use_index_callers_policy_and_exports(
         },
     )
     _, report = _check(repo, capsys, "--select", code)
-    assert [(v["code"], v["path"]) for v in report["violations"]] == [
+    assert [(v["rule"], v["path"]) for v in report["violations"]] == [
         (code, "tests/test_api.py")
     ] * count
 
@@ -574,8 +591,8 @@ def test_staged_change_finds_unchanged_definition(
 
     code, report = _check(repo, capsys)
     assert code == 1
-    assert [(v["code"], v["path"]) for v in report["violations"]] == [
-        ("VIS001", "app/browser.py")
+    assert [(v["rule"], v["path"]) for v in report["violations"]] == [
+        ("visibility/prefer-private-symbol", "app/browser.py")
     ]
     assert report["scope"]["mode"] == "staged"
     assert report["comparison"]["working_tree"] is False
@@ -601,7 +618,7 @@ def test_reasoned_api_exception_survives_caching_and_staging(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/internal-public-member] -- Called by plugin hosts.\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol] -- Called by plugin hosts.\n        pass\n"
     )
     _git(repo, "add", "app")
     for _ in range(2):
@@ -617,12 +634,15 @@ def test_exception_without_reason_blocks_the_commit(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/internal-public-member]\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol]\n        pass\n"
     )
     _git(repo, "add", "app")
     code, report = _check(repo, capsys)
     assert code == 1
-    assert {v["code"] for v in report["violations"]} == {"MET002", "VIS001"}
+    assert {v["rule"] for v in report["violations"]} == {
+        "meta/missing-suppression-reason",
+        "visibility/prefer-private-symbol",
+    }
 
 
 def test_first_commit_and_removed_working_config(
@@ -646,7 +666,9 @@ def test_first_commit_and_removed_working_config(
     report = json.loads(capsys.readouterr().out)
     assert code == 1
     assert report["comparison"]["head"] is None
-    assert [v["code"] for v in report["violations"]] == ["VIS001"]
+    assert [v["rule"] for v in report["violations"]] == [
+        "visibility/prefer-private-symbol"
+    ]
 
 
 def test_nested_config_and_sibling_source_roots(
@@ -697,7 +719,7 @@ def test_staged_python_metadata_determines_version_aware_findings(
 ) -> None:
     (repo / "smelt.yml").write_text(
         CONFIG.replace(
-            "rules: {visibility/internal-public-member: warning}",
+            "rules: {visibility/prefer-private-symbol: warning}",
             "future_annotations: when-needed,"
             " rules: {typing/forbidden-future-annotations: error}",
         )
@@ -710,7 +732,9 @@ def test_staged_python_metadata_determines_version_aware_findings(
     (repo / "pyproject.toml").write_text('[project]\nrequires-python = ">=3.12"\n')
     code, report = _check(repo, capsys)
     assert code == 1
-    assert [v["code"] for v in report["violations"]] == ["TYP001"]
+    assert [v["rule"] for v in report["violations"]] == [
+        "typing/forbidden-future-annotations"
+    ]
 
 
 def test_staged_debt_with_arbitrary_filename_is_used(
@@ -789,8 +813,8 @@ def test_staged_policy_wins_over_its_working_tree_copy(
     config = repo / "smelt.yml"
     config.write_text(
         CONFIG.replace(
-            "visibility/internal-public-member: warning",
-            "visibility/internal-public-member: off",
+            "visibility/prefer-private-symbol: warning",
+            "visibility/prefer-private-symbol: off",
         )
     )
     _git(repo, "add", "smelt.yml")
@@ -806,7 +830,7 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
             "style: {third_party_reexports: [vendor]}\n"
-            "rules: {imports/prefer-package-import: warning}\n",
+            "rules: {api/prefer-facade-import: warning}\n",
             "app/existing.py": "from vendor.routing import Router\n",
             "README.md": "Original notes.\n",
         },
@@ -831,8 +855,8 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
     facade.write_text("from .routing import Router\n", encoding="utf-8")
     added, report = _check(repo, capsys)
     assert added == 1
-    assert [(item["code"], item["path"]) for item in report["violations"]] == [
-        ("IMP004", "app/new.py")
+    assert [(item["rule"], item["path"]) for item in report["violations"]] == [
+        ("api/prefer-facade-import", "app/new.py")
     ]
 
     facade.write_text("", encoding="utf-8")
@@ -872,7 +896,8 @@ def test_staged_native_import_graph_ignores_unstaged_repairs_and_missing_working
     (repo / "app/application/service.py").unlink()
     _, report = _check(repo, capsys)
     assert any(
-        v["code"] == "ARC001" and v["path"] == "app/domain/leak.py"
+        v["rule"] == "architecture/forbidden-layer-dependency"
+        and v["path"] == "app/domain/leak.py"
         for v in report["violations"]
     )
 
@@ -919,7 +944,7 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
         output = capsys.readouterr().out
         assert code == 1
         assert "def callback(self)" in output
-        assert "smelt: ignore[visibility/internal-public-member]" in output
+        assert "smelt: ignore[visibility/prefer-private-symbol]" in output
         assert "staged Git index" in output
 
 

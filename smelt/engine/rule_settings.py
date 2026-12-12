@@ -10,7 +10,6 @@ from smelt.config.models import ALL_RULES, LIMIT_RULES, POLICY_DEFAULTS, RuleOve
 from smelt.config.patterns import module_matches
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.activation import POLICIES
 from smelt.rules.renames import retired_hint
 
 if TYPE_CHECKING:
@@ -21,11 +20,11 @@ if TYPE_CHECKING:
     from smelt.config.models import RuleSetting
     from smelt.rules.base import RuleContract, RuleSet
 
-_STRICT_COVERAGE = "ARC013"
+_STRICT_COVERAGE = "architecture/uncovered-source"
 _RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
 _LIMIT_CODES = dict(LIMIT_RULES.values())
 # The comprehension limit counts for clauses, so a comprehension has at least one.
-_MINIMUM_MAX = {"CPX006": 1}
+_MINIMUM_MAX = {"complexity/excess-comprehension-steps": 1}
 # Project-wide limits: package and member entries cannot refine them.
 _ROOT_LIMITS = frozenset(
     LIMIT_RULES[option][0]
@@ -471,7 +470,7 @@ class RuleSettings:
         root = self.config.workspace_base or self.config
         result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
         for rule in self.rules.rules:
-            activation = POLICIES.get(rule.code)
+            activation = getattr(rule, "activation", None)
             if (
                 activation is None
                 or getattr(rule, "enabled_by_default", False)
@@ -640,7 +639,7 @@ class RuleSettings:
                             rule.name,
                             rule.default_severity.value,
                             broad=False,
-                            location=f"{where}.{POLICIES[rule.code].option}",
+                            location=f"{where}.{getattr(getattr(rule, 'activation', None), 'option', None)}",
                             reason=None,
                             source=None,
                         )
@@ -960,10 +959,7 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
 
 
 def _rule_codes(rules: RuleSet) -> dict[str, str]:
-    codes = {rule.code: rule.code for rule in rules.rules}
-    by_name = {rule.name: rule.code for rule in rules.rules}
-    codes.update(by_name)
-    return codes
+    return rules.selectors()
 
 
 def _suggestion(key: str, codes: dict[str, str]) -> str:

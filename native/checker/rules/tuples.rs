@@ -1,4 +1,4 @@
-//! TYP007: `typing/anonymous-tuple-type`.
+//! modeling/anonymous-tuple-record: `modeling/anonymous-tuple-record`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_name;
 use crate::checker::analysis::unparse::unparse;

@@ -32,7 +32,7 @@ architecture:
     infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
 
 rules:
-  architecture/layer-boundary: error
+  architecture/forbidden-layer-dependency: error
 ```
 
 `architecture` describes the project. `rules` decides what is enforced: a rule
@@ -48,8 +48,8 @@ tests:
   layout: mirror
 
 rules:
-  architecture/layer-boundary: error
-  typing/implicit-optional-default: warning
+  architecture/forbidden-layer-dependency: error
+  idioms/fallback-on-falsy-value: warning
   tests/misplaced-test: error
 ```
 
@@ -64,31 +64,31 @@ smelt check
 ```
 
 ```text
-src/shop/application/checkout.py:2:42  ARC001 architecture/layer-boundary  [error]
+src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency  [error]
   application must not depend on infrastructure
   Allowed: application → domain
 
-src/shop/application/checkout.py:10:12  TYP003 typing/implicit-optional-default  [warning]
+src/shop/application/checkout.py:10:12  idioms/fallback-on-falsy-value  [warning]
   optional parameter 'limit' uses truthiness for its default
     return limit or 100
 
-tests/test_checkout.py  TST001 tests/misplaced-test  [error]
+tests/test_checkout.py  tests/misplaced-test  [error]
   Expected: tests/application/test_checkout.py
 
 ✗ 2 errors · 1 warning · 0 hints · 7 modules
 ```
 
-Each finding has a location, a stable code (`TYP003`), a name
-(`typing/implicit-optional-default`), evidence and a repair hint. `smelt check`
+Each finding has a location, a stable code (`idioms/fallback-on-falsy-value`), a name
+(`idioms/fallback-on-falsy-value`), evidence and a repair hint. `smelt check`
 fails on errors; add `--fail-on warning` to fail on warnings too.
-`smelt explain TYP003` prints the reasoning and a good and a bad example.
+`smelt explain idioms/fallback-on-falsy-value` prints the reasoning and a good and a bad example.
 
 ## Act on a finding
 
 | Choice | How |
 | --- | --- |
-| Fix the code | Move the test; for TYP003, `smelt check --select TYP003 --fix --unsafe-fixes` |
-| Keep a deliberate exception | `return limit or 100  # smelt: ignore[typing/implicit-optional-default] -- Zero means the default.` |
+| Fix the code | Move the test; for idioms/fallback-on-falsy-value, `smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes` |
+| Keep a deliberate exception | `return limit or 100  # smelt: ignore[idioms/fallback-on-falsy-value] -- Zero means the default.` |
 | Change the convention | Edit `smelt.yml`; the change shows up in review |
 
 Never weaken a rule just to get a green check.

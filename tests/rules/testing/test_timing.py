@@ -27,7 +27,7 @@ def test_same_file_helper_reports_the_unbounded_operation_it_runs(
         },
     )
     [finding] = violations(tmp_path)
-    assert (finding.code, finding.line) == ("TST008", 3)
+    assert (finding.code, finding.line) == ("tests/unbounded-wait", 3)
     assert finding.expected is not None
     assert finding.expected["helper"] == {
         "name": "verify",
@@ -40,7 +40,7 @@ def test_same_file_helper_reports_the_unbounded_operation_it_runs(
     assert violations(tmp_path) == []
     path.write_text(path.read_text().replace("assert result.returncode == 0", "pass"))
     [finding] = violations(tmp_path)
-    assert finding.code == "TST006"
+    assert finding.code == "tests/missing-outcome-check"
 
 
 def test_deadline_review_reports_unbounded_process_and_shared_clock(
@@ -56,7 +56,7 @@ def test_deadline_review_reports_unbounded_process_and_shared_clock(
     )
     found = violations(tmp_path)
     assert len(found) == 2
-    assert {finding.code for finding in found} == {"TST008"}
+    assert {finding.code for finding in found} == {"tests/unbounded-wait"}
     assert {finding.expected["kind"] for finding in found if finding.expected} == {
         "unbounded-wait",
         "scheduler-clock",
@@ -86,7 +86,7 @@ def test_async_exit_wait_needs_its_own_guard_after_bounded_communication(
         },
     )
     [finding] = violations(tmp_path)
-    assert finding.code == "TST008"
+    assert finding.code == "tests/unbounded-wait"
     assert finding.line == 5
     assert finding.expected == {
         "test": "test_exit",

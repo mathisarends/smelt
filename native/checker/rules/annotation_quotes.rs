@@ -1,4 +1,4 @@
-//! TYP006: `typing/prefer-deferred-annotations`.
+//! typing/prefer-unquoted-annotations: `typing/prefer-unquoted-annotations`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::edits::{add_from_import, fix, python_strip};
 use crate::checker::analysis::nodes::parse_eval;

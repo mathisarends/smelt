@@ -44,8 +44,8 @@ def finding_usage_scopes(violations: list[Violation]) -> list[dict[str, Any]]:
     return scopes
 
 
-_CYCLE = "ARC004"
-_TEST_LOCATION = "TST001"
+_CYCLE = "architecture/import-cycle"
+_TEST_LOCATION = "tests/misplaced-test"
 
 
 def _groups(
@@ -73,7 +73,7 @@ def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
         "kind": kind,
         "key": key,
         "count": len(found),
-        "codes": sorted(codes),
+        "rules": sorted(codes),
         "violations": [v.finding_id for v in found],
     }
     if kind in ("facade", "edge"):
@@ -154,7 +154,7 @@ def _test_move(violation: Violation) -> str | None:
 
 def _ordering(violation: Violation) -> str | None:
     if (
-        violation.code == "LAY004"
+        violation.code == "layout/definition-order"
         and (violation.expected or {}).get("scope") == "module"
         and violation.message
         in {
@@ -171,7 +171,7 @@ def _shared_helper(violation: Violation) -> str | None:
     helper = expected.get("helper")
     location = expected.get("operation_location")
     if (
-        violation.code != "TST008"
+        violation.code != "tests/unbounded-wait"
         or expected.get("kind") != "unbounded-wait"
         or not isinstance(helper, dict)
         or not isinstance(location, dict)

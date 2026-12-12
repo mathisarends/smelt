@@ -1,4 +1,4 @@
-//! LAY004: definitions out of public-first order within execution boundaries.
+//! layout/definition-order: definitions out of public-first order within execution boundaries.
 use super::RuleInput;
 use crate::checker::analysis::edits::{fix, whole_line_edit};
 use crate::checker::analysis::ordering::{self, FileOrder, OrderingConfig, rewrite_order};

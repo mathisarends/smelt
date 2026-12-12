@@ -1,4 +1,4 @@
-//! VIS008: `visibility/reexport-convention`.
+//! api/reexport-convention: `api/reexport-convention`.
 use super::exports::explicit_exports;
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};

@@ -19,14 +19,14 @@ const LIMIT_OPTIONS: [&str; 7] = [
     "max_uncovered_facade_callers",
 ];
 const RENAMED_LIMITS: [(&str, &str); 7] = [
-    ("max_module_imports", "imports/excess-module-imports"),
+    ("max_module_imports", "complexity/excess-module-imports"),
     (
         "max_positional_parameters",
         "complexity/excess-positional-parameters",
     ),
     (
         "max_comprehension_loops",
-        "complexity/excess-comprehension-loops",
+        "complexity/excess-comprehension-steps",
     ),
     (
         "max_constructor_decisions",
@@ -34,7 +34,7 @@ const RENAMED_LIMITS: [(&str, &str); 7] = [
     ),
     (
         "max_private_definitions",
-        "visibility/excess-private-definitions",
+        "complexity/excess-private-definitions",
     ),
     ("max_patches_per_test", "tests/excess-patches"),
     (
@@ -43,7 +43,7 @@ const RENAMED_LIMITS: [(&str, &str); 7] = [
     ),
 ];
 const REMOVED_SWITCHES: [(&str, &str); 12] = [
-    ("member_visibility", "visibility/internal-public-member"),
+    ("member_visibility", "visibility/prefer-private-symbol"),
     ("static_methods", "layout/misplaced-static-helper"),
     ("instance_assignments", "idioms/bundled-instance-assignment"),
     ("forbid_private_imports", "tests/private-access"),
@@ -58,11 +58,11 @@ const REMOVED_SWITCHES: [(&str, &str); 12] = [
     ),
     (
         "review_test_only_public_functions",
-        "visibility/test-only-public-function",
+        "visibility/prefer-private-symbol",
     ),
     (
         "review_test_only_public_attributes",
-        "visibility/test-only-public-attribute",
+        "visibility/prefer-private-symbol",
     ),
 ];
 

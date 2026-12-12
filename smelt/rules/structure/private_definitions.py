@@ -6,9 +6,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ExcessPrivateDefinitions(Rule):
-    code = "VIS007"
-    name = "visibility/excess-private-definitions"
-    category = Category.VISIBILITY
+    name = "complexity/excess-private-definitions"
+    code = name
+    category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
@@ -29,7 +29,7 @@ class ExcessPrivateDefinitions(Rule):
             "metric does not infer cohesion, separable groups or safe extraction."
         ),
         bad=(
-            "# With rules: {visibility/excess-private-definitions: {severity: hint, max: 2}}\n"
+            "# With rules: {complexity/excess-private-definitions: {severity: hint, max: 2}}\n"
             "class _Cookie: pass\n"
             "class _StorageItem: pass\n"
             "def _merge(existing, incoming): ...\n"
@@ -49,7 +49,7 @@ class ExcessPrivateDefinitions(Rule):
             "extract arbitrary fragments merely to lower the count. Keep deliberate "
             "cohesive implementations with a reasoned suppression or package override. "
             "No automatic rewrite is performed. Enable rules: "
-            "{visibility/excess-private-definitions: hint} or select VIS007; "
+            "{complexity/excess-private-definitions: hint} or select complexity/excess-private-definitions; "
             "set max on the entry, in the root or a style override's rules. "
             "The limit defaults to 12; zero is supported."
         ),

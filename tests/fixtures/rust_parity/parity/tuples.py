@@ -1,4 +1,4 @@
-"""TYP007: fixed-length tuple types."""
+"""modeling/anonymous-tuple-record: fixed-length tuple types."""
 
 import typing
 import typing as t

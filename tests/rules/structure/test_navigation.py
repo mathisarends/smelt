@@ -6,7 +6,7 @@ from smelt.diagnostics.debt import Debt
 from smelt.engine.check import CheckOptions, snippet_reader
 from tests.helpers import check, violations, write_project
 
-OPTIONS = CheckOptions(select=("CPX001",))
+OPTIONS = CheckOptions(select=("complexity/excess-attribute-depth",))
 BASE_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
 CONFIG = BASE_CONFIG + "rules: {complexity/excess-attribute-depth: hint}\n"
 
@@ -26,8 +26,8 @@ def test_repeated_navigation_reports_one_hint_per_whole_call(tmp_path: Path) -> 
     found = violations(root)
 
     assert [(v.code, v.line, v.column) for v in found] == [
-        ("CPX001", 3, 15),
-        ("CPX001", 4, 17),
+        ("complexity/excess-attribute-depth", 3, 15),
+        ("complexity/excess-attribute-depth", 4, 17),
     ]
     assert all(v.severity.value == "hint" for v in found)
     assert found[0].expected == {
@@ -162,7 +162,7 @@ def test_async_positional_receivers_control_flow_and_nested_classes(
     tmp_path: Path, source: str
 ) -> None:
     [finding] = violations(_project(tmp_path, source), OPTIONS)
-    assert finding.code == "CPX001"
+    assert finding.code == "complexity/excess-attribute-depth"
 
 
 @pytest.mark.parametrize(
@@ -240,7 +240,10 @@ def test_deeper_chains_wrappers_and_keyword_arguments(
     assert found[0].expected["stored_depth"] == depth
 
 
-@pytest.mark.parametrize("selection", ["CPX001", "complexity/excess-attribute-depth"])
+@pytest.mark.parametrize(
+    "selection",
+    ["complexity/excess-attribute-depth"],
+)
 def test_explicit_selection_enables_the_opt_in_hint(
     tmp_path: Path, selection: str
 ) -> None:

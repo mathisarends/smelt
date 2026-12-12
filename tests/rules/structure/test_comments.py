@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-OPTIONS = CheckOptions(select=("LAY012",))
+OPTIONS = CheckOptions(select=("layout/redundant-comment",))
 
 
 def _source(root: Path, source: str, *, config: str = CONFIG) -> None:
@@ -53,7 +53,7 @@ def test_comments_that_restate_the_name_are_reported(
     _source(tmp_path, source)
     [finding] = violations(tmp_path, OPTIONS)
     assert (finding.code, finding.path, finding.line) == (
-        "LAY012",
+        "layout/redundant-comment",
         "app/orders.py",
         line,
     )
@@ -146,7 +146,7 @@ def test_required_interface_docstring_points_to_a_better_docstring(
     [finding] = violations(tmp_path, OPTIONS)
     assert finding.expected is not None
     assert (
-        finding.expected["required_docstring"] == "idioms/missing-interface-docstring"
+        finding.expected["required_docstring"] == "layout/missing-interface-docstring"
     )
 
 
@@ -159,5 +159,5 @@ def test_opt_in_and_tests_are_not_reported(tmp_path: Path) -> None:
         tmp_path, {"smelt.yml": CONFIG + "rules: {layout/redundant-comment: hint}\n"}
     )
     assert [(v.code, v.path) for v in violations(tmp_path)] == [
-        ("LAY012", "app/orders.py")
+        ("layout/redundant-comment", "app/orders.py")
     ]

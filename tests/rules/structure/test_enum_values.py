@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("MOD001",))
+OPTIONS = CheckOptions(select=("modeling/redundant-str-enum-value",))
 SOURCE = """from enum import StrEnum
 
 class MouseEventKind(StrEnum):
@@ -42,7 +42,7 @@ def test_reports_the_original_dispatch_example_without_changing_source(
     before = (root / "app/mouse.py").read_bytes()
     [finding] = violations(root, OPTIONS)
 
-    assert finding.code == "MOD001"
+    assert finding.code == "modeling/redundant-str-enum-value"
     assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/mouse.py", 11, 14)
     assert (finding.end_line, finding.end_column) == (11, 40)
@@ -61,17 +61,23 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-@pytest.mark.parametrize("name", ["MOD001", "modeling/redundant-str-enum-value"])
+@pytest.mark.parametrize("name", ["modeling/redundant-str-enum-value"])
 def test_explicit_rule_setting_enables_the_hint(tmp_path: Path, name: str) -> None:
     [finding] = violations(_project(tmp_path, CONFIG + f"rules: {{{name}: hint}}\n"))
-    assert finding.code == "MOD001"
+    assert finding.code == "modeling/redundant-str-enum-value"
 
 
 @pytest.mark.parametrize(
     ("config", "options"),
     [
-        (CONFIG + "rules: {MOD001: off}\n", OPTIONS),
-        (CONFIG, CheckOptions(select=("MOD001",), ignore=("MOD001",))),
+        (CONFIG + "rules: {modeling/redundant-str-enum-value: off}\n", OPTIONS),
+        (
+            CONFIG,
+            CheckOptions(
+                select=("modeling/redundant-str-enum-value",),
+                ignore=("modeling/redundant-str-enum-value",),
+            ),
+        ),
     ],
 )
 def test_explicit_disable_and_ignore_are_respected(
@@ -81,7 +87,9 @@ def test_explicit_disable_and_ignore_are_respected(
 
 
 def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -> None:
-    root = _project(tmp_path, CONFIG + "rules: {MOD001: error}\n")
+    root = _project(
+        tmp_path, CONFIG + "rules: {modeling/redundant-str-enum-value: error}\n"
+    )
     assert check(root).report.failed
     source = root / "app/mouse.py"
     source.write_text(

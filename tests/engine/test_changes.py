@@ -29,7 +29,12 @@ pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
 @pytest.mark.parametrize(
-    ("code", "count"), [("ARC007", 2), ("IMP001", 1), ("IMP004", 1)]
+    ("code", "count"),
+    [
+        ("api/forbidden-module-import", 2),
+        ("api/excess-package-import-paths", 1),
+        ("api/prefer-facade-import", 1),
+    ],
 )
 def test_changed_checks_find_new_deep_test_imports(
     tmp_path: Path, code: str, count: int
@@ -75,7 +80,7 @@ def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
     _git(tmp_path, "init", "-q", "-b", "main")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "accept duplicate group")
-    options = CheckOptions(changed=True, select=("TYP005",))
+    options = CheckOptions(changed=True, select=("typing/duplicate-literal-type",))
     assert not violations(tmp_path, options)
     write_project(tmp_path, {"app/third.py": source.replace("def first", "def third")})
     found = violations(tmp_path, options)
@@ -109,11 +114,13 @@ def test_changed_deep_reexport_detects_a_new_name_in_an_existing_import(
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "existing deep re-export")
 
-    options = CheckOptions(changed=True, select=("VIS011",))
+    options = CheckOptions(changed=True, select=("api/deep-reexport",))
     write_project(root, {"app/__init__.py": "from app.api.impl import Item\n"})
     assert violations(root, options) == []
     write_project(root, {"app/__init__.py": "from app.api.impl import Item, Other\n"})
-    assert codes_at(violations(root, options)) == [("VIS011", "app/__init__.py", 1)]
+    assert codes_at(violations(root, options)) == [
+        ("api/deep-reexport", "app/__init__.py", 1)
+    ]
 
 
 def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
@@ -133,7 +140,7 @@ def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "existing foreign re-export")
 
-    options = CheckOptions(changed=True, select=("VIS012",))
+    options = CheckOptions(changed=True, select=("api/foreign-reexport",))
     write_project(
         root, {"app/api/__init__.py": "from app.impl import Item\n" + exports}
     )
@@ -141,7 +148,9 @@ def test_changed_foreign_reexport_detects_a_new_name_in_an_existing_import(
     write_project(
         root, {"app/api/__init__.py": "from app.impl import Item, Other\n" + exports}
     )
-    assert codes_at(violations(root, options)) == [("VIS012", "app/api/__init__.py", 1)]
+    assert codes_at(violations(root, options)) == [
+        ("api/foreign-reexport", "app/api/__init__.py", 1)
+    ]
 
 
 def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
@@ -151,7 +160,7 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {imports/excess-module-imports: {severity: hint, max: 1}}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {complexity/excess-module-imports: {severity: hint, max: 1}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
             "app/first.py": "First = 1\n",
@@ -162,17 +171,22 @@ def test_changed_module_fanout_detects_replaced_dependency_at_the_same_count(
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "accept existing imports")
-    options = CheckOptions(changed=True, select=("IMP002",))
+    options = CheckOptions(changed=True, select=("complexity/excess-module-imports",))
     assert violations(root, options) == []
     write_project(
         root,
         {"app/client.py": source.replace("second import Second", "third import Third")},
     )
     [finding] = violations(root, options)
-    assert (finding.code, finding.path) == ("IMP002", "app/client.py")
+    assert (finding.code, finding.path) == (
+        "complexity/excess-module-imports",
+        "app/client.py",
+    )
     assert finding.expected is not None
     assert finding.expected["modules"] == ["app.first", "app.third"]
-    assert violations(root, CheckOptions(changed=True, select=("IMP002",))) == [finding]
+    assert violations(
+        root, CheckOptions(changed=True, select=("complexity/excess-module-imports",))
+    ) == [finding]
 
 
 @pytest.mark.parametrize("change", ["append", "replace"])
@@ -183,7 +197,7 @@ def test_changed_private_definitions_detect_new_names(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },
@@ -191,7 +205,9 @@ def test_changed_private_definitions_detect_new_names(
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "accept existing private definitions")
-    options = CheckOptions(changed=True, select=("VIS007",))
+    options = CheckOptions(
+        changed=True, select=("complexity/excess-private-definitions",)
+    )
     assert violations(root, options) == []
     # Moving declarations and adding constants do not add counted definitions.
     write_project(root, {"app/client.py": "_LIMIT = 10\n" + "\n" + source})
@@ -203,10 +219,16 @@ def test_changed_private_definitions_detect_new_names(
     )
     write_project(root, {"app/client.py": updated})
     [finding] = violations(root, options)
-    assert (finding.code, finding.path) == ("VIS007", "app/client.py")
+    assert (finding.code, finding.path) == (
+        "complexity/excess-private-definitions",
+        "app/client.py",
+    )
     assert finding.expected is not None
     assert "class:_Added" in finding.expected["definition_edges"]
-    assert violations(root, CheckOptions(changed=True, select=("VIS007",))) == [finding]
+    assert violations(
+        root,
+        CheckOptions(changed=True, select=("complexity/excess-private-definitions",)),
+    ) == [finding]
     write_project(root, {"app/client.py": "class _First: pass\n"})
     assert violations(root, options) == []
 
@@ -226,7 +248,9 @@ def test_changed_multiline_comprehension_detects_new_logic_below_its_anchor(
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "accept existing comprehension")
-    options = CheckOptions(changed=True, select=("CPX006",))
+    options = CheckOptions(
+        changed=True, select=("complexity/excess-comprehension-steps",)
+    )
     assert violations(root, options) == []
     write_project(
         root,
@@ -237,10 +261,13 @@ def test_changed_multiline_comprehension_detects_new_logic_below_its_anchor(
         },
     )
     [finding] = violations(root, options)
-    assert (finding.code, finding.line) == ("CPX006", 1)
+    assert (finding.code, finding.line) == ("complexity/excess-comprehension-steps", 1)
     assert finding.expected is not None
     assert "nontrivial conditional element" in finding.expected["conditions"]
-    assert violations(root, CheckOptions(changed=True, select=("CPX006",))) == [finding]
+    assert violations(
+        root,
+        CheckOptions(changed=True, select=("complexity/excess-comprehension-steps",)),
+    ) == [finding]
 
 
 def test_changed_constructor_detects_an_added_decision_at_the_same_method(
@@ -258,16 +285,24 @@ def test_changed_constructor_detects_an_added_decision_at_the_same_method(
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "accept existing constructor decision")
-    options = CheckOptions(changed=True, select=("CPX007",))
+    options = CheckOptions(
+        changed=True, select=("complexity/excess-constructor-decisions",)
+    )
     assert violations(root, options) == []
     write_project(
         root, {"app/client.py": source + "        self.other = [x for x in values]\n"}
     )
     [finding] = violations(root, options)
-    assert (finding.code, finding.line) == ("CPX007", 2)
+    assert (finding.code, finding.line) == (
+        "complexity/excess-constructor-decisions",
+        2,
+    )
     assert finding.expected is not None
     assert finding.expected["count"] == 2
-    assert violations(root, CheckOptions(changed=True, select=("CPX007",))) == [finding]
+    assert violations(
+        root,
+        CheckOptions(changed=True, select=("complexity/excess-constructor-decisions",)),
+    ) == [finding]
 
 
 def test_changed_private_access_detects_an_owner_change_in_a_facade(
@@ -286,7 +321,7 @@ def test_changed_private_access_detects_an_owner_change_in_a_facade(
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "accept existing ownership")
-    options = CheckOptions(changed=True, select=("VIS005",))
+    options = CheckOptions(changed=True, select=("visibility/foreign-private-access",))
     assert violations(root, options) == []
     (root / "app/__init__.py").write_text(
         "from .second import Store as PublicStore\n", encoding="utf-8"
@@ -294,7 +329,9 @@ def test_changed_private_access_detects_an_owner_change_in_a_facade(
     [finding] = violations(root, options)
     assert finding.target_module == "app.second.Store._data"
     assert finding.path == "app/client.py"
-    assert violations(root, CheckOptions(changed=True, select=("VIS005",))) == [finding]
+    assert violations(
+        root, CheckOptions(changed=True, select=("visibility/foreign-private-access",))
+    ) == [finding]
 
 
 def test_changed_filename_policy_reports_only_new_paths(tmp_path: Path) -> None:
@@ -309,12 +346,12 @@ def test_changed_filename_policy_reports_only_new_paths(tmp_path: Path) -> None:
     _git(tmp_path, "init", "-q", "-b", "main")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "initial")
-    options = CheckOptions(changed=True, select=("LAY007",))
+    options = CheckOptions(changed=True, select=("layout/file-name-convention",))
     assert not violations(tmp_path, options)
     write_project(tmp_path, {"deploy/docker-compose.prod.yaml": ""})
     found = violations(tmp_path, options)
     assert [(v.code, v.path) for v in found] == [
-        ("LAY007", "deploy/docker-compose.prod.yaml"),
+        ("layout/file-name-convention", "deploy/docker-compose.prod.yaml"),
     ]
     (tmp_path / "deploy/docker-compose.prod.yaml").rename(
         tmp_path / "deploy/compose.prod.yml"
@@ -340,7 +377,7 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
     _git(tmp_path, "init", "-q", "-b", "main")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "initial")
-    options = CheckOptions(select=("ARC008",), changed=True)
+    options = CheckOptions(select=("api/missing-facade-export",), changed=True)
     assert violations(tmp_path, options) == []
     write_project(tmp_path, {"app/second.py": caller})
     [finding] = violations(tmp_path, options)
@@ -400,7 +437,7 @@ def test_changed_optional_defaults_distinguish_a_replaced_function(repo: Path) -
     write_project(repo, {"app/application/service.py": original})
     _git(repo, "add", ".")
     _git(repo, "commit", "-qm", "existing optional default")
-    options = CheckOptions(changed=True, select=("TYP003",))
+    options = CheckOptions(changed=True, select=("idioms/fallback-on-falsy-value",))
     write_project(repo, {"app/application/service.py": "\n\n" + original})
     assert violations(repo, options) == []
     write_project(
@@ -514,7 +551,9 @@ class TestChangedMode:
         write_project(repo, {"app/application/service.py": source})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "existing navigation")
-        options = CheckOptions(changed=True, select=("CPX001",))
+        options = CheckOptions(
+            changed=True, select=("complexity/excess-attribute-depth",)
+        )
         assert violations(repo, options) == []
         write_project(
             repo,
@@ -526,15 +565,19 @@ class TestChangedMode:
 
         [finding] = violations(repo, options)
 
-        assert finding.code == "CPX001"
+        assert finding.code == "complexity/excess-attribute-depth"
         assert finding.line == 4
 
     @pytest.mark.parametrize(
         ("code", "policy", "decorator"),
         [
-            ("VIS001", "rules: {visibility/internal-public-member: warning}", ""),
             (
-                "LAY005",
+                "visibility/prefer-private-symbol",
+                "rules: {visibility/prefer-private-symbol: warning}",
+                "",
+            ),
+            (
+                "layout/misplaced-static-helper",
                 "rules: {layout/misplaced-static-helper: hint}",
                 "    @staticmethod\n",
             ),
@@ -568,7 +611,7 @@ class TestChangedMode:
         config = repo / "smelt.yml"
         config.write_text(
             config.read_text()
-            + "\nstyle:\n  overrides:\n    members:\n      match: app\n      rules:\n        visibility/internal-public-member: warning\n",
+            + "\nstyle:\n  overrides:\n    members:\n      match: app\n      rules:\n        visibility/prefer-private-symbol: warning\n",
             encoding="utf-8",
         )
         write_project(
@@ -582,7 +625,10 @@ class TestChangedMode:
         _git(repo, "commit", "-q", "-m", "external method user")
         write_project(repo, {"app/application/consumer.py": ""})
 
-        [finding] = violations(repo, CheckOptions(changed=True, select=("VIS001",)))
+        [finding] = violations(
+            repo,
+            CheckOptions(changed=True, select=("visibility/prefer-private-symbol",)),
+        )
 
         assert (finding.path, finding.line) == ("app/application/service.py", 2)
         assert finding.expected is not None
@@ -592,14 +638,14 @@ class TestChangedMode:
         ("expected", "policy", "source", "test"),
         [
             (
-                ("VIS009", 1),
-                "visibility/test-only-public-function",
+                ("visibility/prefer-private-symbol", 1),
+                "visibility/prefer-private-symbol",
                 "def helper(): pass\ndef run(): helper()",
                 "from app.application.service import helper",
             ),
             (
-                ("VIS010", 2),
-                "visibility/test-only-public-attribute",
+                ("visibility/prefer-private-symbol", 2),
+                "visibility/prefer-private-symbol",
                 "class Worker:\n    def __init__(self): self.pending = []",
                 "from app.application.service import Worker\ndef test_state(): assert Worker().pending == []",
             ),
@@ -635,14 +681,14 @@ class TestChangedMode:
         ("code", "policy", "source", "test"),
         [
             (
-                "VIS009",
-                "visibility/test-only-public-function",
+                "visibility/prefer-private-symbol",
+                "visibility/prefer-private-symbol",
                 "def helper(): pass",
                 "from app.application.service import helper",
             ),
             (
-                "VIS010",
-                "visibility/test-only-public-attribute",
+                "visibility/prefer-private-symbol",
+                "visibility/prefer-private-symbol",
                 "class Worker:\n    def __init__(self): self.pending = []",
                 "from app.application.service import Worker\ndef test_state(): assert Worker().pending == []",
             ),
@@ -670,7 +716,13 @@ class TestChangedMode:
 
     @pytest.mark.parametrize(
         ("existing_exposure", "expected"),
-        [(False, [("VIS010", "app/application/service.py", 2)]), (True, [])],
+        [
+            (
+                False,
+                [("visibility/prefer-private-symbol", "app/application/service.py", 2)],
+            ),
+            (True, []),
+        ],
     )
     def test_changed_attribute_exposure_reports_only_a_new_public_contract(
         self,
@@ -679,7 +731,7 @@ class TestChangedMode:
         *,
         expected: list[tuple[str, str, int]],
     ) -> None:
-        add_rules(repo, {"visibility/test-only-public-attribute": "warning"})
+        add_rules(repo, {"visibility/prefer-private-symbol": "warning"})
         test = "from app.application.service import Worker\ndef test_state(): assert Worker().pending == []"
         files = {
             "app/application/service.py": "class Worker:\n    def __init__(self): self.pending = []",
@@ -691,7 +743,10 @@ class TestChangedMode:
         _git(repo, "commit", "-q", "-m", "before additional attribute test")
         write_project(repo, {"tests/test_other.py": test})
 
-        findings = violations(repo, CheckOptions(changed=True, select=("VIS010",)))
+        findings = violations(
+            repo,
+            CheckOptions(changed=True, select=("visibility/prefer-private-symbol",)),
+        )
 
         assert [(item.code, item.path, item.line) for item in findings] == expected
 
@@ -717,7 +772,9 @@ class TestChangedMode:
             },
         )
 
-        found = violations(repo, CheckOptions(changed=True, select=("LAY004",)))
+        found = violations(
+            repo, CheckOptions(changed=True, select=("layout/definition-order",))
+        )
 
         assert len(found) == 1
         assert found[0].expected is not None
@@ -736,7 +793,7 @@ class TestChangedMode:
             repo,
             {"app/application/service.py": "def _existing(): pass\ndef api(): pass\n"},
         )
-        options = CheckOptions(select=("LAY004",))
+        options = CheckOptions(select=("layout/definition-order",))
         baseline = Debt.from_violations(violations(repo, options), lambda _: "")
         write_project(
             repo,
@@ -775,7 +832,12 @@ class TestChangedMode:
             },
         )
 
-        assert violations(repo, CheckOptions(changed=True, select=("LAY004",))) == []
+        assert (
+            violations(
+                repo, CheckOptions(changed=True, select=("layout/definition-order",))
+            )
+            == []
+        )
 
     def test_new_private_module_names_are_reported_without_repeating_existing_ones(
         self, repo: Path
@@ -791,10 +853,12 @@ class TestChangedMode:
         _git(repo, "commit", "-q", "-m", "declare module naming convention")
         write_project(repo, {"app/domain/_new.py": ""})
 
-        found = violations(repo, CheckOptions(changed=True, select=("LAY003",)))
+        found = violations(
+            repo, CheckOptions(changed=True, select=("layout/module-name-convention",))
+        )
 
         assert [(v.code, v.source_module) for v in found] == [
-            ("LAY003", "app.domain._new")
+            ("layout/module-name-convention", "app.domain._new")
         ]
 
     def test_import_conventions_are_checked_for_new_changes(self, repo: Path) -> None:
@@ -819,10 +883,20 @@ class TestChangedMode:
         )
 
         found = violations(
-            repo, CheckOptions(changed=True, select=("IMP001", "IMP003"))
+            repo,
+            CheckOptions(
+                changed=True,
+                select=(
+                    "api/excess-package-import-paths",
+                    "layout/import-style-convention",
+                ),
+            ),
         )
 
-        assert {v.code for v in found} == {"IMP001", "IMP003"}
+        assert {v.code for v in found} == {
+            "api/excess-package-import-paths",
+            "layout/import-style-convention",
+        }
 
     def test_deleting_a_required_entry_point_is_a_new_finding(self, repo: Path) -> None:
         config = repo / "smelt.yml"
@@ -836,10 +910,12 @@ class TestChangedMode:
         _git(repo, "commit", "-q", "-m", "add package contract")
         (repo / "app/domain/api.py").unlink()
 
-        found = violations(repo, CheckOptions(changed=True, select=("ARC014",)))
+        found = violations(
+            repo, CheckOptions(changed=True, select=("api/missing-required-module",))
+        )
 
         assert [(v.code, v.target_module) for v in found] == [
-            ("ARC014", "app.domain.api")
+            ("api/missing-required-module", "app.domain.api")
         ]
 
     def test_new_private_import_is_reported_but_existing_one_is_not(
@@ -857,10 +933,12 @@ class TestChangedMode:
             repo, {"app/application/service.py": "from app.infra import db\n"}
         )
 
-        found = violations(repo, CheckOptions(changed=True, select=("ARC007",)))
+        found = violations(
+            repo, CheckOptions(changed=True, select=("api/forbidden-module-import",))
+        )
 
         assert [(v.code, v.source_module) for v in found] == [
-            ("ARC007", "app.application.service")
+            ("api/forbidden-module-import", "app.application.service")
         ]
 
     def test_existing_coverage_gaps_remain_visible_in_changed_mode(
@@ -873,7 +951,10 @@ class TestChangedMode:
 
         [found] = violations(repo, CheckOptions(changed=True))
 
-        assert (found.code, found.path) == ("ARC013", "client/api.py")
+        assert (found.code, found.path) == (
+            "architecture/uncovered-source",
+            "client/api.py",
+        )
 
     def test_first_python_package_after_a_committed_readme(
         self, tmp_path: Path
@@ -894,7 +975,9 @@ class TestChangedMode:
 
         found = violations(tmp_path, CheckOptions(changed=True))
 
-        assert codes_at(found) == [("ARC001", "app/domain/model.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/domain/model.py", 1)
+        ]
 
     def test_invalid_historical_source_is_still_an_error(self, repo: Path) -> None:
         path = repo / "app/domain/model.py"
@@ -928,7 +1011,12 @@ class TestChangedMode:
             },
         )
 
-        [found] = violations(repo, CheckOptions(changed=True, select=("ARC001",)))
+        [found] = violations(
+            repo,
+            CheckOptions(
+                changed=True, select=("architecture/forbidden-layer-dependency",)
+            ),
+        )
 
         assert found.target_module == "app.presentation.api"
         assert found.edge == "domain -> presentation"
@@ -969,7 +1057,9 @@ class TestChangedMode:
         _git(repo, "commit", "-qm", "Existing cyclic group")
         write_edges(after)
 
-        found = violations(repo, CheckOptions(changed=True, select=("ARC004",)))
+        found = violations(
+            repo, CheckOptions(changed=True, select=("architecture/import-cycle",))
+        )
 
         assert bool(found) is introduced
 
@@ -984,7 +1074,7 @@ class TestChangedMode:
                 "app/domain/c.py": "VALUE = 1\n",
             },
         )
-        options = CheckOptions(select=("ARC004",))
+        options = CheckOptions(select=("architecture/import-cycle",))
         debt = Debt.from_violations(violations(repo, options), lambda v: "")
         write_project(
             repo,
@@ -1061,7 +1151,9 @@ class TestChangedMode:
 
         found = violations(repo, CheckOptions(changed=True))
 
-        assert codes_at(found) == [("ARC001", "app/application/service.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/application/service.py", 1)
+        ]
 
     def test_full_check_still_sees_old_violations(self, repo: Path) -> None:
         (repo / "app/application/service.py").write_text("from app.infra import db\n")
@@ -1085,7 +1177,9 @@ class TestChangedMode:
 
         found = violations(repo, CheckOptions(changed=True))
 
-        assert codes_at(found) == [("ARC001", "app/application/new.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/application/new.py", 1)
+        ]
 
     def test_base_compares_against_merge_base(self, repo: Path) -> None:
         _git(repo, "checkout", "-q", "-b", "feature")
@@ -1094,4 +1188,6 @@ class TestChangedMode:
 
         found = violations(repo, CheckOptions(changed=True, base="main"))
 
-        assert codes_at(found) == [("ARC001", "app/application/service.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/application/service.py", 1)
+        ]

@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class SettingsFieldDefault(Rule):
-    code = "FWK005"
     name = "frameworks/forbidden-settings-default"
+    code = name
     category = Category.FRAMEWORKS
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

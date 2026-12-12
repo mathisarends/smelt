@@ -1,4 +1,4 @@
-//! FWK002: `frameworks/redundant-dishka-provider`.
+//! frameworks/redundant-dishka-provider: `frameworks/redundant-dishka-provider`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, Names};
 use crate::checker::analysis::unparse::{unparse, unparse_keyword};

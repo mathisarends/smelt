@@ -1,4 +1,4 @@
-//! LAY002, LAY011, TYP001 and TYP002: what opens a module.
+//! layout/module-docstring-convention, layout/misplaced-module-logger, typing/forbidden-future-annotations and typing/redundant-future-annotations: what opens a module.
 use super::dataclass_options::BUILTIN_NAMES;
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
@@ -21,7 +21,7 @@ const RUNTIME_NAMES: [&str; 3] = ["__annotations__", "get_type_hints", "TYPE_CHE
 const LOGGER_HINT: &str = "Group module loggers after imports and before constants. Review initialization dependencies before moving them.";
 const FUTURE_HINT: &str = "Follow the package convention and verify forward references, runtime annotation consumers and tests before removing the import.";
 
-/// LAY011.
+/// layout/misplaced-module-logger.
 pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
@@ -75,7 +75,7 @@ pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
         .collect()
 }
 
-/// LAY002.
+/// layout/module-docstring-convention.
 pub fn check_docstring(input: &RuleInput<'_>) -> Vec<Violation> {
     let Some(contract) = input
         .contracts
@@ -119,12 +119,12 @@ pub fn check_docstring(input: &RuleInput<'_>) -> Vec<Violation> {
     Vec::new()
 }
 
-/// TYP001.
+/// typing/forbidden-future-annotations.
 pub fn check_forbidden_future(input: &RuleInput<'_>) -> Vec<Violation> {
     future_findings(input, true)
 }
 
-/// TYP002.
+/// typing/redundant-future-annotations.
 pub fn check_redundant_future(input: &RuleInput<'_>) -> Vec<Violation> {
     future_findings(input, false)
 }

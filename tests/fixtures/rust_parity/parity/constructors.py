@@ -1,4 +1,4 @@
-"""CPX007: every decision kind, order and digest."""
+"""complexity/excess-constructor-decisions: every decision kind, order and digest."""
 
 from dataclasses import dataclass
 

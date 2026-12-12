@@ -1,4 +1,4 @@
-//! CPX004: module-level functions whose code repeats another function's.
+//! complexity/duplicate-function: module-level functions whose code repeats another function's.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::dump::{dump_function_shape, sha256_hex};
 use crate::checker::analysis::edits::is_docstring;

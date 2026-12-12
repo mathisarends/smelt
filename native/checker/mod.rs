@@ -57,18 +57,37 @@ pub(crate) const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
-const CONFIGURATION_FINDINGS: [&str; 3] = ["MET004", "MET005", "MET007"];
-const STRICT_COVERAGE: &str = "ARC013";
+const CONFIGURATION_FINDINGS: [&str; 3] = [
+    "meta/missing-rule-policy",
+    "meta/uncovered-package-facade",
+    "meta/unused-allowance",
+];
+const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 /// The rules each architecture of a uv workspace runs for its own files.
-const ARCHITECTURE_SCOPED: [&str; 9] = [
-    "ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006", "ARC011", "ARC012", "MET007",
+const ARCHITECTURE_SCOPED: [&str; 8] = [
+    "architecture/forbidden-layer-dependency",
+    "architecture/cross-feature-import",
+    "architecture/import-cycle",
+    "architecture/shared-imports-feature",
+    "architecture/composition-root-leak",
+    "architecture/unknown-layer",
+    "architecture/unclassified-module",
+    "meta/unused-allowance",
 ];
 /// Rules whose findings add test-quality coverage to the report.
 const TEST_QUALITY_RULES: [&str; 9] = [
-    "TST002", "TST003", "TST004", "TST005", "TST006", "TST007", "TST008", "TST009", "TST010",
+    "tests/private-access",
+    "tests/forbidden-mock",
+    "tests/string-patch-target",
+    "tests/excess-patches",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/independent-case-loop",
+    "tests/missing-await-assertion",
 ];
 /// The rule whose per-file summaries the report's ordering coverage lists.
-const DEFINITION_ORDER: &str = "LAY004";
+const DEFINITION_ORDER: &str = "layout/definition-order";
 /// The analysis indexes built without parsing a source.
 const SYNTAX_FREE: [&str; 3] = ["files", "model", "workspace"];
 
@@ -87,7 +106,7 @@ pub struct Options {
     /// Enable architecture/uncovered-source for this run.
     #[serde(default)]
     strict_coverage: bool,
-    /// Judge the configuration itself (MET004, MET005); a scoped run does not.
+    /// Judge the configuration itself (meta/missing-rule-policy, meta/uncovered-package-facade); a scoped run does not.
     #[serde(default)]
     configuration_findings: bool,
     /// Check the staged Git index, whose sources and configuration replace the working tree's.
@@ -557,7 +576,7 @@ fn check_files(
         .into_iter()
         .filter(|rule| !ignored(rule))
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
-    // The rules a full run with this configuration executes, as MET004 and MET005 judge it.
+    // The rules a full run with this configuration executes, as meta/missing-rule-policy and meta/uncovered-package-facade judge it.
     let configured: HashSet<&str> = settings
         .active(&[])
         .into_iter()
@@ -566,8 +585,8 @@ fn check_files(
         .collect();
     // Conflicting facade thresholds are a configuration error, not a failed rule.
     for (code, policy) in [
-        ("ARC008", FacadePolicy::Export),
-        ("IMP001", FacadePolicy::Bundle),
+        ("api/missing-facade-export", FacadePolicy::Export),
+        ("api/excess-package-import-paths", FacadePolicy::Bundle),
     ] {
         if active.iter().any(|rule| rule.code == code) {
             contracts.facade_policies(policy).map_err(Failure::Config)?;
@@ -590,8 +609,8 @@ fn check_files(
             .map(|rule| (rule, settings.active_severity(rule)))
     };
     let audit = SuppressionAudit {
-        unused: meta_rule("MET001"),
-        reason: meta_rule("MET002"),
+        unused: meta_rule("meta/unused-suppression"),
+        reason: meta_rule("meta/missing-suppression-reason"),
         // The rules a full run would execute; the others are off and need no suppression.
         enabled: settings
             .active(&[])
@@ -614,9 +633,9 @@ fn check_files(
     let (mut import_rules, other_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
         .into_iter()
         .partition(|rule| IMPORT_RULES.contains(&rule.code.as_str()));
-    // MET007 consumes graph evidence even when selected on its own. Its
+    // meta/unused-allowance consumes graph evidence even when selected on its own. Its
     // decision waits for the full coverage inventory, like other meta rules.
-    if let Some((rule, _)) = meta_rule("MET007") {
+    if let Some((rule, _)) = meta_rule("meta/unused-allowance") {
         import_rules.push(rule);
     }
     let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
@@ -657,24 +676,24 @@ fn check_files(
         mock_ban: test_rules
             .iter()
             .copied()
-            .find(|rule| rule.code == "TST003"),
+            .find(|rule| rule.code == "tests/forbidden-mock"),
         tracked_skip_reason: test_rules
             .iter()
-            .any(|rule| rule.code == "TST013")
+            .any(|rule| rule.code == "tests/missing-skip-reason")
             .then(|| Regex::new(&request.tests.skip_reason_pattern))
             .transpose()
             .map_err(|error| error.to_string())?,
     };
     // A source that does not parse stops the check only when a rule reads syntax.
-    let needs_syntax = meta_rule("MET007").is_some()
+    let needs_syntax = meta_rule("meta/unused-allowance").is_some()
         || active.iter().any(|rule| {
             rule.requires
                 .iter()
                 .any(|index| !SYNTAX_FREE.contains(&index.as_str()))
         })
         || (configuration_findings
-            && meta_rule("MET005").is_some()
-            && configured.contains("IMP004"));
+            && meta_rule("meta/uncovered-package-facade").is_some()
+            && configured.contains("api/prefer-facade-import"));
     let mut ownership_issues = Vec::new();
     let (mut violations, suppressed, coverage, digests, features) = (|| {
         let parsed = profile::time("parse sources", || parse_sources(&sources, needs_syntax))?;
@@ -913,7 +932,10 @@ fn check_files(
             .copied()
             .filter(|(test, _)| !quality_exclude.iter().any(|item| item.matches(&test.path)))
             .collect();
-        if let Some(rule) = test_rules.iter().find(|rule| rule.code == "TST014") {
+        if let Some(rule) = test_rules
+            .iter()
+            .find(|rule| rule.code == "tests/duplicate-test-double")
+        {
             outcomes.push(testing::doubles::duplicate_doubles(
                 rule,
                 &source_pairs,
@@ -923,7 +945,10 @@ fn check_files(
                 |path| settings.severity(rule, &contracts, "", path, analysis.selected),
             ));
         }
-        if let Some(rule) = test_rules.iter().find(|rule| rule.code == "TST016") {
+        if let Some(rule) = test_rules
+            .iter()
+            .find(|rule| rule.code == "tests/fixture-shadowing")
+        {
             outcomes.push(testing::fixtures::fixture_shadows(
                 rule,
                 &all_test_pairs,
@@ -1007,7 +1032,9 @@ fn check_files(
         // Configuration findings come after suppressions, which cannot reach YAML.
         let configuration_span = profile::span("configuration findings");
         let mut configuration = Vec::new();
-        if let Some((rule, severity)) = meta_rule("MET004").filter(|_| configuration_findings) {
+        if let Some((rule, severity)) =
+            meta_rule("meta/missing-rule-policy").filter(|_| configuration_findings)
+        {
             let inputs = PolicyInputs {
                 catalog: &catalog,
                 settings: &settings,
@@ -1018,8 +1045,9 @@ fn check_files(
             };
             configuration.extend(missing_rule_policies(&inputs, rule, severity));
         }
-        if let Some((rule, severity)) = meta_rule("MET005").filter(|_| configuration_findings)
-            && configured.contains("IMP004")
+        if let Some((rule, severity)) =
+            meta_rule("meta/uncovered-package-facade").filter(|_| configuration_findings)
+            && configured.contains("api/prefer-facade-import")
         {
             let inputs = FacadeInputs {
                 catalog: &catalog,
@@ -1063,7 +1091,7 @@ fn check_files(
                 usage,
                 &mut coverage,
                 configuration_findings,
-                meta_rule("MET007"),
+                meta_rule("meta/unused-allowance"),
             );
             violations.extend(findings.into_iter().filter(|item| !ignores.covers(item)));
         }

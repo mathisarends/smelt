@@ -101,7 +101,7 @@ def test_briefing_exposes_canonical_ownership_and_independent_cycle_policy(
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("visibility/internal-public-member", "warning"),
+        ("visibility/prefer-private-symbol", "warning"),
         ("layout/misplaced-static-helper", "hint"),
         ("complexity/excess-attribute-depth", "hint"),
         ("modeling/forbidden-class-affix", "error"),
@@ -174,7 +174,7 @@ def test_instance_assignment_policy_is_visible_for_a_planned_module(
         "tests/unbounded-wait",
         "tests/independent-case-loop",
         "tests/missing-await-assertion",
-        "visibility/test-only-public-function",
+        "visibility/prefer-private-symbol",
     ],
 )
 def test_test_quality_policy_is_available_for_planned_placement(
@@ -225,7 +225,7 @@ def test_ordering_context_exposes_policy_for_a_planned_file(tmp_path: Path) -> N
             "app/__init__.py": "",
         },
     )
-    outcome = check(root, CheckOptions(select=("LAY004",)))
+    outcome = check(root, CheckOptions(select=("layout/definition-order",)))
     ctx = outcome.context
 
     briefing = build_briefing(
@@ -304,7 +304,7 @@ def test_module_import_policy_is_available_before_editing(tmp_path: Path) -> Non
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    imports: {match: app, module_import_exemptions: [], rules: {imports/excess-module-imports: {severity: hint, max: 0}}}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    imports: {match: app, module_import_exemptions: [], rules: {complexity/excess-module-imports: {severity: hint, max: 0}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -349,7 +349,7 @@ def test_comprehension_limit_is_available_before_editing(tmp_path: Path) -> None
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    expressions: {match: app, rules: {complexity/excess-comprehension-loops: {max: 2}}}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    expressions: {match: app, rules: {complexity/excess-comprehension-steps: {max: 2}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -379,7 +379,7 @@ def test_private_definition_limit_is_available_before_editing(tmp_path: Path) ->
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    definitions: {match: app, rules: {visibility/excess-private-definitions: {max: 0}}}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle:\n  overrides:\n    definitions: {match: app, rules: {complexity/excess-private-definitions: {max: 0}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -676,7 +676,7 @@ class TestFeatureBriefing:
         briefing = build_briefing(ctx, resolve_target(ctx, "voice"), outcome.report)
 
         rendered = render_briefing(briefing, ctx)
-        assert "Rule: architecture/layer-boundary: error" in rendered
+        assert "Rule: architecture/forbidden-layer-dependency: error" in rendered
         architecture_text = (
             "\n".join(
                 line for line in rendered.splitlines() if not line.startswith("Rule:")
@@ -702,7 +702,7 @@ class TestFeatureBriefing:
             "\n"
             "Tests: no layout enforced\n"
             "\n"
-            "Current violations: 5 errors (ARC001, ARC002, ARC003, ARC006)\n"
+            "Current violations: 5 errors (architecture/composition-root-leak, architecture/cross-feature-import, architecture/forbidden-layer-dependency)\n"
         )
 
     def test_json_counts_only_feature_violations(self, outcome: CheckOutcome) -> None:
@@ -714,7 +714,7 @@ class TestFeatureBriefing:
             "errors": 1,
             "warnings": 0,
             "hints": 0,
-            "codes": ["ARC004"],
+            "rules": ["architecture/import-cycle"],
         }
         assert data["layers"][0]["package"] == "gateway.features.billing.domain"
 
@@ -756,7 +756,9 @@ class TestModuleBriefing:
 
         assert "Kind: feature voice, layer application\n" in text
         assert " *application    → domain" in text
-        assert text.endswith("Current violations: 2 errors (ARC001, ARC003)\n")
+        assert text.endswith(
+            "Current violations: 2 errors (architecture/forbidden-layer-dependency)\n"
+        )
 
     def test_shared_module_kind(self, outcome: CheckOutcome) -> None:
         ctx = outcome.context
@@ -830,8 +832,8 @@ class TestMirroredProject:
         text = _briefing(tmp_path, "app/misc.py")
 
         assert "Layer and feature boundaries are not enforced for this module" in text
-        assert "ARC006" in text
-        assert "ARC004" in text
+        assert "architecture/composition-root-leak" in text
+        assert "architecture/import-cycle" in text
         assert "Layers:" not in text
 
     def test_wiring_exceptions_are_explicit(self, tmp_path: Path) -> None:
@@ -881,7 +883,7 @@ class TestMirroredProject:
         assert briefing.central is True
         assert briefing.cross_feature == "none (must not import features)"
         assert "must not import features" in briefing.boundary_policy
-        assert "ARC005" in briefing.violation_codes
+        assert "architecture/shared-imports-feature" in briefing.violation_codes
 
     def test_composition_root_has_no_feature_pair_restrictions(
         self, tmp_path: Path

@@ -1,4 +1,4 @@
-//! IDM002: `idioms/prefer-match-type-dispatch`.
+//! idioms/prefer-match-type-dispatch: `idioms/prefer-match-type-dispatch`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, dotted_name};
 use crate::checker::analysis::repr::str_tuple_repr;

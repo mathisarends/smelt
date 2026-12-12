@@ -17,7 +17,7 @@ style:
       match: app
       errors: {base: app.errors.AppError}
 """
-SELECT = CheckOptions(select=("MOD008",))
+SELECT = CheckOptions(select=("modeling/prefer-domain-exception",))
 
 
 def _project(
@@ -61,7 +61,7 @@ def test_reports_builtin_raised_for_a_domain_failure(tmp_path: Path) -> None:
     (finding,) = violations(_project(tmp_path, source), SELECT)
 
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "MOD008",
+        "modeling/prefer-domain-exception",
         "app/files.py",
         7,
         9,
@@ -201,4 +201,8 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
         config="version: 2\nproject: {root_packages: [app]}\n",
     )
 
-    assert [item for item in violations(root) if item.code == "MOD008"] == []
+    assert [
+        item
+        for item in violations(root)
+        if item.code == "modeling/prefer-domain-exception"
+    ] == []

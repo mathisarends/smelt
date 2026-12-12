@@ -7,8 +7,8 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class PublicDefinitionsFirst(Rule):
-    code = "LAY004"
     name = "layout/definition-order"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.ERROR
     requires = frozenset({Index.ORDERING})
@@ -43,7 +43,7 @@ class PublicDefinitionsFirst(Rule):
             " Pinned definitions are listed under coverage.ordering[].barriers with "
             "check --format json --show-coverage. Dependencies take precedence over "
             "public-first order. On Python 3.12/3.13, keep a needed annotations future "
-            "import when the chosen order uses forward references; TYP002 retains it."
+            "import when the chosen order uses forward references; typing/redundant-future-annotations retains it."
         ),
         canonical=(
             "Put public definitions before private ones, in the configured "

@@ -43,7 +43,7 @@ def test_domain_mock_policy_covers_construction_and_patching(
     root = _project(
         tmp_path, source, "  forbidden_mock_paths: ['tests/**/domain/**']\n"
     )
-    [finding] = violations(root, CheckOptions(select=("TST003",)))
+    [finding] = violations(root, CheckOptions(select=("tests/forbidden-mock",)))
     assert finding.path == "tests/domain/test_service.py"
     assert finding.expected is not None
     assert finding.expected["operation"]
@@ -64,7 +64,7 @@ def test_fixture_file_is_covered_but_integration_path_is_allowed(
             "tests/integration/test_http.py": "from unittest.mock import Mock\ndef test_run(): Mock()"
         },
     )
-    assert len(violations(root, CheckOptions(select=("TST003",)))) == 1
+    assert len(violations(root, CheckOptions(select=("tests/forbidden-mock",)))) == 1
 
 
 @pytest.mark.parametrize(
@@ -87,7 +87,10 @@ def test_string_patch_policy_is_precise(
         f"from unittest.mock import patch\ndef test_run():\n    {expression}\n",
         "rules: {tests/string-patch-target: error}\n",
     )
-    assert bool(violations(root, CheckOptions(select=("TST004",)))) is flagged
+    assert (
+        bool(violations(root, CheckOptions(select=("tests/string-patch-target",))))
+        is flagged
+    )
 
 
 def test_patch_count_includes_decorators_and_object_patching(tmp_path: Path) -> None:
@@ -96,7 +99,7 @@ def test_patch_count_includes_decorators_and_object_patching(tmp_path: Path) -> 
         "from unittest.mock import patch\n@patch('app.first')\ndef test_run(mock):\n    patch.object(module, 'second')\n",
         "rules: {tests/excess-patches: {severity: error, max: 1}}\n",
     )
-    [finding] = violations(root, CheckOptions(select=("TST005",)))
+    [finding] = violations(root, CheckOptions(select=("tests/excess-patches",)))
     assert finding.expected is not None
     assert len(finding.expected["patches"]) == 2
 
@@ -126,7 +129,7 @@ def test_missing_mock_spec_requires_object_use(
         f"def test_run():\n    mock = {construction}\n    alias = mock\n    {use}\n",
         "rules: {tests/missing-mock-spec: hint}\n",
     )
-    found = violations(root, CheckOptions(select=("TST015",)))
+    found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
     assert [finding.line for finding in found] == ([3] if reported else [])
 
 
@@ -137,7 +140,7 @@ def test_mock_ban_takes_precedence_over_missing_spec(tmp_path: Path) -> None:
         "  forbidden_mock_paths: ['tests/domain/**']\n"
         "rules: {tests/forbidden-mock: error, tests/missing-mock-spec: hint}\n",
     )
-    assert [finding.code for finding in violations(root)] == ["TST003"]
+    assert [finding.code for finding in violations(root)] == ["tests/forbidden-mock"]
 
 
 @pytest.mark.parametrize(("minimum", "reported"), [(3, True), (4, False)])
@@ -160,7 +163,7 @@ def test_duplicate_doubles_count_modules_and_list_each_definition(
             "tests/test_d.py": "from app import Port\ndef test_local():\n    class Local(Port): ...\n",
         },
     )
-    found = violations(root, CheckOptions(select=("TST014",)))
+    found = violations(root, CheckOptions(select=("tests/duplicate-test-double",)))
     assert [(finding.path, finding.line) for finding in found] == (
         [("tests/test_a.py", 2)] if reported else []
     )
@@ -186,7 +189,7 @@ def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None
             "libs/client/tests/test_c.py": "from ports import Port\nclass Third(Port): ...\n",
         },
     )
-    assert violations(root, CheckOptions(select=("TST014",))) == []
+    assert violations(root, CheckOptions(select=("tests/duplicate-test-double",))) == []
 
 
 def test_patch_limit_zero_and_quality_exclusion(tmp_path: Path) -> None:
@@ -196,7 +199,7 @@ def test_patch_limit_zero_and_quality_exclusion(tmp_path: Path) -> None:
         "  quality_exclude: ['tests/domain/**']\n"
         "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
     )
-    assert violations(root, CheckOptions(select=("TST005",))) == []
+    assert violations(root, CheckOptions(select=("tests/excess-patches",))) == []
 
 
 def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
@@ -211,7 +214,10 @@ def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
             "tests/test_other.py": "from unittest.mock import patch\ndef test_run(): patch('app.repo')"
         },
     )
-    outcome = check(root, CheckOptions(select=("TST004",), paths=("tests/domain",)))
+    outcome = check(
+        root,
+        CheckOptions(select=("tests/string-patch-target",), paths=("tests/domain",)),
+    )
     assert outcome.report.violations == []
     assert outcome.report.suppressed == 1
 
@@ -222,7 +228,7 @@ def test_an_extra_patch_cannot_hide_behind_existing_debt(tmp_path: Path) -> None
         "def test_run(mocker):\n    mocker.patch('app.one')\n    mocker.patch('app.two')\n",
         "rules: {tests/excess-patches: {severity: error, max: 1}}\n",
     )
-    options = CheckOptions(select=("TST005",))
+    options = CheckOptions(select=("tests/excess-patches",))
     initial = check(root, options)
     debt = Debt.from_violations(
         initial.report.violations, snippet_reader(initial.context)
@@ -243,7 +249,7 @@ def test_duplicate_patch_calls_keep_separate_baseline_tokens(tmp_path: Path) -> 
         "def test_run(mocker):\n    mocker.patch('app.one')\n    mocker.patch('app.one')\n",
         "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
     )
-    outcome = check(root, CheckOptions(select=("TST005",)))
+    outcome = check(root, CheckOptions(select=("tests/excess-patches",)))
     debt = Debt.from_violations(
         outcome.report.violations, snippet_reader(outcome.context)
     )
@@ -275,7 +281,7 @@ def test_monkeypatch_dotted_target_overloads(
         f"def test_run(monkeypatch):\n    {expression}\n",
         "rules: {tests/string-patch-target: error}\n",
     )
-    found = violations(root, CheckOptions(select=("TST004",)))
+    found = violations(root, CheckOptions(select=("tests/string-patch-target",)))
     assert bool(found) is flagged
     if found:
         assert found[0].expected is not None
@@ -303,7 +309,11 @@ def test_monkeypatch_aliases_types_and_context_are_counted(
         "rules: {tests/string-patch-target: error, tests/excess-patches: {severity: error, max: 0}}\n",
     )
     found = violations(root)
-    assert {finding.code for finding in found} == {"TST003", "TST004", "TST005"}
+    assert {finding.code for finding in found} == {
+        "tests/forbidden-mock",
+        "tests/string-patch-target",
+        "tests/excess-patches",
+    }
     assert all(finding.expected is not None for finding in found)
 
 

@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferDeferredAnnotations(Rule):
-    code = "TYP006"
-    name = "typing/prefer-deferred-annotations"
+    name = "typing/prefer-unquoted-annotations"
+    code = name
     category = Category.TYPING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -50,7 +50,7 @@ class PreferDeferredAnnotations(Rule):
             "targets where annotations are evaluated on access, needs "
             "--unsafe-fixes. Quoted text that is not a single-line expression is "
             "left for a manual edit. Enable rules: "
-            "{typing/prefer-deferred-annotations: hint}, or select TYP006."
+            "{typing/prefer-unquoted-annotations: hint}, or select typing/prefer-unquoted-annotations."
         ),
         canonical="Write annotations without quotes and rely on deferred evaluation",
         config=("rules", "style.overrides", "project.python_version"),

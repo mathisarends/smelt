@@ -6,8 +6,8 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ComplexComprehension(Rule):
-    code = "CPX006"
-    name = "complexity/excess-comprehension-loops"
+    name = "complexity/excess-comprehension-steps"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -27,8 +27,8 @@ class ComplexComprehension(Rule):
         fix=(
             "Name the per-item decision or use an explicit loop. Preserve generator "
             "laziness, iteration/filter order and conditional evaluation. No automatic "
-            "rewrite is performed. Enable rules: {complexity/excess-comprehension-loops: hint} or "
-            "select CPX006; set max on the entry, e.g. {severity: hint, max: 2}. "
+            "rewrite is performed. Enable rules: {complexity/excess-comprehension-steps: hint} or "
+            "select complexity/excess-comprehension-steps; set max on the entry, e.g. {severity: hint, max: 2}. "
             "The limit defaults to 1; an entry in a style override's rules can "
             "permit intentional flattening."
         ),

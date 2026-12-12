@@ -54,14 +54,14 @@ tests:
   layout: mirror
 
 rules:
-  architecture/layer-boundary: error
+  architecture/forbidden-layer-dependency: error
   architecture/import-cycle: error
   architecture/uncovered-source: error
-  imports/prefer-package-import: warning
+  api/prefer-facade-import: warning
   layout/definition-order: error
   layout/file-name-convention: warning
-  layout/forbidden-module-name: error
-  layout/forbidden-private-module: error
+  layout/module-name-convention: error
+  layout/module-name-convention: error
   layout/callee-before-caller: warning
   modeling/missing-dataclass-option: warning
   modeling/str-enum-value-convention: warning
@@ -69,9 +69,9 @@ rules:
   complexity/excess-positional-parameters: {{severity: warning, max: 3}}
   complexity/excess-attribute-depth: warning
   complexity/duplicate-function: warning
-  visibility/internal-public-member: warning
-  visibility/internal-public-module-symbol: warning
-  visibility/test-only-public-function: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
   visibility/foreign-private-access: warning
   idioms/redundant-name-alias: warning
   typing/duplicate-literal-type: hint
@@ -203,13 +203,21 @@ def write_parameter_groups(root: Path) -> None:
 
 def verify_parameter_groups(smelt: Path, root: Path) -> None:
     output = subprocess.check_output(  # noqa: S603 - the installation under measurement
-        [str(smelt), "check", "--select", "CPX009", "--show-hints", "--format", "json"],
+        [
+            str(smelt),
+            "check",
+            "--select",
+            "complexity/duplicate-parameter-group",
+            "--show-hints",
+            "--format",
+            "json",
+        ],
         cwd=root,
     )
     groups = sorted(
         item["expected"]["functions"]
         for item in json.loads(output)["violations"]
-        if item["code"] == "CPX009"
+        if item["rule"] == "complexity/duplicate-parameter-group"
     )
     if groups != [30] * 8 + [240]:
         raise RuntimeError(
@@ -262,7 +270,13 @@ def workloads(
         # Text output of one selected rule is the Python rule view; time the check.
         _PARAMETER_GROUPS: (
             dict.fromkeys(self_roots, parameter_groups),
-            ["--select", "CPX009", "--show-hints", "--format", "concise"],
+            [
+                "--select",
+                "complexity/duplicate-parameter-group",
+                "--show-hints",
+                "--format",
+                "concise",
+            ],
             False,
         ),
         "synthetic: staged edit": (corpora, ["--staged"], True),

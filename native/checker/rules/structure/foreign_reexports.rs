@@ -1,4 +1,4 @@
-//! VIS012: package initializers that re-export names from outside their package.
+//! api/foreign-reexport: package initializers that re-export names from outside their package.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
@@ -21,7 +21,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect()
 }
 
-/// A composition root or wiring module assembles names it does not own; ARC006 guards it.
+/// A composition root or wiring module assembles names it does not own; architecture/composition-root-leak guards it.
 fn is_wiring(context: &StructureContext<'_>, module: &str) -> bool {
     context
         .model

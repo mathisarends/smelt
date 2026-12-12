@@ -45,7 +45,12 @@ def test_workspace_policy_checks_source_location_and_package_name(
         []
         if expected is None
         else [
-            ("LAY013", path, member, {"path": f"{member}/{expected}", "layout": layout})
+            (
+                "layout/workspace-layout-convention",
+                path,
+                member,
+                {"path": f"{member}/{expected}", "layout": layout},
+            )
         ]
     )
     assert [

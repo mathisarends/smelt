@@ -1,4 +1,4 @@
-//! IDM003: `idioms/prefer-callable-instance`.
+//! idioms/prefer-callable-instance: `idioms/prefer-callable-instance`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::nodes::all_classes;
 use crate::checker::analysis::unparse::unparse_without_receiver;

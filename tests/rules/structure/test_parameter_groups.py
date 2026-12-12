@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-OPTIONS = CheckOptions(select=("CPX009",))
+OPTIONS = CheckOptions(select=("complexity/duplicate-parameter-group",))
 CONFIG = (
     "version: 2\nproject: {root_packages: [app]}\n"
     "rules: {complexity/duplicate-parameter-group: hint}\n"
@@ -204,5 +204,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
         },
     )
     assert [
-        item for item in violations(root, CheckOptions()) if item.code == "CPX009"
+        item
+        for item in violations(root, CheckOptions())
+        if item.code == "complexity/duplicate-parameter-group"
     ] == []

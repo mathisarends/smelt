@@ -25,12 +25,12 @@ map is a layer. A reasoned style option replaces the entire inherited option,
 including any previous reason. Workspace members inherit root policy directly.
 The root and each member own their internal architecture.
 
-Configure each fixed check by its individual name or code. Rule names have
+Configure each fixed check by its individual full name. Rule names have
 the form `family/finding`. The value activates that check and sets its severity.
 A family selector can disable or cap rules that are already active.
 See [families](rule-selection.md#families).
 The same names appear in YAML, CLI selection, `explain`, diagnostics and JSON.
-Each code starts with its family prefix, such as `ARC001` or `TST004`.
+Each code starts with its family prefix, such as `architecture/forbidden-layer-dependency` or `tests/string-patch-target`.
 Old `SMTnnn` codes are rejected with the new code; see the
 [upgrade guide](upgrading.md#use-the-family-rule-codes).
 
@@ -50,11 +50,11 @@ project:
 rules:
   layout/definition-order: error
   idioms/bundled-instance-assignment: error
-  visibility/internal-public-member: warning
-  visibility/internal-public-module-symbol: warning
-  visibility/internal-public-attribute: warning
-  visibility/test-only-public-function: warning
-  visibility/test-only-public-attribute: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
+  visibility/prefer-private-symbol: warning
   layout/misplaced-static-helper: hint
   tests/missing-outcome-check: warning
   tests/vacuous-assertion: warning
@@ -134,7 +134,7 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   its declaring file as the anchor. Dotted module patterns are unchanged.
 - `rules` do not merge key by key: every file is its own rules layer, and a
   named setting can replace an earlier setting. Families and `ALL` can
-  cap or disable active rules. The base may spell a rule by code and the child by name.
+  cap or disable active rules.
   Within one file, a rule name and its code together remain a
   duplicate-alias error. Unknown rules, invalid severities and strict-coverage
   restrictions still fail.
@@ -149,7 +149,7 @@ applies first, then `../smelt.base.yml`, then the file itself:
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
 | `style.imports` | `{style: relative}` | `{max_relative_level: 2}` | | both keys: mappings merge |
 | `tests/misplaced-test` | `error` | | `warning` | `warning` |
-| `visibility/internal-public-member` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
+| `visibility/prefer-private-symbol` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
 
 `smelt config show --sources` names the file behind each effective value.
 
@@ -269,7 +269,7 @@ architecture:
   defaults to every member's packages; an explicit list narrows them.
 
 Set a common package layout in the workspace root and enforce it with
-[LAY013](rules/LAY013.md).
+[layout/workspace-layout-convention](rules/layout/workspace-layout-convention.md).
 
 ```yaml
 project:
@@ -295,7 +295,7 @@ without this file still inherits the shared root settings.
 # services/api/smelt.yml
 rules:
   typing/redundant-future-annotations: {severity: hint, reason: Review legacy forward references first.}
-  visibility/internal-public-member: error
+  visibility/prefer-private-symbol: error
   complexity/excess-positional-parameters: {max: 2}
 architecture:
   packages:
@@ -327,7 +327,7 @@ project:
 loads the workspace root and checks only that member. Run `smelt check` at the
 workspace root to include every member. A `smelt.yml` or `smelt.yaml` in a
 subdirectory of a member or in an undeclared directory is ignored with a
-configuration warning. In strict coverage mode, a member cannot lower ARC013.
+configuration warning. In strict coverage mode, a member cannot lower architecture/uncovered-source.
 
 ### Member architecture
 
@@ -357,7 +357,7 @@ architecture:
 - `architecture.import_graph` (which imports count) and `architecture.members`
   (boundaries between members) are set once in the workspace root.
 - `smelt context` for a member feature or path shows the member's layers. In
-  strict coverage mode, ARC013 and ARC012 use the architecture that governs each
+  strict coverage mode, architecture/uncovered-source and architecture/unclassified-module use the architecture that governs each
   module, and `coverage.member_architectures` lists the packages each member
   architecture governs.
 
@@ -423,7 +423,7 @@ to the root. Smelt drafts a local layout when it can infer layers, features,
 shared code or a composition root. The commented `architecture.members`
 example uses the workspace's member globs and pre-fills the observed target
 members. Review the allowed targets before enabling it.
-Keep packaging declarations in `pyproject.toml`; ARC010 checks those separately.
+Keep packaging declarations in `pyproject.toml`; architecture/undeclared-member-dependency checks those separately.
 
 Root source roots are omitted so each current or future member uses its own
 `src/` directory or flat package layout automatically. Test roots cover `tests`
@@ -451,7 +451,7 @@ architecture:
     "packages/*": {may_depend_on: []}
 ```
 
-This enables [ARC009](rules/ARC009.md) `architecture/member-boundary`.
+This enables [architecture/member-boundary](rules/architecture/member-boundary.md) `architecture/member-boundary`.
 The keys and allowances are workspace-relative path globs, using `*`, `**` and
 `?`; `.` names the root project. Every key and every allowance must match at
 least one analyzed member (or `.`); a glob that matches nothing, such as a typo,
@@ -462,11 +462,11 @@ always pass. Member-local wiring or shared roles do not bypass these boundaries.
 Only direct production imports count, regardless of `architecture.import_graph.transitive`;
 `TYPE_CHECKING` imports follow the root `architecture.import_graph.type_checking` setting.
 
-`project.workspace: uv` also enables [ARC010](rules/ARC010.md)
+`project.workspace: uv` also enables [architecture/undeclared-member-dependency](rules/architecture/undeclared-member-dependency.md)
 `architecture/undeclared-member-dependency`. A production import of another member
 requires a declaration in the importing member's `project.dependencies` or
 `project.optional-dependencies`. If the root's member boundary forbids the import,
-ARC010 advises removing or moving it. Distribution names come from `[project].name`,
+architecture/undeclared-member-dependency advises removing or moving it. Distribution names come from `[project].name`,
 independently of Python package names; for example package `core` can belong to
 distribution `core-lib`:
 
@@ -487,7 +487,7 @@ member; an explicit source elsewhere does not supply it. Local source paths are
 relative to the file declaring them. Without a source entry, a matching
 distribution name counts as declared; Smelt does not validate uv's resolver setup.
 Names are normalized, and all marker/extra branches count without evaluating the
-analyzer's environment. Development groups and test imports are outside ARC010.
+analyzer's environment. Development groups and test imports are outside architecture/undeclared-member-dependency.
 Members with dynamic dependencies or missing project metadata are skipped rather
 than guessed. Invalid static requirements or unreadable metadata are analysis errors.
 Only a direct import requires a direct declaration.
@@ -534,8 +534,8 @@ architecture:
 Both names must resolve to the same analyzed symbol through bounded static
 re-export chains. The target must actually be public, including `__all__` when
 declared. Missing, conflicting and unverifiable ownership is a config error,
-even when ARC008 is not selected. Without an ownership declaration, existing
-ARC008 behavior is retained. Declaring one owner prevents duplicate facade advice
+even when api/missing-facade-export is not selected. Without an ownership declaration, existing
+api/missing-facade-export behavior is retained. Declaring one owner prevents duplicate facade advice
 for that symbol; it does not make other internal aliases public or exempt imports
 from layers, package APIs or cycle checks. No callers or exports are
 rewritten. Review the existing export paths before adding another API declaration.
@@ -576,7 +576,7 @@ style:
     strict-core:
       match: harnessed.core
       rules:
-        visibility/internal-public-member: error
+        visibility/prefer-private-symbol: error
 
 tests:
   assertion_helpers: [tests.assertions.assert_response]
@@ -594,7 +594,7 @@ to findings originating in production modules of the matching package, including
 test-only API findings located in production code. The closest enclosing package
 entry wins for each rule. It can change severity, disable a global check, or
 enable it only in that package. Conflicting settings for the same concrete package
-and duplicate name/code entries are config errors. Package rule settings cannot
+and duplicate rule entries are config errors. Package rule settings cannot
 disable strict coverage. Test-file and project rules are rejected in package
 overrides; use reasoned `ignore.paths` for exceptions in test files. Rule metadata
 exposes `scope` as `source`, `test` or `project`, and package completions show
@@ -620,7 +620,7 @@ the inherited severity and refines the limit for those files. Families and
 `ALL` take no `max`. See [limits](structure.md#limits).
 
 ```bash
-smelt check --select visibility/internal-public-member,tests/unbounded-wait
+smelt check --select visibility/prefer-private-symbol,tests/unbounded-wait
 smelt check --select LAY --ignore layout/misplaced-static-helper
 smelt explain tests/missing-await-assertion
 smelt rules --format json
@@ -677,19 +677,19 @@ the format to `version: 2` (see [Upgrading Smelt](upgrading.md#013-to-014)).
 
 | Removed setting | Explicit rule |
 | --- | --- |
-| `ordering.enabled` or an implicitly activating `ordering` object | `layout/definition-order` (LAY004) |
-| `instance_assignments: separate` | `idioms/bundled-instance-assignment` (IDM001) |
-| `member_visibility: private-when-internal` | `visibility/internal-public-member` (VIS001) |
-| `static_methods: module-functions` | `layout/misplaced-static-helper` (LAY005) |
-| `tests.forbid_private_imports` | `tests/private-access` (TST002) |
-| `tests.forbid_string_patch_targets` | `tests/string-patch-target` (TST004) |
-| `tests.require_assertions` | `tests/missing-outcome-check` (TST006) |
-| `tests.require_non_vacuous_assertions` | `tests/vacuous-assertion` (TST007) |
-| `tests.review_test_deadlines` | `tests/unbounded-wait` (TST008) |
-| `tests.review_case_loops` | `tests/independent-case-loop` (TST009) |
-| `tests.review_async_mock_assertions` | `tests/missing-await-assertion` (TST010) |
-| `tests.review_test_only_public_functions` | `visibility/test-only-public-function` (VIS009) |
-| `tests.review_test_only_public_attributes` | `visibility/test-only-public-attribute` (VIS010) |
+| `ordering.enabled` or an implicitly activating `ordering` object | `layout/definition-order` (layout/definition-order) |
+| `instance_assignments: separate` | `idioms/bundled-instance-assignment` (idioms/bundled-instance-assignment) |
+| `member_visibility: private-when-internal` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
+| `static_methods: module-functions` | `layout/misplaced-static-helper` (layout/misplaced-static-helper) |
+| `tests.forbid_private_imports` | `tests/private-access` (tests/private-access) |
+| `tests.forbid_string_patch_targets` | `tests/string-patch-target` (tests/string-patch-target) |
+| `tests.require_assertions` | `tests/missing-outcome-check` (tests/missing-outcome-check) |
+| `tests.require_non_vacuous_assertions` | `tests/vacuous-assertion` (tests/vacuous-assertion) |
+| `tests.review_test_deadlines` | `tests/unbounded-wait` (tests/unbounded-wait) |
+| `tests.review_case_loops` | `tests/independent-case-loop` (tests/independent-case-loop) |
+| `tests.review_async_mock_assertions` | `tests/missing-await-assertion` (tests/missing-await-assertion) |
+| `tests.review_test_only_public_functions` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
+| `tests.review_test_only_public_attributes` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
 
 Former names `definition-order`, `prefer-private-module-function`,
 `missing-test-assertion`, `vacuous-test-outcome`, `test-deadline`,

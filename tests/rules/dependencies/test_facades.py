@@ -21,7 +21,7 @@ architecture:
   packages:
     browser-api: {match: app.browser, min_importers_to_export: 3}
 """
-OPTIONS = CheckOptions(select=("ARC008",))
+OPTIONS = CheckOptions(select=("api/missing-facade-export",))
 CLIENT = "from app.browser.base import Browser, BrowserEvents\n"
 
 
@@ -128,7 +128,7 @@ def test_missing_canonical_export_fails_even_when_the_rule_is_inactive(
     )
     write_project(root, {"app/__init__.py": ""})
     with pytest.raises(ConfigError, match="verified public export"):
-        violations(root, CheckOptions(select=("MET001",)))
+        violations(root, CheckOptions(select=("meta/unused-suppression",)))
 
 
 def test_canonical_ownership_does_not_relax_package_public_boundaries(
@@ -142,9 +142,14 @@ def test_canonical_ownership_does_not_relax_package_public_boundaries(
     write_project(
         root, {"app/__init__.py": "from .browser.base import BrowserEvents as Events\n"}
     )
-    found = violations(root, CheckOptions(select=("ARC007", "ARC008")))
+    found = violations(
+        root,
+        CheckOptions(
+            select=("api/forbidden-module-import", "api/missing-facade-export")
+        ),
+    )
     assert found
-    assert {finding.code for finding in found} == {"ARC007"}
+    assert {finding.code for finding in found} == {"api/forbidden-module-import"}
 
 
 def test_facade_importer_context_distinguishes_workspace_roots(tmp_path: Path) -> None:
@@ -180,8 +185,13 @@ def test_canonical_ownership_does_not_disable_concrete_cycle_checks(
     )
     assert {
         finding.code
-        for finding in violations(root, CheckOptions(select=("ARC004", "ARC008")))
-    } == {"ARC004"}
+        for finding in violations(
+            root,
+            CheckOptions(
+                select=("architecture/import-cycle", "api/missing-facade-export")
+            ),
+        )
+    } == {"architecture/import-cycle"}
 
 
 def _project(
@@ -214,7 +224,7 @@ def test_reports_one_missing_name_at_its_definition_with_mixed_imports(
         root
     )  # min_importers_to_export activates the rule without a second switch
 
-    assert finding.code == "ARC008"
+    assert finding.code == "api/missing-facade-export"
     assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/browser/base.py", 2, 1)
     assert finding.source_module == "app.browser.base"
@@ -433,7 +443,7 @@ def test_threshold_and_rule_off_and_missing_policy_are_respected(
     for config in (
         CONFIG.replace("min_importers_to_export: 3", "min_importers_to_export: 4"),
         CONFIG.replace("min_importers_to_export: 3", "required: [base]"),
-        CONFIG + "rules: {architecture/missing-facade-export: off}\n",
+        CONFIG + "rules: {api/missing-facade-export: off}\n",
     ):
         _project(tmp_path, config=config)
         assert violations(tmp_path, OPTIONS) == []

@@ -117,7 +117,7 @@ pub struct CoverageInputs<'a> {
 impl Coverage {
     /// The coverage in `cell`, built on first use.
     ///
-    /// ARC013 and the report of one check read the same inputs, so they share it.
+    /// architecture/uncovered-source and the report of one check read the same inputs, so they share it.
     pub fn shared<'c>(
         cell: &'c OnceLock<Self>,
         files: &FileIndex,

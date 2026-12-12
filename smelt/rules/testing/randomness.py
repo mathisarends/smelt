@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class NondeterministicTestData(Rule):
     scope = "test"
-    code = "TST011"
     name = "tests/nondeterministic-data"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
@@ -57,7 +57,7 @@ class NondeterministicTestData(Rule):
             "clock adapters with a reasoned suppression. Preserve falsy-ID "
             "regression scenarios; change only incidental random setup. No source "
             "is rewritten. Enable rules: {tests/nondeterministic-data: warning} or "
-            "select TST011."
+            "select tests/nondeterministic-data."
         ),
         canonical=(
             "Use fixed test data such as UUID(int=1) and fixed instants, "

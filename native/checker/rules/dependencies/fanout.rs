@@ -1,4 +1,4 @@
-//! IMP002: modules that import too many project modules.
+//! complexity/excess-module-imports: modules that import too many project modules.
 use super::{GraphContext, skip_import};
 use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::imports::ImportDetail;
@@ -79,7 +79,7 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
             && size * 2 > targets.len()
         {
             hint.push_str(&format!(
-                " IMP001 can review per-package fanout into {package}."
+                " api/excess-package-import-paths can review per-package fanout into {package}."
             ));
         }
         let edges: Vec<String> = names

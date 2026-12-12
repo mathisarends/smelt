@@ -124,19 +124,17 @@ def test_prune_without_member_debt_does_not_create_a_new_scope(
     assert member_config.read_bytes() == before
 
 
-@pytest.mark.parametrize("version", [1, 2])
 def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    version: int,
 ) -> None:
     root = write_project(
         tmp_path,
         {
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
             "architecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n"
-            "rules: {ARC008: warning, ARC004: off}\ndebt: debt.json\n",
+            "rules: {api/missing-facade-export: warning, architecture/import-cycle: off}\ndebt: debt.json\n",
             "app/__init__.py": "",
             "app/api/__init__.py": "",
             "app/api/item.py": "class Item: pass\n",
@@ -154,28 +152,11 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     assert len(data["violations"]) == 1
     assert len(data["violations"][0]["fingerprints"]) == 3
     baseline = Debt.load(path)
-    dormant = DebtEntry("inactive", "ARC004", "app/old.py", "old cycle")
+    dormant = DebtEntry(
+        "inactive", "architecture/import-cycle", "app/old.py", "old cycle"
+    )
     baseline.entries.append(dormant)
-    if version == 1:
-        path.write_text(
-            json.dumps(
-                {
-                    "version": 1,
-                    "violations": [
-                        {
-                            "fingerprint": item.fingerprint,
-                            "code": item.code,
-                            "path": item.path,
-                            "message": item.message,
-                        }
-                        for item in baseline.entries
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
-    else:
-        baseline.write(path)
+    baseline.write(path)
     write_project(root, {"app/b.py": "", "app/d.py": "from app.api.item import Item\n"})
     assert main(["debt", "--prune"]) == 0
     output = capsys.readouterr()
@@ -184,17 +165,17 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     pruned = Debt.load(path)
     assert len(pruned.entries) == 3
     assert dormant in pruned.entries
-    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
-    [finding] = check(root, CheckOptions(select=("ARC008",))).report.violations
-    assert finding.code == "ARC008"
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 3
+    [finding] = check(
+        root, CheckOptions(select=("api/missing-facade-export",))
+    ).report.violations
+    assert finding.code == "api/missing-facade-export"
 
 
-@pytest.mark.parametrize("version", [1, 2])
 def test_show_filters_stored_debt_without_analyzing_or_rewriting(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    version: int,
 ) -> None:
     root = write_project(
         tmp_path,
@@ -205,43 +186,37 @@ def test_show_filters_stored_debt_without_analyzing_or_rewriting(
         },
     )
     entries = [
-        DebtEntry("a", "ARC008", "app/api/item.py", "export Item", "app.api.item.Item"),
-        DebtEntry("b", "ARC008", "app/api/item.py", "export Item", "app.api.item.Item"),
-        DebtEntry("c", "LAY004", "app/other.py", "order definitions"),
+        DebtEntry(
+            "a",
+            "api/missing-facade-export",
+            "app/api/item.py",
+            "export Item",
+            "app.api.item.Item",
+        ),
+        DebtEntry(
+            "b",
+            "api/missing-facade-export",
+            "app/api/item.py",
+            "export Item",
+            "app.api.item.Item",
+        ),
+        DebtEntry("c", "layout/definition-order", "app/other.py", "order definitions"),
     ]
     path = root / "debt.json"
     Debt(entries).write(path)
-    if version == 1:
-        path.write_text(
-            json.dumps(
-                {
-                    "version": 1,
-                    "violations": [
-                        {
-                            "fingerprint": item.fingerprint,
-                            "code": item.code,
-                            "path": item.path,
-                            "message": item.message,
-                        }
-                        for item in entries
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
     original = path.read_bytes()
     monkeypatch.chdir(root)
     assert main(["debt", "--show", "app/api"]) == 0
     output = capsys.readouterr()
     assert not output.err
     assert "1 group, 2 matching entries" in output.out
-    assert "ARC008 app/api/item.py" in output.out
+    assert "api/missing-facade-export app/api/item.py" in output.out
     assert "export Item" in output.out
-    assert "LAY004" not in output.out
+    assert "layout/definition-order" not in output.out
     assert '"fingerprints"' not in output.out
     assert main(["debt", "--show", "app/api/item.py", "--format", "json"]) == 0
     data = json.loads(capsys.readouterr().out)
-    assert data["version"] == 2
+    assert data["version"] == 3
     assert data["violations"][0]["fingerprints"] == ["a", "b"]
     monkeypatch.chdir(root / "app")
     assert main(["debt", "--show", "api", "--format", "json"]) == 0
@@ -257,7 +232,7 @@ def test_show_missing_baseline_is_empty_and_does_not_enable_debt(
     write_project(tmp_path, {"smelt.yml": config})
     monkeypatch.chdir(tmp_path)
     assert main(["debt", "--show", "--format", "json"]) == 0
-    assert json.loads(capsys.readouterr().out) == {"version": 2, "violations": []}
+    assert json.loads(capsys.readouterr().out) == {"version": 3, "violations": []}
     assert (tmp_path / "smelt.yml").read_text(encoding="utf-8") == config
     assert not (tmp_path / ".smelt").exists()
 

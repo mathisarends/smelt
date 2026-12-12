@@ -1,4 +1,4 @@
-"""MOD007: resolving bases through relative imports from a package."""
+"""modeling/prefer-project-base-class: resolving bases through relative imports from a package."""
 
 from pydantic import BaseModel
 

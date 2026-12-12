@@ -1,4 +1,4 @@
-//! VIS011: package re-exports that bypass an immediate subpackage.
+//! api/deep-reexport: package re-exports that bypass an immediate subpackage.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::namespace::resolve_relative;

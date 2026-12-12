@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("IDM006",))
+SELECT = CheckOptions(select=("idioms/missing-broad-except-reason",))
 
 
 def _project(tmp_path: Path, body: str, *, config: str = CONFIG) -> Path:
@@ -41,7 +41,7 @@ def test_reports_silenced_handler_from_the_issue(tmp_path: Path) -> None:
     [found] = violations(root, SELECT)
 
     assert (found.code, found.path, found.line, found.column) == (
-        "IDM006",
+        "idioms/missing-broad-except-reason",
         "app/plugin.py",
         4,
         5,
@@ -210,4 +210,7 @@ def test_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
     assert violations(_project(tmp_path / "default", body)) == []
     config = CONFIG + "rules: {idioms/missing-broad-except-reason: warning}\n"
     [finding] = violations(_project(tmp_path / "enabled", body, config=config))
-    assert (finding.code, finding.severity) == ("IDM006", Severity.WARNING)
+    assert (finding.code, finding.severity) == (
+        "idioms/missing-broad-except-reason",
+        Severity.WARNING,
+    )

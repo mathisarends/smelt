@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class MissingMirrorTest(Rule):
     scope = "test"
-    code = "TST012"
     name = "tests/missing-mirror-test"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.FILES, Index.SYNTAX})
@@ -14,7 +14,7 @@ class MissingMirrorTest(Rule):
         summary="A source module with behaviour has no test at its mirrored path.",
         rationale=(
             "With `layout: mirror`, the mirrored path is where readers and agents look "
-            "for the tests of a module. TST001 keeps existing tests in place, but a "
+            "for the tests of a module. tests/misplaced-test keeps existing tests in place, but a "
             "module added without a test goes unnoticed. This opt-in review reports "
             "modules that define at least one function or method with a real body and "
             "have no test file at the path tests.mirror gives them, or, with "
@@ -35,7 +35,7 @@ class MissingMirrorTest(Rule):
             "package in its `rules`. In an existing project, record current gaps "
             "with `smelt adopt` so changed checks report only new modules. "
             "Enable rules: "
-            "{tests/missing-mirror-test: warning} or select TST012."
+            "{tests/missing-mirror-test: warning} or select tests/missing-mirror-test."
         ),
         canonical="Add a test at the mirrored path for every module with behavior",
         config=(

@@ -1,4 +1,4 @@
-//! IDM004: `idioms/redundant-name-alias`.
+//! idioms/redundant-name-alias: `idioms/redundant-name-alias`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_name;
 use crate::checker::analysis::nodes::is_upper;

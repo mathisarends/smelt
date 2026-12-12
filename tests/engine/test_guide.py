@@ -52,7 +52,7 @@ def project(tmp_path: Path) -> Path:
         {
             "complexity/excess-positional-parameters": "warning",
             "tests/missing-outcome-check": "warning",
-            "typing/anonymous-tuple-type": "hint",
+            "modeling/anonymous-tuple-record": "hint",
         },
     )
     return root
@@ -75,17 +75,17 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
 
     instructions = _instructions(guide)
     assert guide.layer == "application"
-    assert instructions["ARC001"] == (
+    assert instructions["architecture/forbidden-layer-dependency"] == (
         "From layer application, import only domain; reach other layers through a port"
     )
-    assert instructions["CPX003"] == (
+    assert instructions["complexity/excess-positional-parameters"] == (
         "Accept at most 5 positional parameters; make the rest keyword-only with *"
     )
     assert (
-        instructions["MOD006"]
+        instructions["modeling/missing-dataclass-option"]
         == "Declare dataclasses as @dataclass(slots=True, frozen=True)"
     )
-    assert instructions["VIS008"] == (
+    assert instructions["api/reexport-convention"] == (
         "Re-export in __init__.py with same-name aliases (from .x import A as A)"
     )
 
@@ -95,10 +95,13 @@ def test_package_override_changes_the_instruction_for_its_modules(
 ) -> None:
     instructions = _instructions(_guide(project, "app/domain/order.py"))
 
-    assert instructions["CPX003"] == (
+    assert instructions["complexity/excess-positional-parameters"] == (
         "Accept at most 1 positional parameter; make the rest keyword-only with *"
     )
-    assert instructions["ARC001"] == "From layer domain, import no other layer"
+    assert (
+        instructions["architecture/forbidden-layer-dependency"]
+        == "From layer domain, import no other layer"
+    )
 
 
 def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
@@ -106,19 +109,25 @@ def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
 
     codes = {entry.code for entry in guide.entries}
     severities = {entry.code: entry.severity for entry in guide.entries}
-    assert severities["TYP007"] is Severity.HINT
+    assert severities["modeling/anonymous-tuple-record"] is Severity.HINT
     # Not enabled, only for feature code, and only with a match policy.
-    assert codes.isdisjoint({"TYP008", "ARC011", "IDM002"})
+    assert codes.isdisjoint(
+        {
+            "typing/prefer-inline-type-parameters",
+            "architecture/unknown-layer",
+            "idioms/prefer-match-type-dispatch",
+        }
+    )
 
 
 def test_source_guide_includes_the_mirrored_test_rules(project: Path) -> None:
     guide = _guide(project, "app/application/new_service.py")
 
     assert guide.test_path == "tests/application/test_new_service.py"
-    assert _instructions(guide, tests=True)["TST006"] == (
+    assert _instructions(guide, tests=True)["tests/missing-outcome-check"] == (
         "Assert a concrete outcome in every test"
     )
-    assert "TST006" not in _instructions(guide)
+    assert "tests/missing-outcome-check" not in _instructions(guide)
 
 
 def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
@@ -133,10 +142,14 @@ def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
 @pytest.mark.parametrize(
     ("python_version", "code", "instruction"),
     [
-        ("3.14", "TYP001", "Never write from __future__ import annotations"),
+        (
+            "3.14",
+            "typing/forbidden-future-annotations",
+            "Never write from __future__ import annotations",
+        ),
         (
             "3.12",
-            "TYP002",
+            "typing/redundant-future-annotations",
             "Write from __future__ import annotations only when an annotation "
             "needs postponing",
         ),
@@ -158,7 +171,10 @@ def test_future_annotation_guide_follows_the_python_target(
     instructions = _instructions(_guide(root, "app/new.py"))
 
     assert instructions[code] == instruction
-    assert {"TYP001", "TYP002"} - {code} & instructions.keys() == set()
+    assert {
+        "typing/forbidden-future-annotations",
+        "typing/redundant-future-annotations",
+    } - {code} & instructions.keys() == set()
 
 
 def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
@@ -172,4 +188,7 @@ def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
     review = rendered.index("Review (hints")
     tests = rendered.index("Tests (tests/application/test_new_service.py)")
     assert required < expected < review < tests
-    assert "  ARC001  From layer application, import only domain;" in rendered
+    assert (
+        "  architecture/forbidden-layer-dependency  From layer application, import only domain;"
+        in rendered
+    )

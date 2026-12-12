@@ -8,80 +8,43 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 from smelt.rules.common import readable_list
 
 
-class ForbiddenPackageName(Rule):
-    activation = POLICIES["LAY001"]
-    code = "LAY001"
-    name = "layout/forbidden-module-name"
+class ModuleNameConvention(Rule):
+    activation = POLICIES["layout/module-name-convention"]
+    name = "layout/module-name-convention"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
-        summary="A package or module name is listed in style.forbidden_names.",
-        rationale=(
-            "Names like utils or helpers describe nothing, so everything fits in them. "
-            "They grow into grab bags that every layer imports."
-        ),
-        bad="voice/application/utils.py",
-        good="voice/application/durations.py",
-        fix="Name the module after what it does, or move each function next to its callers.",
-        canonical=(
-            "Name modules after what they do, never with a forbidden generic name"
-        ),
-        config=("style.forbidden_names",),
-    )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        del target
-        names = ctx.config.structure.forbidden_names
-        if not names:
-            return None
-        return (
-            f"Never name a module or package {readable_list(names, conjunction='or')}; "
-            "name it after what it does"
-        )
-
-
-class ForbiddenPrivateModule(Rule):
-    activation = POLICIES["LAY003"]
-    code = "LAY003"
-    name = "layout/forbidden-private-module"
-    category = Category.LAYOUT
-    default_severity = Severity.ERROR
-    requires = frozenset({Index.FILES})
-    doc = RuleDoc(
-        summary="A module or package has an underscore prefix forbidden by its naming policy.",
-        rationale=(
-            "Some projects use descriptive module names and keep private helpers "
-            "inside them. This opt-in naming convention rejects _service.py and "
-            "_internal/ even when they export public symbols. __init__.py and "
-            "__main__.py retain their Python-defined roles. Function, method, "
-            "class and attribute names are outside this rule. Architecture API "
-            "contracts apply independently of the spelling of a module name."
-        ),
-        bad="app/_service.py\napp/_internal/store.py",
-        good="app/service.py\napp/storage/store.py\n\n# Inside service.py:\ndef run(): ...\ndef _prepare(): ...",
-        fix=(
-            "Choose a descriptive module or package name without a leading "
-            "underscore, then update imports and deliberate facade exports. "
-            "A more specific package can explicitly allow the convention. "
-            "No files or symbols are renamed automatically."
-        ),
-        canonical="Name modules and packages without a leading underscore",
-        config=("style.private_modules", "style.overrides"),
+        summary="A module or package violates a declared naming convention.",
+        rationale="Generic names such as utils hide responsibility. A separate private_modules policy can also forbid leading underscores on modules and packages. Each restriction applies only where declared. Python entry points keep their reserved names. Private functions and attributes are unaffected.",
+        bad="app/utils.py\napp/_service.py",
+        good="app/durations.py\napp/service.py",
+        fix="Choose a descriptive permitted module name and update imports and exports. No files are renamed automatically.",
+        canonical="Follow the module and package naming policy",
+        config=("style.forbidden_names", "style.private_modules", "style.overrides"),
         example_language="text",
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
+        instructions = []
+        names = ctx.config.structure.forbidden_names
+        if names:
+            instructions.append(
+                f"Never name a module or package {readable_list(names, conjunction='or')}; name it after what it does"
+            )
         contract = ctx.contracts.policy_for(target.module, "private_modules")
-        if contract is None or contract.spec.private_modules != "forbid":
-            return None
-        return self.doc.canonical
+        if contract and contract.spec.private_modules == "forbid":
+            instructions.append(
+                "Name modules and packages without a leading underscore"
+            )
+        return ". ".join(instructions) or None
 
 
 class ForbiddenClassAffix(Rule):
-    activation = POLICIES["MOD002"]
-    code = "MOD002"
+    activation = POLICIES["modeling/forbidden-class-affix"]
     name = "modeling/forbidden-class-affix"
+    code = name
     category = Category.MODELING
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
@@ -123,7 +86,7 @@ class ForbiddenClassAffix(Rule):
             "can preserve a published name. No symbols are renamed "
             "automatically. Enable with rules: "
             "{modeling/forbidden-class-affix: error}, globally or in a "
-            "style override, or --select MOD002."
+            "style override, or --select modeling/forbidden-class-affix."
         ),
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
         config=("rules", "style.forbidden_class_affixes", "style.overrides"),
@@ -143,8 +106,8 @@ class ForbiddenClassAffix(Rule):
 
 
 class RedundantModuleName(Rule):
-    code = "LAY009"
     name = "layout/redundant-module-name"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES})
@@ -171,7 +134,7 @@ class RedundantModuleName(Rule):
             "when renaming. An occupied module/package name is not suggested. "
             "No files are renamed automatically. Enable with rules: "
             "{layout/redundant-module-name: hint}, globally or in a style override, "
-            "or --select LAY009. Use a package off override or a reasoned "
+            "or --select layout/redundant-module-name. Use a package off override or a reasoned "
             "file suppression for intentional public names."
         ),
         canonical="Do not repeat the package name in a module file name",

@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class StatefulDataclass(Rule):
-    code = "MOD005"
     name = "modeling/dataclass-field-mutation"
+    code = name
     category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -73,7 +73,7 @@ class StatefulDataclass(Rule):
             "make it a plain class whose scratch attributes are private, or "
             "move the accumulation into a separate builder. No automatic "
             "rewrite is performed. Enable rules: {modeling/dataclass-field-mutation: hint}, "
-            "or select MOD005. Package overrides and reasoned inline "
+            "or select modeling/dataclass-field-mutation. Package overrides and reasoned inline "
             "suppressions are supported."
         ),
         canonical=(

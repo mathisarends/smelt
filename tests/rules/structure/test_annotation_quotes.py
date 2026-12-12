@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-SELECT = CheckOptions(select=("TYP006",))
+SELECT = CheckOptions(select=("typing/prefer-unquoted-annotations",))
 FUTURE = "from __future__ import annotations\n\n"
 ISSUE_EXAMPLE = (
     "from abc import ABC, abstractmethod\n\n\n"
@@ -50,7 +50,7 @@ def test_suggests_future_import_for_quoted_forward_reference(tmp_path: Path) -> 
     root = _project(tmp_path, ISSUE_EXAMPLE)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "TYP006",
+        "typing/prefer-unquoted-annotations",
         "app/handoff.py",
         6,
         51,

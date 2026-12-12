@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("TYP004",))
+OPTIONS = CheckOptions(select=("typing/deprecated-async-contextmanager-return",))
 SOURCE = """\
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -28,7 +28,7 @@ def test_deprecated_annotation_reports_location_and_preserves_source(
     root = _project(tmp_path, SOURCE)
     [finding] = violations(root, OPTIONS)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "TYP004",
+        "typing/deprecated-async-contextmanager-return",
         "app/coordination.py",
         5,
         26,
@@ -96,8 +96,8 @@ def test_methods_and_nested_functions_are_checked(tmp_path: Path) -> None:
         "from collections.abc import AsyncIterator\nfrom contextlib import asynccontextmanager\nclass Coordinator:\n    @asynccontextmanager\n    async def exclusive(self) -> AsyncIterator[None]:\n        yield\ndef factory():\n    @asynccontextmanager\n    async def resource() -> AsyncIterator[str]:\n        yield 'ready'\n    return resource\n",
     )
     assert [(v.code, v.line) for v in violations(root, OPTIONS)] == [
-        ("TYP004", 5),
-        ("TYP004", 9),
+        ("typing/deprecated-async-contextmanager-return", 5),
+        ("typing/deprecated-async-contextmanager-return", 9),
     ]
 
 
@@ -149,7 +149,9 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
         SOURCE,
         CONFIG + "rules: {typing/deprecated-async-contextmanager-return: warning}\n",
     )
-    assert [v.code for v in violations(root)] == ["TYP004"]
+    assert [v.code for v in violations(root)] == [
+        "typing/deprecated-async-contextmanager-return"
+    ]
     _project(
         tmp_path,
         SOURCE,

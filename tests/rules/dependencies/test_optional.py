@@ -34,7 +34,7 @@ def test_eager_facade_reports_one_shortest_path_despite_cycle(tmp_path: Path) ->
     result = check(root)
     [found] = result.report.violations
     assert (found.code, found.line, found.path, found.target_module) == (
-        "ARC017",
+        "architecture/eager-optional-import",
         1,
         "app/__init__.py",
         "sounddevice",
@@ -80,7 +80,14 @@ def test_direct_loader_and_separate_direct_import_policy(tmp_path: Path) -> None
         },
     )
     adapter, cli = violations(root)
-    assert (adapter.code, adapter.source_module) == ("ARC015", "app.audio")
-    assert (cli.code, cli.line, cli.source_module) == ("ARC017", 2, "app.cli")
+    assert (adapter.code, adapter.source_module) == (
+        "architecture/forbidden-importer",
+        "app.audio",
+    )
+    assert (cli.code, cli.line, cli.source_module) == (
+        "architecture/eager-optional-import",
+        2,
+        "app.cli",
+    )
     assert cli.expected is not None
     assert cli.expected["dependency"] == "sounddevice"

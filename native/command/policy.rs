@@ -11,11 +11,11 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-pub const STRICT_COVERAGE: &str = "ARC013";
+pub const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 const ALL_RULES: &str = "ALL";
 const CATEGORIES: [&str; 11] = [
     "architecture",
-    "imports",
+    "api",
     "layout",
     "visibility",
     "modeling",
@@ -30,38 +30,42 @@ const CATEGORIES: [&str; 11] = [
 const LIMIT_RULES: [(&str, &str, &str); 7] = [
     (
         "max_module_imports",
-        "IMP002",
-        "imports/excess-module-imports",
+        "complexity/excess-module-imports",
+        "complexity/excess-module-imports",
     ),
     (
         "max_positional_parameters",
-        "CPX003",
+        "complexity/excess-positional-parameters",
         "complexity/excess-positional-parameters",
     ),
     (
         "max_comprehension_loops",
-        "CPX006",
-        "complexity/excess-comprehension-loops",
+        "complexity/excess-comprehension-steps",
+        "complexity/excess-comprehension-steps",
     ),
     (
         "max_constructor_decisions",
-        "CPX007",
+        "complexity/excess-constructor-decisions",
         "complexity/excess-constructor-decisions",
     ),
     (
         "max_private_definitions",
-        "VIS007",
-        "visibility/excess-private-definitions",
+        "complexity/excess-private-definitions",
+        "complexity/excess-private-definitions",
     ),
-    ("max_patches_per_test", "TST005", "tests/excess-patches"),
+    (
+        "max_patches_per_test",
+        "tests/excess-patches",
+        "tests/excess-patches",
+    ),
     (
         "max_uncovered_facade_callers",
-        "MET005",
+        "meta/uncovered-package-facade",
         "meta/uncovered-package-facade",
     ),
 ];
 /// Project-wide limits that package and member entries cannot refine.
-const ROOT_LIMITS: [&str; 2] = ["TST005", "MET005"];
+const ROOT_LIMITS: [&str; 2] = ["tests/excess-patches", "meta/uncovered-package-facade"];
 
 /// One catalog entry of `smelt/rules/catalog.json`.
 #[derive(Deserialize)]
@@ -139,9 +143,7 @@ impl Catalog {
         let prefix = wanted.to_uppercase();
         self.rules
             .iter()
-            .filter(|rule| {
-                !prefix.is_empty() && (prefix == ALL_RULES || rule.code.starts_with(&prefix))
-            })
+            .filter(|_| prefix == ALL_RULES)
             .map(|rule| rule.code.as_str())
             .collect()
     }
@@ -550,7 +552,7 @@ impl<'a> Policy<'a> {
         let matches = |code: &str, prefixes: &[&str]| {
             prefixes.iter().any(|prefix| {
                 let wanted = prefix.trim().to_uppercase();
-                !prefix.is_empty() && (wanted == ALL_RULES || code.starts_with(&wanted))
+                wanted == ALL_RULES || code == prefix.trim()
             })
         };
         let mut active = Vec::new();
@@ -971,7 +973,11 @@ fn entries(
             match LIMIT_RULES.iter().find(|(_, limit, _)| *limit == code) {
                 None => *issues += 1,
                 Some(_) => {
-                    let minimum = if code == "CPX006" { 1 } else { 0 };
+                    let minimum = if code == "complexity/excess-comprehension-steps" {
+                        1
+                    } else {
+                        0
+                    };
                     if max.as_i64().is_none_or(|max| max < minimum) {
                         *issues += 1;
                     }

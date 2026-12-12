@@ -6,7 +6,7 @@ from smelt.diagnostics.violation import Category, Severity, Violation
 from tests.diagnostics.render.conftest import LAYER_VIOLATION, read_line
 
 BRIEF = RuleBrief(
-    code="MOD013",
+    code="modeling/prefer-error-name",
     name="modeling/prefer-error-name",
     status="error · off in smelt.yml",
     instruction="Name exception classes with an Error suffix and their module errors",
@@ -21,7 +21,7 @@ def _finding(
 ) -> Violation:
     suggested = "errors" if kind == "module" else name.replace("Exception", "Error")
     return Violation(
-        code="MOD013",
+        code="modeling/prefer-error-name",
         rule="modeling/prefer-error-name",
         severity=Severity.ERROR,
         message=f'{kind} "{name}" is named with Exception',
@@ -47,7 +47,7 @@ class TestBrief:
         out = render_rule_view(report, BRIEF, read_line)
 
         assert out.splitlines()[:4] == [
-            "MOD013 modeling/prefer-error-name · error · off in smelt.yml",
+            "modeling/prefer-error-name · error · off in smelt.yml",
             "Name exception classes with an Error suffix and their module errors",
             "  Smell:    An exception class ends in Exception.",
             "  No smell: A published name that outside code catches.",
@@ -195,7 +195,7 @@ class TestClosing:
 
         assert out.splitlines()[-2:] == [
             "Done when this command reports no findings. Then enable it: rules: {modeling/prefer-error-name: error}",
-            "Details: smelt explain MOD013 · evidence per finding: --verbose",
+            "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose",
         ]
 
     def test_a_clean_rule_without_its_policy_names_the_requirement(self) -> None:
@@ -206,9 +206,9 @@ class TestClosing:
         assert out.splitlines()[-5:] == [
             "0 findings",
             "",
-            "No MOD013 findings.",
+            "No modeling/prefer-error-name findings.",
             "Requires: architecture.layers is declared.",
-            "Details: smelt explain MOD013 · evidence per finding: --verbose",
+            "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose",
         ]
 
     def test_counts_name_hidden_debt_scope_and_comparison(self) -> None:
@@ -247,5 +247,5 @@ class TestClosing:
 
         _, _, rest = out.partition("Other findings in this run:\n")
         assert rest.startswith("warning: smelt.yml: rules.x: unused\n")
-        assert "ARC001 architecture/layer-boundary  [error]" in rest
-        assert "MOD013" not in rest
+        assert "architecture/forbidden-layer-dependency  [error]" in rest
+        assert "modeling/prefer-error-name" not in rest
