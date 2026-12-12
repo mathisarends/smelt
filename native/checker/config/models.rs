@@ -607,6 +607,26 @@ fn public_modules(value: &mut Value) -> Result<(), String> {
 }
 
 fn boundary_after(out: &mut Out) -> Result<(), String> {
+    let public = strings(&out["public"]);
+    for (entry, consumers) in out["symbols"].as_object().into_iter().flatten() {
+        if entry.contains('*') || !public.contains(&entry.as_str()) {
+            return Err("symbols requires an exact entry in public".to_owned());
+        }
+        let consumers = consumers.as_object().into_iter().flatten();
+        check_dotted(
+            consumers
+                .clone()
+                .map(|(name, _)| name.strip_suffix(".**").unwrap_or(name)),
+        )?;
+        for (_, names) in consumers {
+            if strings(names)
+                .iter()
+                .any(|name| name.contains('.') || !DOTTED.is_match(name))
+            {
+                return Err("symbols requires simple exported names".to_owned());
+            }
+        }
+    }
     if out.get("count_tests") == Some(&Value::Bool(true))
         && out
             .get("min_importers_to_export")
@@ -632,6 +652,7 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 checked(opt(list(Ty::Str)), public_modules),
                 Value::Null,
             ),
+            with_default("symbols", dict(dict(list(Ty::Str))), json!({})),
             optional("min_imports_to_bundle", Ty::Int(Some(2))),
             optional("min_importers_to_export", Ty::Int(Some(2))),
             with_default("count_tests", Ty::Bool, json!(false)),
@@ -1586,6 +1607,7 @@ pub fn default_contract() -> Out {
     contract.insert("rules".to_owned(), json!({}));
     contract.insert("required".to_owned(), json!([]));
     contract.insert("public".to_owned(), Value::Null);
+    contract.insert("symbols".to_owned(), json!({}));
     contract.insert("min_imports_to_bundle".to_owned(), Value::Null);
     contract.insert("min_importers_to_export".to_owned(), Value::Null);
     contract.insert("count_tests".to_owned(), json!(false));

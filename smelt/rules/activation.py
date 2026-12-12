@@ -73,6 +73,12 @@ POLICIES = {
         "architecture.importers specifies who may directly import a dependency.",
         lambda config: bool(config.architecture.importers),
     ),
+    "ARC016": PolicyActivation(
+        "A package restricts named imports from a public entry point for specific consumers.",
+        lambda config: any(
+            contract.symbols for contract in config.structure.contracts.values()
+        ),
+    ),
     "ARC001": PolicyActivation(
         "architecture.layers defines layer dependencies.",
         lambda config: bool(config.architecture.layers),

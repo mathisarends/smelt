@@ -317,7 +317,7 @@ impl<'a> FacadeUsage<'a> {
     }
 
     /// Follow static re-exports of `module.name` to its single definition.
-    fn resolve(&self, module: &str, name: &str) -> Option<Definition> {
+    pub fn resolve(&self, module: &str, name: &str) -> Option<Definition> {
         let mut seen: HashSet<(String, String)> = HashSet::new();
         let (mut module, mut name) = (module.to_owned(), name.to_owned());
         while seen.len() < MAX_HOPS && seen.insert((module.clone(), name.clone())) {

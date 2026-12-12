@@ -56,6 +56,15 @@ class LayerBrief:
 
 
 @dataclass(frozen=True, slots=True)
+class _SymbolAccess:
+    entry: str
+    consumer: str
+    allowed: tuple[str, ...]
+    key: str
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
 class Briefing:
     target: Target
     package: str | None
@@ -75,6 +84,7 @@ class Briefing:
     type_checking: str = "include"
     cycles: tuple[str, ...] = ()
     type_checking_cycles: str = "include"
+    symbol_access: tuple[_SymbolAccess, ...] = ()
     importers: dict[str, dict[str, Any]] = field(default_factory=dict)
     canonical_exports: dict[str, str] = field(default_factory=dict)
     file_naming: dict[str, str] = field(default_factory=dict)
@@ -147,6 +157,16 @@ class Briefing:
             if self.workspace_policy
             else [],
             "policy_hash": self.policy_hash,
+            "symbol_access": [
+                {
+                    "entry": item.entry,
+                    "consumer": item.consumer,
+                    "allowed": list(item.allowed),
+                    "source": item.source,
+                    "key": item.key,
+                }
+                for item in self.symbol_access
+            ],
             "importers": self.importers,
             "imports": {
                 "transitive": self.transitive,
@@ -299,6 +319,7 @@ def build_briefing(
         type_checking=arch.import_graph.type_checking,
         cycles=tuple(arch.import_graph.cycles),
         type_checking_cycles=arch.import_graph.type_checking_cycles,
+        symbol_access=_symbol_access(ctx, module, policy_file),
         importers={
             name: {
                 "only": policy.only,
@@ -386,6 +407,11 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         if briefing.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
+    for item in briefing.symbol_access:
+        names = ", ".join(item.allowed) or "(none)"
+        lines.append(
+            f"{item.consumer} may import from {item.entry} ({item.source}, {item.key}): {names}"
+        )
     for dependency, policy in briefing.importers.items():
         allowed = ", ".join(policy["only"]) or "(none)"
         lines.append(
@@ -613,6 +639,31 @@ def _layer_assignment(
         "prefix": binding.prefix,
         "inherited": binding.prefix != info.name,
     }
+
+
+def _symbol_access(
+    ctx: AnalysisContext, module: str | None, loaded: LoadedConfig
+) -> tuple[_SymbolAccess, ...]:
+    access = []
+    for contract in ctx.contracts.resolved:
+        member, separator, name = contract.name.rpartition(":")
+        prefix = f"members.{member}." if separator else ""
+        for relative, consumers in contract.spec.symbols.items():
+            entry = contract.qualify(relative)
+            for consumer, names in consumers.items():
+                if module and module != entry and not module_matches(consumer, module):
+                    continue
+                key = f"{prefix}architecture.packages.{name}.symbols.{relative}.{consumer}"
+                access.append(
+                    _SymbolAccess(
+                        entry,
+                        consumer,
+                        tuple(names),
+                        key=key,
+                        source=_policy_source(loaded, key),
+                    )
+                )
+    return tuple(access)
 
 
 def _policy_source(

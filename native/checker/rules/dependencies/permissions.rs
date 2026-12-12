@@ -40,3 +40,63 @@ fn selects(selector: &str, module: &str) -> bool {
         None => selector == module,
     }
 }
+
+/// A named import is checked at the facade, before the caller's local alias.
+/// The canonical export resolver excludes module values and opaque re-exports.
+pub fn check_symbols(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
+    let mut found = Vec::new();
+    let usage = context.facade_usage();
+    let (canonical, _) = usage.canonical_exports(context.canonical_exports);
+    for contract in &context.contracts.resolved {
+        for policy in &contract.spec.symbols {
+            let entry = contract.qualify(&policy.entry);
+            let source = context.request.policy_source(&policy.key);
+            for detail in context.imports.all_imports() {
+                if detail.from_module.as_deref() != Some(&entry)
+                    || skip_import(context, detail)
+                    || !selects(&policy.consumer, &detail.importer)
+                {
+                    continue;
+                }
+                for name in &detail.names {
+                    let Some((module, symbol)) = name.rsplit_once('.') else {
+                        continue;
+                    };
+                    if module != entry
+                        || symbol == "*"
+                        || policy.allowed.iter().any(|allowed| allowed == symbol)
+                    {
+                        continue;
+                    }
+                    let Some(definition) = usage.resolve(module, symbol) else {
+                        continue;
+                    };
+                    let original = format!("{}.{}", definition.module, definition.name);
+                    let edge = crate::checker::analysis::imports::ImportDetail {
+                        imported: entry.clone(),
+                        ..detail.clone()
+                    };
+                    let importer = &detail.importer;
+                    let allowed = super::join(&policy.allowed);
+                    let key = &policy.key;
+                    let finding = ImportFinding {
+                        message: format!("{importer} must not import {symbol} from {entry}"),
+                        expected: json!({
+                            "entry": entry, "symbol": symbol, "consumer": importer,
+                            "selector": policy.consumer, "allowed": policy.allowed,
+                            "definition": original, "canonical_export": canonical.get(&original),
+                            "source": source, "key": key,
+                        }),
+                        hint: Some(format!(
+                            "Use an allowed export ({allowed}) or review {key} in {source}."
+                        )),
+                        chain: Vec::new(),
+                        edge: Some(format!("{importer} -> {name}")),
+                    };
+                    found.push(import_violation(rule, context, &edge, finding));
+                }
+            }
+        }
+    }
+    found
+}
