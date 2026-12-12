@@ -475,7 +475,7 @@ def _workspace_sources(
     sources = [_config_source(path, root=loaded.root) for path in inputs]
     if module is not None:
         sources.extend(
-            f"style.overrides ({contract.name})"
+            f"overrides ({contract.name})"
             for contract in sorted(
                 ctx.contracts.resolved, key=lambda item: len(item.package)
             )
@@ -509,7 +509,7 @@ def _option_location(style: str, option: str) -> str:
     """The key that sets ``option`` for a style location: the option or a rule's max."""
     if option not in LIMIT_RULES:
         return f"{style}.{option}"
-    entry = f"rules.{LIMIT_RULES[option][1]}.max"
+    entry = f"rules.{LIMIT_RULES[option]}.max"
     if style == "style":
         return entry
     if style.startswith("members.") and style.endswith(".style"):

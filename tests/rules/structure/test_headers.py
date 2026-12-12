@@ -19,7 +19,7 @@ OPTIONS = CheckOptions(
     )
 )
 _LOGGER_OPTIONS = CheckOptions(select=("layout/misplaced-module-logger",))
-_LOGGER_CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+_LOGGER_CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 
 
 def test_module_logger_after_constants_is_reported_when_enabled(tmp_path: Path) -> None:
@@ -141,7 +141,7 @@ def _project(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject:\n  root_packages: [app]{minimum}\nstyle:\n  overrides:\n    source:\n      match: app\n      {policy}\n{extra}",
+            "smelt.yml": f"version: 3\nproject:\n  root_packages: [app]{minimum}\noverrides:\n  source:\n    match: app\n    style:\n      {policy}\n{extra}",
             "app/module.py": source,
         },
     )
@@ -266,7 +266,7 @@ def test_nested_docstring_convention_overrides_outer_in_both_directions(
         tmp_path,
         "VALUE = 1" if outer == "require" else '"""Introduction."""',
         policy=f"module_docstrings: {outer}",
-        extra=f"    nested:\n      match: app.nested\n      module_docstrings: {inner}\n",
+        extra=f"  nested:\n    match: app.nested\n    style:\n      module_docstrings: {inner}\n  ",
     )
     write_project(
         tmp_path,
@@ -284,7 +284,7 @@ def test_nested_allow_exempts_required_docstrings(tmp_path: Path) -> None:
         tmp_path,
         '"""Introduction."""',
         policy="module_docstrings: require",
-        extra="    nested:\n      match: app.nested\n      module_docstrings: allow\n",
+        extra="  nested:\n    match: app.nested\n    style:\n      module_docstrings: allow\n  ",
     )
     write_project(tmp_path, {"app/nested/__init__.py": ""})
 
@@ -297,7 +297,7 @@ def test_required_docstrings_respect_source_inventory_and_exclusions(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\n"
+            "smelt.yml": "version: 3\n"
             "project:\n"
             "  root_packages: [app]\n"
             "  exclude:\n"
@@ -319,7 +319,7 @@ def test_conflicting_docstring_conventions_are_configuration_errors(
         tmp_path,
         "VALUE = 1",
         policy="module_docstrings: require",
-        extra="    other:\n      match: app\n      module_docstrings: forbid\n",
+        extra="  other:\n    match: app\n    style:\n      module_docstrings: forbid\n  ",
     )
 
     with pytest.raises(ConfigError, match="conflicting module docstring policies"):
@@ -430,7 +430,7 @@ def test_nested_allow_overrides_outer_policy(tmp_path: Path) -> None:
         tmp_path,
         '"""Forbidden here."""',
         policy="module_docstrings: forbid",
-        extra="    documented:\n      match: app.documented\n      module_docstrings: allow\n",
+        extra="  documented:\n    match: app.documented\n    style:\n      module_docstrings: allow\n  ",
     )
     write_project(tmp_path, {"app/documented/__init__.py": '"""Allowed here."""'})
 
@@ -446,7 +446,7 @@ def test_absent_policy_preserves_existing_behavior(tmp_path: Path, source: str) 
         {
             "app/__init__.py": "",
             "app/module.py": source,
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
             "architecture: {packages: {api: {match: app, required: [module]}}}\n",
         },
     )

@@ -52,7 +52,7 @@ class ExcessPositionalParameters(Rule):
             "Keep positional parameters within the package limit; make the "
             "rest keyword-only with *"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

@@ -1,4 +1,4 @@
-"""Round-trip a legacy policy into a version 2 file with the 0.14 keys and rules."""
+"""Round-trip legacy policy files into version 3 while preserving comments."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.config.models import (
     ALL_RULES,
     LIMIT_RULES,
+    TEST_PARAMETERS,
     UNCOVERED_SOURCE,
     PackageBoundary,
 )
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
     from smelt.rules.base import RuleContract, RuleSet
 
+_CURRENT_VERSION = 3
 _LEVELS = ("off", "hint", "warning", "error")
 
 
@@ -194,10 +196,14 @@ def migrate_policy(
     *,
     inherited_rules: frozenset[str] = frozenset(),
     project_limits: frozenset[str] = frozenset(),
+    review: bool = False,
 ) -> Migration:
     yaml, root = _load(text)
     before = deepcopy(root)
     notes: list[str] = []
+    if review:
+        _v3_layout(root, notes, review=True)
+        return _dump(yaml, root, before, text=text, notes=notes)
     _structure(root)
     _coverage(root, notes)
     catalog = build_rule_set(lazy=True)
@@ -214,9 +220,7 @@ def migrate_policy(
             rules, catalog, project_limits - inherited_rules, notes=notes
         )
     _limits(root, catalog, notes, inherited_rules=inherited_rules)
-    if root.get("version") == 1:
-        root["version"] = 2
-        notes.append("Updated version 1 to version 2.")
+    _v3_layout(root, notes)
     ignore = root.get("ignore")
     if isinstance(ignore, list):
         for index in reversed(range(len(ignore))):
@@ -246,7 +250,7 @@ def project_limit_rules(texts: Iterable[str]) -> frozenset[str]:
         for section in ("style", "structure", "tests"):
             if isinstance(options := root.get(section), dict):
                 codes.update(
-                    code for key, (code, _) in LIMIT_RULES.items() if key in options
+                    code for key, code in LIMIT_RULES.items() if key in options
                 )
     return frozenset(codes)
 
@@ -270,6 +274,102 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
     return _dump(yaml, root, before, text=text, notes=notes)
+
+
+def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:
+    version = root.get("version")
+    if version == _CURRENT_VERSION:
+        return
+    if version in (1, 2):
+        root["version"] = 3
+        notes.append(f"Updated version {version} to version 3.")
+    if root.get("suppressions") == {"require_reason": True}:
+        del root["suppressions"]
+    elif "suppressions" in root:
+        raise ConfigError(
+            [
+                ConfigIssue(
+                    "suppressions",
+                    "inline exceptions require one full rule name and a reason. Review them before migration.",
+                )
+            ]
+        )
+    style = root.get("style")
+    if isinstance(style, CommentedMap):
+        _move(style, "overrides", root, new="overrides")
+        _parameter(
+            style,
+            "anonymous_dict_min_keys",
+            root,
+            destination=("modeling/anonymous-dict-return", "min_keys"),
+        )
+        if not style:
+            del root["style"]
+    _nest_overrides(root)
+    tests = root.get("tests")
+    if isinstance(tests, CommentedMap):
+        for option, (name, field) in TEST_PARAMETERS.items():
+            _parameter(
+                tests,
+                option,
+                root,
+                destination=(name, field),
+                passive=not review and field != "repeated_cleanup",
+            )
+        if not tests:
+            del root["tests"]
+
+
+def _nest_overrides(root: CommentedMap) -> None:
+    overrides = root.get("overrides")
+    if isinstance(overrides, dict):
+        for entry in overrides.values():
+            if not isinstance(entry, CommentedMap):
+                continue
+            _parameter(
+                entry,
+                "anonymous_dict_min_keys",
+                entry,
+                destination=("modeling/anonymous-dict-return", "min_keys"),
+            )
+            for key in list(entry):
+                if key not in {"match", "rules", "style"}:
+                    _move(entry, key, _mapping(entry, "style"), new=key)
+
+
+def _parameter(
+    source: CommentedMap,
+    key: str,
+    owner: CommentedMap,
+    *,
+    destination: tuple[str, str],
+    passive: bool = False,
+) -> None:
+    if key not in source:
+        return
+    rule, field = destination
+    rules = _mapping(owner, "rules")
+    if passive and rule not in rules:
+        raise ConfigError(
+            [
+                ConfigIssue(
+                    key,
+                    f"choose a severity or off for {rule} before moving this passive option",
+                )
+            ]
+        )
+    if rule in rules and not isinstance(rules[rule], CommentedMap):
+        rules[rule] = CommentedMap([("severity", rules[rule])])
+    setting = _mapping(rules, rule)
+    _move(source, key, setting, new=field)
+    value = setting[field]
+    if isinstance(value, dict) and "value" in value and "reason" in value:
+        if "reason" in setting and setting["reason"] != value["reason"]:
+            raise ConfigError(
+                [ConfigIssue(rule, "reconcile the two reasons before migration")]
+            )
+        setting["reason"] = value["reason"]
+        setting[field] = value["value"]
 
 
 def _load(text: str) -> tuple[YAML, CommentedMap]:
@@ -314,10 +414,10 @@ def _coverage(root: CommentedMap, notes: list[str]) -> None:
         notes.append("Removed project.coverage; configured coverage is the default.")
         return
     rules = _mapping(root, "rules")
-    if not any(key in rules for key in UNCOVERED_SOURCE):
-        _append(rules, UNCOVERED_SOURCE[1], "error")
+    if UNCOVERED_SOURCE not in rules:
+        _append(rules, UNCOVERED_SOURCE, "error")
     notes.append(
-        f"Replaced project.coverage: strict with rules.{UNCOVERED_SOURCE[1]}: error."
+        f"Replaced project.coverage: strict with rules.{UNCOVERED_SOURCE}: error."
     )
 
 
@@ -354,7 +454,7 @@ def _limits(
         if not isinstance(options, CommentedMap):
             continue
         configured = inherited_rules | _configured_rules(root.get("rules"), catalog)
-        for option, (code, name) in LIMIT_RULES.items():
+        for option, key in LIMIT_RULES.items():
             if option not in options:
                 continue
             value = options.pop(option)
@@ -362,12 +462,11 @@ def _limits(
             if isinstance(value, dict) and "value" in value:
                 value, reason = value["value"], value.get("reason")
             rules = _mapping(owner, "rules")
-            key = next((k for k in (name, code) if k in rules), None)
-            if key is None:
+            if key not in rules:
                 entry = CommentedMap()
                 # An inherited severity, including off, still governs a local limit.
-                if code not in configured:
-                    rule = catalog.lookup(code)
+                if key not in configured:
+                    rule = catalog.lookup(key)
                     entry["severity"] = (
                         _limit_severity(rule, root.get("rules"), rules)
                         if rule
@@ -377,8 +476,7 @@ def _limits(
                 if reason is not None:
                     entry["reason"] = reason
                 entry.fa.set_flow_style()
-                _append(rules, name, entry)
-                key = name
+                _append(rules, key, entry)
             elif isinstance(current := rules[key], dict):
                 current["max"] = value
             else:
@@ -399,9 +497,7 @@ def _preserve_limit_caps(
     for rule in catalog.rules:
         if rule.code in pending and _limit_cap(rule, rules) is not None:
             severity = _limit_severity(rule, rules)
-            key = next(
-                (key for key in (rule.name, rule.code) if key in rules), rule.name
-            )
+            key = rule.name
             if isinstance(entry := rules.get(key), dict):
                 entry["severity"] = severity
             else:
@@ -522,8 +618,7 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
                         )
                     ]
                 )
-            # Name and code are alternative spellings of the same setting.
-            new = next((k for k in (rule.name, rule.code) if k in settings), rule.name)
+            new = rule.name
             if new in settings:
                 winner = max(
                     (settings[new], value),

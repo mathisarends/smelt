@@ -40,6 +40,6 @@ Remove the default and state the value in each deployment and in the development
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain frameworks/forbidden-settings-default`.

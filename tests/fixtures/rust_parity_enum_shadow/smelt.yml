@@ -1,5 +1,5 @@
 # A project module named enum hides the standard library.
-version: 2
+version: 3
 
 project:
   root_packages: [enum, other]

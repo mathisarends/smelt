@@ -37,6 +37,6 @@ Under explicit, spell each reported auto() member as its lowercased name, the va
 
 - `rules`
 - `style.str_enum_values`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/str-enum-value-convention`.

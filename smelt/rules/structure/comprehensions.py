@@ -36,7 +36,7 @@ class ComplexComprehension(Rule):
             "Keep comprehensions to the configured number of for/if steps; "
             "write a loop otherwise"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

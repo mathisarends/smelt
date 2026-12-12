@@ -1,4 +1,4 @@
-# Design example for Smelt v3. The current CLI reads version 2.
+# Smelt v3 example for a layered Python project.
 version: 3
 
 project:

@@ -42,19 +42,48 @@ class _Model(InputModel):
     model_config = ConfigDict(frozen=True)
 
 
+def _check_pattern(value: str) -> None:
+    if not value.strip():
+        raise ValueError("reason_pattern must not be empty")
+    try:
+        TypeAdapter(Annotated[str, StringConstraints(pattern=value)])
+    except SchemaError:
+        msg = f'reason_pattern "{value}" is not a valid regular expression'
+        raise ValueError(msg) from None
+
+
+class RepeatedCleanup(_Model):
+    min_tests: int = Field(
+        default=3,
+        ge=2,
+        description="Minimum tests in a module with the same construction and cleanup calls.",
+    )
+
+
 class RuleOverride(_Model):
-    """A rule entry: its severity, its limit and the reason for an exception."""
+    """Severity, rule parameters and the reason for an exception."""
 
     severity: RuleSeverity | None = Field(
         default=None,
         description="Severity of the rule here. Omitted keeps the inherited severity, so a package or member entry can set only max.",
     )
+    min_keys: int | None = Field(default=None, ge=2)
+    reason_pattern: str | None = None
+    min_modules: int | None = Field(default=None, ge=2)
+    repeated_cleanup: RepeatedCleanup | None = None
     max: int | None = Field(
         default=None,
         ge=0,
         description="The rule's limit, for rules that count something, e.g. complexity/excess-positional-parameters. Package and member entries refine the root limit for their files.",
     )
     reason: str | None = Field(default=None, min_length=1)
+
+    @field_validator("reason_pattern")
+    @classmethod
+    def _valid_pattern(cls, value: str | None) -> str | None:
+        if value is not None:
+            _check_pattern(value)
+        return value
 
     @field_validator("reason")
     @classmethod
@@ -65,8 +94,18 @@ class RuleOverride(_Model):
 
     @model_validator(mode="after")
     def _sets_something(self) -> Self:
+        if any(
+            value is not None
+            for value in (
+                self.min_keys,
+                self.reason_pattern,
+                self.min_modules,
+                self.repeated_cleanup,
+            )
+        ):
+            return self
         if self.max is None and self.severity is None:
-            raise ValueError("a rule entry sets severity, max or both")
+            raise ValueError("a rule entry must set a severity or a rule parameter")
         if self.max is None and self.reason is None:
             raise ValueError(
                 "reason is required when the entry sets only a severity; write the severity directly otherwise"
@@ -75,39 +114,17 @@ class RuleOverride(_Model):
 
 
 type RuleSetting = RuleSeverity | RuleOverride
-# The guard rule whose root setting enables strict policy coverage, by code and name.
-UNCOVERED_SOURCE = ("architecture/uncovered-source", "architecture/uncovered-source")
-# Rules whose entry takes max, by the compiled policy option that carries the limit.
+UNCOVERED_SOURCE = "architecture/uncovered-source"
+# Each limit is compiled into the corresponding policy option.
 LIMIT_RULES = {
-    "max_module_imports": (
-        "complexity/excess-module-imports",
-        "complexity/excess-module-imports",
-    ),
-    "max_positional_parameters": (
-        "complexity/excess-positional-parameters",
-        "complexity/excess-positional-parameters",
-    ),
-    "max_comprehension_loops": (
-        "complexity/excess-comprehension-steps",
-        "complexity/excess-comprehension-steps",
-    ),
-    "max_constructor_decisions": (
-        "complexity/excess-constructor-decisions",
-        "complexity/excess-constructor-decisions",
-    ),
-    "max_private_definitions": (
-        "complexity/excess-private-definitions",
-        "complexity/excess-private-definitions",
-    ),
-    "max_constructor_parameters": (
-        "complexity/excess-constructor-parameters",
-        "complexity/excess-constructor-parameters",
-    ),
-    "max_patches_per_test": ("tests/excess-patches", "tests/excess-patches"),
-    "max_uncovered_facade_callers": (
-        "meta/uncovered-package-facade",
-        "meta/uncovered-package-facade",
-    ),
+    "max_module_imports": "complexity/excess-module-imports",
+    "max_positional_parameters": "complexity/excess-positional-parameters",
+    "max_comprehension_loops": "complexity/excess-comprehension-steps",
+    "max_constructor_decisions": "complexity/excess-constructor-decisions",
+    "max_private_definitions": "complexity/excess-private-definitions",
+    "max_constructor_parameters": "complexity/excess-constructor-parameters",
+    "max_patches_per_test": "tests/excess-patches",
+    "max_uncovered_facade_callers": "meta/uncovered-package-facade",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -706,6 +723,11 @@ class ArchitectureConfig(_Model):
 
 
 class ImportStyleConfig(_Model):
+    @model_validator(mode="before")
+    @classmethod
+    def _shorthand(cls, raw: object) -> object:
+        return {"style": raw} if isinstance(raw, str) else raw
+
     style: Literal["relative", "absolute"] = Field(
         default="relative",
         description="relative: prefer relative first-party imports up to max_relative_level, absolute beyond it; absolute: always use absolute imports.",
@@ -897,7 +919,7 @@ class PackagePolicy(_Model):
     )
     public_attribute_boundary: PublicAttributeBoundary | None = Field(
         default=None,
-        description="Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables visibility/prefer-private-symbol. visibility/prefer-private-symbol uses the same boundary when selected separately. Omitted means class.",
+        description="Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables visibility/prefer-private-symbol. Omitted means class.",
     )
     private_attribute_boundary: PrivateAttributeBoundary | None = Field(
         default=None,
@@ -918,11 +940,6 @@ class PackagePolicy(_Model):
     str_enum_values: Literal["auto", "explicit"] | None = Field(
         default=None,
         description="StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-    )
-    anonymous_dict_min_keys: int | None = Field(
-        default=None,
-        ge=2,
-        description="Minimum distinct fixed string keys in a dictionary return literal (modeling/anonymous-dict-return). Omitted means three.",
     )
     dataclass_options: list[DataclassOption] | None = Field(
         default=None,
@@ -1006,6 +1023,11 @@ class PackagePolicy(_Model):
 class RuleLimits(_Model):
     """Limits from rule entries, compiled into the policy of their scope."""
 
+    anonymous_dict_min_keys: int | None = Field(
+        default=None,
+        ge=2,
+        description="Minimum distinct fixed string keys in a dictionary return literal (modeling/anonymous-dict-return). Omitted means three.",
+    )
     max_module_imports: int | None = None
     max_positional_parameters: int | None = None
     max_comprehension_loops: int | None = None
@@ -1021,11 +1043,10 @@ POLICY_OPTIONS = (*PackagePolicy.model_fields, *RuleLimits.model_fields)
 def _rule_limits(rules: Mapping[str, RuleSetting]) -> dict[str, int]:
     """The max of each limit rule that ``rules`` sets, by its policy option."""
     limits = {}
-    for option, keys in LIMIT_RULES.items():
-        for key in keys:
-            setting = rules.get(key)
-            if isinstance(setting, RuleOverride) and setting.max is not None:
-                limits[option] = setting.max
+    for option, key in LIMIT_RULES.items():
+        setting = rules.get(key)
+        if isinstance(setting, RuleOverride) and setting.max is not None:
+            limits[option] = setting.max
     return limits
 
 
@@ -1105,8 +1126,14 @@ class _ReasonedStyle(PackagePolicy):
         return self
 
 
-class StyleOverride(_ReasonedStyle, _PackageTarget):
+class MemberStyleConfig(_ReasonedStyle):
+    """Conventions for a package or workspace member."""
+
+
+class StyleOverride(_PackageTarget):
     """Conventions and rule severity choices for matching packages."""
+
+    style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
 
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
@@ -1114,10 +1141,11 @@ class StyleOverride(_ReasonedStyle, _PackageTarget):
     )
 
 
-class PackageContract(PackageBoundary, StyleOverride, RuleLimits):
+class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
     """Compiled package policy for rules that consume style and API together."""
 
     model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
+    rules: dict[str, RuleSetting] = Field(default_factory=dict)
     _style_location: str | None = PrivateAttr(default=None)
     _style_override: bool = PrivateAttr(default=False)
 
@@ -1162,8 +1190,6 @@ class _ProjectStyle(_ReasonedStyle):
 class StyleConfig(_ProjectStyle):
     """Project conventions and source-rule settings for matching packages."""
 
-    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
-
 
 class StructureConfig(_ProjectStyle, RuleLimits):
     """Effective style, plus architecture and style contracts compiled for analysis."""
@@ -1172,16 +1198,29 @@ class StructureConfig(_ProjectStyle, RuleLimits):
     canonical_exports: dict[str, str] = Field(default_factory=dict)
 
 
-class RepeatedCleanup(_Model):
-    min_tests: int = Field(
-        default=3,
-        ge=2,
-        description="Minimum tests in a module with the same construction and cleanup calls.",
-    )
+TEST_PARAMETERS = {
+    "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
+    "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
+    "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
+}
+
+
+RULE_PARAMETERS = {field: rule for rule, field in TEST_PARAMETERS.values()} | {
+    "min_keys": "modeling/anonymous-dict-return"
+}
 
 
 class TestsConfig(_Model):
-    """Test placement and genuine parameters for test analyses."""
+    """Test discovery and shared context, with compiled rule parameters."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_rule_options(cls, raw: object) -> object:
+        if isinstance(raw, dict):
+            for key, name in TEST_PARAMETERS.items():
+                if key in raw:
+                    raise ValueError(f"move tests.{key} to rules.{name[0]}.{name[1]}")
+        return raw
 
     repeated_cleanup: RepeatedCleanup | None = Field(
         default=None,
@@ -1252,18 +1291,6 @@ class TestsConfig(_Model):
     def _assertion_helpers(cls, values: list[str]) -> list[str]:
         return _check_dotted(values)
 
-    @field_validator("skip_reason_pattern")
-    @classmethod
-    def _skip_reason_pattern(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("skip_reason_pattern must not be empty")
-        try:
-            TypeAdapter(Annotated[str, StringConstraints(pattern=value)])
-        except SchemaError:
-            msg = f'skip_reason_pattern "{value}" is not a valid regular expression'
-            raise ValueError(msg) from None
-        return value
-
     @field_validator("mirror")
     @classmethod
     def _mirror_is_a_file_pattern(cls, value: str) -> str:
@@ -1290,7 +1317,7 @@ class TestsConfig(_Model):
 
 class IgnoreEntry(_Model):
     rule: str = Field(
-        description="Rule name, family, code prefix or ALL to ignore within the specified scope."
+        description="Rule name, family or ALL to ignore within the specified scope."
     )
     modules: list[str] = Field(default_factory=list)
     paths: list[str] = Field(default_factory=list)
@@ -1316,12 +1343,6 @@ class MemberProjectConfig(_Model):
     )
 
 
-class MemberStyleConfig(_ReasonedStyle):
-    """Conventions and package overrides for one workspace member."""
-
-    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
-
-
 class MemberStructureConfig(_ReasonedStyle, RuleLimits):
     contracts: dict[str, PackageContract] = Field(default_factory=dict)
 
@@ -1329,9 +1350,10 @@ class MemberStructureConfig(_ReasonedStyle, RuleLimits):
 class MemberConfig(_Model):
     """A workspace member's own smelt.yml, refining the root policy for its files."""
 
-    version: Literal[2] | None = None
+    version: Literal[3] | None = None
     project: MemberProjectConfig = Field(default_factory=MemberProjectConfig)
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
+    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
         description="Rule settings for this member's source and test files. They replace the root settings for the same rules; package contracts still win.",
@@ -1366,9 +1388,9 @@ class MemberConfig(_Model):
     def _compile_policy(self) -> Self:
         packages = self.architecture.packages if self.architecture else {}
         style = self.style
-        contracts = _combine_packages(packages, style.overrides)
+        contracts = _combine_packages(packages, self.overrides)
         self._structure = MemberStructureConfig(
-            **style.model_dump(exclude={"overrides"}, by_alias=True),
+            **style.model_dump(by_alias=True),
             contracts=contracts,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1416,7 +1438,7 @@ class MemberConfig(_Model):
 
 
 class SmeltConfig(_Model):
-    version: Literal[2]
+    version: Literal[3]
     plugins: list[str] = Field(
         default_factory=list,
         description="Local Python rule modules that Smelt runs, relative to the declaring policy.",
@@ -1424,6 +1446,7 @@ class SmeltConfig(_Model):
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)
     style: StyleConfig = Field(default_factory=StyleConfig)
+    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
     tests: TestsConfig = Field(default_factory=TestsConfig)
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
@@ -1456,9 +1479,19 @@ class SmeltConfig(_Model):
     def _compile_policy(self) -> Self:
         style = self.style
         architecture = self.architecture
+        parameters = {}
+        for option, (name, field) in TEST_PARAMETERS.items():
+            rule = self.rules.get(name)
+            if (
+                isinstance(rule, RuleOverride)
+                and (value := getattr(rule, field)) is not None
+            ):
+                parameters[option] = value
+        if parameters:
+            object.__setattr__(self, "tests", self.tests.model_copy(update=parameters))
         self._structure = StructureConfig(
-            **style.model_dump(exclude={"overrides"}, by_alias=True),
-            contracts=_combine_packages(architecture.packages, style.overrides),
+            **style.model_dump(by_alias=True),
+            contracts=_combine_packages(architecture.packages, self.overrides),
             canonical_exports=architecture.canonical_exports,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1523,9 +1556,8 @@ class SmeltConfig(_Model):
         """
         value: RuleSetting | None = None
         for layer in self.rule_layers:
-            for key in UNCOVERED_SOURCE:
-                if key in layer:
-                    value = layer[key]
+            if UNCOVERED_SOURCE in layer:
+                value = layer[UNCOVERED_SOURCE]
         severity = value.severity if isinstance(value, RuleOverride) else value
         return severity not in (None, "off")
 
@@ -1533,14 +1565,11 @@ class SmeltConfig(_Model):
         """Enable architecture/uncovered-source for one run, as --strict-coverage does."""
         if self.strict_coverage:
             return self
-        return self.with_rule_layers(
-            (*self.rule_layers, {UNCOVERED_SOURCE[1]: "error"})
-        )
+        return self.with_rule_layers((*self.rule_layers, {UNCOVERED_SOURCE: "error"}))
 
     def with_rule_layers(self, layers: Iterable[Mapping[str, RuleSetting]]) -> Self:
         layered = self.model_copy()
-        adapter = TypeAdapter(dict[str, RuleSetting])
-        layered._rule_layers = tuple(adapter.validate_python(layer) for layer in layers)
+        layered._rule_layers = tuple(dict(layer) for layer in layers)
         return layered
 
     @field_validator("rules")
@@ -1562,14 +1591,22 @@ def _combine_packages(
         boundary = boundaries.get(name)
         override = overrides.get(name)
         api = boundary.model_dump(by_alias=True) if boundary else {}
-        style = override.model_dump(by_alias=True) if override else {}
+        style = (
+            {
+                **override.style.model_dump(by_alias=True),
+                "match": override.match,
+                "rules": override.rules,
+            }
+            if override
+            else {}
+        )
         if (
             boundary is not None
             and override is not None
             and boundary.match != override.match
         ):
             raise ValueError(
-                f'package policy "{name}" must use the same match in architecture.packages and style.overrides'
+                f'package policy "{name}" must use the same match in architecture.packages and overrides'
             )
         if boundary is not None and not (
             boundary.required
@@ -1578,13 +1615,13 @@ def _combine_packages(
             or boundary.min_importers_to_export is not None
         ):
             raise ValueError(f"architecture.packages.{name} has no package policy")
-        if override is not None and not (override.configured() or override.rules):
-            raise ValueError(f"style.overrides.{name} has no style policy")
+        if override is not None and not (override.style.configured() or override.rules):
+            raise ValueError(f"overrides.{name} has no style policy")
         contract = PackageContract.model_validate(api | style)
         if override:
             contract = _with_limits(contract, override.rules)
         contracts[name] = (
-            contract.with_style_location(f"style.overrides.{name}", override=True)
+            contract.with_style_location(f"overrides.{name}", override=True)
             if override
             else contract
         )
@@ -1595,15 +1632,19 @@ def _with_limits[T: _ReasonedStyle](policy: T, rules: Mapping[str, RuleSetting])
     """Copy ``policy`` with the style limits ``rules`` set and the reasons given for them."""
     update: dict[str, object] = {}
     reasons = dict(policy.reasons)
-    for option, keys in LIMIT_RULES.items():
+    for option, key in LIMIT_RULES.items():
         if option not in RuleLimits.model_fields:
             continue
-        for key in keys:
-            setting = rules.get(key)
-            if isinstance(setting, RuleOverride) and setting.max is not None:
-                update[option] = setting.max
-                if setting.reason is not None:
-                    reasons[option] = setting.reason
+        setting = rules.get(key)
+        if isinstance(setting, RuleOverride) and setting.max is not None:
+            update[option] = setting.max
+            if setting.reason is not None:
+                reasons[option] = setting.reason
+    dictionary = rules.get("modeling/anonymous-dict-return")
+    if isinstance(dictionary, RuleOverride) and dictionary.min_keys is not None:
+        update["anonymous_dict_min_keys"] = dictionary.min_keys
+        if dictionary.reason:
+            reasons["anonymous_dict_min_keys"] = dictionary.reason
     if reasons != policy.reasons:
         update["reasons"] = reasons
     return policy.model_copy(update=update)
@@ -1613,8 +1654,7 @@ def _check_rule_keys(values: dict[str, RuleSetting]) -> dict[str, RuleSetting]:
     for key in values:
         if key != ALL_RULES and not (_RULE_CODE.match(key) or _RULE_NAME.match(key)):
             msg = (
-                f'"{key}" is not a rule code like "architecture/forbidden-layer-dependency", '
-                'a rule name like "architecture/forbidden-layer-dependency", '
+                f'"{key}" is not a rule name like "architecture/forbidden-layer-dependency", '
                 'a family like "modeling" or ALL'
             )
             raise ValueError(msg)

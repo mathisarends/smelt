@@ -243,7 +243,7 @@ def _merge(
     origins: dict[str, str],
 ) -> None:
     match prefix:
-        case ("style",) | ("style", "overrides", _):
+        case ("style",) | ("overrides", _, "style"):
             _drop_replaced_style_reasons(target, incoming, prefix, origins=origins)
     for key, value in incoming.items():
         location = (*prefix, key)
@@ -292,7 +292,7 @@ def _replace_style_value(
 ) -> bool:
     """A reason belongs to the whole style option written by one file."""
     match location:
-        case ("style", name) | ("style", "overrides", _, name) if (
+        case ("style", name) | ("overrides", _, "style", name) if (
             name in PackagePolicy.model_fields
         ):
             return bool({"value", "reason"} & (previous.keys() | value.keys()))

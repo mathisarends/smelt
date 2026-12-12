@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app, other]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app, other]}\n"
 SELECT = CheckOptions(select=("complexity/excess-module-imports",))
 IMPORTS = "from app.users.read import Read\nfrom app.users.write import Write\nfrom other.pay import Pay\n"
 
@@ -125,11 +125,10 @@ def test_closest_package_threshold_and_empty_exemption_override(tmp_path: Path) 
         IMPORTS,
         settings="""\
 rules: {complexity/excess-module-imports: {severity: hint, max: 3}}
-style:
-  overrides:
-    outer: {match: app, rules: {complexity/excess-module-imports: {max: 2}}}
-    inner: {match: app.loose, rules: {complexity/excess-module-imports: {max: 3}}}
-    facade: {match: app.loose, module_import_exemptions: []}
+overrides:
+  outer: {match: app, rules: {complexity/excess-module-imports: {max: 2}}}
+  inner: {match: app.loose, rules: {complexity/excess-module-imports: {max: 3}}}
+  facade: {match: app.loose, style: {module_import_exemptions: []}}
 """,
     )
     write_project(
@@ -151,7 +150,7 @@ def test_contract_threshold_activates_only_the_configured_scope(tmp_path: Path) 
     root = _project(
         tmp_path,
         IMPORTS,
-        settings="style:\n  overrides:\n    users: {match: app.users, rules: {complexity/excess-module-imports: {severity: hint, max: 0}}}\n",
+        settings="overrides:\n  users: {match: app.users, rules: {complexity/excess-module-imports: {severity: hint, max: 0}}}\n",
     )
     write_project(root, {"app/users/client.py": "from other.pay import Pay\n"})
     [finding] = violations(root)
@@ -185,9 +184,8 @@ def test_off_override_suppression_and_tests_are_respected(tmp_path: Path) -> Non
         IMPORTS,
         settings="""\
 rules: {complexity/excess-module-imports: {severity: warning, max: 2}}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {complexity/excess-module-imports: off}}
+overrides:
+  quiet: {match: app.quiet, rules: {complexity/excess-module-imports: off}}
 """,
     )
     write_project(
@@ -241,7 +239,7 @@ def test_imported_submodules_count_as_modules_but_exported_values_do_not(
     "settings",
     [
         "rules: {complexity/excess-module-imports: {severity: hint, max: -1}}",
-        "style: {overrides: {bad: {match: app, rules: {complexity/excess-module-imports: {max: -1}}}}}",
+        "overrides: {bad: {match: app, rules: {complexity/excess-module-imports: {max: -1}}}}",
         "style: {module_import_exemptions: [unknown]}",
     ],
 )

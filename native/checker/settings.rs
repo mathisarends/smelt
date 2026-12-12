@@ -108,7 +108,7 @@ impl<'a> Settings<'a> {
             .map(|(name, contract)| {
                 let location = match &contract.style_location {
                     Some(location) => format!("{location}.rules"),
-                    None => format!("style.overrides.{name}.rules"),
+                    None => format!("overrides.{name}.rules"),
                 };
                 (
                     name.as_str(),
@@ -169,7 +169,7 @@ impl<'a> Settings<'a> {
                             .contracts
                             .get(name)
                             .and_then(|contract| contract.style_location.clone())
-                            .unwrap_or_else(|| format!("style.overrides.{name}"));
+                            .unwrap_or_else(|| format!("overrides.{name}"));
                         let setting = Setting {
                             value: rule.default_severity.as_str(),
                             broad: false,

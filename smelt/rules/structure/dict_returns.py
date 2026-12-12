@@ -40,7 +40,7 @@ class AnonymousDictType(Rule):
         ),
         fix="Use a frozen dataclass for an internal value, a Pydantic model for validation or a TypedDict for a required dictionary interface. Preserve the serialized representation.",
         canonical="Name fixed-field records with a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces",
-        config=("rules", "style.anonymous_dict_min_keys", "style.overrides"),
+        config=("rules", "rules.modeling/anonymous-dict-return.min_keys", "overrides"),
         smell="Callers must know an undocumented set of field names to read the result.",
         no_smell="Keep genuine lookups or serialized output and document the reason for a local exception.",
         repair="Use a dataclass for an internal value or a Pydantic model for validation, preserving any required mapping interface.",

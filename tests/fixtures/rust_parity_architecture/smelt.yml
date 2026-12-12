@@ -1,5 +1,5 @@
 # Architecture boundaries whose findings the golden reports keep.
-version: 2
+version: 3
 
 project:
   root_packages: [shop]
@@ -55,10 +55,12 @@ style:
   private_modules: forbid
   imports: {style: relative, max_relative_level: 1}
   file_naming: {yaml_extension: yaml, compose_basename: compose}
-  overrides:
-    absolute_imports:
-      match: shop.tools.style.strict
+overrides:
+  absolute_imports:
+    match: shop.tools.style.strict
+    style:
       imports: {style: absolute}
-    private_allowed:
-      match: shop.platform
+  private_allowed:
+    match: shop.platform
+    style:
       private_modules: allow

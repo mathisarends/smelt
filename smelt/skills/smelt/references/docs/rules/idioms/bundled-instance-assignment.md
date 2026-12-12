@@ -36,6 +36,6 @@ Use one direct instance attribute write per statement. Preserve evaluation timin
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain idioms/bundled-instance-assignment`.

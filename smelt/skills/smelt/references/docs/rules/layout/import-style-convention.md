@@ -35,7 +35,7 @@ Use a relative import within the configured dot limit, otherwise use an absolute
 ## Config
 
 - `style.imports`
-- `style.overrides`
+- `overrides`
 - `architecture.import_graph.type_checking`
 
 Explain it in the terminal with `smelt explain layout/import-style-convention`.

@@ -36,6 +36,6 @@ Review moving callers to the defining module or an intentional package API. A su
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain api/reexport-only-module`.

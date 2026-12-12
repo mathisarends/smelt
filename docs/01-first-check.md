@@ -19,7 +19,7 @@ smelt init
 schema. Without comments:
 
 ```yaml
-version: 2
+version: 3
 
 project:
   source_roots: [src]
@@ -78,8 +78,8 @@ tests/test_checkout.py  tests/misplaced-test  [error]
 ✗ 2 errors · 1 warning · 0 hints · 7 modules
 ```
 
-Each finding has a location, a stable code (`idioms/fallback-on-falsy-value`), a name
-(`idioms/fallback-on-falsy-value`), evidence and a repair hint. `smelt check`
+Each finding has a location, a qualified rule name such as
+`idioms/fallback-on-falsy-value`, evidence and a repair hint. `smelt check`
 fails on errors; add `--fail-on warning` to fail on warnings too.
 `smelt explain idioms/fallback-on-falsy-value` prints the reasoning and a good and a bad example.
 

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from smelt.analysis.context import AnalysisContext
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError
 from smelt.config import ConfigError, load_config
+from smelt.config.errors import ConfigIssue
 from smelt.config.loader import config_files, discover_config, raw_config
 from smelt.config.source import SourceStore
 from smelt.engine.migration import (
@@ -29,6 +30,10 @@ if TYPE_CHECKING:
     from smelt.cli.support import Console
 
 
+_REVIEW_VERSION = 2
+_CURRENT_VERSION = 3
+
+
 class _Preview(SourceStore):
     def __init__(self, contents: Mapping[Path, bytes]) -> None:
         self._contents = contents
@@ -44,9 +49,28 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         raise CliError(
             "no smelt.yml found in this directory or its parents", kind="config"
         )
+    root_path = config_files(path).project[-1]
+    version = raw_config(root_path).get("version")
+    if version == _CURRENT_VERSION:
+        loaded = load_config(path)
+        rules = build_rule_set(loaded, lazy=True)
+        policy = RuleSettings(rules, loaded)
+        policy.validate_packages(
+            AnalysisContext(loaded.root, loaded.config, store=loaded.source)
+        )
+        console.print("Configuration already uses the current keys and selectors.")
+        return EXIT_OK
     if args.review_v3:
         return _review_v3(path, console)
-    # A version 2 file cannot load beside version 1 bases or members, so all migrate together.
+    if version == _REVIEW_VERSION:
+        review = review_rules(
+            load_config(path, store=_preview(_migrate_files(path, review=True)))
+        )
+        if review.decisions:
+            issues = [
+                ConfigIssue("migration", decision) for decision in review.decisions
+            ]
+            raise ConfigError(issues)
     files = _migrate_files(path)
     loaded = load_config(path, store=_preview(files))
     rules = build_rule_set(loaded, lazy=True)
@@ -55,7 +79,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))
     enablements = [
         RuleEnablement(location, rule.name, settings.migration_severity(rule, location))
-        for rule, locations in settings.policy_enablements()
+        for rule, locations in (settings.policy_enablements() if version == 1 else ())
         for location in locations
     ]
     root.apply(
@@ -95,7 +119,9 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
 
 
 def _review_v3(path: Path, console: Console) -> int:
-    review = review_rules(load_config(path))
+    review = review_rules(
+        load_config(path, store=_preview(_migrate_files(path, review=True)))
+    )
     console.print("v3 rule review (read-only). Stored debt entries are not converted.")
     if review.changes:
         console.print("Renames and effective merged settings:")
@@ -139,7 +165,7 @@ class _File:
         return self.content != self.original
 
 
-def _migrate_files(path: Path) -> dict[Path, _File]:
+def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
     inputs = config_files(path)
     files = {source: _File(source) for source in (*inputs.project, *inputs.members)}
     project_limits = project_limit_rules(
@@ -165,6 +191,7 @@ def _migrate_files(path: Path) -> dict[Path, _File]:
             ) from exc
         migration = migrate_policy(
             file.after,
+            review=review,
             inherited_rules=inherited_rules,
             project_limits=project_limits if source in bases else frozenset(),
         )

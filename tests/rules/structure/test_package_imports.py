@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("api/prefer-facade-import",))
 EXPORTS = "from .observe import Observe\nfrom .models import Snapshot\n"
 CLIENT = (
@@ -299,8 +299,8 @@ def test_closest_package_can_disable_the_rule(tmp_path: Path) -> None:
         tmp_path,
         config=CONFIG
         + "rules: {api/prefer-facade-import: error}\n"
-        + "style:\n  overrides:\n    local:\n      match: app\n"
-        + "      rules: {api/prefer-facade-import: off}\n",
+        + "overrides:\n  local:\n    match: app\n"
+        + "    rules: {api/prefer-facade-import: off}\n",
     )
     assert violations(root, OPTIONS) == []
 
@@ -396,7 +396,7 @@ def test_package_overrides_scope_the_installed_packages(
 ) -> None:
     config = (
         CONFIG
-        + "style:\n  overrides:\n    api: {match: app.api, third_party_reexports: [web]}\n"
+        + "overrides:\n  api: {match: app.api, style: {third_party_reexports: [web]}}\n"
     )
     root = _installed_project(
         tmp_path,

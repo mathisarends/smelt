@@ -23,7 +23,7 @@ def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\nrules: {{tests/missing-await-assertion: {'warning' if enabled else 'off'}}}",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\nrules: {{tests/missing-await-assertion: {'warning' if enabled else 'off'}}}",
             "app/__init__.py": "from app.accounts import Accounts",
             "app/accounts.py": "class Accounts:\n    async def connect(self, key): pass\n    def terminate(self): pass",
             "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\nfrom app import Accounts\n@pytest.fixture\ndef accounts() -> AsyncMock:\n    return AsyncMock(spec=Accounts)",
@@ -59,7 +59,7 @@ def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
 
 
 def test_async_review_respects_exclusion_and_rule_off(tmp_path: Path) -> None:
-    config = "version: 2\nproject:\n  root_packages:\n  - app\ntests:\n  quality_exclude:\n  - tests/excluded/**\nrules:\n  tests/missing-await-assertion: 'off'\n"
+    config = "version: 3\nproject:\n  root_packages:\n  - app\ntests:\n  quality_exclude:\n  - tests/excluded/**\nrules:\n  tests/missing-await-assertion: 'off'\n"
     write_project(
         tmp_path,
         {
@@ -89,7 +89,7 @@ def test_async_spec_declared_in_conftest_is_available_to_its_consumer(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-await-assertion: warning\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-await-assertion: warning\n",
             "app/__init__.py": "",
             "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\nclass Accounts:\n    async def connect(self): pass\n@pytest.fixture\ndef accounts():\n    yield AsyncMock(spec=Accounts)",
             "tests/test_accounts.py": "def test_connect(accounts):\n    accounts.connect.assert_called_once()",
@@ -115,7 +115,7 @@ def test_await_assertion_rejects_the_missing_await_mutation(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-await-assertion: warning\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-await-assertion: warning\n",
             "app/__init__.py": "",
             test_path: f"""
                 from unittest.mock import AsyncMock

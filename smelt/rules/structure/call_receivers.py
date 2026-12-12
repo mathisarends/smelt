@@ -50,5 +50,5 @@ class InlineConstructorReceiver(Rule):
         canonical=(
             "Bind a newly constructed instance to a name before calling methods on it"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

@@ -18,7 +18,7 @@ house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.24.0",
 Extend it in `smelt.yml`:
 
 ```yaml
-version: 2
+version: 3
 extends: [pkg:house_policy/base.yml]
 ```
 

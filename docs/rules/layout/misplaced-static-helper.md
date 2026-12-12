@@ -41,7 +41,7 @@ Move the helper to module scope with a leading underscore, remove @staticmethod,
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 - `project.test_roots`
 
 Explain it in the terminal with `smelt explain layout/misplaced-static-helper`.

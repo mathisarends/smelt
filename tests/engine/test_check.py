@@ -239,7 +239,7 @@ class TestSuppressions:
             tmp_path,
             {
                 "smelt.yml": (
-                    "version: 2\nproject: {root_packages: [app]}\n"
+                    "version: 3\nproject: {root_packages: [app]}\n"
                     "rules: {tests/private-access: error, meta/unused-suppression: error}\n"
                 ),
                 "app/__init__.py": "",
@@ -260,7 +260,7 @@ class TestSuppressions:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
                 "app/__init__.py": "",
                 "app/api.py": source,
             },
@@ -288,7 +288,7 @@ class TestSuppressions:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, idioms/bundled-instance-assignment: warning}\n",
+                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, idioms/bundled-instance-assignment: warning}\n",
                 "app/__init__.py": "",
                 "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate API\n        self.first = self.second = 0\n",
             },

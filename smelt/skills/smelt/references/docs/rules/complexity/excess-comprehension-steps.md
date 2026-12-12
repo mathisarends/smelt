@@ -31,6 +31,6 @@ Name the per-item decision or use an explicit loop. Preserve generator laziness,
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/excess-comprehension-steps`.

@@ -19,7 +19,7 @@ def _project(
     return write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\n{section}{policy}",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{section}{policy}",
             "app/__init__.py": "",
             path: source,
         },
@@ -150,9 +150,8 @@ def test_duplicate_doubles_count_modules_and_list_each_definition(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
-            f"tests: {{duplicate_test_double_min_modules: {minimum}}}\n"
-            "rules: {tests/duplicate-test-double: hint}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            f"rules: {{tests/duplicate-test-double: {{severity: hint, min_modules: {minimum}}}}}\n",
             "app/__init__.py": "from app.ports import Port\n",
             "app/ports.py": "from typing import Protocol\nclass Port(Protocol): ...\nclass Concrete(Port): ...\n",
             "tests/test_a.py": "from app import Port as Contract\nclass First(Contract): ...\nclass Second(Contract): ...\n",
@@ -181,7 +180,7 @@ def test_duplicate_doubles_do_not_span_workspace_members(tmp_path: Path) -> None
         tmp_path,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
-            "smelt.yml": "version: 2\nproject: {workspace: uv, source_roots: [src]}\n",
+            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\n",
             "libs/ports/src/ports/__init__.py": "from abc import ABC\nclass Port(ABC): ...\n",
             "libs/ports/tests/test_a.py": "from ports import Port\nclass First(Port): ...\n",
             "libs/client/src/client/__init__.py": "",

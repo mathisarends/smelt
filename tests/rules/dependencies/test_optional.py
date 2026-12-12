@@ -6,7 +6,7 @@ from smelt.engine.briefing import build_briefing, render_briefing, resolve_targe
 from tests.helpers import check, violations, write_project
 
 _CONFIG = """
-version: 2
+version: 3
 project: {root_packages: [app]}
 architecture:
   optional_imports:

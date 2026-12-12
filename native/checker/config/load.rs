@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
-const VERSION_1: &str = "version 1 is no longer read; run `smelt config migrate --write` to convert this file to version 2";
+const OUTDATED_VERSION: &str = "versions 1 and 2 are no longer read; run `smelt config migrate --write` to convert this file to version 3";
 
 /// A validated configuration and where its values came from.
 pub struct LoadedConfig {
@@ -139,8 +139,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         Err(error) => return Err(error),
     };
     if composed.rule_layers.len() > 1 {
-        let layers = validated_layers(&composed.rule_layers)
-            .map_err(|issues| with_origins(ConfigError::new(issues, Some(name)), &composed))?;
+        let layers = validated_layers(&composed)?;
         config["__rule_layers__"] = Value::Array(layers);
     }
     let mut shown: Vec<Issue> = if composed.composite() {
@@ -167,14 +166,14 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
     })
 }
 
-fn validated_layers(layers: &[Yaml]) -> Result<Vec<Value>, Vec<Issue>> {
+fn validated_layers(composed: &Composition) -> Result<Vec<Value>, ConfigError> {
     let ty = rules_layer_ty();
-    let mut validated = Vec::with_capacity(layers.len());
-    for layer in layers {
+    let mut validated = Vec::with_capacity(composed.rule_layers.len());
+    for (layer, source) in composed.rule_layers.iter().zip(&composed.rule_sources) {
         let mut validator = Validator::at_key("rules");
         match validator.check(&ty, layer) {
             Some(value) if validator.issues.is_empty() => validated.push(value),
-            _ => return Err(validator.issues),
+            _ => return Err(ConfigError::new(validator.issues, Some(source.clone()))),
         }
     }
     Ok(validated)
@@ -246,13 +245,15 @@ fn collect_configs(directory: &Path, found: &mut Vec<PathBuf>) {
 }
 
 fn outdated_versions(raw: &Yaml) -> Vec<Issue> {
-    let is_one = |file: &Yaml| {
-        matches!(file.get("version"), Some(Yaml::Int(1) | Yaml::Bool(true)))
-            || matches!(file.get("version"), Some(Yaml::Float(value)) if *value == 1.0)
+    let is_outdated = |file: &Yaml| {
+        matches!(
+            file.get("version"),
+            Some(Yaml::Int(1 | 2) | Yaml::Bool(true))
+        ) || matches!(file.get("version"), Some(Yaml::Float(value)) if *value == 1.0 || *value == 2.0)
     };
     let mut issues = Vec::new();
-    if is_one(raw) {
-        issues.push(Issue::new("version", VERSION_1));
+    if is_outdated(raw) {
+        issues.push(Issue::new("version", OUTDATED_VERSION));
     }
     for (name, member) in raw
         .get("members")
@@ -260,9 +261,12 @@ fn outdated_versions(raw: &Yaml) -> Vec<Issue> {
         .into_iter()
         .flatten()
     {
-        if member.as_map().is_some() && is_one(member) {
+        if member.as_map().is_some() && is_outdated(member) {
             let name = name.as_str().map_or_else(|| name.repr(), str::to_owned);
-            issues.push(Issue::new(format!("members.{name}.version"), VERSION_1));
+            issues.push(Issue::new(
+                format!("members.{name}.version"),
+                OUTDATED_VERSION,
+            ));
         }
     }
     issues
@@ -285,7 +289,7 @@ fn parse_config(
     if raw.get("version").is_none() {
         return Err(fail(vec![Issue::new(
             "version",
-            "`version: 2` is required",
+            "`version: 3` is required",
         )]));
     }
     let outdated = outdated_versions(raw);
@@ -357,17 +361,13 @@ fn with_root_packages(config: &mut Value, root: &Path) -> Result<(), Vec<Issue>>
 
 /// Whether the root rules enable architecture/uncovered-source.
 pub fn strict_coverage(config: &Value) -> bool {
-    let mut setting = None;
-    for layer in rule_layers(config) {
-        for key in UNCOVERED_SOURCE {
-            if let Some(value) = layer.get(key) {
-                setting = Some(value.clone());
-            }
-        }
-    }
-    let severity = match &setting {
+    let setting = rule_layers(config)
+        .into_iter()
+        .rev()
+        .find_map(|layer| layer.get(UNCOVERED_SOURCE));
+    let severity = match setting {
         Some(Value::Object(entry)) => entry.get("severity"),
-        other => other.as_ref(),
+        other => other,
     };
     severity.is_some_and(|value| !value.is_null() && value != "off")
 }
@@ -391,11 +391,13 @@ fn inline_reasons(policy: &mut Value) {
     }
 }
 
-fn dump_style(style: &mut Value) {
-    if let Some(overrides) = style.get_mut("overrides").and_then(Value::as_object_mut) {
-        overrides.values_mut().for_each(inline_reasons);
+fn dump_style(config: &mut Value) {
+    if let Some(overrides) = config.get_mut("overrides").and_then(Value::as_object_mut) {
+        for entry in overrides.values_mut() {
+            inline_reasons(&mut entry["style"]);
+        }
     }
-    inline_reasons(style);
+    inline_reasons(&mut config["style"]);
 }
 
 fn dump_architecture(architecture: &mut Value) {
@@ -435,7 +437,7 @@ pub fn dump_model(config: &Value) -> Value {
         project.shift_remove("__set__");
     }
     dump_architecture(&mut dumped["architecture"]);
-    dump_style(&mut dumped["style"]);
+    dump_style(&mut dumped);
     if let Some(members) = dumped["members"].as_object_mut() {
         for member in members.values_mut() {
             if let Some(entries) = member.as_object_mut() {
@@ -443,7 +445,7 @@ pub fn dump_model(config: &Value) -> Value {
                 entries.shift_remove("__packages__");
             }
             dump_architecture(&mut member["architecture"]);
-            dump_style(&mut member["style"]);
+            dump_style(member);
         }
     }
     dumped

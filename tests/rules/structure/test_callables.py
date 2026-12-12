@@ -5,7 +5,7 @@ import pytest
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
-CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("idioms/prefer-callable-instance",))
 SINGLE_METHOD = (
     "class ReportService:\n    def generate(self, report_id): return report_id\n"
@@ -124,7 +124,7 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
         root,
         {
             "smelt.yml": CONFIG
-            + "style:\n  overrides:\n    api: {match: app, rules: {idioms/prefer-callable-instance: hint}}\n"
+            + "overrides:\n  api: {match: app, rules: {idioms/prefer-callable-instance: hint}}\n"
         },
     )
     assert [v.code for v in violations(root)] == ["idioms/prefer-callable-instance"]
@@ -134,7 +134,7 @@ def test_opt_in_selection_and_closest_package_override(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + "rules: {idioms/prefer-callable-instance: hint}\n"
-            + "style:\n  overrides:\n    api: {match: app, rules: {idioms/prefer-callable-instance: off}}\n"
+            + "overrides:\n  api: {match: app, rules: {idioms/prefer-callable-instance: off}}\n"
         },
     )
     assert violations(root, OPTIONS) == []

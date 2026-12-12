@@ -9,12 +9,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 2
+version: 3
 project: {root_packages: [app]}
-style:
-  overrides:
-    errors:
-      match: app
+overrides:
+  errors:
+    match: app
+    style:
       errors: {base: app.errors.AppError}
 """
 SELECT = CheckOptions(select=("modeling/prefer-domain-exception",))
@@ -172,7 +172,7 @@ def test_exempts_protocol_dunders_and_pydantic_validators(tmp_path: Path) -> Non
 
 
 def test_nested_package_can_lift_the_policy(tmp_path: Path) -> None:
-    config = POLICY + "    cli:\n      match: app.cli\n      errors: {}\n"
+    config = POLICY + "  cli:\n    match: app.cli\n    style:\n      errors: {}\n  "
     source = "def fail():\n    raise RuntimeError('boom')\n"
     root = _project(
         tmp_path,
@@ -198,7 +198,7 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "def fail():\n    raise ValueError\n",
-        config="version: 2\nproject: {root_packages: [app]}\n",
+        config="version: 3\nproject: {root_packages: [app]}\n",
     )
 
     assert [

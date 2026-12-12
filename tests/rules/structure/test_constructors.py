@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/excess-constructor-decisions",))
 SOURCE = """\
 class Client:
@@ -33,9 +33,8 @@ def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
             "smelt.yml": CONFIG
             + """
 rules: {complexity/excess-constructor-parameters: hint}
-style:
-  overrides:
-    wide: {match: app.records, rules: {complexity/excess-constructor-parameters: {max: 10}}}
+overrides:
+  wide: {match: app.records, rules: {complexity/excess-constructor-parameters: {max: 10}}}
 """,
             "app/__init__.py": "",
             "app/services.py": """\
@@ -190,10 +189,9 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         SOURCE,
         settings="""\
 rules: {complexity/excess-constructor-decisions: {severity: warning, max: 3}}
-style:
-  overrides:
-    outer: {match: app, rules: {complexity/excess-constructor-decisions: {max: 0}}}
-    inner: {match: app.legacy, rules: {complexity/excess-constructor-decisions: {max: 3}}}
+overrides:
+  outer: {match: app, rules: {complexity/excess-constructor-decisions: {max: 0}}}
+  inner: {match: app.legacy, rules: {complexity/excess-constructor-decisions: {max: 3}}}
 """,
     )
     write_project(root, {"app/legacy/__init__.py": "", "app/legacy/model.py": SOURCE})
@@ -224,9 +222,8 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
             "smelt.yml": CONFIG
             + """\
 rules: {complexity/excess-constructor-decisions: warning}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {complexity/excess-constructor-decisions: off}}
+overrides:
+  quiet: {match: app.quiet, rules: {complexity/excess-constructor-decisions: off}}
 """,
             "app/quiet/__init__.py": SOURCE,
             "app/intentional.py": SOURCE.replace(
@@ -243,7 +240,7 @@ style:
     "setting",
     [
         "rules: {complexity/excess-constructor-decisions: {severity: hint, max: -1}}",
-        "style: {overrides: {bad: {match: app, rules: {complexity/excess-constructor-decisions: {max: -1}}}}}",
+        "overrides: {bad: {match: app, rules: {complexity/excess-constructor-decisions: {max: -1}}}}",
     ],
 )
 def test_rejects_negative_limits(tmp_path: Path, setting: str) -> None:

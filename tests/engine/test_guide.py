@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 2
+version: 3
 project: {root_packages: [app]}
 architecture:
   layers:
@@ -28,10 +28,10 @@ architecture:
 style:
   dataclass_options: [slots, frozen]
   reexports: alias
-  overrides:
-    domain:
-      match: app.domain
-      rules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}
+overrides:
+  domain:
+    match: app.domain
+    rules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}
 tests: {layout: mirror}
 """
 
@@ -161,7 +161,7 @@ def test_future_annotation_guide_follows_the_python_target(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\n"
+            "smelt.yml": "version: 3\n"
             f'project: {{root_packages: [app], python_version: "{python_version}"}}\n'
             "style: {future_annotations: when-needed}\n",
             "app/__init__.py": "",

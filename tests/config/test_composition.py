@@ -6,6 +6,7 @@ import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.config.loader import config_files
+from smelt.config.models import RuleOverride
 from tests.helpers import check, write_project
 
 _POLICIES = Path(__file__).resolve().parents[2] / "policies"
@@ -17,7 +18,7 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
     write_project(
         tmp_path,
         {
-            "policy/base.yml": "version: 2\nrules: {architecture/import-cycle: error, tests/unbounded-wait: warning}\ntests: {duplicate_test_double_min_modules: 5}\nproject: {source_roots: [src], test_roots: [tests]}\n",
+            "policy/base.yml": "version: 3\nrules: {architecture/import-cycle: error, tests/unbounded-wait: warning, tests/duplicate-test-double: {min_modules: 5}}\nproject: {source_roots: [src], test_roots: [tests]}\n",
             "first/smelt.yml": "extends: ../policy/base.yml\nrules: {architecture/uncovered-source: error}\narchitecture: {layers: {domain: {path: domain, modules: [first]}}}\n",
             "second/smelt.yml": "extends: ../policy/base.yml\nrules: {tests/unbounded-wait: error}\narchitecture: {layers: {domain: {path: domain, modules: [second]}}}\n",
             "first/src/first/__init__.py": "",
@@ -29,11 +30,13 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
     second = load_config(tmp_path / "second/smelt.yml")
 
     assert first.config.rules == {
+        "tests/duplicate-test-double": RuleOverride(min_modules=5),
         "architecture/import-cycle": "error",
         "tests/unbounded-wait": "warning",
         "architecture/uncovered-source": "error",
     }
     assert second.config.rules == {
+        "tests/duplicate-test-double": RuleOverride(min_modules=5),
         "architecture/import-cycle": "error",
         "tests/unbounded-wait": "error",
     }
@@ -54,7 +57,7 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 2\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {path: domain, may_depend_on: [application]}\n    application: {path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: architecture/forbidden-layer-dependency, paths: ['**']}]\n",
+            "base.yml": "version: 3\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {path: domain, may_depend_on: [application]}\n    application: {path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: architecture/forbidden-layer-dependency, paths: ['**']}]\n",
             "policy/team.yml": "extends: ../base.yml\narchitecture: {layers: {domain: {may_depend_on: []}}}\n",
             "smelt.yml": "extends: policy/team.yml\nproject: {exclude: []}\ntests: {quality_exclude: []}\nignore: []\n",
         },
@@ -80,15 +83,16 @@ def test_replacing_style_options_drops_their_inherited_legacy_reasons(
         tmp_path,
         {
             "base.yml": """
-                version: 2
+                version: 3
                 project: {root_packages: [app]}
                 style:
                   future_annotations: forbid
                   module_docstrings: require
                   reasons: {future_annotations: Old policy., module_docstrings: Keep this reason.}
-                  overrides:
-                    app:
-                      match: app
+                overrides:
+                  app:
+                    match: app
+                    style:
                       future_annotations: allow
                       reasons: {future_annotations: Old package policy.}
                 """,
@@ -96,8 +100,8 @@ def test_replacing_style_options_drops_their_inherited_legacy_reasons(
                 extends: base.yml
                 style:
                   future_annotations: {value: when-needed, reason: Current policy.}
-                  overrides:
-                    app: {future_annotations: forbid}
+                overrides:
+                  app: {style: {future_annotations: forbid}}
                 """,
         },
     )
@@ -110,9 +114,9 @@ def test_replacing_style_options_drops_their_inherited_legacy_reasons(
         "future_annotations": "Current policy.",
         "module_docstrings": "Keep this reason.",
     }
-    assert style.overrides["app"].future_annotations == "forbid"
-    assert style.overrides["app"].reasons == {}
-    assert "style.overrides.app.reasons.future_annotations" not in loaded.origins
+    assert loaded.config.overrides["app"].style.future_annotations == "forbid"
+    assert loaded.config.overrides["app"].style.reasons == {}
+    assert "overrides.app.reasons.future_annotations" not in loaded.origins
 
 
 def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> None:
@@ -120,14 +124,15 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
         tmp_path,
         {
             "style.yml": "rules: {tests/unbounded-wait: warning, architecture/import-cycle: warning}\n",
-            "team.yml": "rules: {tests/unbounded-wait: error}\ntests: {duplicate_test_double_min_modules: 5}\n",
-            "smelt.yml": "version: 2\nextends: [style.yml, team.yml]\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\n",
+            "team.yml": "rules: {tests/unbounded-wait: error, tests/duplicate-test-double: {min_modules: 5}}\n",
+            "smelt.yml": "version: 3\nextends: [style.yml, team.yml]\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\n",
         },
     )
 
     loaded = load_config(tmp_path / "smelt.yml")
 
     assert loaded.config.rules == {
+        "tests/duplicate-test-double": RuleOverride(min_modules=5),
         "tests/unbounded-wait": "error",
         "architecture/import-cycle": "error",
     }
@@ -149,7 +154,7 @@ def test_package_base_is_read_from_the_import_search_path(
         {
             "site/house_policy/python/base.yml": "extends: shared.yml\nrules: {tests/unbounded-wait: error}\n",
             "site/house_policy/python/shared.yml": "rules: {architecture/import-cycle: error}\n",
-            "project/smelt.yml": "version: 2\nextends: pkg:house_policy/python/base.yml\nproject: {root_packages: [app]}\n",
+            "project/smelt.yml": "version: 3\nextends: pkg:house_policy/python/base.yml\nproject: {root_packages: [app]}\n",
             "project/app/__init__.py": "",
         },
     )
@@ -178,7 +183,7 @@ def test_repository_house_policy_activates_every_rule_it_names(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
@@ -197,7 +202,7 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -319,7 +324,7 @@ def test_cycles_report_the_chain_even_with_equivalent_paths(tmp_path: Path) -> N
             "rules.architecture/import-cycle.reason",
         ),
         ("architecture: {layerz: {}}", "architecture.layerz"),
-        ("version: 3", "version"),
+        ("version: 4", "version"),
     ],
 )
 def test_effective_validation_reports_the_base_origin(
@@ -330,7 +335,7 @@ def test_effective_validation_reports_the_base_origin(
         {
             "base.yml": base,
             "smelt.yml": "extends: base.yml\nproject: {root_packages: [app]}\n"
-            + ("" if base.startswith("version") else "version: 2\n"),
+            + ("" if base.startswith("version") else "version: 3\n"),
         },
     )
 
@@ -348,7 +353,7 @@ def test_inherited_duplicate_yaml_keys_are_still_errors(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": "rules: {architecture/import-cycle: error, architecture/import-cycle: off}\n",
-            "smelt.yml": "extends: base.yml\nversion: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "extends: base.yml\nversion: 3\nproject: {root_packages: [app]}\n",
         },
     )
 
@@ -368,7 +373,7 @@ def test_composition_never_supplies_missing_required_values(tmp_path: Path) -> N
         },
     )
 
-    with pytest.raises(ConfigError, match=r"version: 2.*required"):
+    with pytest.raises(ConfigError, match=r"version: 3.*required"):
         load_config(tmp_path / "smelt.yml")
 
 
@@ -376,7 +381,7 @@ def test_recursive_yaml_aliases_are_configuration_errors(tmp_path: Path) -> None
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: &loop {root_packages: [app], nested: *loop}\n"
+            "smelt.yml": "version: 3\nproject: &loop {root_packages: [app], nested: *loop}\n"
         },
     )
 
@@ -409,9 +414,28 @@ def test_absolute_parent_paths_are_rejected(tmp_path: Path) -> None:
 
 
 def test_removed_preset_points_to_explicit_rules(tmp_path: Path) -> None:
-    write_project(tmp_path, {"smelt.yml": "extends: smelt:recommended\nversion: 2\n"})
+    write_project(tmp_path, {"smelt.yml": "extends: smelt:recommended\nversion: 3\n"})
 
     with pytest.raises(ConfigError, match="list rules individually") as caught:
         load_config(tmp_path / "smelt.yml")
 
     assert caught.value.issues[0].path == "extends"
+
+
+def test_invalid_rule_layer_reports_the_declaring_file_and_yaml_key(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {complexity/excess-positional-parameters: {max: 2}}\n",
+            "smelt.yml": "extends: base.yml\nrules: {complexity/excess-positional-parameters: {}}\n",
+            "app/__init__.py": "",
+        },
+    )
+    with pytest.raises(ConfigError) as error:
+        load_config(tmp_path / "smelt.yml")
+    assert str(error.value) == (
+        "invalid configuration in smelt.yml\n"
+        "  rules.complexity/excess-positional-parameters: a rule entry must set a severity or a rule parameter"
+    )

@@ -25,12 +25,12 @@ ISSUE_EXAMPLE = (
 
 def _config(*, version: str = "3.12", policy: str | None = None) -> str:
     contracts = (
-        f"style:\n  overrides:\n    headers: {{match: app, future_annotations: {policy}}}\n"
+        f"overrides:\n  headers: {{match: app, style: {{future_annotations: {policy}}}}}\n"
         if policy
         else ""
     )
     return (
-        "version: 2\nproject:\n  root_packages: [app]\n"
+        "version: 3\nproject:\n  root_packages: [app]\n"
         f'  python_version: "{version}"\n{contracts}'
     )
 

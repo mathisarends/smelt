@@ -37,6 +37,6 @@ With all, use a plain import and include the name in __all__ if it belongs to th
 
 - `rules`
 - `style.reexports`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain api/reexport-convention`.

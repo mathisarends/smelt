@@ -41,6 +41,6 @@ Move wire models to schemas.py and HTTP error values to errors.py, then import t
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain frameworks/fastapi-canon-contract-in-router`.

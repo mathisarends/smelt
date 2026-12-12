@@ -21,7 +21,7 @@ class MissingSkipReason(Rule):
             "decorators, wherever they appear in analyzed test modules: as "
             "decorators, pytestmark values, pytest.param marks or markers added in "
             "conftest.py hooks. A quarantine needs a reason that matches "
-            "tests.skip_reason_pattern, a Rust regular expression that matches an "
+            "rules.tests/missing-skip-reason.reason_pattern, a Rust regular expression that matches an "
             "issue reference or a link by default, "
             "in its reason argument or in a comment on its line or directly above. "
             "An environment limit only needs a non-empty reason: skipif and xfail "
@@ -51,10 +51,14 @@ class MissingSkipReason(Rule):
             "Fix the test where possible. Otherwise give a quarantine a tracked "
             'reason such as reason="#123: <why>", or a comment that references '
             "the issue, and name the environment limit in the reason of a "
-            "conditional skip. Set tests.skip_reason_pattern to your tracker's "
+            "conditional skip. Set rules.tests/missing-skip-reason.reason_pattern to your tracker's "
             "references, for example 'PROJ-\\d+'. No source is rewritten. Enable "
             "rules: {tests/missing-skip-reason: warning} or select tests/missing-skip-reason."
         ),
         canonical="Give every skip, xfail and rerun marker a reason that references an issue",
-        config=("rules", "tests.skip_reason_pattern", "tests.quality_exclude"),
+        config=(
+            "rules",
+            "rules.tests/missing-skip-reason.reason_pattern",
+            "tests.quality_exclude",
+        ),
     )

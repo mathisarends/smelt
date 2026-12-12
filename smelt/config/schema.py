@@ -1,7 +1,7 @@
 import re
 from typing import Any
 
-from smelt.config.models import PackagePolicy, SmeltConfig
+from smelt.config.models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
 
 SCHEMA_ID = (
     "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"
@@ -24,9 +24,26 @@ def config_json_schema() -> dict[str, Any]:
         definition.pop("required", None)
     # An entry sets max, or explains its severity with a reason.
     schema["$defs"]["RuleOverride"]["anyOf"] = [
-        {"required": ["max"]},
+        *(
+            {"required": [name]}
+            for name in (
+                "max",
+                "min_keys",
+                "reason_pattern",
+                "min_modules",
+                "repeated_cleanup",
+            )
+        ),
         {"required": ["severity", "reason"]},
     ]
+    for field in TEST_PARAMETERS:
+        del schema["$defs"]["TestsConfig"]["properties"][field]
+    schema["$defs"]["ImportStyleConfig"] = {
+        "anyOf": [
+            {"enum": ["absolute", "relative"]},
+            schema["$defs"]["ImportStyleConfig"],
+        ]
+    }
     _describe_style_values(schema["$defs"])
     # Member configs are separate files; the root never writes them inline.
     schema["properties"].pop("members", None)
@@ -62,7 +79,7 @@ def config_json_schema() -> dict[str, Any]:
 
 
 def _describe_style_values(definitions: dict[str, Any]) -> None:
-    for model in ("StyleConfig", "StyleOverride", "MemberStyleConfig"):
+    for model in ("StyleConfig", "MemberStyleConfig"):
         properties = definitions[model]["properties"]
         properties["reasons"]["deprecated"] = True
         for name in PackagePolicy.model_fields:

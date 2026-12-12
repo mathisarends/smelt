@@ -47,6 +47,10 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     ]
     assert schema["$defs"]["RuleOverride"]["anyOf"] == [
         {"required": ["max"]},
+        {"required": ["min_keys"]},
+        {"required": ["reason_pattern"]},
+        {"required": ["min_modules"]},
+        {"required": ["repeated_cleanup"]},
         {"required": ["severity", "reason"]},
     ]
 
@@ -58,7 +62,7 @@ def test_editor_schema_accepts_inline_style_reasons() -> None:
     assert {"$ref": "#/$defs/MemberStyleConfig"} in schema["properties"]["style"][
         "anyOf"
     ]
-    for name in ("StyleConfig", "MemberStyleConfig", "StyleOverride"):
+    for name in ("StyleConfig", "MemberStyleConfig"):
         properties = definitions[name]["properties"]
         assert properties["reasons"]["deprecated"] is True
         _, reasoned = properties["future_annotations"]["anyOf"]
@@ -102,3 +106,14 @@ def test_package_completion_and_runtime_rule_scope_agree() -> None:
     assert "visibility/prefer-private-symbol" in source
     assert "tests/unbounded-wait" not in source
     assert "architecture/uncovered-source" not in source
+
+
+def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
+    schema = config_json_schema()["$defs"]
+    rules = schema["RuleSettings"]["properties"]
+    assert "min_keys" not in rules["modeling/anonymous-dict-return"]["properties"]
+    assert rules["modeling/anonymous-dict-return"]["properties"]["max"] is False
+    assert "max" not in rules["complexity/excess-positional-parameters"]["properties"]
+    assert rules["tests/inline-cleanup"]["properties"]["min_keys"] is False
+    assert "repeated_cleanup" not in rules["tests/inline-cleanup"]["properties"]
+    assert schema["BroadRuleSetting"]["anyOf"][1]["properties"]["min_keys"] is False

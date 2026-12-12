@@ -591,7 +591,7 @@ def render_config(
         modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
         "# rule details: `smelt explain <rule>`.",
-        "version: 2",
+        "version: 3",
     ]
     out.extend(
         [
@@ -655,7 +655,7 @@ def policy_rules(*drafts: Mapping[str, Any]) -> list[str]:
     for draft in drafts:
         try:
             configs.append(
-                SmeltConfig.model_validate({"version": 2, "project": {}, **draft})
+                SmeltConfig.model_validate({"version": 3, "project": {}, **draft})
             )
         except ValidationError:
             continue

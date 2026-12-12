@@ -75,7 +75,7 @@ installed skill records the CLI version that installed it.
   dictionary unpacking and typing/implicit-keyword-contract one-use keyword dictionaries. Review omitted
   fields, key precedence and evaluation order before changing these interfaces.
 - Keep shared conventions in `style` and package-specific choices in
-  `style.overrides`. Enable an option's rule in an override's `rules` to check
+  `overrides`. Enable an option's rule in an override's `rules` to check
   only those packages. `smelt context TARGET --format json` shows effective `style` and
   `rule_details`, with sources and exception reasons.
 - In a uv workspace, keep `project.workspace: uv` in the root `smelt.yml`.
@@ -87,7 +87,7 @@ installed skill records the CLI version that installed it.
   | Local `extends` base | Optional root defaults. Mappings merge, lists replace and rules apply in layers. |
   | Member `smelt.yml` | Local layers, features and package APIs. Root style and rules are inherited. Add local style/rule exceptions, ignores, exclusions or debt here. |
 
-  Keep package APIs and `style.overrides` with their owning project or member.
+  Keep package APIs and `overrides` with their owning project or member.
   A member without local layers still inherits shared style. Boundaries between
   members live in root `architecture.members` (architecture/member-boundary).
   Declare imported member distributions in `project.dependencies` or
@@ -100,7 +100,7 @@ installed skill records the CLI version that installed it.
   Run the root check before finishing work that changes shared packages. A
   member override that lowers root severity must use
   `{severity: warning, reason: "specific justification"}` (or `off`/`hint`).
-  Use the same rule syntax in `style.overrides.<name>.rules`.
+  Use the same rule syntax in `overrides.<name>.rules`.
   For member style changes, use `{value: ..., reason: "specific justification"}`.
   `on` uses the catalog
   severity, and a winning individual entry needs its own reason. Strict coverage
@@ -124,7 +124,7 @@ installed skill records the CLI version that installed it.
   suppress a whole function body. Keep exceptions narrow and address unused ones.
 - Exit codes are `0` for passing, `1` for findings at the failure threshold, `2`
   for usage/configuration/analysis errors. Hints do not fail a check. JSON check
-  reports use schema 2; inspect scope, comparison and coverage before interpreting
+  reports use schema 3; inspect scope, comparison and coverage before interpreting
   `passed`. Changed/staged checks report new findings under current/index policy,
   including effects elsewhere; they do not inventory all existing violations.
 - Smelt never replaces tests, Ruff or a type checker. It analyzes source statically;

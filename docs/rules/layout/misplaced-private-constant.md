@@ -40,6 +40,6 @@ Move the constant to the same module with a leading underscore, then update clas
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/misplaced-private-constant`.

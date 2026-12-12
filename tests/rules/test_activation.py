@@ -29,7 +29,7 @@ BASELINE = {
 
 def _loaded(extra: dict[str, object]) -> LoadedConfig:
     config = SmeltConfig.model_validate(
-        {"version": 2, "project": {"root_packages": ["app"]}, **extra}
+        {"version": 3, "project": {"root_packages": ["app"]}, **extra}
     )
     return LoadedConfig(config, Path("smelt.yml"))
 
@@ -134,7 +134,10 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"rules": {"architecture/uncovered-source": "error"}},
             {"architecture/uncovered-source"},
         ),
-        ({"tests": {"repeated_cleanup": {}}}, {"tests/inline-cleanup"}),
+        (
+            {"rules": {"tests/inline-cleanup": {"repeated_cleanup": {}}}},
+            {"tests/inline-cleanup"},
+        ),
         ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
         ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
         (
@@ -263,7 +266,15 @@ def test_a_package_policy_or_a_rules_entry_enables_its_rule(
         {"architecture": {"packages": entry}}
         if policy.keys()
         & {"public", "required", "min_imports_to_bundle", "min_importers_to_export"}
-        else {"style": {"overrides": entry}}
+        else {
+            "overrides": {
+                "api": {
+                    "match": "app",
+                    "style": {k: v for k, v in policy.items() if k != "rules"},
+                    "rules": policy.get("rules", {}),
+                }
+            }
+        }
     )
     assert _checked(options) == expected
 
@@ -295,12 +306,12 @@ SHARED_OPTIONS = [
 def test_a_single_rule_option_enables_its_rule(
     policy: dict[str, object], expected: set[str], level: str
 ) -> None:
-    structure = (
-        policy
+    structure: dict[str, object] = (
+        {"style": policy}
         if level == "style"
-        else {"overrides": {"api": {"match": "app", **policy}}}
+        else {"overrides": {"api": {"match": "app", "style": policy}}}
     )
-    assert _checked({"style": structure}) == expected
+    assert _checked(structure) == expected
 
 
 @pytest.mark.parametrize(
@@ -411,10 +422,8 @@ def test_an_override_option_is_enabled_in_that_override() -> None:
         build_rule_set(),
         _loaded(
             {
-                "style": {
-                    "overrides": {
-                        "api": {"match": "app", "module_import_exemptions": []}
-                    }
+                "overrides": {
+                    "api": {"match": "app", "style": {"module_import_exemptions": []}}
                 }
             }
         ),
@@ -423,7 +432,7 @@ def test_an_override_option_is_enabled_in_that_override() -> None:
     [(rule, locations)] = settings.policy_enablements()
 
     assert rule.code == "complexity/excess-module-imports"
-    assert locations == (("style", "overrides", "api", "rules"),)
+    assert locations == (("overrides", "api", "rules"),)
     assert settings.status(rule) == RuleStatus("scoped")
     assert settings.global_value(rule) is None
 

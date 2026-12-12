@@ -26,7 +26,7 @@ class ConditionalDictUnpacking(Rule):
             "the distinction between missing, None and falsy values."
         ),
         canonical="Build optional dictionary fields explicitly or use a model serializer",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         smell="Readers have to reconstruct which fields exist from conditional ** expansions.",
         no_smell="Keep a required single expression with a reasoned local exception.",
         repair="Express optional fields explicitly and preserve key precedence and omission semantics.",

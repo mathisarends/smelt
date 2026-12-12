@@ -12,12 +12,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 2
+version: 3
 project: {root_packages: [app, library]}
-style:
-  overrides:
-    local:
-      match: app
+overrides:
+  local:
+    match: app
+    style:
       imports: {style: relative, max_relative_level: 1}
 """
 OPTIONS = CheckOptions(select=("layout/import-style-convention",))
@@ -117,7 +117,7 @@ def test_absolute_mode_rejects_even_single_dot_imports(tmp_path: Path) -> None:
 def test_nested_package_can_override_import_style(tmp_path: Path) -> None:
     config = (
         CONFIG.replace("style: relative", "style: absolute")
-        + "    adapter:\n      match: app.pkg\n      imports: {style: relative}\n"
+        + "  adapter:\n    match: app.pkg\n    style:\n      imports: {style: relative}\n  "
     )
     _project(tmp_path, "from .models import Record", config=config)
     write_project(tmp_path, {"app/other.py": "from .domain import Entity\n"})
@@ -127,7 +127,8 @@ def test_nested_package_can_override_import_style(tmp_path: Path) -> None:
 
 def test_conflicting_policies_for_same_package_fail_explicitly(tmp_path: Path) -> None:
     config = (
-        CONFIG + "    conflict:\n      match: app\n      imports: {style: absolute}\n"
+        CONFIG
+        + "  conflict:\n    match: app\n    style:\n      imports: {style: absolute}\n  "
     )
     _project(tmp_path, "", config=config)
 
@@ -161,7 +162,7 @@ def test_omitted_policy_preserves_all_styles(tmp_path: Path) -> None:
     _project(
         tmp_path,
         "from ..domain import Entity\nfrom app.pkg import models",
-        config="version: 2\nproject: {root_packages: [app, library]}\n",
+        config="version: 3\nproject: {root_packages: [app, library]}\n",
     )
 
     assert violations(tmp_path, OPTIONS) == []

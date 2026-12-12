@@ -35,6 +35,6 @@ Review whether postponement is part of the module's runtime contract, then remov
 ## Config
 
 - `style.future_annotations`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/redundant-future-annotations`.

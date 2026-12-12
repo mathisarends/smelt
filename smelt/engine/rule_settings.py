@@ -6,7 +6,13 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal
 
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
-from smelt.config.models import ALL_RULES, LIMIT_RULES, POLICY_DEFAULTS, RuleOverride
+from smelt.config.models import (
+    ALL_RULES,
+    LIMIT_RULES,
+    POLICY_DEFAULTS,
+    RULE_PARAMETERS,
+    RuleOverride,
+)
 from smelt.config.patterns import module_matches
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category, Severity
@@ -22,15 +28,14 @@ if TYPE_CHECKING:
 
 _STRICT_COVERAGE = "architecture/uncovered-source"
 _RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
-_LIMIT_CODES = dict(LIMIT_RULES.values())
 # The comprehension limit counts for clauses, so a comprehension has at least one.
 _MINIMUM_MAX = {"complexity/excess-comprehension-steps": 1}
 # Project-wide limits: package and member entries cannot refine them.
 _ROOT_LIMITS = frozenset(
-    LIMIT_RULES[option][0]
+    LIMIT_RULES[option]
     for option in ("max_patches_per_test", "max_uncovered_facade_callers")
 )
-_LIMIT_OPTIONS = {code: option for option, (code, _) in LIMIT_RULES.items()}
+_LIMIT_OPTIONS = {code: option for option, code in LIMIT_RULES.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +158,7 @@ class RuleSettings:
         self._packages = {
             name: self._entries(
                 contract.rules,
-                f"{contract.style_location or f'style.overrides.{name}'}.rules",
+                f"{contract.style_location or f'overrides.{name}'}.rules",
                 excluded=frozenset(project_rules),
                 pending=pending,
             )
@@ -177,13 +182,12 @@ class RuleSettings:
             if locations == (_ROOT_RULES,)
         )
         self._implied_packages = self._package_enablements()
-        pending.extend(self._root_limit_issues(loaded))
         pending.extend(
             ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
             for location, settings in (
                 *(
-                    (f"style.overrides.{name}.rules", contract.rules)
-                    for name, contract in self.config.style.overrides.items()
+                    (f"overrides.{name}.rules", contract.rules)
+                    for name, contract in self.config.overrides.items()
                 ),
                 *(
                     (f"members.{path}.rules", member.rules)
@@ -269,7 +273,7 @@ class RuleSettings:
                 raise ConfigError(
                     [
                         ConfigIssue(
-                            f"style.overrides.{name}.rules",
+                            f"overrides.{name}.rules",
                             "test-file and project rules must be configured at project level; use ignore.paths for individual test files",
                         )
                     ],
@@ -286,7 +290,7 @@ class RuleSettings:
                 if previous != value:
                     issues.append(
                         ConfigIssue(
-                            f"style.overrides.{contract.name}.rules",
+                            f"overrides.{contract.name}.rules",
                             f"conflicting {code} settings for {contract.package}",
                         )
                     )
@@ -395,7 +399,7 @@ class RuleSettings:
         default = rule.default_severity.value
         severity = self._apply_layers(rule.code, default)
         match location:
-            case ("style", "overrides", name, "rules"):
+            case ("overrides", name, "rules"):
                 if (setting := self._packages[name].get(rule.code)) is not None:
                     severity = setting.apply(severity)
         return severity or default
@@ -496,7 +500,7 @@ class RuleSettings:
                 (
                     rule,
                     tuple(
-                        ("style", "overrides", name, "rules")
+                        ("overrides", name, "rules")
                         for name, contract in self.config.structure.contracts.items()
                         if accept(getattr(contract, option))
                     ),
@@ -531,7 +535,7 @@ class RuleSettings:
             ]
             maps.extend(
                 (
-                    f"members.{member_path}.style.overrides.{name}.rules",
+                    f"members.{member_path}.overrides.{name}.rules",
                     contract.rules,
                     contract.match,
                 )
@@ -594,8 +598,7 @@ class RuleSettings:
         self, selector: str, affected: list[RuleContract], setting: RuleSetting
     ) -> str:
         if self._broad_selection(selector) is None:
-            rule = affected[0]
-            label = f"{rule.name} ({rule.code})"
+            label = affected[0].name
         else:
             kind = "family " if selector != ALL_RULES else ""
             count = len(affected)
@@ -632,9 +635,9 @@ class RuleSettings:
         for rule, locations in self._enablements:
             for location in locations:
                 match location:
-                    case ("style", "overrides", name, "rules"):
+                    case ("overrides", name, "rules"):
                         contract = self.config.structure.contracts[name]
-                        where = contract.style_location or f"style.overrides.{name}"
+                        where = contract.style_location or f"overrides.{name}"
                         implied[name][rule.code] = _Setting(
                             rule.name,
                             rule.default_severity.value,
@@ -695,8 +698,17 @@ class RuleSettings:
         """
         result: dict[str, _Setting] = {}
         issues = self._limit_entry_issues(raw, location)
-        # An entry that sets only max keeps the severity it inherits.
-        raw = {key: value for key, value in raw.items() if _raw_value(value)}
+        # A first root parameter selects its check at catalog severity. Subsequent
+        # parameter-only entries inherit the existing decision, including off.
+        raw = {
+            key: value
+            for key, value in raw.items()
+            if _raw_value(value)
+            or (
+                location == "rules"
+                and not any(self.codes.get(key) in layer for layer in self._layers)
+            )
+        }
         broad = sorted(
             (selection[0], key, selection[1])
             for key in raw
@@ -757,7 +769,20 @@ class RuleSettings:
     ) -> list[ConfigIssue]:
         issues = []
         for key, value in raw.items():
-            if not isinstance(value, RuleOverride) or value.max is None:
+            if not isinstance(value, RuleOverride):
+                continue
+            for field, rule in RULE_PARAMETERS.items():
+                if getattr(value, field) is None:
+                    continue
+                if key != rule:
+                    issues.append(
+                        ConfigIssue(
+                            f"{location}.{key}.{field}", f"{field} belongs to {rule}"
+                        )
+                    )
+                elif location != "rules" and field != "min_keys":
+                    issues.append(ConfigIssue(f"{location}.{key}.{field}", _ROOT_SCOPE))
+            if value.max is None:
                 continue
             where = f"{location}.{key}.max"
             if self._broad_selection(key) is not None:
@@ -777,23 +802,6 @@ class RuleSettings:
                     )
                 )
         return issues
-
-    def _root_limit_issues(self, loaded: LoadedConfig) -> list[ConfigIssue]:
-        """A root entry that sets only max leaves its rule disabled."""
-        named = {code for layer in self._layers for code in layer}
-        return [
-            ConfigIssue(
-                f"rules.{key}",
-                f"{key} is not enabled; add its severity, e.g. "
-                f"{{severity: {self._defaults[code]}, max: {value.max}}}",
-            )
-            for layer in loaded.config.rule_layers
-            for key, value in layer.items()
-            if isinstance(value, RuleOverride)
-            and value.severity is None
-            and (code := self.codes.get(key)) is not None
-            and code not in named
-        ]
 
     def _strict_guard(self) -> frozenset[str]:
         """Strict coverage stays an error, so broad selections leave it alone."""
@@ -844,7 +852,7 @@ class RuleSettings:
             }
             self._validate_broad(
                 contract.rules,
-                f"style.overrides.{name}.rules",
+                f"overrides.{name}.rules",
                 self._packages[name],
                 active=active,
             )
@@ -968,8 +976,8 @@ def _suggestion(key: str, codes: dict[str, str]) -> str:
 
 
 def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:
-    if code not in _LIMIT_CODES:
-        names = ", ".join(_LIMIT_CODES.values())
+    if code not in _LIMIT_OPTIONS:
+        names = ", ".join(_LIMIT_OPTIONS)
         return [
             ConfigIssue(location, f"this rule takes no max; max applies to {names}")
         ]

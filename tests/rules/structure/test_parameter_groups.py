@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 OPTIONS = CheckOptions(select=("complexity/duplicate-parameter-group",))
 CONFIG = (
-    "version: 2\nproject: {root_packages: [app]}\n"
+    "version: 3\nproject: {root_packages: [app]}\n"
     "rules: {complexity/duplicate-parameter-group: hint}\n"
 )
 GROUP = (
@@ -197,7 +197,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/one.py": f"def first({GROUP}): ...\ndef second({GROUP}): ...\n",
             "app/two.py": f"def third({GROUP}): ...\n",

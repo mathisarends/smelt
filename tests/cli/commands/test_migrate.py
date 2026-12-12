@@ -51,7 +51,7 @@ ignore:
         "style.overrides.api.rules.complexity/excess-positional-parameters.max."
         in preview
     )
-    assert "Updated version 1 to version 2." in preview
+    assert "Updated version 1 to version 3." in preview
     assert path.read_text(encoding="utf-8") == before
 
     assert main([*args, "--write"]) == 0
@@ -67,8 +67,8 @@ ignore:
         "min_importers_to_export": 3,
     }
     # The option enabled its rule in the override; its entry now carries the limit.
-    assert data["version"] == 2
-    assert data["style"]["overrides"]["api"] == {
+    assert data["version"] == 3
+    assert data["overrides"]["api"] == {
         "match": "app",
         "rules": {
             "complexity/excess-positional-parameters": {"severity": "warning", "max": 3}
@@ -211,6 +211,9 @@ def test_migrate_keeps_workspace_layer_assignments_with_their_owner(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
+            "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace(
+                "version: 3", "version: 2"
+            ),
             "packages/core/smelt.yml": """
                 architecture:
                   layers: {domain: {path: model}}
@@ -282,7 +285,7 @@ def test_migrate_keeps_a_comment_only_base(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert load_config(path).config.version == 2
+    assert load_config(path).config.version == 3
     assert (tmp_path / "base.yml").read_text(encoding="utf-8") == comment
 
 
@@ -408,7 +411,7 @@ def test_migrate_preserves_inherited_severity_for_a_scoped_limit(
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert data["style"]["overrides"]["domain"]["rules"] == {
+    assert data["overrides"]["domain"]["rules"] == {
         "complexity/excess-positional-parameters": {"max": 2}
     }
     assert [
@@ -424,7 +427,7 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
 ) -> None:
     files = {
         **MEMBER_BOUNDARIES,
-        "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace("version: 2", "version: 1")
+        "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace("version: 3", "version: 1")
         + "extends: base.yml\n",
         "base.yml": "style: {max_module_imports: 12}\n",
         "services/api/smelt.yml": "version: 1\nstyle: {max_positional_parameters: 2}\n",
@@ -436,19 +439,19 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
 
     output = capsys.readouterr().out
     assert "base.yml: Moved style.max_module_imports" in output
-    assert "services/api/smelt.yml: Updated version 1 to version 2." in output
+    assert "services/api/smelt.yml: Updated version 1 to version 3." in output
     assert yaml.safe_load((tmp_path / "base.yml").read_text(encoding="utf-8")) == {
         "rules": {"complexity/excess-module-imports": {"severity": "hint", "max": 12}}
     }
     assert yaml.safe_load(
         (tmp_path / "services/api/smelt.yml").read_text(encoding="utf-8")
     ) == {
-        "version": 2,
+        "version": 3,
         "rules": {
             "complexity/excess-positional-parameters": {"severity": "warning", "max": 2}
         },
     }
-    assert load_config(tmp_path / "smelt.yml").config.version == 2
+    assert load_config(tmp_path / "smelt.yml").config.version == 3
 
 
 def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
@@ -496,3 +499,67 @@ def test_review_rejects_retired_filters_before_resolving_their_scope(
     assert "call_argument_kinds was removed" in error
     assert "complexity/inline-call-argument" in error
     assert path.read_text(encoding="utf-8") == config
+
+
+@pytest.mark.parametrize(
+    "policy",
+    [
+        "rules: {VIS009: warning}",
+        "rules: {TYP011: warning, IDM011: error}",
+        "ignore: [{rule: LAY003, paths: [app/tool.py], reason: generated}]",
+        "rules: {visibility: off}",
+    ],
+)
+def test_write_preserves_original_when_merging_needs_a_decision(
+    tmp_path: Path, policy: str
+) -> None:
+    source = f"version: 2\nproject: {{root_packages: [app]}}\n{policy}\n"
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
+    assert path.read_text(encoding="utf-8") == source
+
+
+def test_v2_upgrade_merges_matching_levels_and_moves_parameters(tmp_path: Path) -> None:
+    source = """version: 2
+project: {root_packages: [app]}
+rules: {TYP011: warning, IDM011: warning}
+style:
+  anonymous_dict_min_keys: 4
+  overrides:
+    domain:
+      match: app.domain
+      imports: {style: relative, max_relative_level: 2}
+tests: {repeated_cleanup: {min_tests: 2}}
+"""
+    write_project(
+        tmp_path,
+        {"smelt.yml": source, "app/__init__.py": "", "app/domain/__init__.py": ""},
+    )
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+    assert main(args) == 0
+    assert path.read_text(encoding="utf-8") == source
+    assert main([*args, "--write"]) == 0
+    upgraded = path.read_bytes()
+    data = yaml.safe_load(upgraded)
+    assert data["version"] == 3
+    assert data["rules"] == {
+        "typing/implicit-keyword-contract": "warning",
+        "modeling/anonymous-dict-return": {"min_keys": 4},
+        "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
+    }
+    assert data["overrides"]["domain"]["style"]["imports"]["max_relative_level"] == 2
+    assert main([*args, "--write"]) == 0
+    assert path.read_bytes() == upgraded
+
+
+def test_migration_never_expands_a_legacy_ignore_in_a_v3_file(tmp_path: Path) -> None:
+    source = """version: 3
+project: {root_packages: [app]}
+ignore: [{rule: VIS009, paths: [app/tool.py], reason: plugin}]
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
+    assert path.read_text(encoding="utf-8") == source

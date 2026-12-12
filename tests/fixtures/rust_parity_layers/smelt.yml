@@ -1,5 +1,5 @@
 # A layer grid without features, across two root packages.
-version: 2
+version: 3
 
 project:
   root_packages: [core, extras, plain, wired]

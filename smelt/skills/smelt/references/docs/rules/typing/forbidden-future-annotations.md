@@ -33,6 +33,6 @@ Follow the declared convention while preserving forward references and runtime b
 ## Config
 
 - `style.future_annotations`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/forbidden-future-annotations`.

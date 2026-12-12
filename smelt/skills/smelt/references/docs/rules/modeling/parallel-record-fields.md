@@ -57,6 +57,6 @@ Review whether these fields model one logical record. If so, store one sequence 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/parallel-record-fields`.

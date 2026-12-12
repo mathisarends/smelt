@@ -39,6 +39,6 @@ Raise a subclass of the configured base that names the failure, and let callers 
 ## Config
 
 - `style.errors`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/prefer-domain-exception`.

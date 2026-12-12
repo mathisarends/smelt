@@ -18,10 +18,10 @@ from smelt.rules.base import RuleContract
 from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project
 
-ORDER_CONFIG = "\nversion: 2\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\nstyle:\n  overrides:\n    order:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n"
+ORDER_CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n"
 ORDER_SOURCE = "def _helper():\n    return 7\n\ndef api():\n    return _helper()\n"
 ORDER = CheckOptions(select=("layout/definition-order",))
-DEFAULT_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+DEFAULT_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 DEFAULT_SOURCE = "def create(options: int | None = None):\n    return options or 7\n"
 DEFAULTS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
@@ -457,7 +457,7 @@ class _Example:
 
 def _rules(entry: str, *, project: str = "") -> str:
     return (
-        f"version: 2\nproject: {{root_packages: [app]{project}}}\nrules: {{{entry}}}\n"
+        f"version: 3\nproject: {{root_packages: [app]{project}}}\nrules: {{{entry}}}\n"
     )
 
 

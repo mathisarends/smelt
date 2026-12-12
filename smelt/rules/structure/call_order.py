@@ -23,7 +23,7 @@ class CallerBeforeCallee(Rule):
             "Place a caller before the helpers it calls within the same "
             "visibility group"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         smell="A function or method is defined below same-visibility helpers it calls, so the module reads bottom-up.",
         no_smell="A helper the caller needs at definition time, in a default, decorator or annotation. This is a reading convention, not a correctness check.",
         repair="Move the caller above its helpers; check --fix does so where definition-time dependencies allow.",

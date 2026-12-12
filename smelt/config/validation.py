@@ -45,7 +45,7 @@ def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
         try:
             layers = SmeltConfig.model_validate(
                 {
-                    "version": 2,
+                    "version": 3,
                     "project": {},
                     "architecture": {"layers": architecture["layers"]},
                 }
@@ -57,7 +57,7 @@ def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
             try:
                 partial = SmeltConfig.model_validate(
                     {
-                        "version": 2,
+                        "version": 3,
                         "project": {},
                         "architecture": {
                             "layers": architecture["layers"],
@@ -175,9 +175,7 @@ class _Validator:
             first = contract.match.split(".")[0]
             if first != "*" and first not in roots:
                 policy = (
-                    "style.overrides"
-                    if name in config.style.overrides
-                    else "architecture.packages"
+                    "overrides" if name in config.overrides else "architecture.packages"
                 )
                 self._error(
                     f"{policy}.{name}.match",

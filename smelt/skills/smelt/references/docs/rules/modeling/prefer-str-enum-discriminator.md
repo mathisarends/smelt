@@ -49,7 +49,7 @@ Define or reuse a shared StrEnum for the union's wire values. Keep each variant 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 - `project.python_version`
 
 Explain it in the terminal with `smelt explain modeling/prefer-str-enum-discriminator`.

@@ -6,7 +6,7 @@ from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.engine.check import CheckOptions, snippet_reader
 from tests.helpers import check, violations, write_project
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
 
@@ -233,7 +233,7 @@ def test_rule_is_opt_in_and_can_be_disabled_for_a_package(tmp_path: Path) -> Non
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {idioms/fallback-on-falsy-value: warning}\nstyle:\n  overrides:\n    exception:\n      match: app\n      rules: {idioms/fallback-on-falsy-value: off}\n"
+            + "rules: {idioms/fallback-on-falsy-value: warning}\noverrides:\n  exception:\n    match: app\n    rules: {idioms/fallback-on-falsy-value: off}\n"
         },
     )
     assert violations(root, OPTIONS) == []

@@ -54,7 +54,7 @@ class ReexportConvention(Rule):
             "manual edit."
         ),
         canonical="Follow the package's re-export convention in __init__.py",
-        config=("rules", "style.reexports", "style.overrides"),
+        config=("rules", "style.reexports", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

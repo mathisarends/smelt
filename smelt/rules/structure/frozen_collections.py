@@ -53,5 +53,5 @@ class MutableFieldInFrozenDataclass(Rule):
             "Use tuple, frozenset or a read-only mapping for fields of frozen"
             " dataclasses"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

@@ -53,7 +53,7 @@ class ConstructorLogic(Rule):
             "Keep constructor decisions within the limit; move normalization "
             "into a named function"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
@@ -87,7 +87,7 @@ class ExcessConstructorParameters(Rule):
         good="class Service:\n    def __init__(self, *, store, runtime: RuntimeServices): ...",
         fix="Look for cohesive groups of parameters or separable responsibilities. Tune the rule entry's max by package when legitimate constructors need a different limit.",
         canonical="Keep explicit constructor parameter counts within the configured limit",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

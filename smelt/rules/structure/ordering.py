@@ -49,7 +49,7 @@ class PublicDefinitionsFirst(Rule):
             "Put public definitions before private ones, in the configured "
             "section order"
         ),
-        config=("rules", "style.overrides", "project.python_version"),
+        config=("rules", "overrides", "project.python_version"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

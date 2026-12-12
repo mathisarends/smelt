@@ -24,5 +24,5 @@ class ImplicitKeywordContract(Rule):
         good="def user_name(*, name: str) -> str:\n    return name",
         fix="Use explicit keyword-only parameters or a named options model. Use Unpack with a TypedDict for an existing keyword contract. At a call, spell out fixed keyword arguments and preserve evaluation order. Review callers before changing a public signature.",
         canonical="Declare accepted keywords explicitly and pass fixed arguments by name",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

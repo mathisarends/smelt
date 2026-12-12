@@ -9,7 +9,7 @@ import pytest
 from smelt.config import ConfigError, errors, parse_config
 from smelt.config.errors import UPGRADE_GUIDE_URL
 
-MINIMAL = {"version": 2, "project": {"root_packages": ["gateway"]}}
+MINIMAL = {"version": 3, "project": {"root_packages": ["gateway"]}}
 
 
 @pytest.mark.parametrize(
@@ -44,7 +44,15 @@ def _package_policy(spec: dict[str, object]) -> dict[str, object]:
         "min_importers_to_export",
     }:
         return {**MINIMAL, "architecture": {"packages": {"library": spec}}}
-    return {**MINIMAL, "style": {"overrides": {"library": spec}}}
+    return {
+        **MINIMAL,
+        "overrides": {
+            "library": {
+                **{k: v for k, v in spec.items() if k in {"match", "rules"}},
+                "style": {k: v for k, v in spec.items() if k not in {"match", "rules"}},
+            }
+        },
+    }
 
 
 class TestPackageContracts:
@@ -149,7 +157,7 @@ class TestPackageContracts:
     )
     def test_invalid_contracts_fail_explicitly(self, spec: dict[str, object]) -> None:
         with pytest.raises(
-            ConfigError, match=r"(?:style\.overrides|architecture\.packages)\.library"
+            ConfigError, match=r"(?:overrides|architecture\.packages)\.library"
         ):
             parse_config(_package_policy(spec))
 

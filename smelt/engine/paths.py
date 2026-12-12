@@ -74,7 +74,7 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
     matched_contracts = {contract.name for contract in ctx.contracts.resolved}
     issues.extend(
         ConfigIssue(
-            f"{'style.overrides' if contract.configured() or contract.rules else 'architecture.packages'}.{name}.match",
+            f"{'overrides' if contract.configured() or contract.rules else 'architecture.packages'}.{name}.match",
             f'"{contract.match}" matches no analyzed package',
         )
         for name, contract in ctx.config.structure.contracts.items()
@@ -109,7 +109,7 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
             if previous != policy:
                 issues.append(
                     ConfigIssue(
-                        f"style.overrides.{contract.name}.{_option_key(key)}",
+                        f"overrides.{contract.name}.{_option_key(key)}",
                         f"conflicting {label} for {contract.package}; use one policy per package",
                     )
                 )
@@ -119,7 +119,7 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
 def _option_key(option: str) -> str:
     """Where an override sets ``option``: a style key or a rule entry's max."""
     if option in LIMIT_RULES:
-        return f"rules.{LIMIT_RULES[option][1]}.max"
+        return f"rules.{LIMIT_RULES[option]}.max"
     return option
 
 

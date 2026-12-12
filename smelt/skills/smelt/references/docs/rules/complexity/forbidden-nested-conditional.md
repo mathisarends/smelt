@@ -36,6 +36,6 @@ Use explicit if/elif or match statements. Preserve branch order, precedence and 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/forbidden-nested-conditional`.

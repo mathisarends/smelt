@@ -40,6 +40,6 @@ Review the package API and move the deliberate export list to __init__.py, prese
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain api/misplaced-dunder-all`.

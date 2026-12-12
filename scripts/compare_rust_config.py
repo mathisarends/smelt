@@ -129,33 +129,33 @@ _STRUCTURES = (
     "---\nversion: 2\n---\nversion: 2\n",
     "- a\n- b\n",
     "plain\n",
-    "version: 2\nversion: 2\n",
-    "version: 2\nproject: &p {root_packages: [app]}\nstyle: *p\n",
+    "version: 3\nversion: 2\n",
+    "version: 3\nproject: &p {root_packages: [app]}\nstyle: *p\n",
     "base: &b {root_packages: [app]}\nversion: 2\nproject:\n  <<: *b\n",
-    "version: 2\nproject:\n  <<: {root_packages: [app]}\n  root_packages: [other]\n",
-    "version: 2\nproject:\n  <<: [{root_packages: [app]}, {source_roots: [.]}]\n",
-    "version: 2\nproject:\n  <<: 1\n",
-    "version: 2\nproject: &p\n  self: *p\n",
-    "version: 2\nproject: {root_packages: [app]}\nrules: &r [*r]\n",
-    "version: 2\nproject: *missing\n",
-    "version: 2\nproject: {root_packages: [app]\n",
-    "version: 2\n  project: {}\n",
+    "version: 3\nproject:\n  <<: {root_packages: [app]}\n  root_packages: [other]\n",
+    "version: 3\nproject:\n  <<: [{root_packages: [app]}, {source_roots: [.]}]\n",
+    "version: 3\nproject:\n  <<: 1\n",
+    "version: 3\nproject: &p\n  self: *p\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: &r [*r]\n",
+    "version: 3\nproject: *missing\n",
+    "version: 3\nproject: {root_packages: [app]\n",
+    "version: 3\n  project: {}\n",
     "? [a]\n: 1\n",
     "1: a\n1.0: b\n",
     "true: a\n1: b\n",
-    "version: 2\nproject: {root_packages: [app]}\n1: x\n",
-    "version: 2\nproject: {root_packages: [app]}\n-1: x\n",
-    "version: 2\nproject: {root_packages: [app]}\nrules: {1: off}\n",
-    "version: 2\nproject: {root_packages: [app]}\nrules: {null: off}\n",
+    "version: 3\nproject: {root_packages: [app]}\n1: x\n",
+    "version: 3\nproject: {root_packages: [app]}\n-1: x\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: {1: off}\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: {null: off}\n",
     "\ufeffversion: 2\nproject: {root_packages: [app]}\n",
-    "version: 2\r\nproject: {root_packages: [app]}\r\n",
+    "version: 3\r\nproject: {root_packages: [app]}\r\n",
     "version: 1\n",
-    "version: 2.0\nproject: {root_packages: [app]}\n",
+    "version: 3.0\nproject: {root_packages: [app]}\n",
     "version: '2'\nproject: {root_packages: [app]}\n",
     "version: true\nproject: {root_packages: [app]}\n",
 )
 _SINGLE: dict[str, Any] = {
-    "version": 2,
+    "version": 3,
     "project": {
         "root_packages": ["app"],
         "source_roots": ["."],
@@ -225,18 +225,18 @@ _SINGLE: dict[str, Any] = {
         "errors": {"base": "app.shared.Error", "allow": ["ValueError"]},
         "forbidden_names": ["utils"],
         "file_naming": {"yaml_extension": "yml", "compose_basename": "compose"},
-        "overrides": {
-            "api": {
-                "match": "app.features.*",
-                "reexports": "all",
-                "rules": {
-                    "complexity/excess-positional-parameters": {
-                        "max": 3,
-                        "reason": "small interface",
-                    }
-                },
-            }
-        },
+    },
+    "overrides": {
+        "api": {
+            "match": "app.features.*",
+            "style": {"reexports": "all"},
+            "rules": {
+                "complexity/excess-positional-parameters": {
+                    "max": 3,
+                    "reason": "small interface",
+                }
+            },
+        }
     },
     "tests": {
         "layout": "mirror",
@@ -253,6 +253,10 @@ _SINGLE: dict[str, Any] = {
         "complexity/excess-module-imports": {"max": 10, "reason": "large facade"},
         "architecture/uncovered-source": "error",
         "modeling": "off",
+        "modeling/anonymous-dict-return": {"min_keys": 4},
+        "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
+        "tests/missing-skip-reason": {"reason_pattern": "#[0-9]+"},
+        "tests/duplicate-test-double": {"min_modules": 2},
     },
     "ignore": [
         {
@@ -265,7 +269,7 @@ _SINGLE: dict[str, Any] = {
     "debt": ".smelt/debt.json",
 }
 _WORKSPACE_ROOT: dict[str, Any] = {
-    "version": 2,
+    "version": 3,
     "project": {"workspace": "uv"},
     "architecture": {
         "members": {"packages/a": {"may_depend_on": ["packages/b"]}},
@@ -274,17 +278,17 @@ _WORKSPACE_ROOT: dict[str, Any] = {
     "rules": {"complexity/excess-positional-parameters": "warning"},
 }
 _WORKSPACE_MEMBER: dict[str, Any] = {
-    "version": 2,
+    "version": 3,
     "project": {"exclude": ["generated", {"path": "vendor", "reason": "vendored"}]},
     "style": {
         "module_docstrings": {"value": "require", "reason": "public library"},
-        "overrides": {
-            "inner": {
-                "match": "a.core",
-                "reexports": {"value": "alias", "reason": "legacy"},
-                "rules": {"complexity/excess-positional-parameters": {"max": 2}},
-            }
-        },
+    },
+    "overrides": {
+        "inner": {
+            "match": "a.core",
+            "style": {"reexports": {"value": "alias", "reason": "legacy"}},
+            "rules": {"complexity/excess-positional-parameters": {"max": 2}},
+        }
     },
     "rules": {
         "complexity/forbidden-nested-conditional": "error",
@@ -464,20 +468,20 @@ def _sampled(
 
 def _single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     yield Case("valid single project", "smelt.yml", _dump(_SINGLE))
-    minimal = {"version": 2, "project": {"root_packages": ["app"]}}
+    minimal = {"version": 3, "project": {"root_packages": ["app"]}}
     yield Case("minimal project", "smelt.yml", _dump(minimal))
-    yield Case("discovered packages", "smelt.yml", _dump({"version": 2, "project": {}}))
+    yield Case("discovered packages", "smelt.yml", _dump({"version": 3, "project": {}}))
     for text in _STRUCTURES:
         yield Case(f"structure {text!r}", "smelt.yml", text)
     for scalar in _SCALARS:
         for key in ("reexports", "ordering", "call_argument_kinds"):
             text = (
-                "version: 2\nproject: {root_packages: [app]}\n"
+                "version: 3\nproject: {root_packages: [app]}\n"
                 f"style:\n  {key}: {scalar}\n"
             )
             yield Case(f"scalar {key}={scalar!r}", "smelt.yml", text)
         limit_rule = (
-            "version: 2\nproject: {root_packages: [app]}\n"
+            "version: 3\nproject: {root_packages: [app]}\n"
             f"tests:\n  mirror_suffixes: {scalar}\n"
             f"rules:\n  complexity/excess-positional-parameters:\n    max: {scalar}\n    severity: warning\n"
         )
@@ -510,7 +514,8 @@ def _workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 def _composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     child: dict[str, Any] = {
         "extends": "base.yml",
-        "style": {"reexports": "all", "overrides": {"api": {"reexports": "alias"}}},
+        "style": {"reexports": "all"},
+        "overrides": {"api": {"style": {"reexports": "alias"}}},
         "rules": {
             "modeling": "warning",
             "complexity/excess-positional-parameters": "off",

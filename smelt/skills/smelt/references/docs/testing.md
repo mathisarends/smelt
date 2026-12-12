@@ -149,7 +149,7 @@ outside scope. A finding concerns an individual test, not the suite's ability to
 catch the regression. There is no automatic assertion rewrite.
 
 Enable `tests/duplicate-test-double` to review repeated port doubles.
-`tests.duplicate_test_double_min_modules` sets the threshold, which defaults
+`rules.tests/duplicate-test-double.min_modules` sets the threshold, which defaults
 to three. Enable `tests/missing-mock-spec` to review unspecced collaborator
 mocks, or `tests/fixture-shadowing` to review shadowing fixtures.
 
@@ -166,8 +166,8 @@ To review repeated resource lifecycles alone, declare the narrower tests/inline-
 policy. The default threshold for this mode is three tests in one module.
 
 ```yaml
-tests:
-  repeated_cleanup: {min_tests: 3}
+rules:
+  tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
 ```
 
 This enables one hint per module with a matching group. The JSON evidence
@@ -192,11 +192,8 @@ and arbitrary dynamic access remain review limits. Checks do not rename code.
 
 Enable visibility/prefer-private-symbol with `rules: {visibility/prefer-private-symbol: warning}` or
 `--select visibility/prefer-private-symbol`. It reviews public attributes such as `worker.pending` when only
-tests read them outside the owning class. It shares the member-use analysis with
-visibility/prefer-private-symbol, layout/misplaced-static-helper, visibility/prefer-private-symbol and visibility/prefer-private-symbol and suggests an available private name.
-With `style.public_attribute_boundary: module`, production accesses in the
-defining module count as internal for visibility/prefer-private-symbol and visibility/prefer-private-symbol. Enable visibility/prefer-private-symbol separately
-to review fields read by tests. Known constructors, annotations, fixtures and
+tests read them outside the owning class. With `style.public_attribute_boundary: module`, production accesses within
+the defining module count as internal. Known constructors, annotations, fixtures and
 class re-exports establish test receivers.
 Possible production accesses preserve visibility, including unresolved same-named
 receivers. Decorated/inherited classes, properties, descriptors, slots and custom
@@ -296,7 +293,7 @@ tests go in `tests.mirror_exclude` (e.g. `["tests/e2e/**"]`); `tests.mirror_suff
 also allows `test_invoice_<topic>.py`.
 
 tests/misplaced-test checks the tests that exist. To also review modules that have none, enable
-`tests/missing-mirror-test` (tests/missing-mirror-test). It reports a module that defines a function or
+`tests/missing-mirror-test`. It reports a module that defines a function or
 method with a real body and has no test at its mirrored path (or, with
 `mirror_suffixes`, no topic test). Packages, `__main__.py` and modules declaring only
 data, constants, protocols or abstract stubs are skipped. Mark a module that other

@@ -2,6 +2,6 @@ modules: 15, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 6, "governed": 0, "unclassified": 9, "uncovered": 0} complete=False
 api/missing-facade-export shop/billing/invoice.py:1:1 hint shop.billing.invoice.Invoice has 3 outside importers but is not exported by shop.billing
 meta/missing-rule-policy base.yml:5:3 warning rules.layout/import-style-convention enables layout/import-style-convention without style.imports
-meta/missing-rule-policy smelt.yml:25:9 warning style.overrides.legacy.rules.api/missing-facade-export enables api/missing-facade-export without architecture.packages.<name>.min_importers_to_export
+meta/missing-rule-policy smelt.yml:25:7 warning overrides.legacy.rules.api/missing-facade-export enables api/missing-facade-export without architecture.packages.<name>.min_importers_to_export
 meta/uncovered-package-facade shop/catalog/__init__.py:1:1 hint shop.catalog does not re-export 2 names that 3 outside modules import from 1 implementation modules, so api/prefer-facade-import cannot apply
 meta/uncovered-package-facade shop/orders/__init__.py:1:1 hint shop.orders does not re-export 1 names that 2 outside modules import from 1 implementation modules, so api/prefer-facade-import cannot apply

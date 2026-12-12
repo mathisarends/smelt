@@ -10,6 +10,7 @@ from smelt.analysis.context import AnalysisContext
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
+from smelt.config.models import TEST_PARAMETERS
 from smelt.diagnostics.violation import Category
 from smelt.engine.check import CheckOptions, rule_meta, run_check
 from smelt.engine.rule_settings import (
@@ -184,7 +185,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     data = (base or config).model_dump(
         mode="json",
         by_alias=True,
-        exclude={"members"},
+        exclude={"members": True, "tests": set(TEST_PARAMETERS)},
         exclude_none=base is not None,
         exclude_unset=base is not None,
     )

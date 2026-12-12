@@ -44,6 +44,6 @@ Consider renaming the sole public method to __call__ and naming the class after 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain idioms/prefer-callable-instance`.

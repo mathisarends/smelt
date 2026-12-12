@@ -45,20 +45,20 @@ documents under `files`, keyed by workspace-relative baseline filename.
 
 ### Grouped baselines and inspection
 
-New writes use debt JSON version 2. Rule, path, message and an optional definition
+New writes use debt JSON version 3. Rule, path, message and an optional definition
 scope appear once per group; `fingerprints` contains every accepted matching token.
 One aggregate finding can have several tokens: api/missing-facade-export tracks individual importers,
 layout/definition-order individual ordering inversions, and architecture/import-cycle individual cyclic edges. Repeated
 fingerprints retain their multiplicity. A group is not a blanket allowance for
 future imports or inversions, and replacing an accepted edge with a new one still
-reports the new edge. Report JSON remains schema 2; configuration remains version 1.
+reports the new edge. Use version 3 for reports, configuration and debt.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "violations": [
     {
-      "code": "api/missing-facade-export",
+      "rule": "api/missing-facade-export",
       "path": "app/browser/base.py",
       "message": "BrowserEvents is missing from the package API",
       "scope": "app.browser.base.BrowserEvents",
@@ -69,10 +69,9 @@ reports the new edge. Report JSON remains schema 2; configuration remains versio
 ```
 
 The identifiers above are illustrative; Smelt writes stable hashed fingerprints.
-Version-1 files load with their original counts. `smelt debt --prune` writes the
-grouped format while preserving unassessed entries for inactive or hint-only rules.
-Older Smelt versions cannot read version 2; update local, hook and CI installations
-together before committing an upgraded baseline.
+Review any previous baseline against the new findings before accepting debt
+with the new identifiers. Smelt rejects version 1 and 2 files so a merged
+rule cannot silently inherit an exception for a different finding.
 
 Inspect stored debt without analyzing source or changing the baseline/configuration:
 
@@ -105,7 +104,7 @@ may therefore reappear for review: the old fingerprints cannot establish the ful
 dependency they accepted. `smelt debt --prune` removes stale entries without accepting
 these findings; review them before explicitly recording new debt.
 
-Override severities by rule name or code, e.g. `rules: {architecture/unclassified-module: off}`.
+Override severities by full rule name, e.g. `rules: {architecture/unclassified-module: off}`.
 
 Silence a single finding inline, always with a reason:
 

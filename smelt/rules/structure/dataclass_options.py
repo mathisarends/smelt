@@ -51,7 +51,7 @@ class MissingDataclassOption(Rule):
             "with the same option in a style override."
         ),
         canonical="Set the dataclass options the package requires",
-        config=("style.dataclass_options", "style.overrides"),
+        config=("style.dataclass_options", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

@@ -80,7 +80,7 @@ class ForeignPrivateAccess(Rule):
         config=(
             "rules",
             "style.private_attribute_boundary",
-            "style.overrides",
+            "overrides",
             "architecture.import_graph.type_checking",
         ),
     )

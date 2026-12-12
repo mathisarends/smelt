@@ -34,6 +34,6 @@ Review the shorter filename and update imports and facade exports when renaming.
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/redundant-module-name`.

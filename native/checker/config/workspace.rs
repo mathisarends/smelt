@@ -463,7 +463,7 @@ fn compile_members(config: &mut Value, packages: &Packages) -> Result<(), Vec<Is
     let mut issues = Vec::new();
     for (section, entries) in [
         ("architecture.packages", &config["architecture"]["packages"]),
-        ("style.overrides", &config["style"]["overrides"]),
+        ("overrides", &config["overrides"]),
     ] {
         for (name, policy) in entries.as_object().into_iter().flatten() {
             let pattern = policy["match"].as_str().unwrap_or_default();
@@ -526,11 +526,11 @@ fn compile_members(config: &mut Value, packages: &Packages) -> Result<(), Vec<Is
         for (option, value) in &options {
             inherited[option] = value.clone();
         }
-        let overrides = object(&member["style"]["overrides"]);
+        let overrides = object(&member["overrides"]);
         for (name, contract) in object(&structure["contracts"]) {
             let qualified = format!("{path}:{name}");
             let policy = if overrides.contains_key(&name) {
-                "style.overrides"
+                "overrides"
             } else {
                 "architecture.packages"
             };

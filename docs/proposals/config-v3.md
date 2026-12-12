@@ -3,7 +3,7 @@
 **Accepted design.** Read the
 [standalone billing example](billing-v3.yml) alongside the
 [rule catalog decision](rule-catalog.md). The [current CLI](../configuration.md)
-still reads v2. The example shows a single project. The
+reads this format. The example shows a single project. The
 [capability checklist](#capability-checklist-for-the-v3-schema) also covers
 larger projects and inherited settings.
 
@@ -99,8 +99,7 @@ advanced cases. The exact syntax beyond the billing example remains open.
 
 Run [the v3 rule review](../configuration.md#reviewing-the-v3-rule-catalog)
 against the current v2 configuration before changing selectors. The review
-covers rule choices and exceptions. Writing and loading v3 documents remain
-part of the cutover.
+covers rule choices and exceptions. Preview the conversion with `smelt config migrate` before using `--write`.
 
 - Resolve settings **per scope** before collapsing a group. Equal severities
   alone do not prove equal coverage. Flag partial selections, different

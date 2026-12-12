@@ -46,6 +46,6 @@ Choose a name describing the class's responsibility or contract, then update ref
 
 - `rules`
 - `style.forbidden_class_affixes`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/forbidden-class-affix`.

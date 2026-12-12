@@ -44,6 +44,6 @@ Define or reuse a shared plain type alias when the occurrences describe the same
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/duplicate-literal-type`.

@@ -60,7 +60,7 @@ class PreferDomainException(Rule):
         canonical=(
             "Raise the project's exception hierarchy instead of builtin exceptions"
         ),
-        config=("style.errors", "style.overrides"),
+        config=("style.errors", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

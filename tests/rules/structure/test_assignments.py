@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 OPTIONS = CheckOptions(select=("idioms/bundled-instance-assignment",))
-CONFIG = "version: 2\nproject:\n  root_packages:\n  - app\nstyle:\n  overrides:\n    fields:\n      match: app\n      rules:\n        idioms/bundled-instance-assignment: error\n"
+CONFIG = "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  fields:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: error\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -114,7 +114,7 @@ def test_implicit_static_and_class_methods_are_excluded(
 @pytest.mark.parametrize(
     "config",
     [
-        "version: 2\nproject: {root_packages: [app]}",
+        "version: 3\nproject: {root_packages: [app]}",
         CONFIG.replace(
             "idioms/bundled-instance-assignment: error",
             "idioms/bundled-instance-assignment: off",
@@ -135,7 +135,7 @@ def test_closest_allow_override_wins(tmp_path: Path) -> None:
         tmp_path,
         "",
         CONFIG
-        + "    exception:\n      match: app.compat\n      rules:\n        idioms/bundled-instance-assignment: 'off'\n",
+        + "  exception:\n    match: app.compat\n    rules:\n      idioms/bundled-instance-assignment: 'off'\n",
     )
     write_project(
         root,

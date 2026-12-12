@@ -10,11 +10,8 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
-pub const UNCOVERED_SOURCE: [&str; 2] = [
-    "architecture/uncovered-source",
-    "architecture/uncovered-source",
-];
-pub const POLICY_FIELDS: [&str; 18] = [
+pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
+pub const POLICY_FIELDS: [&str; 17] = [
     "imports",
     "reexports",
     "module_import_exemptions",
@@ -27,14 +24,14 @@ pub const POLICY_FIELDS: [&str; 18] = [
     "ordering",
     "type_dispatch",
     "navigation",
-    "anonymous_dict_min_keys",
     "str_enum_values",
     "dataclass_options",
     "bases",
     "third_party_reexports",
     "errors",
 ];
-pub const RULE_LIMITS: [&str; 6] = [
+pub const RULE_LIMITS: [&str; 7] = [
+    "anonymous_dict_min_keys",
     "max_module_imports",
     "max_positional_parameters",
     "max_comprehension_loops",
@@ -42,48 +39,27 @@ pub const RULE_LIMITS: [&str; 6] = [
     "max_constructor_parameters",
     "max_private_definitions",
 ];
-const LIMIT_RULES: [(&str, [&str; 2]); 6] = [
-    (
-        "max_module_imports",
-        [
-            "complexity/excess-module-imports",
-            "complexity/excess-module-imports",
-        ],
-    ),
+const LIMIT_RULES: [(&str, &str); 6] = [
+    ("max_module_imports", "complexity/excess-module-imports"),
     (
         "max_positional_parameters",
-        [
-            "complexity/excess-positional-parameters",
-            "complexity/excess-positional-parameters",
-        ],
+        "complexity/excess-positional-parameters",
     ),
     (
         "max_comprehension_loops",
-        [
-            "complexity/excess-comprehension-steps",
-            "complexity/excess-comprehension-steps",
-        ],
+        "complexity/excess-comprehension-steps",
     ),
     (
         "max_constructor_decisions",
-        [
-            "complexity/excess-constructor-decisions",
-            "complexity/excess-constructor-decisions",
-        ],
+        "complexity/excess-constructor-decisions",
     ),
     (
         "max_private_definitions",
-        [
-            "complexity/excess-private-definitions",
-            "complexity/excess-private-definitions",
-        ],
+        "complexity/excess-private-definitions",
     ),
     (
         "max_constructor_parameters",
-        [
-            "complexity/excess-constructor-parameters",
-            "complexity/excess-constructor-parameters",
-        ],
+        "complexity/excess-constructor-parameters",
     ),
 ];
 pub const MODULE_ORDER: [&str; 8] = [
@@ -324,8 +300,19 @@ fn override_reason(value: &mut Value) -> Result<(), String> {
 
 fn rule_override_after(out: &mut Out) -> Result<(), String> {
     let missing = |key: &str| out.get(key).is_none_or(Value::is_null);
+    if [
+        "min_keys",
+        "reason_pattern",
+        "min_modules",
+        "repeated_cleanup",
+    ]
+    .iter()
+    .any(|key| !missing(key))
+    {
+        return Ok(());
+    }
     if missing("max") && missing("severity") {
-        return Err("a rule entry sets severity, max or both".to_owned());
+        return Err("a rule entry must set a severity or a rule parameter".to_owned());
     }
     if missing("max") && missing("reason") {
         return Err(
@@ -344,6 +331,10 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
                 "severity",
                 Ty::Lit(&["error", "warning", "hint", "on", "off"]),
             ),
+            optional("min_keys", Ty::Int(Some(2))),
+            optional("reason_pattern", checked(Ty::Str, reason_pattern)),
+            optional("min_modules", Ty::Int(Some(2))),
+            optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -815,6 +806,12 @@ static IMPORT_STYLE: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("max_relative_level", Ty::Int(Some(1)), json!(1)),
         ],
     )
+    .before(|raw| {
+        Ok(match raw {
+            Yaml::Str(_) => Yaml::Map(vec![(Yaml::Str("style".to_owned()), raw.clone())]),
+            _ => raw.clone(),
+        })
+    })
 });
 
 fn module_slots(value: &mut Value) -> Result<(), String> {
@@ -1055,7 +1052,6 @@ fn policy_fields() -> Vec<Field> {
         optional("type_dispatch", Ty::Model(&TYPE_DISPATCH)),
         optional("navigation", Ty::Model(&NAVIGATION)),
         optional("str_enum_values", Ty::Lit(&["auto", "explicit"])),
-        optional("anonymous_dict_min_keys", Ty::Int(Some(2))),
         with_default(
             "dataclass_options",
             checked(
@@ -1172,7 +1168,7 @@ pub fn check_rule_keys(value: &mut Value) -> Result<(), String> {
     for key in value.as_object().into_iter().flatten().map(|(key, _)| key) {
         if key != ALL_RULES && !RULE_CODE.is_match(key) && !RULE_NAME.is_match(key) {
             return Err(format!(
-                "\"{key}\" is not a rule code like \"architecture/forbidden-layer-dependency\", a rule name like \"architecture/forbidden-layer-dependency\", a family like \"modeling\" or ALL"
+                "\"{key}\" is not a rule name like \"architecture/forbidden-layer-dependency\", a family like \"modeling\" or ALL"
             ));
         }
     }
@@ -1193,12 +1189,14 @@ pub fn rules_layer_ty() -> Ty {
 }
 
 static STYLE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
-    let mut fields = vec![required("match", checked(Ty::Str, package_pattern))];
-    fields.extend(policy_fields());
-    fields.push(with_default("rules", plain_rules(), json!({})));
-    ModelDef::new("StyleOverride", fields)
-        .before(read_inline_reasons)
-        .after(reasons_explain_options)
+    ModelDef::new(
+        "StyleOverride",
+        vec![
+            required("match", checked(Ty::Str, package_pattern)),
+            nested("style", &MEMBER_STYLE),
+            with_default("rules", plain_rules(), json!({})),
+        ],
+    )
 });
 
 static FILE_NAMING: LazyLock<ModelDef> = LazyLock::new(|| {
@@ -1215,11 +1213,6 @@ static STYLE: LazyLock<ModelDef> = LazyLock::new(|| {
     let mut fields = policy_fields();
     fields.push(with_default("forbidden_names", list(Ty::Str), json!([])));
     fields.push(nested("file_naming", &FILE_NAMING));
-    fields.push(with_default(
-        "overrides",
-        dict(Ty::Model(&STYLE_OVERRIDE)),
-        json!({}),
-    ));
     ModelDef::new("StyleConfig", fields)
         .before(read_inline_reasons)
         .after(reasons_explain_options)
@@ -1239,11 +1232,11 @@ fn quality_patterns(value: &mut Value) -> Result<(), String> {
 fn reason_pattern(value: &mut Value) -> Result<(), String> {
     let text = value.as_str().unwrap_or_default();
     if text.trim().is_empty() {
-        return Err("skip_reason_pattern must not be empty".to_owned());
+        return Err("reason_pattern must not be empty".to_owned());
     }
     Regex::new(text)
         .map(|_| ())
-        .map_err(|_| format!("skip_reason_pattern \"{text}\" is not a valid regular expression"))
+        .map_err(|_| format!("reason_pattern \"{text}\" is not a valid regular expression"))
 }
 
 fn mirror_pattern(value: &mut Value) -> Result<(), String> {
@@ -1283,6 +1276,24 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
         vec![with_default("min_tests", Ty::Int(Some(2)), json!(3))],
     )
 });
+
+pub const TEST_PARAMETERS: [(&str, &str, &str); 3] = [
+    (
+        "skip_reason_pattern",
+        "tests/missing-skip-reason",
+        "reason_pattern",
+    ),
+    (
+        "duplicate_test_double_min_modules",
+        "tests/duplicate-test-double",
+        "min_modules",
+    ),
+    (
+        "repeated_cleanup",
+        "tests/inline-cleanup",
+        "repeated_cleanup",
+    ),
+];
 
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
@@ -1329,6 +1340,14 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
         ],
     )
+    .before(|raw| {
+        for (field, rule, parameter) in TEST_PARAMETERS {
+            if raw.get(field).is_some() {
+                return Err(format!("move tests.{field} to rules.{rule}.{parameter}"));
+            }
+        }
+        Ok(raw.clone())
+    })
 });
 
 fn ignore_after(out: &mut Out) -> Result<(), String> {
@@ -1375,13 +1394,7 @@ static MEMBER_PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
 });
 
 static MEMBER_STYLE: LazyLock<ModelDef> = LazyLock::new(|| {
-    let mut fields = policy_fields();
-    fields.push(with_default(
-        "overrides",
-        dict(Ty::Model(&STYLE_OVERRIDE)),
-        json!({}),
-    ));
-    ModelDef::new("MemberStyleConfig", fields)
+    ModelDef::new("MemberStyleConfig", policy_fields())
         .before(read_inline_reasons)
         .after(reasons_explain_options)
 });
@@ -1431,13 +1444,12 @@ fn member_after(out: &mut Out) -> Result<(), String> {
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let overrides = style
+    let overrides = out
         .get("overrides")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
     let mut structure = style;
-    structure.remove("overrides");
     for limit in RULE_LIMITS {
         structure.insert(limit.to_owned(), Value::Null);
     }
@@ -1462,6 +1474,7 @@ pub static MEMBER: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("version", opt(Ty::Version), Value::Null),
             nested("project", &MEMBER_PROJECT),
             nested("style", &MEMBER_STYLE),
+            with_default("overrides", dict(Ty::Model(&STYLE_OVERRIDE)), json!({})),
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
             optional("architecture", Ty::Model(&ARCHITECTURE)),
@@ -1488,13 +1501,12 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
-    let overrides = style
+    let overrides = out
         .get("overrides")
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
     let mut structure = style;
-    structure.remove("overrides");
     for limit in RULE_LIMITS {
         structure.insert(limit.to_owned(), Value::Null);
     }
@@ -1514,6 +1526,15 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
+    for (field, rule, parameter) in TEST_PARAMETERS {
+        if let Some(value) = rules
+            .get(rule)
+            .and_then(|setting| setting.get(parameter))
+            .filter(|value| !value.is_null())
+        {
+            out.get_mut("tests").expect("tests defaults")[field] = value.clone();
+        }
+    }
     with_limits(&mut structure, &rules);
     out.insert("__structure__".to_owned(), Value::Object(structure));
     Ok(())
@@ -1533,6 +1554,7 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
             nested("architecture", &ARCHITECTURE),
             nested("style", &STYLE),
             nested("tests", &TESTS),
+            with_default("overrides", dict(Ty::Model(&STYLE_OVERRIDE)), json!({})),
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
             optional("debt", Ty::Str),
@@ -1555,12 +1577,19 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
             return Err("package policy names must not be empty".to_owned());
         }
         let boundary = boundaries.get(name).and_then(Value::as_object);
-        let style = overrides.get(name).and_then(Value::as_object);
+        let flattened = overrides.get(name).and_then(Value::as_object).map(|input| {
+            let mut item = input.clone();
+            if let Some(Value::Object(style)) = item.shift_remove("style") {
+                item.extend(style);
+            }
+            item
+        });
+        let style = flattened.as_ref();
         if let (Some(api), Some(over)) = (boundary, style)
             && api.get("match") != over.get("match")
         {
             return Err(format!(
-                "package policy \"{name}\" must use the same match in architecture.packages and style.overrides"
+                "package policy \"{name}\" must use the same match in architecture.packages and overrides"
             ));
         }
         if let Some(api) = boundary {
@@ -1588,7 +1617,7 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
                 .and_then(Value::as_object)
                 .is_some_and(|rules| !rules.is_empty());
             if !(configured || has_rules) {
-                return Err(format!("style.overrides.{name} has no style policy"));
+                return Err(format!("overrides.{name} has no style policy"));
             }
         }
         let mut contract = default_contract();
@@ -1606,7 +1635,7 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
             with_limits(&mut contract, &rules);
             contract.insert(
                 "__style_location__".to_owned(),
-                Value::String(format!("style.overrides.{name}")),
+                Value::String(format!("overrides.{name}")),
             );
             contract.insert("__style_override__".to_owned(), Value::Bool(true));
         } else {
@@ -1641,22 +1670,33 @@ pub fn default_contract() -> Out {
 
 /// Copy the limits `rules` set into `policy`, with the reasons given for them.
 pub fn with_limits(policy: &mut Out, rules: &Out) {
-    for (option, keys) in LIMIT_RULES {
-        for key in keys {
-            let Some(setting) = rules.get(key).and_then(Value::as_object) else {
-                continue;
-            };
-            let Some(limit) = setting.get("max").filter(|value| !value.is_null()) else {
-                continue;
-            };
-            policy.insert(option.to_owned(), limit.clone());
-            if let Some(reason) = setting.get("reason").filter(|value| !value.is_null()) {
-                let reasons = policy
-                    .entry("reasons".to_owned())
-                    .or_insert_with(|| json!({}));
-                if let Some(reasons) = reasons.as_object_mut() {
-                    reasons.insert(option.to_owned(), reason.clone());
-                }
+    if let Some(setting) = rules.get("modeling/anonymous-dict-return")
+        && !setting["min_keys"].is_null()
+    {
+        policy.insert(
+            "anonymous_dict_min_keys".to_owned(),
+            setting["min_keys"].clone(),
+        );
+        if let Some(reason) = setting["reason"].as_str() {
+            policy
+                .entry("reasons".to_owned())
+                .or_insert_with(|| json!({}))["anonymous_dict_min_keys"] = json!(reason);
+        }
+    }
+    for (option, key) in LIMIT_RULES {
+        let Some(setting) = rules.get(key).and_then(Value::as_object) else {
+            continue;
+        };
+        let Some(limit) = setting.get("max").filter(|value| !value.is_null()) else {
+            continue;
+        };
+        policy.insert(option.to_owned(), limit.clone());
+        if let Some(reason) = setting.get("reason").filter(|value| !value.is_null()) {
+            let reasons = policy
+                .entry("reasons".to_owned())
+                .or_insert_with(|| json!({}));
+            if let Some(reasons) = reasons.as_object_mut() {
+                reasons.insert(option.to_owned(), reason.clone());
             }
         }
     }

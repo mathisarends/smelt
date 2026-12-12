@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 CONFIG = """
-version: 2
+version: 3
 project:
   root_packages: [app]
 architecture:

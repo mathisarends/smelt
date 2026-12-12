@@ -33,6 +33,6 @@ Insert * after the last allowed positional parameter, then pass the remaining ar
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/excess-positional-parameters`.

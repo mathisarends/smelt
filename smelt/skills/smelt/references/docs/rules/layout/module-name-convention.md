@@ -34,6 +34,6 @@ Choose a descriptive permitted module name and update imports and exports. No fi
 
 - `style.forbidden_names`
 - `style.private_modules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/module-name-convention`.

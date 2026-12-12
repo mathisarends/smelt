@@ -33,6 +33,6 @@ Review whether only None should select the fallback. If so, use parameter if par
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain idioms/fallback-on-falsy-value`.

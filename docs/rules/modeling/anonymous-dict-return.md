@@ -44,7 +44,7 @@ Use a frozen dataclass for an internal value, a Pydantic model for validation or
 ## Config
 
 - `rules`
-- `style.anonymous_dict_min_keys`
-- `style.overrides`
+- `rules.modeling/anonymous-dict-return.min_keys`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/anonymous-dict-return`.

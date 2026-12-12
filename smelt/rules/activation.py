@@ -234,7 +234,7 @@ POLICIES = {
         lambda config: bool(config.tests.forbidden_mock_paths),
     ),
     "tests/inline-cleanup": PolicyActivation(
-        "tests.repeated_cleanup selects review of repeated lifecycle code.",
+        "rules.tests/inline-cleanup.repeated_cleanup selects review of repeated lifecycle code.",
         lambda config: config.tests.repeated_cleanup is not None,
         required=False,
     ),

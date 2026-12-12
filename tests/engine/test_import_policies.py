@@ -11,7 +11,7 @@ def test_context_for_a_planned_consumer_includes_only_its_symbol_contract(
         tmp_path,
         {
             "smelt.yml": """
-            version: 2
+            version: 3
             project: {root_packages: [app]}
             architecture:
               optional_imports: {audio: {entries: [app], imports: [sdk]}}

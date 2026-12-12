@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject:\n  root_packages:\n  - app\nstyle:\n  overrides:\n    helpers:\n      match: app\n      rules:\n        visibility/prefer-private-symbol: warning\n        layout/misplaced-static-helper: hint\n"
+CONFIG = "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  helpers:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: warning\n      layout/misplaced-static-helper: hint\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -40,7 +40,7 @@ def test_exported_class_keeps_public_api_but_still_reviews_private_static_helper
 
 def test_composition_root_preserves_runtime_entry_points(tmp_path: Path) -> None:
     config = (
-        "version: 2\nproject: {workspace: uv}\n"
+        "version: 3\nproject: {workspace: uv}\n"
         "rules: {visibility/prefer-private-symbol: on}\n"
     )
     member = "services/api/smelt.yml"
@@ -367,7 +367,7 @@ class Query{base}:
             return column.asc()
         return column.desc()
 """
-    root = _project(tmp_path, source, "version: 2\nproject: {root_packages: [app]}\n")
+    root = _project(tmp_path, source, "version: 3\nproject: {root_packages: [app]}\n")
 
     found = violations(root, CheckOptions(select=("layout/misplaced-static-helper",)))
 
@@ -431,7 +431,7 @@ def test_static_extraction_suggests_a_name_free_in_the_module_namespace(
 @pytest.mark.parametrize(
     ("config", "options"),
     [
-        ("version: 2\nproject: {root_packages: [app]}", CheckOptions()),
+        ("version: 3\nproject: {root_packages: [app]}", CheckOptions()),
         (
             CONFIG.replace("warning", "off").replace("hint", "off"),
             CheckOptions(
@@ -459,7 +459,7 @@ def test_closest_allow_overrides_apply_to_both_member_policies(tmp_path: Path) -
         tmp_path,
         "",
         CONFIG
-        + "    compat:\n      match: app.compat\n      rules:\n        visibility/prefer-private-symbol: 'off'\n        layout/misplaced-static-helper: 'off'\n",
+        + "  compat:\n    match: app.compat\n    rules:\n      visibility/prefer-private-symbol: 'off'\n      layout/misplaced-static-helper: 'off'\n",
     )
     write_project(
         root,
@@ -492,7 +492,7 @@ def test_reasoned_suppressions_preserve_deliberate_public_or_static_interfaces(
     assert outcome.report.suppressed == 1
 
 
-MODULE_SYMBOLS_CONFIG = "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
+MODULE_SYMBOLS_CONFIG = "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
 MODULE_SYMBOLS_SOURCE = "MIN_LENGTH = 8\ntype Payload = str | bytes\ndef _valid(value: Payload): return len(value) >= MIN_LENGTH\n"
 
 
@@ -516,7 +516,7 @@ def test_module_symbol_review_is_opt_in_and_supports_cli_selection(
     tmp_path: Path,
 ) -> None:
     root = _module_symbols_project(
-        tmp_path, config="version: 2\nproject: {root_packages: [app]}\n"
+        tmp_path, config="version: 3\nproject: {root_packages: [app]}\n"
     )
     assert violations(root) == []
     assert [
@@ -609,13 +609,13 @@ def test_package_override_and_reasoned_suppression_are_respected(
         tmp_path,
         "MIN_LENGTH = 8  # smelt: ignore[visibility/prefer-private-symbol] -- Supported external constant.\n",
         config=MODULE_SYMBOLS_CONFIG
-        + "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: off}\n",
+        + "overrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: off}\n",
     )
     write_project(root, {"app/legacy/models.py": MODULE_SYMBOLS_SOURCE})
     assert violations(root) == []
 
 
-ATTRIBUTES_CONFIG = """version: 2
+ATTRIBUTES_CONFIG = """version: 3
 project: {root_packages: [app]}
 rules: {visibility/prefer-private-symbol: warning}
 """
@@ -763,13 +763,14 @@ def test_module_boundary_can_be_overridden_by_package(tmp_path: Path) -> None:
     write_project(
         root,
         {
-            "smelt.yml": """version: 2
+            "smelt.yml": """version: 3
 project: {root_packages: [app]}
 style:
   public_attribute_boundary: module
-  overrides:
-    api:
-      match: app.api
+overrides:
+  api:
+    match: app.api
+    style:
       public_attribute_boundary: class
 """,
             "app/api/__init__.py": "",
@@ -919,7 +920,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
         root,
         {
             "smelt.yml": ATTRIBUTES_CONFIG
-            + "style:\n  overrides:\n    api:\n      match: app\n      rules: {visibility/prefer-private-symbol: off}\n"
+            + "overrides:\n  api:\n    match: app\n    rules: {visibility/prefer-private-symbol: off}\n"
         },
     )
     assert (
@@ -941,7 +942,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
     assert [v.severity for v in _attributes(root)] == [Severity.ERROR]
 
 
-PUBLIC_ATTRIBUTES_CONFIG = """version: 2
+PUBLIC_ATTRIBUTES_CONFIG = """version: 3
 project: {root_packages: [app]}
 rules: {visibility/prefer-private-symbol: warning}
 """
@@ -1240,7 +1241,7 @@ def test_rule_selection_and_test_quality_exclusions(
     tmp_path: Path, policy: str, options: CheckOptions
 ) -> None:
     root = _public_attributes_project(
-        tmp_path, config=f"version: 2\nproject: {{root_packages: [app]}}\n{policy}"
+        tmp_path, config=f"version: 3\nproject: {{root_packages: [app]}}\n{policy}"
     )
     assert not any(
         finding.code == "visibility/prefer-private-symbol"
@@ -1253,7 +1254,7 @@ def test_rule_selection_and_test_quality_exclusions(
 )
 def test_explicit_rule_and_family_selection(tmp_path: Path, selection: str) -> None:
     root = _public_attributes_project(
-        tmp_path, config="version: 2\nproject: {root_packages: [app]}\n"
+        tmp_path, config="version: 3\nproject: {root_packages: [app]}\n"
     )
     [finding] = _attributes(root, CheckOptions(select=(selection,)))
     assert finding.code == "visibility/prefer-private-symbol"
@@ -1281,7 +1282,7 @@ def test_run():
     assert worker.pending == [1]
     assert helper() == 1
 """,
-        config="version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, layout/misplaced-static-helper: hint}\n",
+        config="version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, layout/misplaced-static-helper: hint}\n",
     )
     assert sorted(finding.code for finding in violations(root)) == [
         "layout/misplaced-static-helper",
@@ -1337,7 +1338,7 @@ def test_custom_roots_and_private_state_observed_through_public_behavior(
     assert _attributes(root) == []
 
 
-PUBLIC_FUNCTIONS_CONFIG = "\nversion: 2\nproject:\n  root_packages:\n  - app\nrules:\n  visibility/prefer-private-symbol: warning\n"
+PUBLIC_FUNCTIONS_CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\nrules:\n  visibility/prefer-private-symbol: warning\n"
 
 
 def test_excluded_script_callers_are_explicitly_unassessed(tmp_path: Path) -> None:
@@ -1632,7 +1633,7 @@ def test_excluded_production_is_not_mistaken_for_evidence_of_public_use(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages:\n  - app\n  exclude:\n  - app/generated/**\nrules:\n  visibility/prefer-private-symbol: warning\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\n  exclude:\n  - app/generated/**\nrules:\n  visibility/prefer-private-symbol: warning\n",
             "app/__init__.py": "",
             "app/mouse.py": "def helper(): pass",
             "app/generated/consumer.py": "from app.mouse import helper",
@@ -1671,7 +1672,7 @@ def test_rule_selection_and_test_evidence_exclusions(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\n{policy}",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{policy}",
             "app/__init__.py": "",
             "app/mouse.py": "def helper(): pass",
             "tests/test_mouse.py": "from app.mouse import helper",
@@ -1687,7 +1688,7 @@ def test_custom_roots_and_deterministic_evidence(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages:\n  - app\n  source_roots:\n  - src\n  test_roots:\n  - spec\nrules:\n  visibility/prefer-private-symbol: warning\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\n  source_roots:\n  - src\n  test_roots:\n  - spec\nrules:\n  visibility/prefer-private-symbol: warning\n",
             "src/app/__init__.py": "",
             "src/app/mouse.py": "def helper(): pass",
             "spec/test_b.py": "from app.mouse import helper",

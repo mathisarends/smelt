@@ -10,7 +10,7 @@ from tests.helpers import codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 _ENABLED = _CONFIG + "rules: {modeling/prefer-error-name: error}\n"
 _SELECT = CheckOptions(select=("modeling/prefer-error-name",))
 
@@ -173,8 +173,8 @@ def test_default_is_off_and_explicit_selection_activates_the_rule(
 def test_package_override_and_suppression(tmp_path: Path) -> None:
     config = (
         _ENABLED
-        + "style:\n  overrides:\n    legacy:\n      match: app.legacy\n"
-        + "      rules: {modeling/prefer-error-name: off}\n"
+        + "overrides:\n  legacy:\n    match: app.legacy\n"
+        + "    rules: {modeling/prefer-error-name: off}\n"
     )
     root = _project(
         tmp_path,

@@ -9,13 +9,12 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
         tmp_path,
         {
             "smelt.yml": """\
-                version: 2
+                version: 3
                 project: {root_packages: [app]}
-                style:
-                  overrides:
-                    inputs:
-                      match: app.inputs
-                      rules: {frameworks/prefer-pydantic-model: hint}
+                overrides:
+                  inputs:
+                    match: app.inputs
+                    rules: {frameworks/prefer-pydantic-model: hint}
                 """,
             "app/__init__.py": "from typing import TypedDict\nclass Options(TypedDict): ...\n",
             "app/inputs/__init__.py": """\
@@ -50,7 +49,7 @@ def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
                 from other import TypedDict as Local

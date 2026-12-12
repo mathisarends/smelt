@@ -42,6 +42,6 @@ Review placing the caller before its helper within the same public/private group
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/callee-before-caller`.

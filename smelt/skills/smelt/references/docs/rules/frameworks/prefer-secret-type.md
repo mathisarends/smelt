@@ -40,6 +40,6 @@ Use SecretStr for textual credentials or SecretBytes for binary credentials. Upd
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain frameworks/prefer-secret-type`.

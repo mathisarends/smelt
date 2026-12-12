@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 PROJECT = {
     "smelt.yml": """
-        version: 2
+        version: 3
         project:
           root_packages: [shop]
         style:

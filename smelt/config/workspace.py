@@ -427,7 +427,7 @@ def _compile_members(
         )
         for section, entries in (
             ("architecture.packages", config.architecture.packages),
-            ("style.overrides", config.style.overrides),
+            ("overrides", config.overrides),
         )
         for name, policy in entries.items()
         if (
@@ -461,9 +461,7 @@ def _compile_members(
         for name, contract in member.structure.contracts.items():
             qualified = f"{path}:{name}"
             policy = (
-                "style.overrides"
-                if name in member.style.overrides
-                else "architecture.packages"
+                "overrides" if name in member.overrides else "architecture.packages"
             )
             contract_location = f"{location}.{policy}.{name}"
             if contract.match.split(".")[0] not in names:

@@ -1,5 +1,25 @@
 # Upgrading Smelt
 
+## Upgrade to YAML version 3
+
+1. Run `smelt config migrate --review-v3` on the v2 project. Reconcile
+   incompatible severities and partial selections in each affected scope.
+   Move blanket or file exceptions to reasoned YAML entries. Review any
+   existing debt before removing its reference from the old policy.
+2. Run `smelt config migrate` to preview the changes to your local files.
+   Upgrade shared installed policies separately. Use `smelt config migrate --write`
+   to apply a validated conversion. The command leaves source comments alone.
+3. Review inline exceptions against the [catalog mapping](proposals/rule-catalog.md).
+   Update each comment to one full rule name and a reason, for example
+   `# smelt: ignore[visibility/prefer-private-symbol] -- External plugin API`.
+   Run `smelt config show --sources` and a full `smelt check --show-hints`.
+
+The [billing example](proposals/billing-v3.yml) shows the resulting layout.
+Move package policies from `style.overrides` to `overrides` and put their
+conventions under `style`. Set thresholds on the [rule itself](configuration.md#rule-parameters).
+Declared policies activate their checks in scope. Use `rules` to select
+extra reviews, change severities or disable individual checks.
+
 ## Use full rule names
 
 The catalog now has 114 built-in rules. Use the same qualified name in YAML,
@@ -19,7 +39,7 @@ and review each outstanding exception before recording a new baseline.
 ## Inline call arguments
 
 Remove `call_argument_kinds` from `style` and from package overrides. If it
-was the only setting enabling [CPX002](rules/complexity/inline-call-argument.md), add
+was the only setting enabling [inline argument review](rules/complexity/inline-call-argument.md), add
 `complexity/inline-call-argument: hint` to `rules` in the same scope. Keep
 any existing rule severity or explicit disable. Review all three expression
 forms together, including those a previous filter excluded. Check evaluation

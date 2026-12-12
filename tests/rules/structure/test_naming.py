@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 2
+version: 3
 project:
   root_packages: [app]
 style:
@@ -49,7 +49,7 @@ class TestForbiddenPackageName:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject:\n  root_packages: [app]\n",
+                "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n",
                 "app/__init__.py": "",
                 "app/utils.py": "",
             },
@@ -62,13 +62,13 @@ class TestForbiddenPackageName:
 
 
 MODULE_CONFIG = """
-version: 2
+version: 3
 project:
   root_packages: [app]
-style:
-  overrides:
-    module-names:
-      match: app
+overrides:
+  module-names:
+    match: app
+    style:
       private_modules: forbid
 """
 MODULE_OPTIONS = CheckOptions(select=("layout/module-name-convention",))
@@ -145,7 +145,7 @@ class TestForbiddenPrivateModule:
     @pytest.mark.parametrize(
         "config",
         [
-            "version: 2\nproject: {root_packages: [app]}\n",
+            "version: 3\nproject: {root_packages: [app]}\n",
             MODULE_CONFIG.replace("private_modules: forbid", "private_modules: allow"),
         ],
     )
@@ -161,7 +161,7 @@ class TestForbiddenPrivateModule:
     ) -> None:
         config = (
             MODULE_CONFIG
-            + "    compatibility:\n      match: app._vendor\n      private_modules: allow\n"
+            + "  compatibility:\n    match: app._vendor\n    style:\n      private_modules: allow\n  "
         )
         root = _module_project(
             tmp_path,
@@ -257,7 +257,7 @@ class TestForbiddenPrivateModule:
     ) -> None:
         config = (
             MODULE_CONFIG
-            + "    contradictory:\n      match: app\n      private_modules: allow\n"
+            + "  contradictory:\n    match: app\n    style:\n      private_modules: allow\n  "
         )
         root = _module_project(tmp_path, {"app/_service.py": ""}, config)
 
@@ -268,14 +268,13 @@ class TestForbiddenPrivateModule:
 
 
 CLASS_CONFIG = """
-version: 2
+version: 3
 project:
   root_packages: [app]
-style:
-  overrides:
-    class-names:
-      match: app
-      rules: {modeling/forbidden-class-affix: error}
+overrides:
+  class-names:
+    match: app
+    rules: {modeling/forbidden-class-affix: error}
 """
 CLASS_OPTIONS = CheckOptions(select=("modeling/forbidden-class-affix",))
 
@@ -287,13 +286,13 @@ def test_class_affix_policy_reports_configured_words_and_honors_overrides(
         tmp_path,
         {
             "smelt.yml": """
-                version: 2
+                version: 3
                 project: {root_packages: [app]}
                 rules: {modeling/forbidden-class-affix: error}
                 style:
                   forbidden_class_affixes: [Data, Info]
-                  overrides:
-                    legacy: {match: app.legacy, forbidden_class_affixes: []}
+                overrides:
+                  legacy: {match: app.legacy, style: {forbidden_class_affixes: []}}
                 """,
             "app/__init__.py": "",
             "app/records.py": """
@@ -362,7 +361,7 @@ def test_suffix_convention_is_opt_in_and_preserves_imports_and_nearby_names(
         CLASS_CONFIG,
     )
     assert violations(root, CLASS_OPTIONS) == []
-    plain = "version: 2\nproject: {root_packages: [app]}\n"
+    plain = "version: 3\nproject: {root_packages: [app]}\n"
     write_project(
         root, {"smelt.yml": plain, "app/service.py": "class MessageBase: pass\n"}
     )
@@ -498,7 +497,7 @@ class TestBaseClassPrefix:
         root = _module_project(
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
-            "version: 2\nproject: {root_packages: [app]}\n",
+            "version: 3\nproject: {root_packages: [app]}\n",
         )
 
         assert violations(root) == []
@@ -511,8 +510,8 @@ class TestBaseClassPrefix:
     ) -> None:
         config = (
             CLASS_CONFIG
-            + "    compatibility:\n      match: app.compat\n      rules: {modeling/forbidden-class-affix: off}\n"
-            + "    modern:\n      match: app.compat.modern\n      rules: {modeling/forbidden-class-affix: error}\n"
+            + "  compatibility:\n    match: app.compat\n    rules: {modeling/forbidden-class-affix: off}\n"
+            + "  modern:\n    match: app.compat.modern\n    rules: {modeling/forbidden-class-affix: error}\n"
         )
         root = _module_project(
             tmp_path,
@@ -557,7 +556,7 @@ class TestBaseClassPrefix:
         root = _module_project(
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
-            "version: 2\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: error}\n",
+            "version: 3\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: error}\n",
         )
 
         assert codes_at(violations(root)) == [
@@ -581,7 +580,7 @@ class TestBaseClassPrefix:
             tmp_path,
             {},
             CLASS_CONFIG
-            + "    contradictory:\n      match: app\n      rules: {modeling/forbidden-class-affix: off}\n",
+            + "  contradictory:\n    match: app\n    rules: {modeling/forbidden-class-affix: off}\n",
         )
 
         with pytest.raises(
@@ -590,7 +589,7 @@ class TestBaseClassPrefix:
             violations(root)
 
 
-REDUNDANT_CONFIG = """version: 2
+REDUNDANT_CONFIG = """version: 3
 project: {root_packages: [backend]}
 rules: {layout/redundant-module-name: hint}
 """
@@ -708,14 +707,13 @@ class TestRedundantModuleName:
             tmp_path,
             {
                 "smelt.yml": REDUNDANT_CONFIG
-                + """style:
-  overrides:
-    compatibility:
-      match: backend.features.cars
-      rules: {layout/redundant-module-name: off}
-    modern:
-      match: backend.features.cars.application
-      rules: {layout/redundant-module-name: warning}
+                + """overrides:
+  compatibility:
+    match: backend.features.cars
+    rules: {layout/redundant-module-name: off}
+  modern:
+    match: backend.features.cars.application
+    rules: {layout/redundant-module-name: warning}
 ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/application/car_api.py], reason: Published path}]
 """,
                 REDUNDANT_PATH: "",
@@ -737,7 +735,7 @@ ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/appl
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": """version: 2
+                "smelt.yml": """version: 3
 project:
   root_packages: [backend]
   source_roots: [cars]

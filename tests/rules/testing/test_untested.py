@@ -17,7 +17,7 @@ BEHAVIOUR = "def total(items):\n    return sum(items)\n"
 def _project(
     tmp_path: Path, files: dict[str, str], *, tests: str = "{layout: mirror}"
 ) -> Path:
-    config = f"version: 2\nproject:\n  root_packages: [app]\ntests: {tests}\n"
+    config = f"version: 3\nproject:\n  root_packages: [app]\ntests: {tests}\n"
     return write_project(
         tmp_path,
         {

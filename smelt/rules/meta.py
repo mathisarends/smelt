@@ -152,7 +152,7 @@ class MissingRulePolicy(_EngineRule):
             "rule setting or set it to off where the convention should not apply."
         ),
         canonical="Configure the policy that an explicitly enabled rule needs",
-        config=("rules", "style.imports", "style.overrides", "architecture.packages"),
+        config=("rules", "style.imports", "overrides", "architecture.packages"),
         example_language="yaml",
     )
 

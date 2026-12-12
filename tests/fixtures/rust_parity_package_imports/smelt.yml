@@ -1,5 +1,5 @@
 # Package re-exports, first-party and installed.
-version: 2
+version: 3
 
 project:
   root_packages: [app]
@@ -11,7 +11,8 @@ tests:
 
 style:
   third_party_reexports: [pydantic, yaml, missingpkg]
-  overrides:
-    unlisted:
-      match: app.plain
+overrides:
+  unlisted:
+    match: app.plain
+    style:
       third_party_reexports: []

@@ -37,6 +37,6 @@ Place the module logger immediately after the import section and before constant
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/misplaced-module-logger`.

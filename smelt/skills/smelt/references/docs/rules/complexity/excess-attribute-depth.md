@@ -42,6 +42,6 @@ Review whether the caller should receive the needed collaborator directly or ask
 
 - `rules`
 - `style.navigation`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/excess-attribute-depth`.

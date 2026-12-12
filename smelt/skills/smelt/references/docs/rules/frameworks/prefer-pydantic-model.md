@@ -43,6 +43,6 @@ Use the project's Pydantic base and validate incoming data at the boundary. Revi
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain frameworks/prefer-pydantic-model`.

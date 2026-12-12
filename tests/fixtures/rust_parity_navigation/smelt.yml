@@ -1,5 +1,5 @@
 # Namespace evidence for attribute navigation.
-version: 2
+version: 3
 
 project:
   root_packages: [app]
@@ -9,8 +9,9 @@ style:
   navigation:
     namespace_types: [app.factory.Sdk]
     instance_factories: [app.factory.provide]
-  overrides:
-    plain:
-      match: app.plain
+overrides:
+  plain:
+    match: app.plain
+    style:
       navigation:
         namespace_types: []

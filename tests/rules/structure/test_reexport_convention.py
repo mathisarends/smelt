@@ -11,7 +11,7 @@ from tests.helpers import codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+_CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 _SELECTED = CheckOptions(select=("api/reexport-convention",))
 
 
@@ -104,12 +104,14 @@ def test_package_policy_switch_and_reasoned_allow_override(tmp_path: Path) -> No
         + """\
 style:
   reexports: alias
-  overrides:
-    lists:
-      match: app.lists
+overrides:
+  lists:
+    match: app.lists
+    style:
       reexports: all
-    runtime:
-      match: app.runtime
+  runtime:
+    match: app.runtime
+    style:
       reexports: {value: allow, reason: Preserve the list-only runtime API convention.}
 """
     )
@@ -143,7 +145,7 @@ def test_override_activates_only_its_package_and_off_wins(tmp_path: Path) -> Non
     assert len(violations(tmp_path, _SELECTED)) == 2
 
     config = (
-        _CONFIG + "style: {overrides: {local: {match: app.events, reexports: all}}}\n"
+        _CONFIG + "overrides: {local: {match: app.events, style: {reexports: all}}}\n"
     )
     write_project(tmp_path, {"smelt.yml": config})
     assert codes_at(violations(tmp_path)) == [

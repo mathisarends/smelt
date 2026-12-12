@@ -33,6 +33,6 @@ Add a useful module docstring before imports and other statements under require;
 ## Config
 
 - `style.module_docstrings`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain layout/module-docstring-convention`.

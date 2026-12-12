@@ -10,7 +10,7 @@ def test_open_signatures_include_consumers_that_also_forward_keywords(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {typing/implicit-keyword-contract: warning}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {typing/implicit-keyword-contract: warning}\n",
             "app/__init__.py": """\
                 from typing import Any as Anything
 
@@ -47,7 +47,7 @@ def test_forwarders_typed_keywords_and_external_signatures_stay_quiet(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import Any, Unpack
 

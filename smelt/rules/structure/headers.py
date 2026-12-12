@@ -46,7 +46,7 @@ class MisplacedModuleLogger(Rule):
             "once; an annotation must only read imports."
         ),
         canonical="Declare the module logger directly after the imports",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
 
@@ -76,7 +76,7 @@ class ModuleDocstringConvention(Rule):
         good='"""Constants for the calculation service."""\nVALUE = 1',
         fix="Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.",
         canonical="Follow the package's module docstring convention",
-        config=("style.module_docstrings", "style.overrides"),
+        config=("style.module_docstrings", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
@@ -103,7 +103,7 @@ class ForbiddenFutureAnnotations(Rule):
         good="VALUE = 1",
         fix="Follow the declared convention while preserving forward references and runtime behavior. When-needed mode gives review hints on earlier or unknown targets and rejects the import on declared Python 3.14+ targets. An explicit allow exception can retain a runtime compatibility contract. No automatic rewrite is performed.",
         canonical="Follow the package's from __future__ import annotations policy",
-        config=("style.future_annotations", "style.overrides"),
+        config=("style.future_annotations", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
@@ -130,7 +130,7 @@ class RedundantFutureAnnotations(Rule):
             "Drop from __future__ import annotations when no annotation needs"
             " postponing"
         ),
-        config=("style.future_annotations", "style.overrides"),
+        config=("style.future_annotations", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

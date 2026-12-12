@@ -40,7 +40,7 @@ Check external consumers and collisions, then add a leading underscore and updat
 
 - `rules`
 - `style.public_attribute_boundary`
-- `style.overrides`
+- `overrides`
 - `project.test_roots`
 
 Explain it in the terminal with `smelt explain visibility/prefer-private-symbol`.

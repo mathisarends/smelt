@@ -1,5 +1,5 @@
 # Import style with type-checking imports left out of the graph.
-version: 2
+version: 3
 
 project:
   root_packages: [styled, single]
@@ -11,10 +11,12 @@ architecture:
 
 style:
   imports: {style: relative, max_relative_level: 2}
-  overrides:
-    absolute_part:
-      match: styled.strict
+overrides:
+  absolute_part:
+    match: styled.strict
+    style:
       imports: {style: absolute}
-    deep_part:
-      match: styled.deep.*
+  deep_part:
+    match: styled.deep.*
+    style:
       imports: {style: relative, max_relative_level: 3}

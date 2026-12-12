@@ -37,6 +37,6 @@ Inherit the project base named in the finding and drop configuration that only r
 ## Config
 
 - `style.bases`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/prefer-project-base-class`.

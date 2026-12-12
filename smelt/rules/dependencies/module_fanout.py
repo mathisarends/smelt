@@ -44,7 +44,7 @@ class ModuleImportFanout(Rule):
         ),
         config=(
             "style.module_import_exemptions",
-            "style.overrides",
+            "overrides",
             "rules",
             "architecture.composition_root",
             "architecture.import_graph.type_checking",

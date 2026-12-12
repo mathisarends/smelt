@@ -7,36 +7,46 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking**. [YAML version 3](docs/upgrading.md#upgrade-to-yaml-version-3)
+  moves package overrides to the top level and rule parameters to their
+  owning rule. Declared policies activate their checks in scope. Preview a
+  conversion with `smelt config migrate` before using `--write`.
+- **Breaking**. The [114 built-in rules](docs/rules/README.md) use full
+  names in configuration, commands, comments and reports. The
+  [catalog mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md) explains the five merged
+  decisions. JSON findings use `rule` and catalog entries use `name`.
+  Report and debt formats now use version 3. Review prior debt separately.
+
 - **Breaking**. Inline exceptions require a single full rule name and a
   nonempty reason. Invalid directives leave the original finding visible.
   Move file exceptions to [scoped YAML entries](docs/adoption.md) and
   remove the obsolete `suppressions.require_reason` setting.
 
-- **Breaking**. [CPX002](docs/rules/complexity/inline-call-argument.md) now reviews awaited results,
+- **Breaking**. [Inline call argument review](docs/rules/complexity/inline-call-argument.md) now covers awaited results,
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
 
 - Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
-  switching to the v3 catalog. This read-only review uses the current v2 policy.
+  switching to the v3 catalog. This read-only review uses the existing v2 policy.
 
-- Set `tests.repeated_cleanup: {}` for one [TST018](docs/rules/tests/inline-cleanup.md)
+- Set `rules: {tests/inline-cleanup: {repeated_cleanup: {}}}` for one [cleanup](docs/rules/tests/inline-cleanup.md)
   hint per module with at least three matching cleanup frames. Plain
   `tests/inline-cleanup` keeps its existing per-test behavior.
 
 - Inspect `coverage.allowance_usage` with `check --show-coverage --format json`.
-  [MET007](docs/rules/meta/unused-allowance.md) optionally flags unused cross-feature
+  [meta/unused-allowance](docs/rules/meta/unused-allowance.md) optionally flags unused cross-feature
   allowances after a complete check.
 
 - Declare [optional imports](docs/rules/architecture/eager-optional-import.md) by extra and entry point
-  to detect eager SDK loads. ARC017 leaves lazy function bodies and guarded
+  to detect eager SDK loads. The rule leaves lazy function bodies and guarded
   fallbacks out of the startup graph.
 
 - Limit named imports from a package facade per consumer with
-  [ARC016](docs/rules/api/forbidden-symbol-import.md). Add `symbols` to an existing package API.
+  [api/forbidden-symbol-import](docs/rules/api/forbidden-symbol-import.md). Add `symbols` to an existing package API.
 
-- Restrict direct dependency access with [ARC015](docs/rules/architecture/forbidden-importer.md).
+- Restrict direct dependency access with [architecture/forbidden-importer](docs/rules/architecture/forbidden-importer.md).
   Declaring `architecture.importers` activates the rule. Indirect consumers
   can still call the adapter.
 

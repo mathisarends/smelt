@@ -18,10 +18,10 @@ def test_strict_coverage_becomes_the_guard_rule() -> None:
 def test_configured_coverage_is_dropped_with_an_empty_project() -> None:
     migrated = migrate_policy("version: 1\nproject:\n  coverage: configured\n")
 
-    assert yaml.safe_load(migrated.text) == {"version": 2}
+    assert yaml.safe_load(migrated.text) == {"version": 3}
     assert migrated.notes == (
         "Removed project.coverage; configured coverage is the default.",
-        "Updated version 1 to version 2.",
+        "Updated version 1 to version 3.",
     )
 
 
@@ -125,14 +125,14 @@ rules:
     )
 
     data = yaml.safe_load(migrated.text)
-    assert data["version"] == 2
+    assert data["version"] == 3
     assert "style" not in data or "max_positional_parameters" not in data["style"]
     assert "tests" not in data
     assert data["rules"] == {
         "complexity/excess-positional-parameters": {"severity": "error", "max": 3},
         "tests/excess-patches": {"severity": "error", "max": 0},
     }
-    overrides = data["style"]["overrides"]
+    overrides = data["overrides"]
     # The root enables complexity/excess-positional-parameters, so the override refines only the limit.
     assert overrides["api"]["rules"] == {
         "complexity/excess-positional-parameters": {
@@ -152,7 +152,7 @@ rules:
         "style.overrides.api.rules.complexity/excess-positional-parameters.max.",
         "Moved style.overrides.jobs.max_comprehension_loops to "
         "style.overrides.jobs.rules.complexity/excess-comprehension-steps.max.",
-        "Updated version 1 to version 2.",
+        "Updated version 1 to version 3.",
     )
 
 

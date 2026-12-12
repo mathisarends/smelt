@@ -50,5 +50,5 @@ class PreferInlineTypeParameters(Rule):
             "Declare type parameters inline (class Box[T]:) instead of a "
             "Generic[T] base"
         ),
-        config=("rules", "style.overrides", "project.python_version"),
+        config=("rules", "overrides", "project.python_version"),
     )

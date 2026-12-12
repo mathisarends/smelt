@@ -62,5 +62,5 @@ class LoopInvariantCollection(Rule):
             "rules: {idioms/loop-invariant-collection: hint}, or select idioms/loop-invariant-collection."
         ),
         canonical="Build a lookup set from stable inputs once, outside the loop",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

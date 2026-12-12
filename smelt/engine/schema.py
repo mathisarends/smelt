@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from typing import Any
 
-from smelt.config.models import ALL_RULES
+from smelt.config.models import ALL_RULES, LIMIT_RULES, RULE_PARAMETERS
 from smelt.config.schema import config_json_schema as model_json_schema
 from smelt.diagnostics.violation import Category
 from smelt.rules.base import RuleContract
@@ -22,12 +22,15 @@ def config_json_schema() -> dict[str, Any]:
     codes: dict[str, Any] = {}
     source_properties: dict[str, Any] = {}
     source_codes: dict[str, Any] = {}
+    parameters = dict.fromkeys(LIMIT_RULES.values(), "max")
+    for field, name in RULE_PARAMETERS.items():
+        parameters[name] = field
     rules = build_rule_set().rules
     for rule in rules:
         doc = rule.explain()
         definition = {
-            "type": "string",
-            "enum": _VALUES,
+            "$ref": "#/$defs/RuleSetting",
+            "properties": _exclude_parameters(parameters.get(rule.name)),
             "title": f"{rule.code}: {doc.summary}",
             "description": f"{doc.summary} {doc.rationale} Repair: {doc.fix}",
             "markdownDescription": (
@@ -46,7 +49,10 @@ def config_json_schema() -> dict[str, Any]:
         + "|".join(family.value for family in Category)
         + r")/)[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
     )
-    codes[custom_name] = source_codes[custom_name] = {"$ref": "#/$defs/RuleSetting"}
+    codes[custom_name] = source_codes[custom_name] = {
+        "$ref": "#/$defs/RuleSetting",
+        "properties": _exclude_parameters(),
+    }
     for family in Category:
         members = [rule for rule in rules if rule.category == family]
         source_members = [
@@ -70,17 +76,13 @@ def config_json_schema() -> dict[str, Any]:
         "ALL: every source rule in the catalog",
         source_rules,
     )
-    for definition in (*properties.values(), *source_properties.values()):
-        definition.pop("type", None)
-        definition.pop("enum", None)
-        definition.setdefault("$ref", "#/$defs/RuleSetting")
     broad_severity = {"enum": [value for value in _VALUES if value != "on"]}
     schema["$defs"]["BroadRuleSetting"] = {
         "anyOf": [
             broad_severity,
             {
                 "$ref": "#/$defs/RuleOverride",
-                "properties": {"severity": broad_severity},
+                "properties": {"severity": broad_severity, **_exclude_parameters()},
             },
         ],
     }
@@ -103,6 +105,11 @@ def config_json_schema() -> dict[str, Any]:
         "$ref": "#/$defs/SourceRuleSettings"
     }
     return schema
+
+
+def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
+    """Restrict the common setting schema to the parameter owned by this rule."""
+    return {field: False for field in ("max", *RULE_PARAMETERS) if field != allowed}
 
 
 def _selection(title: str, members: Sequence[RuleContract]) -> dict[str, Any]:

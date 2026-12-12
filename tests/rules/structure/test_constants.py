@@ -10,7 +10,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("layout/misplaced-private-constant",))
 DOWNLOADS = """\
 class DownloadController:
@@ -183,8 +183,8 @@ def test_closest_package_override_can_disable_the_rule(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + "rules: {layout/misplaced-private-constant: error}\n"
-            + "style:\n  overrides:\n    legacy:\n      match: app.legacy\n"
-            + "      rules: {layout/misplaced-private-constant: off}\n",
+            + "overrides:\n  legacy:\n    match: app.legacy\n"
+            + "    rules: {layout/misplaced-private-constant: off}\n",
             "app/legacy/__init__.py": "",
             "app/legacy/download.py": DOWNLOADS,
         },
