@@ -109,17 +109,17 @@ def _generated_files() -> dict[str, str]:
         bundled=set(),
         repository=repository.removesuffix("/main") + f"/v{version}",
     )
-    manual.update(
-        {name: content for name, content in files.items() if name.startswith(DOCS_DIR)}
-    )
-    files.update(
-        {
-            f"{_SKILL_REFERENCES}/{name}": _reference_links(
-                name, content, bundled=set(manual), repository=repository
-            )
-            for name, content in manual.items()
-        }
-    )
+    rule_pages = {
+        name: content for name, content in files.items() if name.startswith(DOCS_DIR)
+    }
+    manual.update(rule_pages)
+    references = {
+        f"{_SKILL_REFERENCES}/{name}": _reference_links(
+            name, content, bundled=set(manual), repository=repository
+        )
+        for name, content in manual.items()
+    }
+    files.update(references)
     return files
 
 

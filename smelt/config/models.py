@@ -515,7 +515,8 @@ class PackageBoundary(_PackageTarget):
         for entry, consumers in self.symbols.items():
             if entry not in (self.public or ()) or "*" in entry:
                 raise ValueError("symbols requires an exact entry in public")
-            _check_dotted([name.removesuffix(".**") for name in consumers])
+            module_names = [name.removesuffix(".**") for name in consumers]
+            _check_dotted(module_names)
             for names in consumers.values():
                 if any(
                     "." in name or not _DOTTED_NAME.fullmatch(name) for name in names
@@ -548,7 +549,8 @@ class ImporterPolicy(_Model):
     @field_validator("only")
     @classmethod
     def _selectors(cls, values: list[str]) -> list[str]:
-        _check_dotted([value.removesuffix(".**") for value in values])
+        module_names = [value.removesuffix(".**") for value in values]
+        _check_dotted(module_names)
         return values
 
 

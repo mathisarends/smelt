@@ -105,14 +105,15 @@ def resolve_dotted(qualified: str, load: Loader) -> tuple[str, str | None] | Non
 
 
 def _module_symbols(module: str, found: dict[str, Any]) -> ModuleSymbols:
+    references = {
+        name: tuple(tuple(dotted) for dotted in dotted_names)
+        for name, dotted_names in found["references"].items()
+    }
     namespace = Namespace(
         module,
         found["imported"],
         frozenset(found["defined"]),
-        {
-            name: tuple(tuple(dotted) for dotted in dotted_names)
-            for name, dotted_names in found["references"].items()
-        },
+        references,
     )
     imports = tuple(
         ImportStatement(

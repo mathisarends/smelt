@@ -90,19 +90,21 @@ def build_guide(ctx: AnalysisContext, target: Target, loaded: LoadedConfig) -> G
         module = target.module or _feature_package(ctx, target)
         # Project-scoped rules govern configuration and files, not one module.
         excluded = {"test"} if target.kind == "project" else {"test", "project"}
+        source_rules = [rule for rule in rules.rules if _scope(rule) not in excluded]
         entries.extend(
             _entries(
                 ctx,
                 settings,
-                rules=[rule for rule in rules.rules if _scope(rule) not in excluded],
+                rules=source_rules,
                 target=GuideTarget(module or "", target.path, info),
             )
         )
+    test_rules = [rule for rule in rules.rules if _scope(rule) == "test"]
     entries.extend(
         _entries(
             ctx,
             settings,
-            rules=[rule for rule in rules.rules if _scope(rule) == "test"],
+            rules=test_rules,
             target=GuideTarget("", test_path),
             tests=True,
         )
