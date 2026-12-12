@@ -39,7 +39,7 @@ Old `SMTnnn` codes are rejected with the new code; see the
 For a project containing `src/harnessed/` and `tests/`:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.23.0/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.24.0/smelt.schema.json
 version: 2
 
 project:

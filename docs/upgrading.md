@@ -1,5 +1,34 @@
 # Upgrading Smelt
 
+## 0.23.0 to 0.24.0
+
+1. Update your [hook and CI pins](integrations.md) to 0.24.0 and refresh the
+   bundled agent reference with `smelt skill install --force`. If you pin the
+   editor schema, update its [URL](configuration.md#a-small-python-project)
+   to `v0.24.0` for completion of the new rule names.
+2. If you extend this repository's [house policy](../policies/README.md),
+   update its Git tag to `v0.24.0` together with the CLI. Smelt 0.23.0 rejects
+   the new rule names. Run `uv lock` and `uv run smelt check --fail-on warning`
+   to review the full project. The policy enables IDM010 as an error and
+   TYP011 and IDM011 as warnings. It also raises TYP009 from hint to warning.
+   FWK006 stays off unless you enable it.
+3. If you already enable [TYP009](rules/TYP009.md), including through
+   `style.anonymous_dict_min_keys`, check for new findings at local dictionary
+   assignments. Smelt can trace `return user` back to the dictionary even
+   if a call such as `save_user(user)` intervenes. It now skips `to_json`,
+   so previous findings in that serializer disappear.
+4. Preview the four new rules without editing your configuration.
+
+   ```bash
+   smelt check --select TYP011,IDM010,IDM011,FWK006 --show-hints
+   ```
+
+   See [records and keyword arguments](structure.md#records-and-keyword-arguments)
+   for a configuration that limits FWK006 to input packages. Keep `TypedDict`
+   where callers require a mapping. When rewriting `**` expressions, preserve
+   evaluation order, key precedence and the difference between an omitted
+   field and a field set to `None`.
+
 ## 0.22.1 to 0.23.0
 
 1. Update your [hook and CI pins](integrations.md) to 0.23.0 and refresh the
