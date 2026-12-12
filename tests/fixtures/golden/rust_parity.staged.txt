@@ -374,7 +374,9 @@ ARC013 parity/unit_durations.py:None:None error parity/unit_durations.py is uncl
 ARC013 parity/versioned/__init__.py:None:None error parity/versioned/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/__init___copy.py:None:None error parity/versioned/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/versioned/allowed/__init__.py:None:None error parity/versioned/allowed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+CPX002 parity/call_kinds/comprehensions/__init___copy.py:2:10 hint name the awaited result before passing it to show()
 CPX002 parity/call_kinds/comprehensions/__init___copy.py:3:10 hint Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init___copy.py:4:10 hint Name the collection transformation before passing it to show()
 CPX003 parity/enum_styles/__init___copy.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init___copy.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/ignored_copy.py:7:1 warning fix hidden accepts 4 positional parameters; style allows 2

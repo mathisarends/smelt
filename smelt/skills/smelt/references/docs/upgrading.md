@@ -1,5 +1,14 @@
 # Upgrading Smelt
 
+## Inline call arguments
+
+Remove `call_argument_kinds` from `style` and from package overrides. If it
+was the only setting enabling [CPX002](rules/CPX002.md), add
+`complexity/inline-call-argument: hint` to `rules` in the same scope. Keep
+any existing rule severity or explicit disable. Review all three expression
+forms together, including those a previous filter excluded. Check evaluation
+order before introducing a local variable.
+
 ## 0.23.0 to 0.24.0
 
 1. Update your [hook and CI pins](integrations.md) to 0.24.0 and refresh the

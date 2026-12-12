@@ -1,8 +1,11 @@
 modules: 389, suppressed: 10, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 347, "uncovered": 1} complete=False
-CPX002 parity/call_kinds/aggregates/__init__.py:4:10 hint Name the collection transformation before passing it to show()
-CPX002 parity/call_kinds/awaits/__init__.py:2:10 hint name the awaited result before passing it to show()
+CPX002 parity/call_kinds/awaits/__init__.py:2:10 warning name the awaited result before passing it to show()
+CPX002 parity/call_kinds/awaits/__init__.py:3:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/awaits/__init__.py:4:10 warning Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init__.py:2:10 hint name the awaited result before passing it to show()
 CPX002 parity/call_kinds/comprehensions/__init__.py:3:10 hint Name the collection transformation before passing it to show()
+CPX002 parity/call_kinds/comprehensions/__init__.py:4:10 hint Name the collection transformation before passing it to show()
 CPX003 parity/callables.py:75:5 warning fix run accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2

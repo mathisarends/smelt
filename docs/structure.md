@@ -46,7 +46,6 @@ Setting an option enables its rule:
 | `private_attribute_boundary` | VIS005 | `module` |
 | `type_dispatch` | IDM002 | none |
 | `navigation` | CPX001 | none |
-| `call_argument_kinds` | CPX002 | `[await, comprehension, aggregate]` |
 | `str_enum_values` | MOD004 | `explicit` |
 | `anonymous_dict_min_keys` | [TYP009](rules/TYP009.md) | 3 |
 | `dataclass_options` | MOD006 | none |
@@ -115,13 +114,8 @@ three kinds of direct call arguments: awaited results (`await`), list, set and
 dict comprehensions (`comprehension`) and builtin `all`, `any`, `max`, `min`,
 `sorted` or `sum` reductions of a generator (`aggregate`). Enable
 `rules: {complexity/inline-call-argument: hint}` to ask for named intermediate
-values before construction or consumption. `call_argument_kinds` (all three
-by default) narrows the review:
-
-```yaml
-style:
-  call_argument_kinds: [await]
-```
+values before construction or consumption. All three forms share one
+severity. A package override can adjust or disable the entire review.
 
 Unlike CPX006, comprehensions include simple mappings: the concern is separating
 calculation from the consuming call. Generator expressions passed directly,

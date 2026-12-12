@@ -587,6 +587,9 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     (
         "module_import_exempt",
     ): "module_import_exempt was renamed to module_import_exemptions",
+    (
+        "call_argument_kinds",
+    ): "call_argument_kinds was removed. Set rules.complexity/inline-call-argument in this scope to review awaited results, comprehensions and generator reductions together",
     ("unmirrored",): "unmirrored was renamed to mirror_exclude",
     ("forbid_mocks_in",): "forbid_mocks_in was renamed to forbidden_mock_paths",
     (

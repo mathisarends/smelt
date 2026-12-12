@@ -218,7 +218,6 @@ _SINGLE: dict[str, Any] = {
         "ordering": {"constants_exempt": True, "fix": "off"},
         "type_dispatch": {"style": "match", "min_branches": 4},
         "navigation": {"namespace_types": ["a.b.C"], "instance_factories": ["a.b.f"]},
-        "call_argument_kinds": ["await"],
         "str_enum_values": "auto",
         "dataclass_options": ["frozen"],
         "bases": {"pydantic.BaseModel": "app.shared.Model"},

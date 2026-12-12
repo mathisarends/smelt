@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: [&str; 2] = ["ARC013", "architecture/uncovered-source"];
-pub const POLICY_FIELDS: [&str; 19] = [
+pub const POLICY_FIELDS: [&str; 18] = [
     "imports",
     "reexports",
     "module_import_exemptions",
@@ -24,7 +24,6 @@ pub const POLICY_FIELDS: [&str; 19] = [
     "ordering",
     "type_dispatch",
     "navigation",
-    "call_argument_kinds",
     "anonymous_dict_min_keys",
     "str_enum_values",
     "dataclass_options",
@@ -1034,18 +1033,6 @@ fn policy_fields() -> Vec<Field> {
         optional("ordering", Ty::Model(&ORDERING)),
         optional("type_dispatch", Ty::Model(&TYPE_DISPATCH)),
         optional("navigation", Ty::Model(&NAVIGATION)),
-        with_default(
-            "call_argument_kinds",
-            checked(
-                opt(Ty::NonEmptyList(Box::new(Ty::Lit(&[
-                    "await",
-                    "comprehension",
-                    "aggregate",
-                ])))),
-                unique_options,
-            ),
-            Value::Null,
-        ),
         optional("str_enum_values", Ty::Lit(&["auto", "explicit"])),
         optional("anonymous_dict_min_keys", Ty::Int(Some(2))),
         with_default(

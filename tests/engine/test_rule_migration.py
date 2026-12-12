@@ -187,12 +187,10 @@ def test_comments_require_review_without_matching_strings(
 def test_retired_options_and_debt_require_review(tmp_path: Path) -> None:
     result = _review(
         tmp_path,
-        """style: {call_argument_kinds: [await]}
-suppressions: {require_reason: false}
+        """suppressions: {require_reason: false}
 debt: accepted.json
 """,
     )
-    assert any("call_argument_kinds" in issue for issue in result.decisions)
     assert any("require_reason" in issue for issue in result.decisions)
     assert any("accepted.json" in issue for issue in result.decisions)
 

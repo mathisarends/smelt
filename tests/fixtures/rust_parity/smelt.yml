@@ -19,15 +19,18 @@ style:
     external.Base: parity.modeling.base.Options
   errors: {base: parity.domain_errors.base.AppError, allow: [TypeError]}
   overrides:
-    kinds_await:
+    call_arguments:
+      match: parity.call_kinds
+      rules:
+        complexity/inline-call-argument: hint
+    stricter_calls:
       match: parity.call_kinds.awaits
-      call_argument_kinds: [await]
-    kinds_comprehension:
-      match: parity.call_kinds.comprehensions
-      call_argument_kinds: [comprehension]
-    kinds_aggregate:
+      rules:
+        complexity/inline-call-argument: warning
+    quiet_calls:
       match: parity.call_kinds.aggregates
-      call_argument_kinds: [aggregate]
+      rules:
+        complexity/inline-call-argument: off
     dataclass_policy:
       match: parity.dataclass_policy
       dataclass_options: [frozen, slots, kw_only]

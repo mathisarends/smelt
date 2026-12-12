@@ -867,9 +867,7 @@ def _describes_package_api(contract: dict[str, Any]) -> bool:
 
 
 def _policy_value(key: str, value: object) -> str:
-    if key in {"module_import_exemptions", "call_argument_kinds"} and isinstance(
-        value, list
-    ):
+    if key == "module_import_exemptions" and isinstance(value, list):
         return ", ".join(str(item) for item in value) or "none"
     if key == "errors" and isinstance(value, dict):
         return _error_policy(value)

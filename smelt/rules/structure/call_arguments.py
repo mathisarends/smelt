@@ -1,21 +1,9 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
-from smelt.config.models import POLICY_DEFAULTS
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-from smelt.rules.common import readable_list
-
-_KIND_NAMES = {
-    "await": "awaited results",
-    "comprehension": "comprehensions",
-    "aggregate": "builtin reductions",
-}
+from smelt.rules.base import Rule, RuleDoc
 
 
 class InlineCallArgument(Rule):
-    activation = POLICIES["CPX002"]
     code = "CPX002"
     name = "complexity/inline-call-argument"
     category = Category.COMPLEXITY
@@ -31,13 +19,11 @@ class InlineCallArgument(Rule):
             "suspension point or collection transformation from the construction "
             "or call that consumes it, and gives the value a name in tracebacks and "
             "debuggers. This opt-in syntax review reports a direct positional or "
-            "named keyword argument of a call in production code that is one of "
-            "the kinds in call_argument_kinds (all by default): await "
-            "(an await expression, including nested forms such as "
-            "await f(await g())), comprehension (a list, set or dict "
-            "comprehension, even when CPX006 accepts its internal logic) or "
-            "aggregate (an unshadowed builtin all, any, max, min, sorted or sum "
-            "reducing a generator expression; the whole reduction is named and the "
+            "named keyword argument in production code. It covers await "
+            "expressions (including nested forms such as await f(await g())), "
+            "list, set and dict comprehensions (even when CPX006 accepts their "
+            "internal logic) and an unshadowed builtin all, any, max, min, "
+            "sorted or sum reducing a generator (name the whole reduction so the "
             "generator stays lazy). It applies to any call without inferring "
             "constructors or runtime types and reports each argument once. Plain "
             "awaits, return await, named values, other calls and attribute reads, "
@@ -70,31 +56,13 @@ class InlineCallArgument(Rule):
             "and suspension points: moving an argument before the call can "
             "evaluate it before earlier arguments or the callable itself. Do not "
             "eagerly materialize generator expressions. No automatic rewrite is "
-            "performed. Enable rules: {complexity/inline-call-argument: hint}, "
-            "select CPX002, or set call_argument_kinds under style or in a "
-            "style override, which also narrows the review to that scope. "
+            "performed. Enable complexity/inline-call-argument under rules "
+            "at the root or in a package override. "
             "Reasoned inline suppressions are supported."
         ),
         canonical=(
             "Bind awaited results, comprehensions and builtin reductions to a"
             " local name before passing them as arguments"
         ),
-        config=("rules", "style.call_argument_kinds", "style.overrides"),
-    )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        kinds = _argument_kinds(ctx, target.module)
-        names = (name for kind, name in _KIND_NAMES.items() if kind in kinds)
-        return (
-            f"Bind {readable_list(names)} to a local name "
-            "before passing them as arguments"
-        )
-
-
-def _argument_kinds(ctx: AnalysisContext, module: str) -> frozenset[str]:
-    contract = ctx.contracts.policy_for(module, "call_argument_kinds")
-    return frozenset(
-        contract.spec.call_argument_kinds
-        if contract and contract.spec.call_argument_kinds
-        else POLICY_DEFAULTS.call_argument_kinds
+        config=("rules", "style.overrides"),
     )

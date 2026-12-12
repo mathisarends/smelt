@@ -206,11 +206,6 @@ POLICIES = {
         "style or a package override sets navigation.",
         required=False,
     ),
-    "CPX002": _option(
-        "call_argument_kinds",
-        "style or a package override sets call_argument_kinds.",
-        required=False,
-    ),
     "MOD004": _option(
         "str_enum_values",
         "style or a package override sets str_enum_values.",
