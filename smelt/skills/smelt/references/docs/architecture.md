@@ -90,9 +90,21 @@ facade's other imports reachable. A layer's `may_depend_on` and cross-feature
 allowances must permit all reachable targets when transitive checking is enabled.
 The package's public-entry-point contract ([ARC007](rules/ARC007.md)) still
 allows intentional symbol re-exports. External packages are leaves; smelt does
-not inspect their implementation or infer dynamic imports. No `import-linter`
+not inspect their implementation. No `import-linter`
 dependency or separate contracts are needed for these indirect checks.
 Transitive checking remains off by default, including in starter policies.
+
+Production edges include calls to an unshadowed builtin `__import__` and
+`importlib.import_module` (including imported aliases) with a single absolute
+string literal, positional or passed as `name=`. Existing policies can now
+report these edges. A direct finding identifies the loader in `expected.loader`
+and an indirect witness lists `expected.dynamic_imports`. A unique binding must
+precede the call in the same or an enclosing suite. Star imports, rebinding
+anywhere in the file and indirect loader references can prevent recognition.
+With graph rules active, `check --show-coverage --format json` lists recognized
+calls with computed targets, relative names, ambiguous arguments or missing
+local modules under `coverage.unresolved_imports` when present. Such calls add
+no edge. Smelt never executes the loader.
 
 The starter leaves `cross_feature.allow` empty; declare intended
 feature relationships explicitly. A global `application -> application` pair permits

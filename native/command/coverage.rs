@@ -152,6 +152,9 @@ pub fn effective(config: &Value, layers: &[Value], strict: bool, mut facts: Valu
     if config["project"]["workspace"] == "uv" {
         report.insert("scope".into(), json!("workspace"));
     }
+    if let Some(unresolved) = facts.get_mut("unresolved_imports") {
+        report.insert("unresolved_imports".into(), unresolved.take());
+    }
     if let Some(ordering) = facts.get_mut("ordering") {
         report.insert("ordering".into(), ordering.take());
     }
