@@ -108,25 +108,24 @@ def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     for scope in targets:
         if args.show:
             existing = Debt.load(loaded.root / scope.path, store=loaded.source)
-            selected = Debt(
-                [
-                    entry
-                    for entry in existing.entries
-                    if debt_scope_for_path(targets, entry.path) == scope
-                    and (
-                        loaded.member is None
-                        or (entry.path or "").startswith(loaded.member + "/")
+            scoped_entries = [
+                entry
+                for entry in existing.entries
+                if debt_scope_for_path(targets, entry.path) == scope
+                and (
+                    loaded.member is None
+                    or (entry.path or "").startswith(loaded.member + "/")
+                )
+                and (
+                    not paths
+                    or any(
+                        path in (".", entry.path)
+                        or (entry.path or "").startswith(path.rstrip("/") + "/")
+                        for path in paths
                     )
-                    and (
-                        not paths
-                        or any(
-                            path in (".", entry.path)
-                            or (entry.path or "").startswith(path.rstrip("/") + "/")
-                            for path in paths
-                        )
-                    )
-                ]
-            )
+                )
+            ]
+            selected = Debt(scoped_entries)
             if args.format == "json" and len(targets) != 1:
                 shown[scope.path] = selected.to_json()
             else:

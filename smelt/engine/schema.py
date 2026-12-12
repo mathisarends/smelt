@@ -65,9 +65,12 @@ def config_json_schema() -> dict[str, Any]:
                 source_members,
             )
     properties[ALL_RULES] = _selection("ALL: every rule in the catalog", rules)
+    source_rules = [
+        rule for rule in rules if getattr(rule, "scope", "source") == "source"
+    ]
     source_properties[ALL_RULES] = _selection(
         "ALL: every source rule in the catalog",
-        [rule for rule in rules if getattr(rule, "scope", "source") == "source"],
+        source_rules,
     )
     for definition in (*properties.values(), *source_properties.values()):
         definition.pop("type", None)

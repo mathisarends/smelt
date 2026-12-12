@@ -120,7 +120,8 @@ def _render(
     facades = _facades(shown)
     if facades:
         lines.extend([*facades, ""])
-    many_rules = len({violation.code for violation in shown}) > 1
+    codes = {violation.code for violation in shown}
+    many_rules = len(codes) > 1
     if statistics and report.violations:
         # Counts plan the work, so they include hints that are not listed.
         lines.extend(
@@ -188,7 +189,8 @@ def _finding_blocks(
         (violation, groups.get(_helper_key(violation)))
         for violation in _group_ordering(_group_unclassified(shown))
     ]
-    shared = _shared_repairs([v for v, group in displayed if group is None])
+    ungrouped = [v for v, group in displayed if group is None]
+    shared = _shared_repairs(ungrouped)
     rendered: set[str] = set()
     blocks: list[str] = []
     for violation, group in displayed:
@@ -298,7 +300,8 @@ def _group_unclassified(violations: list[Violation]) -> list[Violation]:
         if violation is not group[0]:
             continue
         if len(group) > 1:
-            directory = posixpath.commonpath([v.path for v in group if v.path])
+            paths = [v.path for v in group if v.path]
+            directory = posixpath.commonpath(paths)
             grouped = replace(
                 violation,
                 path=directory,

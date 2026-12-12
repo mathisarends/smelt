@@ -105,25 +105,27 @@ class FileIndex:
         for entry in inventory["packages"]:
             portion = PackageDir(entry["module"], entry["path"], entry["source_root"])
             packages.setdefault(portion.module, portion)
+        sources = {
+            entry["module"]: SourceFile(
+                entry["module"],
+                entry["path"],
+                base / entry["path"],
+                is_package=entry["is_package"],
+            )
+            for entry in inventory["sources"]
+        }
+        tests = {
+            entry["path"]: TestFile(
+                entry["path"], base / entry["path"], entry["test_root"]
+            )
+            for entry in inventory["tests"]
+        }
         return cls(
             root=base,
             config=config,
-            sources={
-                entry["module"]: SourceFile(
-                    entry["module"],
-                    entry["path"],
-                    base / entry["path"],
-                    is_package=entry["is_package"],
-                )
-                for entry in inventory["sources"]
-            },
+            sources=sources,
             packages=packages,
-            tests={
-                entry["path"]: TestFile(
-                    entry["path"], base / entry["path"], entry["test_root"]
-                )
-                for entry in inventory["tests"]
-            },
+            tests=tests,
             missing_root_packages=list(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             store=store,

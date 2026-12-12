@@ -226,16 +226,14 @@ class RuleSettings:
             and setting.value != "error"
         ]
         if lowered:
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        f"members.{path}.rules.{_STRICT_COVERAGE}",
-                        "strict coverage must remain an error; use reasoned project.exclude entries instead",
-                    )
-                    for path in lowered
-                ],
-                self.source,
-            )
+            issues = [
+                ConfigIssue(
+                    f"members.{path}.rules.{_STRICT_COVERAGE}",
+                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
+                )
+                for path in lowered
+            ]
+            raise ConfigError(issues, self.source)
         member_guards = [
             setting.location
             for settings in self._members.values()
@@ -244,16 +242,14 @@ class RuleSettings:
             and not self._strict_guard()
         ]
         if member_guards:
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        location,
-                        "architecture/uncovered-source covers the whole workspace; enable it in the root rules",
-                    )
-                    for location in member_guards
-                ],
-                self.source,
-            )
+            issues = [
+                ConfigIssue(
+                    location,
+                    "architecture/uncovered-source covers the whole workspace; enable it in the root rules",
+                )
+                for location in member_guards
+            ]
+            raise ConfigError(issues, self.source)
         guards = [
             layer[_STRICT_COVERAGE]
             for layer in self._layers
@@ -965,7 +961,8 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
 
 def _rule_codes(rules: RuleSet) -> dict[str, str]:
     codes = {rule.code: rule.code for rule in rules.rules}
-    codes.update({rule.name: rule.code for rule in rules.rules})
+    by_name = {rule.name: rule.code for rule in rules.rules}
+    codes.update(by_name)
     return codes
 
 

@@ -417,29 +417,26 @@ def _declares_workspace(raw: dict[str, Any]) -> bool:
 
 
 def _with_origins(error: ConfigError, composed: ConfigComposition) -> ConfigError:
-    return ConfigError(
-        [
-            replace(
-                issue,
-                path=_member_relative(issue.path, composed),
-                source=composed.source_for(issue.path),
-            )
-            for issue in error.issues
-        ],
-        error.source,
-    )
+    issues = [
+        replace(
+            issue,
+            path=_member_relative(issue.path, composed),
+            source=composed.source_for(issue.path),
+        )
+        for issue in error.issues
+    ]
+    return ConfigError(issues, error.source)
 
 
 def _member_relative(location: str, composed: ConfigComposition) -> str:
     """Name a member's key as written in its own file: ``rules.x``, not ``members.m.rules.x``."""
     prefixes = (f"members.{member}." for member in composed.raw.get("members", {}))
-    return location.removeprefix(
-        max(
-            (prefix for prefix in prefixes if location.startswith(prefix)),
-            key=len,
-            default="",
-        )
+    matching_prefix = max(
+        (prefix for prefix in prefixes if location.startswith(prefix)),
+        key=len,
+        default="",
     )
+    return location.removeprefix(matching_prefix)
 
 
 def _with_root_packages(

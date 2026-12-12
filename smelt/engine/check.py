@@ -97,6 +97,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
     else:
         mode = "explicit"
         description = "Enable by rule setting or --select."
+    requires = sorted(index.value for index in rule.requires)
     return RuleMeta(
         code=rule.code,
         name=rule.name,
@@ -105,7 +106,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         enabled_by_default=default,
         summary=rule.explain().summary,
         docs_url=docs_url(rule.code, rule.category),
-        requires=tuple(sorted(index.value for index in rule.requires)),
+        requires=tuple(requires),
         config=rule.explain().config,
         activation={"mode": mode, "description": description},
         scope=getattr(rule, "scope", "source"),
@@ -208,35 +209,40 @@ def _run_check(
     violations = coverage_gaps + [v for v in violations if _in_scope(v, options)]
     violations.sort(key=Violation.sort_key)
     categories = {rule.category for rule, _ in active}
+    active_categories: list[Category] = [c for c in _CATEGORY_ORDER if c in categories]
+    selected_rules = [rule_meta(rule) for rule, _ in active]
+    checked_files = sum(
+        _under_any(path, options.paths) if options.paths else True
+        for path in analyzed.paths
+    )
+    coverage = {
+        k: v
+        for k, v in analyzed.coverage.items()
+        if k != "inventory" or options.show_coverage
+    }
+    diagnostics = [
+        ConfigurationDiagnostic(
+            issue.source or loaded.path.name,
+            issue.path,
+            issue.message,
+            Severity.WARNING,
+        )
+        for issue in loaded.warnings
+    ]
     report = Report(
         violations=violations,
         modules=analyzed.modules,
-        categories=[c for c in _CATEGORY_ORDER if c in categories],
-        rules=[rule_meta(rule) for rule, _ in active],
+        categories=active_categories,
+        rules=selected_rules,
         fail_on=options.fail_on,
         suppressed=suppressed,
         in_debt=debt.in_debt,
         scope=options.paths,
-        checked_files=sum(
-            _under_any(path, options.paths) if options.paths else True
-            for path in analyzed.paths
-        ),
+        checked_files=checked_files,
         comparison=comparison.to_json() if comparison else None,
-        coverage={
-            k: v
-            for k, v in analyzed.coverage.items()
-            if k != "inventory" or options.show_coverage
-        },
+        coverage=coverage,
         project=project_metadata(loaded),
-        configuration_diagnostics=[
-            ConfigurationDiagnostic(
-                issue.source or loaded.path.name,
-                issue.path,
-                issue.message,
-                Severity.WARNING,
-            )
-            for issue in loaded.warnings
-        ],
+        configuration_diagnostics=diagnostics,
     )
     return CheckOutcome(
         report,
@@ -274,19 +280,18 @@ def _match_debt(
     for debt_scope in scopes:
         debt = Debt.load(ctx.root / debt_scope.path, store=ctx.store)
         # Inactive rules have not been checked; their debt is not resolved.
-        debt = Debt(
-            [
-                entry
-                for entry in debt.entries
-                if debt_scope_for_path(scopes, entry.path) == debt_scope
-                and entry.code in severity_of
-                and (rule := policy.rules.by_code(entry.code)) is not None
-                and policy.severity_for_path(
-                    rule, ctx, entry.path, selected=bool(options.select)
-                )
-                is not None
-            ]
-        )
+        scoped_entries = [
+            entry
+            for entry in debt.entries
+            if debt_scope_for_path(scopes, entry.path) == debt_scope
+            and entry.code in severity_of
+            and (rule := policy.rules.by_code(entry.code)) is not None
+            and policy.severity_for_path(
+                rule, ctx, entry.path, selected=bool(options.select)
+            )
+            is not None
+        ]
+        debt = Debt(scoped_entries)
         violations, known, scope_resolved = debt.match(violations, snippet_reader(ctx))
         resolved.extend(scope_resolved)
         in_debt += len(known)
@@ -347,13 +352,11 @@ def _analysis_context(
 def _validate_ownership(issues: list[list[str]], loaded: LoadedConfig) -> None:
     """Reject the `architecture.canonical_exports` the core could not verify."""
     if issues:
-        raise ConfigError(
-            [
-                ConfigIssue(f"architecture.canonical_exports.{symbol}", message)
-                for symbol, message in issues
-            ],
-            loaded.path.name,
-        )
+        errors = [
+            ConfigIssue(f"architecture.canonical_exports.{symbol}", message)
+            for symbol, message in issues
+        ]
+        raise ConfigError(errors, loaded.path.name)
 
 
 def _comparison(ctx: AnalysisContext, options: CheckOptions) -> tuple[Path, Comparison]:

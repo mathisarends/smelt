@@ -78,16 +78,17 @@ def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
 def validate_semantics(config: SmeltConfig) -> SemanticIssues:
     """Errors and warnings; each architecture is checked against its own packages."""
     scopes = architecture_scopes(config)
+    member_owners = {
+        package: path
+        for path, packages in config.workspace_packages.items()
+        if path
+        for package in packages
+    }
     validator = _Validator(
         config,
         architecture=config.architecture,
         roots=scopes[0].packages if scopes else config.project.root_packages,
-        member_owners={
-            package: path
-            for path, packages in config.workspace_packages.items()
-            if path
-            for package in packages
-        },
+        member_owners=member_owners,
     )
     validator.run()
     validator.contracts()

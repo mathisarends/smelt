@@ -280,6 +280,7 @@ def build_briefing(
         cross_feature = "none (must not import features)"
     elif exempt:
         cross_feature = "allowed (wiring/composition-root exception)"
+    violation_codes = {v.code for v in scoped}
     return Briefing(
         target=target,
         package=package,
@@ -323,7 +324,7 @@ def build_briefing(
             "warnings": sum(v.severity is Severity.WARNING for v in scoped),
             "hints": sum(v.severity is Severity.HINT for v in scoped),
         },
-        violation_codes=tuple(sorted({v.code for v in scoped})),
+        violation_codes=tuple(sorted(violation_codes)),
         coverage=coverage,
         contracts=ctx.contracts.describe(target.module or package),
         import_style=ctx.contracts.style_brief(target.module or package),

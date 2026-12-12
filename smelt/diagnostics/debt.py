@@ -177,26 +177,22 @@ class Debt:
             ]
             raise ConfigError(issues, path.as_posix()) from exc
         if isinstance(data, _GroupedDebtDocument):
-            return cls(
-                [
-                    DebtEntry(
-                        key, _current(item.code), item.path, item.message, item.scope
-                    )
-                    for item in data.violations
-                    for key in item.fingerprints
-                ]
-            )
-        return cls(
-            [
-                DebtEntry(
-                    fingerprint=item.fingerprint,
-                    code=_current(item.code),
-                    path=item.path,
-                    message=item.message,
-                )
+            entries = [
+                DebtEntry(key, _current(item.code), item.path, item.message, item.scope)
                 for item in data.violations
+                for key in item.fingerprints
             ]
-        )
+            return cls(entries)
+        entries = [
+            DebtEntry(
+                fingerprint=item.fingerprint,
+                code=_current(item.code),
+                path=item.path,
+                message=item.message,
+            )
+            for item in data.violations
+        ]
+        return cls(entries)
 
     @classmethod
     def from_violations(
