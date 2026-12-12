@@ -47,6 +47,11 @@ architecture:
       path: cli
       may_depend_on: [analysis, config, diagnostics, engine, model, rules]
 
+  importers:
+    ruamel.yaml:
+      only: [smelt.engine.migration]
+      reason: Keep round-trip YAML editing in configuration migration.
+
   import_graph:
     type_checking: include
     transitive: true
