@@ -22,7 +22,6 @@ from smelt.engine.check import CheckOptions, relative_scope, run_check, snippet_
 from smelt.engine.inference import (
     LOCAL_SCHEMA,
     infer_config,
-    modeline,
     render_config,
 )
 from smelt.engine.rule_settings import RuleSettings
@@ -47,7 +46,7 @@ def init(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 option="--member",
                 value=args.member,
             )
-        return _init_workspace(args, console, loaded.root, target=loaded.path)
+        return _init_workspace(args, console, target=loaded.path)
     custom: str | None = args.config
     target, shown = _init_target(custom, cwd)
     if target.is_dir():
@@ -70,7 +69,7 @@ def init(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         )
         raise CliError(msg)
     if inferred.members:
-        return _init_workspace(args, console, root, target=target, inferred=inferred)
+        return _init_workspace(args, console, target=target, inferred=inferred)
     schema = _editor_schema(args)
     if args.schema_file:
         _write_schema(root)
@@ -140,16 +139,16 @@ def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 def _init_workspace(
     args: argparse.Namespace,
     console: Console,
-    root: Path,
     *,
     target: Path,
     inferred: InferredConfig | None = None,
 ) -> int:
+    root = target.parent
     schema = _editor_schema(args)
     try:
         drafts = workspace_drafts(
-            root,
-            root_filename=target.name,
+            target,
+            schema=schema,
             maintainability=args.maintainability,
             member=args.member,
             workspace=inferred,
@@ -164,8 +163,7 @@ def _init_workspace(
     if args.schema_file:
         _write_schema(root)
     for name, draft in drafts.items():
-        text = draft.replace(modeline(), modeline(schema), 1)
-        (root / name).write_text(text, encoding="utf-8", newline="\n")
+        (root / name).write_text(draft, encoding="utf-8", newline="\n")
         console.print(f"Wrote {name}")
     console.print(f"  {_schema_note(schema)}")
     if inferred is not None:
@@ -197,7 +195,7 @@ def _update_debt(
     )
     if any(v.code == "architecture/uncovered-source" for v in outcome.unfiltered):
         raise CliError(
-            "Resolve strict coverage gaps (architecture/uncovered-source before "
+            "Resolve strict coverage gaps (architecture/uncovered-source) before "
             "recording or pruning debt; coverage cannot be accepted as debt. "
             "`smelt check --select architecture/uncovered-source` lists them."
         )

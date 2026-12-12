@@ -1885,6 +1885,7 @@ class TestInitCommand:
         architecture = config.members["backend"].architecture
         assert architecture is not None
         assert set(architecture.layers) == {"domain", "infrastructure"}
+        assert "architecture/forbidden-layer-dependency" not in config.rules
         assert config.tests.layout == "none"
         assert {
             "architecture/forbidden-layer-dependency",

@@ -12,11 +12,11 @@ tests/test_checkout.py
 
 ```bash
 uv tool install smelt-cli
-smelt init
+smelt init --schema-file
 ```
 
-`init` infers layers from your layout and writes `smelt.yml` plus an editor
-schema. Without comments:
+`init` infers layers from your layout. The `--schema-file` flag adds a local
+editor schema. The relevant part of `smelt.yml` looks like this.
 
 ```yaml
 version: 3
@@ -30,27 +30,22 @@ architecture:
     domain: {path: domain, may_depend_on: []}
     application: {path: application, may_depend_on: [domain]}
     infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
-
-rules:
-  architecture/forbidden-layer-dependency: error
 ```
 
-`architecture` describes the project. `rules` decides what is enforced: a rule
-runs only when it is listed here. `smelt init --maintainability` adds a starter
-set of source and test rules.
+The layer declarations activate `architecture/forbidden-layer-dependency`.
+An empty `may_depend_on` list keeps the domain independent of other layers.
 
 ## Add conventions
 
-Each convention is one line:
+Set a test layout to check where tests live. Add an explicit preference for
+how the code handles falsy values. These lines extend the same file.
 
 ```yaml
 tests:
   layout: mirror
 
 rules:
-  architecture/forbidden-layer-dependency: error
   idioms/fallback-on-falsy-value: warning
-  tests/misplaced-test: error
 ```
 
 The value is `error`, `warning`, `hint`, `on` (catalog severity) or `off`. Find
@@ -87,7 +82,7 @@ fails on errors; add `--fail-on warning` to fail on warnings too.
 
 | Choice | How |
 | --- | --- |
-| Fix the code | Move the test; for idioms/fallback-on-falsy-value, `smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes` |
+| Fix the code | Move the misplaced test or review the fallback fix with `smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes` |
 | Keep a deliberate exception | `return limit or 100  # smelt: ignore[idioms/fallback-on-falsy-value] -- Zero means the default.` |
 | Change the convention | Edit `smelt.yml`; the change shows up in review |
 

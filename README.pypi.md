@@ -26,9 +26,6 @@ architecture:
     domain: {path: domain, may_depend_on: []}
     application: {path: application, may_depend_on: [domain]}
     infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
-
-rules:
-  architecture/forbidden-layer-dependency: error
 ```
 
 **And what an agent sees when it breaks it:**
@@ -62,7 +59,7 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-Upgrading to 0.24.0? See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.24.0/docs/upgrading.md#0230-to-0240).
+Moving to YAML v3? See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.24.0/docs/upgrading.md#upgrade-to-yaml-version-3).
 
 | You want to… | Command |
 | --- | --- |

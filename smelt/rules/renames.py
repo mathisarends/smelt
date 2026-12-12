@@ -205,3 +205,8 @@ def replacement_selectors(key: str) -> tuple[str, ...]:
 def v3_rule_name(name: str) -> str:
     """Map one resolved v2 name to its public v3 rule, keeping unchanged names."""
     return _V3_TARGETS.get(name, name)
+
+
+def v2_rule_names(name: str) -> tuple[str, ...]:
+    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
+    return tuple(old for old, new in _V3_TARGETS.items() if new == name)

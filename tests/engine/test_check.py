@@ -495,9 +495,7 @@ def test_retired_rule_name_in_a_suppression_names_its_replacement(
     )
 
     assert unknown.expected == {"unknown_identifiers": ["layer-boundary"]}
-    assert 'renamed to "architecture/forbidden-layer-dependency"' in (
-        unknown.hint or ""
-    )
+    assert "now part of architecture/forbidden-layer-dependency" in (unknown.hint or "")
 
 
 def test_misspelled_rule_name_in_a_suppression_suggests_the_rule(
@@ -629,7 +627,8 @@ def test_retired_smt_code_in_a_suppression_names_its_family_code(
 
     assert finding.expected == {"unknown_identifiers": ["SMT101"]}
     assert finding.hint is not None
-    assert 'renamed to "architecture/forbidden-layer-dependency"' in finding.hint
+    assert "now part of architecture/forbidden-layer-dependency" in finding.hint
+    assert "config migrate" not in finding.hint
 
 
 # Newer syntax the core parses on any Python; each file also breaks a layer boundary.

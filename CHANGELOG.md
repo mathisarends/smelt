@@ -30,6 +30,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
   switching to the v3 catalog. This read-only review uses the existing v2 policy.
+  It accepts a shared installed policy before and after its own upgrade.
+
+- `smelt check --fix` now applies safe fixes in test files. Run it with
+  `--select meta/unused-suppression` to rename former rule names and codes in
+  [inline exceptions](docs/upgrading.md#upgrade-to-yaml-version-3).
 
 - Set `rules: {tests/inline-cleanup: {repeated_cleanup: {}}}` for one [cleanup](docs/rules/tests/inline-cleanup.md)
   hint per module with at least three matching cleanup frames. Plain

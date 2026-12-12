@@ -774,7 +774,7 @@ class RuleSettings:
             for field, rule in RULE_PARAMETERS.items():
                 if getattr(value, field) is None:
                     continue
-                if key != rule:
+                if self.codes.get(key) != rule:
                     issues.append(
                         ConfigIssue(
                             f"{location}.{key}.{field}", f"{field} belongs to {rule}"

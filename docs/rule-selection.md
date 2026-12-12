@@ -25,9 +25,8 @@ A broad severity with no enabled matching rule is a configuration error.
 
 ```yaml
 rules:
-  architecture/forbidden-layer-dependency: error  # Check the declared layers.
-  architecture/import-cycle: on       # Enable this named rule at its catalog severity.
-  architecture: warning               # Cap both to warnings.
+  architecture/import-cycle: on       # Use the catalog severity for this rule.
+  architecture: warning               # Cap other active architecture checks.
 ```
 
 Precedence within a map is `ALL`, then family, then individual rule.
@@ -85,10 +84,9 @@ A lower member severity needs `{severity: ..., reason: "..."}`, including in
 member style overrides. The winning selector supplies the reason. `on` is
 compared using the catalog severity. See [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
 
-A member's `architecture` is checked by the architecture rules the root or the
-member enables, for example `architecture/forbidden-layer-dependency` checks every member's
-`layers`. Each local architecture rule uses the architecture of the project that
-owns its target. See [member architecture](configuration.md#member-architecture).
+Declaring `layers` in a member activates `architecture/forbidden-layer-dependency`
+for that architecture. Each local architecture rule uses the policy of the
+project that owns its target. See [member architecture](configuration.md#member-architecture).
 
 ## Activation and precedence
 
@@ -169,9 +167,9 @@ debt is also retained by the debt command. Changed checks compare source under
 the current explicit policy on both sides.
 
 Use `smelt init --maintainability` to write a visible selection of source/test
-reviews by individual name, with optional hints commented out. Use
-`smelt rules --unconfigured` to discover rules to review. Plain `init` infers architecture,
-enables the rules that check the inferred policy and leaves conventions opt-in.
+reviews by individual name, with other optional checks commented out. Use
+`smelt rules --unconfigured` to discover rules to review. Plain `init` infers architecture. The inferred policies activate their checks
+without duplicate entries in `rules`.
 Both report how many rules run beyond the baseline. The complete small-project
 API, package exceptions, editor setup and removed-field/name mapping are in
 [configuration and migration](configuration.md). See the

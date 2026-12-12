@@ -10,14 +10,16 @@ tests:
   layout: mirror
 
 rules:
-  tests/misplaced-test: error          # tests/misplaced-test: test in the wrong place
-  tests/missing-mirror-test: warning   # tests/missing-mirror-test: module with behavior but no test
+  tests/missing-mirror-test: warning
 ```
 
 | Source | Test |
 | --- | --- |
 | `src/shop/application/checkout.py` | `tests/application/test_checkout.py` |
 | `src/shop/domain/orders.py` | `tests/domain/test_orders.py` |
+
+The layout activates `tests/misplaced-test` for existing tests. The additional
+rule asks whether a module with behavior has a corresponding test file.
 
 Change the pattern with `tests.mirror`, for example
 `"{root}/{path}/test_{module}.py"` to keep the root package. See
@@ -30,13 +32,12 @@ tests:
   forbidden_mock_paths: ["tests/domain/**"]
 
 rules:
-  tests/forbidden-mock: error                       # tests/forbidden-mock: no mocks in domain tests
-  tests/string-patch-target: error                  # tests/string-patch-target: patch("pkg.mod.Name")
-  tests/excess-patches: {severity: error, max: 2}   # tests/excess-patches
-  tests/missing-outcome-check: warning              # tests/missing-outcome-check: test asserts nothing
-  tests/unbounded-wait: warning                     # tests/unbounded-wait: wait without timeout
-  tests/missing-await-assertion: warning            # tests/missing-await-assertion: called, but awaited?
-  visibility/prefer-private-symbol: warning     # visibility/prefer-private-symbol: public only for tests
+  tests/string-patch-target: error
+  tests/excess-patches: {severity: error, max: 2}
+  tests/missing-outcome-check: warning
+  tests/unbounded-wait: warning
+  tests/missing-await-assertion: warning
+  visibility/prefer-private-symbol: warning
 ```
 
 ```text

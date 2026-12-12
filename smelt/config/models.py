@@ -891,7 +891,7 @@ class PackagePolicy(_Model):
 
     imports: ImportStyleConfig | None = Field(
         default=None,
-        description="Import style (layout/import-style-convention). Setting it enables imports/import-style-convention. The closest package contract overrides the project-wide style.",
+        description="Import style (layout/import-style-convention). Setting it enables the rule. The closest package contract overrides the project-wide style.",
     )
     reexports: ReexportStyle | None = Field(
         default=None,

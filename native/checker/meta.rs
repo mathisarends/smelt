@@ -1,7 +1,7 @@
 //! meta/unused-suppression and meta/missing-suppression-reason: inline suppressions that are unused, unknown or unexplained.
 use super::analysis::edits::fix;
 use super::config::errors::did_you_mean;
-use super::renames::{retired_hint, safe_replacement};
+use super::renames::{replacement, retired_hint, safe_replacement};
 use super::settings::CatalogRule;
 use super::source::SourceText;
 use super::suppressions::{Suppression, directive_edit};
@@ -113,6 +113,15 @@ impl SuppressionAudit<'_> {
             .find(|(_, code)| code.eq_ignore_ascii_case(name))
         {
             return format!("Use the full rule name {replacement}.");
+        }
+        // `smelt config migrate` leaves source comments alone, so name the repair here.
+        if let Some(target) = safe_replacement(name) {
+            return format!("{name} is now {target}; `smelt check --fix` updates the comment.");
+        }
+        if let Some(target) = replacement(name) {
+            return format!(
+                "{name} is now part of {target}; write that name if the exception should cover every finding of the rule."
+            );
         }
         let retired = retired_hint(name, self.names);
         if !retired.is_empty() {

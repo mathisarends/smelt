@@ -3,22 +3,18 @@ from __future__ import annotations
 import re
 from collections import Counter, deque
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
-
-import yaml
-from pydantic import ValidationError
+from typing import TYPE_CHECKING
 
 from smelt.analysis.symbols import read_symbols, resolve_dotted
 from smelt.analysis.workspace import WorkspaceMember, import_root, workspace_members
 from smelt.config.discovery import IGNORED_DIRS, child_packages, has_python
-from smelt.config.models import SmeltConfig
 from smelt.config.patterns import module_matches, module_prefixes
 from smelt.diagnostics.violation import Category
 from smelt.engine.mirror_inference import DEFAULT_MIRROR, MirrorGuess, infer_mirror
 from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
     from pathlib import Path
 
     from smelt.analysis.symbols import Loader, ModuleSymbols, Namespace
@@ -629,11 +625,8 @@ def render_config(
         out.append(
             f"  # {guess.mirrored} of {guess.total} test files match this mirror pattern; review before enforcing it."
         )
-    policies = policy_rules(yaml.safe_load("\n".join(out)))
-    if maintainability:
-        out.extend(["", *maintainability_rules(policies)])
-    else:
-        out.extend(["", *_rules_block(policies)])
+    rules = maintainability_rules() if maintainability else _rules_block()
+    out.extend(["", *rules])
     out.extend(
         [
             "",
@@ -649,44 +642,20 @@ def modeline(schema: str = LOCAL_SCHEMA) -> str:
     return f"# yaml-language-server: $schema={schema}"
 
 
-def policy_rules(*drafts: Mapping[str, Any]) -> list[str]:
-    """Rules entries for the policies the drafts declare; a policy enables nothing itself."""
-    configs = []
-    for draft in drafts:
-        try:
-            configs.append(
-                SmeltConfig.model_validate({"version": 3, "project": {}, **draft})
-            )
-        except ValidationError:
-            continue
-    return [
-        f"{rule.name}: {rule.default_severity.value}"
-        for rule in build_rule_set(lazy=True).rules
-        if (activation := getattr(rule, "activation", None)) is not None
-        and not getattr(rule, "enabled_by_default", False)
-        and any(activation.matches(config) for config in configs)
-    ]
-
-
-def maintainability_rules(policies: Sequence[str] = ()) -> list[str]:
+def maintainability_rules() -> list[str]:
     """Render a fixed list of named starter choices using current catalog metadata."""
     catalog = build_rule_set(lazy=True).rules
     lines = [
-        "# Each named check is explicit; review the commented checks before enabling them.",
+        "# Declared policies already run. Review these additional checks before enabling them.",
         "rules:",
     ]
-    if policies:
-        lines.extend(
-            ["  # checks for the policies above", *(f"  {entry}" for entry in policies)]
-        )
-    enabled = {entry.split(":", 1)[0] for entry in policies}
     for family in Category:
         family_lines = []
         for rule in catalog:
-            if rule.category is not family or rule.name in enabled:
+            if rule.category is not family:
                 continue
             severity = rule.default_severity
-            if rule.code in _STARTER_RULES:
+            if rule.name in _STARTER_RULES:
                 family_lines.append(f"  {rule.name}: {severity.value}")
             elif getattr(rule, "activation", None) is None and not getattr(
                 rule, "enabled_by_default", False
@@ -697,19 +666,12 @@ def maintainability_rules(policies: Sequence[str] = ()) -> list[str]:
     return lines
 
 
-def _rules_block(policies: Sequence[str]) -> list[str]:
-    examples = (
-        "architecture/import-cycle: error  # opt in to import-cycle detection",
-        "architecture/unclassified-module: warning  # opt in to unclassified-module findings",
-    )
-    header = "# Enable individual checks by name: error | warning | hint | on | off"
-    if not policies:
-        return [header, "# rules:", *(f"#   {entry}" for entry in examples)]
+def _rules_block() -> list[str]:
     return [
-        header,
-        "rules:",
-        *(f"  {entry}" for entry in policies),
-        *(f"  # {entry}" for entry in examples),
+        "# Declared policies already run. Add checks or change severities here.",
+        "# rules:",
+        "#   architecture/import-cycle: error",
+        "#   architecture/unclassified-module: warning",
     ]
 
 

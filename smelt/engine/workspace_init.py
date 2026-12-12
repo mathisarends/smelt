@@ -16,11 +16,11 @@ from smelt.config.errors import ConfigError
 from smelt.config.loader import CONFIG_FILENAMES, parse_config
 from smelt.config.patterns import path_matches
 from smelt.engine.inference import (
+    LOCAL_SCHEMA,
     InferredConfig,
     infer_config,
     maintainability_rules,
     modeline,
-    policy_rules,
     render_config,
 )
 
@@ -32,14 +32,15 @@ if TYPE_CHECKING:
 
 
 def workspace_drafts(
-    root: Path,
+    target: Path,
     *,
-    root_filename: str,
+    schema: str,
     maintainability: bool = False,
     member: str | None = None,
     workspace: InferredConfig | None = None,
 ) -> dict[str, str]:
     """Render first; callers validate every output before writing any of them."""
+    root = target.parent
     members = {
         item.path: item for item in workspace_members(root) if item.skipped is None
     }
@@ -56,14 +57,13 @@ def workspace_drafts(
         if workspace is not None:
             base = replace(base, mirror=workspace.mirror)
         data = yaml.safe_load(render_config(base))
-        data.pop("rules", None)
         data["project"].pop("source_roots", None)
         data["project"]["workspace"] = "uv"
         data["project"]["test_roots"] = ["tests", "test"]
         if inferred is None:
             data.pop("architecture", None)
-        drafts[root_filename] = (
-            f"{modeline()}\n"
+        drafts[target.name] = (
+            f"{modeline(schema)}\n"
             "# Shared style and member boundaries live here; member architectures live in their own smelt.yml.\n"
             "# Member rules that lower inherited severity need {severity: ..., reason: '...'}.\n"
             + yaml.safe_dump(data, sort_keys=False)
@@ -79,10 +79,9 @@ def workspace_drafts(
             for pattern in patterns
             if any(path_matches(pattern, path) for path in members)
         ]
-        drafts[root_filename] = _with_boundary_draft(
-            root, drafts[root_filename], data=data, patterns=draft_patterns
+        drafts[target.name] = _with_boundary_draft(
+            root, drafts[target.name], data=data, patterns=draft_patterns
         )
-    architectures: list[dict[str, Any]] = []
     for path in members:
         if selected is not None and path != selected:
             continue
@@ -101,41 +100,24 @@ def workspace_drafts(
             (name for name in CONFIG_FILENAMES if (root / path / name).exists()),
             CONFIG_FILENAMES[0],
         )
-        architectures.append({"architecture": architecture})
-        schema = posixpath.relpath(".smelt.schema.json", path)
+        member_schema = (
+            posixpath.relpath(schema, path) if schema == LOCAL_SCHEMA else schema
+        )
         policy = (
             "# This file defines the internal architecture for this member. Review the inferred boundaries.\n"
             + yaml.safe_dump({"architecture": architecture}, sort_keys=False)
             if architecture
             else "# No member architecture was inferred. Declare local layers here when needed.\n{}\n"
         )
-        drafts[posixpath.join(path, filename)] = (
-            f"# yaml-language-server: $schema={schema}\n" + policy
-        )
+        drafts[posixpath.join(path, filename)] = f"{modeline(member_schema)}\n" + policy
         if inferred.layer_gaps:
             missing = ", ".join(inferred.layer_gaps)
             drafts[posixpath.join(path, filename)] += (
                 f"# Layer draft omitted. Review unclassified placements: {missing}.\n"
             )
-    if selected is None:
-        drafts[root_filename] += _root_rules(
-            drafts[root_filename], architectures, maintainability=maintainability
-        )
+    if selected is None and maintainability:
+        drafts[target.name] += "\n" + "\n".join(maintainability_rules()) + "\n"
     return drafts
-
-
-def _root_rules(
-    document: str, architectures: list[dict[str, Any]], *, maintainability: bool
-) -> str:
-    """Member architectures are checked by the root's rules."""
-    policies = policy_rules(yaml.safe_load(document), *architectures)
-    if maintainability:
-        return "\n" + "\n".join(maintainability_rules(policies)) + "\n"
-    if not policies:
-        return ""
-    return "# Policies are checked only by the rules named here.\nrules:\n" + "".join(
-        f"  {entry}\n" for entry in policies
-    )
 
 
 def _with_boundary_draft(

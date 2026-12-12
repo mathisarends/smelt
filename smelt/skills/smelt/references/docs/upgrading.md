@@ -4,15 +4,21 @@
 
 1. Run `smelt config migrate --review-v3` on the v2 project. Reconcile
    incompatible severities and partial selections in each affected scope.
-   Move blanket or file exceptions to reasoned YAML entries. Review any
-   existing debt before removing its reference from the old policy.
-2. Run `smelt config migrate` to preview the changes to your local files.
-   Upgrade shared installed policies separately. Use `smelt config migrate --write`
-   to apply a validated conversion. The command leaves source comments alone.
-3. Review inline exceptions against the [catalog mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md).
-   Update each comment to one full rule name and a reason, for example
-   `# smelt: ignore[visibility/prefer-private-symbol] -- External plugin API`.
-   Run `smelt config show --sources` and a full `smelt check --show-hints`.
+   An exception for a merged rule would cover more findings than before.
+   Write the new rule name to accept that scope, for example
+   `# smelt: ignore[visibility/prefer-private-symbol] -- External plugin API`,
+   or remove the exception. Move blanket or file exceptions to reasoned YAML
+   entries. Review any existing debt before removing its reference from the old
+   policy.
+2. Run `smelt config migrate` to preview the changes to your local files. Use
+   `smelt config migrate --write` to apply a validated conversion. You can
+   upgrade a shared installed policy before or after this step. The command
+   reads either version and leaves the package alone, but `smelt check` needs
+   the upgraded policy.
+3. Run `smelt check --select meta/unused-suppression --fix` to rename the
+   remaining inline exceptions. The [catalog mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md)
+   lists every former name. Then run `smelt config show --sources` and a full
+   `smelt check --show-hints`.
 
 The [billing example](https://github.com/mathisarends/smelt/blob/main/docs/proposals/billing-v3.yml) shows the resulting layout.
 Move package policies from `style.overrides` to `overrides` and put their

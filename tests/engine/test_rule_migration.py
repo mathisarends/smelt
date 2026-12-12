@@ -137,6 +137,22 @@ def test_workspace_prerequisites_and_severities_belong_to_the_owning_member(
     )
 
 
+def test_exception_of_a_workspace_member_names_its_owner(tmp_path: Path) -> None:
+    root = dict(MEMBER_ARCHITECTURES)
+    root["smelt.yml"] += "ignore: [{rule: IMP004, paths: [src/**], reason: Cycle}]\n"
+    exception = "{rule: LAY003, paths: [src/core/_log.py], reason: Logging}"
+    root["packages/core/smelt.yml"] = (
+        root["packages/core/smelt.yml"].rstrip() + f"\n        ignore: [{exception}]\n"
+    )
+    write_project(tmp_path, root)
+    result = review_rules(load_config(tmp_path / "smelt.yml"))
+    assert "ignore[0].rule: IMP004 -> api/prefer-facade-import" in result.changes
+    assert any(
+        issue.startswith("members.packages/core.ignore[0].rule: LAY003")
+        for issue in result.decisions
+    )
+
+
 def test_review_does_not_broaden_scoped_exceptions_or_family_caps(
     tmp_path: Path,
 ) -> None:
