@@ -1,4 +1,5 @@
 //! Rules over the resolved import graph.
+pub mod allowances;
 mod boundaries;
 mod contracts;
 mod cycles;
@@ -206,8 +207,9 @@ struct ImportFinding {
 pub fn findings<'r>(
     rules: &[&'r CatalogRule],
     context: &GraphContext<'_>,
+    scope: &str,
     severity: impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync,
-) -> Result<Vec<Violation>, String> {
+) -> Result<(Vec<Violation>, Vec<allowances::Usage>), String> {
     let (boundary, ()) = rayon::join(|| boundary_imports(context), || context.prepare(rules));
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
@@ -217,7 +219,12 @@ pub fn findings<'r>(
     for raised in per_rule {
         found.extend(raised?);
     }
-    Ok(found)
+    let usage = if reads_fact(rules, &["ARC002", "MET007"]) {
+        allowances::collect(context, scope, &boundary)
+    } else {
+        Vec::new()
+    };
+    Ok((found, usage))
 }
 
 fn rule_findings<'r>(

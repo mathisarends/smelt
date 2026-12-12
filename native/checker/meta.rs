@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
 /// The meta rules evaluated after filtering rather than by a rule check.
-pub const META_RULES: [&str; 5] = ["MET001", "MET002", "MET003", "MET004", "MET005"];
+pub const META_RULES: [&str; 6] = ["MET001", "MET002", "MET003", "MET004", "MET005", "MET007"];
 
 /// What MET001 and MET002 need to judge the suppressions of a run.
 pub struct SuppressionAudit<'a> {

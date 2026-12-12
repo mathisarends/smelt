@@ -192,6 +192,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.skips:MissingSkipReason",
     "smelt.rules.testing.fixtures:DuplicateFixtureName",
     "smelt.rules.testing.untested:MissingMirrorTest",
+    "smelt.rules.meta:UnusedAllowance",
     "smelt.rules.meta:UnusedSuppression",
     "smelt.rules.meta:SuppressionWithoutReason",
     "smelt.rules.meta:MissingToolSuppressionReason",

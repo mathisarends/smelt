@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Inspect `coverage.allowance_usage` with `check --show-coverage --format json`.
+  [MET007](docs/rules/MET007.md) optionally flags unused cross-feature
+  allowances after a complete check.
+
 - Declare [optional imports](docs/rules/ARC017.md) by extra and entry point
   to detect eager SDK loads. ARC017 leaves lazy function bodies and guarded
   fallbacks out of the startup graph.

@@ -80,6 +80,8 @@ def effective_coverage(
         report["inventory"] = facts["inventory"]
     if project.workspace == "uv":
         report["scope"] = "workspace"
+    if "allowance_usage" in facts:
+        report["allowance_usage"] = facts["allowance_usage"]
     if "unresolved_imports" in facts:
         report["unresolved_imports"] = facts["unresolved_imports"]
     if "ordering" in facts:

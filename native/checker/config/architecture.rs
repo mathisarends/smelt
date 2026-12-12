@@ -159,7 +159,7 @@ impl ThirdParty {
     }
 }
 
-enum Allowance {
+pub enum Allowance {
     /// `layer -> layer` for every pair of features.
     Layers {
         label: String,
@@ -172,7 +172,7 @@ enum Allowance {
 
 pub struct CrossFeature {
     pub deny_by_default: bool,
-    allow: Vec<Allowance>,
+    pub allow: Vec<Allowance>,
 }
 
 impl CrossFeature {
@@ -194,33 +194,53 @@ impl CrossFeature {
         (source_feature, source_layer): (&str, &str),
         (target_feature, target_layer): (&str, &str),
     ) -> bool {
-        let source_edge = format!("{source_feature}.{source_layer}");
-        let target_edge = format!("{target_feature}.{target_layer}");
-        self.allow.iter().any(|allowance| match allowance {
-            Allowance::Layers { source, target, .. } => {
-                source == source_layer && target == target_layer
-            }
-            Allowance::Edge { source, target } => *source == source_edge && *target == target_edge,
+        self.allow.iter().any(|allowance| {
+            allowance.matches(
+                (source_feature, source_layer),
+                (target_feature, target_layer),
+            )
         })
     }
 
-    /// The allowances that can apply to an import from `feature`: every layer
-    /// pair and the edges that start in that feature.
+    /// The allowances that can apply to an import from this feature.
     pub fn labels_from(&self, feature: &str) -> Vec<String> {
         self.allow
             .iter()
-            .filter_map(|allowance| match allowance {
-                Allowance::Layers { label, .. } => Some(label.clone()),
-                Allowance::Edge { source, target } => source
+            .filter(|allowance| match allowance {
+                Allowance::Layers { .. } => true,
+                Allowance::Edge { source, .. } => source
                     .strip_prefix(feature)
-                    .is_some_and(|layer| layer.starts_with('.'))
-                    .then(|| format!("{source} -> {target}")),
+                    .is_some_and(|layer| layer.starts_with('.')),
             })
+            .map(Allowance::label)
             .collect()
     }
 }
 
 impl Allowance {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Layers { label, .. } => label.clone(),
+            Self::Edge { source, target } => format!("{source} -> {target}"),
+        }
+    }
+
+    pub fn matches(
+        &self,
+        (source_feature, source_layer): (&str, &str),
+        (target_feature, target_layer): (&str, &str),
+    ) -> bool {
+        match self {
+            Allowance::Layers { source, target, .. } => {
+                source == source_layer && target == target_layer
+            }
+            Allowance::Edge { source, target } => {
+                source.split_once('.') == Some((source_feature, source_layer))
+                    && target.split_once('.') == Some((target_feature, target_layer))
+            }
+        }
+    }
+
     fn from_config(entry: &Value) -> Option<Self> {
         if let Some(label) = entry.as_str() {
             let (source, target) = label.split_once("->")?;

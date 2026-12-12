@@ -44,6 +44,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "ARC017",  # The distribution declares no optional extras.
         "LAY002",  # Module introductions are useful selectively.
         "LAY013",  # Smelt is packaged as a single distribution.
+        "MET007",  # No feature namespaces or cross-feature allowances to review.
     }
 
 

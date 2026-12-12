@@ -572,6 +572,43 @@ def test_native_staged_check_writes_the_python_report(
     assert not fell_back
 
 
+@pytest.mark.parametrize("scope", [("--changed",), ("--staged",), ("app/orders",)])
+def test_partial_checks_leave_allowances_unassessed(
+    tmp_path: Path, scope: tuple[str, ...]
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 2
+            project: {root_packages: [app]}
+            architecture:
+              features: {root: app}
+              layers: {domain: {path: domain}}
+              cross_feature: {allow: ["domain -> domain"]}
+            rules: {meta/unused-allowance: hint}
+        """,
+            "app/__init__.py": "",
+            "app/orders/__init__.py": "",
+            "app/orders/domain/__init__.py": "",
+            "app/users/__init__.py": "",
+            "app/users/domain/__init__.py": "",
+        },
+    )
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "base")
+    write_project(root, {"app/orders/domain/model.py": "class Model: pass\n"})
+    _git(root, "add", "-A")
+    args = ("--show-coverage", "--format", "json", *scope)
+    code, report, fell_back = _check(root, args, native=True)
+    assert (code, report) == _check(root, args, native=False)[:2]
+    assert not fell_back
+    data = json.loads(report)
+    assert data["coverage"]["allowance_usage"][0]["status"] == "unassessed"
+    assert "MET007" not in {v["code"] for v in data["violations"]}
+
+
 def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:
     """A fixture project committed with every other source emptied, then restored."""
     root = tmp_path / "project"
