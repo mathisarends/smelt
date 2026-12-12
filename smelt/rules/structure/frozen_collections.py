@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class MutableFieldInFrozenDataclass(Rule):
-    code = "MOD011"
     name = "modeling/mutable-field-in-frozen-dataclass"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -47,7 +47,7 @@ class MutableFieldInFrozenDataclass(Rule):
             "the caller's original dict alone still reflects alias mutations. "
             "Changing only the annotation to Mapping freezes nothing. Copying or "
             "freezing may change behavior, so no automatic rewrite is performed. "
-            "Enable rules: {modeling/mutable-field-in-frozen-dataclass: warning}, or select MOD011."
+            "Enable rules: {modeling/mutable-field-in-frozen-dataclass: warning}, or select modeling/mutable-field-in-frozen-dataclass."
         ),
         canonical=(
             "Use tuple, frozenset or a read-only mapping for fields of frozen"

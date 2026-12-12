@@ -76,26 +76,38 @@ class RuleOverride(_Model):
 
 type RuleSetting = RuleSeverity | RuleOverride
 # The guard rule whose root setting enables strict policy coverage, by code and name.
-UNCOVERED_SOURCE = ("ARC013", "architecture/uncovered-source")
+UNCOVERED_SOURCE = ("architecture/uncovered-source", "architecture/uncovered-source")
 # Rules whose entry takes max, by the compiled policy option that carries the limit.
 LIMIT_RULES = {
-    "max_module_imports": ("IMP002", "imports/excess-module-imports"),
+    "max_module_imports": (
+        "complexity/excess-module-imports",
+        "complexity/excess-module-imports",
+    ),
     "max_positional_parameters": (
-        "CPX003",
+        "complexity/excess-positional-parameters",
         "complexity/excess-positional-parameters",
     ),
-    "max_comprehension_loops": ("CPX006", "complexity/excess-comprehension-loops"),
+    "max_comprehension_loops": (
+        "complexity/excess-comprehension-steps",
+        "complexity/excess-comprehension-steps",
+    ),
     "max_constructor_decisions": (
-        "CPX007",
+        "complexity/excess-constructor-decisions",
         "complexity/excess-constructor-decisions",
     ),
-    "max_private_definitions": ("VIS007", "visibility/excess-private-definitions"),
+    "max_private_definitions": (
+        "complexity/excess-private-definitions",
+        "complexity/excess-private-definitions",
+    ),
     "max_constructor_parameters": (
-        "CPX010",
+        "complexity/excess-constructor-parameters",
         "complexity/excess-constructor-parameters",
     ),
-    "max_patches_per_test": ("TST005", "tests/excess-patches"),
-    "max_uncovered_facade_callers": ("MET005", "meta/uncovered-package-facade"),
+    "max_patches_per_test": ("tests/excess-patches", "tests/excess-patches"),
+    "max_uncovered_facade_callers": (
+        "meta/uncovered-package-facade",
+        "meta/uncovered-package-facade",
+    ),
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -154,7 +166,7 @@ class ProjectConfig(_Model):
     )
     workspace_layout: Literal["flat", "src"] | None = Field(
         default=None,
-        description="Canonical uv workspace package layout (LAY013). Use flat for member/member or src for member/src/member.",
+        description="Canonical uv workspace package layout (layout/workspace-layout-convention). Use flat for member/member or src for member/src/member.",
     )
     python_version: str | None = Field(
         default=None,
@@ -255,7 +267,7 @@ class LayerConfig(_Model):
     )
     third_party: ThirdPartyPolicy = Field(
         default_factory=ThirdPartyPolicy,
-        description="Which third-party packages the layer may import (ARC003).",
+        description="Which third-party packages the layer may import (architecture/forbidden-layer-dependency).",
     )
 
     @field_validator("path")
@@ -399,7 +411,8 @@ class ImportsConfig(_Model):
         description="Also check indirect layer, feature, shared, composition-root and third-party dependencies through all reachable project modules. Reports a shortest import chain; external packages are leaves.",
     )
     cycles: list[CycleScope] = Field(
-        default_factory=_all_cycle_scopes, description="Where ARC004 looks for cycles."
+        default_factory=_all_cycle_scopes,
+        description="Where architecture/import-cycle looks for cycles.",
     )
     type_checking_cycles: Literal["include", "ignore"] = Field(
         default="include",
@@ -458,25 +471,25 @@ class PackageBoundary(_PackageTarget):
 
     required: list[str] = Field(
         default_factory=list,
-        description="Relative dotted modules or packages that must exist in every matching package (ARC014).",
+        description="Relative dotted modules or packages that must exist in every matching package (api/missing-required-module).",
     )
     public: list[str] | None = Field(
         default=None,
-        description="Relative public module patterns (ARC007). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
+        description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
     )
     symbols: dict[str, dict[str, list[str]]] = Field(
         default_factory=dict,
-        description="Exact public entry point to consumer selector and allowed exported names (ARC016).",
+        description="Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
     )
     min_imports_to_bundle: int | None = Field(
         default=None,
         ge=2,
-        description="Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (IMP001, hint). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
+        description="Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (api/excess-package-import-paths, hint). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
     )
     min_importers_to_export: int | None = Field(
         default=None,
         ge=2,
-        description="Review a missing facade export when this many distinct outside modules import a public implementation name (ARC008, hint). Counts runtime source imports by default; no automatic API changes.",
+        description="Review a missing facade export when this many distinct outside modules import a public implementation name (api/missing-facade-export, hint). Counts runtime source imports by default; no automatic API changes.",
     )
     count_tests: bool = Field(
         default=False,
@@ -484,7 +497,7 @@ class PackageBoundary(_PackageTarget):
     )
     test_access: Literal["public", "mirrored"] = Field(
         default="public",
-        description="How discovered tests may import this package (ARC007, IMP001). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
+        description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
     )
 
     @field_validator("required")
@@ -593,11 +606,11 @@ class ArchitectureConfig(_Model):
     )
     optional_imports: dict[str, OptionalImports] = Field(
         default_factory=dict,
-        description="Optional extras and the entry modules that must not load them eagerly (ARC017).",
+        description="Optional extras and the entry modules that must not load them eagerly (architecture/eager-optional-import).",
     )
     importers: dict[str, ImporterPolicy] = Field(
         default_factory=dict,
-        description="Dependencies and their permitted direct importers (ARC015).",
+        description="Dependencies and their permitted direct importers (architecture/forbidden-importer).",
     )
     import_graph: ImportsConfig = Field(
         default_factory=ImportsConfig,
@@ -605,7 +618,7 @@ class ArchitectureConfig(_Model):
     )
     members: dict[str, MemberBoundaryConfig] = Field(
         default_factory=dict,
-        description="Root-only uv workspace boundaries: source member path glob -> {may_depend_on: [target member globs]}. Unmatched source members are unrestricted; '.' names the root project. ARC009 checks direct imports.",
+        description="Root-only uv workspace boundaries: source member path glob -> {may_depend_on: [target member globs]}. Unmatched source members are unrestricted; '.' names the root project. architecture/member-boundary checks direct imports.",
     )
 
     packages: dict[str, PackageBoundary] = Field(
@@ -786,11 +799,11 @@ class OrderingConfig(_Model):
 class NavigationConfig(_Model):
     namespace_types: list[str] = Field(
         default_factory=list,
-        description="Qualified classes whose instances CPX001 treats as namespaces, together with every attribute reached through them, e.g. an SDK client that groups domain APIs: [sdk.Client].",
+        description="Qualified classes whose instances complexity/excess-attribute-depth treats as namespaces, together with every attribute reached through them, e.g. an SDK client that groups domain APIs: [sdk.Client].",
     )
     instance_factories: list[str] = Field(
         default_factory=list,
-        description="Qualified callables that return an instance of the class passed as their first positional argument, such as a typed state descriptor or a dependency marker: [framework.State]. CPX001 then types class attributes and constructor assignments made with them.",
+        description="Qualified callables that return an instance of the class passed as their first positional argument, such as a typed state descriptor or a dependency marker: [framework.State]. complexity/excess-attribute-depth then types class attributes and constructor assignments made with them.",
     )
 
     @field_validator("namespace_types", "instance_factories")
@@ -808,14 +821,14 @@ class TypeDispatchConfig(_Model):
     min_branches: int = Field(
         default=3,
         ge=2,
-        description="Minimum number of type-tested if/elif branches, or adjacent guards that each return or raise, over the same simple name before IDM002 suggests match/case.",
+        description="Minimum number of type-tested if/elif branches, or adjacent guards that each return or raise, over the same simple name before idioms/prefer-match-type-dispatch suggests match/case.",
     )
 
 
 class ErrorPolicy(_Model):
     base: str | None = Field(
         default=None,
-        description="Fully qualified project exception that production code raises instead of builtin exceptions (MOD008), e.g. app.errors.AppError. Omitted: {} lifts an outer policy.",
+        description="Fully qualified project exception that production code raises instead of builtin exceptions (modeling/prefer-domain-exception), e.g. app.errors.AppError. Omitted: {} lifts an outer policy.",
     )
     allow: list[str] = Field(
         default_factory=list,
@@ -856,39 +869,39 @@ class PackagePolicy(_Model):
 
     imports: ImportStyleConfig | None = Field(
         default=None,
-        description="Import style (IMP003). Setting it enables imports/import-style-convention. The closest package contract overrides the project-wide style.",
+        description="Import style (layout/import-style-convention). Setting it enables imports/import-style-convention. The closest package contract overrides the project-wide style.",
     )
     reexports: ReexportStyle | None = Field(
         default=None,
-        description="Package initializer re-export convention (VIS008). all uses __all__; alias uses same-name import aliases. allow permits either spelling. Selecting the rule alone uses all.",
+        description="Package initializer re-export convention (api/reexport-convention). all uses __all__; alias uses same-name import aliases. allow permits either spelling. Selecting the rule alone uses all.",
     )
     module_import_exemptions: list[ModuleImportExemption] | None = Field(
         default=None,
-        description="IMP002 exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+        description="complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
     )
     module_docstrings: Literal["allow", "forbid", "require"] | None = Field(
         default=None,
-        description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (LAY002), or allow either. Includes package initializers; function and class documentation is unaffected.",
+        description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
     future_annotations: Literal["allow", "forbid", "when-needed"] | None = Field(
         default=None,
-        description="allow: preserve; forbid: reject the annotations future import (TYP001); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (TYP002). No automatic rewriting.",
+        description="allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
     )
     private_modules: Literal["allow", "forbid"] | None = Field(
         default=None,
-        description="Naming convention (LAY003): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
+        description="Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
     )
     forbidden_class_affixes: list[str] | None = Field(
         default=None,
-        description="Class-name prefixes and suffixes forbidden by MOD002. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
+        description="Class-name prefixes and suffixes forbidden by modeling/forbidden-class-affix. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
     )
     public_attribute_boundary: PublicAttributeBoundary | None = Field(
         default=None,
-        description="Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables VIS004. VIS010 uses the same boundary when selected separately. Omitted means class.",
+        description="Visibility boundary for public data attributes: class uses the owning class; module also allows other production code in the defining module. Setting it, including class, enables visibility/prefer-private-symbol. visibility/prefer-private-symbol uses the same boundary when selected separately. Omitted means class.",
     )
     private_attribute_boundary: PrivateAttributeBoundary | None = Field(
         default=None,
-        description="Ownership boundary for private attribute access in visibility/foreign-private-access (VIS005): module allows same-module cooperation; package allows modules of the same immediate Python package. Private module symbols always use the module boundary. Setting it enables the rule. Omitted means module.",
+        description="Ownership boundary for private attribute access in visibility/foreign-private-access: module allows same-module cooperation; package allows modules of the same immediate Python package. Private module symbols always use the module boundary. Setting it enables the rule. Omitted means module.",
     )
     ordering: OrderingConfig | None = Field(
         default=None,
@@ -896,36 +909,36 @@ class PackagePolicy(_Model):
     )
     type_dispatch: TypeDispatchConfig | None = Field(
         default=None,
-        description="IDM002 match/case preference for same-subject isinstance chains. No automatic rewrite.",
+        description="idioms/prefer-match-type-dispatch match/case preference for same-subject isinstance chains. No automatic rewrite.",
     )
     navigation: NavigationConfig | None = Field(
         default=None,
-        description="Namespace evidence for complexity/excess-attribute-depth (CPX001) about types Smelt cannot analyze, such as third-party SDK clients and typed descriptors. {} lifts an outer policy.",
+        description="Namespace evidence for complexity/excess-attribute-depth about types Smelt cannot analyze, such as third-party SDK clients and typed descriptors. {} lifts an outer policy.",
     )
     str_enum_values: Literal["auto", "explicit"] | None = Field(
         default=None,
-        description="StrEnum value convention (MOD004): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
+        description="StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
     )
     anonymous_dict_min_keys: int | None = Field(
         default=None,
         ge=2,
-        description="Minimum distinct fixed string keys in a dictionary return literal (TYP009). Omitted means three.",
+        description="Minimum distinct fixed string keys in a dictionary return literal (modeling/anonymous-dict-return). Omitted means three.",
     )
     dataclass_options: list[DataclassOption] | None = Field(
         default=None,
-        description="Dataclass options every production @dataclass must set to True (MOD006): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
+        description="Dataclass options every production @dataclass must set to True (modeling/missing-dataclass-option): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
     )
     bases: dict[str, str] | None = Field(
         default=None,
-        description="Map a base class from outside the project to the project base that classes must inherit instead (MOD007), e.g. {pydantic.BaseModel: app.core.Options}. Keys and values are fully qualified names. Classes in the module that defines the project base are exempt; {} lifts an outer mapping. No automatic rewrite.",
+        description="Map a base class from outside the project to the project base that classes must inherit instead (modeling/prefer-project-base-class), e.g. {pydantic.BaseModel: app.core.Options}. Keys and values are fully qualified names. Classes in the module that defines the project base are exempt; {} lifts an outer mapping. No automatic rewrite.",
     )
     third_party_reexports: list[str] | None = Field(
         default=None,
-        description="Top-level installed import packages, e.g. [fastapi, pydantic], whose initializer re-exports imports/prefer-package-import (IMP004) also suggests. Smelt reads their sources from the interpreter it runs in without importing them; packages it cannot find are skipped. [] lifts an outer list.",
+        description="Top-level installed import packages, e.g. [fastapi, pydantic], whose initializer re-exports api/prefer-facade-import also suggests. Smelt reads their sources from the interpreter it runs in without importing them; packages it cannot find are skipped. [] lifts an outer list.",
     )
     errors: ErrorPolicy | None = Field(
         default=None,
-        description="Project exception policy (MOD008): production code raises subclasses of base instead of builtin exceptions, except names in allow. Raises inside protocol dunder methods and pydantic validators are exempt. {} lifts an outer policy; no automatic rewrite.",
+        description="Project exception policy (modeling/prefer-domain-exception): production code raises subclasses of base instead of builtin exceptions, except names in allow. Raises inside protocol dunder methods and pydantic validators are exempt. {} lifts an outer policy; no automatic rewrite.",
     )
 
     @field_validator("dataclass_options")
@@ -1097,7 +1110,7 @@ class StyleOverride(_ReasonedStyle, _PackageTarget):
 
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
-        description="Rule severities for production findings in this package. Enable individual rules by name or code. Families and ALL can disable or cap active source rules. Individual entries override broad entries, and the closest package override wins.",
+        description="Rule severities for production findings in this package. Enable individual rules by full name. Families and ALL can disable or cap active source rules. Individual entries override broad entries, and the closest package override wins.",
     )
 
 
@@ -1130,17 +1143,18 @@ class FileNamingConfig(_Model):
 
     yaml_extension: Literal["yaml", "yml"] | None = Field(
         default=None,
-        description="Canonical YAML extension, without a dot (LAY007). Omitted means either spelling is allowed. Applies below the project root, including hidden configuration directories, subject to project.exclude.",
+        description="Canonical YAML extension, without a dot (layout/file-name-convention). Omitted means either spelling is allowed. Applies below the project root, including hidden configuration directories, subject to project.exclude.",
     )
     compose_basename: Literal["compose", "docker-compose"] | None = Field(
         default=None,
-        description="Canonical Compose basename (LAY007), including dotted variants such as compose.override.yaml. The extension is controlled only by yaml_extension. Omitted means either basename is allowed.",
+        description="Canonical Compose basename (layout/file-name-convention), including dotted variants such as compose.override.yaml. The extension is controlled only by yaml_extension. Omitted means either basename is allowed.",
     )
 
 
 class _ProjectStyle(_ReasonedStyle):
     forbidden_names: list[str] = Field(
-        default_factory=list, description="Package and module names to avoid (LAY001)."
+        default_factory=list,
+        description="Package and module names to avoid (layout/module-name-convention).",
     )
     file_naming: FileNamingConfig = Field(default_factory=FileNamingConfig)
 
@@ -1171,7 +1185,7 @@ class TestsConfig(_Model):
 
     repeated_cleanup: RepeatedCleanup | None = Field(
         default=None,
-        description="Group TST018 by repeated resource lifecycle instead of reporting each inline cleanup.",
+        description="Group tests/inline-cleanup by repeated resource lifecycle instead of reporting each inline cleanup.",
     )
 
     layout: Literal["mirror", "none"] = Field(
@@ -1195,7 +1209,7 @@ class TestsConfig(_Model):
     )
     forbidden_mock_paths: list[str] = Field(
         default_factory=list,
-        description="Project-relative test globs forbidding recognized unittest.mock, pytest-mock and MonkeyPatch attribute replacement, including fixtures (TST003). Environment/mapping setup is not counted as MonkeyPatch mocking.",
+        description="Project-relative test globs forbidding recognized unittest.mock, pytest-mock and MonkeyPatch attribute replacement, including fixtures (tests/forbidden-mock). Environment/mapping setup is not counted as MonkeyPatch mocking.",
     )
     assertion_helpers: list[str] = Field(
         default_factory=list,
@@ -1207,12 +1221,12 @@ class TestsConfig(_Model):
     )
     skip_reason_pattern: str = Field(
         default=r"#\d+|https?://\S+",
-        description="Rust regular expression a skip, xfail or rerun reason must contain unless an environment condition explains it (TST013). The default accepts an issue reference such as #123 or a link.",
+        description="Rust regular expression a skip, xfail or rerun reason must contain unless an environment condition explains it (tests/missing-skip-reason). The default accepts an issue reference such as #123 or a link.",
     )
     duplicate_test_double_min_modules: int = Field(
         default=3,
         ge=2,
-        description="Minimum number of test modules in a member with doubles for the same port (TST014).",
+        description="Minimum number of test modules in a member with doubles for the same port (tests/duplicate-test-double).",
     )
 
     @field_validator("quality_exclude", "forbidden_mock_paths")
@@ -1413,7 +1427,7 @@ class SmeltConfig(_Model):
     tests: TestsConfig = Field(default_factory=TestsConfig)
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
-        description="Enable individual checks by name or code. on uses the catalog severity and off disables the check. Families and ALL can only disable or cap active rules.",
+        description="Enable individual checks by full name. on uses the catalog severity and off disables the check. Families and ALL can only disable or cap active rules.",
     )
     ignore: list[IgnoreEntry] = Field(
         default_factory=list, description="Rules to skip for modules or paths."
@@ -1599,8 +1613,8 @@ def _check_rule_keys(values: dict[str, RuleSetting]) -> dict[str, RuleSetting]:
     for key in values:
         if key != ALL_RULES and not (_RULE_CODE.match(key) or _RULE_NAME.match(key)):
             msg = (
-                f'"{key}" is not a rule code like "ARC001", '
-                'a rule name like "architecture/layer-boundary", '
+                f'"{key}" is not a rule code like "architecture/forbidden-layer-dependency", '
+                'a rule name like "architecture/forbidden-layer-dependency", '
                 'a family like "modeling" or ALL'
             )
             raise ValueError(msg)

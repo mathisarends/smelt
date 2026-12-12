@@ -23,17 +23,13 @@ if TYPE_CHECKING:
 
     from smelt.analysis.symbols import Loader, ModuleSymbols, Namespace
 _STARTER_RULES = {
-    "LAY004",
-    "IDM001",
-    "VIS001",
-    "VIS002",
-    "VIS004",
-    "TST006",
-    "TST007",
-    "TST008",
-    "TST010",
-    "VIS009",
-    "VIS010",
+    "layout/definition-order",
+    "idioms/bundled-instance-assignment",
+    "visibility/prefer-private-symbol",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/missing-await-assertion",
 }
 
 

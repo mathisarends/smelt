@@ -1,4 +1,4 @@
-//! LAY006: `layout/callee-before-caller`.
+//! layout/callee-before-caller: `layout/callee-before-caller`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::edits::{fix, python_strip};
 use crate::checker::violation::Violation;

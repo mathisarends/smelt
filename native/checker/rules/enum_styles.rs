@@ -1,4 +1,4 @@
-//! MOD004: `modeling/str-enum-value-convention`.
+//! modeling/str-enum-value-convention: `modeling/str-enum-value-convention`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::edits::{Skipped, add_from_import, fix, name_used, remove_aliases};
 use crate::checker::analysis::nodes::walk_statements;

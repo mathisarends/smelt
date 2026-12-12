@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-TOOL_REASON = CheckOptions(select=("MET006",))
+TOOL_REASON = CheckOptions(select=("meta/missing-tool-suppression-reason",))
 
 
 def _project(root: Path, source: str, *, path: str = "app/api.py") -> None:
@@ -38,7 +38,7 @@ def test_inline_tool_suppressions_without_reason_are_reported(
     _project(tmp_path, f"import os\nvalue = os.sep  {comment}\n")
     [finding] = violations(tmp_path, TOOL_REASON)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "MET006",
+        "meta/missing-tool-suppression-reason",
         "app/api.py",
         2,
         17,
@@ -128,7 +128,7 @@ def test_test_modules_are_checked(tmp_path: Path) -> None:
     )
     [finding] = violations(tmp_path, TOOL_REASON)
     assert (finding.code, finding.path, finding.line, finding.source_module) == (
-        "MET006",
+        "meta/missing-tool-suppression-reason",
         "tests/test_api.py",
         2,
         None,
@@ -147,7 +147,9 @@ def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
             + "rules: {meta/missing-tool-suppression-reason: warning}\n",
         },
     )
-    assert [v.code for v in violations(tmp_path)] == ["MET006"]
+    assert [v.code for v in violations(tmp_path)] == [
+        "meta/missing-tool-suppression-reason"
+    ]
     write_project(
         tmp_path,
         {
@@ -165,5 +167,13 @@ def test_smelt_suppression_reason_stays_with_met002(tmp_path: Path) -> None:
         tmp_path,
         "from __future__ import annotations  # smelt: ignore[typing/forbidden-future-annotations]\n",
     )
-    found = violations(tmp_path, CheckOptions(select=("MET002", "MET006")))
-    assert "MET006" not in {v.code for v in found}
+    found = violations(
+        tmp_path,
+        CheckOptions(
+            select=(
+                "meta/missing-suppression-reason",
+                "meta/missing-tool-suppression-reason",
+            )
+        ),
+    )
+    assert "meta/missing-tool-suppression-reason" not in {v.code for v in found}

@@ -20,10 +20,10 @@ from tests.helpers import check, write_project
 
 ORDER_CONFIG = "\nversion: 2\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\nstyle:\n  overrides:\n    order:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n"
 ORDER_SOURCE = "def _helper():\n    return 7\n\ndef api():\n    return _helper()\n"
-ORDER = CheckOptions(select=("LAY004",))
+ORDER = CheckOptions(select=("layout/definition-order",))
 DEFAULT_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
 DEFAULT_SOURCE = "def create(options: int | None = None):\n    return options or 7\n"
-DEFAULTS = CheckOptions(select=("TYP003",))
+DEFAULTS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
 
 def _project(
@@ -150,7 +150,10 @@ def test_only_reported_path_scope_is_fixed(tmp_path: Path) -> None:
     root = _project(tmp_path)
     write_project(root, {"app/other.py": ORDER_SOURCE})
 
-    fixed = _fix(root, CheckOptions(select=("LAY004",), paths=("app/service.py",)))
+    fixed = _fix(
+        root,
+        CheckOptions(select=("layout/definition-order",), paths=("app/service.py",)),
+    )
 
     assert fixed.files == ["app/service.py"]
     assert (root / "app/other.py").read_text() == ORDER_SOURCE
@@ -159,7 +162,9 @@ def test_only_reported_path_scope_is_fixed(tmp_path: Path) -> None:
 def test_disabled_rule_is_not_fixed(tmp_path: Path) -> None:
     root = _project(tmp_path)
 
-    assert _fix(root, CheckOptions(select=("LAY003",))).files == []
+    assert (
+        _fix(root, CheckOptions(select=("layout/module-name-convention",))).files == []
+    )
     assert (root / "app/service.py").read_text() == ORDER_SOURCE
 
 
@@ -184,9 +189,9 @@ def test_accepted_debt_is_not_fixed_without_explicit_no_debt(tmp_path: Path) -> 
     write_project(root, {"smelt.yml": ORDER_CONFIG + "\ndebt: debt.json\n"})
 
     assert _fix(root, ORDER).files == []
-    assert _fix(root, CheckOptions(select=("LAY004",), use_debt=False)).files == [
-        "app/service.py"
-    ]
+    assert _fix(
+        root, CheckOptions(select=("layout/definition-order",), use_debt=False)
+    ).files == ["app/service.py"]
 
 
 @pytest.mark.parametrize(
@@ -387,12 +392,18 @@ def test_scope_ignores_and_suppressions_bound_the_fix(tmp_path: Path) -> None:
     root = _defaults(tmp_path)
     suppressed = DEFAULT_SOURCE.replace(
         "options or 7",
-        "options or 7  # smelt: ignore[typing/implicit-optional-default] -- intentional falsy fallback",
+        "options or 7  # smelt: ignore[idioms/fallback-on-falsy-value] -- intentional falsy fallback",
     )
     write_project(root, {"app/other.py": DEFAULT_SOURCE, "app/legacy.py": suppressed})
-    ignored = CheckOptions(select=("TYP003",), ignore=("TYP003",))
+    ignored = CheckOptions(
+        select=("idioms/fallback-on-falsy-value",),
+        ignore=("idioms/fallback-on-falsy-value",),
+    )
     assert _fix(root, ignored, unsafe=True).files == []
-    scoped = CheckOptions(select=("TYP003",), paths=("app/service.py", "app/legacy.py"))
+    scoped = CheckOptions(
+        select=("idioms/fallback-on-falsy-value",),
+        paths=("app/service.py", "app/legacy.py"),
+    )
     assert _fix(root, scoped, unsafe=True).files == ["app/service.py"]
     assert (root / "app/other.py").read_text() == DEFAULT_SOURCE
     assert (root / "app/legacy.py").read_text() == suppressed
@@ -407,7 +418,9 @@ def test_overlapping_rules_are_applied_after_a_recheck(tmp_path: Path) -> None:
             "project:\n", 'project:\n  python_version: "3.12"\n'
         ),
     )
-    options = CheckOptions(select=("LAY004", "TYP003"))
+    options = CheckOptions(
+        select=("layout/definition-order", "idioms/fallback-on-falsy-value")
+    )
 
     fixed = _fix(root, options, unsafe=True)
 
@@ -455,19 +468,21 @@ _PACKAGE_API = (
 
 # Every rule whose findings carry a fix, with what its doc example needs.
 _EXAMPLES = {
-    "LAY004": _Example(ORDER_CONFIG),
-    "TYP003": _Example(DEFAULT_CONFIG),
-    "MET001": _Example(DEFAULT_CONFIG),
-    "TYP004": _Example(
+    "layout/definition-order": _Example(ORDER_CONFIG),
+    "idioms/fallback-on-falsy-value": _Example(DEFAULT_CONFIG),
+    "meta/unused-suppression": _Example(DEFAULT_CONFIG),
+    "typing/deprecated-async-contextmanager-return": _Example(
         _rules("typing/deprecated-async-contextmanager-return: warning")
     ),
-    "TYP006": _Example(_rules("typing/prefer-deferred-annotations: hint")),
-    "VIS008": _Example(
-        _rules("visibility/reexport-convention: warning") + "style: {reexports: all}\n",
+    "typing/prefer-unquoted-annotations": _Example(
+        _rules("typing/prefer-unquoted-annotations: hint")
+    ),
+    "api/reexport-convention": _Example(
+        _rules("api/reexport-convention: warning") + "style: {reexports: all}\n",
         path="app/events/__init__.py",
     ),
-    "IMP003": _Example(
-        _rules("imports/forbidden-import-style: error")
+    "layout/import-style-convention": _Example(
+        _rules("layout/import-style-convention: error")
         + "style:\n  imports: {style: relative, max_relative_level: 1}\n",
         path="app/storage/service.py",
         files=(
@@ -476,33 +491,41 @@ _EXAMPLES = {
             ("app/domain/__init__.py", "class Entity: ...\n"),
         ),
     ),
-    "TYP008": _Example(
+    "typing/prefer-inline-type-parameters": _Example(
         _rules(
             "typing/prefer-inline-type-parameters: hint",
             project=', python_version: "3.12"',
         )
     ),
-    "IDM001": _Example(_rules("idioms/bundled-instance-assignment: warning")),
-    "LAY006": _Example(_rules("layout/callee-before-caller: hint")),
-    "LAY011": _Example(_rules("layout/misplaced-module-logger: warning")),
-    "MOD004": _Example(
+    "idioms/bundled-instance-assignment": _Example(
+        _rules("idioms/bundled-instance-assignment: warning")
+    ),
+    "layout/callee-before-caller": _Example(
+        _rules("layout/callee-before-caller: hint")
+    ),
+    "layout/misplaced-module-logger": _Example(
+        _rules("layout/misplaced-module-logger: warning")
+    ),
+    "modeling/str-enum-value-convention": _Example(
         _rules("modeling/str-enum-value-convention: hint"),
         source="from enum import StrEnum, auto\n\n\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = auto()\n    READY = auto()\n",
         expected='from enum import StrEnum\n\n\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = "description"\n    READY = "ready"\n',
     ),
-    "IMP004": _Example(
-        _rules("imports/prefer-package-import: hint"),
+    "api/prefer-facade-import": _Example(
+        _rules("api/prefer-facade-import: hint"),
         path="app/client.py",
         files=_PACKAGE_API,
         source="from app.observation import Observe\nfrom app.observation.models import Snapshot\n",
         expected="from app.observation import Observe, Snapshot\n",
     ),
-    "MOD006": _Example(
+    "modeling/missing-dataclass-option": _Example(
         _rules("modeling/missing-dataclass-option: warning")
         + "style: {dataclass_options: [frozen, slots]}\n"
     ),
-    "LAY008": _Example(_rules("layout/misplaced-private-constant: warning")),
-    "CPX003": _Example(
+    "layout/misplaced-private-constant": _Example(
+        _rules("layout/misplaced-private-constant: warning")
+    ),
+    "complexity/excess-positional-parameters": _Example(
         _rules("complexity/excess-positional-parameters: {severity: warning, max: 1}")
     ),
 }
@@ -585,9 +608,19 @@ def test_suppression_fixes_keep_what_is_still_needed(
     tmp_path: Path, line: str, expected: str
 ) -> None:
     root = _defaults(tmp_path, f"def create(options: int | None = None):\n{line}\n")
-    options = CheckOptions(select=("TYP003", "LAY006", "MET001"))
+    options = CheckOptions(
+        select=(
+            "idioms/fallback-on-falsy-value",
+            "layout/callee-before-caller",
+            "meta/unused-suppression",
+        )
+    )
 
-    report = _fix(root, CheckOptions(select=("MET001",)), outcome=check(root, options))
+    report = _fix(
+        root,
+        CheckOptions(select=("meta/unused-suppression",)),
+        outcome=check(root, options),
+    )
 
     assert report.applied == 1
     assert (root / "app/service.py").read_text().splitlines()[1] == expected
@@ -596,12 +629,17 @@ def test_suppression_fixes_keep_what_is_still_needed(
 def test_unknown_suppression_identifier_is_only_suggested(tmp_path: Path) -> None:
     source = "x = 1  # smelt: ignore[TYP999] -- legacy\n"
     root = _defaults(tmp_path, source)
-    outcome = check(root, CheckOptions(select=("MET001",)))
+    outcome = check(root, CheckOptions(select=("meta/unused-suppression",)))
 
     [violation] = outcome.report.violations
     assert violation.fix is not None
     assert violation.fix.applicability is Applicability.DISPLAY
-    assert _fix(root, CheckOptions(select=("MET001",)), unsafe=True).applied == 0
+    assert (
+        _fix(
+            root, CheckOptions(select=("meta/unused-suppression",)), unsafe=True
+        ).applied
+        == 0
+    )
     assert "-x = 1  # smelt: ignore[TYP999] -- legacy\n+x = 1\n" in fix_diff(
         outcome, suggestions=True
     )
@@ -614,9 +652,15 @@ def test_unknown_suppression_identifier_is_only_suggested(tmp_path: Path) -> Non
 def test_class_affix_suppression_is_migrated(tmp_path: Path, selector: str) -> None:
     source = f"class BaseClient:  # smelt: ignore[{selector}] -- stable API\n    pass\n"
     root = _defaults(tmp_path, source)
-    options = CheckOptions(select=("MOD002", "MET001"))
+    options = CheckOptions(
+        select=("modeling/forbidden-class-affix", "meta/unused-suppression")
+    )
 
-    report = _fix(root, CheckOptions(select=("MET001",)), outcome=check(root, options))
+    report = _fix(
+        root,
+        CheckOptions(select=("meta/unused-suppression",)),
+        outcome=check(root, options),
+    )
 
     assert report.applied == 1
     assert (root / "app/service.py").read_text(encoding="utf-8") == source.replace(
@@ -627,8 +671,14 @@ def test_class_affix_suppression_is_migrated(tmp_path: Path, selector: str) -> N
 
 def test_diff_shows_suggestions_only_when_asked(tmp_path: Path) -> None:
     source = "def connect(user_id: int, run_id: int) -> None:\n    ...\n"
-    root = _project(tmp_path, source=source, config=_EXAMPLES["CPX003"].config)
-    outcome = check(root, CheckOptions(select=("CPX003",)))
+    root = _project(
+        tmp_path,
+        source=source,
+        config=_EXAMPLES["complexity/excess-positional-parameters"].config,
+    )
+    outcome = check(
+        root, CheckOptions(select=("complexity/excess-positional-parameters",))
+    )
 
     assert fix_diff(outcome, unsafe=True) == ""
     assert "+def connect(user_id: int, *, run_id: int) -> None:\n" in fix_diff(
@@ -645,8 +695,12 @@ def test_assignment_fix_requires_opt_in_to_partial_writes(tmp_path: Path) -> Non
         except NameError:
             pass
 """
-    root = _project(tmp_path, source=source, config=_EXAMPLES["IDM001"].config)
-    options = CheckOptions(select=("IDM001",))
+    root = _project(
+        tmp_path,
+        source=source,
+        config=_EXAMPLES["idioms/bundled-instance-assignment"].config,
+    )
+    options = CheckOptions(select=("idioms/bundled-instance-assignment",))
     outcome = check(root, options)
 
     assert _fix(root, options, outcome=outcome).applied == 0
@@ -659,26 +713,32 @@ def test_assignment_fix_requires_opt_in_to_partial_writes(tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     ("code", "source"),
     [
-        ("CPX003", "def connect(user_id, run_id, *rest):\n    ...\n"),
-        ("CPX003", "def connect(user_id, run_id, /):\n    ...\n"),
         (
-            "LAY008",
+            "complexity/excess-positional-parameters",
+            "def connect(user_id, run_id, *rest):\n    ...\n",
+        ),
+        (
+            "complexity/excess-positional-parameters",
+            "def connect(user_id, run_id, /):\n    ...\n",
+        ),
+        (
+            "layout/misplaced-private-constant",
             "class Client:\n    _LIMIT = 3\n\n    def run(self):\n        return self._LIMIT\n\n\nprint(Client()._LIMIT)\n",
         ),
         (
-            "MOD006",
+            "modeling/missing-dataclass-option",
             "from dataclasses import dataclass\n\nOPTIONS = {}\n\n\n@dataclass(**OPTIONS)\nclass Point:\n    x: int\n",
         ),
         (
-            "MOD004",
+            "modeling/str-enum-value-convention",
             "from enum import StrEnum, auto\n\n\nclass Kind(StrEnum):\n    @staticmethod\n    def _generate_next_value_(name, start, count, last_values):\n        return name\n\n    FIRST = auto()\n    SECOND = 'second'\n",
         ),
         (
-            "IDM001",
+            "idioms/bundled-instance-assignment",
             "class Point:\n    def __init__(self, x, y):\n        self.x, self.y = x(), y()\n",
         ),
         (
-            "LAY006",
+            "layout/callee-before-caller",
             "def parse():\n    return 1\n\nLIMIT = 3\n\ndef load(limit=LIMIT):\n    return parse()\n",
         ),
     ],

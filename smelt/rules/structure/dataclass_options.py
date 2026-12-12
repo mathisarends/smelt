@@ -8,9 +8,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class MissingDataclassOption(Rule):
-    activation = POLICIES["MOD006"]
-    code = "MOD006"
+    activation = POLICIES["modeling/missing-dataclass-option"]
     name = "modeling/missing-dataclass-option"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

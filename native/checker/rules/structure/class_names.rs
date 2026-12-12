@@ -1,4 +1,4 @@
-//! MOD009: public classes sharing a name across the modules of one package.
+//! modeling/duplicate-class-name: public classes sharing a name across the modules of one package.
 use super::{StructureContext, StructureFinding};
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;

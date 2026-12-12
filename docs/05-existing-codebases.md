@@ -33,7 +33,7 @@ dependency in `smelt.yml`.
 ```bash
 smelt debt            # writes .smelt/debt.json and sets debt: in smelt.yml
 smelt check           # now fails only on new violations
-smelt debt --prune    # drop entries that were fixed (MET003 reports them)
+smelt debt --prune    # drop entries that were fixed (meta/resolved-debt reports them)
 ```
 
 Fingerprints survive formatting and line shifts. Debt is for the past, never
@@ -43,7 +43,7 @@ for getting a new change through.
 
 ```yaml
 rules:
-  architecture/uncovered-source: error   # ARC013, or: smelt check --strict-coverage
+  architecture/uncovered-source: error   # architecture/uncovered-source, or: smelt check --strict-coverage
 ```
 
 Every production file must then have an architecture role or a reasoned
@@ -55,7 +55,7 @@ project:
     - {path: "src/shop/generated/**", reason: "Generated client."}
 ```
 
-ARC013 cannot be suppressed or recorded as debt. Details:
+architecture/uncovered-source cannot be suppressed or recorded as debt. Details:
 [adoption and debt](adoption.md), [strict coverage](architecture.md#strict-policy-coverage).
 
 **Next:** [Level 6: Scaling the policy](06-scaling-the-policy.md)

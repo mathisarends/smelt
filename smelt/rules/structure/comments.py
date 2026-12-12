@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantComment(Rule):
-    code = "LAY012"
     name = "layout/redundant-comment"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -46,10 +46,10 @@ class RedundantComment(Rule):
         fix=(
             "Say why the code exists or what is non-obvious about it, or remove the "
             "comment. When layout/module-docstring-convention or "
-            "idioms/missing-interface-docstring requires the docstring, the "
+            "layout/missing-interface-docstring requires the docstring, the "
             "finding says so: write a better docstring instead of removing it. No "
             "source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
-            "select LAY012."
+            "select layout/redundant-comment."
         ),
         canonical="Write comments that add a reason or constraint, not ones that restate the name",
         config=("rules",),

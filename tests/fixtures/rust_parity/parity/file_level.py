@@ -1,4 +1,4 @@
-# smelt: ignore-file[CPX003] -- the whole file keeps its positional signatures
+# smelt: ignore-file[complexity/excess-positional-parameters] -- the whole file keeps its positional signatures
 """A file-level suppression covers one code and leaves the others reported."""
 
 a = b = c = d = e = 1

@@ -43,16 +43,44 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 35] = [
-    "ARC011", "ARC012", "ARC013", "ARC014", "CPX001", "CPX004", "CPX009", "FWK003", "FWK004",
-    "FWK005", "IDM009", "IMP003", "IMP004", "LAY001", "LAY003", "LAY005", "LAY007", "LAY009",
-    "LAY013", "MOD001", "MOD002", "MOD009", "MOD013", "TST001", "TST012", "TYP005", "TYP010",
-    "VIS001", "VIS002", "VIS004", "VIS005", "VIS009", "VIS010", "VIS011", "VIS012",
+pub const STRUCTURE_RULES: [&str; 29] = [
+    "architecture/unknown-layer",
+    "architecture/unclassified-module",
+    "architecture/uncovered-source",
+    "api/missing-required-module",
+    "complexity/excess-attribute-depth",
+    "complexity/duplicate-function",
+    "complexity/duplicate-parameter-group",
+    "frameworks/fastapi-canon-contract-in-router",
+    "frameworks/forbidden-settings-default",
+    "idioms/redundant-getattr",
+    "layout/import-style-convention",
+    "api/prefer-facade-import",
+    "layout/module-name-convention",
+    "layout/misplaced-static-helper",
+    "layout/file-name-convention",
+    "layout/redundant-module-name",
+    "layout/workspace-layout-convention",
+    "modeling/redundant-str-enum-value",
+    "modeling/forbidden-class-affix",
+    "modeling/duplicate-class-name",
+    "modeling/prefer-error-name",
+    "tests/misplaced-test",
+    "tests/missing-mirror-test",
+    "typing/duplicate-literal-type",
+    "typing/literal-duplicates-enum",
+    "visibility/prefer-private-symbol",
+    "visibility/foreign-private-access",
+    "api/deep-reexport",
+    "api/foreign-reexport",
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 8] = [
-    "IMP004", "LAY005", "TST001", "VIS001", "VIS002", "VIS004", "VIS009", "VIS010",
+pub const TEST_READING_RULES: [&str; 4] = [
+    "api/prefer-facade-import",
+    "layout/misplaced-static-helper",
+    "tests/misplaced-test",
+    "visibility/prefer-private-symbol",
 ];
 
 /// The project-wide facts the structure rules read.
@@ -79,8 +107,11 @@ pub struct StructureContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const MEMBER_USAGE_RULES: [&str; 6] = ["LAY005", "VIS001", "VIS002", "VIS004", "VIS009", "VIS010"];
-const TEST_MODULE_RULES: [&str; 2] = ["VIS009", "VIS010"];
+const MEMBER_USAGE_RULES: [&str; 2] = [
+    "layout/misplaced-static-helper",
+    "visibility/prefer-private-symbol",
+];
+const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
 
 impl<'a> StructureContext<'a> {
     /// Build the facts `rules` read, in parallel, before the rules run.
@@ -167,41 +198,50 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
-            "ARC011" => layout::check_unknown_layers(context),
-            "ARC012" => layout::check_unclassified(context),
-            "ARC013" => coverage::check(context)?,
-            "ARC014" => required_modules::check(context),
-            "CPX001" => navigation::check(context),
-            "CPX004" => duplicate_functions::check(context),
-            "CPX009" => parameter_groups::check(context),
-            "FWK003" => fastapi_canon::check_models(context),
-            "FWK004" => fastapi_canon::check_errors(context),
-            "FWK005" => settings_defaults::check(context),
-            "IDM009" => attribute_reflection::check(context),
-            "IMP003" => import_style::check(context),
-            "IMP004" => package_imports::check(context),
-            "LAY001" => naming::check_forbidden_names(context),
-            "LAY003" => naming::check_private_modules(context),
-            "LAY005" => members::check_static_helpers(context),
-            "LAY007" => file_naming::check(context),
-            "LAY009" => naming::check_redundant_names(context),
-            "LAY013" => workspace_layout::check(context)?,
-            "MOD001" => enum_values::check(context),
-            "MOD002" => naming::check_class_affixes(context),
-            "MOD009" => class_names::check(context),
-            "MOD013" => error_names::check(context),
-            "TST001" => test_location::check(context),
-            "TST012" => untested::check(context),
-            "TYP005" => literal_types::check(context),
-            "TYP010" => literal_types::check_enum_duplicates(context),
-            "VIS001" => members::check_internal_members(context),
-            "VIS002" => module_symbols::check(context),
-            "VIS004" => members::check_internal_attributes(context),
-            "VIS005" => private_access::check(context),
-            "VIS009" => members::check_test_only_functions(context),
-            "VIS010" => members::check_test_only_attributes(context),
-            "VIS011" => deep_reexports::check(context),
-            "VIS012" => foreign_reexports::check(context),
+            "architecture/unknown-layer" => layout::check_unknown_layers(context),
+            "architecture/unclassified-module" => layout::check_unclassified(context),
+            "architecture/uncovered-source" => coverage::check(context)?,
+            "api/missing-required-module" => required_modules::check(context),
+            "complexity/excess-attribute-depth" => navigation::check(context),
+            "complexity/duplicate-function" => duplicate_functions::check(context),
+            "complexity/duplicate-parameter-group" => parameter_groups::check(context),
+            "frameworks/fastapi-canon-contract-in-router" => {
+                let mut findings = fastapi_canon::check_models(context);
+                findings.extend(fastapi_canon::check_errors(context));
+                findings
+            }
+            "frameworks/forbidden-settings-default" => settings_defaults::check(context),
+            "idioms/redundant-getattr" => attribute_reflection::check(context),
+            "layout/import-style-convention" => import_style::check(context),
+            "api/prefer-facade-import" => package_imports::check(context),
+            "layout/module-name-convention" => {
+                let mut findings = naming::check_forbidden_names(context);
+                findings.extend(naming::check_private_modules(context));
+                findings
+            }
+            "layout/misplaced-static-helper" => members::check_static_helpers(context),
+            "layout/file-name-convention" => file_naming::check(context),
+            "layout/redundant-module-name" => naming::check_redundant_names(context),
+            "layout/workspace-layout-convention" => workspace_layout::check(context)?,
+            "modeling/redundant-str-enum-value" => enum_values::check(context),
+            "modeling/forbidden-class-affix" => naming::check_class_affixes(context),
+            "modeling/duplicate-class-name" => class_names::check(context),
+            "modeling/prefer-error-name" => error_names::check(context),
+            "tests/misplaced-test" => test_location::check(context),
+            "tests/missing-mirror-test" => untested::check(context),
+            "typing/duplicate-literal-type" => literal_types::check(context),
+            "typing/literal-duplicates-enum" => literal_types::check_enum_duplicates(context),
+            "visibility/prefer-private-symbol" => {
+                let mut findings = members::check_internal_members(context);
+                findings.extend(module_symbols::check(context));
+                findings.extend(members::check_internal_attributes(context));
+                findings.extend(members::check_test_only_functions(context));
+                findings.extend(members::check_test_only_attributes(context));
+                findings
+            }
+            "visibility/foreign-private-access" => private_access::check(context),
+            "api/deep-reexport" => deep_reexports::check(context),
+            "api/foreign-reexport" => foreign_reexports::check(context),
             _ => Vec::new(),
         };
         for finding in raised {

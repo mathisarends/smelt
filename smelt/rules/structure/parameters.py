@@ -9,8 +9,8 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class ExcessPositionalParameters(Rule):
-    code = "CPX003"
     name = "complexity/excess-positional-parameters"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

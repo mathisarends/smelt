@@ -1,4 +1,4 @@
-//! TYP008: `typing/prefer-inline-type-parameters`.
+//! typing/prefer-inline-type-parameters: `typing/prefer-inline-type-parameters`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, typing_bindings, typing_name,

@@ -6,12 +6,12 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferPackageImport(Rule):
-    code = "IMP004"
-    name = "imports/prefer-package-import"
-    category = Category.IMPORTS
+    name = "api/prefer-facade-import"
+    code = name
+    category = Category.API
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
-    activation = POLICIES["IMP004"]
+    activation = POLICIES["api/prefer-facade-import"]
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
         summary="Prefer an existing package re-export over an implementation import.",

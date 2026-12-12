@@ -1,4 +1,4 @@
-//! LAY013: top-level packages outside the workspace's canonical layout.
+//! layout/workspace-layout-convention: top-level packages outside the workspace's canonical layout.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::workspace::{
     canonicalize_name, member_for_path, member_paths, root_project_name,

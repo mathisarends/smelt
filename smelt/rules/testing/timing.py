@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class UnboundedTestWait(Rule):
     scope = "test"
-    code = "TST008"
     name = "tests/unbounded-wait"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})

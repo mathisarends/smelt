@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class DuplicateFixtureName(Rule):
     scope = "test"
-    code = "TST016"
-    name = "tests/duplicate-fixture-name"
+    name = "tests/fixture-shadowing"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})

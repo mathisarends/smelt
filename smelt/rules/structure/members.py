@@ -1,41 +1,48 @@
-from smelt.analysis.context import Index
+from __future__ import annotations
+
+from smelt.analysis.context import AnalysisContext, Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import Rule, RuleDoc
+from smelt.rules.activation import POLICIES
+from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
-class InternalPublicMember(Rule):
-    code = "VIS001"
-    name = "visibility/internal-public-member"
+class PreferPrivateSymbol(Rule):
+    name = "visibility/prefer-private-symbol"
+    code = name
     category = Category.VISIBILITY
     default_severity = Severity.WARNING
-    requires = frozenset({Index.MEMBERS, Index.MODEL})
+    activation = POLICIES["visibility/prefer-private-symbol"]
+    requires = frozenset({Index.MEMBERS, Index.MODEL, Index.SYNTAX, Index.TESTS})
     doc = RuleDoc(
-        summary="A public module function or instance method has no observed use outside its module or class.",
+        summary="A public symbol has no observed production use beyond its visibility boundary.",
         rationale=(
-            "An implementation helper should not advertise a public interface solely because it lacks a leading underscore. This opt-in package review includes unused definitions and internally used sync/async functions and ordinary instance methods. Imports and module escapes preserve module functions; known test accesses also count as external use, leaving test-only public functions to VIS009. Explicit module __all__ exports and decorated functions are preserved. Methods on decorated, inherited or subclassed classes, special/private methods, properties and class/static methods are excluded. For methods, even unresolved same-named attribute accesses outside the owning class conservatively preserve visibility. External libraries, frameworks, dynamic reflection and unscanned callers cannot be ruled out. This finding asks for review and does not prove a rename is safe."
-            " Excluded files, unselected packages and external consumers are unassessed; findings expose usage_scope so absence of observed callers is not mistaken for a whole-project proof."
-            " Classes explicitly exported through __all__ or public package-facade bindings preserve their public methods, including aliased re-export chains."
-            " Literal lazy-export tables are recognized only with a matching guarded importlib.import_module/getattr forwarder and optional globals cache. The table may supply __all__ through sorted/list/tuple. Arbitrary __getattr__, mutated/escaped tables and stubs alone do not verify runtime exports."
-            " Declared composition roots can expose entry points to a runtime and are skipped."
+            "Review module functions, ordinary instance methods, constants, type aliases and data "
+            "attributes used only internally or from tests. The evidence distinguishes test-only "
+            "access from an absence of callers. Explicit exports, public signatures, uncertain "
+            "bindings and external attribute use can preserve the public API. The attribute "
+            "boundary is configurable by class or module. Unscanned consumers, plugins and "
+            "dynamic access can still require a public name. Check the usage scope before renaming."
         ),
-        bad="class Browser:\n    def emit(self, event): ...\n    def run(self):\n        self.emit('ready')\nBrowser().run()",
-        good="class Browser:\n    def _emit(self, event): ...\n    def run(self):\n        self._emit('ready')\nBrowser().run()",
-        fix="Review the supported interface and callers. For a genuine internal helper, add a leading underscore and update calls and callback references. Resolve existing private-name collisions before renaming. Preserve deliberate public APIs with __all__ for module functions or append `# smelt: ignore[visibility/internal-public-member] -- <specific API reason>` to the reported definition. Keep the concrete reason beside the code; Smelt cannot verify its truth. No automatic rename is performed.",
-        canonical=(
-            "Make functions and methods used only inside their module or class private"
-        ),
+        bad="def normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)",
+        good="def _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)",
+        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.",
+        canonical="Keep implementation details private even when tests use them",
         config=(
             "rules",
+            "style.public_attribute_boundary",
             "style.overrides",
             "project.test_roots",
-            "architecture.composition_root",
         ),
     )
 
+    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
+        boundary = ctx.contracts.public_attribute_boundary(target.module)
+        return f"Keep functions, methods, constants and aliases private when only internal callers or tests use them. Make data attributes used only inside their {boundary} private"
+
 
 class InternalStaticHelper(Rule):
-    code = "LAY005"
     name = "layout/misplaced-static-helper"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.HINT
     requires = frozenset({Index.MEMBERS})

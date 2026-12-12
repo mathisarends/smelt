@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class ParallelRecordFields(Rule):
-    code = "MOD012"
     name = "modeling/parallel-record-fields"
+    code = name
     category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -61,7 +61,7 @@ class ParallelRecordFields(Rule):
             "together. Preserve length validation and iteration order. Deliberate "
             "column storage may retain a reasoned suppression. No automatic rewrite "
             "or correctness claim is made. Enable rules: {modeling/parallel-record-fields: hint}, "
-            "or select MOD012."
+            "or select modeling/parallel-record-fields."
         ),
         canonical=(
             "Store one sequence of named records instead of parallel sequence fields"

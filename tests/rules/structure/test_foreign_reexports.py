@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-_ENABLED = _CONFIG + "rules: {visibility/foreign-package-reexport: warning}\n"
+_ENABLED = _CONFIG + "rules: {api/foreign-reexport: warning}\n"
 _SIBLINGS = {
     "app/__init__.py": "",
     "app/router.py": "router = object()\nprofile_router = object()\n",
@@ -37,8 +37,8 @@ def test_batches_exported_names_from_one_foreign_module(tmp_path: Path) -> None:
     )
 
     assert violations(tmp_path) == []
-    found = violations(tmp_path, CheckOptions(select=("VIS012",)))
-    assert codes_at(found) == [("VIS012", "app/assembly/__init__.py", 1)]
+    found = violations(tmp_path, CheckOptions(select=("api/foreign-reexport",)))
+    assert codes_at(found) == [("api/foreign-reexport", "app/assembly/__init__.py", 1)]
     finding = found[0]
     assert finding.expected == {
         "package": "app.assembly",
@@ -73,7 +73,7 @@ def test_reports_relative_absolute_and_module_reexports(
     )
 
     found = violations(tmp_path)
-    assert codes_at(found) == [("VIS012", "app/assembly/__init__.py", 1)]
+    assert codes_at(found) == [("api/foreign-reexport", "app/assembly/__init__.py", 1)]
     assert found[0].target_module == owner
 
 
@@ -121,4 +121,4 @@ def test_skips_assembly_initializers(tmp_path: Path, architecture: str) -> None:
         },
     )
 
-    assert violations(tmp_path, CheckOptions(select=("VIS012",))) == []
+    assert violations(tmp_path, CheckOptions(select=("api/foreign-reexport",))) == []

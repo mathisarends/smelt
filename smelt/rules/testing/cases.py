@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class IndependentTestCaseLoop(Rule):
     scope = "test"
-    code = "TST009"
     name = "tests/independent-case-loop"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
@@ -25,8 +25,8 @@ class IndependentTestCaseLoop(Rule):
 
 class ParameterDependentBranch(Rule):
     scope = "test"
-    code = "TST017"
     name = "tests/parameter-dependent-branch"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})

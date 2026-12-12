@@ -1,4 +1,4 @@
-//! IDM005: `idioms/missing-interface-docstring`.
+//! layout/missing-interface-docstring: `layout/missing-interface-docstring`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_tail;
 use crate::checker::analysis::nodes::{all_classes, has_docstring};

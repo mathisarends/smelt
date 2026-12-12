@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class CompositionRootLeak(Rule):
-    activation = POLICIES["ARC006"]
-    code = "ARC006"
+    activation = POLICIES["architecture/composition-root-leak"]
     name = "architecture/composition-root-leak"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR

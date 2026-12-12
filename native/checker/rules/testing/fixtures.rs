@@ -1,4 +1,4 @@
-//! TST016: a module fixture replaces an ancestor fixture of the same name.
+//! tests/fixture-shadowing: a module fixture replaces an ancestor fixture of the same name.
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::files::SourceFile;
 use crate::checker::settings::CatalogRule;

@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferErrorName(Rule):
-    code = "MOD013"
     name = "modeling/prefer-error-name"
+    code = name
     category = Category.MODELING
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
@@ -47,7 +47,7 @@ class PreferErrorName(Rule):
             "reasoned suppression can preserve a published name. No symbols or "
             "files are renamed automatically. Enable with rules: "
             "{modeling/prefer-error-name: error}, globally or in a style "
-            "override, or --select MOD013."
+            "override, or --select modeling/prefer-error-name."
         ),
         canonical=(
             "Name exception classes with an Error suffix and their module errors"

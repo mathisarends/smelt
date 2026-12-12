@@ -58,7 +58,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert found.source_module == "gw.features.billing.domain.model"
         assert found.target_module == "gw.features.voice.application.calls"
@@ -82,7 +84,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert found.source_module == "gw.features.billing.application.model"
         assert found.target_module == "gw.features.voice.domain.call"
@@ -98,7 +102,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert [link.imported for link in found.import_chain] == [
             "gw.shared.bridge",
@@ -119,7 +125,12 @@ class TestCrossFeatureImport:
             },
         )
 
-        assert violations(root, CheckOptions(select=("ARC002",))) == []
+        assert (
+            violations(
+                root, CheckOptions(select=("architecture/cross-feature-import",))
+            )
+            == []
+        )
 
     def test_allowed_layer_pair(self, tmp_path: Path) -> None:
         root = _project(
@@ -129,7 +140,12 @@ class TestCrossFeatureImport:
             },
         )
 
-        assert violations(root, CheckOptions(select=("ARC002",))) == []
+        assert (
+            violations(
+                root, CheckOptions(select=("architecture/cross-feature-import",))
+            )
+            == []
+        )
 
     def test_disallowed_layer_pair(self, tmp_path: Path) -> None:
         root = _project(
@@ -139,7 +155,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert (
             found.message
@@ -173,7 +191,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert found.expected == {
             "cross_feature_allow": [
@@ -190,7 +210,9 @@ class TestCrossFeatureImport:
             {"gw/shared/money.py": "from gw.features.voice.domain import call\n"},
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC005",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/shared-imports-feature",))
+        )
 
         assert found.edge == "gw.shared -> voice.domain"
 
@@ -213,7 +235,9 @@ class TestCrossFeatureImport:
             },
         )
 
-        found = violations(root, CheckOptions(select=("ARC002",)))
+        found = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert [v.path for v in found] == ["gw/features/voice/application/calls.py"]
 
@@ -230,7 +254,9 @@ class TestCrossFeatureImport:
         )
         (root / "gw/features/__init__.py").unlink()
 
-        [found] = violations(root, CheckOptions(select=("ARC002",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/cross-feature-import",))
+        )
 
         assert found.path == "gw/features/billing/application/invoices.py"
         assert found.message == (
@@ -248,7 +274,12 @@ class TestCrossFeatureImport:
             },
         )
 
-        assert violations(root, CheckOptions(select=("ARC002",))) == []
+        assert (
+            violations(
+                root, CheckOptions(select=("architecture/cross-feature-import",))
+            )
+            == []
+        )
 
 
 class TestSharedImportsFeature:
@@ -266,15 +297,23 @@ class TestSharedImportsFeature:
             },
         )
 
-        found = violations(root, CheckOptions(select=("ARC005", "ARC006")))
+        found = violations(
+            root,
+            CheckOptions(
+                select=(
+                    "architecture/shared-imports-feature",
+                    "architecture/composition-root-leak",
+                )
+            ),
+        )
 
         assert {
             (v.code, v.target_module)
             for v in found
             if v.source_module == "gw.shared.clock"
         } == {
-            ("ARC005", "gw.features.voice.domain.call"),
-            ("ARC006", "gw.bootstrap"),
+            ("architecture/shared-imports-feature", "gw.features.voice.domain.call"),
+            ("architecture/composition-root-leak", "gw.bootstrap"),
         }
 
     def test_plain_import_chain_cannot_hide_a_feature(self, tmp_path: Path) -> None:
@@ -287,7 +326,9 @@ class TestSharedImportsFeature:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC005",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/shared-imports-feature",))
+        )
 
         assert found.target_module == "gw.features.voice.domain.call"
         assert [link.imported for link in found.import_chain] == [
@@ -308,7 +349,9 @@ class TestSharedImportsFeature:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC005",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/shared-imports-feature",))
+        )
 
         assert found.target_module == "gw.features.voice.domain.call"
         assert len(found.import_chain) == 2
@@ -318,7 +361,9 @@ class TestSharedImportsFeature:
             tmp_path, {"gw/shared/clock.py": "import gw.features.voice.domain.call\n"}
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC005",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/shared-imports-feature",))
+        )
 
         assert (
             found.message
@@ -340,7 +385,9 @@ class TestSharedImportsFeature:
             },
         )
 
-        assert [v.code for v in violations(root)] == ["ARC005"]
+        assert [v.code for v in violations(root)] == [
+            "architecture/shared-imports-feature"
+        ]
 
     def test_feature_importing_shared_is_fine(self, tmp_path: Path) -> None:
         root = _project(
@@ -351,7 +398,7 @@ class TestSharedImportsFeature:
             },
         )
 
-        assert violations(root, CheckOptions(select=("ARC",))) == []
+        assert violations(root, CheckOptions(select=("architecture",))) == []
 
 
 CENTRAL_CONFIG = """
@@ -398,7 +445,9 @@ class TestCentralModules:
             },
         )
 
-        [found] = violations(root, CheckOptions(select=("ARC001",)))
+        [found] = violations(
+            root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+        )
 
         assert found.target_module == "gw.platform.orm"
         assert found.edge == "voice.domain -> infrastructure"
@@ -414,7 +463,7 @@ class TestCentralModules:
         [found] = violations(root)
 
         assert (found.code, found.message) == (
-            "ARC001",
+            "architecture/forbidden-layer-dependency",
             "domain must not depend on infrastructure",
         )
         assert found.hint == (
@@ -457,7 +506,7 @@ class TestCentralModules:
         [found] = violations(root)
 
         assert (found.code, found.message) == (
-            "ARC005",
+            "architecture/shared-imports-feature",
             "central module gw.platform.settings must not import feature voice",
         )
         assert found.expected == {
@@ -488,7 +537,7 @@ def test_usage_groups_names_and_locations_and_distinguishes_overlap(
     report = check(root).report
     [unused] = report.violations
     assert (unused.code, unused.path, unused.severity.value, unused.fix) == (
-        "MET007",
+        "meta/unused-allowance",
         "shared.yml",
         "hint",
         None,
@@ -538,7 +587,7 @@ def test_allowance_usage_follows_graph_and_is_read_only_by_default(
     direct = check(root).report
     assert direct.coverage is not None
     assert direct.coverage["allowance_usage"][0]["status"] == "unused"
-    assert "MET007" not in {v.code for v in direct.violations}
+    assert "meta/unused-allowance" not in {v.code for v in direct.violations}
 
 
 @pytest.mark.parametrize(
@@ -559,7 +608,9 @@ def test_incomplete_analysis_cannot_establish_unused_allowance(
     tmp_path: Path, extra: dict[str, str], paths: tuple[str, ...]
 ) -> None:
     root = _project(tmp_path, extra)
-    report = check(root, CheckOptions(select=("MET007",), paths=paths)).report
+    report = check(
+        root, CheckOptions(select=("meta/unused-allowance",), paths=paths)
+    ).report
     assert report.violations == []
     assert report.coverage is not None
     assert report.coverage["allowance_usage"][0]["status"] == "unassessed"
@@ -572,7 +623,7 @@ def test_allowances_belong_to_the_workspace_member(tmp_path: Path) -> None:
         + '\n          cross_feature: {allow: ["domain -> domain"]}\n'
     )
     root = write_project(tmp_path, {**MEMBER_ARCHITECTURES, path: policy})
-    report = check(root, CheckOptions(select=("MET007",))).report
+    report = check(root, CheckOptions(select=("meta/unused-allowance",))).report
     assert report.coverage is not None
     [usage] = report.coverage["allowance_usage"]
     assert usage["key"] == "members.services/api.architecture.cross_feature.allow[0]"
@@ -595,7 +646,7 @@ def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None
             "packages/empty/pyproject.toml": '[project]\nname = "empty"\n',
         },
     )
-    report = check(root, CheckOptions(select=("MET007",))).report
+    report = check(root, CheckOptions(select=("meta/unused-allowance",))).report
     assert report.coverage is not None
     [usage] = report.coverage["allowance_usage"]
     assert usage["status"] == "unassessed"

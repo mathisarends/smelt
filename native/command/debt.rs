@@ -2,7 +2,6 @@
 use super::finding::Finding;
 use super::pyjson::truthy;
 use super::pytext::{display, squash};
-use crate::checker::renames::{current_code, legacy_code};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -22,6 +21,9 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ()> {
     let document: Value = serde_json::from_str(text).map_err(|_| ())?;
     let document = document.as_object().ok_or(())?;
     let version = document.get("version").and_then(Value::as_u64).ok_or(())?;
+    if version != 3 {
+        return Err(());
+    }
     if document
         .keys()
         .any(|key| key != "version" && key != "violations")
@@ -35,7 +37,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ()> {
     let mut entries = Vec::new();
     for item in items {
         let item = item.as_object().ok_or(())?;
-        let code = current_code(required_text(item, "code")?).to_owned();
+        let code = required_text(item, "rule")?.to_owned();
         let path = optional_text(item, "path")?;
         let message = match item.get("message") {
             None => String::new(),
@@ -43,17 +45,8 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ()> {
             Some(_) => return Err(()),
         };
         match version {
-            1 => {
-                only(item, &["fingerprint", "code", "path", "message"])?;
-                entries.push(Entry {
-                    fingerprint: required_text(item, "fingerprint")?.to_owned(),
-                    code,
-                    path,
-                    message,
-                });
-            }
-            2 => {
-                only(item, &["code", "path", "message", "scope", "fingerprints"])?;
+            3 => {
+                only(item, &["rule", "path", "message", "scope", "fingerprints"])?;
                 optional_text(item, "scope")?;
                 let fingerprints = item
                     .get("fingerprints")
@@ -169,7 +162,7 @@ pub fn match_findings(
                 matched.insert(key);
             }
         }
-        let scoped = finding.code == "TYP003" && scope(&finding).is_some();
+        let scoped = finding.code == "idioms/fallback-on-falsy-value" && scope(&finding).is_some();
         if matched.is_empty() && edges.is_empty() && !scoped {
             // Version-1 debt files hashed the complete source line.
             if targeted {
@@ -218,19 +211,24 @@ fn fingerprint(finding: &Finding, snippet: &str, legacy: bool) -> String {
         squash(snippet)
     };
     let mut payload = [
-        legacy_code(&finding.code),
+        finding.rule.as_str(),
         finding.path.as_deref().unwrap_or(""),
         finding.source_module.as_deref().unwrap_or(""),
         finding.target_module.as_deref().unwrap_or(""),
         &normalized,
     ]
     .join("\x1f");
-    if finding.code == "TYP003"
+    if finding.code == "idioms/fallback-on-falsy-value"
         && !legacy
         && let Some(scope) = scope(finding)
     {
         payload.push('\x1f');
         payload.push_str(scope);
+    }
+    if finding.rule == "visibility/prefer-private-symbol"
+        && finding.expected_get("test_references").is_some_and(truthy)
+    {
+        payload.push_str("\x1ftest-access");
     }
     hashed(&payload)
 }
@@ -252,8 +250,8 @@ fn fingerprints(finding: &Finding, edges: &[String], snippet: &str) -> Vec<Strin
     if edges.is_empty() {
         return vec![fingerprint(finding, snippet, false)];
     }
-    let code = legacy_code(&finding.code);
-    let prefix = if finding.code == "ARC004" {
+    let code = finding.rule.as_str();
+    let prefix = if finding.code == "architecture/import-cycle" {
         code.to_owned()
     } else {
         format!(
@@ -284,20 +282,20 @@ fn semantic_edges(finding: &Finding) -> Vec<String> {
 
 fn edge_field(code: &str) -> Option<&'static str> {
     Some(match code {
-        "ARC004" => "cyclic_edges",
-        "ARC008" => "export_edges",
-        "IMP002" => "import_edges",
-        "LAY004" => "ordering_edges",
-        "IDM002" => "dispatch_edges",
-        "TYP005" => "literal_edges",
-        "MOD012" => "pairing_edges",
-        "IDM008" => "lookup_edges",
-        "CPX006" => "comprehension_edges",
-        "CPX007" => "decision_edges",
-        "VIS007" => "definition_edges",
-        "VIS011" | "VIS012" => "reexport_edges",
-        "TST005" => "patch_edges",
-        "TST014" => "double_edges",
+        "architecture/import-cycle" => "cyclic_edges",
+        "api/missing-facade-export" => "export_edges",
+        "complexity/excess-module-imports" => "import_edges",
+        "layout/definition-order" => "ordering_edges",
+        "idioms/prefer-match-type-dispatch" => "dispatch_edges",
+        "typing/duplicate-literal-type" => "literal_edges",
+        "modeling/parallel-record-fields" => "pairing_edges",
+        "idioms/loop-invariant-collection" => "lookup_edges",
+        "complexity/excess-comprehension-steps" => "comprehension_edges",
+        "complexity/excess-constructor-decisions" => "decision_edges",
+        "complexity/excess-private-definitions" => "definition_edges",
+        "api/deep-reexport" | "api/foreign-reexport" => "reexport_edges",
+        "tests/excess-patches" => "patch_edges",
+        "tests/duplicate-test-double" => "double_edges",
         _ => return None,
     })
 }
@@ -308,11 +306,11 @@ mod tests {
 
     #[test]
     fn debt_documents_parse_as_strictly_as_the_python_models() {
-        let grouped = r#"{"version": 2, "violations": [{"code": "SMT101", "path": "a.py", "message": "m", "fingerprints": ["x", "y"]}]}"#;
+        let grouped = r#"{"version": 3, "violations": [{"rule": "architecture/forbidden-layer-dependency", "path": "a.py", "message": "m", "fingerprints": ["x", "y"]}]}"#;
         let entries = parse(grouped).expect("valid");
 
         assert_eq!(entries.len(), 2);
-        assert_eq!(entries[0].code, "ARC001");
+        assert_eq!(entries[0].code, "architecture/forbidden-layer-dependency");
         assert!(
             parse(r#"{"version": 2, "violations": [{"code": "A", "fingerprints": []}]}"#).is_err()
         );

@@ -15,9 +15,9 @@ _SCOPE = (
 
 
 class StrEnumValueConvention(Rule):
-    activation = POLICIES["MOD004"]
-    code = "MOD004"
+    activation = POLICIES["modeling/str-enum-value-convention"]
     name = "modeling/str-enum-value-convention"
+    code = name
     category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -54,7 +54,7 @@ class StrEnumValueConvention(Rule):
             "rewrites the reported members and adds or removes the auto import; "
             "a class that overrides _generate_next_value_ is left for a manual "
             "edit. Enable rules: "
-            "{modeling/str-enum-value-convention: hint}, select MOD004, or set "
+            "{modeling/str-enum-value-convention: hint}, select modeling/str-enum-value-convention, or set "
             "str_enum_values under style or in a style override. Reasoned "
             "inline suppressions are supported."
         ),

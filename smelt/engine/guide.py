@@ -39,7 +39,6 @@ class GuideEntry:
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "code": self.code,
             "rule": self.name,
             "family": self.family,
             "severity": self.severity.value,

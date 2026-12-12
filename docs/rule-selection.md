@@ -7,7 +7,7 @@ decision:
 ```yaml
 rules:
   layout/definition-order: error
-  visibility/internal-public-member: warning
+  visibility/prefer-private-symbol: warning
   tests/missing-outcome-check: warning
   tests/unbounded-wait: warning
   tests/missing-await-assertion: warning
@@ -16,7 +16,7 @@ rules:
 ## Families
 
 Every rule name starts with its family. Enable an individual rule by canonical
-name or stable code. The value `on` uses its catalog severity.
+full name. The value `on` uses its catalog severity.
 
 Use `smelt check --select typing` or `smelt check --select ALL` to explore the
 catalog. In YAML, families and `ALL` can turn rules `off` or cap the
@@ -25,7 +25,7 @@ A broad severity with no enabled matching rule is a configuration error.
 
 ```yaml
 rules:
-  architecture/layer-boundary: error  # Check the declared layers.
+  architecture/forbidden-layer-dependency: error  # Check the declared layers.
   architecture/import-cycle: on       # Enable this named rule at its catalog severity.
   architecture: warning               # Cap both to warnings.
 ```
@@ -43,13 +43,13 @@ earlier setting. A broad setting can disable or cap matching rules. Use
 
 ## Information hiding
 
-The visibility reviews cover functions and methods (VIS001), module constants
-and type aliases (VIS002), data attributes (VIS004) and APIs whose only observed
-consumers are tests (VIS009 and VIS010). Enable the ones your project uses by
+The visibility reviews cover functions and methods (visibility/prefer-private-symbol), module constants
+and type aliases (visibility/prefer-private-symbol), data attributes (visibility/prefer-private-symbol) and APIs whose only observed
+consumers are tests (visibility/prefer-private-symbol and visibility/prefer-private-symbol). Enable the ones your project uses by
 individual name. Explore these five together with:
 
 ```sh
-smelt check --select VIS001,VIS002,VIS004,VIS009,VIS010
+smelt check --select visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol
 ```
 
 The static checker cannot prove a rename is safe. Preserve deliberate public
@@ -86,7 +86,7 @@ member style overrides. The winning selector supplies the reason. `on` is
 compared using the catalog severity. See [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
 
 A member's `architecture` is checked by the architecture rules the root or the
-member enables, for example `architecture/layer-boundary` checks every member's
+member enables, for example `architecture/forbidden-layer-dependency` checks every member's
 `layers`. Each local architecture rule uses the architecture of the project that
 owns its target. See [member architecture](configuration.md#member-architecture).
 
@@ -96,8 +96,8 @@ The catalog distinguishes three modes, independently of severity:
 
 | Mode | Activation |
 | --- | --- |
-| `default` | ARC011, suppression/debt hygiene MET001–MET003, and missing required rule policy MET004 |
-| `policy` | A rule that checks a declared policy, such as ARC001 for `architecture.layers`; declaring the policy enables it |
+| `default` | architecture/unknown-layer, suppression/debt hygiene meta/unused-suppression–meta/resolved-debt, and missing required rule policy meta/missing-rule-policy |
+| `policy` | A rule that checks a declared policy, such as architecture/forbidden-layer-dependency for `architecture.layers`; declaring the policy enables it |
 | `explicit` | Every other rule; enable it with `rules` or CLI selection |
 
 A policy describes what a rule checks, and declaring it enables that rule at
@@ -106,14 +106,14 @@ to turn the rule off:
 
 ```yaml
 architecture:
-  layers:                                # enables architecture/layer-boundary
+  layers:                                # enables architecture/forbidden-layer-dependency
     domain: {modules: [app.domain]}
     adapters: {modules: [app.adapters], may_depend_on: [domain]}
 tests:
   layout: mirror                         # enables tests/misplaced-test
 rules:
   tests/misplaced-test: warning          # report the declared layout as warnings
-  # architecture/layer-boundary: off     # would leave the layers unchecked
+  # architecture/forbidden-layer-dependency: off     # would leave the layers unchecked
 ```
 
 - A named entry wins over the policy, in the root `rules`, a workspace member
@@ -124,12 +124,12 @@ rules:
   Other policies enable their rule for the project; the rule reports nothing
   where its policy is missing.
 - Enabling a rule whose policy is required but missing is a configuration
-  error, for example `architecture/layer-boundary` without `architecture.layers`.
+  error, for example `architecture/forbidden-layer-dependency` without `architecture.layers`.
   `smelt explain` names each rule's policy, and `smelt rules` lists what the
   configuration enables.
 
 Some rules have built-in defaults and run without their option, for example a
-limit of 5 for CPX003. Set under `style`, an option covers the project; a style
+limit of 5 for complexity/excess-positional-parameters. Set under `style`, an option covers the project; a style
 override covers the matching packages. A rule whose policy is required reports
 nothing in packages without that policy. See
 [project-wide options](structure.md#project-wide-options-and-package-overrides)
@@ -139,23 +139,23 @@ for the defaults. Use `smelt context MODULE --format json` to inspect the target
 
 ```bash
 smelt rules --format json
-smelt explain visibility/internal-public-member
+smelt explain visibility/prefer-private-symbol
 smelt check --select visibility,tests/unbounded-wait
-smelt check --select VIS001,TST004
+smelt check --select visibility/prefer-private-symbol,tests/string-patch-target
 smelt check --select ALL --ignore architecture/import-cycle
 ```
 
-`--select` replaces normal selection and accepts canonical names, families,
-stable code prefixes and `ALL`. `--ignore` accepts the same selectors. A selected
+`--select` replaces normal selection and accepts canonical names, families
+and `ALL`. `--ignore` accepts the same selectors. A selected
 rule with a required policy reports nothing where that policy is missing.
 
 Project `rules.<name>: off` disables that rule even under explicit selection.
 Package overrides use the same rule names, and the closest package entry wins;
 they can disable a global rule, change severity or enable it locally. CLI ignores
-apply across the run. Duplicate name/code entries and conflicting settings for
+apply across the run. Duplicate rule entries and conflicting settings for
 the same concrete package are config errors.
 
-`architecture/uncovered-source` (ARC013) is a guard. Enable it with
+`architecture/uncovered-source` (architecture/uncovered-source) is a guard. Enable it with
 `rules: {architecture/uncovered-source: error}` in the root config, or for one
 run with `--strict-coverage`. Once enabled it stays enabled outside a select
 prefix and always reports errors. Lowering its severity, ignoring it, recording

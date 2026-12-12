@@ -1,4 +1,4 @@
-//! CPX005: `complexity/forbidden-nested-conditional`.
+//! complexity/forbidden-nested-conditional: `complexity/forbidden-nested-conditional`.
 use super::{Finding, RuleInput};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::source_order::{SourceOrderVisitor, TraversalSignal};

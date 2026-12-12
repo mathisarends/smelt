@@ -63,7 +63,9 @@ architecture:
 """
 # The layers above plus the rule that checks them; tests with their own rules use the policy.
 LAYERED_CONFIG = LAYERED_POLICY.replace(
-    "version: 2\n", "version: 2\nrules: {architecture/layer-boundary: error}\n", 1
+    "version: 2\n",
+    "version: 2\nrules: {architecture/forbidden-layer-dependency: error}\n",
+    1,
 )
 
 MEMBER_ARCHITECTURES = {

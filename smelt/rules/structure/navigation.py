@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DeepObjectNavigation(Rule):
-    activation = POLICIES["CPX001"]
-    code = "CPX001"
+    activation = POLICIES["complexity/excess-attribute-depth"]
     name = "complexity/excess-attribute-depth"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -35,7 +35,7 @@ class DeepObjectNavigation(Rule):
         ),
         bad="class Controller:\n    def aim(self, width, height):\n        return self.browser.input.motor().aim(width, height)",
         good="class Controller:\n    def __init__(self, motor):\n        self.motor = motor\n\n    def aim(self, width, height):\n        return self.motor.aim(width, height)",
-        fix="Review whether the caller should receive the needed collaborator directly or ask its direct collaborator to perform the operation. A local variable alone does not reduce structural coupling. Preserve factory/property evaluation and object lifetimes; repeated lookups need not return the same object. Keep intentional API navigation with a package rules override set to off or a reasoned CPX001 suppression. No automatic rewrite is performed. Enable with rules: {complexity/excess-attribute-depth: hint}, globally or in a package override, or --select CPX001.",
+        fix="Review whether the caller should receive the needed collaborator directly or ask its direct collaborator to perform the operation. A local variable alone does not reduce structural coupling. Preserve factory/property evaluation and object lifetimes; repeated lookups need not return the same object. Keep intentional API navigation with a package rules override set to off or a reasoned complexity/excess-attribute-depth suppression. No automatic rewrite is performed. Enable with rules: {complexity/excess-attribute-depth: hint}, globally or in a package override, or --select complexity/excess-attribute-depth.",
         canonical=(
             "Call methods on direct collaborators, not through chains of "
             "instance attributes"

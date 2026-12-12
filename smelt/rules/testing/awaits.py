@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class AsyncMockWithoutAwaitCheck(Rule):
     scope = "test"
-    code = "TST010"
     name = "tests/missing-await-assertion"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})

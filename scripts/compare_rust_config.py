@@ -229,7 +229,12 @@ _SINGLE: dict[str, Any] = {
             "api": {
                 "match": "app.features.*",
                 "reexports": "all",
-                "rules": {"CPX003": {"max": 3, "reason": "small interface"}},
+                "rules": {
+                    "complexity/excess-positional-parameters": {
+                        "max": 3,
+                        "reason": "small interface",
+                    }
+                },
             }
         },
     },
@@ -245,13 +250,13 @@ _SINGLE: dict[str, Any] = {
     },
     "rules": {
         "complexity/excess-positional-parameters": {"severity": "warning", "max": 4},
-        "IMP002": {"max": 10, "reason": "large facade"},
+        "complexity/excess-module-imports": {"max": 10, "reason": "large facade"},
         "architecture/uncovered-source": "error",
         "modeling": "off",
     },
     "ignore": [
         {
-            "rule": "CPX003",
+            "rule": "complexity/excess-positional-parameters",
             "modules": ["app.legacy"],
             "paths": ["app/old.py"],
             "reason": "scheduled for removal",
@@ -266,7 +271,7 @@ _WORKSPACE_ROOT: dict[str, Any] = {
         "members": {"packages/a": {"may_depend_on": ["packages/b"]}},
     },
     "style": {"reexports": "all", "module_docstrings": "allow"},
-    "rules": {"CPX003": "warning"},
+    "rules": {"complexity/excess-positional-parameters": "warning"},
 }
 _WORKSPACE_MEMBER: dict[str, Any] = {
     "version": 2,
@@ -277,12 +282,21 @@ _WORKSPACE_MEMBER: dict[str, Any] = {
             "inner": {
                 "match": "a.core",
                 "reexports": {"value": "alias", "reason": "legacy"},
-                "rules": {"CPX003": {"max": 2}},
+                "rules": {"complexity/excess-positional-parameters": {"max": 2}},
             }
         },
     },
-    "rules": {"CPX005": "error", "CPX003": {"max": 3, "reason": "small api"}},
-    "ignore": [{"rule": "CPX005", "paths": ["src/a/old.py"], "reason": "legacy"}],
+    "rules": {
+        "complexity/forbidden-nested-conditional": "error",
+        "complexity/excess-positional-parameters": {"max": 3, "reason": "small api"},
+    },
+    "ignore": [
+        {
+            "rule": "complexity/forbidden-nested-conditional",
+            "paths": ["src/a/old.py"],
+            "reason": "legacy",
+        }
+    ],
     "architecture": {
         "layers": {
             "domain": {"modules": ["a.domain"]},
@@ -465,7 +479,7 @@ def _single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         limit_rule = (
             "version: 2\nproject: {root_packages: [app]}\n"
             f"tests:\n  mirror_suffixes: {scalar}\n"
-            f"rules:\n  CPX003:\n    max: {scalar}\n    severity: warning\n"
+            f"rules:\n  complexity/excess-positional-parameters:\n    max: {scalar}\n    severity: warning\n"
         )
         yield Case(f"scalar limit={scalar!r}", "smelt.yml", limit_rule)
     yield from _sampled(
@@ -497,8 +511,17 @@ def _composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     child: dict[str, Any] = {
         "extends": "base.yml",
         "style": {"reexports": "all", "overrides": {"api": {"reexports": "alias"}}},
-        "rules": {"modeling": "warning", "CPX003": "off"},
-        "ignore": [{"rule": "CPX005", "paths": ["app/x.py"], "reason": "new"}],
+        "rules": {
+            "modeling": "warning",
+            "complexity/excess-positional-parameters": "off",
+        },
+        "ignore": [
+            {
+                "rule": "complexity/forbidden-nested-conditional",
+                "paths": ["app/x.py"],
+                "reason": "new",
+            }
+        ],
     }
     yield Case("valid extends", "smelt.yml", _dump(child))
     parents: tuple[object, ...] = (

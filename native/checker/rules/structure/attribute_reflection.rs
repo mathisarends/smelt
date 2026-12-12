@@ -1,4 +1,4 @@
-//! IDM009: `idioms/redundant-getattr`, a literal `getattr` or `hasattr` on an
+//! idioms/redundant-getattr: `idioms/redundant-getattr`, a literal `getattr` or `hasattr` on an
 //! attribute that every project class of the receiver's declared type declares.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::BindingCounts;

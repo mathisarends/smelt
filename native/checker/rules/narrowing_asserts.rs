@@ -1,4 +1,4 @@
-//! IDM007: `idioms/duplicate-narrowing-assert`.
+//! idioms/duplicate-narrowing-assert: `idioms/duplicate-narrowing-assert`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::nodes::all_classes;
 use crate::checker::analysis::unparse::unparse;

@@ -1,4 +1,4 @@
-//! TST002 to TST011, TST013, TST017 and TST018: test-quality rules over the analyzed test modules.
+//! tests/private-access to tests/nondeterministic-data, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
 pub(in crate::checker) mod fixtures;
 mod skips;
@@ -20,8 +20,22 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub const TEST_RULES: [&str; 16] = [
-    "TST002", "TST003", "TST004", "TST005", "TST006", "TST007", "TST008", "TST009", "TST010",
-    "TST011", "TST013", "TST014", "TST015", "TST016", "TST017", "TST018",
+    "tests/private-access",
+    "tests/forbidden-mock",
+    "tests/string-patch-target",
+    "tests/excess-patches",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/independent-case-loop",
+    "tests/missing-await-assertion",
+    "tests/nondeterministic-data",
+    "tests/missing-skip-reason",
+    "tests/duplicate-test-double",
+    "tests/missing-mock-spec",
+    "tests/fixture-shadowing",
+    "tests/parameter-dependent-branch",
+    "tests/inline-cleanup",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -148,20 +162,20 @@ pub fn check(
 ) -> Vec<Violation> {
     let report = Report { rule, module };
     match rule.code.as_str() {
-        "TST002" => private_access(&report, project),
-        "TST003" => forbidden_mocks(&report, project),
-        "TST004" => string_patch_targets(&report),
-        "TST005" => excess_patches(&report, project),
-        "TST006" => missing_outcomes(&report, project),
-        "TST007" => vacuous_assertions(&report, project),
-        "TST008" => unbounded(&report, project),
-        "TST009" => case_loops(&report),
-        "TST010" => missing_awaits(&report),
-        "TST011" => nondeterministic(&report),
-        "TST013" => untracked_skips(&report, project),
-        "TST015" if !mock_banned => doubles::missing_mock_specs(&report),
-        "TST017" => parameter_dependent_branches(&report, project),
-        "TST018" => match project.policy.repeated_cleanup_min_tests {
+        "tests/private-access" => private_access(&report, project),
+        "tests/forbidden-mock" => forbidden_mocks(&report, project),
+        "tests/string-patch-target" => string_patch_targets(&report),
+        "tests/excess-patches" => excess_patches(&report, project),
+        "tests/missing-outcome-check" => missing_outcomes(&report, project),
+        "tests/vacuous-assertion" => vacuous_assertions(&report, project),
+        "tests/unbounded-wait" => unbounded(&report, project),
+        "tests/independent-case-loop" => case_loops(&report),
+        "tests/missing-await-assertion" => missing_awaits(&report),
+        "tests/nondeterministic-data" => nondeterministic(&report),
+        "tests/missing-skip-reason" => untracked_skips(&report, project),
+        "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report),
+        "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),
+        "tests/inline-cleanup" => match project.policy.repeated_cleanup_min_tests {
             Some(minimum) => repeated_cleanups(&report, minimum),
             None => cleanups(&report),
         },

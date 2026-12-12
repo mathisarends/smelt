@@ -8,9 +8,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 class ForbiddenTestMock(Rule):
     scope = "test"
-    activation = POLICIES["TST003"]
-    code = "TST003"
+    activation = POLICIES["tests/forbidden-mock"]
     name = "tests/forbidden-mock"
+    code = name
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
@@ -26,8 +26,8 @@ class ForbiddenTestMock(Rule):
 
 class StringPatchTarget(Rule):
     scope = "test"
-    code = "TST004"
     name = "tests/string-patch-target"
+    code = name
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
@@ -43,9 +43,9 @@ class StringPatchTarget(Rule):
 
 class ExcessiveTestPatches(Rule):
     scope = "test"
-    activation = POLICIES["TST005"]
-    code = "TST005"
+    activation = POLICIES["tests/excess-patches"]
     name = "tests/excess-patches"
+    code = name
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
@@ -70,8 +70,8 @@ class ExcessiveTestPatches(Rule):
 
 class DuplicateTestDouble(Rule):
     scope = "test"
-    code = "TST014"
     name = "tests/duplicate-test-double"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
@@ -108,8 +108,8 @@ class InMemoryStore(Store): ...
 
 class MissingMockSpec(Rule):
     scope = "test"
-    code = "TST015"
     name = "tests/missing-mock-spec"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})

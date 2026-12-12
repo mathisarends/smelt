@@ -79,7 +79,7 @@ fn forbidden_layer<'t>(
     if source_layer == target_layer {
         return None;
     }
-    // Across features ARC002 decides; a central module shares its layer rules with all.
+    // Across features architecture/cross-feature-import decides; a central module shares its layer rules with all.
     if source.feature != target.feature && !(source.central || target.central) {
         return None;
     }

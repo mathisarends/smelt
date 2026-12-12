@@ -1,4 +1,4 @@
-"""A rebound isinstance disables IDM002 for the whole file."""
+"""A rebound isinstance disables idioms/prefer-match-type-dispatch for the whole file."""
 
 
 def isinstance(value, kind):

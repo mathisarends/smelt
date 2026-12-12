@@ -10,7 +10,10 @@ use serde_json::{Value, json};
 use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
-pub const UNCOVERED_SOURCE: [&str; 2] = ["ARC013", "architecture/uncovered-source"];
+pub const UNCOVERED_SOURCE: [&str; 2] = [
+    "architecture/uncovered-source",
+    "architecture/uncovered-source",
+];
 pub const POLICY_FIELDS: [&str; 18] = [
     "imports",
     "reexports",
@@ -42,27 +45,45 @@ pub const RULE_LIMITS: [&str; 6] = [
 const LIMIT_RULES: [(&str, [&str; 2]); 6] = [
     (
         "max_module_imports",
-        ["IMP002", "imports/excess-module-imports"],
+        [
+            "complexity/excess-module-imports",
+            "complexity/excess-module-imports",
+        ],
     ),
     (
         "max_positional_parameters",
-        ["CPX003", "complexity/excess-positional-parameters"],
+        [
+            "complexity/excess-positional-parameters",
+            "complexity/excess-positional-parameters",
+        ],
     ),
     (
         "max_comprehension_loops",
-        ["CPX006", "complexity/excess-comprehension-loops"],
+        [
+            "complexity/excess-comprehension-steps",
+            "complexity/excess-comprehension-steps",
+        ],
     ),
     (
         "max_constructor_decisions",
-        ["CPX007", "complexity/excess-constructor-decisions"],
+        [
+            "complexity/excess-constructor-decisions",
+            "complexity/excess-constructor-decisions",
+        ],
     ),
     (
         "max_private_definitions",
-        ["VIS007", "visibility/excess-private-definitions"],
+        [
+            "complexity/excess-private-definitions",
+            "complexity/excess-private-definitions",
+        ],
     ),
     (
         "max_constructor_parameters",
-        ["CPX010", "complexity/excess-constructor-parameters"],
+        [
+            "complexity/excess-constructor-parameters",
+            "complexity/excess-constructor-parameters",
+        ],
     ),
 ];
 pub const MODULE_ORDER: [&str; 8] = [
@@ -1151,7 +1172,7 @@ pub fn check_rule_keys(value: &mut Value) -> Result<(), String> {
     for key in value.as_object().into_iter().flatten().map(|(key, _)| key) {
         if key != ALL_RULES && !RULE_CODE.is_match(key) && !RULE_NAME.is_match(key) {
             return Err(format!(
-                "\"{key}\" is not a rule code like \"ARC001\", a rule name like \"architecture/layer-boundary\", a family like \"modeling\" or ALL"
+                "\"{key}\" is not a rule code like \"architecture/forbidden-layer-dependency\", a rule name like \"architecture/forbidden-layer-dependency\", a family like \"modeling\" or ALL"
             ));
         }
     }

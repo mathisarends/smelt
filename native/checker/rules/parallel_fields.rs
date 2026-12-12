@@ -1,4 +1,4 @@
-//! MOD012: `modeling/parallel-record-fields`.
+//! modeling/parallel-record-fields: `modeling/parallel-record-fields`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
     BindingCounts, annotation_name, qualified_name, unshadowed_bindings,

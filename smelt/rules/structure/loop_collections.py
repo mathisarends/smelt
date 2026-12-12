@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class LoopInvariantCollection(Rule):
-    code = "IDM008"
     name = "idioms/loop-invariant-collection"
+    code = name
     category = Category.IDIOMS
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -59,7 +59,7 @@ class LoopInvariantCollection(Rule):
             "moving construction before a loop or guard can evaluate code that "
             "previously never ran. Keep lazy initialization at the first required "
             "check when necessary. No automatic hoisting is provided. Enable "
-            "rules: {idioms/loop-invariant-collection: hint}, or select IDM008."
+            "rules: {idioms/loop-invariant-collection: hint}, or select idioms/loop-invariant-collection."
         ),
         canonical="Build a lookup set from stable inputs once, outside the loop",
         config=("rules", "style.overrides"),

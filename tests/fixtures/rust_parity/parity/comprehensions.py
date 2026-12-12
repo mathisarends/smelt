@@ -1,4 +1,4 @@
-"""CPX006: comprehension shapes, spans and digests."""
+"""complexity/excess-comprehension-steps: comprehension shapes, spans and digests."""
 
 import math
 

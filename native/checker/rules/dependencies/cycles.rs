@@ -1,4 +1,4 @@
-//! ARC004: import cycles between architecture nodes or concrete modules.
+//! architecture/import-cycle: import cycles between architecture nodes or concrete modules.
 use super::{GraphContext, ImportFinding, import_violation, skip_import, wiring_facade};
 use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;

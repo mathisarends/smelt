@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferStrEnumDiscriminator(Rule):
-    code = "MOD003"
     name = "modeling/prefer-str-enum-discriminator"
+    code = name
     category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

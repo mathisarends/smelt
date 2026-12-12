@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 import pytest
@@ -8,7 +7,7 @@ from smelt.engine.check import CheckOptions, snippet_reader
 from tests.helpers import check, violations, write_project
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("TYP003",))
+OPTIONS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
 
 def test_optional_debt_does_not_hide_a_new_function_after_an_old_one_is_fixed(
@@ -44,38 +43,19 @@ def test_optional_debt_does_not_hide_a_new_function_after_an_old_one_is_fixed(
     assert changed.resolved_debt[0].scope == "download"
 
 
-@pytest.mark.parametrize("version", [1, 2])
 def test_unscoped_optional_debt_requires_review_instead_of_hiding_a_function(
-    tmp_path: Path, version: int
+    tmp_path: Path,
 ) -> None:
     source = "def create(value: int | None = None):\n    return value or 7\n"
     root = _project(tmp_path, source, CONFIG + "debt: debt.json\n")
     [finding] = violations(root, OPTIONS)
     old_key = fingerprint(finding, "    return value or 7", legacy=True)
     path = root / "debt.json"
-    if version == 1:
-        path.write_text(
-            json.dumps(
-                {
-                    "version": 1,
-                    "violations": [
-                        {
-                            "fingerprint": old_key,
-                            "code": finding.code,
-                            "path": finding.path,
-                            "message": finding.message,
-                        }
-                    ],
-                }
-            ),
-            encoding="utf-8",
-        )
-    else:
-        Debt([DebtEntry(old_key, finding.code, finding.path, finding.message)]).write(
-            path
-        )
+    Debt([DebtEntry(old_key, finding.code, finding.path, finding.message)]).write(path)
     current = check(root, OPTIONS)
-    assert [item.code for item in current.report.violations] == ["TYP003"]
+    assert [item.code for item in current.report.violations] == [
+        "idioms/fallback-on-falsy-value"
+    ]
     assert current.report.in_debt == 0
     assert len(current.resolved_debt) == 1
 
@@ -136,7 +116,7 @@ def test_optional_annotations_report_the_defaulting_expression(
     assert len(found) == 1
     finding = found[0]
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "TYP003",
+        "idioms/fallback-on-falsy-value",
         "app/service.py",
         4,
         12,
@@ -253,7 +233,7 @@ def test_rule_is_opt_in_and_can_be_disabled_for_a_package(tmp_path: Path) -> Non
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {typing/implicit-optional-default: warning}\nstyle:\n  overrides:\n    exception:\n      match: app\n      rules: {typing/implicit-optional-default: off}\n"
+            + "rules: {idioms/fallback-on-falsy-value: warning}\nstyle:\n  overrides:\n    exception:\n      match: app\n      rules: {idioms/fallback-on-falsy-value: off}\n"
         },
     )
     assert violations(root, OPTIONS) == []
@@ -265,12 +245,10 @@ def test_rule_name_selection_and_configuration_enable_the_review(
     root = _project(
         tmp_path,
         "def create(options: Options | None = None):\n    return options or Options()\n",
-        CONFIG + "rules: {typing/implicit-optional-default: warning}\n",
+        CONFIG + "rules: {idioms/fallback-on-falsy-value: warning}\n",
     )
-    assert [v.code for v in violations(root)] == ["TYP003"]
+    assert [v.code for v in violations(root)] == ["idioms/fallback-on-falsy-value"]
     assert (
-        len(
-            violations(root, CheckOptions(select=("typing/implicit-optional-default",)))
-        )
+        len(violations(root, CheckOptions(select=("idioms/fallback-on-falsy-value",))))
         == 1
     )

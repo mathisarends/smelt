@@ -68,11 +68,13 @@ def test_source_that_does_not_parse_fails_only_rules_reading_syntax(
         },
     )
 
-    names_only = check(tmp_path, replace(BASE, select=("LAY001",)))
+    names_only = check(
+        tmp_path, replace(BASE, select=("layout/module-name-convention",))
+    )
 
     assert names_only.report.violations == []
     with pytest.raises(AnalysisError, match=r"^shop/broken\.py:1: syntax error: "):
-        check(tmp_path, replace(BASE, select=("LAY004",)))
+        check(tmp_path, replace(BASE, select=("layout/definition-order",)))
 
 
 def test_equally_specific_conflicting_policies_are_a_configuration_error(
@@ -87,7 +89,7 @@ def test_equally_specific_conflicting_policies_are_a_configuration_error(
     write_project(tmp_path, {**PROJECT, "smelt.yml": config})
 
     with pytest.raises(ConfigError, match="equally specific") as raised:
-        check(tmp_path, replace(BASE, select=("IMP001",)))
+        check(tmp_path, replace(BASE, select=("api/excess-package-import-paths",)))
 
     [issue] = raised.value.issues
     assert issue.path == "architecture.packages.rival.min_imports_to_bundle"
@@ -97,7 +99,7 @@ def test_fix_leaves_a_source_edited_since_the_check(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write_project(tmp_path, PROJECT)
-    options = replace(BASE, select=("LAY004",))
+    options = replace(BASE, select=("layout/definition-order",))
     outcome = check(tmp_path, options)
     helpers = tmp_path / "shop/helpers.py"
     edited = helpers.read_text() + "# Edited after the check.\n"
@@ -123,7 +125,7 @@ def test_member_architecture_follows_only_its_own_import_paths(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {path: domain, third_party: {default: deny}}
+                    domain: {path: domain, may_depend_on: [infra], third_party: {default: deny}}
                     infra: {path: infra}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
@@ -131,7 +133,9 @@ def test_member_architecture_follows_only_its_own_import_paths(
             "services/api/src/api/infra/client.py": "import requests\n",
         },
     )
-    found = violations(tmp_path, CheckOptions(select=("ARC003",)))
+    found = violations(
+        tmp_path, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
 
     assert [finding.source_module for finding in found] == ["api.domain.local"]
 
@@ -260,7 +264,7 @@ def _summary(report: dict[str, Any]) -> str:
         f" complete={coverage.get('complete')}",
     ]
     findings = sorted(
-        f"{v['code']} {v.get('path')}:{v.get('line')}:{v.get('column')}"
+        f"{v['rule']} {v.get('path')}:{v.get('line')}:{v.get('column')}"
         f" {v['severity']}{' fix' if v.get('fix') else ''}"
         f"{' member=' + v['member'] if v.get('member') else ''} {_stable(v['message'])}"
         for v in report["violations"]

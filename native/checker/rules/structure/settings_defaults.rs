@@ -1,4 +1,4 @@
-//! FWK005: environment-backed settings fields that declare a fallback value.
+//! frameworks/forbidden-settings-default: environment-backed settings fields that declare a fallback value.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, dotted_tail, import_bindings, qualified_name,

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("CPX007",))
+SELECT = CheckOptions(select=("complexity/excess-constructor-decisions",))
 SOURCE = """\
 class Client:
     def __init__(self, values):
@@ -35,7 +35,7 @@ def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
 rules: {complexity/excess-constructor-parameters: hint}
 style:
   overrides:
-    wide: {match: app.records, rules: {CPX010: {max: 10}}}
+    wide: {match: app.records, rules: {complexity/excess-constructor-parameters: {max: 10}}}
 """,
             "app/__init__.py": "",
             "app/services.py": """\
@@ -68,7 +68,9 @@ style:
             "app/records/__init__.py": "class Record:\n    def __init__(self, *, a, b, c, d, e, f, g, h, i): ...\n",
         },
     )
-    [finding] = violations(root, CheckOptions(select=("CPX010",)))
+    [finding] = violations(
+        root, CheckOptions(select=("complexity/excess-constructor-parameters",))
+    )
     assert (finding.path, finding.line) == ("app/services.py", 6)
     assert finding.expected == {
         "class": "Service",
@@ -81,7 +83,7 @@ def test_reports_one_method_with_counted_node_locations(tmp_path: Path) -> None:
     root = _project(tmp_path, SOURCE)
     [finding] = violations(root, SELECT)
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "CPX007",
+        "complexity/excess-constructor-decisions",
         "app/model.py",
         2,
         5,
@@ -213,7 +215,9 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
         SOURCE,
         settings="rules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
     )
-    assert [v.code for v in violations(root)] == ["CPX007"]
+    assert [v.code for v in violations(root)] == [
+        "complexity/excess-constructor-decisions"
+    ]
     write_project(
         root,
         {

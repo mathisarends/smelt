@@ -165,7 +165,7 @@ class Briefing:
             "tests": list(self.tests),
             "violations": None
             if self.analysis_error
-            else {**self.violations, "codes": list(self.violation_codes)},
+            else {**self.violations, "rules": list(self.violation_codes)},
             "analysis_error": self.analysis_error,
         }
 
@@ -708,7 +708,7 @@ def _boundary_policy(info: ModuleInfo | None) -> str:  # noqa: PLR0911 -- Each a
     if info.kind is ModuleKind.UNCLASSIFIED:
         return (
             "Layer and feature boundaries are not enforced for this module. "
-            "Composition-root/wiring import restrictions (ARC006) and configured cycle checks (ARC004) still apply. "
+            "Composition-root/wiring import restrictions (architecture/composition-root-leak) and configured cycle checks (architecture/import-cycle) still apply. "
             "Add its package to the intended layer's modules list, or list it in shared or composition_root."
         )
     if info.central:

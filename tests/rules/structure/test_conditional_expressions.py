@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("CPX005",))
+SELECT = CheckOptions(select=("complexity/forbidden-nested-conditional",))
 
 
 @pytest.mark.parametrize(
@@ -30,7 +30,10 @@ def test_reports_once_at_outermost_direct_nesting(
 
     (finding,) = violations(root, SELECT)
 
-    assert (finding.code, finding.path) == ("CPX005", "app/model.py")
+    assert (finding.code, finding.path) == (
+        "complexity/forbidden-nested-conditional",
+        "app/model.py",
+    )
     assert finding.column == (5 if expression.startswith("(\n") else 9)
     assert finding.line == (2 if expression.startswith("(\n") else 1)
     assert finding.severity == Severity.HINT
@@ -60,7 +63,10 @@ def test_reports_independent_nested_expression_inside_lambda(tmp_path: Path) -> 
 def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> None:
     source = "value = a if x else b if y else c\n"
     root = _project(tmp_path, source)
-    assert not any(item.code == "CPX005" for item in violations(root))
+    assert not any(
+        item.code == "complexity/forbidden-nested-conditional"
+        for item in violations(root)
+    )
 
     (root / "smelt.yml").write_text(
         CONFIG
@@ -80,7 +86,7 @@ def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> No
 
     (finding,) = violations(root)
     assert (finding.code, finding.path, finding.severity) == (
-        "CPX005",
+        "complexity/forbidden-nested-conditional",
         "app/model.py",
         Severity.WARNING,
     )

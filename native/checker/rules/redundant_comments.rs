@@ -1,4 +1,4 @@
-//! LAY012: `layout/redundant-comment`.
+//! layout/redundant-comment: `layout/redundant-comment`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_name;
 use crate::checker::analysis::comments::Comments;
@@ -63,7 +63,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         if let Some(docstring) = docstring(item.body) {
             let rule = item
                 .interface
-                .then_some("idioms/missing-interface-docstring");
+                .then_some("layout/missing-interface-docstring");
             found.extend(restating_docstring(input, docstring, item.name, rule));
         }
         let line = input.place(item.start).0;

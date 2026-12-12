@@ -1,4 +1,4 @@
-//! TYP009 reviews return literals whose string keys spell out a record.
+//! modeling/anonymous-dict-return reviews return literals whose string keys spell out a record.
 use super::{Finding, RuleInput, tuples};
 use crate::checker::analysis::bindings::{qualified_name, root_name, unshadowed_bindings};
 use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};

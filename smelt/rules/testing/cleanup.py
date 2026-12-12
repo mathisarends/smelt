@@ -5,10 +5,10 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class InlineTestCleanup(Rule):
-    activation = POLICIES["TST018"]
+    activation = POLICIES["tests/inline-cleanup"]
     scope = "test"
-    code = "TST018"
     name = "tests/inline-cleanup"
+    code = name
     category = Category.TESTS
     default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})

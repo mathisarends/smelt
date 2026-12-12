@@ -14,7 +14,7 @@ style:
 
 rules:
   # The layers classify modules; checking their imports would read syntax.
-  architecture/layer-boundary: off
+  architecture/forbidden-layer-dependency: off
   architecture/unclassified-module: warning
   layout/file-name-convention: warning
   layout/redundant-module-name: warning

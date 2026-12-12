@@ -5,11 +5,11 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class FileNameConvention(Rule):
-    code = "LAY007"
     name = "layout/file-name-convention"
+    code = name
     category = Category.LAYOUT
     scope = "project"
-    activation = POLICIES["LAY007"]
+    activation = POLICIES["layout/file-name-convention"]
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A YAML or Compose filename differs from the project's canonical spelling.",

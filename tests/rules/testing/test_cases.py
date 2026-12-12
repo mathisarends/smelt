@@ -18,7 +18,7 @@ def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
         },
     )
     [finding] = violations(tmp_path)
-    assert finding.code == "TST009"
+    assert finding.code == "tests/independent-case-loop"
     assert finding.severity.value == "hint"
     assert finding.line == 2
     assert finding.expected is not None
@@ -82,9 +82,9 @@ def test_parameter_branch_reports_outcomes_checked_for_some_cases(
     )
     found = violations(tmp_path)
     assert [(item.code, item.line) for item in found] == [
-        ("TST017", 9),
-        ("TST017", 20),
-        ("TST017", 30),
+        ("tests/parameter-dependent-branch", 9),
+        ("tests/parameter-dependent-branch", 20),
+        ("tests/parameter-dependent-branch", 30),
     ]
     assert found[0].expected == {
         "test": "test_condition",

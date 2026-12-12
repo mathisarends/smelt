@@ -108,12 +108,11 @@ tests:
 rules:
   # Source coverage, layer dependencies and package APIs.
   architecture/composition-root-leak: error
-  architecture/forbidden-third-party-import: error
+  architecture/forbidden-layer-dependency: error
   architecture/import-cycle: error
-  architecture/layer-boundary: error
-  architecture/missing-facade-export: hint
-  architecture/missing-required-module: error
-  architecture/non-public-module-import: error
+  api/missing-facade-export: hint
+  api/missing-required-module: error
+  api/forbidden-module-import: error
   architecture/shared-imports-feature: error
   architecture/unclassified-module: error
   architecture/uncovered-source: error
@@ -122,7 +121,7 @@ rules:
   complexity/duplicate-function: warning
   complexity/duplicate-parameter-group: hint
   complexity/excess-attribute-depth: warning
-  complexity/excess-comprehension-loops: hint
+  complexity/excess-comprehension-steps: hint
   complexity/excess-constructor-decisions: hint
   complexity/excess-constructor-parameters: hint
   complexity/excess-positional-parameters: {severity: warning, max: 3}
@@ -131,8 +130,7 @@ rules:
   complexity/inline-constructor-receiver: warning
 
   # Framework-specific checks apply when their imports are present.
-  frameworks/fastapi-canon-error-in-router: warning
-  frameworks/fastapi-canon-wire-model-in-router: warning
+  frameworks/fastapi-canon-contract-in-router: warning
   frameworks/forbidden-settings-default: warning
   frameworks/prefer-secret-type: warning
   frameworks/redundant-dishka-provider: warning
@@ -141,33 +139,32 @@ rules:
   idioms/bundled-instance-assignment: error
   idioms/conditional-dict-unpacking: error
   idioms/duplicate-narrowing-assert: warning
-  idioms/implicit-keyword-arguments: warning
+  typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning
   idioms/missing-broad-except-reason: warning
-  idioms/missing-interface-docstring: warning
+  layout/missing-interface-docstring: warning
   idioms/prefer-callable-instance: hint
   idioms/prefer-match-type-dispatch: error
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: warning
 
   # Import through the owning package where it exposes an API.
-  imports/excess-module-imports: hint
-  imports/excess-package-imports: hint
-  imports/forbidden-import-style: error
-  imports/prefer-package-import: warning
+  complexity/excess-module-imports: hint
+  api/excess-package-import-paths: hint
+  layout/import-style-convention: error
+  api/prefer-facade-import: warning
 
   # File names, definition order and module organization.
   layout/callee-before-caller: warning
   layout/definition-order: error
   layout/file-name-convention: error
-  layout/forbidden-module-name: error
-  layout/forbidden-private-module: error
+  layout/module-name-convention: error
   layout/misplaced-module-logger: warning
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: warning
   layout/redundant-comment: warning
   layout/redundant-module-name: warning
-  layout/reexport-only-module: error
+  api/reexport-only-module: error
 
   # Explain suppressions so reviewers can reevaluate them.
   meta/missing-tool-suppression-reason: warning
@@ -189,7 +186,7 @@ rules:
   modeling/str-enum-value-convention: warning
 
   # Mirrored layout, deterministic data and observable outcomes.
-  tests/duplicate-fixture-name: hint
+  tests/fixture-shadowing: hint
   tests/duplicate-test-double: hint
   tests/excess-patches: {severity: error, max: 2}
   tests/forbidden-mock: error
@@ -211,37 +208,32 @@ rules:
 
   # Static types, annotation evaluation and optional defaults.
   # Equal tuple shapes and repeated literals can represent distinct concepts.
-  typing/anonymous-dict-type: hint
-  typing/anonymous-tuple-type: hint
+  modeling/anonymous-dict-return: hint
+  modeling/anonymous-tuple-record: hint
   typing/deprecated-async-contextmanager-return: warning
-  typing/duplicate-enum-literal: hint
+  typing/literal-duplicates-enum: hint
   typing/duplicate-literal-type: hint
   typing/forbidden-future-annotations: error
-  typing/implicit-optional-default: error
-  typing/prefer-deferred-annotations: error
+  idioms/fallback-on-falsy-value: error
+  typing/prefer-unquoted-annotations: error
   typing/prefer-inline-type-parameters: error
   typing/redundant-future-annotations: error
-  typing/unstructured-kwargs: warning
 
   # Keep implementation details private and exports deliberate.
   # Review cohesion before splitting parsers, renderers or model modules.
-  visibility/deep-package-reexport: error
-  visibility/excess-private-definitions: hint
-  visibility/foreign-package-reexport: error
+  api/deep-reexport: error
+  complexity/excess-private-definitions: hint
+  api/foreign-reexport: error
   visibility/foreign-private-access: error
-  visibility/internal-public-attribute: error
-  visibility/internal-public-member: error
-  visibility/internal-public-module-symbol: error
-  visibility/misplaced-dunder-all: error
+  visibility/prefer-private-symbol: warning
+  api/misplaced-dunder-all: error
   visibility/redundant-private-delegate: error
-  visibility/reexport-convention: error
-  visibility/test-only-public-attribute: error
-  visibility/test-only-public-function: error
+  api/reexport-convention: error
 
 ignore:
   - rule: layout/file-name-convention
     paths: [.pre-commit-hooks.yaml]
     reason: pre-commit discovers published hooks by this exact manifest filename.
-  - rule: visibility/foreign-package-reexport
+  - rule: api/foreign-reexport
     paths: [smelt/rules/__init__.py]
     reason: smelt.rules is the published plugin API for Rule, calls and references defined in smelt.config.

@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DuplicateNarrowingAssert(Rule):
-    code = "IDM007"
     name = "idioms/duplicate-narrowing-assert"
+    code = name
     category = Category.IDIOMS
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -48,7 +48,7 @@ class DuplicateNarrowingAssert(Rule):
             "is used, or read it through one property or accessor that raises "
             "an error naming the missing setup step. No automatic rewrite is "
             "performed. Enable rules: {idioms/duplicate-narrowing-assert: warning}, or "
-            "select IDM007."
+            "select idioms/duplicate-narrowing-assert."
         ),
         canonical=(
             "Set required attributes at construction instead of asserting "

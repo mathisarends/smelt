@@ -104,7 +104,7 @@ def test_project_calls_report_the_alias_and_respect_layer_shadowing_and_ignore(
     report = json.loads(output)
     assert report["scope"]["rules"] == ["acme/domain-clock"]
     assert [
-        (v["code"], v["path"], v["line"], v["severity"]) for v in report["violations"]
+        (v["rule"], v["path"], v["line"], v["severity"]) for v in report["violations"]
     ] == [("acme/domain-clock", "app/domain/service.py", 2, "warning")]
 
 
@@ -202,7 +202,7 @@ def test_staged_project_rule_and_source_come_from_the_index(
         native=True,
     )
     assert code == 1, output
-    assert [v["code"] for v in json.loads(output)["violations"]] == [
+    assert [v["rule"] for v in json.loads(output)["violations"]] == [
         "acme/domain-clock"
     ]
 
@@ -296,11 +296,14 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 ) -> None:
     config = str(exceptions_project / "smelt.yml")
 
-    assert main(["--config", config, "check", "--select", "MOD013"]) == 1
+    assert (
+        main(["--config", config, "check", "--select", "modeling/prefer-error-name"])
+        == 1
+    )
 
     out = capsys.readouterr().out
     assert out.startswith(
-        "MOD013 modeling/prefer-error-name · error · off in smelt.yml\n"
+        "modeling/prefer-error-name · error · off in smelt.yml\n"
         "Name exception classes with an Error suffix and their module errors\n"
         "  Smell:    An exception class ends in Exception"
     )
@@ -318,16 +321,16 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
     assert out.endswith(
         "Done when this command reports no findings. "
         "Then enable it: rules: {modeling/prefer-error-name: error}\n"
-        "Details: smelt explain MOD013 · evidence per finding: --verbose\n"
+        "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose\n"
     )
 
 
 @pytest.mark.parametrize(
     "args",
     [
-        ("--select", "MOD013", "--verbose"),
-        ("--select", "MOD013", "--format", "concise"),
-        ("--select", "MOD013,TYP006"),
+        ("--select", "modeling/prefer-error-name", "--verbose"),
+        ("--select", "modeling/prefer-error-name", "--format", "concise"),
+        ("--select", "modeling/prefer-error-name,typing/prefer-unquoted-annotations"),
         ("--select", "modeling"),
     ],
 )
@@ -352,32 +355,43 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
     config = exceptions_project / "smelt.yml"
     config.write_text(
         "version: 2\nproject: {root_packages: [app]}\n"
-        "rules: {typing/prefer-deferred-annotations: warning}\n",
+        "rules: {typing/prefer-unquoted-annotations: warning}\n",
         encoding="utf-8",
     )
 
-    assert main(["--config", str(config), "check", "--select", "TYP006"]) == 0
+    assert (
+        main(
+            [
+                "--config",
+                str(config),
+                "check",
+                "--select",
+                "typing/prefer-unquoted-annotations",
+            ]
+        )
+        == 0
+    )
 
     lines = capsys.readouterr().out.splitlines()
     assert lines[0] == (
-        "TYP006 typing/prefer-deferred-annotations · warning · on in smelt.yml"
+        "typing/prefer-unquoted-annotations · warning · on in smelt.yml"
     )
     assert lines[-4:] == [
         "0 findings",
         "",
-        "No TYP006 findings.",
-        "Details: smelt explain TYP006 · evidence per finding: --verbose",
+        "No typing/prefer-unquoted-annotations findings.",
+        "Details: smelt explain typing/prefer-unquoted-annotations · evidence per finding: --verbose",
     ]
 
 
 def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
-    selected = ("--select", "MOD013")
+    selected = ("--select", "modeling/prefer-error-name")
     code, report, fell_back = _check(exceptions_project, selected, native=True)
 
     assert fell_back
-    assert report.startswith(b"MOD013 modeling/prefer-error-name")
+    assert report.startswith(b"modeling/prefer-error-name")
     assert (code, report) == _check(exceptions_project, selected, native=False)[:2]
     verbose = (*selected, "--verbose")
     code, report, fell_back = _check(exceptions_project, verbose, native=True)
@@ -469,7 +483,7 @@ def packaged_policy_project(tmp_path: Path) -> Path:
                 "extends: [pkg:house_policy/base.yml, local.yml]\n"
                 "project: {root_packages: [app]}\n"
             ),
-            "project/local.yml": "rules: {typing/implicit-optional-default: warning}\n",
+            "project/local.yml": "rules: {idioms/fallback-on-falsy-value: warning}\n",
             "project/app/__init__.py": "class Password:\n    pass\n\n\nSecret = Password\n",
         },
     )
@@ -489,7 +503,9 @@ def test_native_check_reads_installed_bases_like_python(
 
     assert not fell_back
     assert (code, report) == _check(project, args, native=False)[:2]
-    assert [v["code"] for v in json.loads(report)["violations"]] == ["IDM004"]
+    assert [v["rule"] for v in json.loads(report)["violations"]] == [
+        "idioms/redundant-name-alias"
+    ]
 
 
 def test_native_check_leaves_a_missing_installed_base_to_python(
@@ -532,7 +548,7 @@ def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
     code, report, fell_back = _check(tmp_path, args, native=True)
 
     assert code == 1
-    assert b"LAY013" in report
+    assert b"layout/workspace-layout-convention" in report
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     assert not fell_back
 
@@ -606,7 +622,7 @@ def test_partial_checks_leave_allowances_unassessed(
     assert not fell_back
     data = json.loads(report)
     assert data["coverage"]["allowance_usage"][0]["status"] == "unassessed"
-    assert "MET007" not in {v["code"] for v in data["violations"]}
+    assert "meta/unused-allowance" not in {v["rule"] for v in data["violations"]}
 
 
 def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:

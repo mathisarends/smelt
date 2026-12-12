@@ -1,4 +1,4 @@
-//! MET004: explicitly enabled rules missing the policy they enforce.
+//! meta/missing-rule-policy: explicitly enabled rules missing the policy they enforce.
 use super::config::Request;
 use super::config::compose::source_for;
 use super::config::paths::read_text;
@@ -14,19 +14,22 @@ use std::path::{Path, PathBuf};
 
 /// The policy each rule enforces; enabling it without the policy checks nothing.
 const REQUIRED: [(&str, &str); 4] = [
-    ("ARC007", "architecture.packages.<name>.public"),
     (
-        "IMP001",
+        "api/forbidden-module-import",
+        "architecture.packages.<name>.public",
+    ),
+    (
+        "api/excess-package-import-paths",
         "architecture.packages.<name>.min_imports_to_bundle",
     ),
     (
-        "ARC008",
+        "api/missing-facade-export",
         "architecture.packages.<name>.min_importers_to_export",
     ),
-    ("IMP003", "style.imports"),
+    ("layout/import-style-convention", "style.imports"),
 ];
 
-/// What MET004 reads from the run.
+/// What meta/missing-rule-policy reads from the run.
 pub struct PolicyInputs<'a> {
     pub catalog: &'a [CatalogRule],
     pub settings: &'a Settings<'a>,
@@ -116,7 +119,7 @@ fn violation(
 /// The modules where the rule finds the policy it enforces.
 fn covered_modules<'a>(inputs: &PolicyInputs<'a>, code: &str, option: &str) -> HashSet<&'a str> {
     let modules = inputs.files.sources.keys().map(String::as_str);
-    if code == "IMP003" {
+    if code == "layout/import-style-convention" {
         return modules
             .filter(|module| inputs.contracts.policy_for(module, "imports").is_some())
             .collect();
@@ -132,7 +135,7 @@ fn covered_modules<'a>(inputs: &PolicyInputs<'a>, code: &str, option: &str) -> H
         })
         .map(|contract| contract.package)
         .collect();
-    if code == "ARC008" {
+    if code == "api/missing-facade-export" {
         // Export gap findings are anchored at definitions within the contract.
         return modules
             .filter(|module| packages.iter().any(|package| is_within(module, package)))

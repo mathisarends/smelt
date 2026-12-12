@@ -3,14 +3,14 @@ from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.base import Rule, RuleDoc
 
 
-class UnstructuredKwargs(Rule):
-    code = "TYP011"
-    name = "typing/unstructured-kwargs"
+class ImplicitKeywordContract(Rule):
+    name = "typing/implicit-keyword-contract"
+    code = name
     category = Category.TYPING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary="A function leaves both the names and values of keyword arguments open.",
+        summary="A definition or call site hides its keyword contract.",
         rationale=(
             "A caller cannot discover accepted fields or check their types from "
             "an unannotated ** parameter or one annotated with Any or object. "
@@ -18,15 +18,11 @@ class UnstructuredKwargs(Rule):
             "concrete value types, Unpack and ParamSpec annotations, dunder methods, "
             "stub bodies and decorators other than classmethod and staticmethod. "
             "Simple wrappers that only forward the parameter with ** stay quiet. "
-            "Nested definitions are reviewed separately."
+            "Nested definitions are reviewed separately. At a call site, a single-use dictionary with fixed identifier keys unpacked immediately into one call hides its keyword arguments. Reused mappings, dynamic keys and forwarding stay valid. Conditional dictionary construction is a separate rule."
         ),
         bad='def user_name(**fields: object):\n    return fields["name"]',
         good="def user_name(*, name: str) -> str:\n    return name",
-        fix="Use explicit keyword-only parameters or a named options model. Use Unpack with a TypedDict for an existing keyword contract. Review callers before changing a public signature.",
-        canonical="Declare keyword-only parameters or a typed options contract for accepted fields",
+        fix="Use explicit keyword-only parameters or a named options model. Use Unpack with a TypedDict for an existing keyword contract. At a call, spell out fixed keyword arguments and preserve evaluation order. Review callers before changing a public signature.",
+        canonical="Declare accepted keywords explicitly and pass fixed arguments by name",
         config=("rules", "style.overrides"),
-        smell="Callers must inspect the implementation to learn which keywords the function accepts.",
-        no_smell="Document an externally required open callback signature with a reasoned local exception.",
-        repair="Declare accepted fields in the signature or a named options contract.",
-        subject="{function}(**{parameter})",
     )

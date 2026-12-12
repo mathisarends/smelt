@@ -1,4 +1,4 @@
-//! CPX002: `complexity/inline-call-argument`.
+//! complexity/inline-call-argument: `complexity/inline-call-argument`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::unshadowed_bindings;
 use crate::checker::analysis::unparse::unparse;

@@ -31,7 +31,7 @@ _PARAMETER_GROUPS = "synthetic: overlapping parameter groups"
 _PARAMETER_GROUP_BUDGET_SECONDS = 0.25
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _CONFIG = """\
-version: 2
+version: {version}
 
 project:
   root_packages: [corpus]
@@ -54,14 +54,13 @@ tests:
   layout: mirror
 
 rules:
-  architecture/layer-boundary: error
+  architecture/forbidden-layer-dependency: error
   architecture/import-cycle: error
   architecture/uncovered-source: error
-  imports/prefer-package-import: warning
+  api/prefer-facade-import: warning
   layout/definition-order: error
   layout/file-name-convention: warning
-  layout/forbidden-module-name: error
-  layout/forbidden-private-module: error
+  layout/module-name-convention: error
   layout/callee-before-caller: warning
   modeling/missing-dataclass-option: warning
   modeling/str-enum-value-convention: warning
@@ -69,9 +68,7 @@ rules:
   complexity/excess-positional-parameters: {{severity: warning, max: 3}}
   complexity/excess-attribute-depth: warning
   complexity/duplicate-function: warning
-  visibility/internal-public-member: warning
-  visibility/internal-public-module-symbol: warning
-  visibility/test-only-public-function: warning
+  visibility/prefer-private-symbol: warning
   visibility/foreign-private-access: warning
   idioms/redundant-name-alias: warning
   typing/duplicate-literal-type: hint
@@ -120,14 +117,45 @@ def test_build_{index}_keeps_the_name() -> None:
 """
 
 
-def write_corpus(root: Path, modules: int) -> None:
+def _policy(smelt: Path) -> tuple[int, str]:
+    """Use one workload across the catalog and configuration format transitions."""
+    output = subprocess.check_output([str(smelt), "config", "schema"])  # noqa: S603
+    schema = json.loads(output)
+    version = schema["properties"]["version"]["const"]
+    rules = schema["$defs"]["RuleSettings"]["properties"]
+    policy = _CONFIG
+    if "layout/module-name-convention" not in rules:
+        policy = (
+            policy.replace(
+                "architecture/forbidden-layer-dependency", "architecture/layer-boundary"
+            )
+            .replace("api/prefer-facade-import", "imports/prefer-package-import")
+            .replace(
+                "  layout/module-name-convention: error",
+                "  layout/forbidden-module-name: error\n  layout/forbidden-private-module: error",
+            )
+            .replace(
+                "  visibility/prefer-private-symbol: warning",
+                "  visibility/internal-public-member: warning\n"
+                "  visibility/internal-public-module-symbol: warning\n"
+                "  visibility/internal-public-attribute: warning\n"
+                "  visibility/test-only-public-function: warning\n"
+                "  visibility/test-only-public-attribute: warning",
+            )
+        )
+    return version, policy
+
+
+def write_corpus(root: Path, modules: int, *, version: int, policy: str) -> None:
     """A deterministic layered project with `modules` modules and their tests."""
     chooser = random.Random(modules)  # noqa: S311 - a reproducible layout, not a secret
     layers = "\n".join(
         f"    {layer}:\n      path: {layer}\n      may_depend_on: [{', '.join(_LAYERS[:i])}]"
         for i, layer in enumerate(_LAYERS)
     )
-    (root / "smelt.yml").write_text(_CONFIG.format(layers=layers), encoding="utf-8")
+    (root / "smelt.yml").write_text(
+        policy.format(layers=layers, version=version), encoding="utf-8"
+    )
     (root / "pyproject.toml").write_text(
         '[project]\nname = "corpus"\nversion = "0"\nrequires-python = ">=3.12"\n',
         encoding="utf-8",
@@ -181,12 +209,13 @@ def executable(root: Path) -> Path:
     return root / ".venv" / scripts / f"smelt{suffix}"
 
 
-def write_parameter_groups(root: Path) -> None:
+def write_parameter_groups(root: Path, *, version: int) -> None:
     """240 functions in eight overlapping groups, plus one group shared by all."""
     package = root / "handlers"
     package.mkdir(parents=True)
     (root / "smelt.yml").write_text(
-        "version: 2\nproject: {root_packages: [handlers]}\n"
+        f"version: {version}\n"
+        "project: {root_packages: [handlers]}\n"
         "rules: {complexity/duplicate-parameter-group: hint}\n",
         encoding="utf-8",
     )
@@ -203,13 +232,21 @@ def write_parameter_groups(root: Path) -> None:
 
 def verify_parameter_groups(smelt: Path, root: Path) -> None:
     output = subprocess.check_output(  # noqa: S603 - the installation under measurement
-        [str(smelt), "check", "--select", "CPX009", "--show-hints", "--format", "json"],
+        [
+            str(smelt),
+            "check",
+            "--select",
+            "complexity/duplicate-parameter-group",
+            "--show-hints",
+            "--format",
+            "json",
+        ],
         cwd=root,
     )
     groups = sorted(
         item["expected"]["functions"]
         for item in json.loads(output)["violations"]
-        if item["code"] == "CPX009"
+        if item["rule"] == "complexity/duplicate-parameter-group"
     )
     if groups != [30] * 8 + [240]:
         raise RuntimeError(
@@ -248,10 +285,11 @@ def _edit(corpus: Path, sample: int) -> Path:
 
 
 def workloads(
-    self_roots: dict[str, Path], corpus: Path, parameter_groups: Path
+    self_roots: dict[str, Path],
+    corpora: dict[str, Path],
+    parameter_groups: dict[str, Path],
 ) -> dict[str, tuple[dict[str, Path], list[str], bool]]:
     """Each workload's directories by installation, its arguments and whether it edits."""
-    corpora = dict.fromkeys(self_roots, corpus)
     return {
         "self: strict full check": (
             self_roots,
@@ -261,8 +299,14 @@ def workloads(
         "synthetic: full check": (corpora, [], False),
         # Text output of one selected rule is the Python rule view; time the check.
         _PARAMETER_GROUPS: (
-            dict.fromkeys(self_roots, parameter_groups),
-            ["--select", "CPX009", "--show-hints", "--format", "concise"],
+            parameter_groups,
+            [
+                "--select",
+                "complexity/duplicate-parameter-group",
+                "--show-hints",
+                "--format",
+                "concise",
+            ],
             False,
         ),
         "synthetic: staged edit": (corpora, ["--staged"], True),
@@ -273,9 +317,9 @@ def workloads(
 def benchmark(
     smelts: dict[str, Path],
     self_roots: dict[str, Path],
-    corpus: Path,
+    corpora: dict[str, Path],
     *,
-    parameter_groups: Path,
+    parameter_groups: dict[str, Path],
     repeats: int,
 ) -> tuple[dict[str, dict[str, list[float]]], dict[str, dict[str, str]]]:
     env = {**os.environ}
@@ -283,19 +327,20 @@ def benchmark(
     profiled = {**env, "SMELT_PROFILE": "1"}
     times: dict[str, dict[str, list[float]]] = {}
     profiles: dict[str, dict[str, str]] = {}
-    for smelt in smelts.values():
-        verify_parameter_groups(smelt, parameter_groups)
+    for name, smelt in smelts.items():
+        verify_parameter_groups(smelt, parameter_groups[name])
     for workload, (roots, args, edits) in workloads(
-        self_roots, corpus, parameter_groups
+        self_roots, corpora, parameter_groups
     ).items():
         samples: dict[str, list[float]] = {name: [] for name in smelts}
         times[workload] = samples
         # The first sample warms file system caches and is not counted.
         for i in range(repeats + 1):
             if edits:
-                edited = _edit(corpus, i)
-                if "--staged" in args:
-                    git(corpus, "add", "--", str(edited.relative_to(corpus)))
+                for corpus in dict.fromkeys(corpora.values()):
+                    edited = _edit(corpus, i)
+                    if "--staged" in args:
+                        git(corpus, "add", "--", str(edited.relative_to(corpus)))
             order = list(reversed(smelts)) if i % 2 else list(smelts)
             for name in order:
                 elapsed, _ = run_check(smelts[name], roots[name], args, env=env)
@@ -308,8 +353,9 @@ def benchmark(
             for name in smelts
         }
         if edits:
-            git(corpus, "reset", "--quiet", "--hard", "HEAD")
-            git(corpus, "clean", "--quiet", "--force")
+            for corpus in dict.fromkeys(corpora.values()):
+                git(corpus, "reset", "--quiet", "--hard", "HEAD")
+                git(corpus, "clean", "--quiet", "--force")
     return times, profiles
 
 
@@ -392,15 +438,28 @@ def main() -> None:
                 env=isolated_env(repo),
             )
             smelts = {name: executable(root) for name, root in self_roots.items()}
-        corpus = parent / "corpus"
-        corpus.mkdir()
-        write_corpus(corpus, args.modules)
-        parameter_groups = parent / "parameter-groups"
-        write_parameter_groups(parameter_groups)
+        corpora = {}
+        parameter_groups = {}
+        # Identical policies share a corpus. A format change needs another Git
+        # index so staged and changed checks see the right policy on both sides.
+        projects: dict[tuple[int, str], Path] = {}
+        for name, smelt in smelts.items():
+            version, policy = _policy(smelt)
+            project = projects.setdefault(
+                (version, policy), parent / f"project-{len(projects)}"
+            )
+            corpus = project / "corpus"
+            groups = project / "parameter-groups"
+            if not project.exists():
+                corpus.mkdir(parents=True)
+                write_corpus(corpus, args.modules, version=version, policy=policy)
+                write_parameter_groups(groups, version=version)
+            corpora[name] = corpus
+            parameter_groups[name] = groups
         times, profiles = benchmark(
             smelts,
             self_roots,
-            corpus,
+            corpora,
             parameter_groups=parameter_groups,
             repeats=args.repeats,
         )

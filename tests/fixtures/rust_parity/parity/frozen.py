@@ -1,4 +1,4 @@
-"""MOD011: direct mutable fields of explicitly frozen dataclasses."""
+"""modeling/mutable-field-in-frozen-dataclass: direct mutable fields of explicitly frozen dataclasses."""
 
 import dataclasses
 import dataclasses as dc

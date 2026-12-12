@@ -1,4 +1,4 @@
-//! LAY007: YAML and Compose filenames that differ from the canonical spelling.
+//! layout/file-name-convention: YAML and Compose filenames that differ from the canonical spelling.
 use super::{StructureContext, StructureFinding};
 use serde_json::{Map, Value, json};
 

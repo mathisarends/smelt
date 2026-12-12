@@ -195,23 +195,27 @@ def _update_debt(
         if scope.member is None
         else getattr(loaded.config.members.get(scope.member), "debt", None)
     )
-    if any(v.code == "ARC013" for v in outcome.unfiltered):
+    if any(v.code == "architecture/uncovered-source" for v in outcome.unfiltered):
         raise CliError(
-            "Resolve strict coverage gaps (ARC013 architecture/uncovered-source) before "
+            "Resolve strict coverage gaps (architecture/uncovered-source before "
             "recording or pruning debt; coverage cannot be accepted as debt. "
-            "`smelt check --select ARC013` lists them."
+            "`smelt check --select architecture/uncovered-source` lists them."
         )
     snippet = snippet_reader(outcome.context)
     current = [
         v
         for v in outcome.unfiltered
-        if v.code != "MET003"
+        if v.code != "meta/resolved-debt"
         and v.severity is not Severity.HINT
         and debt_scope_for_path(targets, v.path) == scope
     ]
     existing = Debt.load(path)
     policy = RuleSettings(outcome.rules, loaded)
-    active = {rule.code: rule for rule, _ in outcome.active if rule.code != "MET003"}
+    active = {
+        rule.code: rule
+        for rule, _ in outcome.active
+        if rule.code != "meta/resolved-debt"
+    }
     eligible = [
         entry
         for entry in existing.entries
@@ -321,7 +325,7 @@ def _show_debt(debt: Debt, path: str, output_format: str, *, console: Console) -
             location += f"::{group['scope']}"
         count = len(group["fingerprints"])
         console.print(
-            f"{group['code']} {location} ({count} accepted entr{'y' if count == 1 else 'ies'})"
+            f"{group['rule']} {location} ({count} accepted entr{'y' if count == 1 else 'ies'})"
         )
         if group["message"]:
             console.print(f"  {group['message']}")

@@ -7,10 +7,10 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class AnonymousDictType(Rule):
-    activation = POLICIES["TYP009"]
-    code = "TYP009"
-    name = "typing/anonymous-dict-type"
-    category = Category.TYPING
+    activation = POLICIES["modeling/anonymous-dict-return"]
+    name = "modeling/anonymous-dict-return"
+    code = name
+    category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(

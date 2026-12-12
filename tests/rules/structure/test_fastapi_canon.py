@@ -12,7 +12,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("FWK003", "FWK004"))
+OPTIONS = CheckOptions(
+    select=(
+        "frameworks/fastapi-canon-contract-in-router",
+        "frameworks/fastapi-canon-contract-in-router",
+    )
+)
 ROUTER_PATH = "app/presentation/router/files.py"
 
 
@@ -74,14 +79,29 @@ def test_reports_definitions_in_split_canon_router(tmp_path: Path) -> None:
         for finding in violations(root, OPTIONS)
     ] == [
         (
-            "FWK003",
+            "frameworks/fastapi-canon-contract-in-router",
             ROUTER_PATH,
             8,
             {"name": "CreateFileRequest", "module": "schemas.py"},
         ),
-        ("FWK003", ROUTER_PATH, 11, {"name": "FileInfo", "module": "schemas.py"}),
-        ("FWK003", ROUTER_PATH, 14, {"name": "NewFileInfo", "module": "schemas.py"}),
-        ("FWK004", ROUTER_PATH, 17, {"name": "FILE_ERROR", "module": "errors.py"}),
+        (
+            "frameworks/fastapi-canon-contract-in-router",
+            ROUTER_PATH,
+            11,
+            {"name": "FileInfo", "module": "schemas.py"},
+        ),
+        (
+            "frameworks/fastapi-canon-contract-in-router",
+            ROUTER_PATH,
+            14,
+            {"name": "NewFileInfo", "module": "schemas.py"},
+        ),
+        (
+            "frameworks/fastapi-canon-contract-in-router",
+            ROUTER_PATH,
+            17,
+            {"name": "FILE_ERROR", "module": "errors.py"},
+        ),
     ]
 
 
@@ -153,7 +173,7 @@ def test_shadowed_model_and_error_imports_are_unresolved(tmp_path: Path) -> None
     assert violations(root, OPTIONS) == []
 
 
-def test_each_rule_can_be_enabled_independently(tmp_path: Path) -> None:
+def test_one_rule_covers_models_and_errors_together(tmp_path: Path) -> None:
     source = dedent("""\
         from fastapi_canon import APIRouter, Error
         from pydantic import BaseModel
@@ -166,6 +186,9 @@ def test_each_rule_can_be_enabled_independently(tmp_path: Path) -> None:
         FILE_MISSING = Error(FileNotFoundError, status=404, code="file_missing")
         """)
     assert violations(_project(tmp_path, source)) == []
-    config = CONFIG + "rules: {frameworks/fastapi-canon-error-in-router: warning}\n"
+    config = CONFIG + "rules: {frameworks/fastapi-canon-contract-in-router: warning}\n"
     root = _project(tmp_path, source, config=config)
-    assert [(v.code, v.line) for v in violations(root)] == [("FWK004", 9)]
+    assert [(v.code, v.line) for v in violations(root)] == [
+        ("frameworks/fastapi-canon-contract-in-router", 6),
+        ("frameworks/fastapi-canon-contract-in-router", 9),
+    ]

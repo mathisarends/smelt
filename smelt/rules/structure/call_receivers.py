@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class InlineConstructorReceiver(Rule):
-    code = "CPX008"
     name = "complexity/inline-constructor-receiver"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -45,7 +45,7 @@ class InlineConstructorReceiver(Rule):
             "whether keeping the instance bound affects its lifetime. No "
             "automatic rewrite is performed. Enable "
             "rules: {complexity/inline-constructor-receiver: warning} globally "
-            "or in a package override, or select CPX008."
+            "or in a package override, or select complexity/inline-constructor-receiver."
         ),
         canonical=(
             "Bind a newly constructed instance to a name before calling methods on it"

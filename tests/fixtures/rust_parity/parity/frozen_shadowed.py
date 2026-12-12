@@ -1,4 +1,4 @@
-"""MOD011: a builtin bound anywhere in the file is no longer recognized."""
+"""modeling/mutable-field-in-frozen-dataclass: a builtin bound anywhere in the file is no longer recognized."""
 
 from dataclasses import dataclass
 

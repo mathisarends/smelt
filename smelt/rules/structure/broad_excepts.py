@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class MissingBroadExceptReason(Rule):
-    code = "IDM006"
     name = "idioms/missing-broad-except-reason"
+    code = name
     category = Category.IDIOMS
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -49,7 +49,7 @@ class MissingBroadExceptReason(Rule):
             "handler must stay broad, add a comment that states why, for example "
             "which boundary it protects or why any failure is acceptable. "
             "No automatic rewrite is performed. Enable rules: "
-            "{idioms/missing-broad-except-reason: hint}, or select IDM006. Package "
+            "{idioms/missing-broad-except-reason: hint}, or select idioms/missing-broad-except-reason. Package "
             "overrides and reasoned inline suppressions are supported."
         ),
         canonical=(

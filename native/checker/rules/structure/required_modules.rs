@@ -1,4 +1,4 @@
-//! ARC014: packages missing a module or entry point their contract requires.
+//! api/missing-required-module: packages missing a module or entry point their contract requires.
 use super::{StructureContext, StructureFinding};
 use crate::checker::patterns::ModulePattern;
 use serde_json::json;

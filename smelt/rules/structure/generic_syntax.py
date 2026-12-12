@@ -7,8 +7,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferInlineTypeParameters(Rule):
-    code = "TYP008"
     name = "typing/prefer-inline-type-parameters"
+    code = name
     category = Category.TYPING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -44,7 +44,7 @@ class PreferInlineTypeParameters(Rule):
             "module-level TypeVar, ParamSpec or TypeVarTuple declarations without "
             "variance or defaults, and removes declarations and imports nothing "
             "else uses; inferred variance can differ from the declared one. Enable "
-            "rules: {typing/prefer-inline-type-parameters: hint}, or select TYP008."
+            "rules: {typing/prefer-inline-type-parameters: hint}, or select typing/prefer-inline-type-parameters."
         ),
         canonical=(
             "Declare type parameters inline (class Box[T]:) instead of a "

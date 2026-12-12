@@ -1,4 +1,4 @@
-//! VIS003: `visibility/misplaced-dunder-all` and LAY010: `layout/reexport-only-module`.
+//! api/misplaced-dunder-all: `api/misplaced-dunder-all` and api/reexport-only-module: `api/reexport-only-module`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::nodes::{
     has_docstring, walk_expr_in_field_order, walk_stmt_in_field_order,

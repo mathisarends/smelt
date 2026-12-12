@@ -1,4 +1,4 @@
-"""An override raises the limits of CPX006, CPX007 and VIS007 here."""
+"""An override raises the limits of complexity/excess-comprehension-steps, complexity/excess-constructor-decisions and complexity/excess-private-definitions here."""
 
 items = [1, 2]
 two_loops = [(a, b) for a in items for b in items]

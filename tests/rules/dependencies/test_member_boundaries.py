@@ -33,10 +33,10 @@ def test_member_boundary_reports_the_import_and_semantic_edge(tmp_path: Path) ->
         {"packages/core/src/core/model.py": "from api.http import Order\n"},
     )
 
-    [found] = violations(root, CheckOptions(select=("ARC009",)))
+    [found] = violations(root, CheckOptions(select=("architecture/member-boundary",)))
 
     assert (found.code, found.path, found.line, found.column, found.member) == (
-        "ARC009",
+        "architecture/member-boundary",
         "packages/core/src/core/model.py",
         1,
         22,
@@ -55,7 +55,10 @@ def test_member_boundary_reports_the_import_and_semantic_edge(tmp_path: Path) ->
     ("policy", "expected"),
     [
         ("members: {'packages/*': {may_depend_on: []}}", []),
-        ("members: {'services/*': {may_depend_on: []}}", ["ARC009"]),
+        (
+            "members: {'services/*': {may_depend_on: []}}",
+            ["architecture/member-boundary"],
+        ),
         (
             "members: {'services/*': {may_depend_on: []}, 'services/api': {may_depend_on: ['packages/*']}}",
             [],
@@ -89,7 +92,9 @@ def test_type_checking_imports_follow_root_policy(tmp_path: Path, mode: str) -> 
     )
 
     assert [v.code for v in violations(root)] == (
-        ["ARC009", "ARC010"] if mode == "include" else []
+        ["architecture/member-boundary", "architecture/undeclared-member-dependency"]
+        if mode == "include"
+        else []
     )
 
 
@@ -103,7 +108,7 @@ def test_missing_declaration_is_separate_from_allowed_boundary(tmp_path: Path) -
 
     [found] = violations(root)
 
-    assert found.code == "ARC010"
+    assert found.code == "architecture/undeclared-member-dependency"
     assert found.member == "services/api"
     assert found.hint
     assert "Declare core-lib" in found.hint
@@ -115,7 +120,9 @@ def test_missing_declaration_is_separate_from_allowed_boundary(tmp_path: Path) -
     }
 
 
-@pytest.mark.parametrize("selection", [(), ("ARC010",)])
+@pytest.mark.parametrize(
+    "selection", [(), ("architecture/undeclared-member-dependency",)]
+)
 def test_forbidden_dependency_repair_does_not_recommend_declaring_it(
     tmp_path: Path, selection: tuple[str, ...]
 ) -> None:
@@ -127,7 +134,12 @@ def test_forbidden_dependency_repair_does_not_recommend_declaring_it(
     found = violations(root, CheckOptions(select=selection))
 
     assert [v.code for v in found] == (
-        ["ARC010"] if selection else ["ARC009", "ARC010"]
+        ["architecture/undeclared-member-dependency"]
+        if selection
+        else [
+            "architecture/member-boundary",
+            "architecture/undeclared-member-dependency",
+        ]
     )
     hint = found[-1].hint
     assert hint
@@ -180,7 +192,7 @@ def test_member_source_replaces_the_root_source_even_with_a_marker(
 
     [found] = violations(root)
 
-    assert found.code == "ARC010"
+    assert found.code == "architecture/undeclared-member-dependency"
     assert found.member == "services/api"
 
 
@@ -196,7 +208,7 @@ def test_undeclared_import_of_a_namespace_package_is_reported(tmp_path: Path) ->
 
     [found] = violations(root)
 
-    assert found.code == "ARC010"
+    assert found.code == "architecture/undeclared-member-dependency"
     assert found.target_module == "core"
 
 
@@ -216,7 +228,12 @@ def test_indirect_imports_do_not_require_direct_dependency_declarations(
         },
     )
 
-    assert violations(root, CheckOptions(select=("ARC010",))) == []
+    assert (
+        violations(
+            root, CheckOptions(select=("architecture/undeclared-member-dependency",))
+        )
+        == []
+    )
 
 
 @pytest.mark.parametrize(
@@ -242,7 +259,7 @@ def test_member_rules_and_suppressions_retain_their_scope(tmp_path: Path) -> Non
 
     [found] = violations(root)
 
-    assert found.code == "ARC009"
+    assert found.code == "architecture/member-boundary"
     assert found.severity.value == "warning"
 
 
@@ -260,7 +277,10 @@ def test_root_project_participates_as_dot(tmp_path: Path) -> None:
 
     found = violations(root)
 
-    assert [v.code for v in found] == ["ARC009", "ARC010"]
+    assert [v.code for v in found] == [
+        "architecture/member-boundary",
+        "architecture/undeclared-member-dependency",
+    ]
     assert all(v.member == "." for v in found)
 
 
@@ -293,7 +313,9 @@ def test_local_layer_checks_do_not_cross_member_boundaries(
         },
     )
 
-    [finding] = violations(root, CheckOptions(select=("ARC001",)))
+    [finding] = violations(
+        root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
 
     assert finding.target_module == "root_app.infra.storage"
 
@@ -313,7 +335,9 @@ def test_explicit_namespace_package_uses_its_member_layers(
         },
     )
 
-    [finding] = violations(root, CheckOptions(select=("ARC001",)))
+    [finding] = violations(
+        root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
 
     assert finding.member == "services/api"
     assert finding.target_module == "plugins.infra.adapters.storage"
@@ -331,7 +355,7 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {path: domain, third_party: {default: deny}}
+                    domain: {path: domain, may_depend_on: [infra], third_party: {default: deny}}
                     infra: {path: infra}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
@@ -341,7 +365,9 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
         },
     )
 
-    [finding] = violations(root, CheckOptions(select=("ARC003",)))
+    [finding] = violations(
+        root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+    )
 
     assert finding.source_module == "api.domain.local"
     assert [link.imported for link in finding.import_chain] == [

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-OPTIONS = CheckOptions(select=("IDM009",))
+OPTIONS = CheckOptions(select=("idioms/redundant-getattr",))
 CONFIG = "version: 2\nproject: {root_packages: [app]}\nrules: {idioms/redundant-getattr: hint}\n"
 MODELS = """from dataclasses import dataclass
 from datetime import datetime
@@ -260,5 +260,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
         },
     )
     assert [
-        item for item in violations(root, CheckOptions()) if item.code == "IDM009"
+        item
+        for item in violations(root, CheckOptions())
+        if item.code == "idioms/redundant-getattr"
     ] == []

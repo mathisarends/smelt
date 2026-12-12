@@ -1,4 +1,4 @@
-"""VIS007: thirteen private definitions, with what does and does not count."""
+"""complexity/excess-private-definitions: thirteen private definitions, with what does and does not count."""
 
 import os as _os
 

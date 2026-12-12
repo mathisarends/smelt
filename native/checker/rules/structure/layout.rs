@@ -1,4 +1,4 @@
-//! ARC011 and ARC012: code outside the declared layers and roles.
+//! architecture/unknown-layer and architecture/unclassified-module: code outside the declared layers and roles.
 use super::{StructureContext, StructureFinding, last_segment};
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleKind};
 use serde_json::{Value, json};

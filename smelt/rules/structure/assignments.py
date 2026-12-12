@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class BundledInstanceAssignment(Rule):
-    code = "IDM001"
     name = "idioms/bundled-instance-assignment"
+    code = name
     category = Category.IDIOMS
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES

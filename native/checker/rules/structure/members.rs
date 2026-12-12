@@ -42,7 +42,7 @@ fn qualified(member: &Member<'_>) -> String {
     }
 }
 
-/// VIS001: a public function or method used only inside its module or class.
+/// visibility/prefer-private-symbol: a public function or method used only inside its module or class.
 pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
@@ -83,7 +83,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {}; otherwise export it or add `# smelt: ignore[visibility/internal-public-member] -- <reason>` on the definition.",
+                "Unless public by design, {}; otherwise export it or add `# smelt: ignore[visibility/prefer-private-symbol] -- <reason>` on the definition.",
                 rename_advice(&node.name, &suggested)
             ),
             ..StructureFinding::default()
@@ -92,7 +92,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
     found
 }
 
-/// LAY005: an internal static method that could be a private module function.
+/// layout/misplaced-static-helper: an internal static method that could be a private module function.
 pub fn check_static_helpers(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
@@ -150,7 +150,7 @@ fn boundary_for<'c>(context: &'c StructureContext<'_>) -> impl Fn(&str) -> Strin
     }
 }
 
-/// VIS004: a public data attribute without access outside its boundary.
+/// visibility/prefer-private-symbol: a public data attribute without access outside its boundary.
 pub fn check_internal_attributes(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
@@ -179,7 +179,7 @@ pub fn check_internal_attributes(context: &StructureContext<'_>) -> Vec<Structur
                 "automatic_rename": false,
             }),
             hint: format!(
-                "Unless public by design, {repair}. Preserve deliberate public contracts with a reasoned VIS004 suppression on the declaration."
+                "Unless public by design, {repair}. Preserve deliberate public contracts with a reasoned visibility/prefer-private-symbol suppression on the declaration."
             ),
             ..attribute_finding(attribute)
         });
@@ -209,7 +209,7 @@ fn test_references(references: &[(String, usize)]) -> serde_json::Value {
         .collect()
 }
 
-/// VIS009: a public function only tests use outside its module.
+/// visibility/prefer-private-symbol: a public function only tests use outside its module.
 pub fn check_test_only_functions(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
@@ -250,7 +250,7 @@ pub fn check_test_only_functions(context: &StructureContext<'_>) -> Vec<Structur
     found
 }
 
-/// VIS010: a public attribute only tests read outside its boundary.
+/// visibility/prefer-private-symbol: a public attribute only tests read outside its boundary.
 pub fn check_test_only_attributes(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);

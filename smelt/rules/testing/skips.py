@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class MissingSkipReason(Rule):
     scope = "test"
-    code = "TST013"
     name = "tests/missing-skip-reason"
+    code = name
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
@@ -53,7 +53,7 @@ class MissingSkipReason(Rule):
             "the issue, and name the environment limit in the reason of a "
             "conditional skip. Set tests.skip_reason_pattern to your tracker's "
             "references, for example 'PROJ-\\d+'. No source is rewritten. Enable "
-            "rules: {tests/missing-skip-reason: warning} or select TST013."
+            "rules: {tests/missing-skip-reason: warning} or select tests/missing-skip-reason."
         ),
         canonical="Give every skip, xfail and rerun marker a reason that references an issue",
         config=("rules", "tests.skip_reason_pattern", "tests.quality_exclude"),

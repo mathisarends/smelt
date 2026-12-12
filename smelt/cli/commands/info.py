@@ -45,9 +45,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
             )
             for member in members:
-                console.print(
-                    f"  {member['code']} {member['name']}  {member['summary']}"
-                )
+                console.print(f"  {member['name']}  {member['summary']}")
         return EXIT_OK
     rule = rules.lookup(args.rule)
     if rule is None:
@@ -80,7 +78,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         console.print(json.dumps(data, indent=2))
         return EXIT_OK
     lines = [
-        f"{rule.code} {rule.name}  [{rule.category.value}, {meta.default_severity.value}]",
+        f"{rule.name}  [{rule.category.value}, {meta.default_severity.value}]",
         doc.summary,
         "",
         f"Enable:    {usage.enable}",
@@ -150,7 +148,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         _print_queue(console, metas, counts)
         return EXIT_OK
     width = max((len(meta.name) for meta in metas), default=0)
-    console.print(f"  {'code':<6}  {'rule':<{width}} {'status':<12} severity")
+    console.print(f"  {'rule':<{width}} {'status':<12} severity")
     for family in Category:
         members = [meta for meta in metas if meta.category is family]
         if not members:
@@ -159,9 +157,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         for meta in members:
             status = statuses[meta.code]
             severity = status.severity or meta.default_severity.value
-            console.print(
-                f"  {meta.code}  {meta.name:<{width}} {status.state:<12} {severity}"
-            )
+            console.print(f"  {meta.name:<{width}} {status.state:<12} {severity}")
     states = {status.state for status in statuses.values()}
     scope = f"in {settings.source}" if settings else "without a smelt.yml"
     legend = [text for state, text in _STATUS_LEGEND if state in states]
@@ -275,10 +271,10 @@ def _print_queue(
         key=lambda meta: (counts[meta.code], meta.code),
     )
     width = max((len(meta.name) for meta in ready), default=0)
-    console.print(f"  {'findings':>8}  {'code':<6}  {'rule':<{width}} severity")
+    console.print(f"  {'findings':>8}  {'rule':<{width}} severity")
     for meta in ready:
         console.print(
-            f"  {counts[meta.code]:>8}  {meta.code}  {meta.name:<{width}} "
+            f"  {counts[meta.code]:>8}  {meta.name:<{width}} "
             f"{meta.default_severity.value}"
         )
     waiting = [meta for meta in metas if meta.code not in counts]

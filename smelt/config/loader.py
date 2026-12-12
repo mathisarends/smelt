@@ -37,7 +37,7 @@ CONFIG_FILENAME = "smelt.yml"
 CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
 
 _REMOVED_SWITCHES = {
-    "member_visibility": "visibility/internal-public-member",
+    "member_visibility": "visibility/prefer-private-symbol",
     "static_methods": "layout/misplaced-static-helper",
     "instance_assignments": "idioms/bundled-instance-assignment",
     "forbid_private_imports": "tests/private-access",
@@ -47,8 +47,8 @@ _REMOVED_SWITCHES = {
     "review_test_deadlines": "tests/unbounded-wait",
     "review_case_loops": "tests/independent-case-loop",
     "review_async_mock_assertions": "tests/missing-await-assertion",
-    "review_test_only_public_functions": "visibility/test-only-public-function",
-    "review_test_only_public_attributes": "visibility/test-only-public-attribute",
+    "review_test_only_public_functions": "visibility/prefer-private-symbol",
+    "review_test_only_public_attributes": "visibility/prefer-private-symbol",
 }
 
 

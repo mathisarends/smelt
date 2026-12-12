@@ -13,6 +13,7 @@ from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.engine.check import rule_meta
 from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set, catalog_metadata
+from smelt.rules.renames import migration_catalog
 
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract
@@ -27,7 +28,7 @@ def check_generated_files(
     root: Path,
 ) -> list[
     str
-]:  # smelt: ignore[visibility/test-only-public-function] -- Public maintainer entry point called by excluded scripts/generate.py.
+]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
     """Report missing, changed and unexpected generated files without writing."""
     generated = _generated_files()
     drift = [
@@ -43,7 +44,7 @@ def write_generated_files(
     root: Path,
 ) -> list[
     str
-]:  # smelt: ignore[visibility/test-only-public-function] -- Public maintainer entry point called by excluded scripts/generate.py.
+]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
     """Write the schema and the rule pages, and report what changed."""
     changed = []
     generated = _generated_files()
@@ -92,6 +93,9 @@ def _generated_files() -> dict[str, str]:
     """Every generated file, keyed by its path relative to the repository root."""
     rules = build_rule_set().rules
     files = {SCHEMA_FILE: json.dumps(config_json_schema(), indent=2) + "\n"}
+    files["smelt/rules/migrations.json"] = (
+        json.dumps(migration_catalog(), indent=2) + "\n"
+    )
     files["smelt/rules/catalog.json"] = json.dumps(catalog_metadata(), indent=2) + "\n"
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
     for rule in rules:
@@ -148,7 +152,7 @@ def _rule_page(rule: RuleContract) -> str:
     doc = rule.explain()
     meta = rule_meta(rule)
     lines = [
-        f"# {rule.code} {rule.name}",
+        f"# {rule.name}",
         "",
         doc.summary,
         "",
@@ -204,13 +208,13 @@ def _rule_index(rules: list[RuleContract]) -> str:
     lines = [
         "# Rules",
         "",
-        "| Code | Name | Category | Activation | Severity |",
-        "| --- | --- | --- | --- | --- |",
+        "| Rule | Category | Activation | Severity |",
+        "| --- | --- | --- | --- |",
     ]
     for rule in rules:
         meta = rule_meta(rule)
         lines.append(
-            f"| [{rule.code}]({rule.code}.md) | {rule.name} | "
+            f"| [{rule.name}]({rule.name}.md) | "
             f"{meta.category.value} | {meta.activation['mode']} | {meta.default_severity.value} |"
         )
     lines += ["", "`smelt rules` prints the same catalog in the terminal."]

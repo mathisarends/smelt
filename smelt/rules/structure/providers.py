@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantDishkaProvider(Rule):
-    code = "FWK002"
     name = "frameworks/redundant-dishka-provider"
+    code = name
     category = Category.FRAMEWORKS
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

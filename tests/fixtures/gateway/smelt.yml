@@ -1,9 +1,8 @@
 version: 2
 rules:
-  ARC004: error
-  architecture/layer-boundary: error
+  architecture/import-cycle: error
+  architecture/forbidden-layer-dependency: error
   architecture/cross-feature-import: error
-  architecture/forbidden-third-party-import: error
   architecture/shared-imports-feature: error
   architecture/composition-root-leak: error
 

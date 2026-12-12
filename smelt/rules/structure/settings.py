@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class SecretSettingsField(Rule):
-    code = "FWK001"
     name = "frameworks/prefer-secret-type"
+    code = name
     category = Category.FRAMEWORKS
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

@@ -8,9 +8,9 @@ from smelt.rules.common import readable_list
 
 
 class PreferDomainException(Rule):
-    activation = POLICIES["MOD008"]
-    code = "MOD008"
+    activation = POLICIES["modeling/prefer-domain-exception"]
     name = "modeling/prefer-domain-exception"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})

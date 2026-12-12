@@ -1,4 +1,4 @@
-//! LAY001, LAY003, LAY009 and MOD002: names that say too little or repeat themselves.
+//! layout/module-name-convention, layout/module-name-convention, layout/redundant-module-name and modeling/forbidden-class-affix: names that say too little or repeat themselves.
 use super::{StructureContext, StructureFinding, last_segment};
 use crate::checker::analysis::nodes::all_classes;
 use crate::checker::files::is_identifier;

@@ -17,7 +17,7 @@ style:
       match: app
       bases: {pydantic.BaseModel: app.core.Options}
 """
-SELECT = CheckOptions(select=("MOD007",))
+SELECT = CheckOptions(select=("modeling/prefer-project-base-class",))
 OPTIONS = (
     "from pydantic import BaseModel, ConfigDict\n\n\n"
     "class Options(BaseModel):\n"
@@ -59,7 +59,7 @@ def test_reports_direct_outside_base_from_the_issue(tmp_path: Path) -> None:
     (finding,) = violations(_project(tmp_path, source), SELECT)
 
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "MOD007",
+        "modeling/prefer-project-base-class",
         "app/manifest.py",
         4,
         1,
@@ -183,4 +183,8 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
         },
     )
 
-    assert [item for item in violations(root) if item.code == "MOD007"] == []
+    assert [
+        item
+        for item in violations(root)
+        if item.code == "modeling/prefer-project-base-class"
+    ] == []

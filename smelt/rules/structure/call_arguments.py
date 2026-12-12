@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class InlineCallArgument(Rule):
-    code = "CPX002"
     name = "complexity/inline-call-argument"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -21,7 +21,7 @@ class InlineCallArgument(Rule):
             "debuggers. This opt-in syntax review reports a direct positional or "
             "named keyword argument in production code. It covers await "
             "expressions (including nested forms such as await f(await g())), "
-            "list, set and dict comprehensions (even when CPX006 accepts their "
+            "list, set and dict comprehensions (even when complexity/excess-comprehension-steps accepts their "
             "internal logic) and an unshadowed builtin all, any, max, min, "
             "sorted or sum reducing a generator (name the whole reduction so the "
             "generator stays lazy). It applies to any call without inferring "

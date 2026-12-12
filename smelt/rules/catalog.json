@@ -1,103 +1,216 @@
 [
   {
-    "target": "smelt.rules.dependencies.layers:LayerBoundary",
-    "code": "ARC001",
-    "name": "architecture/layer-boundary",
-    "category": "architecture",
-    "default_severity": "error",
+    "target": "smelt.rules.structure.deep_reexports:DeepPackageReexport",
+    "code": "api/deep-reexport",
+    "name": "api/deep-reexport",
+    "category": "api",
+    "default_severity": "warning",
     "requires": [
-      "imports"
+      "files",
+      "syntax"
     ],
     "enabled_by_default": false,
-    "architecture_scoped": true,
+    "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A layer imports a layer outside its `may_depend_on` allowlist.",
-    "activation": {
-      "description": "architecture.layers defines layer dependencies.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.features:CrossFeatureImport",
-    "code": "ARC002",
-    "name": "architecture/cross-feature-import",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": true,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A feature imports another feature outside the allowed layer pairs.",
-    "activation": {
-      "description": "architecture.features defines feature boundaries.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.third_party:ThirdPartyDenied",
-    "code": "ARC003",
-    "name": "architecture/forbidden-third-party-import",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": true,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A layer imports a third-party package its `third_party` policy does not allow.",
-    "activation": {
-      "description": "A layer's third_party policy restricts dependencies.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.cycles:ImportCycle",
-    "code": "ARC004",
-    "name": "architecture/import-cycle",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": true,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Import cycles between architecture nodes or explicitly selected concrete modules.",
+    "summary": "A package initializer re-exports a name through a deeper import path.",
     "activation": null
   },
   {
-    "target": "smelt.rules.dependencies.features:SharedImportsFeature",
-    "code": "ARC005",
-    "name": "architecture/shared-imports-feature",
-    "category": "architecture",
-    "default_severity": "error",
+    "target": "smelt.rules.dependencies.fanout:PackageImportFanout",
+    "code": "api/excess-package-import-paths",
+    "name": "api/excess-package-import-paths",
+    "category": "api",
+    "default_severity": "hint",
     "requires": [
-      "imports"
+      "imports",
+      "syntax"
     ],
     "enabled_by_default": false,
-    "architecture_scoped": true,
+    "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A shared or central module imports a feature module.",
+    "summary": "One caller spreads a package API across several import paths.",
     "activation": {
-      "description": "architecture.shared or a layer module binding declares shared/central modules.",
+      "description": "A package API sets min_imports_to_bundle.",
       "option": null,
       "required": true
     }
   },
   {
+    "target": "smelt.rules.dependencies.interfaces:PrivateModuleImport",
+    "code": "api/forbidden-module-import",
+    "name": "api/forbidden-module-import",
+    "category": "api",
+    "default_severity": "error",
+    "requires": [
+      "imports",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Code outside a contracted package imports a private implementation module.",
+    "activation": {
+      "description": "A package API declares public entry points, including an explicitly empty public list.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.dependencies.permissions:ForbiddenSymbolImport",
+    "code": "api/forbidden-symbol-import",
+    "name": "api/forbidden-symbol-import",
+    "category": "api",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A consumer imports a name outside its public entry point contract.",
+    "activation": {
+      "description": "A package restricts named imports from a public entry point for specific consumers.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.foreign_reexports:ForeignPackageReexport",
+    "code": "api/foreign-reexport",
+    "name": "api/foreign-reexport",
+    "category": "api",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package initializer re-exports a name defined outside its package.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.exports:PackageOnlyDunderAll",
+    "code": "api/misplaced-dunder-all",
+    "name": "api/misplaced-dunder-all",
+    "category": "api",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An ordinary module declares __all__ outside a package initializer.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.dependencies.facades:FacadeExportGap",
+    "code": "api/missing-facade-export",
+    "name": "api/missing-facade-export",
+    "category": "api",
+    "default_severity": "hint",
+    "requires": [
+      "imports",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A public implementation name has many outside importers but no package export.",
+    "activation": {
+      "description": "A package API sets min_importers_to_export.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.contracts:MissingRequiredModule",
+    "code": "api/missing-required-module",
+    "name": "api/missing-required-module",
+    "category": "api",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package is missing a required module or public entry point.",
+    "activation": {
+      "description": "A package API requires modules or named public entry points.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.package_imports:PreferPackageImport",
+    "code": "api/prefer-facade-import",
+    "name": "api/prefer-facade-import",
+    "category": "api",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "Prefer an existing package re-export over an implementation import.",
+    "activation": {
+      "description": "style or a package override lists third_party_reexports.",
+      "option": "third_party_reexports",
+      "required": false
+    }
+  },
+  {
+    "target": "smelt.rules.structure.reexport_convention:ReexportConvention",
+    "code": "api/reexport-convention",
+    "name": "api/reexport-convention",
+    "category": "api",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "A package initializer spells a re-export against its configured convention.",
+    "activation": {
+      "description": "style or a package override sets reexports to all or alias.",
+      "option": "reexports",
+      "required": false
+    }
+  },
+  {
+    "target": "smelt.rules.structure.exports:ReexportOnlyModule",
+    "code": "api/reexport-only-module",
+    "name": "api/reexport-only-module",
+    "category": "api",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An ordinary module consists entirely of explicit re-exports.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.dependencies.composition_root:CompositionRootLeak",
-    "code": "ARC006",
+    "code": "architecture/composition-root-leak",
     "name": "architecture/composition-root-leak",
     "category": "architecture",
     "default_severity": "error",
@@ -116,50 +229,104 @@
     }
   },
   {
-    "target": "smelt.rules.dependencies.interfaces:PrivateModuleImport",
-    "code": "ARC007",
-    "name": "architecture/non-public-module-import",
+    "target": "smelt.rules.dependencies.features:CrossFeatureImport",
+    "code": "architecture/cross-feature-import",
+    "name": "architecture/cross-feature-import",
     "category": "architecture",
     "default_severity": "error",
     "requires": [
-      "imports",
-      "syntax"
+      "imports"
     ],
     "enabled_by_default": false,
-    "architecture_scoped": false,
+    "architecture_scoped": true,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Code outside a contracted package imports a private implementation module.",
+    "summary": "A feature imports another feature outside the allowed layer pairs.",
     "activation": {
-      "description": "A package API declares public entry points, including an explicitly empty public list.",
+      "description": "architecture.features defines feature boundaries.",
       "option": null,
       "required": true
     }
   },
   {
-    "target": "smelt.rules.dependencies.facades:FacadeExportGap",
-    "code": "ARC008",
-    "name": "architecture/missing-facade-export",
+    "target": "smelt.rules.dependencies.optional:EagerOptionalImport",
+    "code": "architecture/eager-optional-import",
+    "name": "architecture/eager-optional-import",
     "category": "architecture",
-    "default_severity": "hint",
+    "default_severity": "error",
     "requires": [
-      "imports",
-      "syntax"
+      "imports"
     ],
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A public implementation name has many outside importers but no package export.",
+    "summary": "Loading an entry module eagerly imports an optional dependency.",
     "activation": {
-      "description": "A package API sets min_importers_to_export.",
+      "description": "architecture.optional_imports declares entry modules and optional imports.",
       "option": null,
       "required": true
     }
+  },
+  {
+    "target": "smelt.rules.dependencies.permissions:ForbiddenImporter",
+    "code": "architecture/forbidden-importer",
+    "name": "architecture/forbidden-importer",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module imports a dependency reserved for other direct importers.",
+    "activation": {
+      "description": "architecture.importers specifies who may directly import a dependency.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.dependencies.layers:ForbiddenLayerDependency",
+    "code": "architecture/forbidden-layer-dependency",
+    "name": "architecture/forbidden-layer-dependency",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": true,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A layer imports a forbidden internal or third-party dependency.",
+    "activation": {
+      "description": "architecture.layers defines layer dependencies.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.dependencies.cycles:ImportCycle",
+    "code": "architecture/import-cycle",
+    "name": "architecture/import-cycle",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": true,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Import cycles between architecture nodes or explicitly selected concrete modules.",
+    "activation": null
   },
   {
     "target": "smelt.rules.dependencies.member_boundaries:MemberBoundary",
-    "code": "ARC009",
+    "code": "architecture/member-boundary",
     "name": "architecture/member-boundary",
     "category": "architecture",
     "default_severity": "error",
@@ -179,8 +346,60 @@
     }
   },
   {
+    "target": "smelt.rules.dependencies.features:SharedImportsFeature",
+    "code": "architecture/shared-imports-feature",
+    "name": "architecture/shared-imports-feature",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": true,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A shared or central module imports a feature module.",
+    "activation": {
+      "description": "architecture.shared or a layer module binding declares shared/central modules.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.layout:UnclassifiedModule",
+    "code": "architecture/unclassified-module",
+    "name": "architecture/unclassified-module",
+    "category": "architecture",
+    "default_severity": "warning",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": true,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module maps to no feature, layer, shared set or composition root.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.coverage:IncompleteCoverage",
+    "code": "architecture/uncovered-source",
+    "name": "architecture/uncovered-source",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "Strict coverage found source outside the architecture policy or an exclusion without a reason.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.dependencies.member_boundaries:UndeclaredMemberDependency",
-    "code": "ARC010",
+    "code": "architecture/undeclared-member-dependency",
     "name": "architecture/undeclared-member-dependency",
     "category": "architecture",
     "default_severity": "error",
@@ -201,7 +420,7 @@
   },
   {
     "target": "smelt.rules.structure.layout:UnknownLayer",
-    "code": "ARC011",
+    "code": "architecture/unknown-layer",
     "name": "architecture/unknown-layer",
     "category": "architecture",
     "default_severity": "error",
@@ -216,120 +435,41 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.layout:UnclassifiedModule",
-    "code": "ARC012",
-    "name": "architecture/unclassified-module",
-    "category": "architecture",
+    "target": "smelt.rules.structure.duplicate_functions:DuplicateFunction",
+    "code": "complexity/duplicate-function",
+    "name": "complexity/duplicate-function",
+    "category": "complexity",
     "default_severity": "warning",
     "requires": [
-      "files"
+      "syntax"
     ],
     "enabled_by_default": false,
-    "architecture_scoped": true,
+    "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module maps to no feature, layer, shared set or composition root.",
+    "summary": "A module-level function repeats another function's code.",
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.coverage:IncompleteCoverage",
-    "code": "ARC013",
-    "name": "architecture/uncovered-source",
-    "category": "architecture",
-    "default_severity": "error",
+    "target": "smelt.rules.structure.parameter_groups:DuplicateParameterGroup",
+    "code": "complexity/duplicate-parameter-group",
+    "name": "complexity/duplicate-parameter-group",
+    "category": "complexity",
+    "default_severity": "hint",
     "requires": [
-      "files"
+      "files",
+      "syntax"
     ],
     "enabled_by_default": false,
     "architecture_scoped": false,
-    "scope": "project",
+    "scope": "source",
     "fix_availability": "none",
-    "summary": "Strict coverage found source outside the architecture policy or an exclusion without a reason.",
+    "summary": "A group of parameter names travels together through several functions.",
     "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.contracts:MissingRequiredModule",
-    "code": "ARC014",
-    "name": "architecture/missing-required-module",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "files"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A package is missing a required module or public entry point.",
-    "activation": {
-      "description": "A package API requires modules or named public entry points.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.permissions:ForbiddenImporter",
-    "code": "ARC015",
-    "name": "architecture/forbidden-importer",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module imports a dependency reserved for other direct importers.",
-    "activation": {
-      "description": "architecture.importers specifies who may directly import a dependency.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.permissions:ForbiddenSymbolImport",
-    "code": "ARC016",
-    "name": "architecture/forbidden-symbol-import",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A consumer imports a name outside its public entry point contract.",
-    "activation": {
-      "description": "A package restricts named imports from a public entry point for specific consumers.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.optional:EagerOptionalImport",
-    "code": "ARC017",
-    "name": "architecture/eager-optional-import",
-    "category": "architecture",
-    "default_severity": "error",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Loading an entry module eagerly imports an optional dependency.",
-    "activation": {
-      "description": "architecture.optional_imports declares entry modules and optional imports.",
-      "option": null,
-      "required": true
-    }
   },
   {
     "target": "smelt.rules.structure.navigation:DeepObjectNavigation",
-    "code": "CPX001",
+    "code": "complexity/excess-attribute-depth",
     "name": "complexity/excess-attribute-depth",
     "category": "complexity",
     "default_severity": "hint",
@@ -348,73 +488,9 @@
     }
   },
   {
-    "target": "smelt.rules.structure.call_arguments:InlineCallArgument",
-    "code": "CPX002",
-    "name": "complexity/inline-call-argument",
-    "category": "complexity",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.parameters:ExcessPositionalParameters",
-    "code": "CPX003",
-    "name": "complexity/excess-positional-parameters",
-    "category": "complexity",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "A function accepts more positional parameters than its package allows.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.duplicate_functions:DuplicateFunction",
-    "code": "CPX004",
-    "name": "complexity/duplicate-function",
-    "category": "complexity",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module-level function repeats another function's code.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.conditional_expressions:NestedConditionalExpression",
-    "code": "CPX005",
-    "name": "complexity/forbidden-nested-conditional",
-    "category": "complexity",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A conditional expression directly contains another result conditional.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.comprehensions:ComplexComprehension",
-    "code": "CPX006",
-    "name": "complexity/excess-comprehension-loops",
+    "code": "complexity/excess-comprehension-steps",
+    "name": "complexity/excess-comprehension-steps",
     "category": "complexity",
     "default_severity": "hint",
     "requires": [
@@ -429,7 +505,7 @@
   },
   {
     "target": "smelt.rules.structure.constructors:ConstructorLogic",
-    "code": "CPX007",
+    "code": "complexity/excess-constructor-decisions",
     "name": "complexity/excess-constructor-decisions",
     "category": "complexity",
     "default_severity": "hint",
@@ -444,41 +520,8 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.call_receivers:InlineConstructorReceiver",
-    "code": "CPX008",
-    "name": "complexity/inline-constructor-receiver",
-    "category": "complexity",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A method is called directly on a newly constructed instance.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.parameter_groups:DuplicateParameterGroup",
-    "code": "CPX009",
-    "name": "complexity/duplicate-parameter-group",
-    "category": "complexity",
-    "default_severity": "hint",
-    "requires": [
-      "files",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A group of parameter names travels together through several functions.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.constructors:ExcessConstructorParameters",
-    "code": "CPX010",
+    "code": "complexity/excess-constructor-parameters",
     "name": "complexity/excess-constructor-parameters",
     "category": "complexity",
     "default_severity": "hint",
@@ -493,10 +536,30 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.settings:SecretSettingsField",
-    "code": "FWK001",
-    "name": "frameworks/prefer-secret-type",
-    "category": "frameworks",
+    "target": "smelt.rules.dependencies.module_fanout:ModuleImportFanout",
+    "code": "complexity/excess-module-imports",
+    "name": "complexity/excess-module-imports",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module imports more project modules than its policy allows.",
+    "activation": {
+      "description": "style or a package override sets module_import_exemptions.",
+      "option": "module_import_exemptions",
+      "required": false
+    }
+  },
+  {
+    "target": "smelt.rules.structure.parameters:ExcessPositionalParameters",
+    "code": "complexity/excess-positional-parameters",
+    "name": "complexity/excess-positional-parameters",
+    "category": "complexity",
     "default_severity": "warning",
     "requires": [
       "syntax"
@@ -504,15 +567,15 @@
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
-    "fix_availability": "none",
-    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
+    "fix_availability": "sometimes",
+    "summary": "A function accepts more positional parameters than its package allows.",
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
-    "code": "FWK002",
-    "name": "frameworks/redundant-dishka-provider",
-    "category": "frameworks",
+    "target": "smelt.rules.structure.private_definitions:ExcessPrivateDefinitions",
+    "code": "complexity/excess-private-definitions",
+    "name": "complexity/excess-private-definitions",
+    "category": "complexity",
     "default_severity": "hint",
     "requires": [
       "syntax"
@@ -521,13 +584,61 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "summary": "A module contains more private definitions than the configured limit.",
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonWireModelInRouter",
-    "code": "FWK003",
-    "name": "frameworks/fastapi-canon-wire-model-in-router",
+    "target": "smelt.rules.structure.conditional_expressions:NestedConditionalExpression",
+    "code": "complexity/forbidden-nested-conditional",
+    "name": "complexity/forbidden-nested-conditional",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A conditional expression directly contains another result conditional.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.call_arguments:InlineCallArgument",
+    "code": "complexity/inline-call-argument",
+    "name": "complexity/inline-call-argument",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.call_receivers:InlineConstructorReceiver",
+    "code": "complexity/inline-constructor-receiver",
+    "name": "complexity/inline-constructor-receiver",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A method is called directly on a newly constructed instance.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
+    "code": "frameworks/fastapi-canon-contract-in-router",
+    "name": "frameworks/fastapi-canon-contract-in-router",
     "category": "frameworks",
     "default_severity": "warning",
     "requires": [
@@ -537,28 +648,12 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A FastAPI Canon router module defines a Pydantic wire model.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonErrorInRouter",
-    "code": "FWK004",
-    "name": "frameworks/fastapi-canon-error-in-router",
-    "category": "frameworks",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A FastAPI Canon router module defines an HTTP error value.",
+    "summary": "A FastAPI Canon router defines a wire model or HTTP error.",
     "activation": null
   },
   {
     "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
-    "code": "FWK005",
+    "code": "frameworks/forbidden-settings-default",
     "name": "frameworks/forbidden-settings-default",
     "category": "frameworks",
     "default_severity": "warning",
@@ -574,7 +669,7 @@
   },
   {
     "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
-    "code": "FWK006",
+    "code": "frameworks/prefer-pydantic-model",
     "name": "frameworks/prefer-pydantic-model",
     "category": "frameworks",
     "default_severity": "hint",
@@ -589,8 +684,40 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.settings:SecretSettingsField",
+    "code": "frameworks/prefer-secret-type",
+    "name": "frameworks/prefer-secret-type",
+    "category": "frameworks",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
+    "code": "frameworks/redundant-dishka-provider",
+    "name": "frameworks/redundant-dishka-provider",
+    "category": "frameworks",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
-    "code": "IDM001",
+    "code": "idioms/bundled-instance-assignment",
     "name": "idioms/bundled-instance-assignment",
     "category": "idioms",
     "default_severity": "error",
@@ -605,8 +732,104 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.unpacking:ConditionalDictUnpacking",
+    "code": "idioms/conditional-dict-unpacking",
+    "name": "idioms/conditional-dict-unpacking",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A dictionary unpacks a conditional expression with **.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.narrowing_asserts:DuplicateNarrowingAssert",
+    "code": "idioms/duplicate-narrowing-assert",
+    "name": "idioms/duplicate-narrowing-assert",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Several methods of a class assert the same narrowing of a self attribute.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.none_defaults:ImplicitOptionalDefault",
+    "code": "idioms/fallback-on-falsy-value",
+    "name": "idioms/fallback-on-falsy-value",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "An optional parameter with a None default uses truthiness to choose a fallback.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.loop_collections:LoopInvariantCollection",
+    "code": "idioms/loop-invariant-collection",
+    "name": "idioms/loop-invariant-collection",
+    "category": "idioms",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A membership lookup set is rebuilt in a loop from stable immutable inputs.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
+    "code": "idioms/missing-broad-except-reason",
+    "name": "idioms/missing-broad-except-reason",
+    "category": "idioms",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A broad exception handler does not say why it catches everything.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.callables:PreferCallableInstance",
+    "code": "idioms/prefer-callable-instance",
+    "name": "idioms/prefer-callable-instance",
+    "category": "idioms",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Review __call__ and an operation-based class name for a single public method.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.type_dispatch:PreferMatchTypeDispatch",
-    "code": "IDM002",
+    "code": "idioms/prefer-match-type-dispatch",
     "name": "idioms/prefer-match-type-dispatch",
     "category": "idioms",
     "default_severity": "hint",
@@ -625,104 +848,8 @@
     }
   },
   {
-    "target": "smelt.rules.structure.callables:PreferCallableInstance",
-    "code": "IDM003",
-    "name": "idioms/prefer-callable-instance",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Review __call__ and an operation-based class name for a single public method.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.aliases:RedundantNameAlias",
-    "code": "IDM004",
-    "name": "idioms/redundant-name-alias",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module-level name only repeats another class or function name.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
-    "code": "IDM005",
-    "name": "idioms/missing-interface-docstring",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
-    "code": "IDM006",
-    "name": "idioms/missing-broad-except-reason",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A broad exception handler does not say why it catches everything.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.narrowing_asserts:DuplicateNarrowingAssert",
-    "code": "IDM007",
-    "name": "idioms/duplicate-narrowing-assert",
-    "category": "idioms",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Several methods of a class assert the same narrowing of a self attribute.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.loop_collections:LoopInvariantCollection",
-    "code": "IDM008",
-    "name": "idioms/loop-invariant-collection",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A membership lookup set is rebuilt in a loop from stable immutable inputs.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.attribute_reflection:RedundantGetattr",
-    "code": "IDM009",
+    "code": "idioms/redundant-getattr",
     "name": "idioms/redundant-getattr",
     "category": "idioms",
     "default_severity": "hint",
@@ -738,103 +865,10 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.unpacking:ConditionalDictUnpacking",
-    "code": "IDM010",
-    "name": "idioms/conditional-dict-unpacking",
+    "target": "smelt.rules.structure.aliases:RedundantNameAlias",
+    "code": "idioms/redundant-name-alias",
+    "name": "idioms/redundant-name-alias",
     "category": "idioms",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A dictionary unpacks a conditional expression with **.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.unpacking:ImplicitKeywordArguments",
-    "code": "IDM011",
-    "name": "idioms/implicit-keyword-arguments",
-    "category": "idioms",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A one-use local dictionary hides fixed keyword arguments.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.dependencies.fanout:PackageImportFanout",
-    "code": "IMP001",
-    "name": "imports/excess-package-imports",
-    "category": "imports",
-    "default_severity": "hint",
-    "requires": [
-      "imports",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "One caller spreads a package API across several import paths.",
-    "activation": {
-      "description": "A package API sets min_imports_to_bundle.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.dependencies.module_fanout:ModuleImportFanout",
-    "code": "IMP002",
-    "name": "imports/excess-module-imports",
-    "category": "imports",
-    "default_severity": "hint",
-    "requires": [
-      "imports"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module imports more project modules than its policy allows.",
-    "activation": {
-      "description": "style or a package override sets module_import_exemptions.",
-      "option": "module_import_exemptions",
-      "required": false
-    }
-  },
-  {
-    "target": "smelt.rules.structure.import_style:ImportStyle",
-    "code": "IMP003",
-    "name": "imports/forbidden-import-style",
-    "category": "imports",
-    "default_severity": "error",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "An import does not follow the package's declared relative/absolute style.",
-    "activation": {
-      "description": "style or a package override sets imports.",
-      "option": "imports",
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.structure.package_imports:PreferPackageImport",
-    "code": "IMP004",
-    "name": "imports/prefer-package-import",
-    "category": "imports",
     "default_severity": "hint",
     "requires": [
       "syntax"
@@ -842,109 +876,13 @@
     "enabled_by_default": false,
     "architecture_scoped": false,
     "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "Prefer an existing package re-export over an implementation import.",
-    "activation": {
-      "description": "style or a package override lists third_party_reexports.",
-      "option": "third_party_reexports",
-      "required": false
-    }
-  },
-  {
-    "target": "smelt.rules.structure.naming:ForbiddenPackageName",
-    "code": "LAY001",
-    "name": "layout/forbidden-module-name",
-    "category": "layout",
-    "default_severity": "error",
-    "requires": [
-      "files"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
     "fix_availability": "none",
-    "summary": "A package or module name is listed in style.forbidden_names.",
-    "activation": {
-      "description": "style.forbidden_names contains naming restrictions.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.structure.headers:ModuleDocstringConvention",
-    "code": "LAY002",
-    "name": "layout/module-docstring-convention",
-    "category": "layout",
-    "default_severity": "error",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module docstring is missing or present against the package's module_docstrings convention.",
-    "activation": {
-      "description": "style or a package override sets module_docstrings to require or forbid.",
-      "option": "module_docstrings",
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.structure.naming:ForbiddenPrivateModule",
-    "code": "LAY003",
-    "name": "layout/forbidden-private-module",
-    "category": "layout",
-    "default_severity": "error",
-    "requires": [
-      "files"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module or package has an underscore prefix forbidden by its naming policy.",
-    "activation": {
-      "description": "style or a package override sets private_modules to forbid.",
-      "option": "private_modules",
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.structure.ordering:PublicDefinitionsFirst",
-    "code": "LAY004",
-    "name": "layout/definition-order",
-    "category": "layout",
-    "default_severity": "error",
-    "requires": [
-      "ordering"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "Definitions are out of public-first order within modeled execution boundaries.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.members:InternalStaticHelper",
-    "code": "LAY005",
-    "name": "layout/misplaced-static-helper",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "member_usage"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An internal static helper can be reviewed for extraction to a private module function.",
+    "summary": "A module-level name only repeats another class or function name.",
     "activation": null
   },
   {
     "target": "smelt.rules.structure.call_order:CallerBeforeCallee",
-    "code": "LAY006",
+    "code": "layout/callee-before-caller",
     "name": "layout/callee-before-caller",
     "category": "layout",
     "default_severity": "hint",
@@ -959,8 +897,24 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.ordering:PublicDefinitionsFirst",
+    "code": "layout/definition-order",
+    "name": "layout/definition-order",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "ordering"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "Definitions are out of public-first order within modeled execution boundaries.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.file_naming:FileNameConvention",
-    "code": "LAY007",
+    "code": "layout/file-name-convention",
     "name": "layout/file-name-convention",
     "category": "layout",
     "default_severity": "error",
@@ -979,11 +933,11 @@
     }
   },
   {
-    "target": "smelt.rules.structure.constants:PrivateClassConstant",
-    "code": "LAY008",
-    "name": "layout/misplaced-private-constant",
+    "target": "smelt.rules.structure.import_style:ImportStyle",
+    "code": "layout/import-style-convention",
+    "name": "layout/import-style-convention",
     "category": "layout",
-    "default_severity": "warning",
+    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -991,44 +945,16 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "sometimes",
-    "summary": "A private literal constant is declared on an ordinary class instead of its module.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.naming:RedundantModuleName",
-    "code": "LAY009",
-    "name": "layout/redundant-module-name",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "files"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module filename repeats context already supplied by an ancestor package.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.exports:ReexportOnlyModule",
-    "code": "LAY010",
-    "name": "layout/reexport-only-module",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An ordinary module consists entirely of explicit re-exports.",
-    "activation": null
+    "summary": "An import does not follow the package's declared relative/absolute style.",
+    "activation": {
+      "description": "style or a package override sets imports.",
+      "option": "imports",
+      "required": true
+    }
   },
   {
     "target": "smelt.rules.structure.headers:MisplacedModuleLogger",
-    "code": "LAY011",
+    "code": "layout/misplaced-module-logger",
     "name": "layout/misplaced-module-logger",
     "category": "layout",
     "default_severity": "warning",
@@ -1043,8 +969,96 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.constants:PrivateClassConstant",
+    "code": "layout/misplaced-private-constant",
+    "name": "layout/misplaced-private-constant",
+    "category": "layout",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "A private literal constant is declared on an ordinary class instead of its module.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.members:InternalStaticHelper",
+    "code": "layout/misplaced-static-helper",
+    "name": "layout/misplaced-static-helper",
+    "category": "layout",
+    "default_severity": "hint",
+    "requires": [
+      "member_usage"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An internal static helper can be reviewed for extraction to a private module function.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
+    "code": "layout/missing-interface-docstring",
+    "name": "layout/missing-interface-docstring",
+    "category": "layout",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.headers:ModuleDocstringConvention",
+    "code": "layout/module-docstring-convention",
+    "name": "layout/module-docstring-convention",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module docstring is missing or present against the package's module_docstrings convention.",
+    "activation": {
+      "description": "style or a package override sets module_docstrings to require or forbid.",
+      "option": "module_docstrings",
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.naming:ModuleNameConvention",
+    "code": "layout/module-name-convention",
+    "name": "layout/module-name-convention",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module or package violates a declared naming convention.",
+    "activation": {
+      "description": "style.forbidden_names lists names or a policy forbids private modules.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.comments:RedundantComment",
-    "code": "LAY012",
+    "code": "layout/redundant-comment",
     "name": "layout/redundant-comment",
     "category": "layout",
     "default_severity": "hint",
@@ -1059,8 +1073,24 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.naming:RedundantModuleName",
+    "code": "layout/redundant-module-name",
+    "name": "layout/redundant-module-name",
+    "category": "layout",
+    "default_severity": "hint",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module filename repeats context already supplied by an ancestor package.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",
-    "code": "LAY013",
+    "code": "layout/workspace-layout-convention",
     "name": "layout/workspace-layout-convention",
     "category": "layout",
     "default_severity": "error",
@@ -1079,50 +1109,8 @@
     }
   },
   {
-    "target": "smelt.rules.meta:UnusedSuppression",
-    "code": "MET001",
-    "name": "meta/unused-suppression",
-    "category": "meta",
-    "default_severity": "warning",
-    "requires": [],
-    "enabled_by_default": true,
-    "architecture_scoped": false,
-    "scope": "project",
-    "fix_availability": "sometimes",
-    "summary": "An inline suppression is unused or names an unknown identifier.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.meta:SuppressionWithoutReason",
-    "code": "MET002",
-    "name": "meta/missing-suppression-reason",
-    "category": "meta",
-    "default_severity": "error",
-    "requires": [],
-    "enabled_by_default": true,
-    "architecture_scoped": false,
-    "scope": "project",
-    "fix_availability": "none",
-    "summary": "An inline suppression without a `-- reason`.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.meta:ResolvedDebt",
-    "code": "MET003",
-    "name": "meta/resolved-debt",
-    "category": "meta",
-    "default_severity": "warning",
-    "requires": [],
-    "enabled_by_default": true,
-    "architecture_scoped": false,
-    "scope": "project",
-    "fix_availability": "none",
-    "summary": "A debt entry that no longer matches any violation.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.meta:MissingRulePolicy",
-    "code": "MET004",
+    "code": "meta/missing-rule-policy",
     "name": "meta/missing-rule-policy",
     "category": "meta",
     "default_severity": "warning",
@@ -1135,22 +1123,22 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.meta:UncoveredPackageFacade",
-    "code": "MET005",
-    "name": "meta/uncovered-package-facade",
+    "target": "smelt.rules.meta:SuppressionWithoutReason",
+    "code": "meta/missing-suppression-reason",
+    "name": "meta/missing-suppression-reason",
     "category": "meta",
-    "default_severity": "hint",
+    "default_severity": "error",
     "requires": [],
     "enabled_by_default": true,
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "none",
-    "summary": "A package facade cannot supply names that IMP004 is enabled to check.",
+    "summary": "An inline suppression without a `-- reason`.",
     "activation": null
   },
   {
     "target": "smelt.rules.meta:MissingToolSuppressionReason",
-    "code": "MET006",
+    "code": "meta/missing-tool-suppression-reason",
     "name": "meta/missing-tool-suppression-reason",
     "category": "meta",
     "default_severity": "warning",
@@ -1165,8 +1153,36 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.meta:ResolvedDebt",
+    "code": "meta/resolved-debt",
+    "name": "meta/resolved-debt",
+    "category": "meta",
+    "default_severity": "warning",
+    "requires": [],
+    "enabled_by_default": true,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A debt entry that no longer matches any violation.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.meta:UncoveredPackageFacade",
+    "code": "meta/uncovered-package-facade",
+    "name": "meta/uncovered-package-facade",
+    "category": "meta",
+    "default_severity": "hint",
+    "requires": [],
+    "enabled_by_default": true,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.meta:UnusedAllowance",
-    "code": "MET007",
+    "code": "meta/unused-allowance",
     "name": "meta/unused-allowance",
     "category": "meta",
     "default_severity": "hint",
@@ -1181,9 +1197,23 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.enum_values:RedundantStrEnumValue",
-    "code": "MOD001",
-    "name": "modeling/redundant-str-enum-value",
+    "target": "smelt.rules.meta:UnusedSuppression",
+    "code": "meta/unused-suppression",
+    "name": "meta/unused-suppression",
+    "category": "meta",
+    "default_severity": "warning",
+    "requires": [],
+    "enabled_by_default": true,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "sometimes",
+    "summary": "An inline suppression is unused or names an unknown identifier.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.dict_returns:AnonymousDictType",
+    "code": "modeling/anonymous-dict-return",
+    "name": "modeling/anonymous-dict-return",
     "category": "modeling",
     "default_severity": "hint",
     "requires": [
@@ -1193,12 +1223,64 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Review .value on a known StrEnum member for direct use of the member.",
+    "summary": "A function returns an anonymous dictionary with fixed fields.",
+    "activation": {
+      "description": "style or a package override sets anonymous_dict_min_keys.",
+      "option": "anonymous_dict_min_keys",
+      "required": false
+    }
+  },
+  {
+    "target": "smelt.rules.structure.tuples:AnonymousTupleType",
+    "code": "modeling/anonymous-tuple-record",
+    "name": "modeling/anonymous-tuple-record",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A fixed-length tuple type leaves its fields unnamed.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
+    "code": "modeling/dataclass-field-mutation",
+    "name": "modeling/dataclass-field-mutation",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A dataclass mutates its own fields after construction.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.duplicate_class_names:DuplicateClassName",
+    "code": "modeling/duplicate-class-name",
+    "name": "modeling/duplicate-class-name",
+    "category": "modeling",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Two modules of one package define a public class with the same name.",
     "activation": null
   },
   {
     "target": "smelt.rules.structure.naming:ForbiddenClassAffix",
-    "code": "MOD002",
+    "code": "modeling/forbidden-class-affix",
     "name": "modeling/forbidden-class-affix",
     "category": "modeling",
     "default_severity": "error",
@@ -1217,11 +1299,11 @@
     }
   },
   {
-    "target": "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",
-    "code": "MOD003",
-    "name": "modeling/prefer-str-enum-discriminator",
+    "target": "smelt.rules.structure.durations:ImplicitDurationUnit",
+    "code": "modeling/implicit-duration-unit",
+    "name": "modeling/implicit-duration-unit",
     "category": "modeling",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "syntax"
     ],
@@ -1229,48 +1311,12 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Prefer StrEnum members for single-string class discriminator fields.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.enum_styles:StrEnumValueConvention",
-    "code": "MOD004",
-    "name": "modeling/str-enum-value-convention",
-    "category": "modeling",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "A StrEnum spells its values against the configured auto/explicit convention.",
-    "activation": {
-      "description": "style or a package override sets str_enum_values.",
-      "option": "str_enum_values",
-      "required": false
-    }
-  },
-  {
-    "target": "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
-    "code": "MOD005",
-    "name": "modeling/dataclass-field-mutation",
-    "category": "modeling",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A dataclass mutates its own fields after construction.",
+    "summary": "A numeric duration is named without its unit or written as an inline number.",
     "activation": null
   },
   {
     "target": "smelt.rules.structure.dataclass_options:MissingDataclassOption",
-    "code": "MOD006",
+    "code": "modeling/missing-dataclass-option",
     "name": "modeling/missing-dataclass-option",
     "category": "modeling",
     "default_severity": "warning",
@@ -1289,9 +1335,9 @@
     }
   },
   {
-    "target": "smelt.rules.structure.project_bases:PreferProjectBaseClass",
-    "code": "MOD007",
-    "name": "modeling/prefer-project-base-class",
+    "target": "smelt.rules.structure.frozen_collections:MutableFieldInFrozenDataclass",
+    "code": "modeling/mutable-field-in-frozen-dataclass",
+    "name": "modeling/mutable-field-in-frozen-dataclass",
     "category": "modeling",
     "default_severity": "warning",
     "requires": [
@@ -1301,16 +1347,28 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A class inherits an outside base directly instead of the project base.",
-    "activation": {
-      "description": "style or a package override sets bases, including {}.",
-      "option": "bases",
-      "required": true
-    }
+    "summary": "A frozen dataclass directly declares a mutable collection field.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.parallel_fields:ParallelRecordFields",
+    "code": "modeling/parallel-record-fields",
+    "name": "modeling/parallel-record-fields",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Stored sequence fields of one instance are paired by position.",
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.domain_exceptions:PreferDomainException",
-    "code": "MOD008",
+    "code": "modeling/prefer-domain-exception",
     "name": "modeling/prefer-domain-exception",
     "category": "modeling",
     "default_severity": "warning",
@@ -1329,72 +1387,8 @@
     }
   },
   {
-    "target": "smelt.rules.structure.duplicate_class_names:DuplicateClassName",
-    "code": "MOD009",
-    "name": "modeling/duplicate-class-name",
-    "category": "modeling",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Two modules of one package define a public class with the same name.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.durations:ImplicitDurationUnit",
-    "code": "MOD010",
-    "name": "modeling/implicit-duration-unit",
-    "category": "modeling",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A numeric duration is named without its unit or written as an inline number.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.frozen_collections:MutableFieldInFrozenDataclass",
-    "code": "MOD011",
-    "name": "modeling/mutable-field-in-frozen-dataclass",
-    "category": "modeling",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A frozen dataclass directly declares a mutable collection field.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.parallel_fields:ParallelRecordFields",
-    "code": "MOD012",
-    "name": "modeling/parallel-record-fields",
-    "category": "modeling",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Stored sequence fields of one instance are paired by position.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.error_names:PreferErrorName",
-    "code": "MOD013",
+    "code": "modeling/prefer-error-name",
     "name": "modeling/prefer-error-name",
     "category": "modeling",
     "default_severity": "error",
@@ -1410,8 +1404,188 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.project_bases:PreferProjectBaseClass",
+    "code": "modeling/prefer-project-base-class",
+    "name": "modeling/prefer-project-base-class",
+    "category": "modeling",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A class inherits an outside base directly instead of the project base.",
+    "activation": {
+      "description": "style or a package override sets bases, including {}.",
+      "option": "bases",
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",
+    "code": "modeling/prefer-str-enum-discriminator",
+    "name": "modeling/prefer-str-enum-discriminator",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Prefer StrEnum members for single-string class discriminator fields.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.enum_values:RedundantStrEnumValue",
+    "code": "modeling/redundant-str-enum-value",
+    "name": "modeling/redundant-str-enum-value",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Review .value on a known StrEnum member for direct use of the member.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.enum_styles:StrEnumValueConvention",
+    "code": "modeling/str-enum-value-convention",
+    "name": "modeling/str-enum-value-convention",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "A StrEnum spells its values against the configured auto/explicit convention.",
+    "activation": {
+      "description": "style or a package override sets str_enum_values.",
+      "option": "str_enum_values",
+      "required": false
+    }
+  },
+  {
+    "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
+    "code": "tests/duplicate-test-double",
+    "name": "tests/duplicate-test-double",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Several test modules in one member define doubles of the same project port.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.mocking:ExcessiveTestPatches",
+    "code": "tests/excess-patches",
+    "name": "tests/excess-patches",
+    "category": "tests",
+    "default_severity": "error",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A collected test exceeds its configured number of recognized patch calls.",
+    "activation": {
+      "description": "The tests/excess-patches entry sets max, including zero.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.testing.fixtures:DuplicateFixtureName",
+    "code": "tests/fixture-shadowing",
+    "name": "tests/fixture-shadowing",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A module-level test fixture shadows an ancestor conftest fixture.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.mocking:ForbiddenTestMock",
+    "code": "tests/forbidden-mock",
+    "name": "tests/forbidden-mock",
+    "category": "tests",
+    "default_severity": "error",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A recognized mocking operation occurs in a test path that forbids mocks.",
+    "activation": {
+      "description": "tests.forbidden_mock_paths contains test path patterns.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.testing.cases:IndependentTestCaseLoop",
+    "code": "tests/independent-case-loop",
+    "name": "tests/independent-case-loop",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A small literal loop repeats a candidate independent arrange/action/assert case.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.cleanup:InlineTestCleanup",
+    "code": "tests/inline-cleanup",
+    "name": "tests/inline-cleanup",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test runs cleanup in the finally block of its own try statement.",
+    "activation": {
+      "description": "tests.repeated_cleanup selects review of repeated lifecycle code.",
+      "option": null,
+      "required": false
+    }
+  },
+  {
     "target": "smelt.rules.testing.location:MisplacedTestFile",
-    "code": "TST001",
+    "code": "tests/misplaced-test",
     "name": "tests/misplaced-test",
     "category": "tests",
     "default_severity": "error",
@@ -1431,144 +1605,8 @@
     }
   },
   {
-    "target": "smelt.rules.testing.private_access:PrivateTestAccess",
-    "code": "TST002",
-    "name": "tests/private-access",
-    "category": "tests",
-    "default_severity": "error",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A test imports or reads a private production name through a known module or instance.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.mocking:ForbiddenTestMock",
-    "code": "TST003",
-    "name": "tests/forbidden-mock",
-    "category": "tests",
-    "default_severity": "error",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A recognized mocking operation occurs in a test path that forbids mocks.",
-    "activation": {
-      "description": "tests.forbidden_mock_paths contains test path patterns.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.testing.mocking:StringPatchTarget",
-    "code": "TST004",
-    "name": "tests/string-patch-target",
-    "category": "tests",
-    "default_severity": "error",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A recognized patch call or decorator uses a literal string target.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.mocking:ExcessiveTestPatches",
-    "code": "TST005",
-    "name": "tests/excess-patches",
-    "category": "tests",
-    "default_severity": "error",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A collected test exceeds its configured number of recognized patch calls.",
-    "activation": {
-      "description": "The tests/excess-patches entry sets max, including zero.",
-      "option": null,
-      "required": true
-    }
-  },
-  {
-    "target": "smelt.rules.testing.outcomes:TestWithoutOutcomeCheck",
-    "code": "TST006",
-    "name": "tests/missing-outcome-check",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A collected test has no recognized explicit outcome assertion.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
-    "code": "TST007",
-    "name": "tests/vacuous-assertion",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "Every recognized outcome can be skipped or pass trivially on empty input.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.timing:UnboundedTestWait",
-    "code": "TST008",
-    "name": "tests/unbounded-wait",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A known test wait has no local deadline, or the scheduler clock is replaced.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.cases:IndependentTestCaseLoop",
-    "code": "TST009",
-    "name": "tests/independent-case-loop",
-    "category": "tests",
-    "default_severity": "hint",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A small literal loop repeats a candidate independent arrange/action/assert case.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
-    "code": "TST010",
+    "code": "tests/missing-await-assertion",
     "name": "tests/missing-await-assertion",
     "category": "tests",
     "default_severity": "warning",
@@ -1583,24 +1621,8 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.randomness:NondeterministicTestData",
-    "code": "TST011",
-    "name": "tests/nondeterministic-data",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A test module calls a known random or time-derived data generator, or reads the wall clock.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.testing.untested:MissingMirrorTest",
-    "code": "TST012",
+    "code": "tests/missing-mirror-test",
     "name": "tests/missing-mirror-test",
     "category": "tests",
     "default_severity": "warning",
@@ -1616,40 +1638,8 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.skips:MissingSkipReason",
-    "code": "TST013",
-    "name": "tests/missing-skip-reason",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A test is skipped, expected to fail or rerun without a tracked reason.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
-    "code": "TST014",
-    "name": "tests/duplicate-test-double",
-    "category": "tests",
-    "default_severity": "hint",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "Several test modules in one member define doubles of the same project port.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.testing.mocking:MissingMockSpec",
-    "code": "TST015",
+    "code": "tests/missing-mock-spec",
     "name": "tests/missing-mock-spec",
     "category": "tests",
     "default_severity": "hint",
@@ -1664,11 +1654,11 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.fixtures:DuplicateFixtureName",
-    "code": "TST016",
-    "name": "tests/duplicate-fixture-name",
+    "target": "smelt.rules.testing.outcomes:TestWithoutOutcomeCheck",
+    "code": "tests/missing-outcome-check",
+    "name": "tests/missing-outcome-check",
     "category": "tests",
-    "default_severity": "hint",
+    "default_severity": "warning",
     "requires": [
       "test_syntax"
     ],
@@ -1676,12 +1666,44 @@
     "architecture_scoped": false,
     "scope": "test",
     "fix_availability": "none",
-    "summary": "A module-level test fixture shadows an ancestor conftest fixture.",
+    "summary": "A collected test has no recognized explicit outcome assertion.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.skips:MissingSkipReason",
+    "code": "tests/missing-skip-reason",
+    "name": "tests/missing-skip-reason",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test is skipped, expected to fail or rerun without a tracked reason.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.randomness:NondeterministicTestData",
+    "code": "tests/nondeterministic-data",
+    "name": "tests/nondeterministic-data",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test module calls a known random or time-derived data generator, or reads the wall clock.",
     "activation": null
   },
   {
     "target": "smelt.rules.testing.cases:ParameterDependentBranch",
-    "code": "TST017",
+    "code": "tests/parameter-dependent-branch",
     "name": "tests/parameter-dependent-branch",
     "category": "tests",
     "default_severity": "hint",
@@ -1696,11 +1718,11 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.cleanup:InlineTestCleanup",
-    "code": "TST018",
-    "name": "tests/inline-cleanup",
+    "target": "smelt.rules.testing.private_access:PrivateTestAccess",
+    "code": "tests/private-access",
+    "name": "tests/private-access",
     "category": "tests",
-    "default_severity": "hint",
+    "default_severity": "error",
     "requires": [
       "test_syntax"
     ],
@@ -1708,16 +1730,92 @@
     "architecture_scoped": false,
     "scope": "test",
     "fix_availability": "none",
-    "summary": "A test runs cleanup in the finally block of its own try statement.",
-    "activation": {
-      "description": "tests.repeated_cleanup selects review of repeated lifecycle code.",
-      "option": null,
-      "required": false
-    }
+    "summary": "A test imports or reads a private production name through a known module or instance.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.mocking:StringPatchTarget",
+    "code": "tests/string-patch-target",
+    "name": "tests/string-patch-target",
+    "category": "tests",
+    "default_severity": "error",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A recognized patch call or decorator uses a literal string target.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.timing:UnboundedTestWait",
+    "code": "tests/unbounded-wait",
+    "name": "tests/unbounded-wait",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A known test wait has no local deadline, or the scheduler clock is replaced.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
+    "code": "tests/vacuous-assertion",
+    "name": "tests/vacuous-assertion",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Every recognized outcome can be skipped or pass trivially on empty input.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.context_managers:DeprecatedAsyncContextmanagerReturn",
+    "code": "typing/deprecated-async-contextmanager-return",
+    "name": "typing/deprecated-async-contextmanager-return",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "An @asynccontextmanager function annotates its return as AsyncIterator[T].",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.literal_types:DuplicateLiteralType",
+    "code": "typing/duplicate-literal-type",
+    "name": "typing/duplicate-literal-type",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Review repeated multi-value Literal types for a shared type alias.",
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.headers:ForbiddenFutureAnnotations",
-    "code": "TYP001",
+    "code": "typing/forbidden-future-annotations",
     "name": "typing/forbidden-future-annotations",
     "category": "typing",
     "default_severity": "error",
@@ -1736,8 +1834,72 @@
     }
   },
   {
+    "target": "smelt.rules.structure.kwargs:ImplicitKeywordContract",
+    "code": "typing/implicit-keyword-contract",
+    "name": "typing/implicit-keyword-contract",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A definition or call site hides its keyword contract.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.literal_types:DuplicateEnumLiteral",
+    "code": "typing/literal-duplicates-enum",
+    "name": "typing/literal-duplicates-enum",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A multi-value Literal type repeats the values of a project StrEnum.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.generic_syntax:PreferInlineTypeParameters",
+    "code": "typing/prefer-inline-type-parameters",
+    "name": "typing/prefer-inline-type-parameters",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
+    "code": "typing/prefer-unquoted-annotations",
+    "name": "typing/prefer-unquoted-annotations",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "An annotation is quoted where deferred evaluation makes quotes unnecessary.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.headers:RedundantFutureAnnotations",
-    "code": "TYP002",
+    "code": "typing/redundant-future-annotations",
     "name": "typing/redundant-future-annotations",
     "category": "typing",
     "default_severity": "hint",
@@ -1756,227 +1918,8 @@
     }
   },
   {
-    "target": "smelt.rules.structure.none_defaults:ImplicitOptionalDefault",
-    "code": "TYP003",
-    "name": "typing/implicit-optional-default",
-    "category": "typing",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "An optional parameter with a None default uses truthiness to choose a fallback.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.context_managers:DeprecatedAsyncContextmanagerReturn",
-    "code": "TYP004",
-    "name": "typing/deprecated-async-contextmanager-return",
-    "category": "typing",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "An @asynccontextmanager function annotates its return as AsyncIterator[T].",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.literal_types:DuplicateLiteralType",
-    "code": "TYP005",
-    "name": "typing/duplicate-literal-type",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Review repeated multi-value Literal types for a shared type alias.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
-    "code": "TYP006",
-    "name": "typing/prefer-deferred-annotations",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "An annotation is quoted where deferred evaluation makes quotes unnecessary.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.tuples:AnonymousTupleType",
-    "code": "TYP007",
-    "name": "typing/anonymous-tuple-type",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A fixed-length tuple type leaves its fields unnamed.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.generic_syntax:PreferInlineTypeParameters",
-    "code": "TYP008",
-    "name": "typing/prefer-inline-type-parameters",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.dict_returns:AnonymousDictType",
-    "code": "TYP009",
-    "name": "typing/anonymous-dict-type",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A function returns an anonymous dictionary with fixed fields.",
-    "activation": {
-      "description": "style or a package override sets anonymous_dict_min_keys.",
-      "option": "anonymous_dict_min_keys",
-      "required": false
-    }
-  },
-  {
-    "target": "smelt.rules.structure.literal_types:DuplicateEnumLiteral",
-    "code": "TYP010",
-    "name": "typing/duplicate-enum-literal",
-    "category": "typing",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A multi-value Literal type repeats the values of a project StrEnum.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.kwargs:UnstructuredKwargs",
-    "code": "TYP011",
-    "name": "typing/unstructured-kwargs",
-    "category": "typing",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A function leaves both the names and values of keyword arguments open.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.members:InternalPublicMember",
-    "code": "VIS001",
-    "name": "visibility/internal-public-member",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "member_usage",
-      "model"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A public module function or instance method has no observed use outside its module or class.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.module_symbols:InternalPublicModuleSymbol",
-    "code": "VIS002",
-    "name": "visibility/internal-public-module-symbol",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "member_usage",
-      "model",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A public module constant or type alias has no observed external use or public-signature evidence.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.exports:PackageOnlyDunderAll",
-    "code": "VIS003",
-    "name": "visibility/misplaced-dunder-all",
-    "category": "visibility",
-    "default_severity": "error",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An ordinary module declares __all__ outside a package initializer.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.attributes:InternalPublicAttribute",
-    "code": "VIS004",
-    "name": "visibility/internal-public-attribute",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "member_usage"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A public instance or class data attribute has no observed access outside its visibility boundary.",
-    "activation": {
-      "description": "style or a package override sets public_attribute_boundary.",
-      "option": "public_attribute_boundary",
-      "required": false
-    }
-  },
-  {
     "target": "smelt.rules.structure.private_access:ForeignPrivateAccess",
-    "code": "VIS005",
+    "code": "visibility/foreign-private-access",
     "name": "visibility/foreign-private-access",
     "category": "visibility",
     "default_severity": "warning",
@@ -1995,8 +1938,31 @@
     }
   },
   {
+    "target": "smelt.rules.structure.members:PreferPrivateSymbol",
+    "code": "visibility/prefer-private-symbol",
+    "name": "visibility/prefer-private-symbol",
+    "category": "visibility",
+    "default_severity": "warning",
+    "requires": [
+      "member_usage",
+      "model",
+      "syntax",
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A public symbol has no observed production use beyond its visibility boundary.",
+    "activation": {
+      "description": "style or a package override sets public_attribute_boundary.",
+      "option": "public_attribute_boundary",
+      "required": false
+    }
+  },
+  {
     "target": "smelt.rules.structure.delegates:RedundantPrivateDelegate",
-    "code": "VIS006",
+    "code": "visibility/redundant-private-delegate",
     "name": "visibility/redundant-private-delegate",
     "category": "visibility",
     "default_severity": "hint",
@@ -2008,110 +1974,6 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A method only forwards its parameters to a private method used nowhere else.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.private_definitions:ExcessPrivateDefinitions",
-    "code": "VIS007",
-    "name": "visibility/excess-private-definitions",
-    "category": "visibility",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A module contains more private definitions than the configured limit.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.reexport_convention:ReexportConvention",
-    "code": "VIS008",
-    "name": "visibility/reexport-convention",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "sometimes",
-    "summary": "A package initializer spells a re-export against its configured convention.",
-    "activation": {
-      "description": "style or a package override sets reexports to all or alias.",
-      "option": "reexports",
-      "required": false
-    }
-  },
-  {
-    "target": "smelt.rules.testing.public_functions:TestOnlyPublicFunction",
-    "code": "VIS009",
-    "name": "visibility/test-only-public-function",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "member_usage",
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A public module function is accessed from tests but has no observed production use outside its own module.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.testing.public_attributes:TestOnlyPublicAttribute",
-    "code": "VIS010",
-    "name": "visibility/test-only-public-attribute",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "member_usage",
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "Tests read a public attribute with no observed production access outside its visibility boundary.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.deep_reexports:DeepPackageReexport",
-    "code": "VIS011",
-    "name": "visibility/deep-package-reexport",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "files",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A package initializer re-exports a name through a deeper import path.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.foreign_reexports:ForeignPackageReexport",
-    "code": "VIS012",
-    "name": "visibility/foreign-package-reexport",
-    "category": "visibility",
-    "default_severity": "warning",
-    "requires": [
-      "files",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A package initializer re-exports a name defined outside its package.",
     "activation": null
   }
 ]

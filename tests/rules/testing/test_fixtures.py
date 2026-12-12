@@ -30,8 +30,10 @@ def test_fixtures_compare_registered_names_in_the_nearest_conftest(
             "tests/test_unknown_name.py": "import pytest\n@pytest.fixture(name=RESOLVED)\ndef engine(): ...\n",
         },
     )
-    found = violations(root, CheckOptions(select=("TST016",)))
-    assert codes_at(found) == [("TST016", "tests/nested/test_replaces.py", 4)]
+    found = violations(root, CheckOptions(select=("tests/fixture-shadowing",)))
+    assert codes_at(found) == [
+        ("tests/fixture-shadowing", "tests/nested/test_replaces.py", 4)
+    ]
     assert found[0].expected == {
         "fixture": "engine",
         "conftest": "tests/nested/conftest.py",

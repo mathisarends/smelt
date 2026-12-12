@@ -1,4 +1,4 @@
-//! MOD003: `modeling/prefer-str-enum-discriminator`.
+//! modeling/prefer-str-enum-discriminator: `modeling/prefer-str-enum-discriminator`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, typing_bindings, typing_name};
 use crate::checker::analysis::nodes::{all_classes, parse_eval, subscript_parts};

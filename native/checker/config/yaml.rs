@@ -635,10 +635,13 @@ mod tests {
 
     #[test]
     fn key_position_follows_dotted_keys_and_merges() {
-        let text = "base: &base\n  ARC007: error\nrules:\n  <<: *base\n  \"a/b.c\": hint\n";
+        let text = "base: &base\n  api/forbidden-module-import: error\nrules:\n  <<: *base\n  \"a/b.c\": hint\n";
         assert_eq!(key_position(text, "rules.a/b.c"), Some((5, 3)));
         // A merged key keeps the position where the anchor spells it.
-        assert_eq!(key_position(text, "rules.ARC007"), Some((2, 3)));
+        assert_eq!(
+            key_position(text, "rules.api/forbidden-module-import"),
+            Some((2, 3))
+        );
         assert_eq!(key_position(text, "rules.missing"), None);
         assert_eq!(key_position("[unclosed", "rules"), None);
     }

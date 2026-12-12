@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("IDM008",))
+SELECT = CheckOptions(select=("idioms/loop-invariant-collection",))
 SNAPSHOT = dedent("""
     from dataclasses import dataclass
 
@@ -52,7 +52,7 @@ def test_reports_reduced_snapshot_membership_with_explicit_evidence(
     (finding,) = violations(root, SELECT)
 
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "IDM008",
+        "idioms/loop-invariant-collection",
         "app/state.py",
         23,
         36,
@@ -194,14 +194,16 @@ def test_supports_import_and_quoted_type_aliases(tmp_path: Path) -> None:
     )
     source = source.replace("tuple[Turn, ...]", '"Items[Turn, ...]"')
     (finding,) = violations(_project(tmp_path, source), SELECT)
-    assert finding.code == "IDM008"
+    assert finding.code == "idioms/loop-invariant-collection"
 
 
 def test_is_opt_in_and_supports_package_overrides_and_suppression(
     tmp_path: Path,
 ) -> None:
     root = _project(tmp_path, SNAPSHOT)
-    assert not any(item.code == "IDM008" for item in violations(root))
+    assert not any(
+        item.code == "idioms/loop-invariant-collection" for item in violations(root)
+    )
     (root / "smelt.yml").write_text(
         CONFIG
         + "rules: {idioms/loop-invariant-collection: hint}\n"
@@ -263,7 +265,7 @@ def test_multiline_projection_replacement_is_not_hidden_by_old_debt(
     new, known, resolved = baseline.match(
         violations(root, SELECT), lambda _: "if step.turn_id not in {"
     )
-    assert [item.code for item in new] == ["IDM008"]
+    assert [item.code for item in new] == ["idioms/loop-invariant-collection"]
     assert known == []
     assert len(resolved) == 1
 

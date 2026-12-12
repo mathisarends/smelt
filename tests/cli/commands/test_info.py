@@ -18,13 +18,7 @@ def test_removed_information_hiding_selector_has_a_migration_hint(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     assert main(["explain", "information-hiding"]) == 2
-    assert (
-        "List visibility/internal-public-member, "
-        "visibility/internal-public-module-symbol, "
-        "visibility/internal-public-attribute, "
-        "visibility/test-only-public-function, "
-        "visibility/test-only-public-attribute individually" in capsys.readouterr().err
-    )
+    assert 'renamed to "visibility/prefer-private-symbol"' in capsys.readouterr().err
 
 
 def test_maintainability_init_lists_individual_rules_and_optional_hints(
@@ -37,9 +31,9 @@ def test_maintainability_init_lists_individual_rules_and_optional_hints(
     capsys.readouterr()
     config = (tmp_path / "smelt.yml").read_text()
     assert "information-hiding: warning" not in config
-    assert "visibility/internal-public-member: warning" in config
-    assert "visibility/test-only-public-function: warning" in config
-    assert "visibility/test-only-public-attribute: warning" in config
+    assert "visibility/prefer-private-symbol: warning" in config
+    assert "visibility/prefer-private-symbol: warning" in config
+    assert "visibility/prefer-private-symbol: warning" in config
     assert "# typing/duplicate-literal-type: hint" in config
 
 
@@ -52,7 +46,7 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
             "app/__init__.py": "",
             "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
             "style: {module_import_exemptions: []}\n"
-            "rules: {visibility/internal-public-member: off}\n",
+            "rules: {visibility/prefer-private-symbol: off}\n",
         },
     )
 
@@ -69,10 +63,10 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
         )
         == 0
     )
-    found = {rule["code"] for rule in json.loads(capsys.readouterr().out)}
-    assert "VIS001" not in found
-    assert "IMP002" not in found
-    assert "TYP007" in found
+    found = {rule["name"] for rule in json.loads(capsys.readouterr().out)}
+    assert "visibility/prefer-private-symbol" not in found
+    assert "complexity/excess-module-imports" not in found
+    assert "modeling/anonymous-tuple-record" in found
 
 
 def test_rule_listing_explains_its_columns_without_a_config(
@@ -83,7 +77,7 @@ def test_rule_listing_explains_its_columns_without_a_config(
     assert main(["rules"]) == 0
 
     out = capsys.readouterr().out
-    assert out.splitlines()[0].split() == ["code", "rule", "status", "severity"]
+    assert out.splitlines()[0].split() == ["rule", "status", "severity"]
     assert "status without a smelt.yml:" in out
     assert "needs policy: declare its policy before enabling it" in out
 
@@ -103,9 +97,15 @@ def test_rule_listing_reports_the_status_in_the_project(
 
     assert main(["rules", "--format", "json"]) == 0
 
-    listed = {rule["code"]: rule for rule in json.loads(capsys.readouterr().out)}
-    assert (listed["CPX003"]["status"], listed["CPX003"]["severity"]) == ("on", "error")
-    assert (listed["TYP007"]["status"], listed["TYP007"]["severity"]) == ("off", None)
+    listed = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
+    assert (
+        listed["complexity/excess-positional-parameters"]["status"],
+        listed["complexity/excess-positional-parameters"]["severity"],
+    ) == ("on", "error")
+    assert (
+        listed["modeling/anonymous-tuple-record"]["status"],
+        listed["modeling/anonymous-tuple-record"]["severity"],
+    ) == ("off", None)
 
 
 def test_explain_shows_how_to_enable_and_the_project_status(
@@ -120,11 +120,11 @@ def test_explain_shows_how_to_enable_and_the_project_status(
     )
     monkeypatch.chdir(tmp_path)
 
-    assert main(["explain", "architecture/layer-boundary"]) == 0
+    assert main(["explain", "architecture/forbidden-layer-dependency"]) == 0
 
     lines = capsys.readouterr().out.splitlines()
     assert lines[3:7] == [
-        "Enable:    rules: {architecture/layer-boundary: error}",
+        "Enable:    rules: {architecture/forbidden-layer-dependency: error}",
         "Options:   architecture.layers.<layer>.may_depend_on, "
         "architecture.layers.<layer>.modules, architecture.import_graph.transitive, "
         "architecture.import_graph.type_checking",
@@ -138,7 +138,10 @@ def test_explain_json_omits_the_status_outside_a_project(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    assert main(["explain", "CPX003", "--format", "json"]) == 0
+    assert (
+        main(["explain", "complexity/excess-positional-parameters", "--format", "json"])
+        == 0
+    )
 
     data = json.loads(capsys.readouterr().out)
     assert data["status"] is None
@@ -151,13 +154,13 @@ def test_explain_states_when_a_finding_is_a_smell_and_how_to_list_them(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    assert main(["explain", "MOD013"]) == 0
+    assert main(["explain", "modeling/prefer-error-name"]) == 0
 
     lines = capsys.readouterr().out.splitlines()
     brief = [line for line in lines if line.startswith(("Smell:", "No smell:", "Fix:"))]
     assert [line.split(":")[0] for line in brief] == ["Smell", "No smell", "Fix"]
-    assert "Findings:  smelt check --select MOD013" in lines
-    assert main(["explain", "MOD013", "--format", "json"]) == 0
+    assert "Findings:  smelt check --select modeling/prefer-error-name" in lines
+    assert main(["explain", "modeling/prefer-error-name", "--format", "json"]) == 0
     explained = json.loads(capsys.readouterr().out)
     assert explained["no_smell"].startswith("A published name")
     assert explained["repair"].startswith("Rename to the suggested name")
@@ -178,12 +181,12 @@ def test_counts_order_undecided_rules_by_their_findings(
 
     assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
 
-    found = {rule["code"]: rule for rule in json.loads(capsys.readouterr().out)}
-    assert found["IDM004"]["findings"] == 1
-    assert found["TYP007"]["findings"] == 0
+    found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
+    assert found["idioms/redundant-name-alias"]["findings"] == 1
+    assert found["modeling/anonymous-tuple-record"]["findings"] == 0
     # A rule whose policy is missing cannot be enabled, so it is not counted.
-    assert found["ARC001"]["status"] == "needs policy"
-    assert found["ARC001"]["findings"] is None
+    assert found["architecture/forbidden-layer-dependency"]["status"] == "needs policy"
+    assert found["architecture/forbidden-layer-dependency"]["findings"] is None
 
 
 def test_counts_list_the_cheapest_rules_first(
@@ -202,10 +205,12 @@ def test_counts_list_the_cheapest_rules_first(
     assert main(["rules", "--unconfigured", "--counts"]) == 0
 
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].split() == ["findings", "code", "rule", "severity"]
+    assert lines[0].split() == ["findings", "rule", "severity"]
     counts = [int(line.split()[0]) for line in lines[1:] if line.strip()[:1].isdigit()]
     assert counts == sorted(counts)
-    assert any(line.split()[:2] == ["1", "IDM004"] for line in lines)
+    assert any(
+        line.split()[:2] == ["1", "idioms/redundant-name-alias"] for line in lines
+    )
     assert any(line.startswith("needs policy") for line in lines)
 
 

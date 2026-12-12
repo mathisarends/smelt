@@ -1,4 +1,4 @@
-"""An override sets type_dispatch to allow, so IDM002 stays silent here."""
+"""An override sets type_dispatch to allow, so idioms/prefer-match-type-dispatch stays silent here."""
 
 
 def chain(value):

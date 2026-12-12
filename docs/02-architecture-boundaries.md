@@ -12,13 +12,13 @@ architecture:
     infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
 
 rules:
-  architecture/layer-boundary: error   # ARC001
+  architecture/forbidden-layer-dependency: error   # architecture/forbidden-layer-dependency
 ```
 
 `path` matches a package segment, so `shop.application.checkout` is in
 `application`. Names are yours; Smelt does not require a DDD layout.
 
-## Fix ARC001 with a port
+## Fix architecture/forbidden-layer-dependency with a port
 
 The application owns an interface; the composition root wires the concrete
 class:
@@ -41,7 +41,7 @@ architecture:
   composition_root: [shop.bootstrap]   # may import every layer
 
 rules:
-  architecture/composition-root-leak: error   # ARC006: nothing imports the root
+  architecture/composition-root-leak: error   # architecture/composition-root-leak: nothing imports the root
 ```
 
 ## Third-party packages
@@ -54,11 +54,11 @@ architecture:
       third_party: {default: deny, allow: [pydantic]}
 
 rules:
-  architecture/forbidden-third-party-import: error   # ARC003
+  architecture/forbidden-layer-dependency: error   # architecture/forbidden-layer-dependency
 ```
 
 ```text
-src/shop/domain/pricing.py:1:8 ARC003  domain must not import requests (domain allows only: pydantic)
+src/shop/domain/pricing.py:1:8 architecture/forbidden-layer-dependency  domain must not import requests (domain allows only: pydantic)
 ```
 
 ## Features
@@ -74,8 +74,8 @@ architecture:
       - {from: orders.application, to: billing.domain}
 
 rules:
-  architecture/cross-feature-import: error    # ARC002
-  architecture/shared-imports-feature: error  # ARC005
+  architecture/cross-feature-import: error    # architecture/cross-feature-import
+  architecture/shared-imports-feature: error  # architecture/shared-imports-feature
 ```
 
 Layers apply inside every feature. A forbidden feature import names the
@@ -90,11 +90,11 @@ smelt context src/shop/application/refunds.py --guide
 ```text
 Layer: application
 Required:
-  ARC001  From layer application, import only domain; reach other layers through a port
+  architecture/forbidden-layer-dependency  From layer application, import only domain; reach other layers through a port
 ```
 
-Also useful: `architecture/import-cycle` (ARC004) and
-`architecture/unclassified-module` (ARC012) for modules without a role. Details:
+Also useful: `architecture/import-cycle` (architecture/import-cycle) and
+`architecture/unclassified-module` (architecture/unclassified-module) for modules without a role. Details:
 [architecture as code](architecture.md).
 
 **Next:** [Level 3: Tests that mirror the source](03-test-layout.md)

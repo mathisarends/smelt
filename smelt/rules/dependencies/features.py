@@ -8,9 +8,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class CrossFeatureImport(Rule):
-    activation = POLICIES["ARC002"]
-    code = "ARC002"
+    activation = POLICIES["architecture/cross-feature-import"]
     name = "architecture/cross-feature-import"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR
@@ -46,9 +46,9 @@ class CrossFeatureImport(Rule):
 
 
 class SharedImportsFeature(Rule):
-    activation = POLICIES["ARC005"]
-    code = "ARC005"
+    activation = POLICIES["architecture/shared-imports-feature"]
     name = "architecture/shared-imports-feature"
+    code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR

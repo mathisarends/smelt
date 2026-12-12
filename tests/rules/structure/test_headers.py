@@ -11,8 +11,14 @@ from tests.helpers import check, codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-OPTIONS = CheckOptions(select=("LAY002", "TYP001", "TYP002"))
-_LOGGER_OPTIONS = CheckOptions(select=("LAY011",))
+OPTIONS = CheckOptions(
+    select=(
+        "layout/module-docstring-convention",
+        "typing/forbidden-future-annotations",
+        "typing/redundant-future-annotations",
+    )
+)
+_LOGGER_OPTIONS = CheckOptions(select=("layout/misplaced-module-logger",))
 _LOGGER_CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
 
 
@@ -45,7 +51,11 @@ def test_module_logger_after_constants_is_reported_when_enabled(tmp_path: Path) 
     )
     [finding] = violations(tmp_path)
 
-    assert (finding.code, finding.path, finding.line) == ("LAY011", "app/frames.py", 7)
+    assert (finding.code, finding.path, finding.line) == (
+        "layout/misplaced-module-logger",
+        "app/frames.py",
+        7,
+    )
     assert finding.column == 1
     assert finding.expected == {"logger": "_logger", "placement": "after-imports"}
     assert finding.severity.value == "warning"
@@ -115,7 +125,7 @@ def test_module_logger_order_respects_imports_and_known_bindings(
     )
 
     assert codes_at(violations(tmp_path, _LOGGER_OPTIONS)) == [
-        ("LAY011", "app/frames.py", line) for line in lines
+        ("layout/misplaced-module-logger", "app/frames.py", line) for line in lines
     ]
 
 
@@ -143,7 +153,9 @@ def _project(
 def test_module_docstring_can_be_forbidden(tmp_path: Path, docstring: str) -> None:
     _project(tmp_path, docstring + "\nVALUE = 1\n", policy="module_docstrings: forbid")
 
-    assert [v.code for v in violations(tmp_path, OPTIONS)] == ["LAY002"]
+    assert [v.code for v in violations(tmp_path, OPTIONS)] == [
+        "layout/module-docstring-convention"
+    ]
 
 
 def test_class_function_and_ordinary_strings_are_preserved(tmp_path: Path) -> None:
@@ -179,7 +191,7 @@ def test_required_docstring_reports_missing_or_blank_introduction(
 
     [finding] = violations(tmp_path)
 
-    assert finding.code == "LAY002"
+    assert finding.code == "layout/module-docstring-convention"
     assert finding.rule == "layout/module-docstring-convention"
     assert finding.severity.value == "error"
     assert (finding.path, finding.line, finding.column) == ("app/module.py", 1, 1)
@@ -209,12 +221,17 @@ def test_required_docstring_includes_empty_initializers_and_entry_points(
     _project(tmp_path, '"""Introduction."""', policy="module_docstrings: require")
     write_project(tmp_path, {path: ""})
 
-    assert [(v.path, v.code) for v in violations(tmp_path)] == [(path, "LAY002")]
+    assert [(v.path, v.code) for v in violations(tmp_path)] == [
+        (path, "layout/module-docstring-convention")
+    ]
 
 
 @pytest.mark.parametrize(
     ("mode", "source", "code"),
-    [("require", "VALUE = 1", "LAY002"), ("forbid", '"""Introduction."""', "LAY002")],
+    [
+        ("require", "VALUE = 1", "layout/module-docstring-convention"),
+        ("forbid", '"""Introduction."""', "layout/module-docstring-convention"),
+    ],
 )
 def test_docstring_file_exceptions_require_a_reason(
     tmp_path: Path, mode: str, source: str, code: str
@@ -226,7 +243,10 @@ def test_docstring_file_exceptions_require_a_reason(
     )
 
     outcome = check(tmp_path)
-    assert {v.code for v in outcome.report.violations} == {code, "MET001"}
+    assert {v.code for v in outcome.report.violations} == {
+        code,
+        "meta/unused-suppression",
+    }
     assert outcome.report.suppressed == 0
     write_project(tmp_path, {"app/module.py": source})
     path = tmp_path / "smelt.yml"
@@ -308,7 +328,9 @@ def test_conflicting_docstring_conventions_are_configuration_errors(
 
 @pytest.mark.parametrize(
     "setting",
-    ["rules: {layout/module-docstring-convention: off}\n", "rules: {LAY002: off}\n"],
+    [
+        "rules: {layout/module-docstring-convention: off}\n",
+    ],
 )
 def test_required_docstring_respects_explicit_off(tmp_path: Path, setting: str) -> None:
     _project(tmp_path, "VALUE = 1", policy="module_docstrings: require", extra=setting)
@@ -324,7 +346,9 @@ def test_future_can_be_forbidden_unconditionally(tmp_path: Path) -> None:
         version="3.12",
     )
 
-    assert [v.code for v in violations(tmp_path, OPTIONS)] == ["TYP001"]
+    assert [v.code for v in violations(tmp_path, OPTIONS)] == [
+        "typing/forbidden-future-annotations"
+    ]
 
 
 @pytest.mark.parametrize("version", [None, "3.12", "3.13"])
@@ -354,7 +378,7 @@ def test_review_hint_for_plain_boilerplate(tmp_path: Path, source: str) -> None:
 
     found = violations(tmp_path, OPTIONS)
 
-    assert [v.code for v in found] == ["TYP002"]
+    assert [v.code for v in found] == ["typing/redundant-future-annotations"]
     assert found[0].severity.value == "hint"
 
 
@@ -374,7 +398,7 @@ def test_314_flags_future_even_with_typing_signals(tmp_path: Path, source: str) 
 
     found = violations(tmp_path, OPTIONS)
 
-    assert [v.code for v in found] == ["TYP001"]
+    assert [v.code for v in found] == ["typing/forbidden-future-annotations"]
     assert found[0].expected is not None
     assert found[0].expected["python"]["minimum"] == "3.14"
     assert found[0].expected["automatic_removal"] is False
@@ -442,6 +466,6 @@ def test_requires_python_enables_version_check(tmp_path: Path) -> None:
 
     found = violations(tmp_path, OPTIONS)
 
-    assert [v.code for v in found] == ["TYP001"]
+    assert [v.code for v in found] == ["typing/forbidden-future-annotations"]
     assert found[0].expected is not None
     assert found[0].expected["python"]["source"] == "pyproject.toml"

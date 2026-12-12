@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("MOD003",))
+OPTIONS = CheckOptions(select=("modeling/prefer-str-enum-discriminator",))
 SOURCE = """from dataclasses import dataclass, field
 from typing import Literal
 
@@ -39,7 +39,7 @@ def test_reports_the_checkpoint_discriminator_without_changing_source(
 
     [finding] = violations(root, OPTIONS)
 
-    assert finding.code == "MOD003"
+    assert finding.code == "modeling/prefer-str-enum-discriminator"
     assert finding.rule == "modeling/prefer-str-enum-discriminator"
     assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/events.py", 8, 5)
@@ -226,20 +226,31 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-@pytest.mark.parametrize("name", ["MOD003", "modeling/prefer-str-enum-discriminator"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "modeling/prefer-str-enum-discriminator",
+    ],
+)
 def test_explicit_rule_settings_enable_the_hint(tmp_path: Path, name: str) -> None:
     [finding] = violations(
         _project(tmp_path, config=CONFIG + f"rules: {{{name}: hint}}\n")
     )
 
-    assert finding.code == "MOD003"
+    assert finding.code == "modeling/prefer-str-enum-discriminator"
 
 
 @pytest.mark.parametrize(
     ("config", "options"),
     [
-        (CONFIG + "rules: {MOD003: off}\n", OPTIONS),
-        (CONFIG, CheckOptions(select=("MOD003",), ignore=("MOD003",))),
+        (CONFIG + "rules: {modeling/prefer-str-enum-discriminator: off}\n", OPTIONS),
+        (
+            CONFIG,
+            CheckOptions(
+                select=("modeling/prefer-str-enum-discriminator",),
+                ignore=("modeling/prefer-str-enum-discriminator",),
+            ),
+        ),
         (
             CONFIG
             + "rules: {modeling/prefer-str-enum-discriminator: error}\n"

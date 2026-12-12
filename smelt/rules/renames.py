@@ -3,7 +3,7 @@
 import re
 
 from smelt.config.errors import UPGRADE_GUIDE_URL
-from smelt.diagnostics.legacy_codes import LEGACY_CODES
+from smelt.diagnostics.legacy_codes import LEGACY_CODES, V2_NAMES
 
 # All other v2 names survive. Several source names can map to one decision.
 _V3_TARGETS = {
@@ -159,58 +159,47 @@ _MERGED_CODES: dict[str, str] = {
 }
 
 
-_CODES_GUIDE_URL = f"{UPGRADE_GUIDE_URL.partition('#')[0]}#use-the-family-rule-codes"
-_SMT_PREFIX = re.compile(r"SMT\d*")
-
-_INFORMATION_HIDING_RULES = (
-    "visibility/internal-public-member",
-    "visibility/internal-public-module-symbol",
-    "visibility/internal-public-attribute",
-    "visibility/test-only-public-function",
-    "visibility/test-only-public-attribute",
-)
-
-
-def replacement_selectors(key: str) -> tuple[str, ...]:
-    """Canonical replacements for a legacy selector; merged and SMT codes become codes."""
-    if key.lower() == "information-hiding":
-        return _INFORMATION_HIDING_RULES
-    replacement = (
-        _CURRENT_RENAMES.get(key)
-        or _RENAMED_RULES.get(key)
-        or _MERGED_CODES.get(key.upper())
-        or LEGACY_CODES.get(key.upper())
-    )
-    return (_CURRENT_RENAMES.get(replacement, replacement),) if replacement else ()
+def migration_catalog() -> dict[str, str]:
+    """The native checker shares the exact same migration hints."""
+    retired = {
+        *V2_NAMES,
+        *LEGACY_CODES,
+        *_MERGED_CODES,
+        *_RENAMED_RULES,
+        *_CURRENT_RENAMES,
+        *_V3_TARGETS,
+        "information-hiding",
+    }
+    return {
+        key: replacement_selectors(key)[0]
+        for key in sorted(retired)
+        if replacement_selectors(key)
+    }
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
-    """Explain where a retired rule name or code went, if it did."""
-    if key.lower() == "information-hiding":
-        names = ", ".join(_INFORMATION_HIDING_RULES)
-        return f"; the information-hiding selector was removed in 0.13.0. List {names} individually with the same severity (see {UPGRADE_GUIDE_URL})"
-    previous = _RENAMED_RULES.get(key)
-    current = _CURRENT_RENAMES.get(previous or key)
-    if replacement := current or previous:
-        change = "; run `smelt config migrate`" if current else " in 0.13.0"
-        return f'; renamed to "{replacement}"{change} (see {UPGRADE_GUIDE_URL})'
-    if (code := _MERGED_CODES.get(key.upper())) is not None:
-        name = next(
-            (name for name, value in codes.items() if value == code and name != code),
-            code,
+    """An obsolete selector never selects anything on its own."""
+    del codes
+    if replacements := replacement_selectors(key):
+        return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
+    if key.lower().removesuffix("/") == "imports" or re.fullmatch(
+        r"[A-Z]{3}\d*", key.upper()
+    ):
+        return (
+            "; code prefixes and the imports family were removed. Use full rule names"
         )
-        return f'; merged into {code} "{name}" in 0.13.0 (see {UPGRADE_GUIDE_URL})'
-    wanted = key.strip().upper()
-    if (code := LEGACY_CODES.get(wanted)) is not None:
-        current = next(
-            (name for name, value in codes.items() if value == code and name != code),
-            None,
-        )
-        label = f'{code} "{current}"' if current else code
-        return f"; renamed to {label} in 0.14.0; run `smelt config migrate` (see {_CODES_GUIDE_URL})"
-    if _SMT_PREFIX.fullmatch(wanted):
-        return f"; SMT codes were replaced by family codes such as ARC001 in 0.14.0 (see {_CODES_GUIDE_URL})"
     return ""
+
+
+def replacement_selectors(key: str) -> tuple[str, ...]:
+    """Resolve obsolete selectors only while migrating a configuration."""
+    if key.lower() == "information-hiding":
+        return ("visibility/prefer-private-symbol",)
+    wanted = key.strip().upper()
+    code = _MERGED_CODES.get(wanted) or LEGACY_CODES.get(wanted, wanted)
+    previous = V2_NAMES.get(code) or _RENAMED_RULES.get(key) or key
+    target = v3_rule_name(_CURRENT_RENAMES.get(previous, previous))
+    return (target,) if target != key else ()
 
 
 def v3_rule_name(name: str) -> str:

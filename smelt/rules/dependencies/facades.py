@@ -5,10 +5,10 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class FacadeExportGap(Rule):
-    activation = POLICIES["ARC008"]
-    code = "ARC008"
-    name = "architecture/missing-facade-export"
-    category = Category.ARCHITECTURE
+    activation = POLICIES["api/missing-facade-export"]
+    name = "api/missing-facade-export"
+    code = name
+    category = Category.API
     default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS, Index.SYNTAX})
     doc = RuleDoc(

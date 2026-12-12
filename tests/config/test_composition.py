@@ -54,7 +54,7 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 2\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {path: domain, may_depend_on: [application]}\n    application: {path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: ARC001, paths: ['**']}]\n",
+            "base.yml": "version: 2\nproject: {root_packages: [app], exclude: [generated/**]}\narchitecture:\n  layers:\n    domain: {path: domain, may_depend_on: [application]}\n    application: {path: application}\ntests: {quality_exclude: [tests/generated/**]}\nignore: [{rule: architecture/forbidden-layer-dependency, paths: ['**']}]\n",
             "policy/team.yml": "extends: ../base.yml\narchitecture: {layers: {domain: {may_depend_on: []}}}\n",
             "smelt.yml": "extends: policy/team.yml\nproject: {exclude: []}\ntests: {quality_exclude: []}\nignore: []\n",
         },
@@ -219,12 +219,17 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
     assert {
         finding.code: finding.severity.value
         for finding in result.report.violations
-        if finding.code in {"FWK006", "IDM010", "IDM011", "TYP009", "TYP011"}
+        if finding.code
+        in {
+            "frameworks/prefer-pydantic-model",
+            "idioms/conditional-dict-unpacking",
+            "typing/implicit-keyword-contract",
+            "modeling/anonymous-dict-return",
+        }
     } == {
-        "IDM010": "error",
-        "IDM011": "warning",
-        "TYP009": "warning",
-        "TYP011": "warning",
+        "idioms/conditional-dict-unpacking": "error",
+        "typing/implicit-keyword-contract": "warning",
+        "modeling/anonymous-dict-return": "warning",
     }
 
 

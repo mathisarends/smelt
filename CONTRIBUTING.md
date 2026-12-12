@@ -71,7 +71,7 @@ Run `uv run smelt check --strict-coverage --fail-on warning` before committing.
 CI and release validation use the same warning threshold; the staged hook checks
 new findings against HEAD. Do not record debt or disable rules to adopt a change.
 Prefer private helpers and test public behavior. A direct unit test of a parser
-or rewriter can use a local `TST002` exception with a
+or rewriter can use a local `tests/private-access` exception with a
 specific reason; in multiline imports put it on the imported name. Entry points
 used by excluded maintainer scripts retain a specific visibility suppression
 naming the actual consumer. Keep `__all__` declarations in package `__init__.py`
@@ -148,51 +148,34 @@ codes preserve diagnostic and debt identities across a documented name migration
 Activation and severity are separate. Do not require users to configure both a
 policy and an enable flag. Test missing policy, active policy, allow/disabled
 overrides and important falsy values such as public: [] or a patch limit of zero.
-Add a policy-activation regression when introducing a new policy. CLI prefixes must
+Add a policy-activation regression when introducing a new policy. CLI family selectors must
 also activate opt-in rules, while explicit off/ignore and strict coverage retain
 their precedence. The generated catalog and CLI metadata derive activation from
 the rule class; there is no second registration list of activation decisions.
 
-Use `Rule`, a stable code, a unique `family/finding` name, the matching
-`category`, explicit `requires` and a complete `RuleDoc`. A code is the family
-prefix and the next free three-digit number in that family from the live
-catalog, for example `MOD013`. Never reuse or renumber a code:
-
-| Prefix | Family |
-| --- | --- |
-| ARC | architecture |
-| IMP | imports |
-| LAY | layout |
-| VIS | visibility |
-| MOD | modeling |
-| TYP | typing |
-| CPX | complexity |
-| IDM | idioms |
-| FWK | frameworks |
-| TST | tests |
-| MET | meta |
+Use `Rule`, a unique `family/finding` name, the matching `category`,
+explicit `requires` and a complete `RuleDoc`. Set the internal key to
+`code = name`. The qualified name is the only public identifier.
 
 The directory still separates where a rule is evaluated: `dependencies/` for
 import-graph rules, `structure/` for source rules, `testing/` for test rules and
 the engine for meta rules. `smelt/diagnostics/legacy_codes.py` freezes the
-retired `SMTnnn` codes for migration hints and debt fingerprints; new rules get
-none, and Smelt does not accept them as input.
+old numeric identifiers for migration. New rules have no numeric code.
 
 ### Rule names
 
-The [catalog redesign](docs/proposals/rule-catalog.md) records the agreed
-families and names for the next breaking change. Until that change ships,
-use the current catalog and naming rules below.
+The [catalog decision](docs/proposals/rule-catalog.md) records the current
+families, names and mapping from previous releases.
 
 A rule name is `<family>/<finding>`. The family groups related findings for
 selection, configuration and output. `--select modeling` explores a whole family.
-YAML enables individual rules by name or code. The `category` attribute must equal
+YAML enables individual rules by full name. The `category` attribute must equal
 the family, and the catalog test enforces it:
 
 | Family | Findings about |
 | --- | --- |
 | `architecture` | Layers, features, cycles, facades, composition roots and policy coverage |
-| `imports` | Import style and import fan-out |
+| `api` | Package access, facades, reexports and entry points |
 | `layout` | Module names, file names, docstrings and definition order |
 | `visibility` | Public and private surface: underscores, `__all__`, test-only API |
 | `modeling` | Classes, enums, dataclasses, exceptions and value naming |
@@ -209,12 +192,12 @@ kebab-case `<qualifier>-<subject>` and reuse the qualifier whose meaning matches
 | Qualifier | Meaning | Examples |
 | --- | --- | --- |
 | `redundant-` | Removing or inlining it keeps the behavior | `idioms/redundant-name-alias`, `typing/redundant-future-annotations` |
-| `missing-` | Something required is absent | `modeling/missing-dataclass-option`, `architecture/missing-required-module` |
-| `forbidden-` | A configured policy rejects something present | `layout/forbidden-module-name`, `tests/forbidden-mock` |
+| `missing-` | Something required is absent | `modeling/missing-dataclass-option`, `api/missing-required-module` |
+| `forbidden-` | A configured policy rejects something present | `layout/module-name-convention`, `tests/forbidden-mock` |
 | `excess-` | A configured limit is exceeded | `complexity/excess-positional-parameters`, `tests/excess-patches` |
 | `misplaced-` | It exists but belongs elsewhere | `layout/misplaced-private-constant`, `tests/misplaced-test` |
 | `duplicate-`, `unused-`, `deprecated-`, `implicit-` | Their plain meaning | `typing/duplicate-literal-type`, `modeling/implicit-duration-unit` |
-| `prefer-` | The code is valid; the rule recommends a named alternative | `imports/prefer-package-import`, `typing/prefer-deferred-annotations` |
+| `prefer-` | The code is valid; the rule recommends a named alternative | `api/prefer-facade-import`, `typing/prefer-unquoted-annotations` |
 | `-convention` (suffix) | One rule enforces whichever spelling a policy option selects | `layout/module-docstring-convention`, `modeling/str-enum-value-convention` |
 
 Use `prefer-<alternative>` only when the reported construct is correct and the
@@ -237,12 +220,10 @@ the payload as `kind`. Give the rule one severity per scope.
 Keep rules separate when their certainty differs,
 for example a policy error and a heuristic hint, so severities stay meaningful.
 
-Run `uv run smelt rules --format json` before allocating. Gaps are not promises
-that a historical code is reusable; check history, and never repurpose a published
-code or name. Retired names and merged codes live in `smelt/rules/renames.py` so
-configuration errors can point to the replacement; add entries there and to
-`docs/upgrading.md` whenever a published name or code is retired. Reconcile
-allocations when concurrent PRs introduce rules.
+Check the catalog with `uv run smelt rules --format json` before choosing a name.
+Never repurpose a published name. Add retired selectors to `smelt/rules/renames.py`
+and document their replacements in `docs/upgrading.md`. The generator also
+publishes the migration mapping used by the native checker.
 
 1. Implement the decision in the core next to the closest concept and dispatch
    its code from the family's `rules` module. `rules/structure/naming.rs` is a
@@ -284,7 +265,7 @@ view on a real project.
 `RuleDoc` is the documentation source. `engine.check.rule_meta()` supplies the CLI
 and report metadata; there is no separate hand-maintained catalog manifest.
 `rules --format json` exposes analysis requirements and config paths;
-`explain <code> --format json` adds rationale, examples and repair advice. A rule
+`explain <rule-name> --format json` adds rationale, examples and repair advice. A rule
 being active by default does not imply that its optional package policy is enabled.
 
 `engine.schema.config_json_schema()` enriches the model schema from the live rule
@@ -293,8 +274,8 @@ config models independent of the rule registry. `init` exports the schema locall
 the checker never reads that editor artifact. Verify schema errors and the CLI
 against the same API, including aliases, package overrides and removed keys.
 
-CI verifies registration completeness, unique codes/names, family/category agreement,
-metadata, and generated-file freshness. Duplicate codes or names also fail when a
+CI verifies registration completeness, unique names, family/category agreement,
+metadata, and generated-file freshness. Duplicate names also fail when a
 `RuleSet` is constructed, before selection can resolve an ambiguous catalog.
 
 ## Regressions from real projects
@@ -343,13 +324,13 @@ uv sync --locked
 uv run pytest tests/rules/<category>/test_<concept>.py
 uv run python scripts/generate.py
 uv run pytest tests/rules/test_registry.py tests/test_docs.py
-uv run smelt explain <code> --format json
+uv run smelt explain <rule-name> --format json
 uv run smelt check --strict-coverage --fail-on warning --format json
 uv run prek run --all-files
 uv run pytest -n auto
 ```
 
-Replace placeholders with real paths/codes. `-n auto` spreads the full suite
+Replace placeholders with real paths/rule names. `-n auto` spreads the full suite
 over all cores with pytest-xdist; focused runs do not need it. If source discovery, analysis shared
 by multiple rules, metadata or machine output changes, include its consumers in
 focused validation; CI runs the full supported Python/OS matrix.
@@ -370,10 +351,10 @@ when the candidate median exceeds the base by both 25% and 0.35 seconds.
 The check-latency job times `smelt check` itself: the strict full check of the
 repository and full, staged and changed checks of a generated layered project
 with mirrored tests and a YAML naming policy for deployment manifests. A
-separate CPX009 workload checks 240 functions with eight
+separate complexity/duplicate-parameter-group workload checks 240 functions with eight
 overlapping signatures and verifies the nine expected group sizes before timing.
 The job fails when a median exceeds the base by both 25% and 0.1 seconds. The
-fixed CPX009 workload also has a 250 ms median budget across releases. While
+fixed complexity/duplicate-parameter-group workload also has a 250 ms median budget across releases. While
 iterating, time existing installations without rebuilding:
 `uv run python scripts/benchmark_check.py --smelt base=<path> --smelt candidate=.venv/Scripts/smelt --output check-times.json`.
 Add `--enforce` to apply the same failure thresholds locally.

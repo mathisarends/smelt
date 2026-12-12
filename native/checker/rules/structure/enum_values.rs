@@ -1,5 +1,5 @@
-//! MOD001: `.value` read directly on a known `StrEnum` member, and the
-//! project's `StrEnum` classes with their values for TYP010.
+//! modeling/redundant-str-enum-value: `.value` read directly on a known `StrEnum` member, and the
+//! project's `StrEnum` classes with their values for typing/literal-duplicates-enum.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage};
 use crate::checker::analysis::namespace::{

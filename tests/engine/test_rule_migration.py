@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from smelt.config import load_config
+from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rule_migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import v3_rule_name
@@ -20,7 +21,8 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
         document.read_text(encoding="utf-8"),
     )
     rules = build_rule_set().rules
-    actual = [(rule.code, rule.name, v3_rule_name(rule.name)) for rule in rules]
+    actual = [(code, name, v3_rule_name(name)) for code, name in V2_NAMES.items()]
+    assert {target for _, _, target in actual} == {rule.name for rule in rules}
     assert sorted(rows) == sorted(actual)
     targets = Counter(name for _, _, name in actual)
     assert len(targets) == 114

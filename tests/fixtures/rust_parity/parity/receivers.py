@@ -1,4 +1,4 @@
-"""CPX008: methods called directly on new instances."""
+"""complexity/inline-constructor-receiver: methods called directly on new instances."""
 
 import collections
 import collections as coll

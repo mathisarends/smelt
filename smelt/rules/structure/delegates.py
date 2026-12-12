@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantPrivateDelegate(Rule):
-    code = "VIS006"
     name = "visibility/redundant-private-delegate"
+    code = name
     category = Category.VISIBILITY
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -45,7 +45,7 @@ class RedundantPrivateDelegate(Rule):
             "private method. Keep the split with a reasoned suppression when a "
             "subclass overrides the private method. No automatic rewrite is "
             "performed. Enable rules: {visibility/redundant-private-delegate: hint}, or "
-            "select VIS006."
+            "select visibility/redundant-private-delegate."
         ),
         canonical=(
             "Do not wrap a private method in a public method that only forwards to it"

@@ -7,9 +7,9 @@ from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class PreferMatchTypeDispatch(Rule):
-    activation = POLICIES["IDM002"]
-    code = "IDM002"
+    activation = POLICIES["idioms/prefer-match-type-dispatch"]
     name = "idioms/prefer-match-type-dispatch"
+    code = name
     category = Category.IDIOMS
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

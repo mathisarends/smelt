@@ -13,11 +13,11 @@ if TYPE_CHECKING:
 
 
 class WorkspaceLayoutConvention(Rule):
-    code = "LAY013"
     name = "layout/workspace-layout-convention"
+    code = name
     category = Category.LAYOUT
     scope = "project"
-    activation = POLICIES["LAY013"]
+    activation = POLICIES["layout/workspace-layout-convention"]
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A top-level package deviates from the uv workspace's folder layout.",

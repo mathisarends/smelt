@@ -2,4 +2,4 @@
 version: 2
 
 rules:
-  imports/forbidden-import-style: error
+  layout/import-style-convention: error

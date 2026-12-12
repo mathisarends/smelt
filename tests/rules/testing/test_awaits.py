@@ -41,7 +41,9 @@ def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
             """,
         },
     )
-    found = violations(tmp_path, CheckOptions(select=("TST010",)))
+    found = violations(
+        tmp_path, CheckOptions(select=("tests/missing-await-assertion",))
+    )
     expected = {
         "test": "test_connect",
         "receiver": "accounts.connect",
@@ -51,7 +53,9 @@ def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
     assert [
         (finding.code, finding.line, finding.severity.value, finding.expected)
         for finding in found
-    ] == ([("TST010", 2, "warning", expected)] if enabled else [])
+    ] == (
+        [("tests/missing-await-assertion", 2, "warning", expected)] if enabled else []
+    )
 
 
 def test_async_review_respects_exclusion_and_rule_off(tmp_path: Path) -> None:
@@ -65,7 +69,10 @@ def test_async_review_respects_exclusion_and_rule_off(tmp_path: Path) -> None:
             "tests/excluded/test_connect.py": "from unittest.mock import AsyncMock\ndef test_connect():\n    connect = AsyncMock()\n    connect.assert_called_once()",
         },
     )
-    assert violations(tmp_path, CheckOptions(select=("TST010",))) == []
+    assert (
+        violations(tmp_path, CheckOptions(select=("tests/missing-await-assertion",)))
+        == []
+    )
     (tmp_path / "smelt.yml").write_text(
         config.replace(
             "tests/missing-await-assertion: 'off'",
@@ -128,7 +135,7 @@ def test_await_assertion_rejects_the_missing_await_mutation(
         },
     )
     assert [finding.code for finding in violations(tmp_path)] == (
-        [] if check_await else ["TST010"]
+        [] if check_await else ["tests/missing-await-assertion"]
     )
     test_connect = runpy.run_path(str(tmp_path / test_path))["test_connect"]
     outcome = (

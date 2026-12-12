@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DuplicateFunction(Rule):
-    code = "CPX004"
     name = "complexity/duplicate-function"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -51,7 +51,7 @@ class DuplicateFunction(Rule):
             "architecture boundaries and import cycles when choosing the "
             "owner. Copies that must evolve independently keep a reasoned "
             "suppression. No automatic rewrite is performed. Enable rules: "
-            "{complexity/duplicate-function: warning}, or select CPX004."
+            "{complexity/duplicate-function: warning}, or select complexity/duplicate-function."
         ),
         canonical=(
             "Reuse an existing function instead of copying it; share one copy"

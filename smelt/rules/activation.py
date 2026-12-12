@@ -31,11 +31,7 @@ class PolicyActivation:
     """Which values of ``option`` declare the policy."""
 
 
-def _policies(config: SmeltConfig) -> tuple[PackagePolicy, ...]:
-    return (config.structure, *config.structure.contracts.values())
-
-
-def _option(
+def option_policy(
     option: PolicyOption,
     description: str,
     accept: Callable[[Any], bool] = lambda value: value is not None,
@@ -54,196 +50,195 @@ def _option(
     )
 
 
+def _policies(config: SmeltConfig) -> tuple[PackagePolicy, ...]:
+    return (config.structure, *config.structure.contracts.values())
+
+
 POLICIES = {
-    "LAY007": PolicyActivation(
+    "layout/file-name-convention": PolicyActivation(
         "style.file_naming selects a canonical YAML extension or Compose basename.",
         lambda config: (
             config.structure.file_naming.yaml_extension is not None
             or config.structure.file_naming.compose_basename is not None
         ),
     ),
-    "LAY013": PolicyActivation(
+    "layout/workspace-layout-convention": PolicyActivation(
         "project.workspace is uv and project.workspace_layout selects flat or src.",
         lambda config: (
             config.project.workspace == "uv"
             and config.project.workspace_layout is not None
         ),
     ),
-    "ARC015": PolicyActivation(
+    "architecture/forbidden-importer": PolicyActivation(
         "architecture.importers specifies who may directly import a dependency.",
         lambda config: bool(config.architecture.importers),
     ),
-    "ARC016": PolicyActivation(
+    "api/forbidden-symbol-import": PolicyActivation(
         "A package restricts named imports from a public entry point for specific consumers.",
         lambda config: any(
             contract.symbols for contract in config.structure.contracts.values()
         ),
     ),
-    "ARC017": PolicyActivation(
+    "architecture/eager-optional-import": PolicyActivation(
         "architecture.optional_imports declares entry modules and optional imports.",
         lambda config: bool(config.architecture.optional_imports),
     ),
-    "ARC001": PolicyActivation(
+    "architecture/forbidden-layer-dependency": PolicyActivation(
         "architecture.layers defines layer dependencies.",
         lambda config: bool(config.architecture.layers),
     ),
-    "ARC002": PolicyActivation(
+    "architecture/cross-feature-import": PolicyActivation(
         "architecture.features defines feature boundaries.",
         lambda config: config.architecture.features is not None,
     ),
-    "ARC003": PolicyActivation(
-        "A layer's third_party policy restricts dependencies.",
-        lambda config: any(
-            layer.third_party.default == "deny" or layer.third_party.deny
-            for layer in config.architecture.layers.values()
-        ),
-    ),
-    "ARC005": PolicyActivation(
+    "architecture/shared-imports-feature": PolicyActivation(
         "architecture.shared or a layer module binding declares shared/central modules.",
         lambda config: bool(
             config.architecture.shared or config.architecture.has_module_bindings
         ),
     ),
-    "ARC006": PolicyActivation(
+    "architecture/composition-root-leak": PolicyActivation(
         "architecture.composition_root or architecture.wiring declares assembly boundaries.",
         lambda config: bool(
             config.architecture.composition_root or config.architecture.wiring
         ),
     ),
-    "ARC007": PolicyActivation(
+    "api/forbidden-module-import": PolicyActivation(
         "A package API declares public entry points, including an explicitly empty public list.",
         lambda config: any(
             contract.public is not None
             for contract in config.structure.contracts.values()
         ),
     ),
-    "IMP001": PolicyActivation(
+    "api/excess-package-import-paths": PolicyActivation(
         "A package API sets min_imports_to_bundle.",
         lambda config: any(
             contract.min_imports_to_bundle is not None
             for contract in config.structure.contracts.values()
         ),
     ),
-    "ARC008": PolicyActivation(
+    "api/missing-facade-export": PolicyActivation(
         "A package API sets min_importers_to_export.",
         lambda config: any(
             contract.min_importers_to_export is not None
             for contract in config.structure.contracts.values()
         ),
     ),
-    "IMP002": _option(
+    "complexity/excess-module-imports": option_policy(
         "module_import_exemptions",
         "style or a package override sets module_import_exemptions.",
         required=False,
     ),
-    "TYP009": _option(
+    "modeling/anonymous-dict-return": option_policy(
         "anonymous_dict_min_keys",
         "style or a package override sets anonymous_dict_min_keys.",
         required=False,
     ),
-    "ARC009": PolicyActivation(
+    "architecture/member-boundary": PolicyActivation(
         "architecture.members declares workspace member boundaries.",
         lambda config: bool(config.architecture.members),
     ),
-    "ARC010": PolicyActivation(
+    "architecture/undeclared-member-dependency": PolicyActivation(
         "project.workspace is uv; static member metadata declares dependencies.",
         lambda config: config.project.workspace == "uv",
     ),
-    "LAY001": PolicyActivation(
-        "style.forbidden_names contains naming restrictions.",
-        lambda config: bool(config.structure.forbidden_names),
+    "layout/module-name-convention": PolicyActivation(
+        "style.forbidden_names lists names or a policy forbids private modules.",
+        lambda config: (
+            bool(config.structure.forbidden_names)
+            or any(policy.private_modules == "forbid" for policy in _policies(config))
+        ),
     ),
-    "MOD002": _option(
+    "modeling/forbidden-class-affix": option_policy(
         "forbidden_class_affixes",
         "style or a package override sets forbidden_class_affixes.",
         required=False,
     ),
-    "ARC014": PolicyActivation(
+    "api/missing-required-module": PolicyActivation(
         "A package API requires modules or named public entry points.",
         lambda config: any(
             contract.required or contract.public
             for contract in config.structure.contracts.values()
         ),
     ),
-    "IMP003": _option("imports", "style or a package override sets imports."),
-    "LAY002": _option(
+    "layout/import-style-convention": option_policy(
+        "imports", "style or a package override sets imports."
+    ),
+    "layout/module-docstring-convention": option_policy(
         "module_docstrings",
         "style or a package override sets module_docstrings to require or forbid.",
         lambda value: value in {"forbid", "require"},
     ),
-    "TYP001": _option(
+    "typing/forbidden-future-annotations": option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to forbid or when-needed.",
         lambda value: value in {"forbid", "when-needed"},
     ),
-    "TYP002": _option(
+    "typing/redundant-future-annotations": option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to when-needed.",
         lambda value: value == "when-needed",
     ),
-    "LAY003": _option(
-        "private_modules",
-        "style or a package override sets private_modules to forbid.",
-        lambda value: value == "forbid",
-    ),
-    "IDM002": _option(
+    "idioms/prefer-match-type-dispatch": option_policy(
         "type_dispatch",
         "style or a package override sets type_dispatch.style to match.",
         lambda value: value is not None and value.style == "match",
     ),
-    "VIS004": _option(
+    "visibility/prefer-private-symbol": option_policy(
         "public_attribute_boundary",
         "style or a package override sets public_attribute_boundary.",
         required=False,
     ),
-    "VIS005": _option(
+    "visibility/foreign-private-access": option_policy(
         "private_attribute_boundary",
         "style or a package override sets private_attribute_boundary.",
         required=False,
     ),
-    "CPX001": _option(
+    "complexity/excess-attribute-depth": option_policy(
         "navigation",
         "style or a package override sets navigation.",
         required=False,
     ),
-    "MOD004": _option(
+    "modeling/str-enum-value-convention": option_policy(
         "str_enum_values",
         "style or a package override sets str_enum_values.",
         required=False,
     ),
-    "MOD006": _option(
+    "modeling/missing-dataclass-option": option_policy(
         "dataclass_options",
         "style or a package override sets dataclass_options, including [].",
     ),
-    "IMP004": _option(
+    "api/prefer-facade-import": option_policy(
         "third_party_reexports",
         "style or a package override lists third_party_reexports.",
         bool,
         required=False,
     ),
-    "MOD007": _option("bases", "style or a package override sets bases, including {}."),
-    "MOD008": _option(
+    "modeling/prefer-project-base-class": option_policy(
+        "bases", "style or a package override sets bases, including {}."
+    ),
+    "modeling/prefer-domain-exception": option_policy(
         "errors", "style or a package override sets errors, including {}."
     ),
-    "VIS008": _option(
+    "api/reexport-convention": option_policy(
         "reexports",
         "style or a package override sets reexports to all or alias.",
         lambda value: value in {"all", "alias"},
         required=False,
     ),
-    "TST001": PolicyActivation(
+    "tests/misplaced-test": PolicyActivation(
         "tests.layout is mirror.", lambda config: config.tests.layout == "mirror"
     ),
-    "TST003": PolicyActivation(
+    "tests/forbidden-mock": PolicyActivation(
         "tests.forbidden_mock_paths contains test path patterns.",
         lambda config: bool(config.tests.forbidden_mock_paths),
     ),
-    "TST018": PolicyActivation(
+    "tests/inline-cleanup": PolicyActivation(
         "tests.repeated_cleanup selects review of repeated lifecycle code.",
         lambda config: config.tests.repeated_cleanup is not None,
         required=False,
     ),
-    "TST005": PolicyActivation(
+    "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
     ),

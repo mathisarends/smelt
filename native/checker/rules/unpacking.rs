@@ -1,4 +1,4 @@
-//! IDM010 and IDM011 review two distinct ways to hide fields behind **.
+//! idioms/conditional-dict-unpacking and typing/implicit-keyword-contract review two distinct ways to hide fields behind **.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, unshadowed_bindings};
 use crate::checker::analysis::dictionaries::{assignment, string_keys};

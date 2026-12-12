@@ -1,4 +1,4 @@
-//! CPX007: `complexity/excess-constructor-decisions`.
+//! complexity/excess-constructor-decisions: `complexity/excess-constructor-decisions`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::analysis::dump::{dump_elif, dump_expr, dump_stmt, sha256_hex};

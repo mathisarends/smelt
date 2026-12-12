@@ -5,9 +5,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class EagerOptionalImport(Rule):
-    activation = POLICIES["ARC017"]
-    code = "ARC017"
+    activation = POLICIES["architecture/eager-optional-import"]
     name = "architecture/eager-optional-import"
+    code = name
     category = Category.ARCHITECTURE
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(

@@ -30,19 +30,47 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
-pub const IMPORT_RULES: [&str; 15] = [
-    "ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006", "ARC007", "ARC008", "ARC009",
-    "ARC010", "ARC015", "ARC016", "ARC017", "IMP001", "IMP002",
+pub const IMPORT_RULES: [&str; 14] = [
+    "architecture/forbidden-layer-dependency",
+    "architecture/cross-feature-import",
+    "architecture/import-cycle",
+    "architecture/shared-imports-feature",
+    "architecture/composition-root-leak",
+    "api/forbidden-module-import",
+    "api/missing-facade-export",
+    "architecture/member-boundary",
+    "architecture/undeclared-member-dependency",
+    "architecture/forbidden-importer",
+    "api/forbidden-symbol-import",
+    "architecture/eager-optional-import",
+    "api/excess-package-import-paths",
+    "complexity/excess-module-imports",
 ];
 
 /// The import rules that read the project imports of discovered tests.
-pub const TEST_IMPORT_RULES: [&str; 3] = ["ARC007", "ARC008", "IMP001"];
+pub const TEST_IMPORT_RULES: [&str; 3] = [
+    "api/forbidden-module-import",
+    "api/missing-facade-export",
+    "api/excess-package-import-paths",
+];
 
 /// Winner and the codes it makes redundant when both report the same root cause.
 const SPECIFICITY: [(&str, [&str; 2]); 2] = [
-    ("ARC013", ["ARC011", "ARC012"]),
+    (
+        "architecture/uncovered-source",
+        [
+            "architecture/unknown-layer",
+            "architecture/unclassified-module",
+        ],
+    ),
     // Shared or central code importing a feature: the feature import is the cause.
-    ("ARC005", ["ARC001", "ARC006"]),
+    (
+        "architecture/shared-imports-feature",
+        [
+            "architecture/forbidden-layer-dependency",
+            "architecture/composition-root-leak",
+        ],
+    ),
 ];
 
 /// The project-wide facts the import rules read.
@@ -66,9 +94,19 @@ pub struct GraphContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const NAMESPACE_RULES: [&str; 2] = ["ARC007", "IMP001"];
-const FACADE_USAGE_RULES: [&str; 3] = ["ARC008", "ARC016", "IMP001"];
-const WORKSPACE_RULES: [&str; 2] = ["ARC009", "ARC010"];
+const NAMESPACE_RULES: [&str; 2] = [
+    "api/forbidden-module-import",
+    "api/excess-package-import-paths",
+];
+const FACADE_USAGE_RULES: [&str; 3] = [
+    "api/missing-facade-export",
+    "api/forbidden-symbol-import",
+    "api/excess-package-import-paths",
+];
+const WORKSPACE_RULES: [&str; 2] = [
+    "architecture/member-boundary",
+    "architecture/undeclared-member-dependency",
+];
 
 impl<'a> GraphContext<'a> {
     /// Build the facts `rules` read, in parallel, before the rules run.
@@ -219,7 +257,10 @@ pub fn findings<'r>(
     for raised in per_rule {
         found.extend(raised?);
     }
-    let usage = if reads_fact(rules, &["ARC002", "MET007"]) {
+    let usage = if reads_fact(
+        rules,
+        &["architecture/cross-feature-import", "meta/unused-allowance"],
+    ) {
         allowances::collect(context, scope, &boundary)
     } else {
         Vec::new()
@@ -237,21 +278,32 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
-            "ARC015" => permissions::check_importers(rule, context),
-            "ARC016" => permissions::check_symbols(rule, context),
-            "ARC017" => optional::check(rule, context),
-            "ARC001" => boundaries::check_layers(rule, context, boundary),
-            "ARC002" => boundaries::check_cross_feature(rule, context, boundary),
-            "ARC003" => boundaries::check_third_party(rule, context, boundary),
-            "ARC004" => cycles::check(rule, context),
-            "ARC005" => boundaries::check_shared(rule, context, boundary),
-            "ARC006" => boundaries::check_composition_root(rule, context, boundary),
-            "ARC007" => contracts::check_private_modules(rule, context),
-            "ARC008" => facades::check(rule, context)?,
-            "ARC009" => members::check_boundaries(rule, context)?,
-            "ARC010" => members::check_declarations(rule, context)?,
-            "IMP001" => contracts::check_bundles(rule, context)?,
-            "IMP002" => fanout::check(rule, context),
+            "architecture/forbidden-importer" => permissions::check_importers(rule, context),
+            "api/forbidden-symbol-import" => permissions::check_symbols(rule, context),
+            "architecture/eager-optional-import" => optional::check(rule, context),
+            "architecture/forbidden-layer-dependency" => {
+                let mut findings = boundaries::check_layers(rule, context, boundary);
+                findings.extend(boundaries::check_third_party(rule, context, boundary));
+                findings
+            }
+            "architecture/cross-feature-import" => {
+                boundaries::check_cross_feature(rule, context, boundary)
+            }
+            "architecture/import-cycle" => cycles::check(rule, context),
+            "architecture/shared-imports-feature" => {
+                boundaries::check_shared(rule, context, boundary)
+            }
+            "architecture/composition-root-leak" => {
+                boundaries::check_composition_root(rule, context, boundary)
+            }
+            "api/forbidden-module-import" => contracts::check_private_modules(rule, context),
+            "api/missing-facade-export" => facades::check(rule, context)?,
+            "architecture/member-boundary" => members::check_boundaries(rule, context)?,
+            "architecture/undeclared-member-dependency" => {
+                members::check_declarations(rule, context)?
+            }
+            "api/excess-package-import-paths" => contracts::check_bundles(rule, context)?,
+            "complexity/excess-module-imports" => fanout::check(rule, context),
             _ => Vec::new(),
         };
         for mut violation in raised {
@@ -367,7 +419,7 @@ fn import_violation_at(
 ) -> Violation {
     let info = context.model.info(&detail.importer);
     let target_module = match finding.chain.last() {
-        Some(link) if rule.code != "ARC004" => link.imported.clone(),
+        Some(link) if rule.code != "architecture/import-cycle" => link.imported.clone(),
         _ => detail.imported.clone(),
     };
     let edge = finding.edge.unwrap_or_else(|| {

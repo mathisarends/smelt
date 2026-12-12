@@ -54,7 +54,7 @@ def evaluate(
     options: EvaluationOptions,
 ) -> dict[
     str, Any
-]:  # smelt: ignore[visibility/test-only-public-function] -- Public evaluation entry point called by excluded scripts/evaluate.py.
+]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public evaluation entry point called by excluded scripts/evaluate.py.
     """Never fix sources, alter policy, install packages, suppress findings or record debt."""
     if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
         raise ValueError("timeout must be finite and positive")
@@ -204,9 +204,9 @@ def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> dict[str,
             updated.append({"before": old, "after": finding})
     return {
         "before": dict(
-            sorted(Counter(v["code"] for v in before["violations"]).items())
+            sorted(Counter(v["rule"] for v in before["violations"]).items())
         ),
-        "after": dict(sorted(Counter(v["code"] for v in after["violations"]).items())),
+        "after": dict(sorted(Counter(v["rule"] for v in after["violations"]).items())),
         "added": added,
         "removed": [finding for key in sorted(remaining) for finding in remaining[key]],
         "updated": updated,
@@ -220,7 +220,6 @@ def _identity(finding: dict[str, Any]) -> str:
         [
             finding.get(key)
             for key in (
-                "code",
                 "path",
                 "line",
                 "column",
@@ -308,7 +307,7 @@ def _report(result: dict[str, Any]) -> dict[str, Any] | None:
     for finding in value["violations"]:
         if (
             not isinstance(finding, dict)
-            or not isinstance(finding.get("code"), str)
+            or not isinstance(finding.get("rule"), str)
             or (
                 finding.get("expected") is not None
                 and not isinstance(finding["expected"], dict)

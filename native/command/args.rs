@@ -217,15 +217,23 @@ mod tests {
                 .expect("supported")
                 .staged
         );
-        let detailed = parse(&arguments("check --select CPX001 --verbose")).expect("supported");
+        let detailed = parse(&arguments(
+            "check --select complexity/excess-attribute-depth --verbose",
+        ))
+        .expect("supported");
         assert!(!detailed.rule_view(1));
-        let selected = parse(&arguments("check --select CPX001")).expect("supported");
+        let selected = parse(&arguments(
+            "check --select complexity/excess-attribute-depth",
+        ))
+        .expect("supported");
         assert!(selected.rule_view(1));
         assert!(!selected.rule_view(2));
         assert!(
-            !parse(&arguments("check --select CPX001 --format concise"))
-                .expect("supported")
-                .rule_view(1)
+            !parse(&arguments(
+                "check --select complexity/excess-attribute-depth --format concise"
+            ))
+            .expect("supported")
+            .rule_view(1)
         );
         for unsupported in [
             "check --changed --staged",

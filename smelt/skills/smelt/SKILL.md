@@ -30,9 +30,9 @@ installed skill records the CLI version that installed it.
 3. After editing, run `smelt check --changed --fail-on warning --format concise`
    (one line per finding; a repair shared by several findings is listed once
    below them). Use `--format text` for evidence and import chains, `--format json`
-   only when a tool parses the report. Use `smelt explain <code-or-name>` and fix the underlying
+   only when a tool parses the report. Use `smelt explain <rule-name>` and fix the underlying
    behavior or dependency. Run relevant tests and the project's other checks too.
-   To adopt or tighten one rule, run `smelt check --select <code-or-name>`: it
+   To adopt or tighten one rule, run `smelt check --select <rule-name>`: it
    prints the rule's brief (smell, no smell, fix) and its findings grouped by
    decision, also for a rule that is still off. Resolve them, then add the
    `rules` entry it names. `--verbose` shows the evidence of each finding.
@@ -43,7 +43,7 @@ installed skill records the CLI version that installed it.
 
 ## Policy and repair rules
 
-- Enable rules individually by name or stable code. A named `on` uses the
+- Enable rules individually by full name. A named `on` uses the
   catalog severity. Families and `ALL` in YAML can only disable or cap
   active rules. Use local `extends` files to share explicit policy.
   A declared policy enables the rule that checks it at the catalog severity;
@@ -51,28 +51,28 @@ installed skill records the CLI version that installed it.
   rule without its required policy is a configuration error.
   After upgrades, run `smelt rules --unconfigured --counts`: enable the rules
   with 0 findings together, then adopt one remaining rule per change.
-- `--select` replaces normal selection and accepts names, families,
-  code prefixes and `ALL`. Explicit `off` entries still apply. Once enabled,
+- `--select` replaces normal selection and accepts names, families
+  and `ALL`. Explicit `off` entries still apply. Once enabled,
   `architecture/uncovered-source` takes precedence over selection and severity settings.
 - Normal checks are read-only. `--fix` writes permitted source-ordering repairs;
-  behavior-changing TYP003 repairs also need `--unsafe-fixes` and review of falsy
+  behavior-changing idioms/fallback-on-falsy-value repairs also need `--unsafe-fixes` and review of falsy
   values. `--unsafe-fixes` alone writes nothing. `--staged` rejects `--fix`.
-- Review new style policies before adopting them. MOD004 `modeling/str-enum-value-convention`
+- Review new style policies before adopting them. modeling/str-enum-value-convention
   follows `style.str_enum_values` (`explicit` or `auto`); choose the project's
-  convention once and preserve serialized values. VIS006/IDM004 review forwarding
-  methods and name aliases. TYP006 prefers deferred annotations; verify runtime
+  convention once and preserve serialized values. visibility/redundant-private-delegate/idioms/redundant-name-alias review forwarding
+  methods and name aliases. typing/prefer-unquoted-annotations prefers deferred annotations; verify runtime
   annotation consumers before removing quotes or adding a future import.
-  TYP007 reviews anonymous tuple types; repeated shapes can represent distinct
+  modeling/anonymous-tuple-record reviews anonymous tuple types; repeated shapes can represent distinct
   concepts, so name records where field meaning benefits callers rather than
-  merging unrelated types. The `max` of the CPX003 rule entry, in `rules` or
+  merging unrelated types. The `max` of the complexity/excess-positional-parameters rule entry, in `rules` or
   in a style override's `rules`, sets the limit for that scope; after adding
   keyword-only parameters, update all callers, including tests and callbacks.
   These rules have no automatic rewrite.
-- TYP009 reviews fixed-field dictionary returns, including local records.
+- modeling/anonymous-dict-return reviews fixed-field dictionary returns, including local records.
   Use dataclasses for internal values and Pydantic for validated inputs.
-  FWK006 reviews TypedDict declarations in selected packages. Preserve required
-  mapping contracts. TYP011 reviews open keyword signatures, IDM010 conditional
-  dictionary unpacking and IDM011 one-use keyword dictionaries. Review omitted
+  frameworks/prefer-pydantic-model reviews TypedDict declarations in selected packages. Preserve required
+  mapping contracts. typing/implicit-keyword-contract reviews open keyword signatures, idioms/conditional-dict-unpacking conditional
+  dictionary unpacking and typing/implicit-keyword-contract one-use keyword dictionaries. Review omitted
   fields, key precedence and evaluation order before changing these interfaces.
 - Keep shared conventions in `style` and package-specific choices in
   `style.overrides`. Enable an option's rule in an override's `rules` to check
@@ -89,9 +89,9 @@ installed skill records the CLI version that installed it.
 
   Keep package APIs and `style.overrides` with their owning project or member.
   A member without local layers still inherits shared style. Boundaries between
-  members live in root `architecture.members` (ARC009).
+  members live in root `architecture.members` (architecture/member-boundary).
   Declare imported member distributions in `project.dependencies` or
-  `project.optional-dependencies` and configure their uv sources (ARC010);
+  `project.optional-dependencies` and configure their uv sources (architecture/undeclared-member-dependency);
   a source entry alone is not a dependency declaration. Both checks use direct
   production imports. `smelt check --statistics --by member` counts findings,
   including hints, by member; JSON findings carry the member path.
@@ -119,8 +119,8 @@ installed skill records the CLI version that installed it.
   and changes configuration. `smelt debt --prune` removes resolved debt without
   accepting new findings; `smelt debt --show` inspects stored debt read-only.
 - For an intentional local exception, name the specific rule and a reason, for example
-  `# smelt: ignore[architecture/layer-boundary] -- migration tracked in #123`.
-  Rule codes also work. Statement comments do not
+  `# smelt: ignore[architecture/forbidden-layer-dependency] -- migration tracked in #123`.
+  Statement comments do not
   suppress a whole function body. Keep exceptions narrow and address unused ones.
 - Exit codes are `0` for passing, `1` for findings at the failure threshold, `2`
   for usage/configuration/analysis errors. Hints do not fail a check. JSON check

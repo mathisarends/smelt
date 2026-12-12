@@ -1,4 +1,4 @@
-//! LAY008: `layout/misplaced-private-constant`.
+//! layout/misplaced-private-constant: `layout/misplaced-private-constant`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::edits::{Skipped, fix, is_python_space, name_used};
 use crate::checker::analysis::nodes::{is_constant, is_upper, walk_statements};

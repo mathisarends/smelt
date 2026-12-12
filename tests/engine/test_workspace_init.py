@@ -72,7 +72,7 @@ def test_init_writes_shared_root_and_independent_member_drafts(
     }
     assert "layout/definition-order" in config.rules
     # Member layers are checked by the root rule that the draft names.
-    assert config.rules["architecture/layer-boundary"] == "error"
+    assert config.rules["architecture/forbidden-layer-dependency"] == "error"
     assert "rules:" not in (root / "services/api/smelt.yml").read_text(encoding="utf-8")
     write_project(root, {"packages/new/src/new/__init__.py": ""})
     assert "new" in load_config(root / "smelt.yml").config.project.root_packages
@@ -127,7 +127,9 @@ def test_flat_member_draft_leaves_local_layout_to_the_member(
     )
     if not member_only:
         write_project(root, {"smelt.yml": shared})
-    assert {finding.code for finding in check(root).report.violations} == {"ARC013"}
+    assert {finding.code for finding in check(root).report.violations} == {
+        "architecture/uncovered-source"
+    }
     write_project(root, {"libs/core/smelt.yml": "architecture: {shared: [core]}\n"})
     assert check(root).report.violations == []
 
@@ -180,7 +182,9 @@ def test_workspace_init_drafts_mirror_and_defers_incomplete_layers(
     assert ("apps/runner/tests/adapters/test_sync.py" in output) is clash
     assert config.members["apps/worker"].architecture is None
     assert "worker.jobs" in (root / "apps/worker/smelt.yml").read_text(encoding="utf-8")
-    assert "ARC011" not in {v.code for v in check(root).report.violations}
+    assert "architecture/unknown-layer" not in {
+        v.code for v in check(root).report.violations
+    }
 
 
 @pytest.mark.parametrize("member", ["../outside", "services/missing", "packages"])

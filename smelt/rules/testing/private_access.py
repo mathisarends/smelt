@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class PrivateTestAccess(Rule):
     scope = "test"
-    code = "TST002"
     name = "tests/private-access"
+    code = name
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(

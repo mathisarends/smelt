@@ -1,4 +1,4 @@
-//! TYP003: `typing/implicit-optional-default`.
+//! idioms/fallback-on-falsy-value: `idioms/fallback-on-falsy-value`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, import_bindings};
 use crate::checker::analysis::edits::fix;

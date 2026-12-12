@@ -17,7 +17,14 @@ from smelt.rules.activation import PolicyActivation
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
 
-BASELINE = {"ARC011", "MET001", "MET002", "MET003", "MET004", "MET005"}
+BASELINE = {
+    "architecture/unknown-layer",
+    "meta/unused-suppression",
+    "meta/missing-suppression-reason",
+    "meta/resolved-debt",
+    "meta/missing-rule-policy",
+    "meta/uncovered-package-facade",
+}
 
 
 def _loaded(extra: dict[str, object]) -> LoadedConfig:
@@ -50,17 +57,26 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
 @pytest.mark.parametrize(
     ("extra", "expected"),
     [
-        ({"architecture": {"layers": {"domain": {"path": "domain"}}}}, {"ARC001"}),
-        ({"architecture": {"features": {"root": "app.features"}}}, {"ARC002"}),
+        (
+            {"architecture": {"layers": {"domain": {"path": "domain"}}}},
+            {"architecture/forbidden-layer-dependency"},
+        ),
+        (
+            {"architecture": {"features": {"root": "app.features"}}},
+            {"architecture/cross-feature-import"},
+        ),
         (
             {
                 "architecture": {
                     "layers": {"domain": {"path": "domain", "third_party": "deny"}}
                 }
             },
-            {"ARC001", "ARC003"},
+            {"architecture/forbidden-layer-dependency"},
         ),
-        ({"architecture": {"importers": {"yaml": {"only": []}}}}, {"ARC015"}),
+        (
+            {"architecture": {"importers": {"yaml": {"only": []}}}},
+            {"architecture/forbidden-importer"},
+        ),
         (
             {
                 "architecture": {
@@ -69,45 +85,95 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
                     }
                 }
             },
-            {"ARC017"},
+            {"architecture/eager-optional-import"},
         ),
-        ({"architecture": {"shared": ["app.shared"]}}, {"ARC005"}),
+        (
+            {"architecture": {"shared": ["app.shared"]}},
+            {"architecture/shared-imports-feature"},
+        ),
         (
             {
                 "architecture": {
                     "layers": {"infrastructure": {"modules": ["app.platform"]}}
                 }
             },
-            {"ARC001", "ARC005"},
+            {
+                "architecture/forbidden-layer-dependency",
+                "architecture/shared-imports-feature",
+            },
         ),
-        ({"architecture": {"composition_root": ["app.main"]}}, {"ARC006"}),
-        ({"architecture": {"wiring": ["app.di"]}}, {"ARC006"}),
-        ({"style": {"forbidden_names": ["utils"]}}, {"LAY001"}),
-        ({"style": {"module_import_exemptions": []}}, {"IMP002"}),
-        ({"style": {"file_naming": {"yaml_extension": "yaml"}}}, {"LAY007"}),
-        ({"style": {"file_naming": {"compose_basename": "compose"}}}, {"LAY007"}),
+        (
+            {"architecture": {"composition_root": ["app.main"]}},
+            {"architecture/composition-root-leak"},
+        ),
+        (
+            {"architecture": {"wiring": ["app.di"]}},
+            {"architecture/composition-root-leak"},
+        ),
+        ({"style": {"forbidden_names": ["utils"]}}, {"layout/module-name-convention"}),
+        (
+            {"style": {"module_import_exemptions": []}},
+            {"complexity/excess-module-imports"},
+        ),
+        (
+            {"style": {"file_naming": {"yaml_extension": "yaml"}}},
+            {"layout/file-name-convention"},
+        ),
+        (
+            {"style": {"file_naming": {"compose_basename": "compose"}}},
+            {"layout/file-name-convention"},
+        ),
         (
             {"project": {"workspace": "uv", "workspace_layout": "src"}},
-            {"ARC010", "LAY013"},
+            {
+                "architecture/undeclared-member-dependency",
+                "layout/workspace-layout-convention",
+            },
         ),
-        ({"rules": {"architecture/uncovered-source": "error"}}, {"ARC013"}),
-        ({"tests": {"repeated_cleanup": {}}}, {"TST018"}),
-        ({"tests": {"layout": "mirror"}}, {"TST001"}),
-        ({"rules": {"tests/private-access": "error"}}, {"TST002"}),
-        ({"tests": {"forbidden_mock_paths": ["tests/domain/**"]}}, {"TST003"}),
-        ({"rules": {"tests/string-patch-target": "error"}}, {"TST004"}),
+        (
+            {"rules": {"architecture/uncovered-source": "error"}},
+            {"architecture/uncovered-source"},
+        ),
+        ({"tests": {"repeated_cleanup": {}}}, {"tests/inline-cleanup"}),
+        ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
+        ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
+        (
+            {"tests": {"forbidden_mock_paths": ["tests/domain/**"]}},
+            {"tests/forbidden-mock"},
+        ),
+        (
+            {"rules": {"tests/string-patch-target": "error"}},
+            {"tests/string-patch-target"},
+        ),
         (
             {"rules": {"tests/excess-patches": {"severity": "error", "max": 0}}},
-            {"TST005"},
+            {"tests/excess-patches"},
         ),
-        ({"rules": {"tests/missing-outcome-check": "warning"}}, {"TST006"}),
-        ({"rules": {"tests/vacuous-assertion": "warning"}}, {"TST007"}),
-        ({"rules": {"tests/unbounded-wait": "warning"}}, {"TST008"}),
-        ({"rules": {"tests/independent-case-loop": "hint"}}, {"TST009"}),
-        ({"rules": {"tests/missing-await-assertion": "warning"}}, {"TST010"}),
-        ({"rules": {"visibility/test-only-public-function": "warning"}}, {"VIS009"}),
-        ({"rules": {"visibility/test-only-public-attribute": "warning"}}, {"VIS010"}),
-        ({"rules": {"complexity/excess-attribute-depth": "hint"}}, {"CPX001"}),
+        (
+            {"rules": {"tests/missing-outcome-check": "warning"}},
+            {"tests/missing-outcome-check"},
+        ),
+        (
+            {"rules": {"tests/vacuous-assertion": "warning"}},
+            {"tests/vacuous-assertion"},
+        ),
+        ({"rules": {"tests/unbounded-wait": "warning"}}, {"tests/unbounded-wait"}),
+        (
+            {"rules": {"tests/independent-case-loop": "hint"}},
+            {"tests/independent-case-loop"},
+        ),
+        (
+            {"rules": {"tests/missing-await-assertion": "warning"}},
+            {"tests/missing-await-assertion"},
+        ),
+        (
+            {"rules": {"visibility/prefer-private-symbol": "warning"}},
+            {"visibility/prefer-private-symbol"},
+        ),
+        (
+            {"rules": {"complexity/excess-attribute-depth": "hint"}},
+            {"complexity/excess-attribute-depth"},
+        ),
     ],
 )
 def test_a_project_policy_or_a_rules_entry_enables_its_rule(
@@ -119,27 +185,58 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
 @pytest.mark.parametrize(
     ("policy", "expected"),
     [
-        ({"public": []}, {"ARC007"}),
+        ({"public": []}, {"api/forbidden-module-import"}),
         (
             {"public": ["."], "symbols": {".": {"app.consumer": []}}},
-            {"ARC007", "ARC014", "ARC016"},
+            {
+                "api/forbidden-module-import",
+                "api/missing-required-module",
+                "api/forbidden-symbol-import",
+            },
         ),
-        ({"public": ["."]}, {"ARC007", "ARC014"}),
-        ({"required": ["api"]}, {"ARC014"}),
-        ({"min_imports_to_bundle": 3}, {"IMP001"}),
-        ({"module_import_exemptions": ["facades"]}, {"IMP002"}),
-        ({"min_importers_to_export": 3}, {"ARC008"}),
-        ({"imports": {"style": "absolute"}}, {"IMP003"}),
-        ({"module_docstrings": "forbid"}, {"LAY002"}),
-        ({"future_annotations": "forbid"}, {"TYP001"}),
-        ({"future_annotations": "when-needed"}, {"TYP001", "TYP002"}),
-        ({"private_modules": "forbid"}, {"LAY003"}),
-        ({"ordering": {}, "rules": {"layout/definition-order": "error"}}, {"LAY004"}),
-        ({"rules": {"idioms/bundled-instance-assignment": "error"}}, {"IDM001"}),
-        ({"type_dispatch": {}}, {"IDM002"}),
-        ({"rules": {"visibility/internal-public-member": "warning"}}, {"VIS001"}),
-        ({"rules": {"layout/misplaced-static-helper": "hint"}}, {"LAY005"}),
-        ({"rules": {"complexity/excess-attribute-depth": "hint"}}, {"CPX001"}),
+        (
+            {"public": ["."]},
+            {"api/forbidden-module-import", "api/missing-required-module"},
+        ),
+        ({"required": ["api"]}, {"api/missing-required-module"}),
+        ({"min_imports_to_bundle": 3}, {"api/excess-package-import-paths"}),
+        (
+            {"module_import_exemptions": ["facades"]},
+            {"complexity/excess-module-imports"},
+        ),
+        ({"min_importers_to_export": 3}, {"api/missing-facade-export"}),
+        ({"imports": {"style": "absolute"}}, {"layout/import-style-convention"}),
+        ({"module_docstrings": "forbid"}, {"layout/module-docstring-convention"}),
+        ({"future_annotations": "forbid"}, {"typing/forbidden-future-annotations"}),
+        (
+            {"future_annotations": "when-needed"},
+            {
+                "typing/forbidden-future-annotations",
+                "typing/redundant-future-annotations",
+            },
+        ),
+        ({"private_modules": "forbid"}, {"layout/module-name-convention"}),
+        (
+            {"ordering": {}, "rules": {"layout/definition-order": "error"}},
+            {"layout/definition-order"},
+        ),
+        (
+            {"rules": {"idioms/bundled-instance-assignment": "error"}},
+            {"idioms/bundled-instance-assignment"},
+        ),
+        ({"type_dispatch": {}}, {"idioms/prefer-match-type-dispatch"}),
+        (
+            {"rules": {"visibility/prefer-private-symbol": "warning"}},
+            {"visibility/prefer-private-symbol"},
+        ),
+        (
+            {"rules": {"layout/misplaced-static-helper": "hint"}},
+            {"layout/misplaced-static-helper"},
+        ),
+        (
+            {"rules": {"complexity/excess-attribute-depth": "hint"}},
+            {"complexity/excess-attribute-depth"},
+        ),
         (
             {
                 "module_docstrings": "allow",
@@ -148,7 +245,7 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
                 "ordering": {},
                 "type_dispatch": {"style": "allow"},
                 "rules": {
-                    "visibility/internal-public-member": "off",
+                    "visibility/prefer-private-symbol": "off",
                     "layout/misplaced-static-helper": "off",
                     "idioms/bundled-instance-assignment": "off",
                     "layout/definition-order": "off",
@@ -172,21 +269,24 @@ def test_a_package_policy_or_a_rules_entry_enables_its_rule(
 
 
 SHARED_OPTIONS = [
-    ({"module_import_exemptions": []}, {"IMP002"}),
-    ({"imports": {"style": "absolute"}}, {"IMP003"}),
-    ({"module_docstrings": "require"}, {"LAY002"}),
-    ({"future_annotations": "when-needed"}, {"TYP001", "TYP002"}),
-    ({"private_modules": "forbid"}, {"LAY003"}),
-    ({"type_dispatch": {}}, {"IDM002"}),
-    ({"public_attribute_boundary": "module"}, {"VIS004"}),
-    ({"private_attribute_boundary": "package"}, {"VIS005"}),
-    ({"navigation": {}}, {"CPX001"}),
-    ({"str_enum_values": "auto"}, {"MOD004"}),
-    ({"dataclass_options": []}, {"MOD006"}),
-    ({"bases": {}}, {"MOD007"}),
-    ({"errors": {}}, {"MOD008"}),
-    ({"reexports": "all"}, {"VIS008"}),
-    ({"reexports": "alias"}, {"VIS008"}),
+    ({"module_import_exemptions": []}, {"complexity/excess-module-imports"}),
+    ({"imports": {"style": "absolute"}}, {"layout/import-style-convention"}),
+    ({"module_docstrings": "require"}, {"layout/module-docstring-convention"}),
+    (
+        {"future_annotations": "when-needed"},
+        {"typing/forbidden-future-annotations", "typing/redundant-future-annotations"},
+    ),
+    ({"private_modules": "forbid"}, {"layout/module-name-convention"}),
+    ({"type_dispatch": {}}, {"idioms/prefer-match-type-dispatch"}),
+    ({"public_attribute_boundary": "module"}, {"visibility/prefer-private-symbol"}),
+    ({"private_attribute_boundary": "package"}, {"visibility/foreign-private-access"}),
+    ({"navigation": {}}, {"complexity/excess-attribute-depth"}),
+    ({"str_enum_values": "auto"}, {"modeling/str-enum-value-convention"}),
+    ({"dataclass_options": []}, {"modeling/missing-dataclass-option"}),
+    ({"bases": {}}, {"modeling/prefer-project-base-class"}),
+    ({"errors": {}}, {"modeling/prefer-domain-exception"}),
+    ({"reexports": "all"}, {"api/reexport-convention"}),
+    ({"reexports": "alias"}, {"api/reexport-convention"}),
 ]
 
 
@@ -222,7 +322,7 @@ def test_off_keeps_a_declared_policy_unchecked() -> None:
         _checked(
             {
                 "style": {"module_import_exemptions": []},
-                "rules": {"imports/excess-module-imports": "off"},
+                "rules": {"complexity/excess-module-imports": "off"},
             }
         )
         == set()
@@ -244,14 +344,16 @@ def test_a_broad_off_keeps_a_declared_policy_unchecked() -> None:
 def test_a_rules_entry_sets_the_severity_of_a_declared_policy() -> None:
     extra: dict[str, object] = {
         "architecture": {"layers": {"domain": {"path": "domain"}}},
-        "rules": {"architecture/layer-boundary": "warning"},
+        "rules": {"architecture/forbidden-layer-dependency": "warning"},
     }
 
     active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
 
-    assert [severity.value for rule, severity in active if rule.code == "ARC001"] == [
-        "warning"
-    ]
+    assert [
+        severity.value
+        for rule, severity in active
+        if rule.code == "architecture/forbidden-layer-dependency"
+    ] == ["warning"]
 
 
 def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
@@ -264,7 +366,7 @@ def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
     assert [
         (severity, rule.default_severity)
         for rule, severity in active
-        if rule.code == "ARC001"
+        if rule.code == "architecture/forbidden-layer-dependency"
     ] == [(Severity.ERROR, Severity.ERROR)]
 
 
@@ -276,13 +378,20 @@ def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
 
     active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
 
-    assert [severity for rule, severity in active if rule.code == "ARC001"] == [
-        Severity.HINT
-    ]
+    assert [
+        severity
+        for rule, severity in active
+        if rule.code == "architecture/forbidden-layer-dependency"
+    ] == [Severity.HINT]
 
 
 @pytest.mark.parametrize(
-    "rule", ["architecture/layer-boundary", "IMP003", "tests/misplaced-test"]
+    "rule",
+    [
+        "architecture/forbidden-layer-dependency",
+        "layout/import-style-convention",
+        "tests/misplaced-test",
+    ],
 )
 def test_a_rule_without_its_required_policy_is_a_config_error(rule: str) -> None:
     with pytest.raises(ConfigError, match="policy is missing") as caught:
@@ -293,7 +402,7 @@ def test_a_rule_without_its_required_policy_is_a_config_error(rule: str) -> None
 
 def test_a_rule_with_built_in_defaults_needs_no_policy() -> None:
     assert _checked({"rules": {"complexity/excess-positional-parameters": "on"}}) == {
-        "CPX003"
+        "complexity/excess-positional-parameters"
     }
 
 
@@ -313,7 +422,7 @@ def test_an_override_option_is_enabled_in_that_override() -> None:
 
     [(rule, locations)] = settings.policy_enablements()
 
-    assert rule.code == "IMP002"
+    assert rule.code == "complexity/excess-module-imports"
     assert locations == (("style", "overrides", "api", "rules"),)
     assert settings.status(rule) == RuleStatus("scoped")
     assert settings.global_value(rule) is None
@@ -325,19 +434,26 @@ def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
         == BASELINE
     )
     assert _active(
-        {"rules": {"ARC004": "error", "architecture/unclassified-module": "warning"}}
-    ) == BASELINE | {"ARC004", "ARC012"}
+        {
+            "rules": {
+                "architecture/import-cycle": "error",
+                "architecture/unclassified-module": "warning",
+            }
+        }
+    ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}
 
 
-def test_prefix_selection_enables_opt_in_rules_and_replaces_normal_selection() -> None:
+def test_family_selection_enables_opt_in_rules_and_replaces_normal_selection() -> None:
     expected = {
-        rule.code for rule in build_rule_set().rules if rule.code.startswith("VIS")
+        rule.code
+        for rule in build_rule_set().rules
+        if rule.code.startswith("visibility/")
     }
-    assert _active({}, CheckOptions(select=("vis",))) == expected
+    assert _active({}, CheckOptions(select=("visibility",))) == expected
 
 
 def test_retired_smt_prefix_is_rejected_with_the_upgrade_hint() -> None:
-    with pytest.raises(InvalidOptionError, match="SMT codes were replaced"):
+    with pytest.raises(InvalidOptionError, match="code prefixes"):
         _active({}, CheckOptions(select=("smt3",)))
 
 
@@ -349,10 +465,11 @@ def test_all_selects_every_supported_rule() -> None:
 
 def test_off_and_ignore_win_over_explicit_selection() -> None:
     active = _active(
-        {"rules": {"ARC004": "off"}}, CheckOptions(select=("ALL",), ignore=("LAY",))
+        {"rules": {"architecture/import-cycle": "off"}},
+        CheckOptions(select=("ALL",), ignore=("layout",)),
     )
-    assert "ARC004" not in active
-    assert not any(code.startswith("LAY") for code in active)
+    assert "architecture/import-cycle" not in active
+    assert not any(code.startswith("layout/") for code in active)
     assert _active({}, CheckOptions(ignore=("ALL",))) == set()
 
 
@@ -371,15 +488,15 @@ def test_the_coverage_guard_only_reports_errors(value: str) -> None:
 
 
 def test_a_broad_off_leaves_the_coverage_guard_enabled() -> None:
-    assert "ARC013" in _active(
+    assert "architecture/uncovered-source" in _active(
         {"rules": {"architecture/uncovered-source": "error", "ALL": "off"}}
     )
 
 
 def test_strict_coverage_still_runs_outside_a_select_prefix() -> None:
-    assert "ARC013" in _active(
+    assert "architecture/uncovered-source" in _active(
         {"rules": {"architecture/uncovered-source": "error"}},
-        CheckOptions(select=("ARC",)),
+        CheckOptions(select=("architecture",)),
     )
 
 

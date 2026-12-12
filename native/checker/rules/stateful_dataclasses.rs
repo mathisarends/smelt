@@ -1,4 +1,4 @@
-//! MOD005: `modeling/dataclass-field-mutation`.
+//! modeling/dataclass-field-mutation: `modeling/dataclass-field-mutation`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::dotted_tail;
 use crate::checker::analysis::nodes::{all_classes, parse_eval};

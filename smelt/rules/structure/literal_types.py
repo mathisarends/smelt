@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DuplicateLiteralType(Rule):
-    code = "TYP005"
     name = "typing/duplicate-literal-type"
+    code = name
     category = Category.TYPING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
@@ -24,8 +24,8 @@ class DuplicateLiteralType(Rule):
 
 
 class DuplicateEnumLiteral(Rule):
-    code = "TYP010"
-    name = "typing/duplicate-enum-literal"
+    name = "typing/literal-duplicates-enum"
+    code = name
     category = Category.TYPING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})

@@ -5,8 +5,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 class IncompleteCoverage(Rule):
     scope = "project"
-    code = "ARC013"
     name = "architecture/uncovered-source"
+    code = name
     category = Category.ARCHITECTURE
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})

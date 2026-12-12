@@ -27,29 +27,39 @@ def test_configured_coverage_is_dropped_with_an_empty_project() -> None:
 
 def test_strict_coverage_keeps_an_existing_guard_setting() -> None:
     migrated = migrate_policy(
-        "version: 1\nproject: {coverage: strict}\nrules: {ARC013: error}\n"
+        "version: 1\nproject: {coverage: strict}\nrules: {architecture/uncovered-source: error}\n"
     )
 
-    assert yaml.safe_load(migrated.text)["rules"] == {"ARC013": "error"}
+    assert yaml.safe_load(migrated.text)["rules"] == {
+        "architecture/uncovered-source": "error"
+    }
 
 
 def test_enable_rules_adds_missing_entries_and_keeps_comments() -> None:
-    text = "version: 1  # policy\nrules:\n  architecture/layer-boundary: hint\n"
+    text = "version: 1  # policy\nrules:\n  architecture/forbidden-layer-dependency: hint\n"
 
     migrated = enable_rules(
         text,
         [
-            RuleEnablement(("rules",), "architecture/layer-boundary", "error"),
-            RuleEnablement(("style", "overrides", "api", "rules"), "CPX003", "warning"),
+            RuleEnablement(
+                ("rules",), "architecture/forbidden-layer-dependency", "error"
+            ),
+            RuleEnablement(
+                ("style", "overrides", "api", "rules"),
+                "complexity/excess-positional-parameters",
+                "warning",
+            ),
         ],
     )
 
     assert "# policy" in migrated.text
     data = yaml.safe_load(migrated.text)
-    assert data["rules"] == {"architecture/layer-boundary": "hint"}
-    assert data["style"]["overrides"]["api"]["rules"] == {"CPX003": "warning"}
+    assert data["rules"] == {"architecture/forbidden-layer-dependency": "hint"}
+    assert data["style"]["overrides"]["api"]["rules"] == {
+        "complexity/excess-positional-parameters": "warning"
+    }
     assert migrated.notes == (
-        "Enabled CPX003 in style.overrides.api.rules; its policy enabled it implicitly before.",
+        "Enabled complexity/excess-positional-parameters in style.overrides.api.rules; its policy enabled it implicitly before.",
     )
 
 
@@ -60,20 +70,37 @@ def test_enable_rules_without_entries_keeps_the_text() -> None:
 
 
 def test_enable_rules_appends_before_the_blank_line_closing_the_map() -> None:
-    text = "rules:\n  ARC004: error\n\nproject: {}\n"
+    text = "rules:\n  architecture/import-cycle: error\n\nproject: {}\n"
 
-    migrated = enable_rules(text, [RuleEnablement(("rules",), "ARC001", "error")])
+    migrated = enable_rules(
+        text,
+        [
+            RuleEnablement(
+                ("rules",), "architecture/forbidden-layer-dependency", "error"
+            )
+        ],
+    )
 
-    assert migrated.text == "rules:\n  ARC004: error\n  ARC001: error\n\nproject: {}\n"
+    assert (
+        migrated.text
+        == "rules:\n  architecture/import-cycle: error\n  architecture/forbidden-layer-dependency: error\n\nproject: {}\n"
+    )
 
 
 def test_enable_rules_keeps_the_inline_comment_of_the_last_entry() -> None:
-    text = "rules:\n  ARC004: error  # keep\n\nproject: {}\n"
+    text = "rules:\n  architecture/import-cycle: error  # keep\n\nproject: {}\n"
 
-    migrated = enable_rules(text, [RuleEnablement(("rules",), "ARC001", "error")])
+    migrated = enable_rules(
+        text,
+        [
+            RuleEnablement(
+                ("rules",), "architecture/forbidden-layer-dependency", "error"
+            )
+        ],
+    )
 
     assert migrated.text == (
-        "rules:\n  ARC004: error  # keep\n  ARC001: error\n\nproject: {}\n"
+        "rules:\n  architecture/import-cycle: error  # keep\n  architecture/forbidden-layer-dependency: error\n\nproject: {}\n"
     )
 
 
@@ -106,16 +133,16 @@ rules:
         "tests/excess-patches": {"severity": "error", "max": 0},
     }
     overrides = data["style"]["overrides"]
-    # The root enables CPX003, so the override refines only the limit.
+    # The root enables complexity/excess-positional-parameters, so the override refines only the limit.
     assert overrides["api"]["rules"] == {
         "complexity/excess-positional-parameters": {
             "max": 2,
             "reason": "Handlers take named input.",
         }
     }
-    # The override option enabled CPX006 there, so its entry keeps the default severity.
+    # The override option enabled complexity/excess-comprehension-steps there, so its entry keeps the default severity.
     assert overrides["jobs"]["rules"] == {
-        "complexity/excess-comprehension-loops": {"severity": "hint", "max": 2}
+        "complexity/excess-comprehension-steps": {"severity": "hint", "max": 2}
     }
     assert migrated.notes == (
         "Moved style.max_positional_parameters to "
@@ -124,7 +151,7 @@ rules:
         "Moved style.overrides.api.max_positional_parameters to "
         "style.overrides.api.rules.complexity/excess-positional-parameters.max.",
         "Moved style.overrides.jobs.max_comprehension_loops to "
-        "style.overrides.jobs.rules.complexity/excess-comprehension-loops.max.",
+        "style.overrides.jobs.rules.complexity/excess-comprehension-steps.max.",
         "Updated version 1 to version 2.",
     )
 
@@ -136,4 +163,6 @@ def test_pre_family_codes_become_rule_names() -> None:
 
     data = yaml.safe_load(migrated.text)
     assert data["rules"] == {"complexity/excess-positional-parameters": "error"}
-    assert data["ignore"] == [{"rule": "ARC001", "paths": ["a.py"]}]
+    assert data["ignore"] == [
+        {"rule": "architecture/forbidden-layer-dependency", "paths": ["a.py"]}
+    ]

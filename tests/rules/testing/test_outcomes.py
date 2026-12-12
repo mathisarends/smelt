@@ -71,7 +71,7 @@ def test_conditional_outcomes_review_only_skippable_evidence(
             "tests/test_result.py": source,
         },
     )
-    found = violations(root, CheckOptions(select=("TST007",)))
+    found = violations(root, CheckOptions(select=("tests/vacuous-assertion",)))
     assert [
         entry["kind"]
         for violation in found
@@ -115,7 +115,9 @@ def test_missing_outcome_explains_existing_helper_limits(
             "tests/test_run.py": source,
         },
     )
-    [finding] = violations(tmp_path, CheckOptions(select=("TST006",)))
+    [finding] = violations(
+        tmp_path, CheckOptions(select=("tests/missing-outcome-check",))
+    )
     assert finding.expected is not None
     assert finding.expected["helper_review"][0]["reason"] == reason
     assert finding.expected["analysis_limits"]["helper_hops"] == 1
@@ -132,7 +134,10 @@ def test_configured_imported_assertion_helper_remains_an_explicit_contract(
             "tests/test_run.py": "from tests.support import verify\nasync def test_run():\n    await verify()\n",
         },
     )
-    assert violations(tmp_path, CheckOptions(select=("TST006",))) == []
+    assert (
+        violations(tmp_path, CheckOptions(select=("tests/missing-outcome-check",)))
+        == []
+    )
 
 
 @pytest.mark.parametrize(
@@ -210,7 +215,9 @@ def test_checked_inline_python_assertions_are_static_evidence(
         },
     )
     found = violations(tmp_path)
-    assert [finding.code for finding in found] == (["TST006"] if flagged else [])
+    assert [finding.code for finding in found] == (
+        ["tests/missing-outcome-check"] if flagged else []
+    )
 
 
 @pytest.mark.parametrize("observed", [0, 1])
@@ -252,7 +259,7 @@ def test_outcome_evidence(tmp_path: Path, body: str, flagged: bool) -> None:
             + "\n",
         },
     )
-    found = violations(tmp_path, CheckOptions(select=("TST006",)))
+    found = violations(tmp_path, CheckOptions(select=("tests/missing-outcome-check",)))
     assert bool(found) is flagged
     if found:
         assert found[0].severity.value == "warning"
@@ -268,7 +275,10 @@ def test_assertion_helper_is_configurable_and_alias_aware(tmp_path: Path) -> Non
             "tests/test_service.py": "from tests.assertions import assert_user as verify\ndef test_run(): verify(user)",
         },
     )
-    assert violations(tmp_path, CheckOptions(select=("TST006",))) == []
+    assert (
+        violations(tmp_path, CheckOptions(select=("tests/missing-outcome-check",)))
+        == []
+    )
 
 
 def test_event_observations_share_deadline_recognition(tmp_path: Path) -> None:
@@ -294,7 +304,10 @@ def test_event_observations_share_deadline_recognition(tmp_path: Path) -> None:
         },
     )
     found = violations(tmp_path)
-    assert {finding.code for finding in found} == {"TST006", "TST008"}
+    assert {finding.code for finding in found} == {
+        "tests/missing-outcome-check",
+        "tests/unbounded-wait",
+    }
     assert len(found) == 2
     assert all(
         finding.expected is not None
@@ -313,10 +326,10 @@ def test_default_configuration_keeps_quality_rules_opt_in(tmp_path: Path) -> Non
         },
     )
     assert violations(tmp_path) == []
-    assert {v.code for v in violations(tmp_path, CheckOptions(select=("TST",)))} == {
-        "TST002",
-        "TST004",
-        "TST006",
+    assert {v.code for v in violations(tmp_path, CheckOptions(select=("tests",)))} == {
+        "tests/private-access",
+        "tests/string-patch-target",
+        "tests/missing-outcome-check",
     }
 
 
@@ -333,7 +346,7 @@ def test_vacuity_review_is_separate_from_missing_outcomes_and_honors_exclusion(
         },
     )
     [finding] = violations(tmp_path)
-    assert finding.code == "TST007"
+    assert finding.code == "tests/vacuous-assertion"
     assert finding.severity.value == "warning"
     assert finding.expected is not None
     assert finding.expected["evidence"] == [{"line": 2, "kind": "loop"}]
@@ -381,7 +394,7 @@ def test_codegen_review_is_backed_by_an_executed_empty_output_probe(
     )
     findings = violations(tmp_path)
     assert [finding.code for finding in findings] == (
-        [] if complete_comparison else ["TST007"]
+        [] if complete_comparison else ["tests/vacuous-assertion"]
     )
     executed = subprocess.run(
         [

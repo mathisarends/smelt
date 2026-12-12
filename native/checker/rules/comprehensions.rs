@@ -1,4 +1,4 @@
-//! CPX006: `complexity/excess-comprehension-loops`.
+//! complexity/excess-comprehension-steps: `complexity/excess-comprehension-steps`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::dump::{dump_expr, sha256_hex};
 use crate::checker::analysis::nodes::is_constant;

@@ -1,4 +1,4 @@
-"""MOD011: relative imports are not resolved, and rebinding an import hides it."""
+"""modeling/mutable-field-in-frozen-dataclass: relative imports are not resolved, and rebinding an import hides it."""
 
 from dataclasses import dataclass as rebound
 

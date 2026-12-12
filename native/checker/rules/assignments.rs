@@ -1,4 +1,4 @@
-//! IDM001: `idioms/bundled-instance-assignment`.
+//! idioms/bundled-instance-assignment: `idioms/bundled-instance-assignment`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{Names, import_bindings};
 use crate::checker::analysis::edits::fix;

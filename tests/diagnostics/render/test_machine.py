@@ -19,7 +19,7 @@ class TestJson:
     def test_document_shape(self, report: Report) -> None:
         document = _loads(render_json(report))
 
-        assert document["schema_version"] == 2
+        assert document["schema_version"] == 3
         assert document["status"] == "failed"
         assert document["summary"] == {
             "errors": 1,
@@ -29,10 +29,10 @@ class TestJson:
             "suppressed": 1,
             "in_debt": 2,
         }
-        assert [v["code"] for v in document["violations"]] == [
-            "ARC001",
-            "SMT303",
-            "ARC012",
+        assert [v["rule"] for v in document["violations"]] == [
+            "architecture/forbidden-layer-dependency",
+            "layout/role-file",
+            "architecture/unclassified-module",
         ]
 
     def test_violation_fields(self, report: Report) -> None:
@@ -40,8 +40,7 @@ class TestJson:
 
         assert first == {
             "id": report.violations[0].finding_id,
-            "code": "ARC001",
-            "rule": "architecture/layer-boundary",
+            "rule": "architecture/forbidden-layer-dependency",
             "severity": "error",
             "category": "architecture",
             "message": "domain must not import infrastructure",
@@ -66,7 +65,7 @@ class TestJson:
             "expected": {"may_depend_on": []},
             "hint": "Depend on a port instead.",
             "fix": None,
-            "docs_url": "https://example.test/rules/ARC001",
+            "docs_url": "https://example.test/rules/architecture/forbidden-layer-dependency",
         }
 
     def test_clean_report_passes(self, clean_report: Report) -> None:
@@ -115,14 +114,17 @@ class TestSarif:
 
         assert driver["name"] == "smelt"
         assert driver["version"] == "0.1.0"
-        assert [rule["id"] for rule in driver["rules"]] == ["ARC001", "SMT303"]
+        assert [rule["id"] for rule in driver["rules"]] == [
+            "architecture/forbidden-layer-dependency",
+            "layout/role-file",
+        ]
         assert driver["rules"][1]["properties"] == {"category": "layout"}
 
     def test_result_carries_location_and_hint(self, report: Report) -> None:
         results = _loads(render_sarif(report, "0.1.0"))["runs"][0]["results"]
 
         assert results[0] == {
-            "ruleId": "ARC001",
+            "ruleId": "architecture/forbidden-layer-dependency",
             "level": "error",
             "message": {
                 "text": "domain must not import infrastructure\nDepend on a port instead."
@@ -165,11 +167,11 @@ class TestGithub:
 
         assert lines[0] == (
             "::error file=gw/features/voice/domain/calls.py,line=1,col=1,"
-            "endLine=1,endColumn=40,title=ARC001 architecture/layer-boundary::"
+            "endLine=1,endColumn=40,title=architecture/forbidden-layer-dependency::"
             "domain must not import infrastructure%0AHint: Depend on a port instead."
         )
         assert lines[2].startswith("::notice file=gw/features/voice/infra/,")
         assert lines[3] == "smelt: 1 errors, 1 warnings, 1 hints, 4 modules"
 
     def test_properties_are_escaped(self, report: Report) -> None:
-        assert "title=SMT303 role-file::" in render_github(report)
+        assert "title=layout/role-file::" in render_github(report)

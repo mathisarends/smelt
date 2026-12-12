@@ -1,4 +1,4 @@
-//! CPX009: a group of parameter names that several functions share.
+//! complexity/duplicate-parameter-group: a group of parameter names that several functions share.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_export};

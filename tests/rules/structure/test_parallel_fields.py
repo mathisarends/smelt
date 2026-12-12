@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-SELECT = CheckOptions(select=("MOD012",))
+SELECT = CheckOptions(select=("modeling/parallel-record-fields",))
 
 
 def test_groups_zip_sites_and_explains_field_declarations(tmp_path: Path) -> None:
@@ -33,7 +33,7 @@ def test_groups_zip_sites_and_explains_field_declarations(tmp_path: Path) -> Non
     (finding,) = violations(_project(tmp_path, source), SELECT)
 
     assert (finding.code, finding.path, finding.line, finding.column) == (
-        "MOD012",
+        "modeling/parallel-record-fields",
         "app/model.py",
         7,
         29,
@@ -147,7 +147,9 @@ def test_opt_in_and_intentional_column_storage_suppression(tmp_path: Path) -> No
                 return zip(self.x, self.y)  # smelt: ignore[modeling/parallel-record-fields] -- deliberate numerical column storage
     """
     root = _project(tmp_path, source)
-    assert not any(item.code == "MOD012" for item in violations(root))
+    assert not any(
+        item.code == "modeling/parallel-record-fields" for item in violations(root)
+    )
     assert violations(root, SELECT) == []
     (root / "smelt.yml").write_text(
         CONFIG + "rules: {modeling/parallel-record-fields: hint}\n", encoding="utf-8"
@@ -155,7 +157,7 @@ def test_opt_in_and_intentional_column_storage_suppression(tmp_path: Path) -> No
     assert violations(root) == []
     write_project(root, {"app/model.py": source.replace("# smelt:", "# reason:")})
     (finding,) = violations(root)
-    assert finding.code == "MOD012"
+    assert finding.code == "modeling/parallel-record-fields"
 
 
 def _project(tmp_path: Path, source: str) -> Path:
@@ -194,6 +196,6 @@ def test_old_field_group_cannot_hide_a_replacement_behind_same_zip_aliases(
         current, lambda _: "return zip(models, self.fields)"
     )
 
-    assert [item.code for item in new] == ["MOD012"]
+    assert [item.code for item in new] == ["modeling/parallel-record-fields"]
     assert known == []
     assert len(resolved) == 1

@@ -1,4 +1,4 @@
-//! VIS007: `visibility/excess-private-definitions`.
+//! complexity/excess-private-definitions: `complexity/excess-private-definitions`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::nodes::is_upper;
 use crate::checker::violation::Violation;

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("TYP005",))
+OPTIONS = CheckOptions(select=("typing/duplicate-literal-type",))
 SOURCE = """from typing import Literal
 def first(button: Literal["left", "right"]): pass
 def second(button: Literal["right", "left"]): pass
@@ -153,13 +153,16 @@ def test_does_not_group_separate_roots_or_test_files(tmp_path: Path) -> None:
 def test_opt_in_severity_package_overrides_and_suppressions(tmp_path: Path) -> None:
     root = _project(tmp_path)
     assert not violations(root)
-    assert len(violations(root, CheckOptions(select=("TYP005",)))) == 1
+    assert (
+        len(violations(root, CheckOptions(select=("typing/duplicate-literal-type",))))
+        == 1
+    )
     config = CONFIG + "rules: {typing/duplicate-literal-type: warning}\n"
     (root / "smelt.yml").write_text(config, encoding="utf-8")
     assert violations(root)[0].severity is Severity.WARNING
     (root / "smelt.yml").write_text(
         config + "style:\n  overrides:\n"
-        "    local: {match: app, rules: {TYP005: off}}\n",
+        "    local: {match: app, rules: {typing/duplicate-literal-type: off}}\n",
         encoding="utf-8",
     )
     assert not violations(root, OPTIONS)
@@ -209,7 +212,7 @@ def test_related_locations_are_bounded_for_large_groups(tmp_path: Path) -> None:
     assert finding.expected["locations_truncated"] is True
 
 
-ENUM_OPTIONS = CheckOptions(select=("TYP010",))
+ENUM_OPTIONS = CheckOptions(select=("typing/literal-duplicates-enum",))
 SIDES = """
     from enum import StrEnum, auto
 
@@ -251,7 +254,7 @@ def test_reports_a_literal_that_repeats_the_values_of_a_string_enum(
 
     [finding] = violations(root, ENUM_OPTIONS)
 
-    assert finding.code == "TYP010"
+    assert finding.code == "typing/literal-duplicates-enum"
     assert finding.severity is Severity.HINT
     assert finding.path == "app/orders.py"
     assert (finding.line, finding.column) == (3, 13)
@@ -366,12 +369,12 @@ def test_enum_literal_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
     orders = 'from typing import Literal\nside: Literal["buy", "sell"]\n'
     root = _trading(tmp_path, orders)
     assert not violations(root)
-    config = CONFIG + "rules: {typing/duplicate-enum-literal: warning}\n"
+    config = CONFIG + "rules: {typing/literal-duplicates-enum: warning}\n"
     (root / "smelt.yml").write_text(config, encoding="utf-8")
     assert [item.severity for item in violations(root)] == [Severity.WARNING]
     (root / "app/orders.py").write_text(
         "from typing import Literal\n"
-        'side: Literal["buy", "sell"]  # smelt: ignore[typing/duplicate-enum-literal] -- Wire contract of the venue.\n',
+        'side: Literal["buy", "sell"]  # smelt: ignore[typing/literal-duplicates-enum] -- Wire contract of the venue.\n',
         encoding="utf-8",
     )
     assert not violations(root)

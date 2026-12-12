@@ -1,4 +1,4 @@
-"""Settings and Dishka provider shapes for FWK001 and FWK002."""
+"""Settings and Dishka provider shapes for frameworks/prefer-secret-type and frameworks/redundant-dishka-provider."""
 
 import typing as t
 from typing import Annotated, Optional, Union

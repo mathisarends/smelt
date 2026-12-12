@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
 
 class MisplacedModuleLogger(Rule):
-    code = "LAY011"
     name = "layout/misplaced-module-logger"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -51,9 +51,9 @@ class MisplacedModuleLogger(Rule):
 
 
 class ModuleDocstringConvention(Rule):
-    activation = POLICIES["LAY002"]
-    code = "LAY002"
+    activation = POLICIES["layout/module-docstring-convention"]
     name = "layout/module-docstring-convention"
+    code = name
     category = Category.LAYOUT
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
@@ -90,9 +90,9 @@ class ModuleDocstringConvention(Rule):
 
 
 class ForbiddenFutureAnnotations(Rule):
-    activation = POLICIES["TYP001"]
-    code = "TYP001"
+    activation = POLICIES["typing/forbidden-future-annotations"]
     name = "typing/forbidden-future-annotations"
+    code = name
     category = Category.TYPING
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
@@ -114,18 +114,18 @@ class ForbiddenFutureAnnotations(Rule):
 
 
 class RedundantFutureAnnotations(Rule):
-    activation = POLICIES["TYP002"]
-    code = "TYP002"
+    activation = POLICIES["typing/redundant-future-annotations"]
     name = "typing/redundant-future-annotations"
+    code = name
     category = Category.TYPING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review an annotations future import with no detected postponement need.",
-        rationale="On targets before Python 3.14 or with an unknown minimum, when-needed mode retains imports for quoted and unresolved forward references, TYPE_CHECKING, runtime annotation inspection, decorated definitions and complex annotation expressions. This includes dataclasses and Pydantic models: decoration can consume annotations, so modern decorated code may receive no hint even when removal happens to work. Other cases get a conservative review hint, not proof of safe removal. Declared Python 3.14+ targets are handled by TYP001.",
+        rationale="On targets before Python 3.14 or with an unknown minimum, when-needed mode retains imports for quoted and unresolved forward references, TYPE_CHECKING, runtime annotation inspection, decorated definitions and complex annotation expressions. This includes dataclasses and Pydantic models: decoration can consume annotations, so modern decorated code may receive no hint even when removal happens to work. Other cases get a conservative review hint, not proof of safe removal. Declared Python 3.14+ targets are handled by typing/forbidden-future-annotations.",
         bad="from __future__ import annotations\n\ndef count(value: int) -> int:\n    return value",
         good="def count(value: int) -> int:\n    return value",
-        fix="Review whether postponement is part of the module's runtime contract, then remove unnecessary boilerplate and verify types and behavior. On Python 3.12/3.13, an annotations future import is appropriate when the chosen public-first order uses forward references; LAY004 preserves eager dependencies when the import is absent. Keep the import if it serves a real purpose; annotate a justified exception if required. Self is only an alternative for methods whose return contract follows the receiver's subclass, such as returning self or constructing cls; a matching class-name annotation alone is insufficient. No Self rewrite is suggested automatically.",
+        fix="Review whether postponement is part of the module's runtime contract, then remove unnecessary boilerplate and verify types and behavior. On Python 3.12/3.13, an annotations future import is appropriate when the chosen public-first order uses forward references; layout/definition-order preserves eager dependencies when the import is absent. Keep the import if it serves a real purpose; annotate a justified exception if required. Self is only an alternative for methods whose return contract follows the receiver's subclass, such as returning self or constructing cls; a matching class-name annotation alone is insufficient. No Self rewrite is suggested automatically.",
         canonical=(
             "Drop from __future__ import annotations when no annotation needs"
             " postponing"

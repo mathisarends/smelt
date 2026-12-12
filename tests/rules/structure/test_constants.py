@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
-OPTIONS = CheckOptions(select=("LAY008",))
+OPTIONS = CheckOptions(select=("layout/misplaced-private-constant",))
 DOWNLOADS = """\
 class DownloadController:
     _DOWNLOADABLE_EXTENSIONS = {
@@ -30,7 +30,7 @@ def test_download_extensions_belong_at_module_scope(tmp_path: Path) -> None:
 
     [finding] = violations(root, OPTIONS)
 
-    assert finding.code == "LAY008"
+    assert finding.code == "layout/misplaced-private-constant"
     assert finding.path == "app/download.py"
     assert (finding.line, finding.column) == (2, 5)
     assert (finding.end_line, finding.end_column) == (2, 29)
@@ -171,7 +171,9 @@ def test_rule_is_opt_in_and_error_severity_blocks(tmp_path: Path) -> None:
     outcome = check(root)
 
     assert outcome.report.failed
-    assert [v.code for v in outcome.report.violations] == ["LAY008"]
+    assert [v.code for v in outcome.report.violations] == [
+        "layout/misplaced-private-constant"
+    ]
 
 
 def test_closest_package_override_can_disable_the_rule(tmp_path: Path) -> None:

@@ -1,5 +1,5 @@
-//! TYP005: multi-value `Literal` types repeated within a root package.
-//! TYP010: multi-value `Literal` types that spell the values of a `StrEnum`.
+//! typing/duplicate-literal-type: multi-value `Literal` types repeated within a root package.
+//! typing/literal-duplicates-enum: multi-value `Literal` types that spell the values of a `StrEnum`.
 use super::enum_values::{StringEnum, string_enums};
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{Names, typing_bindings, typing_name};

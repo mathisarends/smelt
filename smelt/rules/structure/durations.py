@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class ImplicitDurationUnit(Rule):
-    code = "MOD010"
     name = "modeling/implicit-duration-unit"
+    code = name
     category = Category.MODELING
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
@@ -54,7 +54,7 @@ class ImplicitDurationUnit(Rule):
             "or configuration field whose name states its purpose and unit, and "
             "reuse it at every call site that means the same wait. No automatic "
             "rewrite is performed. Enable rules: {modeling/implicit-duration-unit: "
-            "warning}, or select MOD010."
+            "warning}, or select modeling/implicit-duration-unit."
         ),
         canonical=(
             "Put the unit in duration names (timeout_seconds) or use "

@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class AnonymousTupleType(Rule):
-    code = "TYP007"
-    name = "typing/anonymous-tuple-type"
-    category = Category.TYPING
+    name = "modeling/anonymous-tuple-record"
+    code = name
+    category = Category.MODELING
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
@@ -40,7 +40,7 @@ class AnonymousTupleType(Rule):
             "dataclass that names each field, and use it in place of the tuple. "
             "Keep a tuple whose shape an external API dictates with a reasoned "
             "suppression. No automatic rewrite is performed. Enable rules: "
-            "{typing/anonymous-tuple-type: hint}, or select TYP007."
+            "{modeling/anonymous-tuple-record: hint}, or select modeling/anonymous-tuple-record."
         ),
         canonical=(
             "Name the fields of fixed-length tuples with a NamedTuple or "

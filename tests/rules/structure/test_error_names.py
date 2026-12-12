@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 _CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
 _ENABLED = _CONFIG + "rules: {modeling/prefer-error-name: error}\n"
-_SELECT = CheckOptions(select=("MOD013",))
+_SELECT = CheckOptions(select=("modeling/prefer-error-name",))
 
 
 def _project(tmp_path: Path, files: dict[str, str], config: str = _ENABLED) -> Path:
@@ -40,7 +40,7 @@ def test_exception_classes_ending_in_exception_are_reported(
 
     [finding] = violations(root)
 
-    assert codes_at([finding]) == [("MOD013", "app/parsing.py", 2)]
+    assert codes_at([finding]) == [("modeling/prefer-error-name", "app/parsing.py", 2)]
     assert finding.expected == {
         "kind": "class",
         "name": "ParseException",
@@ -61,9 +61,9 @@ def test_subclasses_of_local_exceptions_are_reported_in_any_order(
     root = _project(tmp_path, {"app/reading.py": source})
 
     assert codes_at(violations(root)) == [
-        ("MOD013", "app/reading.py", 1),
-        ("MOD013", "app/reading.py", 2),
-        ("MOD013", "app/reading.py", 4),
+        ("modeling/prefer-error-name", "app/reading.py", 1),
+        ("modeling/prefer-error-name", "app/reading.py", 2),
+        ("modeling/prefer-error-name", "app/reading.py", 4),
     ]
 
 
@@ -104,7 +104,7 @@ def test_exception_modules_and_packages_are_reported(
 
     [finding] = violations(root)
 
-    assert codes_at([finding]) == [("MOD013", path, None)]
+    assert codes_at([finding]) == [("modeling/prefer-error-name", path, None)]
     assert finding.expected == {
         "kind": kind,
         "name": name,
@@ -153,7 +153,7 @@ def test_tests_are_outside_scope(tmp_path: Path) -> None:
     assert violations(root) == []
 
 
-@pytest.mark.parametrize("selector", ["MOD013", "modeling/prefer-error-name"])
+@pytest.mark.parametrize("selector", ["modeling/prefer-error-name"])
 def test_default_is_off_and_explicit_selection_activates_the_rule(
     tmp_path: Path, selector: str
 ) -> None:
@@ -165,8 +165,8 @@ def test_default_is_off_and_explicit_selection_activates_the_rule(
 
     assert violations(root) == []
     assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
-        ("MOD013", "app/exceptions.py", None),
-        ("MOD013", "app/exceptions.py", 1),
+        ("modeling/prefer-error-name", "app/exceptions.py", None),
+        ("modeling/prefer-error-name", "app/exceptions.py", 1),
     ]
 
 

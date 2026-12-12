@@ -1,4 +1,4 @@
-//! CPX008: `complexity/inline-constructor-receiver`.
+//! complexity/inline-constructor-receiver: `complexity/inline-constructor-receiver`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, qualified_name};
 use crate::checker::analysis::namespace::namespace_of;

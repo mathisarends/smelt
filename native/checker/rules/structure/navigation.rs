@@ -1,4 +1,4 @@
-//! CPX001: a method call reached through several instance attributes.
+//! complexity/excess-attribute-depth: a method call reached through several instance attributes.
 //!
 //! Like `smelt.analysis.navigation`, the namespace evidence comes from annotations,
 //! constructor assignments and property return types, without importing code.

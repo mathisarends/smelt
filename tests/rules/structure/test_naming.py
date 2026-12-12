@@ -35,11 +35,13 @@ class TestForbiddenPackageName:
             },
         )
 
-        found = violations(root, CheckOptions(select=("LAY001",)))
+        found = violations(
+            root, CheckOptions(select=("layout/module-name-convention",))
+        )
 
         assert codes_at(found) == [
-            ("LAY001", "app/billing/helpers.py", None),
-            ("LAY001", "app/utils/__init__.py", None),
+            ("layout/module-name-convention", "app/billing/helpers.py", None),
+            ("layout/module-name-convention", "app/utils/__init__.py", None),
         ]
         assert found[1].message == 'package name "utils" is not allowed (app.utils)'
 
@@ -53,7 +55,10 @@ class TestForbiddenPackageName:
             },
         )
 
-        assert violations(root, CheckOptions(select=("LAY001",))) == []
+        assert (
+            violations(root, CheckOptions(select=("layout/module-name-convention",)))
+            == []
+        )
 
 
 MODULE_CONFIG = """
@@ -66,7 +71,7 @@ style:
       match: app
       private_modules: forbid
 """
-MODULE_OPTIONS = CheckOptions(select=("LAY003",))
+MODULE_OPTIONS = CheckOptions(select=("layout/module-name-convention",))
 
 
 def _module_project(
@@ -84,7 +89,9 @@ class TestForbiddenPrivateModule:
 
         found = violations(root, MODULE_OPTIONS)
 
-        assert codes_at(found) == [("LAY003", f"app/{name}.py", None)]
+        assert codes_at(found) == [
+            ("layout/module-name-convention", f"app/{name}.py", None)
+        ]
         assert found[0].expected is not None
         assert found[0].expected["kind"] == "module"
         assert found[0].expected["contract"] == "module-names"
@@ -101,7 +108,9 @@ class TestForbiddenPrivateModule:
 
         found = violations(root, MODULE_OPTIONS)
 
-        assert codes_at(found) == [("LAY003", f"app/{name}/__init__.py", None)]
+        assert codes_at(found) == [
+            ("layout/module-name-convention", f"app/{name}/__init__.py", None)
+        ]
         assert found[0].expected is not None
         assert found[0].expected["kind"] == "package"
 
@@ -268,7 +277,7 @@ style:
       match: app
       rules: {modeling/forbidden-class-affix: error}
 """
-CLASS_OPTIONS = CheckOptions(select=("MOD002",))
+CLASS_OPTIONS = CheckOptions(select=("modeling/forbidden-class-affix",))
 
 
 def test_class_affix_policy_reports_configured_words_and_honors_overrides(
@@ -300,8 +309,8 @@ def test_class_affix_policy_reports_configured_words_and_honors_overrides(
     )
     found = violations(root, CLASS_OPTIONS)
     assert codes_at(found) == [
-        ("MOD002", "app/records.py", 1),
-        ("MOD002", "app/records.py", 2),
+        ("modeling/forbidden-class-affix", "app/records.py", 1),
+        ("modeling/forbidden-class-affix", "app/records.py", 2),
     ]
     assert [item.expected for item in found] == [
         {
@@ -327,8 +336,12 @@ def test_base_suffix_definitions_are_reported_without_renaming(
 ) -> None:
     source = f"class {name}: pass\n"
     root = _module_project(tmp_path, {"app/service.py": source}, CLASS_CONFIG)
-    [finding] = violations(root, CheckOptions(select=("MOD002",)))
-    assert codes_at([finding]) == [("MOD002", "app/service.py", 1)]
+    [finding] = violations(
+        root, CheckOptions(select=("modeling/forbidden-class-affix",))
+    )
+    assert codes_at([finding]) == [
+        ("modeling/forbidden-class-affix", "app/service.py", 1)
+    ]
     assert finding.expected == {
         "forbidden_affix": "Base",
         "position": "suffix",
@@ -358,7 +371,7 @@ def test_suffix_convention_is_opt_in_and_preserves_imports_and_nearby_names(
         root,
         {"smelt.yml": plain + "rules: {modeling/forbidden-class-affix: error}\n"},
     )
-    assert [v.code for v in violations(root)] == ["MOD002"]
+    assert [v.code for v in violations(root)] == ["modeling/forbidden-class-affix"]
 
 
 def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
@@ -369,7 +382,9 @@ def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
     root = _module_project(
         tmp_path, {"app/service.py": "class MessageBase: pass\n"}, config
     )
-    assert violations(root, CheckOptions(select=("MOD002",))) == []
+    assert (
+        violations(root, CheckOptions(select=("modeling/forbidden-class-affix",))) == []
+    )
     write_project(
         root,
         {
@@ -377,7 +392,9 @@ def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
             "app/service.py": "class MessageBase:  # smelt: ignore[modeling/forbidden-class-affix] -- Published plugin abstraction name.\n    pass\n",
         },
     )
-    assert violations(root, CheckOptions(select=("MOD002",))) == []
+    assert (
+        violations(root, CheckOptions(select=("modeling/forbidden-class-affix",))) == []
+    )
 
 
 def test_suffix_checks_nested_and_local_definitions_but_not_tests(
@@ -391,9 +408,11 @@ def test_suffix_checks_nested_and_local_definitions_but_not_tests(
         },
         CLASS_CONFIG,
     )
-    assert codes_at(violations(root, CheckOptions(select=("MOD002",)))) == [
-        ("MOD002", "app/service.py", 2),
-        ("MOD002", "app/service.py", 4),
+    assert codes_at(
+        violations(root, CheckOptions(select=("modeling/forbidden-class-affix",)))
+    ) == [
+        ("modeling/forbidden-class-affix", "app/service.py", 2),
+        ("modeling/forbidden-class-affix", "app/service.py", 4),
     ]
 
 
@@ -412,7 +431,9 @@ class TestBaseClassPrefix:
 
         found = violations(root)
 
-        assert codes_at(found) == [("MOD002", "app/service.py", 2)]
+        assert codes_at(found) == [
+            ("modeling/forbidden-class-affix", "app/service.py", 2)
+        ]
         assert found[0].column == 1
         assert found[0].source_module == "app.service"
         assert found[0].expected == {
@@ -450,9 +471,9 @@ class TestBaseClassPrefix:
         found = violations(root)
 
         assert codes_at(found) == [
-            ("MOD002", "app/service.py", 2),
-            ("MOD002", "app/service.py", 4),
-            ("MOD002", "app/service.py", 6),
+            ("modeling/forbidden-class-affix", "app/service.py", 2),
+            ("modeling/forbidden-class-affix", "app/service.py", 4),
+            ("modeling/forbidden-class-affix", "app/service.py", 6),
         ]
         assert [v.column for v in found] == [5, 5, 5]
 
@@ -470,7 +491,7 @@ class TestBaseClassPrefix:
 
         assert violations(root) == []
 
-    @pytest.mark.parametrize("selector", ["MOD002", "modeling/forbidden-class-affix"])
+    @pytest.mark.parametrize("selector", ["modeling/forbidden-class-affix"])
     def test_default_is_off_and_explicit_selection_activates_the_rule(
         self, tmp_path: Path, selector: str
     ) -> None:
@@ -482,7 +503,7 @@ class TestBaseClassPrefix:
 
         assert violations(root) == []
         assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
-            ("MOD002", "app/service.py", 1)
+            ("modeling/forbidden-class-affix", "app/service.py", 1)
         ]
 
     def test_closest_package_off_override_and_reactivation(
@@ -491,7 +512,7 @@ class TestBaseClassPrefix:
         config = (
             CLASS_CONFIG
             + "    compatibility:\n      match: app.compat\n      rules: {modeling/forbidden-class-affix: off}\n"
-            + "    modern:\n      match: app.compat.modern\n      rules: {MOD002: error}\n"
+            + "    modern:\n      match: app.compat.modern\n      rules: {modeling/forbidden-class-affix: error}\n"
         )
         root = _module_project(
             tmp_path,
@@ -505,8 +526,8 @@ class TestBaseClassPrefix:
         )
 
         assert codes_at(violations(root)) == [
-            ("MOD002", "app/compat/modern/__init__.py", 1),
-            ("MOD002", "app/service.py", 1),
+            ("modeling/forbidden-class-affix", "app/compat/modern/__init__.py", 1),
+            ("modeling/forbidden-class-affix", "app/service.py", 1),
         ]
 
     def test_only_matching_packages_and_included_source_are_checked(
@@ -526,7 +547,9 @@ class TestBaseClassPrefix:
             config,
         )
 
-        assert codes_at(violations(root)) == [("MOD002", "app/api/__init__.py", 1)]
+        assert codes_at(violations(root)) == [
+            ("modeling/forbidden-class-affix", "app/api/__init__.py", 1)
+        ]
 
     def test_global_rule_activation_needs_no_additional_policy(
         self, tmp_path: Path
@@ -537,7 +560,9 @@ class TestBaseClassPrefix:
             "version: 2\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: error}\n",
         )
 
-        assert codes_at(violations(root)) == [("MOD002", "app/service.py", 1)]
+        assert codes_at(violations(root)) == [
+            ("modeling/forbidden-class-affix", "app/service.py", 1)
+        ]
 
     def test_explicit_off_wins_over_selection(self, tmp_path: Path) -> None:
         root = _module_project(
@@ -556,10 +581,12 @@ class TestBaseClassPrefix:
             tmp_path,
             {},
             CLASS_CONFIG
-            + "    contradictory:\n      match: app\n      rules: {MOD002: off}\n",
+            + "    contradictory:\n      match: app\n      rules: {modeling/forbidden-class-affix: off}\n",
         )
 
-        with pytest.raises(ConfigError, match="conflicting MOD002"):
+        with pytest.raises(
+            ConfigError, match="conflicting modeling/forbidden-class-affix"
+        ):
             violations(root)
 
 
@@ -583,7 +610,9 @@ class TestRedundantModuleName:
 
         [finding] = violations(root)
 
-        assert codes_at([finding]) == [("LAY009", REDUNDANT_PATH, None)]
+        assert codes_at([finding]) == [
+            ("layout/redundant-module-name", REDUNDANT_PATH, None)
+        ]
         assert finding.source_module == "backend.features.cars.application.car_exporter"
         assert finding.severity.value == "hint"
         assert finding.expected == {
@@ -616,7 +645,7 @@ class TestRedundantModuleName:
 
         [finding] = violations(root)
 
-        assert codes_at([finding]) == [("LAY009", path, None)]
+        assert codes_at([finding]) == [("layout/redundant-module-name", path, None)]
         assert finding.expected is not None
         assert finding.expected["suggested_name"] == suggested
 
@@ -644,7 +673,8 @@ class TestRedundantModuleName:
         assert violations(root) == []
 
     @pytest.mark.parametrize(
-        "selector", ["LAY009", "layout/redundant-module-name", "lay009"]
+        "selector",
+        ["layout/redundant-module-name", "layout"],
     )
     def test_opt_in_selection_without_architecture_policy(
         self, tmp_path: Path, selector: str
@@ -659,10 +689,16 @@ class TestRedundantModuleName:
 
         assert violations(root) == []
         assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
-            ("LAY009", REDUNDANT_PATH, None)
+            ("layout/redundant-module-name", REDUNDANT_PATH, None)
         ]
         assert (
-            violations(root, CheckOptions(select=(selector,), ignore=("LAY009",))) == []
+            violations(
+                root,
+                CheckOptions(
+                    select=(selector,), ignore=("layout/redundant-module-name",)
+                ),
+            )
+            == []
         )
 
     def test_closest_package_override_and_file_suppression(
@@ -688,7 +724,9 @@ ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/appl
             },
         )
 
-        [finding] = violations(root, CheckOptions(select=("LAY009",)))
+        [finding] = violations(
+            root, CheckOptions(select=("layout/redundant-module-name",))
+        )
 
         assert finding.path == REDUNDANT_PATH
         assert finding.severity.value == "warning"

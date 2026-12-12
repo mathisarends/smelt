@@ -1,4 +1,4 @@
-//! VIS005: production code uses a private symbol or attribute of another module.
+//! visibility/foreign-private-access: production code uses a private symbol or attribute of another module.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::imports::type_checking_lines;
 use crate::checker::analysis::module_access::module_attributes;

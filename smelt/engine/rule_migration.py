@@ -5,16 +5,20 @@ from __future__ import annotations
 import io
 import re
 import tokenize
-from collections import defaultdict
+from collections import Counter, defaultdict
+from copy import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.analysis.context import AnalysisContext
 from smelt.analysis.errors import AnalysisError
 from smelt.config.workspace import debt_scopes
+from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.diagnostics.violation import Category
 from smelt.engine.rule_settings import RuleSettings
-from smelt.rules.activation import POLICIES
+from smelt.rules.activation import PolicyActivation, option_policy
+from smelt.rules.base import RuleSet
+from smelt.rules.project import ProjectRule
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import v3_rule_name
 
@@ -22,7 +26,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from smelt.config.loader import LoadedConfig
-    from smelt.rules.base import RuleContract, RuleSet
+    from smelt.rules.base import RuleContract
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,8 +35,58 @@ class RuleReview:
     decisions: tuple[str, ...]
 
 
+_MERGED = {
+    name
+    for name, count in Counter(map(v3_rule_name, V2_NAMES.values())).items()
+    if count > 1
+}
+_V2_POLICY = {
+    "ARC003": PolicyActivation(
+        "A layer's third_party policy restricts dependencies.",
+        lambda config: any(
+            layer.third_party.default == "deny" or layer.third_party.deny
+            for layer in config.architecture.layers.values()
+        ),
+    ),
+    "LAY001": PolicyActivation(
+        "style.forbidden_names contains naming restrictions.",
+        lambda config: bool(config.structure.forbidden_names),
+    ),
+    "LAY003": option_policy(
+        "private_modules",
+        "style or a package override sets private_modules to forbid.",
+        lambda value: value == "forbid",
+    ),
+    "VIS004": option_policy(
+        "public_attribute_boundary",
+        "style or a package override sets public_attribute_boundary.",
+        required=False,
+    ),
+    "VIS001": None,
+    "VIS002": None,
+    "VIS009": None,
+    "VIS010": None,
+}
+
+
+class _ReviewRuleSet(RuleSet):
+    def selectors(self) -> dict[str, str]:
+        selectors = super().selectors()
+        return selectors | {code: selectors[name] for code, name in V2_NAMES.items()}
+
+    def lookup(self, code_or_name: str) -> RuleContract | None:
+        return super().lookup(V2_NAMES.get(code_or_name.upper(), code_or_name))
+
+    def family_codes(self, selector: str) -> tuple[str, ...] | None:
+        prefix = selector.lower().removesuffix("/") + "/"
+        return (
+            tuple(rule.code for rule in self.rules if rule.name.startswith(prefix))
+            or None
+        )
+
+
 def review_rules(loaded: LoadedConfig) -> RuleReview:
-    rules = build_rule_set(loaded, lazy=True)
+    rules = _review_catalog(loaded)
     ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
     settings = RuleSettings(rules, loaded)
     settings.validate_packages(ctx)
@@ -78,6 +132,22 @@ def review_rules(loaded: LoadedConfig) -> RuleReview:
     return RuleReview(tuple(changes), tuple(decisions))
 
 
+def _review_catalog(loaded: LoadedConfig) -> RuleSet:
+    """Reconstruct v2 selection and activation without shipping its detectors."""
+    current = {rule.name: rule for rule in build_rule_set(lazy=True).rules}
+    rules: list[RuleContract] = []
+    for code, name in V2_NAMES.items():
+        rule = copy(current[v3_rule_name(name)])
+        rule.name = name
+        if v3_rule_name(name) in _MERGED or v3_rule_name(name).startswith("api/"):
+            rule.code = code
+        if code in _V2_POLICY:
+            rule.__dict__["activation"] = _V2_POLICY[code]
+        rules.append(rule)
+    rules.extend(ProjectRule(declaration) for declaration in loaded.project_rules)
+    return _ReviewRuleSet(rules)
+
+
 @dataclass(frozen=True, slots=True)
 class _Scope:
     label: str
@@ -90,7 +160,7 @@ class _Scope:
         if rule.code == "LAY003":
             contract = ctx.contracts.policy_for(self.package or "", "private_modules")
             return bool(contract and contract.spec.private_modules == "forbid")
-        policy = POLICIES.get(rule.code)
+        policy = getattr(rule, "activation", None)
         if policy is None or not policy.required:
             return True
         config = next(
@@ -101,7 +171,7 @@ class _Scope:
             ),
             ctx.config,
         )
-        return policy.matches(config)
+        return bool(policy.matches(config))
 
 
 def _effective_settings(

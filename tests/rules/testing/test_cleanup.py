@@ -77,9 +77,9 @@ def test_reports_each_test_that_cleans_up_in_a_finally_block(tmp_path: Path) -> 
     found = violations(root)
 
     assert [(item.code, item.line) for item in found] == [
-        ("TST018", 3),
-        ("TST018", 12),
-        ("TST018", 30),
+        ("tests/inline-cleanup", 3),
+        ("tests/inline-cleanup", 12),
+        ("tests/inline-cleanup", 30),
     ]
     assert found[0].severity is Severity.HINT
     assert found[0].message == "test_upload cleans up in its own finally block"
@@ -212,7 +212,11 @@ def test_repeated_cleanup_groups_local_resources_at_the_first_test(
     )
     root = _project(tmp_path, _frames(3), config)
     [found] = violations(root)
-    assert (found.code, found.line, found.severity) == ("TST018", 1, Severity.HINT)
+    assert (found.code, found.line, found.severity) == (
+        "tests/inline-cleanup",
+        1,
+        Severity.HINT,
+    )
     assert found.expected is not None
     [group] = found.expected["groups"]
     assert group["factory"] == "start_server"

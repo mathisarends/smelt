@@ -41,7 +41,6 @@ class RuleMeta:
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "code": self.code,
             "name": self.name,
             "category": self.category.value,
             "default_severity": self.default_severity.value,

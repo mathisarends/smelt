@@ -4,8 +4,8 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class DuplicateParameterGroup(Rule):
-    code = "CPX009"
     name = "complexity/duplicate-parameter-group"
+    code = name
     category = Category.COMPLEXITY
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})

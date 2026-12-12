@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write;
 
-const JSON_SCHEMA_VERSION: u64 = 2;
+const JSON_SCHEMA_VERSION: u64 = 3;
 const SARIF_SCHEMA: &str = "https://json.schemastore.org/sarif-2.1.0.json";
 const TOOL_URI: &str = "https://github.com/mathisarends/smelt";
 /// The coverage keys `--format json` keeps without `--show-coverage`.
@@ -21,8 +21,8 @@ const COVERAGE_SUMMARY: [&str; 8] = [
     "omitted_workspace_members",
     "scope",
 ];
-const CYCLE: &str = "ARC004";
-const TEST_LOCATION: &str = "TST001";
+const CYCLE: &str = "architecture/import-cycle";
+const TEST_LOCATION: &str = "tests/misplaced-test";
 
 /// A configuration warning the report lists before the findings.
 pub struct Diagnostic {
@@ -403,10 +403,7 @@ fn github_line(violation: &Finding, prefix: &str) -> String {
             properties.push(format!("{key}={value}"));
         }
     }
-    properties.push(format!(
-        "title={}",
-        escape_property(&format!("{} {}", violation.code, violation.rule))
-    ));
+    properties.push(format!("title={}", escape_property(&violation.rule)));
     let mut message = violation.message.clone();
     if let Some(hint) = violation.hint.as_deref().filter(|hint| !hint.is_empty()) {
         message.push_str("\nHint: ");
@@ -475,7 +472,7 @@ fn test_move_key(violation: &Finding) -> Option<String> {
 
 /// The ordering findings the text report merges per file.
 pub fn merged_ordering(violation: &Finding) -> bool {
-    violation.code == "LAY004"
+    violation.code == "layout/definition-order"
         && violation.expected_get("scope").and_then(Value::as_str) == Some("module")
         && matches!(
             violation.message.as_str(),
@@ -501,7 +498,7 @@ fn shared_helper_key(violation: &Finding) -> Option<String> {
     let location = violation
         .expected_get("operation_location")
         .filter(|location| location.is_object())?;
-    if violation.code != "TST008"
+    if violation.code != "tests/unbounded-wait"
         || violation.expected_get("kind").and_then(Value::as_str) != Some("unbounded-wait")
     {
         return None;
@@ -577,7 +574,7 @@ fn group(kind: &str, key: &str, found: &[&Finding]) -> Value {
     group.insert("kind".into(), json!(kind));
     group.insert("key".into(), json!(key));
     group.insert("count".into(), json!(found.len()));
-    group.insert("codes".into(), json!(codes));
+    group.insert("rules".into(), json!(codes));
     let mut ids: Vec<String> = found
         .iter()
         .map(|violation| violation.finding_id())

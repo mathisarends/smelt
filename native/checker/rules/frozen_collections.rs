@@ -1,4 +1,4 @@
-//! MOD011: `modeling/mutable-field-in-frozen-dataclass`.
+//! modeling/mutable-field-in-frozen-dataclass: `modeling/mutable-field-in-frozen-dataclass`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{annotation_name, qualified_name, unshadowed_bindings};
 use crate::checker::analysis::nodes::all_classes;

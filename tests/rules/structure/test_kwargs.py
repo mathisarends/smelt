@@ -10,7 +10,7 @@ def test_open_signatures_include_consumers_that_also_forward_keywords(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {typing/unstructured-kwargs: warning}\n",
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {typing/implicit-keyword-contract: warning}\n",
             "app/__init__.py": """\
                 from typing import Any as Anything
 
@@ -30,9 +30,9 @@ def test_open_signatures_include_consumers_that_also_forward_keywords(
     )
     found = violations(root)
     assert codes_at(found) == [
-        ("TYP011", "app/__init__.py", 3),
-        ("TYP011", "app/__init__.py", 6),
-        ("TYP011", "app/__init__.py", 12),
+        ("typing/implicit-keyword-contract", "app/__init__.py", 3),
+        ("typing/implicit-keyword-contract", "app/__init__.py", 6),
+        ("typing/implicit-keyword-contract", "app/__init__.py", 12),
     ]
     assert found[1].expected == {
         "function": "wrapper",
@@ -75,4 +75,7 @@ def test_forwarders_typed_keywords_and_external_signatures_stay_quiet(
                 """,
         },
     )
-    assert violations(root, CheckOptions(select=("TYP011",))) == []
+    assert (
+        violations(root, CheckOptions(select=("typing/implicit-keyword-contract",)))
+        == []
+    )

@@ -1,4 +1,4 @@
-//! ARC008: public implementation names with many outside importers but no facade export.
+//! api/missing-facade-export: public implementation names with many outside importers but no facade export.
 use super::GraphContext;
 use crate::checker::contracts::FacadePolicy;
 use crate::checker::settings::CatalogRule;

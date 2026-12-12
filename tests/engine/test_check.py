@@ -27,13 +27,37 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 GATEWAY_EXPECTED = [
-    ("ARC004", "src/gateway/features/billing/application/invoices.py", 1),
-    ("ARC006", "src/gateway/features/voice/api/routes.py", 3),
-    ("ARC002", "src/gateway/features/voice/api/routes.py", 4),
-    ("ARC003", "src/gateway/features/voice/application/session.py", 1),
-    ("ARC001", "src/gateway/features/voice/application/session.py", 5),
-    ("ARC003", "src/gateway/features/voice/domain/session.py", 4),
-    ("ARC005", "src/gateway/shared/clock.py", 1),
+    (
+        "architecture/import-cycle",
+        "src/gateway/features/billing/application/invoices.py",
+        1,
+    ),
+    (
+        "architecture/composition-root-leak",
+        "src/gateway/features/voice/api/routes.py",
+        3,
+    ),
+    (
+        "architecture/cross-feature-import",
+        "src/gateway/features/voice/api/routes.py",
+        4,
+    ),
+    (
+        "architecture/forbidden-layer-dependency",
+        "src/gateway/features/voice/application/session.py",
+        1,
+    ),
+    (
+        "architecture/forbidden-layer-dependency",
+        "src/gateway/features/voice/application/session.py",
+        5,
+    ),
+    (
+        "architecture/forbidden-layer-dependency",
+        "src/gateway/features/voice/domain/session.py",
+        4,
+    ),
+    ("architecture/shared-imports-feature", "src/gateway/shared/clock.py", 1),
 ]
 
 
@@ -70,18 +94,24 @@ class TestGatewayFixture:
 
 class TestRuleSelection:
     def test_severity_override_and_off(self, tmp_path: Path) -> None:
-        config = LAYERED_POLICY + "rules:\n  ARC001: warning\n"
+        config = (
+            LAYERED_POLICY
+            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+        )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         outcome = check(root)
 
         assert [(v.code, v.severity) for v in outcome.report.violations] == [
-            ("ARC001", Severity.WARNING)
+            ("architecture/forbidden-layer-dependency", Severity.WARNING)
         ]
         assert outcome.report.failed is False
 
     def test_fail_on_warning(self, tmp_path: Path) -> None:
-        config = LAYERED_POLICY + "rules:\n  ARC001: warning\n"
+        config = (
+            LAYERED_POLICY
+            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+        )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         assert check(root, CheckOptions(fail_on=Severity.WARNING)).report.failed is True
@@ -105,7 +135,7 @@ class TestRuleSelection:
         root = _layered(
             tmp_path,
             "from app.infra import db\n",
-            LAYERED_POLICY + "rules:\n  ARC001: off\n",
+            LAYERED_POLICY + "rules:\n  architecture/forbidden-layer-dependency: off\n",
         )
 
         assert violations(root) == []
@@ -113,7 +143,7 @@ class TestRuleSelection:
     def test_ignore_option(self, tmp_path: Path) -> None:
         root = _layered(tmp_path, "from app.infra import db\n")
 
-        assert violations(root, CheckOptions(ignore=("ARC",))) == []
+        assert violations(root, CheckOptions(ignore=("architecture",))) == []
 
     def test_unknown_rule_in_config(self, tmp_path: Path) -> None:
         root = _layered(tmp_path, "", LAYERED_POLICY + "rules:\n  SMT199: off\n")
@@ -122,37 +152,47 @@ class TestRuleSelection:
             check(root)
 
     def test_rule_configured_by_name(self, tmp_path: Path) -> None:
-        config = LAYERED_POLICY + "rules:\n  architecture/layer-boundary: warning\n"
+        config = (
+            LAYERED_POLICY
+            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+        )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         found = violations(root)
 
-        assert [(v.code, v.severity) for v in found] == [("ARC001", Severity.WARNING)]
+        assert [(v.code, v.severity) for v in found] == [
+            ("architecture/forbidden-layer-dependency", Severity.WARNING)
+        ]
 
     def test_unknown_rule_name_suggests_a_match(self, tmp_path: Path) -> None:
-        config = LAYERED_POLICY + "rules:\n  layer-boundry: off\n"
+        config = (
+            LAYERED_POLICY + "rules:\n  architecture/forbidden-layer-dependenc: off\n"
+        )
         root = _layered(tmp_path, "", config)
 
         with pytest.raises(
-            ConfigError, match='did you mean "architecture/layer-boundary"'
+            ConfigError, match='did you mean "architecture/forbidden-layer-dependency"'
         ):
             check(root)
 
     def test_rule_configured_by_code_and_name(self, tmp_path: Path) -> None:
         config = (
             LAYERED_POLICY
-            + "rules:\n  ARC001: off\n  architecture/layer-boundary: error\n"
+            + "rules:\n  architecture/forbidden-layer-dependency: off\n  architecture/forbidden-layer-dependency: error\n"
         )
         root = _layered(tmp_path, "", config)
 
-        with pytest.raises(ConfigError, match="ARC001 is already configured"):
+        with pytest.raises(
+            ConfigError,
+            match="duplicate key",
+        ):
             check(root)
 
 
 class TestIgnoreEntries:
     def test_module_glob(self, tmp_path: Path) -> None:
         config = LAYERED_CONFIG + (
-            "ignore:\n  - rule: ARC001\n    modules: ['app.application.**']\n    reason: legacy\n"
+            "ignore:\n  - rule: architecture/forbidden-layer-dependency\n    modules: ['app.application.**']\n    reason: legacy\n"
         )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
@@ -160,7 +200,7 @@ class TestIgnoreEntries:
 
     def test_path_glob(self, tmp_path: Path) -> None:
         config = LAYERED_CONFIG + (
-            "ignore:\n  - rule: ARC\n    paths: ['app/application/*.py']\n    reason: legacy\n"
+            "ignore:\n  - rule: architecture\n    paths: ['app/application/*.py']\n    reason: legacy\n"
         )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
@@ -212,15 +252,15 @@ class TestSuppressions:
 
         assert outcome.report.suppressed == 1
         [remaining] = outcome.report.violations
-        assert remaining.code == "TST002"
+        assert remaining.code == "tests/private-access"
         assert remaining.line == len(formatted.stdout.splitlines())
 
     def test_ruff_format_preserves_a_definition_exception(self, tmp_path: Path) -> None:
-        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[visibility/internal-public-member] -- deliberate external API\n    return first_parameter\n"
+        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate external API\n    return first_parameter\n"
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning}\n",
+                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
                 "app/__init__.py": "",
                 "app/api.py": source,
             },
@@ -248,23 +288,26 @@ class TestSuppressions:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/internal-public-member: warning, idioms/bundled-instance-assignment: warning}\n",
+                "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, idioms/bundled-instance-assignment: warning}\n",
                 "app/__init__.py": "",
-                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/internal-public-member] -- deliberate API\n        self.first = self.second = 0\n",
+                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate API\n        self.first = self.second = 0\n",
             },
         )
         outcome = check(tmp_path)
 
         assert outcome.report.suppressed == 1
         assert {(v.code, v.line) for v in outcome.report.violations} == {
-            ("IDM001", 5),
+            ("idioms/bundled-instance-assignment", 5),
+            ("visibility/prefer-private-symbol", 5),
         }
 
     @pytest.mark.parametrize("comment_line", ["opening", "closing"])
     def test_multiline_statement_suppression_survives_formatting(
         self, tmp_path: Path, comment_line: str
     ) -> None:
-        comment = "  # smelt: ignore[architecture/layer-boundary] -- migration"
+        comment = (
+            "  # smelt: ignore[architecture/forbidden-layer-dependency] -- migration"
+        )
         source = (
             "from app.infra import ("
             + (comment if comment_line == "opening" else "")
@@ -280,16 +323,18 @@ class TestSuppressions:
     def test_statement_suppression_does_not_cover_the_next_statement(
         self, tmp_path: Path
     ) -> None:
-        source = "from app.infra import (\n    db,\n)  # smelt: ignore[architecture/layer-boundary] -- migration\nfrom app.infra import db\n"
+        source = "from app.infra import (\n    db,\n)  # smelt: ignore[architecture/forbidden-layer-dependency] -- migration\nfrom app.infra import db\n"
         outcome = check(_layered(tmp_path, source))
 
-        assert [(v.code, v.line) for v in outcome.report.violations] == [("ARC001", 4)]
+        assert [(v.code, v.line) for v in outcome.report.violations] == [
+            ("architecture/forbidden-layer-dependency", 4)
+        ]
         assert outcome.report.suppressed == 1
 
     def test_inline_suppression_with_reason(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
-            "from app.infra import db  # smelt: ignore[architecture/layer-boundary] -- migrating\n",
+            "from app.infra import db  # smelt: ignore[architecture/forbidden-layer-dependency] -- migrating\n",
         )
 
         outcome = check(root)
@@ -300,58 +345,67 @@ class TestSuppressions:
     def test_suppression_without_reason(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
-            "from app.infra import db  # smelt: ignore[architecture/layer-boundary]\n",
+            "from app.infra import db  # smelt: ignore[architecture/forbidden-layer-dependency]\n",
         )
 
         assert codes_at(violations(root)) == [
-            ("ARC001", "app/application/service.py", 1),
-            ("MET002", "app/application/service.py", 1),
+            (
+                "architecture/forbidden-layer-dependency",
+                "app/application/service.py",
+                1,
+            ),
+            ("meta/missing-suppression-reason", "app/application/service.py", 1),
         ]
 
     @pytest.mark.parametrize(
         "directive",
         [
-            "ignore-file[architecture/layer-boundary] -- generated",
+            "ignore-file[architecture/forbidden-layer-dependency] -- generated",
             "ignore[ARC001] -- old code",
             "ignore[ARC] -- prefix",
             "ignore[architecture] -- family",
             "ignore -- blanket",
-            "ignore[architecture/layer-boundary, architecture/import-cycle] -- mixed",
-            "ignore[architecture/layer-boundary] --  ",
+            "ignore[architecture/forbidden-layer-dependency, architecture/import-cycle] -- mixed",
+            "ignore[architecture/forbidden-layer-dependency] --  ",
         ],
     )
     def test_invalid_exception_never_hides_the_original_finding(
         self, tmp_path: Path, directive: str
     ) -> None:
         root = _layered(tmp_path, f"from app.infra import db  # smelt: {directive}\n")
-        assert [v.code for v in violations(root, CheckOptions(select=("ARC001",)))] == [
-            "ARC001"
-        ]
+        assert [
+            v.code
+            for v in violations(
+                root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+            )
+        ] == ["architecture/forbidden-layer-dependency"]
         result = check(root).report
         assert result.suppressed == 0
         assert {v.code for v in result.violations} == {
-            "ARC001",
-            "MET002" if directive.endswith("  ") else "MET001",
+            "architecture/forbidden-layer-dependency",
+            "meta/missing-suppression-reason"
+            if directive.endswith("  ")
+            else "meta/unused-suppression",
         }
 
     def test_unused_suppression(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
-            "import os  # smelt: ignore[architecture/layer-boundary] -- stale\n",
+            "import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- stale\n",
         )
 
         [found] = violations(root)
 
         assert (found.code, found.message) == (
-            "MET001",
-            "unused suppression (architecture/layer-boundary)",
+            "meta/unused-suppression",
+            "unused suppression (architecture/forbidden-layer-dependency)",
         )
 
     def test_rule_name_suppresses_its_finding(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
             "from app.infra import db  "
-            "# smelt: ignore[architecture/layer-boundary] -- migration\n",
+            "# smelt: ignore[architecture/forbidden-layer-dependency] -- migration\n",
         )
 
         outcome = check(root)
@@ -365,16 +419,27 @@ class TestSuppressions:
         root = _layered(
             tmp_path,
             "import os  # smelt: ignore[architecture/import-cycle] -- x\n",
-            LAYERED_POLICY + "rules:\n  ARC004: error\n",
+            LAYERED_POLICY + "rules:\n  architecture/import-cycle: error\n",
         )
 
-        assert violations(root, CheckOptions(select=("ARC001", "MET001"))) == []
+        assert (
+            violations(
+                root,
+                CheckOptions(
+                    select=(
+                        "architecture/forbidden-layer-dependency",
+                        "meta/unused-suppression",
+                    )
+                ),
+            )
+            == []
+        )
 
     def test_suppression_for_a_rule_that_is_off(self, tmp_path: Path) -> None:
         root = _layered(
             tmp_path,
             "import os  # smelt: ignore[architecture/unclassified-module] -- x\n",
-            LAYERED_POLICY + "rules:\n  ARC012: off\n",
+            LAYERED_POLICY + "rules:\n  architecture/unclassified-module: off\n",
         )
 
         [found] = violations(root)
@@ -395,11 +460,25 @@ def test_unknown_suppression_identifiers_are_diagnosed_in_narrowed_checks(
     tmp_path: Path, identifier: str, reported: str
 ) -> None:
     root = _layered(tmp_path, f"import os  # smelt: ignore[{identifier}] -- reviewed\n")
-    [finding] = violations(root, CheckOptions(select=("ARC001", "MET001")))
-    assert finding.code == "MET001"
+    [finding] = violations(
+        root,
+        CheckOptions(
+            select=(
+                "architecture/forbidden-layer-dependency",
+                "meta/unused-suppression",
+            )
+        ),
+    )
+    assert finding.code == "meta/unused-suppression"
     assert finding.expected == {"unknown_identifiers": [reported]}
     assert finding.line == 1
-    assert finding.hint == ("Use one full rule name from 'smelt rules'.")
+    if identifier in {"XYZ999", "ARC0010"}:
+        assert (
+            finding.hint
+            == f"{identifier}; code prefixes and the imports family were removed. Use full rule names."
+        )
+    else:
+        assert finding.hint == "Use one full rule name from 'smelt rules'."
 
 
 def test_retired_rule_name_in_a_suppression_names_its_replacement(
@@ -416,33 +495,44 @@ def test_retired_rule_name_in_a_suppression_names_its_replacement(
     )
 
     assert unknown.expected == {"unknown_identifiers": ["layer-boundary"]}
-    assert 'renamed to "architecture/layer-boundary"' in (unknown.hint or "")
+    assert 'renamed to "architecture/forbidden-layer-dependency"' in (
+        unknown.hint or ""
+    )
 
 
 def test_misspelled_rule_name_in_a_suppression_suggests_the_rule(
     tmp_path: Path,
 ) -> None:
     root = _layered(
-        tmp_path, "import os  # smelt: ignore[architecture/layer-boundry] -- x\n"
+        tmp_path,
+        "import os  # smelt: ignore[architecture/forbidden-layer-dependenc] -- x\n",
     )
 
-    [finding] = violations(root, CheckOptions(select=("ARC001", "MET001")))
+    [finding] = violations(
+        root,
+        CheckOptions(
+            select=(
+                "architecture/forbidden-layer-dependency",
+                "meta/unused-suppression",
+            )
+        ),
+    )
 
     assert finding.hint == (
-        'architecture/layer-boundry (did you mean "architecture/layer-boundary"?).'
+        'architecture/forbidden-layer-dependenc (did you mean "architecture/forbidden-layer-dependency"?).'
     )
 
 
 def test_unknown_identifier_invalidates_the_entire_list(tmp_path: Path) -> None:
     root = _layered(
         tmp_path,
-        "from app.infra import db  # smelt: ignore[ARC001, SMT999] -- reviewed\n",
+        "from app.infra import db  # smelt: ignore[architecture/forbidden-layer-dependency, SMT999] -- reviewed\n",
     )
     outcome = check(root)
     assert outcome.report.suppressed == 0
     assert {finding.code for finding in outcome.report.violations} == {
-        "ARC001",
-        "MET001",
+        "architecture/forbidden-layer-dependency",
+        "meta/unused-suppression",
     }
 
 
@@ -506,11 +596,11 @@ class TestDebt:
         (root / "debt.json").write_text(
             json.dumps(
                 {
-                    "version": 1,
+                    "version": 3,
                     "violations": [
                         {
-                            "fingerprint": "abc",
-                            "code": "ARC001",
+                            "fingerprints": ["abc"],
+                            "rule": "architecture/forbidden-layer-dependency",
                             "path": "x.py",
                             "message": "gone",
                         }
@@ -519,7 +609,7 @@ class TestDebt:
             )
         )
 
-        assert [v.code for v in violations(root)] == ["MET003"]
+        assert [v.code for v in violations(root)] == ["meta/resolved-debt"]
 
 
 def test_retired_smt_code_in_a_suppression_names_its_family_code(
@@ -527,11 +617,19 @@ def test_retired_smt_code_in_a_suppression_names_its_family_code(
 ) -> None:
     root = _layered(tmp_path, "import os  # smelt: ignore[SMT101] -- reviewed\n")
 
-    [finding] = violations(root, CheckOptions(select=("ARC001", "MET001")))
+    [finding] = violations(
+        root,
+        CheckOptions(
+            select=(
+                "architecture/forbidden-layer-dependency",
+                "meta/unused-suppression",
+            )
+        ),
+    )
 
     assert finding.expected == {"unknown_identifiers": ["SMT101"]}
     assert finding.hint is not None
-    assert 'renamed to ARC001 "architecture/layer-boundary"' in finding.hint
+    assert 'renamed to "architecture/forbidden-layer-dependency"' in finding.hint
 
 
 # Newer syntax the core parses on any Python; each file also breaks a layer boundary.
@@ -580,20 +678,32 @@ class TestNewerSyntax:
             "from app.infra import db\n", encoding="utf-8-sig"
         )
 
-        found = violations(root, CheckOptions(select=("ARC001",)))
+        found = violations(
+            root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+        )
 
-        assert codes_at(found) == [("ARC001", "app/domain/service.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/domain/service.py", 1)
+        ]
 
     def test_type_parameter_defaults(self, tmp_path: Path) -> None:
         root = _syntax_project(tmp_path, PY313, requires=">=3.13")
 
-        found = violations(root, CheckOptions(select=("ARC001",)))
+        found = violations(
+            root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+        )
 
-        assert codes_at(found) == [("ARC001", "app/domain/service.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/domain/service.py", 1)
+        ]
 
     def test_template_strings_and_bare_except_tuples(self, tmp_path: Path) -> None:
         root = _syntax_project(tmp_path, PY314, requires=">=3.14")
 
-        found = violations(root, CheckOptions(select=("ARC001",)))
+        found = violations(
+            root, CheckOptions(select=("architecture/forbidden-layer-dependency",))
+        )
 
-        assert codes_at(found) == [("ARC001", "app/domain/service.py", 1)]
+        assert codes_at(found) == [
+            ("architecture/forbidden-layer-dependency", "app/domain/service.py", 1)
+        ]

@@ -37,15 +37,18 @@ def test_repository_policy_reviews_every_opt_in_rule(
     policy = load_config(pytestconfig.rootpath / "smelt.yml")
     settings = RuleSettings(build_rule_set(lazy=True), policy)
 
-    assert settings.unconfigured_codes() == {
-        "ARC002",  # Smelt uses layers without feature namespaces.
-        "ARC009",  # Member boundaries require a multi-member workspace.
-        "ARC010",  # The single Python distribution has no member dependencies.
-        "ARC017",  # The distribution declares no optional extras.
-        "LAY002",  # Module introductions are useful selectively.
-        "LAY013",  # Smelt is packaged as a single distribution.
-        "MET007",  # No feature namespaces or cross-feature allowances to review.
-    }
+    assert (
+        settings.unconfigured_codes()
+        == {
+            "architecture/cross-feature-import",  # Smelt uses layers without feature namespaces.
+            "architecture/member-boundary",  # Member boundaries require a multi-member workspace.
+            "architecture/undeclared-member-dependency",  # The single Python distribution has no member dependencies.
+            "architecture/eager-optional-import",  # The distribution declares no optional extras.
+            "layout/module-docstring-convention",  # Module introductions are useful selectively.
+            "layout/workspace-layout-convention",  # Smelt is packaged as a single distribution.
+            "meta/unused-allowance",  # No feature namespaces or cross-feature allowances to review.
+        }
+    )
 
 
 @pytest.mark.parametrize("value", ["off", "warning", "hint", "on"])
@@ -73,7 +76,7 @@ def test_member_weakening_names_the_yaml_selector_once(tmp_path: Path) -> None:
         {
             **MEMBER_BOUNDARIES,
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
-            + "rules: {modeling/str-enum-value-convention: error, MOD005: warning}\n",
+            + "rules: {modeling/str-enum-value-convention: error, modeling/dataclass-field-mutation: warning}\n",
             "services/api/smelt.yml": "rules: {modeling: off}\n",
         },
     )
@@ -124,7 +127,9 @@ def test_specific_member_entry_cannot_borrow_a_broader_reason(tmp_path: Path) ->
         },
     )
 
-    with pytest.raises(ConfigError, match=r"CPX003.*reason"):
+    with pytest.raises(
+        ConfigError, match=r"complexity/excess-positional-parameters.*reason"
+    ):
         check(root)
 
 
@@ -141,7 +146,9 @@ def test_an_inherited_root_rule_is_included_in_the_member_guard(
         },
     )
 
-    with pytest.raises(ConfigError, match=r"CPX003.*reason"):
+    with pytest.raises(
+        ConfigError, match=r"complexity/excess-positional-parameters.*reason"
+    ):
         check(root)
 
 
@@ -191,7 +198,7 @@ def _project(tmp_path: Path, policy: str) -> Path:
 def test_named_rule_needs_no_second_policy_and_preserves_explicit_api(
     tmp_path: Path,
 ) -> None:
-    root = _project(tmp_path, "rules: {visibility/internal-public-member: warning}\n")
+    root = _project(tmp_path, "rules: {visibility/prefer-private-symbol: warning}\n")
 
     found = check(root).report.violations
 
@@ -201,7 +208,7 @@ def test_named_rule_needs_no_second_policy_and_preserves_explicit_api(
         "app/legacy/new/api.py",
     }
     assert all(
-        v.rule == "visibility/internal-public-member" and v.severity == Severity.WARNING
+        v.rule == "visibility/prefer-private-symbol" and v.severity == Severity.WARNING
         for v in found
     )
 
@@ -214,10 +221,10 @@ style:
   overrides:
     legacy:
       match: app.legacy
-      rules: {visibility/internal-public-member: warning}
+      rules: {visibility/prefer-private-symbol: warning}
     new:
       match: app.legacy.new
-      rules: {VIS001: error}
+      rules: {visibility/prefer-private-symbol: error}
 """,
     )
 
@@ -229,9 +236,11 @@ style:
     ]
     with (root / "smelt.yml").open("a", encoding="utf-8") as target:
         target.write(
-            "    disabled:\n      match: app.legacy.new\n      rules: {visibility/internal-public-member: off}\n"
+            "    disabled:\n      match: app.legacy.new\n      rules: {visibility/prefer-private-symbol: off}\n"
         )
-    with pytest.raises(ConfigError, match="conflicting VIS001"):
+    with pytest.raises(
+        ConfigError, match="conflicting visibility/prefer-private-symbol"
+    ):
         check(root)
 
 
@@ -241,15 +250,15 @@ def test_closest_package_override_can_reenable_a_globally_disabled_rule(
     root = _project(
         tmp_path,
         """
-rules: {visibility/internal-public-member: off}
+rules: {visibility/prefer-private-symbol: off}
 style:
   overrides:
     legacy:
       match: app.legacy
-      rules: {visibility/internal-public-member: warning}
+      rules: {visibility/prefer-private-symbol: warning}
     new:
       match: app.legacy.new
-      rules: {VIS001: off}
+      rules: {visibility/prefer-private-symbol: off}
 """,
     )
 
@@ -261,17 +270,18 @@ style:
         resolve_target(outcome.context, "app/legacy/new/planned.py"),
         outcome.report,
     )
-    assert briefing.to_json()["rules"]["visibility/internal-public-member"] == "off"
+    assert briefing.to_json()["rules"]["visibility/prefer-private-symbol"] == "off"
     assert (
         check(
-            root, CheckOptions(ignore=("visibility/internal-public-member",))
+            root, CheckOptions(ignore=("visibility/prefer-private-symbol",))
         ).report.violations
         == []
     )
 
 
 @pytest.mark.parametrize(
-    "selector", ["VIS001", "vis001", "visibility/internal-public-member"]
+    "selector",
+    ["visibility/prefer-private-symbol", "visibility"],
 )
 def test_select_accepts_the_same_canonical_name_as_yaml(
     tmp_path: Path, selector: str
@@ -285,7 +295,7 @@ def test_select_accepts_the_same_canonical_name_as_yaml(
 @pytest.mark.parametrize(
     "settings",
     [
-        "VIS001: warning, visibility/internal-public-member: error",
+        "visibility/prefer-private-symbol: warning, visibility/prefer-private-symbol: error",
         "internal-pubic-member: warning",
     ],
 )
@@ -298,19 +308,19 @@ def test_duplicate_aliases_and_typos_are_config_errors(
         if scoped
         else f"rules: {{{settings}}}\n"
     )
-    with pytest.raises(ConfigError, match=r"already configured|unknown rule"):
+    with pytest.raises(ConfigError, match=r"duplicate key|unknown rule"):
         check(_project(tmp_path, policy))
 
 
 def test_scoped_off_does_not_report_old_debt_as_fixed(tmp_path: Path) -> None:
-    root = _project(tmp_path, "rules: {visibility/internal-public-member: warning}\n")
+    root = _project(tmp_path, "rules: {visibility/prefer-private-symbol: warning}\n")
     original = check(root)
     Debt.from_violations(
         original.report.violations, snippet_reader(original.context)
     ).write(root / "debt.json")
     with (root / "smelt.yml").open("a", encoding="utf-8") as target:
         target.write(
-            "debt: debt.json\nstyle:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/internal-public-member: off}\n"
+            "debt: debt.json\nstyle:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: off}\n"
         )
 
     outcome = check(root)
@@ -361,9 +371,9 @@ def test_reasoned_ignore_accepts_the_canonical_rule_name(tmp_path: Path) -> None
     root = _project(
         tmp_path,
         """
-rules: {visibility/internal-public-member: warning}
+rules: {visibility/prefer-private-symbol: warning}
 ignore:
-  - rule: visibility/internal-public-member
+  - rule: visibility/prefer-private-symbol
     modules: ['app.legacy.**']
     reason: Supported legacy callbacks used outside this repository.
 """,
@@ -372,7 +382,7 @@ ignore:
     assert [v.path for v in check(root).report.violations] == ["app/api.py"]
 
 
-_VISIBILITY_CODES = {"VIS001", "VIS002", "VIS004", "VIS009", "VIS010"}
+_VISIBILITY_CODES = {"visibility/prefer-private-symbol"}
 _VISIBILITY_SOURCE = """LIMIT = 3
 def helper(): return LIMIT
 def testing_hook(): return 0
@@ -418,7 +428,10 @@ def test_information_hiding_includes_test_only_apis_without_duplicates(
     assert len(findings) == 5
     assert all(v.severity == Severity.WARNING for v in findings)
     assert findings == violations(root, CheckOptions())
-    assert not {"LAY005", "LAY008"} & {rule.code for rule, _ in outcome.active}
+    assert not {
+        "layout/misplaced-static-helper",
+        "layout/misplaced-private-constant",
+    } & {rule.code for rule, _ in outcome.active}
 
 
 def test_existing_individual_configuration_retains_identical_findings(
@@ -435,29 +448,32 @@ def test_existing_individual_configuration_retains_identical_findings(
 @pytest.mark.parametrize(
     "policy",
     [
-        "visibility: off, VIS001: warning",
-        "VIS001: warning, visibility: off",
+        "visibility: off, visibility/prefer-private-symbol: warning",
+        "visibility/prefer-private-symbol: warning, visibility: off",
     ],
 )
 def test_specific_rule_overrides_group_regardless_of_key_order(
     tmp_path: Path, policy: str
 ) -> None:
     findings = violations(_visibility_project(tmp_path, policy))
-    assert {v.code for v in findings} == {"VIS001"}
+    assert {v.code for v in findings} == {"visibility/prefer-private-symbol"}
 
 
 @pytest.mark.parametrize(
     "policy",
     [
-        "visibility: off, VIS004: error",
-        "VIS004: error, visibility: off",
+        "visibility: off, visibility/prefer-private-symbol: error",
+        "visibility/prefer-private-symbol: error, visibility: off",
     ],
 )
 def test_group_can_be_disabled_with_one_individual_exception(
     tmp_path: Path, policy: str
 ) -> None:
-    [finding] = violations(_visibility_project(tmp_path, policy))
-    assert (finding.code, finding.severity) == ("VIS004", Severity.ERROR)
+    findings = violations(_visibility_project(tmp_path, policy))
+    assert len(findings) == 5
+    assert {(item.rule, item.severity) for item in findings} == {
+        ("visibility/prefer-private-symbol", Severity.ERROR)
+    }
 
 
 def test_individual_severity_override(tmp_path: Path) -> None:
@@ -465,21 +481,24 @@ def test_individual_severity_override(tmp_path: Path) -> None:
         _visibility_project(
             tmp_path,
             _INDIVIDUAL_VISIBILITY.replace(
-                "VIS004: warning", "visibility/internal-public-attribute: hint"
+                "visibility/prefer-private-symbol: warning",
+                "visibility/prefer-private-symbol: hint",
             ),
         )
     )
     assert {v.code for v in findings} == _VISIBILITY_CODES
-    assert {v.severity for v in findings if v.code == "VIS004"} == {Severity.HINT}
-    assert {v.severity for v in findings if v.code != "VIS004"} == {Severity.WARNING}
+    assert {
+        v.severity for v in findings if v.code == "visibility/prefer-private-symbol"
+    } == {Severity.HINT}
+    assert len(findings) == 5
 
 
 def test_group_does_not_allow_duplicate_individual_aliases(tmp_path: Path) -> None:
-    with pytest.raises(ConfigError, match="VIS004 is already configured"):
+    with pytest.raises(ConfigError, match="duplicate key"):
         check(
             _visibility_project(
                 tmp_path,
-                "visibility: off, VIS004: off, visibility/internal-public-attribute: warning",
+                "visibility: off, visibility/prefer-private-symbol: off, visibility/prefer-private-symbol: warning",
             )
         )
 
@@ -497,11 +516,15 @@ def test_cli_group_selection_needs_no_yaml_activation(
 
 def test_cli_group_selection_respects_off_and_ignore(tmp_path: Path) -> None:
     root = _visibility_project(
-        tmp_path, _INDIVIDUAL_VISIBILITY.replace("VIS004: warning", "VIS004: off")
+        tmp_path,
+        _INDIVIDUAL_VISIBILITY.replace(
+            "visibility/prefer-private-symbol: warning",
+            "visibility/prefer-private-symbol: off",
+        ),
     )
     assert {
         v.code for v in violations(root, CheckOptions(select=("visibility",)))
-    } == _VISIBILITY_CODES - {"VIS004"}
+    } == _VISIBILITY_CODES - {"visibility/prefer-private-symbol"}
     assert violations(root, CheckOptions(ignore=("visibility",))) == []
     _visibility_project(tmp_path, "visibility: off")
     assert violations(root, CheckOptions(select=("visibility",))) == []
@@ -529,7 +552,7 @@ def test_package_group_and_closest_individual_override(tmp_path: Path) -> None:
     )
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
-            "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {VIS001: warning}\n    new:\n      match: app.legacy.new\n      rules: {VIS001: error}\n"
+            "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: warning}\n    new:\n      match: app.legacy.new\n      rules: {visibility/prefer-private-symbol: error}\n"
         )
     assert [(v.path, v.severity) for v in violations(root)] == [
         ("app/legacy/api.py", Severity.WARNING),
@@ -539,7 +562,11 @@ def test_package_group_and_closest_individual_override(tmp_path: Path) -> None:
 
 def test_closest_group_overrides_parent_individual_setting(tmp_path: Path) -> None:
     root = _visibility_project(
-        tmp_path, _INDIVIDUAL_VISIBILITY.replace("VIS004: warning", "VIS004: error")
+        tmp_path,
+        _INDIVIDUAL_VISIBILITY.replace(
+            "visibility/prefer-private-symbol: warning",
+            "visibility/prefer-private-symbol: error",
+        ),
     )
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
@@ -555,12 +582,13 @@ def test_group_configuration_preserves_stable_suppressions(tmp_path: Path) -> No
         {
             "app/api.py": _VISIBILITY_SOURCE.replace(
                 "self.pending = 0",
-                "self.pending = 0  # smelt: ignore[visibility/internal-public-attribute] -- diagnostic API",
+                "self.pending = 0  # smelt: ignore[visibility/prefer-private-symbol] -- diagnostic API",
             )
         },
     )
     outcome = check(root)
-    assert {v.code for v in outcome.report.violations} == _VISIBILITY_CODES - {"VIS004"}
+    assert len(outcome.report.violations) == 4
+    assert {v.code for v in outcome.report.violations} == _VISIBILITY_CODES
     assert outcome.report.suppressed == 1
 
 
@@ -588,7 +616,7 @@ def test_debt_survives_group_adoption_and_disable_is_unassessed(tmp_path: Path) 
 def test_group_selection_cannot_bypass_strict_coverage(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path)
     outcome = check(root, CheckOptions(select=("visibility",), strict_coverage=True))
-    assert "ARC013" in {rule.code for rule, _ in outcome.active}
+    assert "architecture/uncovered-source" in {rule.code for rule, _ in outcome.active}
 
 
 def test_group_conflicts_with_an_individual_in_another_same_package_contract(
@@ -597,15 +625,21 @@ def test_group_conflicts_with_an_individual_in_another_same_package_contract(
     root = _visibility_project(tmp_path, "")
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
-            "style:\n  overrides:\n    policy:\n      match: app\n      rules: {VIS004: warning}\n    exception:\n      match: app\n      rules: {VIS004: off}\n"
+            "style:\n  overrides:\n    policy:\n      match: app\n      rules: {visibility/prefer-private-symbol: warning}\n    exception:\n      match: app\n      rules: {visibility/prefer-private-symbol: off}\n"
         )
-    with pytest.raises(ConfigError, match="conflicting VIS004"):
+    with pytest.raises(
+        ConfigError, match="conflicting visibility/prefer-private-symbol"
+    ):
         check(root)
 
 
 def test_group_context_reports_effective_individual_settings(tmp_path: Path) -> None:
     root = _visibility_project(
-        tmp_path, _INDIVIDUAL_VISIBILITY.replace("VIS004: warning", "VIS004: off")
+        tmp_path,
+        _INDIVIDUAL_VISIBILITY.replace(
+            "visibility/prefer-private-symbol: warning",
+            "visibility/prefer-private-symbol: off",
+        ),
     )
     outcome = check(root)
     briefing = build_briefing(
@@ -613,9 +647,7 @@ def test_group_context_reports_effective_individual_settings(tmp_path: Path) -> 
         resolve_target(outcome.context, "app/planned.py"),
         outcome.report,
     ).to_json()
-    assert briefing["rules"]["visibility/internal-public-member"] == "warning"
-    assert briefing["rules"]["visibility/internal-public-attribute"] == "off"
-    assert briefing["rules"]["visibility/test-only-public-attribute"] == "warning"
+    assert briefing["rules"]["visibility/prefer-private-symbol"] == "off"
 
 
 def _catalog() -> dict[str, Severity]:
@@ -646,18 +678,18 @@ def test_family_caps_only_active_rules_in_a_base(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {VIS001: error, VIS004: hint}\n",
+            "base.yml": "rules: {visibility/foreign-private-access: error, visibility/redundant-private-delegate: hint}\n",
             "smelt.yml": "extends: base.yml\nversion: 2\n"
-            "project: {root_packages: [app]}\nrules: {visibility: warning, VIS002: error}\n",
+            "project: {root_packages: [app]}\nrules: {visibility: warning, visibility/prefer-private-symbol: error}\n",
         },
     )
 
     active = _severities(root)
 
-    assert active["VIS001"] == Severity.WARNING
-    assert active["VIS004"] == Severity.HINT
-    assert active["VIS002"] == Severity.ERROR
-    assert "VIS009" not in active
+    assert active["visibility/foreign-private-access"] == Severity.WARNING
+    assert active["visibility/redundant-private-delegate"] == Severity.HINT
+    assert active["visibility/prefer-private-symbol"] == Severity.ERROR
+    assert "api/deep-reexport" not in active
 
 
 def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None:
@@ -669,7 +701,7 @@ def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None
             "architecture: {layers: {domain: {path: domain}}}\n"
             "rules:\n"
             "  architecture/uncovered-source: error\n"
-            "  architecture/layer-boundary: error\n"
+            "  architecture/forbidden-layer-dependency: error\n"
             "  architecture: warning\n"
             "  ALL: hint\n",
         },
@@ -677,21 +709,21 @@ def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None
 
     active = _severities(root)
 
-    assert active["ARC013"] == Severity.ERROR
+    assert active["architecture/uncovered-source"] == Severity.ERROR
     # The named rule wins over the broad selectors of its own layer.
-    assert active["ARC001"] == Severity.ERROR
+    assert active["architecture/forbidden-layer-dependency"] == Severity.ERROR
 
 
 def test_broad_package_selection_only_selects_source_rules(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "style:\n  overrides:\n    legacy:\n      match: app.legacy\n"
-        "      rules: {ALL: off, tests: off, visibility/internal-public-member: warning}\n",
+        "      rules: {ALL: off, tests: off, visibility/prefer-private-symbol: warning}\n",
     )
 
     found = check(root).report.violations
 
-    assert {v.path for v in found if v.code == "VIS001"} == {
+    assert {v.path for v in found if v.code == "visibility/prefer-private-symbol"} == {
         "app/legacy/api.py",
         "app/legacy/new/api.py",
     }
@@ -715,13 +747,13 @@ def test_a_broad_child_setting_does_not_reactivate_an_off_rule(tmp_path: Path) -
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {VIS001: error, visibility/internal-public-attribute: off}\n",
+            "base.yml": "rules: {visibility/prefer-private-symbol: error, visibility/redundant-private-delegate: off}\n",
             "smelt.yml": "extends: base.yml\nversion: 2\n"
             "project: {root_packages: [app]}\nrules: {visibility: warning}\n",
         },
     )
 
-    assert {v.code for v in violations(root)} == {"VIS001"}
+    assert {v.code for v in violations(root)} == {"visibility/prefer-private-symbol"}
 
 
 _WORKSPACE = {
@@ -756,7 +788,7 @@ def test_a_member_rule_setting_refines_a_broad_root_cap(tmp_path: Path) -> None:
 
     [finding] = violations(root)
     assert (finding.code, finding.member, finding.severity) == (
-        "CPX003",
+        "complexity/excess-positional-parameters",
         "services/api",
         Severity.WARNING,
     )
@@ -767,7 +799,7 @@ def test_member_rules_reach_its_sources_and_tests_only(tmp_path: Path) -> None:
         tmp_path,
         {
             "services/api/smelt.yml": "rules:\n"
-            "  visibility/internal-public-member: warning\n"
+            "  visibility/prefer-private-symbol: warning\n"
             "  tests/missing-outcome-check: hint\n"
         },
     )
@@ -776,12 +808,12 @@ def test_member_rules_reach_its_sources_and_tests_only(tmp_path: Path) -> None:
 
     assert found == {
         (
-            "visibility/internal-public-member",
+            "visibility/prefer-private-symbol",
             "services/api/src/api/legacy/__init__.py",
             Severity.WARNING,
         ),
         (
-            "visibility/internal-public-member",
+            "visibility/prefer-private-symbol",
             "services/api/src/api/views.py",
             Severity.WARNING,
         ),
@@ -797,9 +829,9 @@ def test_a_package_contract_beats_the_member_setting(tmp_path: Path) -> None:
     root = _members(
         tmp_path,
         {
-            "services/api/smelt.yml": "rules: {visibility/internal-public-member: warning}\n"
+            "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: warning}\n"
             "style:\n  overrides:\n    legacy:\n      match: api.legacy\n"
-            "      rules: {visibility/internal-public-member: off}\n"
+            "      rules: {visibility/prefer-private-symbol: off}\n"
         },
     )
 
@@ -814,14 +846,14 @@ def test_a_member_cannot_relax_strict_coverage(tmp_path: Path) -> None:
         {
             "smelt.yml": _WORKSPACE["smelt.yml"]
             + "rules: {architecture/uncovered-source: error}\n",
-            "services/api/smelt.yml": "rules: {ARC013: warning}\n",
+            "services/api/smelt.yml": "rules: {architecture/uncovered-source: warning}\n",
         },
     )
 
     with pytest.raises(ConfigError, match="strict coverage must remain") as caught:
         check(root)
 
-    assert caught.value.issues[0].path == "rules.ARC013"
+    assert caught.value.issues[0].path == "rules.architecture/uncovered-source"
 
 
 def test_rule_and_ignore_selector_mistakes_are_reported_together(
@@ -847,8 +879,8 @@ def test_rule_and_ignore_selector_mistakes_are_reported_together(
 
 def test_unknown_selectors_of_an_unvalidated_config() -> None:
     raw = {
-        "rules": {"ALL": "off", "imports": "hint", "import-cycle": "error"},
-        "ignore": [{"rule": "ARC"}, {"rule": "private-test-access"}, "broken"],
+        "rules": {"ALL": "off", "api": "hint", "import-cycle": "error"},
+        "ignore": [{"rule": "architecture"}, {"rule": "private-test-access"}, "broken"],
         "structure": {},
     }
 
@@ -857,13 +889,13 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
     assert [(issue.path, issue.message) for issue in found] == [
         (
             "rules.import-cycle",
-            'unknown rule "import-cycle"; renamed to "architecture/import-cycle" '
-            f"in 0.13.0 (see {UPGRADE_GUIDE_URL})",
+            'unknown rule "import-cycle"; renamed to "architecture/import-cycle"; '
+            f"run `smelt config migrate` (see {UPGRADE_GUIDE_URL})",
         ),
         (
             "ignore[1].rule",
-            'unknown rule "private-test-access"; renamed to "tests/private-access" '
-            f"in 0.13.0 (see {UPGRADE_GUIDE_URL})",
+            'unknown rule "private-test-access"; renamed to "tests/private-access"; '
+            f"run `smelt config migrate` (see {UPGRADE_GUIDE_URL})",
         ),
     ]
 
@@ -882,8 +914,8 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
             "this rule takes no max",
         ),
         (
-            "rules: {complexity/excess-comprehension-loops: {severity: hint, max: 0}}",
-            "rules.complexity/excess-comprehension-loops.max",
+            "rules: {complexity/excess-comprehension-steps: {severity: hint, max: 0}}",
+            "rules.complexity/excess-comprehension-steps.max",
             "max must be at least 1",
         ),
         (
@@ -950,7 +982,9 @@ def test_retired_smt_code_is_a_config_error_naming_its_family_code(
 ) -> None:
     root = _project(tmp_path, "rules: {SMT316: error}\n")
 
-    with pytest.raises(ConfigError, match="renamed to VIS001"):
+    with pytest.raises(
+        ConfigError, match='renamed to "visibility/prefer-private-symbol"'
+    ):
         check(root)
 
 
@@ -966,7 +1000,7 @@ project: {root_packages: [app]}
 rules: {complexity/excess-positional-parameters: error}
 style:
   overrides:
-    api: {match: app, rules: {visibility/internal-public-member: warning}}
+    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
 """,
             "app/__init__.py": "",
         },
@@ -976,15 +1010,20 @@ style:
 
     statuses = {
         code: settings.status(rule)
-        for code in ("CPX003", "VIS001", "TYP007", "ARC001")
+        for code in (
+            "complexity/excess-positional-parameters",
+            "visibility/prefer-private-symbol",
+            "modeling/anonymous-tuple-record",
+            "architecture/forbidden-layer-dependency",
+        )
         if (rule := rules.lookup(code)) is not None
     }
 
     assert statuses == {
-        "CPX003": RuleStatus("on", "error"),
-        "VIS001": RuleStatus("scoped"),
-        "TYP007": RuleStatus("off"),
-        "ARC001": RuleStatus("needs policy"),
+        "complexity/excess-positional-parameters": RuleStatus("on", "error"),
+        "visibility/prefer-private-symbol": RuleStatus("scoped"),
+        "modeling/anonymous-tuple-record": RuleStatus("off"),
+        "architecture/forbidden-layer-dependency": RuleStatus("needs policy"),
     }
 
 
@@ -993,7 +1032,11 @@ def test_catalog_status_applies_without_a_configuration() -> None:
 
     statuses = [
         catalog_status(rule)
-        for code in ("ARC011", "ARC001", "TYP007")
+        for code in (
+            "architecture/unknown-layer",
+            "architecture/forbidden-layer-dependency",
+            "modeling/anonymous-tuple-record",
+        )
         if (rule := rules.lookup(code)) is not None
     ]
 
@@ -1008,7 +1051,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
     ("code", "usage"),
     [
         (
-            "CPX003",
+            "complexity/excess-positional-parameters",
             RuleUsage(
                 "rules: {complexity/excess-positional-parameters: "
                 "{severity: warning, max: 5}}",
@@ -1017,7 +1060,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
             ),
         ),
         (
-            "TST005",
+            "tests/excess-patches",
             RuleUsage(
                 "rules: {tests/excess-patches: {severity: error, max: <n>}}",
                 ("max (required)", "tests.quality_exclude"),
@@ -1025,7 +1068,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
             ),
         ),
         (
-            "ARC011",
+            "architecture/unknown-layer",
             RuleUsage(
                 "on by default; turn it off with rules: {architecture/unknown-layer: off}",
                 ("architecture.layers", "architecture.layers.<layer>.modules"),
