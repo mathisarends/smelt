@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 #[derive(Clone)]
 pub struct ImportDetail {
+    /// An unconditional import in a module or class body.
+    pub eager: bool,
     pub from_module: Option<String>,
     pub loader: Option<&'static str>,
     pub importer: String,
@@ -125,6 +127,21 @@ impl ImportIndex {
         include_type_checking: bool,
         first_party_roots: Option<&[String]>,
     ) -> Vec<Vec<&ImportDetail>> {
+        self.chains(module, first_party_roots, |detail| {
+            include_type_checking || !detail.type_checking
+        })
+    }
+
+    pub fn eager_chains_from(&self, module: &str) -> Vec<Vec<&ImportDetail>> {
+        self.chains(module, None, |detail| detail.eager && !detail.type_checking)
+    }
+
+    fn chains(
+        &self,
+        module: &str,
+        first_party_roots: Option<&[String]>,
+        include: impl Fn(&ImportDetail) -> bool,
+    ) -> Vec<Vec<&ImportDetail>> {
         let mut chains = Vec::new();
         let mut previous: HashMap<&str, &ImportDetail> = HashMap::new();
         let mut visited: HashSet<&str> = HashSet::from([module]);
@@ -133,7 +150,7 @@ impl ImportIndex {
             let mut details: Vec<&ImportDetail> = self.imports_of(current).iter().collect();
             details.sort_by_key(|detail| (&detail.imported, detail.line, detail.column));
             for detail in details {
-                if detail.type_checking && !include_type_checking {
+                if !include(detail) {
                     continue;
                 }
                 if !detail.external {
@@ -189,6 +206,8 @@ impl<'a> Resolver<'a> {
     fn details(&self, source: &SourceFile, parsed: &ParsedSource) -> ModuleImports {
         let module = source.module.as_str();
         let statements = import_statements(parsed);
+        let mut eager = HashSet::new();
+        eager_sites(&parsed.module().body, &mut eager);
         let guarded = type_checking_lines(parsed);
         let mut edges: BTreeMap<String, BTreeMap<usize, String>> = BTreeMap::new();
         for statement in &statements {
@@ -237,6 +256,7 @@ impl<'a> Resolver<'a> {
                         &contents,
                     );
                     ImportDetail {
+                        eager: node.is_some_and(|node| eager.contains(&node.start())),
                         from_module: node.and_then(|node| node.entry_module(source)),
                         loader: None,
                         importer: module.to_owned(),
@@ -278,6 +298,7 @@ impl<'a> Resolver<'a> {
             let contents =
                 &parsed.text.text[parsed.text.line_start(line)..parsed.text.line_end(line)];
             details.push(ImportDetail {
+                eager: eager.contains(&load.call.start()),
                 from_module: None,
                 loader: Some(load.loader),
                 importer: module.to_owned(),
@@ -464,6 +485,30 @@ fn from_base(node: &StmtImportFrom, module: &str, is_package: bool) -> String {
         node.level,
         node.module.as_ref().map(|name| name.as_str()),
     )
+}
+
+/// No control-flow speculation: a direct call expression or assignment runs
+/// on import. Do not descend into guards, fallbacks or deferred function bodies.
+fn eager_sites(body: &[Stmt], sites: &mut HashSet<TextSize>) {
+    for statement in body {
+        let value = match statement {
+            Stmt::Import(_) | Stmt::ImportFrom(_) => {
+                sites.insert(statement.start());
+                continue;
+            }
+            Stmt::ClassDef(class) => {
+                eager_sites(&class.body, sites);
+                continue;
+            }
+            Stmt::Expr(expr) => Some(expr.value.as_ref()),
+            Stmt::Assign(assign) => Some(assign.value.as_ref()),
+            Stmt::AnnAssign(assign) => assign.value.as_deref(),
+            _ => None,
+        };
+        if let Some(Expr::Call(call)) = value {
+            sites.insert(call.start());
+        }
+    }
 }
 
 fn import_statements(parsed: &ParsedSource) -> Vec<ImportStatement<'_>> {
@@ -669,6 +714,7 @@ fn test_details(
                 contents,
             );
             details.push(ImportDetail {
+                eager: false,
                 from_module: statement.entry_module(test),
                 loader: None,
                 importer: test.module.clone(),

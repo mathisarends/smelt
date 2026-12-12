@@ -552,6 +552,20 @@ class ImporterPolicy(_Model):
         return values
 
 
+class OptionalImports(_Model):
+    entries: list[str] = Field(
+        min_length=1, description="Local modules to keep importable without this extra."
+    )
+    imports: list[str] = Field(
+        min_length=1, description="Explicit Python import roots supplied by the extra."
+    )
+
+    @field_validator("entries", "imports")
+    @classmethod
+    def _modules(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(_check_dotted(values)))
+
+
 class ArchitectureConfig(_Model):
     """Features, layers and the modules around them."""
 
@@ -575,6 +589,10 @@ class ArchitectureConfig(_Model):
     )
     cross_feature: CrossFeatureConfig = Field(
         default_factory=CrossFeatureConfig, description="Imports between features."
+    )
+    optional_imports: dict[str, OptionalImports] = Field(
+        default_factory=dict,
+        description="Optional extras and the entry modules that must not load them eagerly (ARC017).",
     )
     importers: dict[str, ImporterPolicy] = Field(
         default_factory=dict,
@@ -603,7 +621,14 @@ class ArchitectureConfig(_Model):
         """Whether the file declares local architecture."""
         return bool(
             self.model_fields_set
-            - {"packages", "canonical_exports", "importers", "import_graph", "members"}
+            - {
+                "packages",
+                "canonical_exports",
+                "optional_imports",
+                "importers",
+                "import_graph",
+                "members",
+            }
         )
 
     @property

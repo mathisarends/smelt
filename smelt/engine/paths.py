@@ -188,6 +188,15 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                     f'package "{package}" does not exist{did_you_mean(package, packages)}',
                 )
             )
+    for extra, policy in arch.optional_imports.items():
+        for index, entry in enumerate(policy.entries):
+            if entry not in known:
+                issues.append(
+                    ConfigIssue(
+                        f"{location}.optional_imports.{extra}.entries[{index}]",
+                        f'module "{entry}" does not exist{did_you_mean(entry, known)}',
+                    )
+                )
     for key in ("shared", "composition_root"):
         for index, module in enumerate(getattr(arch, key)):
             if module not in known:

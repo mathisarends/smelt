@@ -308,6 +308,26 @@
     }
   },
   {
+    "target": "smelt.rules.dependencies.optional:EagerOptionalImport",
+    "code": "ARC017",
+    "name": "architecture/eager-optional-import",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Loading an entry module eagerly imports an optional dependency.",
+    "activation": {
+      "description": "architecture.optional_imports declares entry modules and optional imports.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.navigation:DeepObjectNavigation",
     "code": "CPX001",
     "name": "complexity/excess-attribute-depth",
