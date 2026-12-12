@@ -77,6 +77,7 @@ def build_rule_set(
 
 
 _IMPLEMENTATIONS = (
+    "smelt.rules.dependencies.permissions:ForbiddenImporter",
     "smelt.rules.dependencies.layers:LayerBoundary",
     "smelt.rules.dependencies.features:CrossFeatureImport",
     "smelt.rules.dependencies.third_party:ThirdPartyDenied",

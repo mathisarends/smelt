@@ -809,6 +809,7 @@ fn check_files(
                         return Ok(Vec::new());
                     };
                     let context = GraphContext {
+                        request,
                         imports,
                         model,
                         files: &files,

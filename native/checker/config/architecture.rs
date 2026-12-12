@@ -5,7 +5,14 @@ use serde_json::Value;
 
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
 
+pub struct ImporterPolicy {
+    pub dependency: String,
+    pub only: Vec<String>,
+    pub reason: Option<String>,
+}
+
 pub struct Architecture {
+    pub importers: Vec<ImporterPolicy>,
     pub features: Option<Features>,
     pub shared: Vec<String>,
     pub composition_root: Vec<String>,
@@ -30,6 +37,16 @@ impl Architecture {
             .map(|(name, layer)| Layer::from_config(name, layer))
             .collect();
         Ok(Self {
+            importers: section["importers"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(dependency, policy)| ImporterPolicy {
+                    dependency: dependency.clone(),
+                    only: string_list(policy.get("only")),
+                    reason: policy["reason"].as_str().map(str::to_owned),
+                })
+                .collect(),
             features: Features::from_config(&section["features"]),
             shared: string_list(section.get("shared")),
             composition_root: string_list(section.get("composition_root")),

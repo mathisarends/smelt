@@ -520,6 +520,21 @@ class LayerBinding:
     key: str
 
 
+class ImporterPolicy(_Model):
+    only: list[str] = Field(
+        description="Exact importer modules or explicit subtrees ending in .**."
+    )
+    reason: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
+    ) = None
+
+    @field_validator("only")
+    @classmethod
+    def _selectors(cls, values: list[str]) -> list[str]:
+        _check_dotted([value.removesuffix(".**") for value in values])
+        return values
+
+
 class ArchitectureConfig(_Model):
     """Features, layers and the modules around them."""
 
@@ -544,6 +559,10 @@ class ArchitectureConfig(_Model):
     cross_feature: CrossFeatureConfig = Field(
         default_factory=CrossFeatureConfig, description="Imports between features."
     )
+    importers: dict[str, ImporterPolicy] = Field(
+        default_factory=dict,
+        description="Dependencies and their permitted direct importers (ARC015).",
+    )
     import_graph: ImportsConfig = Field(
         default_factory=ImportsConfig,
         description="Which imports count in the architecture graph.",
@@ -567,7 +586,7 @@ class ArchitectureConfig(_Model):
         """Whether the file declares local architecture."""
         return bool(
             self.model_fields_set
-            - {"packages", "canonical_exports", "import_graph", "members"}
+            - {"packages", "canonical_exports", "importers", "import_graph", "members"}
         )
 
     @property
@@ -581,6 +600,14 @@ class ArchitectureConfig(_Model):
             for layer, spec in self.layers.items()
             for index, prefix in enumerate(spec.modules)
         ]
+
+    @field_validator("importers")
+    @classmethod
+    def _dependencies(
+        cls, values: dict[str, ImporterPolicy]
+    ) -> dict[str, ImporterPolicy]:
+        _check_dotted(list(values))
+        return values
 
     @field_validator("canonical_exports")
     @classmethod

@@ -168,7 +168,7 @@ def member_raw_issues(raw: object) -> list[ConfigIssue]:
                 "not allowed in a workspace member config: this policy "
                 "is set once in the workspace root",
             )
-            for key in ("import_graph", "members", "canonical_exports")
+            for key in ("importers", "import_graph", "members", "canonical_exports")
             if key in architecture
         )
     style = raw.get("style")

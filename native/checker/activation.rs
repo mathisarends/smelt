@@ -217,7 +217,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 36] = [
+static POLICIES: [(&str, Activation); 37] = [
     (
         "LAY007",
         config(|config| {
@@ -230,6 +230,10 @@ static POLICIES: [(&str, Activation); 36] = [
         config(|config| {
             config["project"]["workspace"] == "uv" && is_set(&config["project"]["workspace_layout"])
         }),
+    ),
+    (
+        "ARC015",
+        config(|config| truthy(&config["architecture"]["importers"])),
     ),
     (
         "ARC001",

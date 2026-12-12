@@ -75,6 +75,7 @@ class Briefing:
     type_checking: str = "include"
     cycles: tuple[str, ...] = ()
     type_checking_cycles: str = "include"
+    importers: dict[str, dict[str, Any]] = field(default_factory=dict)
     canonical_exports: dict[str, str] = field(default_factory=dict)
     file_naming: dict[str, str] = field(default_factory=dict)
     # cross_feature as fields: default and allow entries, None feature = every feature
@@ -146,6 +147,7 @@ class Briefing:
             if self.workspace_policy
             else [],
             "policy_hash": self.policy_hash,
+            "importers": self.importers,
             "imports": {
                 "transitive": self.transitive,
                 "type_checking": self.type_checking,
@@ -297,6 +299,16 @@ def build_briefing(
         type_checking=arch.import_graph.type_checking,
         cycles=tuple(arch.import_graph.cycles),
         type_checking_cycles=arch.import_graph.type_checking_cycles,
+        importers={
+            name: {
+                "only": policy.only,
+                "reason": policy.reason,
+                "source": _policy_source(
+                    policy_file, f"architecture.importers.{name}.only"
+                ),
+            }
+            for name, policy in policy_file.config.architecture.importers.items()
+        },
         canonical_exports=dict(ctx.config.structure.canonical_exports),
         file_naming=ctx.config.structure.file_naming.model_dump(exclude_none=True),
         cross_feature_policy={
@@ -374,6 +386,13 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         if briefing.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
+    for dependency, policy in briefing.importers.items():
+        allowed = ", ".join(policy["only"]) or "(none)"
+        lines.append(
+            f"Direct importers of {dependency} ({policy['source']}): {allowed}"
+        )
+        if policy["reason"]:
+            lines.append(f"  {policy['reason']}")
     lines.extend(_contract_lines(briefing))
     if briefing.type_checking_cycles != "include":
         lines.append(f"Type-checking cycle edges: {briefing.type_checking_cycles}")

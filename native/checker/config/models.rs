@@ -683,6 +683,33 @@ fn wiring_patterns(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn importer_selectors(value: &mut Value) -> Result<(), String> {
+    check_dotted(
+        strings(value)
+            .into_iter()
+            .map(|name| name.strip_suffix(".**").unwrap_or(name)),
+    )
+}
+
+fn dependency_names(value: &mut Value) -> Result<(), String> {
+    check_dotted(
+        value
+            .as_object()
+            .into_iter()
+            .flat_map(|map| map.keys().map(String::as_str)),
+    )
+}
+
+static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "ImporterPolicy",
+        vec![
+            required("only", checked(list(Ty::Str), importer_selectors)),
+            optional("reason", Ty::TrimmedReason),
+        ],
+    )
+});
+
 pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ArchitectureConfig",
@@ -697,6 +724,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("wiring", checked(list(Ty::Str), wiring_patterns), json!([])),
             with_default("layers", dict(Ty::Model(&LAYER)), json!({})),
             nested("cross_feature", &CROSS_FEATURE),
+            with_default(
+                "importers",
+                checked(dict(Ty::Model(&IMPORTER_POLICY)), dependency_names),
+                json!({}),
+            ),
             nested("import_graph", &IMPORTS),
             with_default(
                 "members",

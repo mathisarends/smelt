@@ -59,6 +59,13 @@ pub struct Request {
 }
 
 impl Request {
+    /// The declaring file for a composed policy, relative to the project when possible.
+    pub fn policy_source(&self, key: &str) -> String {
+        let path = compose::source_for(&self.origins, key)
+            .map_or_else(|| self.config_path.clone(), |source| self.root.join(source));
+        paths::posix(path.strip_prefix(&self.root).unwrap_or(&path))
+    }
+
     /// Load `config` and resolve the policy for the selected rules.
     pub fn load(config: &Path, select: Vec<String>) -> Result<Self, String> {
         let loaded = load::load_config(config).map_err(|error| error.render())?;

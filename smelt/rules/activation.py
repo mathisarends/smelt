@@ -69,6 +69,10 @@ POLICIES = {
             and config.project.workspace_layout is not None
         ),
     ),
+    "ARC015": PolicyActivation(
+        "architecture.importers specifies who may directly import a dependency.",
+        lambda config: bool(config.architecture.importers),
+    ),
     "ARC001": PolicyActivation(
         "architecture.layers defines layer dependencies.",
         lambda config: bool(config.architecture.layers),
