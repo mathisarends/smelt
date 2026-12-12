@@ -68,6 +68,12 @@ installed skill records the CLI version that installed it.
   in a style override's `rules`, sets the limit for that scope; after adding
   keyword-only parameters, update all callers, including tests and callbacks.
   These rules have no automatic rewrite.
+- TYP009 reviews fixed-field dictionary returns, including local records.
+  Use dataclasses for internal values and Pydantic for validated inputs.
+  FWK006 reviews TypedDict declarations in selected packages. Preserve required
+  mapping contracts. TYP011 reviews open keyword signatures, IDM010 conditional
+  dictionary unpacking and IDM011 one-use keyword dictionaries. Review omitted
+  fields, key precedence and evaluation order before changing these interfaces.
 - Keep shared conventions in `style` and package-specific choices in
   `style.overrides`. Enable an option's rule in an override's `rules` to check
   only those packages. `smelt context TARGET --format json` shows effective `style` and

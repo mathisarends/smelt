@@ -71,3 +71,75 @@ def test_fixed_key_threshold_counts_distinct_keys(tmp_path: Path) -> None:
     assert codes_at(violations(root, CheckOptions(select=("TYP009",)))) == [
         ("TYP009", "app/__init__.py", 1)
     ]
+
+
+def test_local_record_points_to_literal_even_after_consumer_call(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle: {anonymous_dict_min_keys: 2}\n",
+            "app/__init__.py": """\
+                from collections.abc import Mapping as Fields
+
+                async def create(key, name) -> Fields[str, object]:
+                    user: dict[str, object] = {"id": key, "name": name}
+                    await save_user(user)
+                    return user
+
+                def nested(flag):
+                    if flag:
+                        totals = {"units": 2, "cents": 10}
+                        return totals
+                    return {}
+                """,
+        },
+    )
+    found = violations(root)
+    assert codes_at(found) == [
+        ("TYP009", "app/__init__.py", 4),
+        ("TYP009", "app/__init__.py", 10),
+    ]
+    assert found[0].expected == {"keys": ["id", "name"], "count": 2, "min_keys": 2}
+
+
+def test_local_lookup_stops_at_mutation_rebinding_or_another_scope(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """\
+                def typed():
+                    user: User = {"id": 1, "name": "Jo", "active": True}
+                    return user
+
+                def to_json():
+                    return {"id": 1, "name": "Jo", "active": True}
+
+                def changed(other):
+                    payload = {"id": 1, "name": "Jo", "active": True}
+                    payload.update(other)
+                    return payload
+
+                def dynamic(key):
+                    payload = {"id": 1, "name": "Jo", "active": True}
+                    payload[key] = 4
+                    return payload
+
+                def replaced(other):
+                    payload = {"id": 1, "name": "Jo", "active": True}
+                    payload = other
+                    return payload
+
+                def outer():
+                    payload = {"id": 1, "name": "Jo", "active": True}
+                    def inner():
+                        return payload
+                    return inner
+                """,
+        },
+    )
+    assert violations(root, CheckOptions(select=("TYP009",))) == []

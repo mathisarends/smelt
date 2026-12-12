@@ -191,6 +191,43 @@ def test_repository_house_policy_activates_every_rule_it_names(
     assert outcome.report.configuration_diagnostics == []
 
 
+def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """\
+                from typing import TypedDict
+
+                class Options(TypedDict):
+                    retries: int
+
+                def send(**fields):
+                    options = {"retries": 3}
+                    connect(**options)
+                    return {"name": fields["name"], "id": 1, "active": True}
+
+                def payload(details):
+                    return {**(details if details else {})}
+                """,
+        },
+    )
+    monkeypatch.syspath_prepend(str(_POLICIES))
+    result = check(tmp_path)
+    assert {
+        finding.code: finding.severity.value
+        for finding in result.report.violations
+        if finding.code in {"FWK006", "IDM010", "IDM011", "TYP009", "TYP011"}
+    } == {
+        "IDM010": "error",
+        "IDM011": "warning",
+        "TYP009": "warning",
+        "TYP011": "warning",
+    }
+
+
 def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
     write_project(
         tmp_path, {"smelt.yml": "extends: pkg:smelt_absent_policy/base.yml\n"}

@@ -1087,6 +1087,9 @@ TYP008 parity/generics/shared_copy.py:6:1 hint fix declare type parameters inlin
 TYP008 parity/generics/trailing_comment_copy.py:6:1 hint fix declare type parameters inline on class Box
 TYP010 parity/discriminators_copy.py:28:11 hint Literal['a', 'b'] repeats the values of StrEnum Duplicate
 TYP010 parity/quoted_annotations/needs_future_copy.py:14:14 hint Literal['a', 'b'] repeats the values of StrEnum Duplicate
+TYP011 parity/private_delegates_copy.py:104:35 warning wrong_double_star accepts arbitrary keys and values through **options
+TYP011 parity/private_delegates_copy.py:107:36 warning _wrong_double_star accepts arbitrary keys and values through **options
+TYP011 parity/private_delegates_copy.py:28:41 warning _varargs accepts arbitrary keys and values through **options
 VIS001 parity/call_kinds/comprehensions/__init___copy.py:1:1 warning run is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:4:1 warning helper is public, but has no observed use outside its module
 VIS001 parity/call_order_star_copy.py:8:1 warning caller is public, but has no observed use outside its module

@@ -148,7 +148,9 @@ def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes] | N
         return None
 
 
-def request(operation: str, root: Path, **values: object) -> dict[str, Any] | None:
+def request(
+    operation: str, root: Path, *, identifiers: list[str] | None = None
+) -> dict[str, Any] | None:
     global _service, _failed  # noqa: PLW0603 - serialized helper ownership
     executable = _executable()
     if not executable:
@@ -156,14 +158,14 @@ def request(operation: str, root: Path, **values: object) -> dict[str, Any] | No
     try:
         if _service is None:
             _service = GitService(executable)
-        response = _service.request(
-            {
-                "operation": operation,
-                "root": str(root),
-                "index_file": os.environ.get("GIT_INDEX_FILE"),
-                **values,
-            }
-        )
+        message: dict[str, object] = {
+            "operation": operation,
+            "root": str(root),
+            "index_file": os.environ.get("GIT_INDEX_FILE"),
+        }
+        if identifiers is not None:
+            message["identifiers"] = identifiers
+        response = _service.request(message)
         return None if "fallback" in response else response
     except (OSError, ValueError, TimeoutError, subprocess.SubprocessError):
         _failed = True

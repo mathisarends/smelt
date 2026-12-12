@@ -351,14 +351,12 @@ def _error_json(exc: Exception) -> str:
     """Errors in the format the agent asked for, so it needs no text parser."""
     if isinstance(exc, ConfigError):
         header, *_ = str(exc).splitlines()
-        issues = [
-            {
-                "location": i.path or None,
-                "message": i.message,
-                **({"file": i.source} if i.source else {}),
-            }
-            for i in exc.issues
-        ]
+        issues = []
+        for issue in exc.issues:
+            detail = {"location": issue.path or None, "message": issue.message}
+            if issue.source:
+                detail["file"] = issue.source
+            issues.append(detail)
         return render_error_json(
             "config", header, config={"file": exc.source, "issues": issues}
         )

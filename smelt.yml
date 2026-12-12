@@ -78,6 +78,11 @@ style:
   call_argument_kinds: [await]
 
   overrides:
+    config-inputs:
+      match: smelt.config
+      rules:
+        frameworks/prefer-pydantic-model: hint
+
     analysis-errors:
       match: smelt.analysis
       errors: {base: smelt.analysis.errors.AnalysisError}
@@ -127,7 +132,9 @@ rules:
 
   # Prefer explicit control flow and interface contracts.
   idioms/bundled-instance-assignment: error
+  idioms/conditional-dict-unpacking: error
   idioms/duplicate-narrowing-assert: warning
+  idioms/implicit-keyword-arguments: warning
   idioms/loop-invariant-collection: warning
   idioms/missing-broad-except-reason: warning
   idioms/missing-interface-docstring: warning
@@ -207,6 +214,7 @@ rules:
   typing/prefer-deferred-annotations: error
   typing/prefer-inline-type-parameters: error
   typing/redundant-future-annotations: error
+  typing/unstructured-kwargs: warning
 
   # Keep implementation details private and exports deliberate.
   # Review cohesion before splitting parsers, renderers or model modules.

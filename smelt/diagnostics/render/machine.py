@@ -39,19 +39,21 @@ def render_json(report: Report, *, show_coverage: bool = False) -> str:
         if expected and "usage_scope" in expected:
             scope = expected.pop("usage_scope")
             expected["usage_scope_index"] = usage_scopes.index(scope)
+    report_scope = {
+        "mode": report.comparison.get("mode", "changed")
+        if report.comparison
+        else "full",
+        "paths": list(report.scope),
+        "files": report.checked_files,
+        "rules": [rule.code for rule in report.rules],
+    }
+    if report.workspace_totals:
+        report_scope["totals"] = "workspace"
     document = {
         "schema_version": _JSON_SCHEMA_VERSION,
         "status": report.status,
         "summary": report.summary_json(),
-        "scope": {
-            "mode": report.comparison.get("mode", "changed")
-            if report.comparison
-            else "full",
-            "paths": list(report.scope),
-            "files": report.checked_files,
-            "rules": [rule.code for rule in report.rules],
-            **({"totals": "workspace"} if report.workspace_totals else {}),
-        },
+        "scope": report_scope,
         "comparison": dict(report.comparison) if report.comparison else None,
         "coverage": coverage,
         "project": dict(report.project) if report.project else None,
@@ -168,20 +170,19 @@ def render_sarif(report: Report, version: str) -> str:
 def _sarif_properties(report: Report) -> dict[str, Any]:
     """Provenance a SARIF consumer can keep with the results."""
     coverage = report.coverage or {}
-    return {
+    properties = {
         "mode": report.comparison.get("mode", "changed")
         if report.comparison
         else "full",
         "comparison": dict(report.comparison) if report.comparison else None,
         "policyHash": coverage.get("policy_hash"),
-        **(
-            {"usageScopes": scopes}
-            if (scopes := finding_usage_scopes(report.violations))
-            else {}
-        ),
-        **({"fixes": dict(report.fixes)} if report.fixes is not None else {}),
-        "project": dict(report.project) if report.project else None,
     }
+    if scopes := finding_usage_scopes(report.violations):
+        properties["usageScopes"] = scopes
+    if report.fixes is not None:
+        properties["fixes"] = dict(report.fixes)
+    properties["project"] = dict(report.project) if report.project else None
+    return properties
 
 
 def _sarif_result(

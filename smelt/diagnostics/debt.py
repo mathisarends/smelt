@@ -218,25 +218,20 @@ class Debt:
 
     def to_json(self) -> dict[str, Any]:
         """Group repeated metadata, retaining every matching token and its count."""
-        groups: dict[_EntryGroup, dict[str, Any]] = {}
+        groups: dict[_EntryGroup, list[str]] = {}
         for entry in self.entries:
             key = _EntryGroup(entry.path, entry.code, entry.scope, entry.message)
-            if key not in groups:
-                groups[key] = {
-                    "code": entry.code,
-                    "path": entry.path,
-                    "message": entry.message,
-                    **({"scope": entry.scope} if entry.scope is not None else {}),
-                    "fingerprints": [],
-                }
-            groups[key]["fingerprints"].append(entry.fingerprint)
+            groups.setdefault(key, []).append(entry.fingerprint)
         return {
             "version": _DEBT_VERSION,
             "violations": [
-                {
-                    **groups[key],
-                    "fingerprints": sorted(groups[key]["fingerprints"]),
-                }
+                _DebtGroup(
+                    code=key.code,
+                    path=key.path,
+                    message=key.message,
+                    scope=key.scope,
+                    fingerprints=sorted(groups[key]),
+                ).model_dump(exclude={"scope"} if key.scope is None else None)
                 for key in sorted(
                     groups,
                     key=lambda key: (
