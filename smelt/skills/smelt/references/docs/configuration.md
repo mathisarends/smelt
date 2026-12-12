@@ -191,6 +191,28 @@ importing the package, so the package needs no code and none of it runs.
   the policy package in its repository.
 - A missing package is a configuration error that names the reference.
 
+### Reviewing the v3 rule catalog
+
+Run `smelt config migrate --review-v3` on a valid v2 project to inspect the
+planned names and merged severities. The command resolves inherited settings
+and compares the applicable checks at the root, in workspace members and in
+matching packages. For instance, if one package enables only the test-only
+function review, the output shows which other visibility checks are off.
+A layer without a third-party restriction keeps that distinction.
+
+The review lists affected YAML and inline exceptions. It also flags changed
+family membership, missing reason requirements, plugin namespace collisions
+and configured debt files. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
+before reviewing the remaining rules. The review reads the Python
+files in the project inventory. It cannot determine whether a justification
+still covers a broader rule or convert individual debt entries.
+
+The command returns 1 for decisions to review, 2 for invalid input and 0
+otherwise. It never writes files and cannot be combined with `--write`.
+This is a review of rule selection. The checker still accepts v2 policy files.
+
+### Inspecting the resolved policy
+
 `smelt config show` prints the resolved root policy. Add `--sources` to see
 `config`, `sources` (bases first, then the root and member files), `origins`
 (explicit YAML key locations and their declaring files) and `rule_selectors`

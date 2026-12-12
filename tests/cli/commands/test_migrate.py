@@ -447,3 +447,47 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
         },
     }
     assert load_config(tmp_path / "smelt.yml").config.version == 2
+
+
+def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = "version: 2\nproject: {root_packages: [app]}\nrules: {FWK003: warning, FWK004: on}\n"
+    source = "import os  # smelt: ignore[IMP004] -- Example\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": source})
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate", "--review-v3"]
+    assert main(args) == 0
+    output = capsys.readouterr().out
+    assert "frameworks/fastapi-canon-contract-in-router: warning" in output
+    assert "app/__init__.py:1: IMP004 -> api/prefer-facade-import" in output
+    assert main([*args, "--write"]) == 2
+    assert "--write" in capsys.readouterr().err
+    assert path.read_text(encoding="utf-8") == config
+    assert (tmp_path / "app/__init__.py").read_text(encoding="utf-8") == source
+
+
+def test_review_v3_reports_all_required_decisions_and_leaves_valid_v2_unchanged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = "version: 2\nproject: {root_packages: [app]}\nrules: {VIS009: warning, TYP011: error}\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["--config", str(path), "config", "migrate", "--review-v3"]) == 1
+    output = capsys.readouterr().out
+    assert "visibility/prefer-private-symbol" in output
+    assert "typing/implicit-keyword-contract" in output
+    assert path.read_text(encoding="utf-8") == config
+
+
+def test_review_rejects_retired_filters_before_resolving_their_scope(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = "version: 2\nproject: {root_packages: [app]}\nstyle: {call_argument_kinds: [await]}\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["--config", str(path), "config", "migrate", "--review-v3"]) == 2
+    error = capsys.readouterr().err
+    assert "call_argument_kinds was removed" in error
+    assert "complexity/inline-call-argument" in error
+    assert path.read_text(encoding="utf-8") == config

@@ -12,6 +12,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
 
+- Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
+  to identify rule selections and exceptions that need a decision before
+  switching to the v3 catalog. This read-only review uses the current v2 policy.
+
 - Set `tests.repeated_cleanup: {}` for one [TST018](docs/rules/TST018.md)
   hint per module with at least three matching cleanup frames. Plain
   `tests/inline-cleanup` keeps its existing per-test behavior.
