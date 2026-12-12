@@ -20,7 +20,7 @@
 | [ARC016](ARC016.md) | architecture/forbidden-symbol-import | architecture | policy | error |
 | [ARC017](ARC017.md) | architecture/eager-optional-import | architecture | policy | error |
 | [CPX001](CPX001.md) | complexity/excess-attribute-depth | complexity | policy | hint |
-| [CPX002](CPX002.md) | complexity/inline-call-argument | complexity | policy | hint |
+| [CPX002](CPX002.md) | complexity/inline-call-argument | complexity | explicit | hint |
 | [CPX003](CPX003.md) | complexity/excess-positional-parameters | complexity | explicit | warning |
 | [CPX004](CPX004.md) | complexity/duplicate-function | complexity | explicit | warning |
 | [CPX005](CPX005.md) | complexity/forbidden-nested-conditional | complexity | explicit | hint |

@@ -229,8 +229,8 @@ One concept is one rule. When two candidate rules differ only in the spelling a
 policy option selects (require/forbid, auto/explicit, prefix/suffix), write one
 `-convention` or `forbidden-` rule that reads the option. When they share a
 remedy but report different syntactic forms, write one rule and put the form in
-the payload as `kind`, optionally narrowed by a list option such as
-`style.call_argument_kinds`. Keep rules separate when their certainty differs,
+the payload as `kind`. Give the rule one severity per scope.
+Keep rules separate when their certainty differs,
 for example a policy error and a heuristic hint, so severities stay meaningful.
 
 Run `uv run smelt rules --format json` before allocating. Gaps are not promises

@@ -217,7 +217,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 40] = [
+static POLICIES: [(&str, Activation); 39] = [
     (
         "LAY007",
         config(|config| {
@@ -341,7 +341,6 @@ static POLICIES: [(&str, Activation); 40] = [
     ("VIS004", optional("public_attribute_boundary", is_set)),
     ("VIS005", optional("private_attribute_boundary", is_set)),
     ("CPX001", optional("navigation", is_set)),
-    ("CPX002", optional("call_argument_kinds", is_set)),
     ("MOD004", optional("str_enum_values", is_set)),
     ("MOD006", option("dataclass_options", is_set)),
     ("IMP004", optional("third_party_reexports", truthy)),

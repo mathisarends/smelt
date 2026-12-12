@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking**. [CPX002](docs/rules/CPX002.md) now reviews awaited results,
+  eager comprehensions and generator reductions together. Replace
+  `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
+  in each affected scope. The review remains opt-in.
+
 - Set `tests.repeated_cleanup: {}` for one [TST018](docs/rules/TST018.md)
   hint per module with at least three matching cleanup frames. Plain
   `tests/inline-cleanup` keeps its existing per-test behavior.
