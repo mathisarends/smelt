@@ -1,6 +1,6 @@
 # Smelt configuration v3
 
-**Accepted design, awaiting implementation.** Read the
+**Accepted design.** Read the
 [standalone billing example](billing-v3.yml) alongside the
 [rule catalog decision](rule-catalog.md). The [current CLI](../configuration.md)
 still reads v2. The example shows a single project. The
@@ -96,6 +96,11 @@ advanced cases. The exact syntax beyond the billing example remains open.
 | `rules`, `ignore` and `debt` | Keep rule limits, explicit disables, severity caps, justified exceptions, scoped paths and modules, and separate member baselines. Protect finding identity when converting debt. |
 
 ## Migration checks
+
+Run [the v3 rule review](../configuration.md#reviewing-the-v3-rule-catalog)
+against the current v2 configuration before changing selectors. The review
+covers rule choices and exceptions. Writing and loading v3 documents remain
+part of the cutover.
 
 - Resolve settings **per scope** before collapsing a group. Equal severities
   alone do not prove equal coverage. Flag partial selections, different

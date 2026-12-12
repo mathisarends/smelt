@@ -1,6 +1,6 @@
 # Rule catalog redesign
 
-**Accepted design, awaiting implementation.** Smelt will expose 114 rules in
+**Accepted design, available for migration review.** Smelt will expose 114 rules in
 11 families. The [mapping](#catalog-map) covers all 122 diagnostics in
 [the original catalog](https://github.com/mathisarends/smelt/blob/82801fd04ad4ef830324409d8bc8bdbfae667dd5/smelt/rules/catalog.json).
 This decision covers the rule boundaries, family assignments and names.
@@ -111,7 +111,9 @@ may no longer apply.
 The current [registry tests](../../tests/rules/test_registry.py) tie code
 prefixes to families. [Inline suppressions](../../native/checker/suppressions.rs)
 resolve names to codes. Both assumptions need revisiting at cutover.
-No selector, report, baseline or suppression behavior changes in this decision.
+Use [the read-only migration review](../configuration.md#reviewing-the-v3-rule-catalog)
+to compare a project's effective v2 selections against this map. The checker
+still applies v2 selectors and exceptions.
 
 ## Catalog map
 
