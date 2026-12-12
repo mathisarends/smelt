@@ -167,7 +167,7 @@ def test_opt_in_severity_package_overrides_and_suppressions(tmp_path: Path) -> N
     (root / "app/pointer.py").write_text(
         SOURCE.replace(
             'def first(button: Literal["left", "right"]): pass',
-            'def first(button: Literal["left", "right"]): pass  # smelt: ignore[TYP005] -- Separate external contracts.',
+            'def first(button: Literal["left", "right"]): pass  # smelt: ignore[typing/duplicate-literal-type] -- Separate external contracts.',
         ),
         encoding="utf-8",
     )
@@ -371,7 +371,7 @@ def test_enum_literal_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
     assert [item.severity for item in violations(root)] == [Severity.WARNING]
     (root / "app/orders.py").write_text(
         "from typing import Literal\n"
-        'side: Literal["buy", "sell"]  # smelt: ignore[TYP010] -- Wire contract of the venue.\n',
+        'side: Literal["buy", "sell"]  # smelt: ignore[typing/duplicate-enum-literal] -- Wire contract of the venue.\n',
         encoding="utf-8",
     )
     assert not violations(root)

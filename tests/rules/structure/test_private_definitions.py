@@ -270,7 +270,7 @@ style:
     quiet: {match: app.quiet, rules: {visibility/excess-private-definitions: off}}
 """,
             "app/quiet/__init__.py": source,
-            "app/intentional.py": "class _Local: pass  # smelt: ignore[VIS007] -- cohesive parser implementation\n",
+            "app/intentional.py": "class _Local: pass  # smelt: ignore[visibility/excess-private-definitions] -- cohesive parser implementation\n",
         },
     )
     [finding] = violations(root)

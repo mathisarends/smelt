@@ -1,4 +1,4 @@
-modules: 14, suppressed: 1, in debt: 0
+modules: 14, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 0, "governed": 3, "unclassified": 11, "uncovered": 0} complete=False
 ARC013 shop/__init__.py:None:None error shop/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 shop/__main__.py:None:None error shop/__main__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
@@ -15,6 +15,7 @@ IDM003 shop/method.py:1:1 hint review Service.run as __call__ with an operation-
 IDM005 shop/stubs.py:11:5 hint Protocol method Port.fail has a placeholder body and no docstring
 IDM005 shop/stubs.py:14:5 hint Protocol method Port.nothing has a placeholder body and no docstring
 IDM005 shop/stubs.py:6:5 hint Protocol method Port.send has a placeholder body and no docstring
+MET001 shop/suppressed.py:1:1 warning invalid inline suppression
 MET006 shop/stubs.py:27:22 warning `noqa` hides a linter finding without saying why
 TST006 tests/domain/test_order_items.py:1:None warning test_count has no recognized outcome assertion
 TST006 tests/test_tested.py:1:None warning test_run has no recognized outcome assertion
@@ -23,6 +24,7 @@ TST012 shop/async_job.py:1:None warning shop.async_job has no test at its mirror
 TST012 shop/formatted.py:1:None warning shop.formatted has no test at its mirrored path tests/test_formatted.py
 TST012 shop/method.py:1:None warning shop.method has no test at its mirrored path tests/test_method.py
 TST012 shop/nested.py:1:None warning shop.nested has no test at its mirrored path tests/test_nested.py
+TST012 shop/suppressed.py:1:None warning shop.suppressed has no test at its mirrored path tests/test_suppressed.py
 TST012 shop/untested.py:1:None warning shop.untested has no test at its mirrored path tests/test_untested.py
 VIS001 shop/__init__.py:1:1 warning setup is public, but has no observed use outside its module
 VIS001 shop/__main__.py:1:1 warning main is public, but has no observed use outside its module

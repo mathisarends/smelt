@@ -377,7 +377,7 @@ style:
             "app/quiet/__init__.py": source,
             "app/strict/__init__.py": source,
             "app/intentional.py": source.rstrip()
-            + "  # smelt: ignore[CPX002] -- preserve the existing argument evaluation order\n",
+            + "  # smelt: ignore[complexity/inline-call-argument] -- preserve the existing argument evaluation order\n",
         },
     )
     found = violations(root)

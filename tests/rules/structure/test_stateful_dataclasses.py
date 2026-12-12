@@ -199,7 +199,7 @@ def test_reasoned_suppression_keeps_intentional_mutable_record(
 ) -> None:
     source = HEADER + (
         "@dataclass\n"
-        "class Progress:  # smelt: ignore[MOD005] -- progress shared by workers\n"
+        "class Progress:  # smelt: ignore[modeling/dataclass-field-mutation] -- progress shared by workers\n"
         "    done: int = 0\n\n"
         "    def advance(self) -> None:\n        self.done += 1\n"
     )

@@ -24,20 +24,17 @@ class UnusedSuppression(_EngineRule):
         rationale=(
             "Stale suppressions hide future violations on the same line and make readers "
             "believe there is an exception where there is none."
-            " Inline comments accept rule names, codes and code prefixes, like YAML and the CLI. Unknown identifiers, including retired rule names, are diagnosed with their replacement even in narrowed checks when MET001 is selected. Known inactive rules are not treated as unknown."
+            " Inline exceptions require one full rule name and a reason. "
+            "File exceptions belong in a reasoned YAML ignore entry."
         ),
         bad="import os  # smelt: ignore[architecture/layer-boundary] -- legacy",
         good="import os",
         fix=(
-            "Remove the comment, or the unused codes from it. check --fix removes "
-            "unused suppressions and unused identifiers, keeping the reason while "
-            "other identifiers remain, and replaces retired rule names and codes "
-            "with their successors. Other unknown identifiers carry a suggested "
-            "removal that --fix never applies: correct a misspelled identifier "
-            "instead where the comment is still needed."
+            "Remove an unused comment. Check the intended scope before renaming "
+            "a retired selector. An invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",
-        config=("suppressions.require_reason",),
+        config=("rules", "ignore"),
     )
 
 
@@ -51,11 +48,11 @@ class SuppressionWithoutReason(_EngineRule):
             "Every exception to the architecture should explain itself, so the next "
             "person (or agent) knows whether it can be removed."
         ),
-        bad="from app.infra import Db  # smelt: ignore[ARC001]",
-        good="from app.infra import Db  # smelt: ignore[ARC001] -- migration tracked in #123",
+        bad="from app.infra import Db  # smelt: ignore[architecture/layer-boundary]",
+        good="from app.infra import Db  # smelt: ignore[architecture/layer-boundary] -- migration tracked in #123",
         fix="Append ` -- <reason>` to the comment.",
         canonical="Give every smelt suppression comment a -- reason",
-        config=("suppressions.require_reason",),
+        config=("rules", "ignore"),
     )
 
 

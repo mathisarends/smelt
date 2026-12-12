@@ -101,7 +101,7 @@ def test_opt_in_off_and_reasoned_suppression(tmp_path: Path) -> None:
             "smelt.yml": CONFIG + "rules: {tests/nondeterministic-data: warning}\n",
             "tests/test_create.py": source.replace(
                 "assert uuid4()",
-                "assert uuid4()  # smelt: ignore[TST011] -- Exercises the UUID generator itself.",
+                "assert uuid4()  # smelt: ignore[tests/nondeterministic-data] -- Exercises the UUID generator itself.",
             ),
         },
     )

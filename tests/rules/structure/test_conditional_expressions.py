@@ -74,7 +74,7 @@ def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> No
         {
             "app/quiet/__init__.py": source,
             "app/intentional.py": source.rstrip()
-            + "  # smelt: ignore[CPX005] -- preserve compact generated dispatch\n",
+            + "  # smelt: ignore[complexity/forbidden-nested-conditional] -- preserve compact generated dispatch\n",
         },
     )
 

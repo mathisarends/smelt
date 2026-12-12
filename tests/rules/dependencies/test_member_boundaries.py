@@ -236,7 +236,7 @@ def test_member_rules_and_suppressions_retain_their_scope(tmp_path: Path) -> Non
         tmp_path,
         {
             "packages/core/smelt.yml": "rules: {architecture/member-boundary: {severity: warning, reason: Reviewing the migration boundary.}}\n",
-            "packages/core/src/core/model.py": "from api.http import Order  # smelt: ignore[ARC010] -- Host provides the API during migration.\n",
+            "packages/core/src/core/model.py": "from api.http import Order  # smelt: ignore[architecture/undeclared-member-dependency] -- Host provides the API during migration.\n",
         },
     )
 

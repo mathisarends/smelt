@@ -262,7 +262,7 @@ def test_intentional_schema_strings_can_be_suppressed(tmp_path: Path) -> None:
     source = root / "app/events.py"
     source.write_text(
         SOURCE.rstrip()
-        + "  # smelt: ignore[MOD003] -- External schema requires a raw string\n",
+        + "  # smelt: ignore[modeling/prefer-str-enum-discriminator] -- External schema requires a raw string\n",
         encoding="utf-8",
     )
 

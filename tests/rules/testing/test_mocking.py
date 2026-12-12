@@ -202,7 +202,7 @@ def test_patch_limit_zero_and_quality_exclusion(tmp_path: Path) -> None:
 def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "from unittest.mock import patch\ndef test_run():\n    patch('app.repo')  # smelt: ignore[TST004] -- deliberately test lookup\n",
+        "from unittest.mock import patch\ndef test_run():\n    patch('app.repo')  # smelt: ignore[tests/string-patch-target] -- deliberately test lookup\n",
         "rules: {tests/string-patch-target: error}\n",
     )
     write_project(

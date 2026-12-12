@@ -109,7 +109,7 @@ def test_aliases_and_opt_in_off_and_suppressions(tmp_path: Path) -> None:
         tmp_path,
         source.replace(
             "def query(self, session: AsyncSession) -> AdminUserQuery:",
-            "def query(self, session: AsyncSession) -> AdminUserQuery:  # smelt: ignore[FWK002] -- Retains a framework factory contract.",
+            "def query(self, session: AsyncSession) -> AdminUserQuery:  # smelt: ignore[frameworks/redundant-dishka-provider] -- Retains a framework factory contract.",
         ),
     )
     assert violations(root, OPTIONS) == []

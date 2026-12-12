@@ -9,7 +9,7 @@ from smelt.diagnostics.violation import Severity
 from smelt.engine.check import (
     CheckOptions,
     InvalidOptionError,
-    _resolve_active_rules,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
+    _resolve_active_rules,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
     rule_meta,
 )
 from smelt.engine.rule_settings import RuleSettings, RuleStatus

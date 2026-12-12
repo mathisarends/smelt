@@ -453,14 +453,17 @@ def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     config = "version: 2\nproject: {root_packages: [app]}\nrules: {FWK003: warning, FWK004: on}\n"
-    source = "import os  # smelt: ignore[IMP004] -- Example\n"
+    source = "import os  # smelt: ignore[imports/prefer-package-import] -- Example\n"
     write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": source})
     path = tmp_path / "smelt.yml"
     args = ["--config", str(path), "config", "migrate", "--review-v3"]
     assert main(args) == 0
     output = capsys.readouterr().out
     assert "frameworks/fastapi-canon-contract-in-router: warning" in output
-    assert "app/__init__.py:1: IMP004 -> api/prefer-facade-import" in output
+    assert (
+        "app/__init__.py:1: imports/prefer-package-import -> api/prefer-facade-import"
+        in output
+    )
     assert main([*args, "--write"]) == 2
     assert "--write" in capsys.readouterr().err
     assert path.read_text(encoding="utf-8") == config

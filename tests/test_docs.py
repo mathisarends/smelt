@@ -11,7 +11,7 @@ from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
     DOCS_DIR,
     SCHEMA_FILE,
-    _generated_files,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
+    _generated_files,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
     check_generated_files,
     write_generated_files,
 )

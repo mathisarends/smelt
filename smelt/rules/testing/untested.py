@@ -31,7 +31,7 @@ class MissingMirrorTest(Rule):
         fix=(
             "Add the mirrored test file with tests of the module's behaviour. When "
             "another test deliberately covers the module, mark the module with "
-            "`# smelt: ignore-file[TST012] -- <reason>`, or turn the rule off for a "
+            "a reasoned YAML ignore entry, or turn the rule off for a "
             "package in its `rules`. In an existing project, record current gaps "
             "with `smelt adopt` so changed checks report only new modules. "
             "Enable rules: "
@@ -48,7 +48,7 @@ class MissingMirrorTest(Rule):
             "architecture.composition_root",
         ),
         smell="A module with real function bodies has no test file at its mirrored path.",
-        no_smell="A module another test deliberately covers: mark it with # smelt: ignore-file[TST012] -- <reason>, or turn the rule off for its package.",
+        no_smell="A module another test deliberately covers: mark it with a reasoned YAML ignore entry, or turn the rule off for its package.",
         repair="Add the mirrored test file with tests of the module's behaviour.",
         subject="add {test_path}",
     )

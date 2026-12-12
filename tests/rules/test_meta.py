@@ -110,7 +110,7 @@ def test_directives_and_detached_comments_are_no_reason(
         "# pyright: strict\nvalue = 1\n",
         "value = 1  # the noqa convention is documented elsewhere\n",
         'value = "# type: ignore"\n',
-        "value = 1  # smelt: ignore[TYP001]\n",
+        "value = 1  # smelt: ignore[typing/forbidden-future-annotations]\n",
     ],
 )
 def test_other_comments_and_strings_are_not_tool_suppressions(
@@ -163,7 +163,7 @@ def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
 def test_smelt_suppression_reason_stays_with_met002(tmp_path: Path) -> None:
     _project(
         tmp_path,
-        "from __future__ import annotations  # smelt: ignore[TYP001]\n",
+        "from __future__ import annotations  # smelt: ignore[typing/forbidden-future-annotations]\n",
     )
     found = violations(tmp_path, CheckOptions(select=("MET002", "MET006")))
     assert "MET006" not in {v.code for v in found}

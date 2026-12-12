@@ -374,7 +374,7 @@ def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
         root,
         {
             "smelt.yml": CLASS_CONFIG,
-            "app/service.py": "class MessageBase:  # smelt: ignore[MOD002] -- Published plugin abstraction name.\n    pass\n",
+            "app/service.py": "class MessageBase:  # smelt: ignore[modeling/forbidden-class-affix] -- Published plugin abstraction name.\n    pass\n",
         },
     )
     assert violations(root, CheckOptions(select=("MOD002",))) == []
@@ -680,10 +680,11 @@ class TestRedundantModuleName:
     modern:
       match: backend.features.cars.application
       rules: {layout/redundant-module-name: warning}
+ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/application/car_api.py], reason: Published path}]
 """,
                 REDUNDANT_PATH: "",
                 "backend/features/cars/car_legacy.py": "",
-                "backend/features/cars/application/car_api.py": "# smelt: ignore-file[LAY009] -- Published module path.\n",
+                "backend/features/cars/application/car_api.py": "",
             },
         )
 

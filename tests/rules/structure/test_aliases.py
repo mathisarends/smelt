@@ -125,6 +125,6 @@ def test_ignores_tests(tmp_path: Path) -> None:
 def test_reasoned_suppression_keeps_compatibility_name(tmp_path: Path) -> None:
     source = (
         "class PasswordData:\n    pass\n\n\n"
-        "AutofillData = PasswordData  # smelt: ignore[IDM004] -- public API until 2.0\n"
+        "AutofillData = PasswordData  # smelt: ignore[idioms/redundant-name-alias] -- public API until 2.0\n"
     )
     assert violations(_project(tmp_path, source), SELECT) == []

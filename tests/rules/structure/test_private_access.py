@@ -146,7 +146,7 @@ def test_import_locations_and_multiline_suppression_are_alias_specific(
     root = _symbol_project(
         tmp_path,
         "from .service import (\n"
-        "    _helper as helper,  # smelt: ignore[VIS005] -- Compatibility adapter.\n"
+        "    _helper as helper,  # smelt: ignore[visibility/foreign-private-access] -- Compatibility adapter.\n"
         "    _Service,\n)\n",
     )
     [finding] = violations(root, SELECT)
@@ -572,7 +572,7 @@ style:
             "app/quiet/client.py": source,
             "app/intentional.py": source.replace(
                 "return log._images",
-                "return log._images  # smelt: ignore[VIS005] -- reviewed storage adapter",
+                "return log._images  # smelt: ignore[visibility/foreign-private-access] -- reviewed storage adapter",
             ),
             "tests/test_client.py": source,
         },

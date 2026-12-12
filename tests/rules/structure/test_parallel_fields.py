@@ -144,7 +144,7 @@ def test_opt_in_and_intentional_column_storage_suppression(tmp_path: Path) -> No
             x: list[float]
             y: list[float]
             def points(self):
-                return zip(self.x, self.y)  # smelt: ignore[MOD012] -- deliberate numerical column storage
+                return zip(self.x, self.y)  # smelt: ignore[modeling/parallel-record-fields] -- deliberate numerical column storage
     """
     root = _project(tmp_path, source)
     assert not any(item.code == "MOD012" for item in violations(root))

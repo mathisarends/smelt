@@ -12,16 +12,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 const MEMBER_CONFIG_NAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
-const UNSUPPORTED_MEMBER_KEYS: [(&str, &str); 4] = [
+const UNSUPPORTED_MEMBER_KEYS: [(&str, &str); 3] = [
     (
         "extends",
         "a member config inherits the workspace root implicitly",
     ),
     ("tests", "test options are configured in the workspace root"),
-    (
-        "suppressions",
-        "the suppression policy is configured in the workspace root",
-    ),
     ("members", "members are declared in pyproject.toml"),
 ];
 

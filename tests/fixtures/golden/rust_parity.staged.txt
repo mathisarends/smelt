@@ -1,4 +1,4 @@
-modules: 414, suppressed: 10, in debt: 0
+modules: 414, suppressed: 7, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 372, "uncovered": 2} complete=False
 ARC013 parity/async_contexts/__init___copy.py:None:None error parity/async_contexts/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 parity/async_contexts/dotted_import.py:None:None error parity/async_contexts/dotted_import.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
