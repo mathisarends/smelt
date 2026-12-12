@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from smelt.analysis.context import AnalysisContext
-from smelt.cli.support import EXIT_OK, CliError
+from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError
 from smelt.config import ConfigError, load_config
 from smelt.config.loader import config_files, discover_config, raw_config
 from smelt.config.source import SourceStore
@@ -18,6 +18,7 @@ from smelt.engine.migration import (
     migrate_policy,
     project_limit_rules,
 )
+from smelt.engine.rule_migration import review_rules
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 
@@ -43,6 +44,8 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         raise CliError(
             "no smelt.yml found in this directory or its parents", kind="config"
         )
+    if args.review_v3:
+        return _review_v3(path, console)
     # A version 2 file cannot load beside version 1 bases or members, so all migrate together.
     files = _migrate_files(path)
     loaded = load_config(path, store=_preview(files))
@@ -88,6 +91,22 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     elif args.write:
         for file in changed:
             _replace(file.path, file.original, file.content)
+    return EXIT_OK
+
+
+def _review_v3(path: Path, console: Console) -> int:
+    review = review_rules(load_config(path))
+    console.print("v3 rule review (read-only). Stored debt entries are not converted.")
+    if review.changes:
+        console.print("Renames and effective merged settings:")
+        for change in review.changes:
+            console.print(f"  {change}")
+    if review.decisions:
+        console.print("Review before migration:")
+        for decision in review.decisions:
+            console.print(f"  {decision}")
+        return EXIT_VIOLATIONS
+    console.print("No conflicting rule settings found.")
     return EXIT_OK
 
 

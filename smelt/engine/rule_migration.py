@@ -1,0 +1,293 @@
+"""Review the loss of independent settings before migrating a v2 rule catalog."""
+
+from __future__ import annotations
+
+import io
+import re
+import tokenize
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, NamedTuple
+
+from smelt.analysis.context import AnalysisContext
+from smelt.analysis.errors import AnalysisError
+from smelt.config.workspace import debt_scopes
+from smelt.diagnostics.violation import Category
+from smelt.engine.rule_settings import RuleSettings
+from smelt.rules.activation import POLICIES
+from smelt.rules.registry import build_rule_set
+from smelt.rules.renames import v3_rule_name
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from smelt.config.loader import LoadedConfig
+    from smelt.config.models import MemberStyleConfig, StyleConfig
+    from smelt.rules.base import RuleContract, RuleSet
+
+
+@dataclass(frozen=True, slots=True)
+class RuleReview:
+    changes: tuple[str, ...]
+    decisions: tuple[str, ...]
+
+
+def review_rules(loaded: LoadedConfig) -> RuleReview:
+    rules = build_rule_set(loaded, lazy=True)
+    ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
+    settings = RuleSettings(rules, loaded)
+    settings.validate_packages(ctx)
+
+    groups: dict[str, list[RuleContract]] = defaultdict(list)
+    for builtin in rules.rules:
+        if builtin.category != Category.PROJECT:
+            groups[v3_rule_name(builtin.name)].append(builtin)
+
+    changes: list[str] = []
+    decisions: list[str] = []
+    for target, sources in sorted(groups.items()):
+        if len(sources) == 1:
+            continue
+        for scope, levels in _effective_settings(settings, ctx, sources):
+            if len(set(levels.values())) > 1:
+                evidence = ", ".join(
+                    f"{name}={level}" for name, level in levels.items()
+                )
+                decisions.append(
+                    f"{scope}: choose one severity for {target} ({evidence})"
+                )
+            else:
+                level = next(iter(levels.values()))
+                changes.append(f"{scope}: {target}: {level}")
+
+    for location, selector in _selectors(loaded):
+        rule = rules.lookup(selector)
+        if rule is None:
+            if _changed_selection(selector, rules):
+                decisions.append(
+                    f"{location}: review the changed membership of {selector}"
+                )
+            continue
+        target = v3_rule_name(rule.name)
+        if selector != target and len(groups.get(target, [])) == 1:
+            changes.append(f"{location}: {selector} -> {target}")
+
+    exceptions = _review_exceptions(ctx, rules, groups)
+    changes.extend(exceptions.changes)
+    decisions.extend(exceptions.decisions)
+    decisions.extend(_policies(loaded))
+    return RuleReview(tuple(changes), tuple(decisions))
+
+
+@dataclass(frozen=True, slots=True)
+class _Scope:
+    label: str
+    parent: str = ""
+    member: str | None = None
+    package: str | None = None
+
+    def applies(self, rule: RuleContract, ctx: AnalysisContext) -> bool:
+        # A missing requirement never becomes an implicit choice to turn a rule off.
+        if rule.code == "LAY003":
+            contract = ctx.contracts.policy_for(self.package or "", "private_modules")
+            return bool(contract and contract.spec.private_modules == "forbid")
+        policy = POLICIES.get(rule.code)
+        if policy is None or not policy.required:
+            return True
+        config = next(
+            (
+                scope.config
+                for scope in ctx.architecture_scopes
+                if scope.member == self.member
+            ),
+            ctx.config,
+        )
+        return policy.matches(config)
+
+
+def _effective_settings(
+    settings: RuleSettings, ctx: AnalysisContext, sources: list[RuleContract]
+) -> Iterator[tuple[str, dict[str, str]]]:
+    """Compare only applicable detectors, omitting settings inherited unchanged."""
+    inherited: dict[str, dict[str, str]] = {}
+    for scope in _scopes(ctx):
+        levels: dict[str, str] = {}
+        for rule in sources:
+            if scope.applies(rule, ctx):
+                severity = settings.severity(
+                    rule, ctx, scope.package, path=scope.member
+                )
+                levels[rule.name] = severity.value if severity else "off"
+        inherited[scope.label] = levels
+        parent = inherited.get(scope.parent, {})
+        if levels == parent or not levels:
+            continue
+        if any(value != "off" for value in (*levels.values(), *parent.values())):
+            yield scope.label, levels
+
+
+def _scopes(ctx: AnalysisContext) -> Iterator[_Scope]:
+    yield _Scope("root")
+    owners: dict[str, str] = {}
+    for path, member in sorted(ctx.config.members.items()):
+        owners.update(dict.fromkeys(member.packages, path))
+        yield _Scope(f"member {path}", parent="root", member=path)
+    packages = {contract.package for contract in ctx.contracts.resolved}
+    for package in sorted(packages):
+        owner = owners.get(package.split(".", 1)[0])
+        parent = package.rpartition(".")[0]
+        while parent and parent not in packages:
+            parent = parent.rpartition(".")[0]
+        inherited = f"member {owner}" if owner else "root"
+        yield _Scope(
+            f"package {package}",
+            parent=f"package {parent}" if parent else inherited,
+            member=owner,
+            package=package,
+        )
+
+
+class _Selector(NamedTuple):
+    location: str
+    value: str
+
+
+def _selectors(loaded: LoadedConfig) -> Iterator[_Selector]:
+    config = loaded.config
+    for index, layer in enumerate(config.rule_layers):
+        source = (
+            loaded.rule_sources[index] if index < len(loaded.rule_sources) else None
+        )
+        if source:
+            source = source.removeprefix(loaded.root.as_posix() + "/")
+        for selector in layer:
+            yield _Selector(f"{source or loaded.path.name} rules", selector)
+    for path, member in sorted(config.members.items()):
+        for selector in member.rules:
+            yield _Selector(f"members.{path}.rules", selector)
+    for name, contract in config.structure.contracts.items():
+        for selector in contract.rules:
+            location = contract.style_location or f"style.overrides.{name}"
+            yield _Selector(f"{location}.rules", selector)
+
+
+def _review_exceptions(
+    ctx: AnalysisContext, rules: RuleSet, groups: dict[str, list[RuleContract]]
+) -> RuleReview:
+    changes: list[str] = []
+    decisions: list[str] = []
+    for exception in _exceptions(ctx):
+        selector = exception.selector
+        location = exception.location
+        if exception.problem:
+            decisions.append(f"{location}: {exception.problem}")
+            continue
+        rule = rules.lookup(selector)
+        if rule is None:
+            if exception.inline:
+                decisions.append(
+                    f"{location}: replace {selector} with a full rule name ({exception.reason})"
+                )
+            elif _changed_selection(selector, rules):
+                decisions.append(
+                    f"{location}: review the scope of {selector} ({exception.reason})"
+                )
+            continue
+        target = v3_rule_name(rule.name)
+        if rule.category != Category.PROJECT and len(groups.get(target, [])) > 1:
+            decisions.append(
+                f"{location}: {selector} would also suppress other findings under {target} ({exception.reason})"
+            )
+        elif selector != target:
+            changes.append(f"{location}: {selector} -> {target}")
+
+    return RuleReview(tuple(changes), tuple(decisions))
+
+
+def _changed_selection(selector: str, rules: RuleSet) -> bool:
+    if selector.upper() == "ALL":
+        return False
+    family = selector.lower().removesuffix("/")
+    previous = set(rules.matching_codes(selector))
+    current = {
+        rule.code
+        for rule in rules.rules
+        if v3_rule_name(rule.name).startswith(family + "/")
+    }
+    return not current or previous != current
+
+
+def _policies(loaded: LoadedConfig) -> Iterator[str]:
+    config = loaded.config
+    styles: dict[str, MemberStyleConfig | StyleConfig] = {
+        "style": config.style,
+        **{
+            f"members.{path}.style": member.style
+            for path, member in config.members.items()
+        },
+    }
+    for location, style in styles.items():
+        if "call_argument_kinds" in style.model_fields_set:
+            yield f"{location}.call_argument_kinds: review all three forms of complexity/inline-call-argument together"
+        for name, override in style.overrides.items():
+            if "call_argument_kinds" in override.model_fields_set:
+                yield f"{location}.overrides.{name}.call_argument_kinds: review all three forms of complexity/inline-call-argument together"
+    if not config.suppressions.require_reason:
+        yield "suppressions.require_reason: add reasons to inline exceptions"
+    for declaration in loaded.project_rules:
+        if declaration.name.startswith("api/"):
+            yield f"plugins: move {declaration.name} out of the new built-in api family"
+    for scope in debt_scopes(config):
+        yield f"debt: review stored finding identities in {scope.path} before migration"
+
+
+_DIRECTIVE = re.compile(
+    r"#\s*smelt:\s*(ignore-file|ignore)\b(?:\[([^\]]*)\])?(?:\s*--\s*(.*))?"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class _ExceptionSite:
+    location: str
+    selector: str
+    reason: str
+    inline: bool = False
+    problem: str = ""
+
+
+def _exceptions(ctx: AnalysisContext) -> Iterator[_ExceptionSite]:
+    for index, entry in enumerate(ctx.config.ignore):
+        yield _ExceptionSite(f"ignore[{index}].rule", entry.rule, entry.reason)
+    for path in sorted(ctx.files.all_python_paths()):
+        source = ctx.files.read_text(path)
+        if "smelt:" not in source:
+            continue
+        try:
+            for token in tokenize.generate_tokens(io.StringIO(source).readline):
+                if token.type != tokenize.COMMENT:
+                    continue
+                match = _DIRECTIVE.search(token.string)
+                if match is not None:
+                    location = f"{path}:{token.start[0]}"
+                    yield from _inline_exceptions(location, match)
+        except (tokenize.TokenError, SyntaxError) as error:
+            raise AnalysisError(
+                f"cannot inspect inline exceptions in {path}: {error}"
+            ) from error
+
+
+def _inline_exceptions(location: str, match: re.Match[str]) -> Iterator[_ExceptionSite]:
+    kind, selectors, reason = match.groups("")
+    names = [name.strip() for name in selectors.split(",") if name.strip()]
+    problem = ""
+    if kind == "ignore-file":
+        problem = "move the file exception to a reasoned YAML ignore entry"
+    elif len(names) != 1:
+        problem = (
+            "name one full rule and give a reason, or use a scoped YAML ignore entry"
+        )
+    elif not reason.strip():
+        problem = "add a reason after --"
+    yield _ExceptionSite(
+        location, selectors.strip(), reason.strip(), inline=True, problem=problem
+    )

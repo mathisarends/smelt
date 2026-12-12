@@ -295,7 +295,13 @@ def _add_config(sub: _Subparsers) -> None:
     migrate = config_sub.add_parser(
         "migrate", help="preview an upgrade to the current configuration format"
     )
-    migrate.add_argument(
+    mode = migrate.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--review-v3",
+        action="store_true",
+        help="review v2 rule selections against the proposed v3 catalog without writing files",
+    )
+    mode.add_argument(
         "--write", action="store_true", help="apply the validated migration"
     )
     migrate.set_defaults(handler=commands.handler("config_migrate"))

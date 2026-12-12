@@ -5,6 +5,45 @@ import re
 from smelt.config.errors import UPGRADE_GUIDE_URL
 from smelt.diagnostics.legacy_codes import LEGACY_CODES
 
+# All other v2 names survive. Several source names can map to one decision.
+_V3_TARGETS = {
+    "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
+    "architecture/forbidden-third-party-import": "architecture/forbidden-layer-dependency",
+    "architecture/missing-required-module": "api/missing-required-module",
+    "architecture/non-public-module-import": "api/forbidden-module-import",
+    "architecture/forbidden-symbol-import": "api/forbidden-symbol-import",
+    "architecture/missing-facade-export": "api/missing-facade-export",
+    "imports/excess-package-imports": "api/excess-package-import-paths",
+    "imports/prefer-package-import": "api/prefer-facade-import",
+    "visibility/deep-package-reexport": "api/deep-reexport",
+    "visibility/foreign-package-reexport": "api/foreign-reexport",
+    "visibility/reexport-convention": "api/reexport-convention",
+    "visibility/misplaced-dunder-all": "api/misplaced-dunder-all",
+    "layout/reexport-only-module": "api/reexport-only-module",
+    "visibility/internal-public-member": "visibility/prefer-private-symbol",
+    "visibility/internal-public-module-symbol": "visibility/prefer-private-symbol",
+    "visibility/internal-public-attribute": "visibility/prefer-private-symbol",
+    "visibility/test-only-public-function": "visibility/prefer-private-symbol",
+    "visibility/test-only-public-attribute": "visibility/prefer-private-symbol",
+    "layout/forbidden-module-name": "layout/module-name-convention",
+    "layout/forbidden-private-module": "layout/module-name-convention",
+    "imports/forbidden-import-style": "layout/import-style-convention",
+    "idioms/missing-interface-docstring": "layout/missing-interface-docstring",
+    "complexity/excess-comprehension-loops": "complexity/excess-comprehension-steps",
+    "imports/excess-module-imports": "complexity/excess-module-imports",
+    "visibility/excess-private-definitions": "complexity/excess-private-definitions",
+    "typing/anonymous-tuple-type": "modeling/anonymous-tuple-record",
+    "typing/anonymous-dict-type": "modeling/anonymous-dict-return",
+    "typing/prefer-deferred-annotations": "typing/prefer-unquoted-annotations",
+    "typing/duplicate-enum-literal": "typing/literal-duplicates-enum",
+    "typing/unstructured-kwargs": "typing/implicit-keyword-contract",
+    "idioms/implicit-keyword-arguments": "typing/implicit-keyword-contract",
+    "typing/implicit-optional-default": "idioms/fallback-on-falsy-value",
+    "frameworks/fastapi-canon-wire-model-in-router": "frameworks/fastapi-canon-contract-in-router",
+    "frameworks/fastapi-canon-error-in-router": "frameworks/fastapi-canon-contract-in-router",
+    "tests/duplicate-fixture-name": "tests/fixture-shadowing",
+}
+
 _RENAMED_RULES: dict[str, str] = {
     "complexity/constructor-logic": "complexity/excess-constructor-decisions",
     "complexity/complex-comprehension": "complexity/excess-comprehension-loops",
@@ -172,3 +211,8 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     if _SMT_PREFIX.fullmatch(wanted):
         return f"; SMT codes were replaced by family codes such as ARC001 in 0.14.0 (see {_CODES_GUIDE_URL})"
     return ""
+
+
+def v3_rule_name(name: str) -> str:
+    """Map one resolved v2 name to its public v3 rule, keeping unchanged names."""
+    return _V3_TARGETS.get(name, name)

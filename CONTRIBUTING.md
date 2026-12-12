@@ -180,6 +180,10 @@ none, and Smelt does not accept them as input.
 
 ### Rule names
 
+The [catalog redesign](docs/proposals/rule-catalog.md) records the agreed
+families and names for the next breaking change. Until that change ships,
+use the current catalog and naming rules below.
+
 A rule name is `<family>/<finding>`. The family groups related findings for
 selection, configuration and output. `--select modeling` explores a whole family.
 YAML enables individual rules by name or code. The `category` attribute must equal
