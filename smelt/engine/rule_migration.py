@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from smelt.config.loader import LoadedConfig
-    from smelt.config.models import MemberStyleConfig, StyleConfig
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -219,19 +218,6 @@ def _changed_selection(selector: str, rules: RuleSet) -> bool:
 
 def _policies(loaded: LoadedConfig) -> Iterator[str]:
     config = loaded.config
-    styles: dict[str, MemberStyleConfig | StyleConfig] = {
-        "style": config.style,
-        **{
-            f"members.{path}.style": member.style
-            for path, member in config.members.items()
-        },
-    }
-    for location, style in styles.items():
-        if "call_argument_kinds" in style.model_fields_set:
-            yield f"{location}.call_argument_kinds: review all three forms of complexity/inline-call-argument together"
-        for name, override in style.overrides.items():
-            if "call_argument_kinds" in override.model_fields_set:
-                yield f"{location}.overrides.{name}.call_argument_kinds: review all three forms of complexity/inline-call-argument together"
     if not config.suppressions.require_reason:
         yield "suppressions.require_reason: add reasons to inline exceptions"
     for declaration in loaded.project_rules:

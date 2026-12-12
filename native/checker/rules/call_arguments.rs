@@ -6,64 +6,39 @@ use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall, Stmt};
 use ruff_text_size::Ranged;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::collections::HashSet;
 
 const AGGREGATES: [&str; 6] = ["all", "any", "max", "min", "sorted", "sum"];
-const DEFAULT_KINDS: [&str; 3] = ["await", "comprehension", "aggregate"];
 const CALLEE_PREVIEW: usize = 60;
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let kinds = argument_kinds(input);
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
     let mut found = Vec::new();
-    if kinds.contains("await") {
-        let mut awaited = AwaitedArguments {
-            conditional: false,
-            found: Vec::new(),
-        };
-        awaited.visit_body(&module.body);
-        for argument in awaited.found {
-            found.push(awaited_finding(input, &argument));
-        }
+    let mut awaited = AwaitedArguments {
+        conditional: false,
+        found: Vec::new(),
+    };
+    awaited.visit_body(&module.body);
+    for argument in awaited.found {
+        found.push(awaited_finding(input, &argument));
     }
-    if kinds.contains("comprehension") || kinds.contains("aggregate") {
-        let aggregates: HashSet<&str> = if kinds.contains("aggregate") {
-            let bindings = unshadowed_bindings(source, module, &AGGREGATES);
-            AGGREGATES
-                .into_iter()
-                .filter(|name| {
-                    bindings.get(*name).map(String::as_str) == Some(&format!("builtins.{name}"))
-                })
-                .collect()
-        } else {
-            HashSet::new()
-        };
-        let mut arguments = ComprehensionArguments {
-            aggregates: &aggregates,
-            found: Vec::new(),
-        };
-        arguments.visit_body(&module.body);
-        for argument in arguments.found {
-            if aggregate_name(argument.expression).is_some() || kinds.contains("comprehension") {
-                found.push(transformation_finding(input, &argument));
-            }
-        }
+
+    let bindings = unshadowed_bindings(source, module, &AGGREGATES);
+    let aggregates = AGGREGATES
+        .into_iter()
+        .filter(|name| bindings.get(*name).map(String::as_str) == Some(&format!("builtins.{name}")))
+        .collect();
+    let mut arguments = ComprehensionArguments {
+        aggregates: &aggregates,
+        found: Vec::new(),
+    };
+    arguments.visit_body(&module.body);
+    for argument in arguments.found {
+        found.push(transformation_finding(input, &argument));
     }
     found
-}
-
-fn argument_kinds<'a>(input: &RuleInput<'a>) -> HashSet<&'a str> {
-    input
-        .contracts
-        .policy_for(&input.source.module, "call_argument_kinds")
-        .and_then(|origin| origin.value.as_array())
-        .filter(|kinds| !kinds.is_empty())
-        .map_or_else(
-            || DEFAULT_KINDS.into_iter().collect(),
-            |kinds| kinds.iter().filter_map(Value::as_str).collect(),
-        )
 }
 
 /// One direct call argument, with its keyword if it has one.

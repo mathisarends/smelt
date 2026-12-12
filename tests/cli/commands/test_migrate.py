@@ -478,3 +478,16 @@ def test_review_v3_reports_all_required_decisions_and_leaves_valid_v2_unchanged(
     assert "visibility/prefer-private-symbol" in output
     assert "typing/implicit-keyword-contract" in output
     assert path.read_text(encoding="utf-8") == config
+
+
+def test_review_rejects_retired_filters_before_resolving_their_scope(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = "version: 2\nproject: {root_packages: [app]}\nstyle: {call_argument_kinds: [await]}\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["--config", str(path), "config", "migrate", "--review-v3"]) == 2
+    error = capsys.readouterr().err
+    assert "call_argument_kinds was removed" in error
+    assert "complexity/inline-call-argument" in error
+    assert path.read_text(encoding="utf-8") == config

@@ -181,7 +181,6 @@ SHARED_OPTIONS = [
     ({"public_attribute_boundary": "module"}, {"VIS004"}),
     ({"private_attribute_boundary": "package"}, {"VIS005"}),
     ({"navigation": {}}, {"CPX001"}),
-    ({"call_argument_kinds": ["await"]}, {"CPX002"}),
     ({"str_enum_values": "auto"}, {"MOD004"}),
     ({"dataclass_options": []}, {"MOD006"}),
     ({"bases": {}}, {"MOD007"}),

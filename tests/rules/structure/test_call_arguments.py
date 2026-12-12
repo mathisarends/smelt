@@ -399,18 +399,7 @@ def _body(statement: str) -> str:
     return f"async def run(client, items, flag):\n    {statement}\n"
 
 
-@pytest.mark.parametrize(
-    ("kinds", "expected"),
-    [
-        ("[await]", ["await"]),
-        ("[comprehension]", ["comprehension"]),
-        ("[aggregate]", ["aggregate"]),
-        ("[await, aggregate]", ["await", "aggregate"]),
-    ],
-)
-def test_call_argument_kinds_narrow_the_review(
-    tmp_path: Path, kinds: str, expected: list[str]
-) -> None:
+def test_one_severity_applies_to_all_three_kinds(tmp_path: Path) -> None:
     source = (
         "async def run(client, items):\n"
         "    consume(a=await client.fetch())\n"
@@ -418,16 +407,32 @@ def test_call_argument_kinds_narrow_the_review(
         "    consume(c=sum(x for x in items))\n"
     )
     root = _project(tmp_path, source)
+    assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": CONFIG + f"style: {{call_argument_kinds: {kinds}}}\n"},
+        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: warning}\n"},
     )
-    found = violations(root, SELECT)
-    assert [(v.expected or {})["kind"] for v in found] == expected
+    found = violations(root)
+    assert [((v.expected or {})["kind"], v.severity) for v in found] == [
+        ("await", Severity.WARNING),
+        ("comprehension", Severity.WARNING),
+        ("aggregate", Severity.WARNING),
+    ]
 
 
-def test_empty_call_argument_kinds_are_rejected(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "policy",
+    [
+        "style: {call_argument_kinds: [await]}",
+        "style: {call_argument_kinds: []}",
+        "style: {overrides: {custom: {match: app, call_argument_kinds: [aggregate]}}}",
+    ],
+)
+def test_retired_filter_points_to_the_rule(tmp_path: Path, policy: str) -> None:
     root = _project(tmp_path, "consume(values=[x for x in items])\n")
-    write_project(root, {"smelt.yml": CONFIG + "style: {call_argument_kinds: []}\n"})
-    with pytest.raises(ConfigError, match="call_argument_kinds"):
+    write_project(root, {"smelt.yml": CONFIG + policy + "\n"})
+    with pytest.raises(
+        ConfigError,
+        match=r"call_argument_kinds was removed.*complexity/inline-call-argument",
+    ):
         violations(root, SELECT)

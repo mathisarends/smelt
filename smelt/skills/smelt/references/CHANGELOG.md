@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking**. [CPX002](docs/rules/CPX002.md) now reviews awaited results,
+  eager comprehensions and generator reductions together. Replace
+  `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
+  in each affected scope. The review remains opt-in.
+
 - Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
   switching to the v3 catalog. This read-only review uses the current v2 policy.

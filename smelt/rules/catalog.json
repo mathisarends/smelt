@@ -361,11 +361,7 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
-    "activation": {
-      "description": "style or a package override sets call_argument_kinds.",
-      "option": "call_argument_kinds",
-      "required": false
-    }
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.parameters:ExcessPositionalParameters",

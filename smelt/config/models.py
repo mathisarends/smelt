@@ -26,7 +26,6 @@ type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
 type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
-type CallArgumentKind = Literal["await", "comprehension", "aggregate"]
 type ReexportStyle = Literal["all", "alias", "allow"]
 
 _DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -903,11 +902,6 @@ class PackagePolicy(_Model):
         default=None,
         description="Namespace evidence for complexity/excess-attribute-depth (CPX001) about types Smelt cannot analyze, such as third-party SDK clients and typed descriptors. {} lifts an outer policy.",
     )
-    call_argument_kinds: list[CallArgumentKind] | None = Field(
-        default=None,
-        min_length=1,
-        description="Argument kinds complexity/inline-call-argument (CPX002) reports: await expressions, list/set/dict comprehensions and builtin reductions of generators (aggregate). Setting it enables the rule. Omitted means all three.",
-    )
     str_enum_values: Literal["auto", "explicit"] | None = Field(
         default=None,
         description="StrEnum value convention (MOD004): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
@@ -955,7 +949,7 @@ class PackagePolicy(_Model):
                 raise ValueError(f"expected a class-name affix, got {value!r}")
         return list(dict.fromkeys(values))
 
-    @field_validator("module_import_exemptions", "call_argument_kinds")
+    @field_validator("module_import_exemptions")
     @classmethod
     def _unique(cls, values: list[str] | None) -> list[str] | None:
         return None if values is None else list(dict.fromkeys(values))
@@ -1040,11 +1034,6 @@ class PolicyDefaults:
     anonymous_dict_min_keys: int = 3
     max_private_definitions: int = 12
     max_uncovered_facade_callers: int = 2
-    call_argument_kinds: tuple[CallArgumentKind, ...] = (
-        "await",
-        "comprehension",
-        "aggregate",
-    )
     str_enum_values: Literal["auto", "explicit"] = "explicit"
     forbidden_class_affixes: tuple[str, ...] = ("Base",)
     reexports: ReexportStyle = "all"

@@ -201,8 +201,9 @@ function review, the output shows which other visibility checks are off.
 A layer without a third-party restriction keeps that distinction.
 
 The review lists affected YAML and inline exceptions. It also flags changed
-family membership, retired expression filters, missing reason requirements,
-plugin namespace collisions and configured debt files. It reads the Python
+family membership, missing reason requirements, plugin namespace collisions
+and configured debt files. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
+before reviewing the remaining rules. The review reads the Python
 files in the project inventory. It cannot determine whether a justification
 still covers a broader rule or convert individual debt entries.
 
