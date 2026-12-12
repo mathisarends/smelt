@@ -6,9 +6,9 @@
 This decision covers the rule boundaries, family assignments and names.
 The [selection guide](../rule-selection.md) describes the CLI that ships today.
 
-A breaking cutover is in scope. The [identifier recommendation](#identifiers-at-cutover)
-is a separate design question. The old codes identify the inputs to this map.
-They do not commit the new catalog to keeping an alias for each input.
+The [configuration decision](config-v3.md) defines how these rules are
+selected. The [identifier decision](#identifiers-at-cutover) retires the old
+codes as public selectors. They identify the inputs to the migration map.
 
 ## What counts as one rule?
 
@@ -72,9 +72,11 @@ forms. A direct description such as `import-cycle` works on its own.
 
 ## Identifiers at cutover
 
-**Recommendation for the breaking release.** Use the full rule name as the
+**Decision for the breaking release.** Use the full rule name as the
 only public identifier for an individual rule in configuration, `--select`,
-`explain` and suppressions. Family selectors still describe sets of rules.
+`explain` and suppressions. Family selectors still describe sets of rules
+in configuration and CLI selection. Inline exceptions require a full name
+and a reason. Move file-wide exceptions to scoped YAML entries.
 Codes are short, but their prefixes can become misleading. For example,
 `VIS012` moves to `api/foreign-reexport`. The name tells a reviewer both
 where to look and what the exception allows.

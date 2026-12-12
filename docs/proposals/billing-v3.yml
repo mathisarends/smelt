@@ -1,0 +1,82 @@
+# Design example for Smelt v3. The current CLI reads version 2.
+version: 3
+
+project:
+  source_roots: [src]
+  root_packages: [billing]
+  test_roots: [tests]
+
+architecture:
+  layers:
+    domain:
+      modules: [billing.domain]
+      may_depend_on: []
+      third_party: {default: deny}
+
+    application:
+      modules: [billing.application]
+      may_depend_on: [domain]
+
+    adapters:
+      modules: [billing.adapters]
+      may_depend_on: [domain, application]
+
+  packages:
+    domain-api:
+      match: billing.domain
+      public: ["."]
+      test_access: mirrored
+
+style:
+  imports: absolute
+  private_modules: forbid
+  forbidden_names: [utils, helpers]
+  future_annotations: when-needed
+  reexports: all
+  dataclass_options: [slots]
+  str_enum_values: explicit
+
+tests:
+  layout: mirror
+  forbidden_mock_paths: ["tests/domain/**"]
+
+rules:
+  architecture/uncovered-source: error
+  architecture/import-cycle: error
+
+  api/prefer-facade-import: warning
+  api/foreign-reexport: error
+
+  visibility/prefer-private-symbol: warning
+  visibility/foreign-private-access: error
+
+  complexity/excess-positional-parameters:
+    max: 3
+    severity: warning
+
+  modeling/anonymous-dict-return:
+    min_keys: 4
+    severity: hint
+
+  typing/implicit-keyword-contract: warning
+  idioms/conditional-dict-unpacking: warning
+
+  tests/missing-mirror-test: warning
+  tests/missing-outcome-check: warning
+  tests/unbounded-wait: error
+
+overrides:
+  domain:
+    match: billing.domain
+    style:
+      dataclass_options: [slots, frozen]
+
+  api-inputs:
+    match: billing.adapters.http
+    rules:
+      frameworks/prefer-pydantic-model: warning
+
+ignore:
+  - rule: tests/missing-mirror-test
+    paths: [src/billing/adapters/stripe.py]
+    reason: tests/adapters/test_payments.py covers the Stripe adapter as part of the payment flow.
