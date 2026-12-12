@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Import boundaries](docs/architecture.md) now cover literal absolute calls to
+  `importlib.import_module` and `__import__`. Existing policies can report new
+  findings. Inspect unresolved calls with `check --show-coverage --format json`.
+
 ## [0.24.0] - 2026-12-12
 
 See [upgrading from 0.23.0](docs/upgrading.md#0230-to-0240) for updated pins

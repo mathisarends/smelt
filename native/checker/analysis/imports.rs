@@ -1,4 +1,6 @@
 //! The project's import graph, with the module resolution the Python engine uses.
+mod dynamic;
+
 use super::edits::python_lines;
 use super::namespace::resolve_relative;
 use super::walk::{TreeNode, tree_nodes};
@@ -12,6 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
 #[derive(Clone)]
 pub struct ImportDetail {
+    pub loader: Option<&'static str>,
     pub importer: String,
     /// The resolved target; external packages are reduced to their top level.
     pub imported: String,
@@ -31,9 +34,15 @@ impl ImportDetail {
     }
 }
 
+#[derive(Default)]
+struct ModuleImports {
+    details: Vec<ImportDetail>,
+    unresolved: Vec<serde_json::Value>,
+}
+
 pub struct ImportIndex {
     modules: Vec<String>,
-    outgoing: HashMap<String, Vec<ImportDetail>>,
+    outgoing: HashMap<String, ModuleImports>,
     tests: Vec<(String, ImportDetail)>,
 }
 
@@ -51,7 +60,7 @@ impl ImportIndex {
             );
         }
         let resolver = Resolver::new(files, roots);
-        let outgoing: HashMap<String, Vec<ImportDetail>> = sources
+        let outgoing: HashMap<String, ModuleImports> = sources
             .par_iter()
             .map(|(source, parsed)| (source.module.clone(), resolver.details(source, parsed)))
             .collect();
@@ -82,7 +91,16 @@ impl ImportIndex {
     }
 
     pub fn imports_of(&self, module: &str) -> &[ImportDetail] {
-        self.outgoing.get(module).map_or(&[], Vec::as_slice)
+        self.outgoing
+            .get(module)
+            .map_or(&[], |edges| &edges.details)
+    }
+
+    pub fn unresolved(&self) -> impl Iterator<Item = &serde_json::Value> {
+        self.modules
+            .iter()
+            .filter_map(|module| self.outgoing.get(module))
+            .flat_map(|edges| &edges.unresolved)
     }
 
     pub fn all_imports(&self) -> impl Iterator<Item = &ImportDetail> {
@@ -167,7 +185,7 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    fn details(&self, source: &SourceFile, parsed: &ParsedSource) -> Vec<ImportDetail> {
+    fn details(&self, source: &SourceFile, parsed: &ParsedSource) -> ModuleImports {
         let module = source.module.as_str();
         let statements = import_statements(parsed);
         let guarded = type_checking_lines(parsed);
@@ -218,6 +236,7 @@ impl<'a> Resolver<'a> {
                         &contents,
                     );
                     ImportDetail {
+                        loader: None,
                         importer: module.to_owned(),
                         imported: imported.clone(),
                         line,
@@ -236,6 +255,43 @@ impl<'a> Resolver<'a> {
                 }
             }
         }
+        let mut unresolved = Vec::new();
+        for load in dynamic::loads(parsed) {
+            let (line, start) = place(parsed, load.call.start());
+            let type_checking = guarded.contains(&line);
+            let resolved = load.target.and_then(|name| {
+                // A loader asks for a module, never an attribute of its parent.
+                let imported = self.resolve(name)?;
+                let external = !self.roots.iter().any(|root| is_within(&imported, root));
+                (external || imported == name).then_some((name, imported, external))
+            });
+            let Some((name, imported, external)) = resolved else {
+                unresolved.push(serde_json::json!({
+                    "path":source.path, "importer":module, "line":line, "column":start+1,
+                    "loader":load.loader, "type_checking":type_checking, "name":load.target,
+                }));
+                continue;
+            };
+            let (end_line, end) = place(parsed, load.call.end());
+            let contents =
+                &parsed.text.text[parsed.text.line_start(line)..parsed.text.line_end(line)];
+            details.push(ImportDetail {
+                loader: Some(load.loader),
+                importer: module.to_owned(),
+                imported,
+                line,
+                line_contents: contents.trim().to_owned(),
+                names: vec![name.to_owned()],
+                type_checking,
+                external,
+                column: start + 1,
+                end_column: if line == end_line {
+                    end + 1
+                } else {
+                    contents.chars().count() + 1
+                },
+            });
+        }
         details.sort_by(|left, right| {
             (left.line, left.column, &left.imported).cmp(&(
                 right.line,
@@ -243,7 +299,10 @@ impl<'a> Resolver<'a> {
                 &right.imported,
             ))
         });
-        details
+        ModuleImports {
+            details,
+            unresolved,
+        }
     }
 
     /// The module an imported object belongs to, or `None` when it leaves no edge.
@@ -600,6 +659,7 @@ fn test_details(
                 contents,
             );
             details.push(ImportDetail {
+                loader: None,
                 importer: test.module.clone(),
                 imported,
                 line,

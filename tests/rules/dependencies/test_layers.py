@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import LAYERED_CONFIG, violations, write_project
+from tests.helpers import LAYERED_CONFIG, check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -266,3 +266,118 @@ architecture:
     [found] = violations(root, ONLY_ARC001)
 
     assert found.edge == "values -> adapters"
+
+
+@pytest.mark.parametrize(
+    ("code", "loader"),
+    [
+        (
+            "from importlib import import_module as load\ndb = load('app.infra.db')",
+            "importlib.import_module",
+        ),
+        (
+            "import importlib as lib\ndb = lib.import_module(name='app.infra.db')",
+            "importlib.import_module",
+        ),
+        ("def read():\n    return __import__('app.infra.db')", "__import__"),
+        (
+            "def read():\n    from importlib import import_module\n    return import_module('app.infra.db')",
+            "importlib.import_module",
+        ),
+    ],
+)
+def test_literal_load_obeys_layer_and_package_boundaries(
+    tmp_path: Path, code: str, loader: str
+) -> None:
+    config = (
+        LAYERED_CONFIG + "  packages: {storage: {match: app.infra, public: ['.']}}\n"
+    )
+    root = _project(tmp_path, {"app/domain/order.py": code}, config)
+    found = violations(root, CheckOptions(select=("ARC001", "ARC007")))
+    assert [(v.code, v.line, v.target_module) for v in found] == [
+        ("ARC001", len(code.splitlines()), "app.infra.db"),
+        ("ARC007", len(code.splitlines()), "app.infra.db"),
+    ]
+    assert [v.expected and v.expected["loader"] for v in found] == [loader, loader]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "from importlib import import_module as load\nload = custom\nload('app.infra.db')",
+        "from importlib import import_module as load\ndef run(load): return load('app.infra.db')",
+        "def __import__(name): return name\n__import__('app.infra.db')",
+        "client.import_module('app.infra.db')",
+        "from importlib import import_module as load\nload('app.domain.user')",
+        "def bind():\n    from importlib import import_module as load\ndef use(): return load('app.infra.db')",
+    ],
+)
+def test_unrelated_shadowed_and_allowed_loads(tmp_path: Path, code: str) -> None:
+    root = _project(tmp_path, {"app/domain/order.py": code})
+    assert violations(root, ONLY_ARC001) == []
+
+
+def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/domain/order.py": """
+        from importlib import import_module as load
+        load(target)
+        load('.db', package='app.infra')
+        load('app.infra.db', **options)
+        __import__('app.infra.missing')
+    """
+        },
+    )
+    report = check(root, ONLY_ARC001).report
+    assert report.violations == []
+    assert report.coverage is not None
+    assert [
+        (item["line"], item["loader"]) for item in report.coverage["unresolved_imports"]
+    ] == [
+        (2, "importlib.import_module"),
+        (3, "importlib.import_module"),
+        (4, "importlib.import_module"),
+        (5, "__import__"),
+    ]
+
+
+def test_literal_third_party_path_uses_one_shortest_witness(tmp_path: Path) -> None:
+    config = (
+        LAYERED_CONFIG.replace("path: domain", "path: domain\n      third_party: deny")
+        + "  import_graph: {transitive: true}\n"
+    )
+    root = _project(
+        tmp_path,
+        {
+            "app/domain/order.py": "import app.b\nimport app.a\n",
+            "app/a.py": "from importlib import import_module\nimport_module('yaml')\n",
+            "app/b.py": "__import__('yaml')\n",
+        },
+        config,
+    )
+    [found] = violations(root, CheckOptions(select=("ARC003",)))
+    assert (found.line, found.target_module) == (2, "yaml")
+    assert found.expected is not None
+    assert found.expected["dynamic_imports"] == [
+        {"importer": "app.a", "line": 2, "loader": "importlib.import_module"}
+    ]
+
+
+def test_guarded_literal_in_a_module_cycle(tmp_path: Path) -> None:
+    config = (
+        LAYERED_CONFIG + "  import_graph: {cycles: [modules], type_checking: include}\n"
+    )
+    root = _project(
+        tmp_path,
+        {
+            "app/domain/order.py": "if TYPE_CHECKING:\n    __import__('app.infra.db')\n    __import__('app.domain.user')\n",
+            "app/domain/user.py": "import app.domain.order\n",
+        },
+        config,
+    )
+    options = CheckOptions(select=("ARC004", "ARC001"))
+    assert sorted(v.code for v in violations(root, options)) == ["ARC001", "ARC004"]
+    write_project(root, {"smelt.yml": config.replace("include", "ignore")})
+    assert violations(root, options) == []

@@ -776,6 +776,7 @@ fn check_files(
                 )
                 .collect()
         };
+        let mut unresolved = Vec::new();
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             let imported_tests: &[(&SourceFile, &ParsedSource)] =
                 if imports_tests { &all_test_pairs } else { &[] };
@@ -791,6 +792,9 @@ fn check_files(
                     )
                 })?)
             };
+            if let Some(index) = &imports {
+                unresolved.extend(index.unresolved().cloned());
+            }
             let graph = |import_rules: &[&CatalogRule],
                          structure_rules: &[&CatalogRule],
                          model: &ArchitectureModel<'_>|
@@ -1030,7 +1034,7 @@ fn check_files(
         );
         drop(configuration_span);
         let coverage_span = profile::span("coverage report");
-        let coverage = coverage_report::facts(&ReportInputs {
+        let mut coverage = coverage_report::facts(&ReportInputs {
             request,
             files: &files,
             model: &model,
@@ -1041,6 +1045,9 @@ fn check_files(
             test_modules: test_modules.as_deref().filter(|_| report_test_quality),
             coverage: &shared_coverage,
         })?;
+        if !unresolved.is_empty() {
+            coverage["unresolved_imports"] = Value::Array(unresolved);
+        }
         drop(coverage_span);
         Ok::<_, String>((violations, suppressed, coverage, digests, features))
     })()?;

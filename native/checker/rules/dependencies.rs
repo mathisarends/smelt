@@ -365,6 +365,22 @@ fn import_violation_at(
         };
         format!("{} -> {target}", context.model.node(&detail.importer))
     });
+    let mut expected = finding.expected;
+    if finding.chain.is_empty() {
+        if let Some(loader) = detail.loader {
+            expected["loader"] = Value::from(loader);
+        }
+    } else {
+        let loaders: Vec<_> = finding.chain.iter().filter_map(|hop| {
+            let edge = context.imports.imports_of(&hop.importer).iter().find(|edge| {
+                edge.imported == hop.imported && Some(edge.line) == hop.line
+            })?;
+            Some(serde_json::json!({"importer":hop.importer, "line":hop.line, "loader":edge.loader?}))
+        }).collect();
+        if !loaders.is_empty() {
+            expected["dynamic_imports"] = Value::Array(loaders);
+        }
+    }
     Violation {
         code: rule.code.clone(),
         rule: rule.name.clone(),
@@ -382,7 +398,7 @@ fn import_violation_at(
         feature: info.as_ref().and_then(|info| info.feature.clone()),
         layer: info.as_ref().and_then(|info| info.layer.clone()),
         edge: Some(edge),
-        expected: finding.expected,
+        expected,
         hint: finding.hint,
         fix: None,
     }
