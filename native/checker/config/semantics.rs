@@ -6,7 +6,13 @@ use super::yaml::Yaml;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const NON_LAYOUT: [&str; 4] = ["packages", "canonical_exports", "import_graph", "members"];
+const NON_LAYOUT: [&str; 5] = [
+    "packages",
+    "canonical_exports",
+    "importers",
+    "import_graph",
+    "members",
+];
 
 /// Validate references with a complete layer namespace even if other keys failed.
 pub fn partial_layer_issues(raw: &Yaml) -> Vec<Issue> {

@@ -16,6 +16,7 @@
 | [ARC012](ARC012.md) | architecture/unclassified-module | architecture | explicit | warning |
 | [ARC013](ARC013.md) | architecture/uncovered-source | architecture | explicit | error |
 | [ARC014](ARC014.md) | architecture/missing-required-module | architecture | policy | error |
+| [ARC015](ARC015.md) | architecture/forbidden-importer | architecture | policy | error |
 | [CPX001](CPX001.md) | complexity/excess-attribute-depth | complexity | policy | hint |
 | [CPX002](CPX002.md) | complexity/inline-call-argument | complexity | policy | hint |
 | [CPX003](CPX003.md) | complexity/excess-positional-parameters | complexity | explicit | warning |

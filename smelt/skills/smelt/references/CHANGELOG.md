@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Restrict direct dependency access with [ARC015](docs/rules/ARC015.md).
+  Declaring `architecture.importers` activates the rule. Indirect consumers
+  can still call the adapter.
+
 - [Import boundaries](docs/architecture.md) now cover literal absolute calls to
   `importlib.import_module` and `__import__`. Existing policies can report new
   findings. Inspect unresolved calls with `check --show-coverage --format json`.

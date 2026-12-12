@@ -91,7 +91,7 @@ pub fn member_raw_issues(raw: &Yaml) -> Vec<Issue> {
         .get("architecture")
         .filter(|value| value.as_map().is_some())
     {
-        for key in ["import_graph", "members", "canonical_exports"] {
+        for key in ["importers", "import_graph", "members", "canonical_exports"] {
             if architecture.get(key).is_some() {
                 issues.push(Issue::new(format!("architecture.{key}"), root_only));
             }

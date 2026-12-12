@@ -268,6 +268,26 @@
     }
   },
   {
+    "target": "smelt.rules.dependencies.permissions:ForbiddenImporter",
+    "code": "ARC015",
+    "name": "architecture/forbidden-importer",
+    "category": "architecture",
+    "default_severity": "error",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module imports a dependency reserved for other direct importers.",
+    "activation": {
+      "description": "architecture.importers specifies who may directly import a dependency.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.navigation:DeepObjectNavigation",
     "code": "CPX001",
     "name": "complexity/excess-attribute-depth",

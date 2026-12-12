@@ -106,6 +106,29 @@ calls with computed targets, relative names, ambiguous arguments or missing
 local modules under `coverage.unresolved_imports` when present. Such calls add
 no edge. Smelt never executes the loader.
 
+### Restrict direct importers
+
+Keep a dependency behind an adapter even when the entire layer may use it.
+
+```yaml
+architecture:
+  importers:
+    yaml:
+      only: [app.skills.files, app.adapters.**]
+      reason: Keep parsing in one place.
+```
+
+This activates [ARC015](rules/ARC015.md). In a uv workspace declare it at
+the root. The dependency includes dotted descendants (`yaml.events`, but
+not `yaml_tools`). An importer is exact unless it ends in `.**`, which
+includes the named module and its descendants. An empty list denies all
+direct production imports. Function-local imports and aliases count.
+Type-only imports follow the graph setting. Indirect consumers can call
+the adapter even with transitive checking on. All other boundaries still
+apply to the adapter. Use `smelt context` to see the owners and reasons.
+
+### Cross-feature allowances
+
 The starter leaves `cross_feature.allow` empty; declare intended
 feature relationships explicitly. A global `application -> application` pair permits
 that dependency between **every** feature.
