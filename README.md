@@ -62,7 +62,7 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-Upgrading to 0.23.0? See the [upgrade guide](docs/upgrading.md#0221-to-0230).
+Upgrading to 0.24.0? See the [upgrade guide](docs/upgrading.md#0230-to-0240).
 
 | You want to… | Command |
 | --- | --- |
@@ -88,7 +88,7 @@ repos:
         name: smelt
         entry: smelt check --staged --fail-on warning
         language: python
-        additional_dependencies: [smelt-cli==0.23.0]
+        additional_dependencies: [smelt-cli==0.24.0]
         pass_filenames: false
         always_run: true
         require_serial: true

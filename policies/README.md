@@ -9,10 +9,10 @@ name rules that an older CLI does not recognize.
 
 ```toml
 [dependency-groups]
-dev = ["smelt-cli==0.23.0", "house-policy"]
+dev = ["smelt-cli==0.24.0", "house-policy"]
 
 [tool.uv.sources]
-house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.23.0", subdirectory = "policies" }
+house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.24.0", subdirectory = "policies" }
 ```
 
 Extend it in `smelt.yml`:

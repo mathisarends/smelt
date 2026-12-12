@@ -7,14 +7,24 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- Review open keyword signatures ([TYP011](docs/rules/TYP011.md)), conditional
-  dictionary unpacking ([IDM010](docs/rules/IDM010.md)) and one-use keyword
-  dictionaries ([IDM011](docs/rules/IDM011.md)). Enable
-  [FWK006](docs/rules/FWK006.md) in input packages that prefer Pydantic over
-  `TypedDict`. All four are opt-in. [TYP009](docs/rules/TYP009.md) now also
-  checks locally assigned records returned in the same block and skips
-  `to_json`. The house policy raises TYP009 to warning and enables TYP011
-  and IDM011 as warnings and IDM010 as an error.
+## [0.24.0] - 2026-12-12
+
+See [upgrading from 0.23.0](docs/upgrading.md#0230-to-0240) for updated pins
+and how to preview the four new opt-in rules. The default checks are unchanged.
+
+- [TYP011](docs/rules/TYP011.md) flags `**kwargs` with no annotation or with
+  `Any` or `object` as the value type. Simple forwarding wrappers are exempt.
+- [IDM010](docs/rules/IDM010.md) flags conditional unpacking such as
+  `{**(fields if enabled else {})}`. [IDM011](docs/rules/IDM011.md) flags
+  a local dictionary used only to pass fixed keywords to the next call.
+- Enable [FWK006](docs/rules/FWK006.md) in packages that validate inputs with
+  Pydantic to review `TypedDict` declarations.
+- [TYP009](docs/rules/TYP009.md) now also checks fixed-field dictionaries
+  assigned to a local variable and returned in the same block. It skips
+  functions named `to_json`.
+- The [optional house policy](https://github.com/mathisarends/smelt/blob/main/policies/README.md) enables IDM010 as an error
+  and TYP011 and IDM011 as warnings. It also raises TYP009 from hint to
+  warning. **These changes can cause previously passing CI checks to fail.**
 
 ## [0.23.0] - 2026-12-09
 
@@ -1926,7 +1936,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/mathisarends/smelt/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/mathisarends/smelt/compare/v0.22.0...v0.22.1
 [0.22.0]: https://github.com/mathisarends/smelt/compare/v0.21.0...v0.22.0
