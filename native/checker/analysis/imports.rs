@@ -210,8 +210,30 @@ impl<'a> Resolver<'a> {
         eager_sites(&parsed.module().body, &mut eager);
         let guarded = type_checking_lines(parsed);
         let mut edges: BTreeMap<String, BTreeMap<usize, String>> = BTreeMap::new();
+        let mut unresolved = Vec::new();
         for statement in &statements {
             let line = statement.line(parsed);
+            let mut check_module = |name: &str| {
+                if !self.internal.contains(name)
+                    && self.found.iter().any(|root| is_within(name, root))
+                {
+                    unresolved.push(serde_json::json!({
+                        "path":source.path, "importer":module, "line":line,
+                        "column":place(parsed,statement.start()).1+1,
+                        "loader":"import", "type_checking":guarded.contains(&line), "name":name,
+                    }));
+                }
+            };
+            match statement {
+                ImportStatement::Plain(node) => {
+                    for alias in &node.names {
+                        check_module(alias.name.as_str());
+                    }
+                }
+                ImportStatement::From(node) => {
+                    check_module(&from_base(node, module, source.is_package))
+                }
+            }
             let contents = parsed.text.text
                 [parsed.text.line_start(line)..parsed.text.line_end(line)]
                 .trim()
@@ -277,7 +299,6 @@ impl<'a> Resolver<'a> {
                 }
             }
         }
-        let mut unresolved = Vec::new();
         for load in dynamic::loads(parsed) {
             let (line, start) = place(parsed, load.call.start());
             let type_checking = guarded.contains(&line);

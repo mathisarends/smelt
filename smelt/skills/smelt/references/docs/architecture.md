@@ -177,6 +177,24 @@ re-export provides no evidence of a particular symbol use. This check covers
 production imports and respects the type-only setting. It never grants access
 through another boundary. Inspect matching policies with `smelt context`.
 
+### Review cross-feature permissions
+
+Run `smelt check --show-coverage --format json` with ARC002 or MET007 active.
+Under `coverage.allowance_usage` each default-deny entry has a source file,
+key and distinct importer/target pairs. Locations, resolved symbol names
+and a shortest indirect path explain the matches. `also_allowed_by` lists
+zero-based indexes in the same allow list. Two names on one edge count once.
+
+- `used` means at least one match needs this entry.
+- `overlapping` means every match has another permission. Review the selectors
+  together. Removing all overlapping permissions can break valid imports.
+- `unused` means no observed match. Enable `meta/unused-allowance: hint`
+  for [MET007](rules/MET007.md). Document planned access and review future
+  uses before removing a permission. Smelt never removes it.
+- `unassessed` covers partial, staged or changed checks, coverage gaps,
+  excluded sources, omitted workspace members and unresolved imports in
+  the governing architecture. Type-only edges follow the graph setting.
+
 ### Cross-feature allowances
 
 The starter leaves `cross_feature.allow` empty; declare intended

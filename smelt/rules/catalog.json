@@ -1169,6 +1169,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.meta:UnusedAllowance",
+    "code": "MET007",
+    "name": "meta/unused-allowance",
+    "category": "meta",
+    "default_severity": "hint",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "No observed cross-feature dependency uses a default-deny allowance.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.enum_values:RedundantStrEnumValue",
     "code": "MOD001",
     "name": "modeling/redundant-str-enum-value",

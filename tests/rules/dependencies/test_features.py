@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from tests.helpers import MEMBER_ARCHITECTURES, check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -464,3 +464,140 @@ class TestCentralModules:
             "may_import": "shared code, central modules of its layers and "
             "third-party packages, no feature"
         }
+
+
+def test_usage_groups_names_and_locations_and_distinguishes_overlap(
+    tmp_path: Path,
+) -> None:
+    config = CONFIG.replace(
+        'allow: ["application -> application"]',
+        """allow:
+      - "application -> application"
+      - {from: voice.application, to: billing.application}
+      - {from: voice.domain, to: billing.domain} # reserved for the next integration""",
+    )
+    root = _project(
+        tmp_path,
+        {
+            "smelt.yml": "extends: shared.yml\nrules: {meta/unused-allowance: hint}\n",
+            "shared.yml": config,
+            "gw/features/billing/application/api.py": "class One: pass\nclass Two: pass\n",
+            "gw/features/voice/application/calls.py": "from gw.features.billing.application.api import One, Two as Other\nimport gw.features.billing.application.api\n",
+        },
+    )
+    report = check(root).report
+    [unused] = report.violations
+    assert (unused.code, unused.path, unused.severity.value, unused.fix) == (
+        "MET007",
+        "shared.yml",
+        "hint",
+        None,
+    )
+    assert report.coverage is not None
+    broad, narrow, reserved = report.coverage["allowance_usage"]
+    assert [broad["status"], narrow["status"], reserved["status"]] == [
+        "overlapping",
+        "overlapping",
+        "unused",
+    ]
+    assert reserved["key"] == "architecture.cross_feature.allow[2]"
+    assert narrow["edge_count"] == 1
+    [edge] = narrow["edges"]
+    assert edge["symbols"] == ["One", "Two"]
+    assert [item["line"] for item in edge["locations"]] == [1, 2]
+    assert edge["also_allowed_by"] == [0]
+
+
+def test_allowance_usage_follows_graph_and_is_read_only_by_default(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + "  import_graph: {transitive: true, type_checking: ignore}\n",
+            "gw/features/voice/application/calls.py": "import gw.features.voice.domain.call\n",
+            "gw/features/voice/domain/call.py": "import gw.features.billing.application\n",
+            "gw/features/voice/application/second.py": "if TYPE_CHECKING:\n    import gw.features.billing.application\n",
+        },
+    )
+    report = check(root).report
+    assert report.coverage is not None
+    [entry] = report.coverage["allowance_usage"]
+    assert entry["status"] == "used"
+    [edge] = entry["edges"]
+    assert edge["importer"] == "gw.features.voice.application.calls"
+    assert edge["target"] == "gw.features.billing.application"
+    assert edge["via"] == [
+        "gw.features.voice.domain.call",
+        "gw.features.billing.application",
+    ]
+    write_project(
+        root, {"smelt.yml": CONFIG + "  import_graph: {type_checking: ignore}\n"}
+    )
+    direct = check(root).report
+    assert direct.coverage is not None
+    assert direct.coverage["allowance_usage"][0]["status"] == "unused"
+    assert "MET007" not in {v.code for v in direct.violations}
+
+
+@pytest.mark.parametrize(
+    ("extra", "paths"),
+    [
+        ({}, ("gw/features/voice",)),
+        ({"gw/features/voice/application/dynamic.py": "__import__(name)\n"}, ()),
+        (
+            {
+                "gw/features/voice/application/missing.py": "import gw.features.billing.application.unknown\n"
+            },
+            (),
+        ),
+        ({"gw/unclassified.py": "x = 1\n"}, ()),
+    ],
+)
+def test_incomplete_analysis_cannot_establish_unused_allowance(
+    tmp_path: Path, extra: dict[str, str], paths: tuple[str, ...]
+) -> None:
+    root = _project(tmp_path, extra)
+    report = check(root, CheckOptions(select=("MET007",), paths=paths)).report
+    assert report.violations == []
+    assert report.coverage is not None
+    assert report.coverage["allowance_usage"][0]["status"] == "unassessed"
+
+
+def test_allowances_belong_to_the_workspace_member(tmp_path: Path) -> None:
+    path = "services/api/smelt.yml"
+    policy = (
+        MEMBER_ARCHITECTURES[path].rstrip()
+        + '\n          cross_feature: {allow: ["domain -> domain"]}\n'
+    )
+    root = write_project(tmp_path, {**MEMBER_ARCHITECTURES, path: policy})
+    report = check(root, CheckOptions(select=("MET007",))).report
+    assert report.coverage is not None
+    [usage] = report.coverage["allowance_usage"]
+    assert usage["key"] == "members.services/api.architecture.cross_feature.allow[0]"
+    assert usage["source"] == path
+    assert usage["status"] == "used"
+    assert usage["edge_count"] == 1
+
+
+def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None:
+    path = "services/api/smelt.yml"
+    policy = (
+        MEMBER_ARCHITECTURES[path].rstrip()
+        + '\n          cross_feature: {allow: ["application -> application"]}\n'
+    )
+    root = write_project(
+        tmp_path,
+        {
+            **MEMBER_ARCHITECTURES,
+            path: policy,
+            "packages/empty/pyproject.toml": '[project]\nname = "empty"\n',
+        },
+    )
+    report = check(root, CheckOptions(select=("MET007",))).report
+    assert report.coverage is not None
+    [usage] = report.coverage["allowance_usage"]
+    assert usage["status"] == "unassessed"
+    assert usage["reason"] == "omitted workspace members"
+    assert report.violations == []

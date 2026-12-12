@@ -57,11 +57,11 @@ pub(crate) const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
-const CONFIGURATION_FINDINGS: [&str; 2] = ["MET004", "MET005"];
+const CONFIGURATION_FINDINGS: [&str; 3] = ["MET004", "MET005", "MET007"];
 const STRICT_COVERAGE: &str = "ARC013";
 /// The rules each architecture of a uv workspace runs for its own files.
-const ARCHITECTURE_SCOPED: [&str; 8] = [
-    "ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006", "ARC011", "ARC012",
+const ARCHITECTURE_SCOPED: [&str; 9] = [
+    "ARC001", "ARC002", "ARC003", "ARC004", "ARC005", "ARC006", "ARC011", "ARC012", "MET007",
 ];
 /// Rules whose findings add test-quality coverage to the report.
 const TEST_QUALITY_RULES: [&str; 9] = [
@@ -612,9 +612,14 @@ fn check_files(
         .iter()
         .copied()
         .partition(|rule| TEST_RULES.contains(&rule.code.as_str()));
-    let (import_rules, other_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
+    let (mut import_rules, other_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
         .into_iter()
         .partition(|rule| IMPORT_RULES.contains(&rule.code.as_str()));
+    // MET007 consumes graph evidence even when selected on its own. Its
+    // decision waits for the full coverage inventory, like other meta rules.
+    if let Some((rule, _)) = meta_rule("MET007") {
+        import_rules.push(rule);
+    }
     let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
         .into_iter()
         .partition(|rule| STRUCTURE_RULES.contains(&rule.code.as_str()));
@@ -662,13 +667,15 @@ fn check_files(
             .map_err(|error| error.to_string())?,
     };
     // A source that does not parse stops the check only when a rule reads syntax.
-    let needs_syntax = active.iter().any(|rule| {
-        rule.requires
-            .iter()
-            .any(|index| !SYNTAX_FREE.contains(&index.as_str()))
-    }) || (configuration_findings
-        && meta_rule("MET005").is_some()
-        && configured.contains("IMP004"));
+    let needs_syntax = meta_rule("MET007").is_some()
+        || active.iter().any(|rule| {
+            rule.requires
+                .iter()
+                .any(|index| !SYNTAX_FREE.contains(&index.as_str()))
+        })
+        || (configuration_findings
+            && meta_rule("MET005").is_some()
+            && configured.contains("IMP004"));
     let mut ownership_issues = Vec::new();
     let (mut violations, suppressed, coverage, digests, features) = (|| {
         let parsed = profile::time("parse sources", || parse_sources(&sources, needs_syntax))?;
@@ -776,6 +783,7 @@ fn check_files(
                 )
                 .collect()
         };
+        let mut usage = Vec::new();
         let mut unresolved = Vec::new();
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             let imported_tests: &[(&SourceFile, &ParsedSource)] =
@@ -795,9 +803,10 @@ fn check_files(
             if let Some(index) = &imports {
                 unresolved.extend(index.unresolved().cloned());
             }
-            let graph = |import_rules: &[&CatalogRule],
-                         structure_rules: &[&CatalogRule],
-                         model: &ArchitectureModel<'_>|
+            let mut graph = |scope: &str,
+                             import_rules: &[&CatalogRule],
+                             structure_rules: &[&CatalogRule],
+                             model: &ArchitectureModel<'_>|
              -> Result<Vec<Violation>, String> {
                 let severity = |rule, module: &str, path: &str| {
                     settings.severity(rule, &contracts, module, path, analysis.selected)
@@ -806,7 +815,7 @@ fn check_files(
                 let graph_findings = || {
                     let Some(imports) = imports.as_ref().filter(|_| !import_rules.is_empty())
                     else {
-                        return Ok(Vec::new());
+                        return Ok((Vec::new(), Vec::new()));
                     };
                     let context = GraphContext {
                         request,
@@ -825,7 +834,7 @@ fn check_files(
                         uv_workspace: request.project.uv_workspace,
                         workspace: OnceLock::new(),
                     };
-                    dependencies::findings(import_rules, &context, severity)
+                    dependencies::findings(import_rules, &context, scope, severity)
                 };
                 let structure_findings = || {
                     if structure_rules.is_empty() {
@@ -851,13 +860,14 @@ fn check_files(
                     structure::findings(structure_rules, &context, severity)
                 };
                 let (graph, structure) = rayon::join(graph_findings, structure_findings);
-                let mut found = graph?;
+                let (mut found, allowances) = graph?;
+                usage.extend(allowances);
                 found.extend(structure?);
                 Ok(found)
             };
             let mut found = Vec::new();
             if request.workspace_packages.is_empty() {
-                found.extend(graph(&import_rules, &structure_rules, &model)?);
+                found.extend(graph("", &import_rules, &structure_rules, &model)?);
             } else {
                 // Every architecture of a uv workspace judges only its own files.
                 let scoped =
@@ -866,7 +876,7 @@ fn check_files(
                     import_rules.iter().copied().partition(scoped);
                 let (scoped_structure, shared_structure): (Vec<&CatalogRule>, Vec<&CatalogRule>) =
                     structure_rules.iter().copied().partition(scoped);
-                found.extend(graph(&shared_imports, &shared_structure, &model)?);
+                found.extend(graph("", &shared_imports, &shared_structure, &model)?);
                 if !scoped_imports.is_empty() || !scoped_structure.is_empty() {
                     let members: Vec<&str> = request
                         .workspace_packages
@@ -889,7 +899,7 @@ fn check_files(
                     };
                     for (scope, part) in request.workspace_packages.keys().zip(model.parts()) {
                         found.extend(
-                            graph(&scoped_imports, &scoped_structure, part)?
+                            graph(scope, &scoped_imports, &scoped_structure, part)?
                                 .into_iter()
                                 .filter(|violation| owner(&violation.path) == scope),
                         );
@@ -1048,6 +1058,15 @@ fn check_files(
         })?;
         if !unresolved.is_empty() {
             coverage["unresolved_imports"] = Value::Array(unresolved);
+        }
+        if !usage.is_empty() {
+            let findings = dependencies::allowances::finish(
+                usage,
+                &mut coverage,
+                configuration_findings,
+                meta_rule("MET007"),
+            );
+            violations.extend(findings.into_iter().filter(|item| !ignores.covers(item)));
         }
         drop(coverage_span);
         Ok::<_, String>((violations, suppressed, coverage, digests, features))

@@ -114,6 +114,18 @@ fn layer_hint(layer: &str, allowed: &[String], chain: &[ImportLink]) -> String {
     )
 }
 
+pub(super) fn feature_pair<'a>(
+    source: &'a ModuleInfo,
+    target: &'a ModuleInfo,
+) -> Option<(&'a str, &'a str)> {
+    if source.wiring || !(source.in_grid() && target.in_grid()) {
+        return None;
+    }
+    let from = source.feature.as_deref()?;
+    let to = target.feature.as_deref()?;
+    (from != to).then_some((from, to))
+}
+
 pub fn check_cross_feature(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -136,17 +148,9 @@ pub fn check_cross_feature(
         ) else {
             continue;
         };
-        if source.wiring || !(source.in_grid() && target.in_grid()) {
-            continue;
-        }
-        let (Some(source_feature), Some(target_feature)) =
-            (source.feature.as_deref(), target.feature.as_deref())
-        else {
+        let Some((source_feature, target_feature)) = feature_pair(&source, &target) else {
             continue;
         };
-        if source_feature == target_feature {
-            continue;
-        }
         let layers = source.layer.as_deref().zip(target.layer.as_deref());
         if layers.is_some_and(|(source_layer, target_layer)| {
             cross.allows(

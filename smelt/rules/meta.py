@@ -198,3 +198,28 @@ class UncoveredPackageFacade(_EngineRule):
         canonical="Re-export from package facades the names other modules import",
         config=("rules", "ignore"),
     )
+
+
+class UnusedAllowance(_EngineRule):
+    code = "MET007"
+    name = "meta/unused-allowance"
+    default_severity = Severity.HINT
+    enabled_by_default = False
+    requires = frozenset({Index.IMPORTS})
+    doc = RuleDoc(
+        summary="No observed cross-feature dependency uses a default-deny allowance.",
+        rationale="A long list can be necessary. Review each allowance against distinct importer and target pairs under the configured type-only and transitive policies. A full check with complete coverage can identify an unused entry. Partial checks, omitted members, exclusions and unresolved relevant loads cannot establish absence. Overlapping matches stay visible in the detailed coverage report and never trigger removal advice. Static analysis cannot observe every runtime dependency or future use.",
+        bad="allow: ['domain -> application']  # no matching edge",
+        good="allow: []  # after confirming the permission is obsolete",
+        fix="Review the usage report with the policy owner. Keep and document intended future access. Remove only obsolete permissions and rerun the full check.",
+        canonical="Keep cross-feature allowances tied to observed or documented planned dependencies",
+        config=(
+            "architecture.cross_feature.allow",
+            "architecture.import_graph.transitive",
+            "architecture.import_graph.type_checking",
+        ),
+        smell="A permission survived the last use of a dependency.",
+        no_smell="Keep a planned integration with a comment explaining why the permission is reserved.",
+        repair="Review the permission with its owner before changing it.",
+        subject="{key}",
+    )
