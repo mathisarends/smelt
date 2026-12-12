@@ -42,7 +42,7 @@ rules:
   visibility/prefer-private-symbol: warning
 ```
 
-| Code | Checks |
+| Rule | Checks |
 | --- | --- |
 | tests/private-access | Private production imports, module access and direct known/typed instance reads |
 | tests/forbidden-mock | Recognized mocking operations in the configured test paths, including conftest fixtures |
@@ -58,10 +58,9 @@ rules:
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
-| visibility/prefer-private-symbol | Public module functions accessed from tests but not from other analyzed production modules (warning) |
-| visibility/prefer-private-symbol | Public data attributes read from tests with no observed production access outside their visibility boundary (warning) |
+| visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
 
-Every policy is opt-in; `0` is a valid patch limit. Globs are relative to the
+The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
 configuration root, not each test root. `quality_exclude` does not disable mirror
 checks or exclude production code. Rule selection, severity overrides, inline
 suppressions and debt work normally. Plain checks remain read-only.
@@ -157,7 +156,7 @@ Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
 prepare input and conditional expressions are not reported.
 
-Enable tests/inline-cleanup with `tests/inline-cleanup` to review cleanup in a test's own
+Enable `tests/inline-cleanup` to review cleanup in a test's own
 `finally` block. Put shared resource setup and teardown in a yield fixture, or
 use a context manager for cleanup scoped to one test. Keep test-specific cleanup
 that helps explain the scenario.
@@ -179,7 +178,9 @@ in or after cleanup and compound cancellation are outside the review.
 The names alone cannot prove that resources share an owner. Keep deliberate
 lifecycle scenarios together. This policy does not dictate fixture placement.
 
-visibility/prefer-private-symbol reviews functions such as `drag_gesture` that are used inside their own
+## Public symbols used by tests
+
+`visibility/prefer-private-symbol` reviews functions such as `drag_gesture` that are used inside their own
 module but exposed publicly only to tests. Its finding points at the definition,
 suggests `_drag_gesture` and lists the test locations in JSON. Review the rename
 and update internal references; prefer testing the public `drag` operation that
@@ -190,8 +191,7 @@ imports count as production consumers; star imports and escaped module values
 conservatively preserve public visibility. External users, packaging entry points
 and arbitrary dynamic access remain review limits. Checks do not rename code.
 
-Enable visibility/prefer-private-symbol with `rules: {visibility/prefer-private-symbol: warning}` or
-`--select visibility/prefer-private-symbol`. It reviews public attributes such as `worker.pending` when only
+The same rule reviews public attributes such as `worker.pending` when only
 tests read them outside the owning class. With `style.public_attribute_boundary: module`, production accesses within
 the defining module count as internal. Known constructors, annotations, fixtures and
 class re-exports establish test receivers.
@@ -200,6 +200,8 @@ receivers. Decorated/inherited classes, properties, descriptors, slots and custo
 attribute hooks are excluded. Prefer observing public behavior; keep deliberate
 public state with a reasoned suppression. See [the rule](rules/visibility/prefer-private-symbol.md) for
 scope and limits.
+
+## Test discovery
 
 The scope is the discovered `test_*.py`, `*_test.py` and conftest files. Test
 functions use the usual test_ prefix; methods in Test-prefixed classes and direct

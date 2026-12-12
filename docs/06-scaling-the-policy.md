@@ -12,13 +12,10 @@ architecture:
       match: app.features.*
       required: [application.api, domain]
       public: [application.api]
-
-rules:
-  api/forbidden-module-import: error   # api/forbidden-module-import: import only public entry points
-  api/missing-required-module: error    # api/missing-required-module: every feature has the same shape
 ```
 
-See [package APIs](structure.md).
+`required` checks that the listed modules exist. `public` restricts external
+callers to the declared entry point. See [package APIs](structure.md).
 
 ## Indirect imports
 
@@ -42,11 +39,10 @@ overrides:
   legacy: {match: app.legacy, style: {dataclass_options: []}}
 
 rules:
-  modeling/missing-dataclass-option: warning
   complexity/excess-positional-parameters: {severity: warning, max: 3}
 ```
 
-Browse the [rule catalog](rules/README.md) for typing, idioms, imports,
+Browse the [rule catalog](rules/README.md) for typing, idioms, package APIs,
 visibility and modeling rules.
 
 ## Path exceptions
@@ -84,8 +80,6 @@ architecture:
   members:
     "services/*": {may_depend_on: ["packages/*"]}
     "packages/*": {may_depend_on: []}
-rules:
-  architecture/member-boundary: error   # architecture/member-boundary
 ```
 
 Members can add their own `smelt.yml`; lowering an inherited severity needs a

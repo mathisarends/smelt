@@ -2,12 +2,11 @@
 
 See the [changelog](../CHANGELOG.md) for new capabilities, fixes and migration notes
 by release, including changes to agent workflows and rule defaults.
-For the schema 1 to 2 transition, see the [upgrade checklist and parser example](upgrading.md#json-report-consumers).
+See the [v3 upgrade guide](upgrading.md#use-full-rule-names) for JSON report changes.
 
-Most rules are opt-in: a rule runs only when `rules` names it or `--select`
-selects it. Declared policies describe what a rule checks and do not enable it;
-a policy whose rule is named nowhere is a configuration warning. Only
-architecture/unknown-layer and suppression/debt diagnostics run by default.
+Smelt runs default checks and checks the constraints you declare. For example,
+`tests.layout: mirror` activates `tests/misplaced-test`. Use `rules` to add
+reviews, change a severity or turn a check off. Use `--select` for one run.
 See [rule activation and migration](rule-selection.md) and the
 [full catalog](rules/README.md) for the decisions and precedence rules.
 
@@ -24,7 +23,7 @@ smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
 smelt check --staged --fail-on warning  # review the actual commit, including new warnings
 smelt check --changed --base origin/main --format json
-smelt check --changed --format concise  # path:line:col CODE family/finding message -> repair
+smelt check --changed --format concise  # path:line:col family/finding message -> repair
 smelt check --statistics              # findings per rule, hints included
 smelt check --statistics --by member  # findings per uv workspace member, hints included
 smelt check --strict-coverage         # enable architecture/uncovered-source for this run

@@ -39,7 +39,7 @@ The [upgrade guide](upgrading.md#use-full-rule-names) explains the cutover.
 For a project containing `src/harnessed/` and `tests/`:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.24.0/smelt.schema.json
+# yaml-language-server: $schema=.smelt.schema.json
 version: 3
 
 project:
@@ -51,17 +51,15 @@ rules:
   layout/definition-order: error
   idioms/bundled-instance-assignment: error
   visibility/prefer-private-symbol: warning
-  layout/misplaced-static-helper: hint
   tests/missing-outcome-check: warning
   tests/vacuous-assertion: warning
   tests/unbounded-wait: warning
-  tests/independent-case-loop: hint
   tests/missing-await-assertion: warning
 ```
 
-Generate this explicit starting selection with `smelt init --maintainability`.
+Generate this starting selection with `smelt init --maintainability --schema-file`.
 The flag chooses what `init` writes; later checks read the configured entries.
-The visibility reviews cover APIs used only by tests. See
+The visibility review includes APIs used only by tests. See
 [visibility reviews](rule-selection.md#information-hiding).
 Plain `init` retains its conservative architecture starter. Neither command
 overwrites an existing config without `--force`.
@@ -478,7 +476,7 @@ architecture:
     "packages/*": {may_depend_on: []}
 ```
 
-This enables [architecture/member-boundary](rules/architecture/member-boundary.md) `architecture/member-boundary`.
+This enables [architecture/member-boundary](rules/architecture/member-boundary.md).
 The keys and allowances are workspace-relative path globs, using `*`, `**` and
 `?`; `.` names the root project. Every key and every allowance must match at
 least one analyzed member (or `.`); a glob that matches nothing, such as a typo,
@@ -663,8 +661,9 @@ Turning a check off in a package does not report its old debt as fixed.
 
 ## Editor completion, hover and validation
 
-`smelt init` adds the modeline shown above. It names the schema published with
-the installed release, generated from that version's rule catalog. Hover content
+By default, `smelt init` adds a modeline pointing to the schema published with
+the installed release. Workspace roots and members use the same schema.
+Use `--schema-file` for an unpublished checkout to generate the schema locally. Hover content
 includes the precise pattern, a bad/good example, repair advice and analysis
 limits. Completions show canonical problem names and allowed severities; unknown
 names, old switches and invalid values are flagged. After updating Smelt, change

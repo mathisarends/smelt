@@ -137,8 +137,7 @@ public data attributes whose observed use stays within the owning class. Set
 enable the rule and also treat reads and writes by same-module helpers or other
 classes as internal. Set `class` in a closer override to use the class boundary
 there. A possible access from another production module preserves visibility,
-as do explicitly exported classes. [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) uses the same
-boundary when reviewing test-only reads.
+as do explicitly exported classes. The same boundary applies to test-only reads.
 
 Opt-in [visibility/foreign-private-access](rules/visibility/foreign-private-access.md) complements
 Ruff SLF001 with statically resolved ownership. Enable
@@ -380,7 +379,6 @@ Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-clas
 rules:
   typing/implicit-keyword-contract: warning
   idioms/conditional-dict-unpacking: error
-  typing/implicit-keyword-contract: warning
 overrides:
   validated-inputs:
     match: app.inputs
@@ -390,17 +388,16 @@ overrides:
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
   or a value type of `Any` or `object`. Prefer keyword-only parameters or
-  a named options model. Typed forwarding and pure wrappers stay quiet.
-- [idioms/conditional-dict-unpacking](rules/idioms/conditional-dict-unpacking.md) reports a dictionary containing
-  `**(fields if enabled else {})` once. Preserve the difference between
-  missing fields and falsy values. Ordinary `{**defaults, **overrides}` merges
-  are fine.
-- [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews `options = {"retries": 3}` immediately
-  followed by `connect(**options)` when the dictionary is used only there.
-  Prefer `connect(retries=3)`. Dynamic and shared mappings stay quiet.
-  Ruff PIE804 covers literals passed directly with `**`.
+  a named options model. The same rule reviews a local dictionary such as
+  `options = {"retries": 3}` used only in the following `connect(**options)`.
+  Prefer `connect(retries=3)`. Typed forwarding, pure wrappers and shared or
+  dynamic mappings stay quiet. Ruff PIE804 covers literals passed directly with `**`.
+- [idioms/conditional-dict-unpacking](rules/idioms/conditional-dict-unpacking.md)
+  reports a dictionary containing `**(fields if enabled else {})` once. Preserve
+  the difference between missing fields and falsy values. Ordinary
+  `{**defaults, **overrides}` merges are fine.
 
-All four checks are opt-in source reviews. They skip tests and have no
+All three rules are opt-in source reviews. They skip tests and have no
 automatic rewrite.
 
 ## Module names without private prefixes
@@ -416,7 +413,7 @@ overrides:
       private_modules: forbid
 ```
 
-layout/module-name-convention (`layout/module-name-convention`) rejects `_service.py`, `_internal/` and other
+`layout/module-name-convention` rejects `_service.py`, `_internal/` and other
 underscore-prefixed module/package names, including double-underscore names.
 Python's special `__init__.py` and `__main__.py` files are allowed; arbitrary names
 such as `__service__.py` are still checked. This exception applies to files, not

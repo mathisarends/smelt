@@ -226,7 +226,7 @@ class TestInferConfig:
         assert inferred.composition_root == ["shop.bootstrap"]
         assert inferred.mirror is None
 
-    def test_rendered_config_names_the_rules_of_its_policies(
+    def test_rendered_layers_are_enforced_without_a_second_declaration(
         self, tmp_path: Path
     ) -> None:
         write_project(
@@ -234,18 +234,22 @@ class TestInferConfig:
             {
                 "app/__init__.py": "",
                 "app/domain/__init__.py": "",
-                "app/domain/model.py": "",
+                "app/domain/model.py": "from app.infra import db\n",
                 "app/infra/__init__.py": "",
-                "app/infra/db.py": "from app.domain import model\n",
+                "app/infra/db.py": "",
             },
         )
         inferred = infer_config(tmp_path)
         assert inferred is not None
+        write_project(tmp_path, {"smelt.yml": render_config(inferred)})
+        loaded = load_config(tmp_path / "smelt.yml")
 
-        config, _ = parse_config(_load_yaml(render_config(inferred)), root=tmp_path)
-
-        assert config.architecture.layers
-        assert config.rules["architecture/forbidden-layer-dependency"] == "error"
+        assert loaded.config.architecture.layers
+        assert loaded.config.rules == {}
+        report = run_check(loaded, CheckOptions()).report
+        assert [(item.rule, item.severity.value) for item in report.violations] == [
+            ("architecture/forbidden-layer-dependency", "error")
+        ]
 
     def test_feature_pattern_without_container(self, tmp_path: Path) -> None:
         write_project(

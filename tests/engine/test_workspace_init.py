@@ -5,8 +5,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt import __version__
 from smelt.cli import main
 from smelt.config import load_config
+from smelt.config.schema import schema_url
 from smelt.engine.check import CheckOptions
 from tests.helpers import FIXTURES, check, write_project
 
@@ -51,6 +53,11 @@ def test_init_writes_shared_root_and_independent_member_drafts(
     config = load_config(root / "smelt.yml").config
     assert config.project.workspace == "uv"
     draft = (root / "smelt.yml").read_text(encoding="utf-8")
+    member_draft = (root / "packages/core/smelt.yml").read_text(encoding="utf-8")
+    assert member_draft.splitlines()[0] == draft.splitlines()[0]
+    assert draft.startswith(
+        f"# yaml-language-server: $schema={schema_url(__version__)}\n"
+    )
     assert "#   members:" in draft
     assert "#     packages/*:" in draft
     assert "#     services/*:" in draft
@@ -71,11 +78,36 @@ def test_init_writes_shared_root_and_independent_member_drafts(
         "infrastructure",
     }
     assert "layout/definition-order" in config.rules
-    # Member layers are checked by the root rule that the draft names.
-    assert config.rules["architecture/forbidden-layer-dependency"] == "error"
+    assert "architecture/forbidden-layer-dependency" not in config.rules
     assert "rules:" not in (root / "services/api/smelt.yml").read_text(encoding="utf-8")
     write_project(root, {"packages/new/src/new/__init__.py": ""})
     assert "new" in load_config(root / "smelt.yml").config.project.root_packages
+
+
+def test_local_schema_in_workspace_is_relative_to_each_member(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
+            "libs/core/src/core/__init__.py": "",
+        },
+    )
+    monkeypatch.chdir(root)
+
+    assert main(["init", "--schema-file"]) == 0
+    assert (root / ".smelt.schema.json").is_file()
+    assert (
+        (root / "smelt.yml")
+        .read_text(encoding="utf-8")
+        .startswith("# yaml-language-server: $schema=.smelt.schema.json\n")
+    )
+    assert (
+        (root / "libs/core/smelt.yml")
+        .read_text(encoding="utf-8")
+        .startswith("# yaml-language-server: $schema=../../.smelt.schema.json\n")
+    )
 
 
 def test_member_init_preserves_root_and_other_members(
