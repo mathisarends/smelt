@@ -91,6 +91,7 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"ARC010", "LAY013"},
         ),
         ({"rules": {"architecture/uncovered-source": "error"}}, {"ARC013"}),
+        ({"tests": {"repeated_cleanup": {}}}, {"TST018"}),
         ({"tests": {"layout": "mirror"}}, {"TST001"}),
         ({"rules": {"tests/private-access": "error"}}, {"TST002"}),
         ({"tests": {"forbidden_mock_paths": ["tests/domain/**"]}}, {"TST003"}),

@@ -162,6 +162,23 @@ Enable TST018 with `tests/inline-cleanup` to review cleanup in a test's own
 use a context manager for cleanup scoped to one test. Keep test-specific cleanup
 that helps explain the scenario.
 
+To review repeated resource lifecycles alone, declare the narrower TST018
+policy. The default threshold for this mode is three tests in one module.
+
+```yaml
+tests:
+  repeated_cleanup: {min_tests: 3}
+```
+
+This enables one hint per module with a matching group. The JSON evidence
+includes every matching group and its test locations. Tests must construct
+a local resource and end in a handler-free `try/finally` with a single
+zero-argument release call such as `await server.close()`. The factory and
+method names and their await forms must match. Fixture-owned values, checks
+in or after cleanup and compound cancellation are outside the review.
+The names alone cannot prove that resources share an owner. Keep deliberate
+lifecycle scenarios together. This policy does not dictate fixture placement.
+
 VIS009 reviews functions such as `drag_gesture` that are used inside their own
 module but exposed publicly only to tests. Its finding points at the definition,
 suggests `_drag_gesture` and lists the test locations in JSON. Review the rename

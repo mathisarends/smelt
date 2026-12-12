@@ -100,7 +100,7 @@
 | [TST015](TST015.md) | tests/missing-mock-spec | tests | explicit | hint |
 | [TST016](TST016.md) | tests/duplicate-fixture-name | tests | explicit | hint |
 | [TST017](TST017.md) | tests/parameter-dependent-branch | tests | explicit | hint |
-| [TST018](TST018.md) | tests/inline-cleanup | tests | explicit | hint |
+| [TST018](TST018.md) | tests/inline-cleanup | tests | policy | hint |
 | [TYP001](TYP001.md) | typing/forbidden-future-annotations | typing | policy | error |
 | [TYP002](TYP002.md) | typing/redundant-future-annotations | typing | policy | hint |
 | [TYP003](TYP003.md) | typing/implicit-optional-default | typing | explicit | warning |

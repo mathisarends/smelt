@@ -1167,8 +1167,21 @@ class StructureConfig(_ProjectStyle, RuleLimits):
     canonical_exports: dict[str, str] = Field(default_factory=dict)
 
 
+class RepeatedCleanup(_Model):
+    min_tests: int = Field(
+        default=3,
+        ge=2,
+        description="Minimum tests in a module with the same construction and cleanup calls.",
+    )
+
+
 class TestsConfig(_Model):
     """Test placement and genuine parameters for test analyses."""
+
+    repeated_cleanup: RepeatedCleanup | None = Field(
+        default=None,
+        description="Group TST018 by repeated resource lifecycle instead of reporting each inline cleanup.",
+    )
 
     layout: Literal["mirror", "none"] = Field(
         default="none",

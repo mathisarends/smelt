@@ -1713,7 +1713,11 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test runs cleanup in the finally block of its own try statement.",
-    "activation": null
+    "activation": {
+      "description": "tests.repeated_cleanup selects review of repeated lifecycle code.",
+      "option": null,
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.structure.headers:ForbiddenFutureAnnotations",
