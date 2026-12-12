@@ -37,7 +37,7 @@ class ImportStyle(Rule):
         canonical="Follow the package's relative/absolute import style",
         config=(
             "style.imports",
-            "style.overrides",
+            "overrides",
             "architecture.import_graph.type_checking",
         ),
     )

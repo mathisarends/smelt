@@ -236,7 +236,7 @@ def test_lazy_exports_protect_only_the_api_their_table_resolves(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "app/__init__.py": LAZY,
             "app/__init__.pyi": "from .api import Service as Public\n",
             "app/api.py": "class Service:\n    def run(self): pass\n",
@@ -259,7 +259,7 @@ def test_stub_alone_does_not_prove_a_runtime_export(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "app/__init__.py": "",
             "app/__init__.pyi": "from .api import Service as Public\n",
             "app/api.py": "class Service:\n    def run(self): pass\n",
@@ -274,7 +274,7 @@ def test_verified_lazy_export_can_establish_canonical_ownership(tmp_path: Path) 
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture: {canonical_exports: {app.api.Service: app.Public}}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {canonical_exports: {app.api.Service: app.Public}}\n",
             "app/__init__.py": LAZY,
             "app/api.py": "class Service: pass\n",
         },

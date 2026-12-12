@@ -60,7 +60,7 @@ fn validate_section(entries: &[(&str, &Yaml)]) -> Option<Value> {
         .map(|(name, value)| (key(name), (*value).clone()))
         .collect();
     let document = Yaml::Map(vec![
-        (key("version"), Yaml::Int(2)),
+        (key("version"), Yaml::Int(3)),
         (key("project"), Yaml::Map(Vec::new())),
         (key("architecture"), Yaml::Map(section)),
     ]);
@@ -251,13 +251,13 @@ impl<'a> Checker<'a> {
                 );
             }
         }
-        let overrides = config["style"]["overrides"].as_object();
+        let overrides = config["overrides"].as_object();
         for (name, contract) in structure["contracts"].as_object().into_iter().flatten() {
             let pattern = contract["match"].as_str().unwrap_or_default();
             let head = first(pattern);
             if head != "*" && !roots.iter().any(|root| root == head) {
                 let policy = if overrides.is_some_and(|entries| entries.contains_key(name)) {
-                    "style.overrides"
+                    "overrides"
                 } else {
                     "architecture.packages"
                 };

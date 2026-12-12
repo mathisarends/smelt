@@ -12,7 +12,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("typing/duplicate-literal-type",))
 SOURCE = """from typing import Literal
 def first(button: Literal["left", "right"]): pass
@@ -137,7 +137,7 @@ def test_does_not_group_separate_roots_or_test_files(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "from typing import Literal\nx: Literal[1, 2]\n",
-        "version: 2\nproject: {root_packages: [app, other]}\n",
+        "version: 3\nproject: {root_packages: [app, other]}\n",
     )
     write_project(
         root,
@@ -161,7 +161,7 @@ def test_opt_in_severity_package_overrides_and_suppressions(tmp_path: Path) -> N
     (root / "smelt.yml").write_text(config, encoding="utf-8")
     assert violations(root)[0].severity is Severity.WARNING
     (root / "smelt.yml").write_text(
-        config + "style:\n  overrides:\n"
+        config + "overrides:\n"
         "    local: {match: app, rules: {typing/duplicate-literal-type: off}}\n",
         encoding="utf-8",
     )
@@ -354,7 +354,7 @@ def test_ignores_enums_of_another_root_package_and_test_files(tmp_path: Path) ->
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app, other]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app, other]}\n",
             "app/__init__.py": "",
             "app/sides.py": SIDES,
             "other/__init__.py": "",

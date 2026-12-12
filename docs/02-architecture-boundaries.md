@@ -93,8 +93,8 @@ Required:
   architecture/forbidden-layer-dependency  From layer application, import only domain; reach other layers through a port
 ```
 
-Also useful: `architecture/import-cycle` (architecture/import-cycle) and
-`architecture/unclassified-module` (architecture/unclassified-module) for modules without a role. Details:
+Also useful: `architecture/import-cycle` and
+`architecture/unclassified-module` for modules without a role. Details:
 [architecture as code](architecture.md).
 
 **Next:** [Level 3: Tests that mirror the source](03-test-layout.md)

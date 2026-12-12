@@ -9,12 +9,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 2
+version: 3
 project: {root_packages: [app]}
-style:
-  overrides:
-    models:
-      match: app
+overrides:
+  models:
+    match: app
+    style:
       bases: {pydantic.BaseModel: app.core.Options}
 """
 SELECT = CheckOptions(select=("modeling/prefer-project-base-class",))
@@ -135,7 +135,7 @@ def test_reports_outside_base_in_other_modules_of_the_base_package(
 
 
 def test_nested_package_can_lift_the_mapping(tmp_path: Path) -> None:
-    config = POLICY + ("    wire:\n      match: app.wire\n      bases: {}\n")
+    config = POLICY + ("  wire:\n    match: app.wire\n    style:\n      bases: {}\n  ")
     source = (
         "from pydantic import BaseModel\n\n\nclass Payload(BaseModel):\n    name: str\n"
     )
@@ -176,7 +176,7 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/models.py": "from pydantic import BaseModel\n\n\n"
             "class Manifest(BaseModel):\n    name: str\n",

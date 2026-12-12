@@ -1,5 +1,5 @@
 # Strict coverage: every source file is governed, a facade or excluded with a reason.
-version: 2
+version: 3
 
 project:
   root_packages: [shop]

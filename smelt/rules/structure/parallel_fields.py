@@ -66,5 +66,5 @@ class ParallelRecordFields(Rule):
         canonical=(
             "Store one sequence of named records instead of parallel sequence fields"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

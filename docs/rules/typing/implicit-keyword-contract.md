@@ -33,6 +33,6 @@ Use explicit keyword-only parameters or a named options model. Use Unpack with a
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/implicit-keyword-contract`.

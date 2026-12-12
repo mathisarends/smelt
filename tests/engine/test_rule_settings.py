@@ -97,7 +97,7 @@ def test_member_weakening_names_the_yaml_selector_once(tmp_path: Path) -> None:
     "policy",
     [
         "rules: {complexity: {severity: off, reason: Legacy API migration.}}\n",
-        "style:\n  overrides:\n    api: {match: api, rules: {complexity/excess-positional-parameters: {severity: warning, reason: Legacy API migration.}}}\n",
+        "overrides:\n  api: {match: api, rules: {complexity/excess-positional-parameters: {severity: warning, reason: Legacy API migration.}}}\n",
     ],
 )
 def test_reasoned_member_and_contract_exceptions_are_accepted(
@@ -183,7 +183,7 @@ def _project(tmp_path: Path, policy: str) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n" + policy,
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
             "app/__init__.py": "",
             "app/api.py": "def helper(): return 1\n",
             "app/exported.py": "__all__ = ['supported']\ndef supported(): return 1\n",
@@ -217,14 +217,13 @@ def test_package_only_activation_and_closest_off_and_severity(tmp_path: Path) ->
     root = _project(
         tmp_path,
         """
-style:
-  overrides:
-    legacy:
-      match: app.legacy
-      rules: {visibility/prefer-private-symbol: warning}
-    new:
-      match: app.legacy.new
-      rules: {visibility/prefer-private-symbol: error}
+overrides:
+  legacy:
+    match: app.legacy
+    rules: {visibility/prefer-private-symbol: warning}
+  new:
+    match: app.legacy.new
+    rules: {visibility/prefer-private-symbol: error}
 """,
     )
 
@@ -236,7 +235,7 @@ style:
     ]
     with (root / "smelt.yml").open("a", encoding="utf-8") as target:
         target.write(
-            "    disabled:\n      match: app.legacy.new\n      rules: {visibility/prefer-private-symbol: off}\n"
+            "  disabled:\n    match: app.legacy.new\n    rules: {visibility/prefer-private-symbol: off}\n"
         )
     with pytest.raises(
         ConfigError, match="conflicting visibility/prefer-private-symbol"
@@ -251,14 +250,13 @@ def test_closest_package_override_can_reenable_a_globally_disabled_rule(
         tmp_path,
         """
 rules: {visibility/prefer-private-symbol: off}
-style:
-  overrides:
-    legacy:
-      match: app.legacy
-      rules: {visibility/prefer-private-symbol: warning}
-    new:
-      match: app.legacy.new
-      rules: {visibility/prefer-private-symbol: off}
+overrides:
+  legacy:
+    match: app.legacy
+    rules: {visibility/prefer-private-symbol: warning}
+  new:
+    match: app.legacy.new
+    rules: {visibility/prefer-private-symbol: off}
 """,
     )
 
@@ -304,7 +302,7 @@ def test_duplicate_aliases_and_typos_are_config_errors(
     tmp_path: Path, settings: str, scoped: bool
 ) -> None:
     policy = (
-        f"style:\n  overrides:\n    api:\n      match: app\n      rules: {{{settings}}}\n"
+        f"overrides:\n  api:\n    match: app\n    rules: {{{settings}}}\n"
         if scoped
         else f"rules: {{{settings}}}\n"
     )
@@ -320,7 +318,7 @@ def test_scoped_off_does_not_report_old_debt_as_fixed(tmp_path: Path) -> None:
     ).write(root / "debt.json")
     with (root / "smelt.yml").open("a", encoding="utf-8") as target:
         target.write(
-            "debt: debt.json\nstyle:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: off}\n"
+            "debt: debt.json\noverrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: off}\n"
         )
 
     outcome = check(root)
@@ -334,12 +332,12 @@ def test_scoped_off_does_not_report_old_debt_as_fixed(tmp_path: Path) -> None:
     ["preset", "review_test_deadlines", "require_assertions", "member_visibility"],
 )
 def test_removed_switches_are_rejected_instead_of_silently_ignored(key: str) -> None:
-    raw: dict[str, object] = {"version": 2, "project": {"root_packages": ["app"]}}
+    raw: dict[str, object] = {"version": 3, "project": {"root_packages": ["app"]}}
     if key == "preset":
         raw[key] = "maintainability"
     elif key == "member_visibility":
-        raw["style"] = {
-            "overrides": {"api": {"match": "app", key: "private-when-internal"}}
+        raw["overrides"] = {
+            "api": {"match": "app", "style": {key: "private-when-internal"}}
         }
     else:
         raw["tests"] = {key: True}
@@ -360,7 +358,7 @@ def test_test_file_and_project_rules_cannot_silently_become_package_overrides(
 ) -> None:
     root = _project(
         tmp_path,
-        f"style:\n  overrides:\n    api:\n      match: app\n      rules: {{{name}: off}}\n",
+        f"overrides:\n  api:\n    match: app\n    rules: {{{name}: off}}\n",
     )
 
     with pytest.raises(ConfigError, match="configured at project level"):
@@ -410,7 +408,7 @@ def _visibility_project(tmp_path: Path, policy: str = _INDIVIDUAL_VISIBILITY) ->
     return write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\nrules: {{{policy}}}\n",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\nrules: {{{policy}}}\n",
             "app/__init__.py": "",
             "app/api.py": _VISIBILITY_SOURCE,
             "tests/test_api.py": _VISIBILITY_TEST,
@@ -552,7 +550,7 @@ def test_package_group_and_closest_individual_override(tmp_path: Path) -> None:
     )
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
-            "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/prefer-private-symbol: warning}\n    new:\n      match: app.legacy.new\n      rules: {visibility/prefer-private-symbol: error}\n"
+            "overrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: warning}\n  new:\n    match: app.legacy.new\n    rules: {visibility/prefer-private-symbol: error}\n"
         )
     assert [(v.path, v.severity) for v in violations(root)] == [
         ("app/legacy/api.py", Severity.WARNING),
@@ -570,7 +568,7 @@ def test_closest_group_overrides_parent_individual_setting(tmp_path: Path) -> No
     )
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
-            "style:\n  overrides:\n    api:\n      match: app\n      rules: {visibility: off}\n"
+            "overrides:\n  api:\n    match: app\n    rules: {visibility: off}\n"
         )
     assert violations(root) == []
 
@@ -625,7 +623,7 @@ def test_group_conflicts_with_an_individual_in_another_same_package_contract(
     root = _visibility_project(tmp_path, "")
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write(
-            "style:\n  overrides:\n    policy:\n      match: app\n      rules: {visibility/prefer-private-symbol: warning}\n    exception:\n      match: app\n      rules: {visibility/prefer-private-symbol: off}\n"
+            "overrides:\n  policy:\n    match: app\n    rules: {visibility/prefer-private-symbol: warning}\n  exception:\n    match: app\n    rules: {visibility/prefer-private-symbol: off}\n"
         )
     with pytest.raises(
         ConfigError, match="conflicting visibility/prefer-private-symbol"
@@ -679,7 +677,7 @@ def test_family_caps_only_active_rules_in_a_base(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": "rules: {visibility/foreign-private-access: error, visibility/redundant-private-delegate: hint}\n",
-            "smelt.yml": "extends: base.yml\nversion: 2\n"
+            "smelt.yml": "extends: base.yml\nversion: 3\n"
             "project: {root_packages: [app]}\nrules: {visibility: warning, visibility/prefer-private-symbol: error}\n",
         },
     )
@@ -697,7 +695,7 @@ def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
             "architecture: {layers: {domain: {path: domain}}}\n"
             "rules:\n"
             "  architecture/uncovered-source: error\n"
@@ -717,8 +715,8 @@ def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None
 def test_broad_package_selection_only_selects_source_rules(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "style:\n  overrides:\n    legacy:\n      match: app.legacy\n"
-        "      rules: {ALL: off, tests: off, visibility/prefer-private-symbol: warning}\n",
+        "overrides:\n  legacy:\n    match: app.legacy\n"
+        "    rules: {ALL: off, tests: off, visibility/prefer-private-symbol: warning}\n",
     )
 
     found = check(root).report.violations
@@ -732,14 +730,14 @@ def test_broad_package_selection_only_selects_source_rules(tmp_path: Path) -> No
 def test_broad_override_error_names_the_style_key(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "style:\n  overrides:\n    legacy:\n      match: app.legacy\n"
-        "      rules: {visibility: warning}\n",
+        "overrides:\n  legacy:\n    match: app.legacy\n"
+        "    rules: {visibility: warning}\n",
     )
 
     with pytest.raises(ConfigError, match="cannot enable rules") as caught:
         check(root)
 
-    assert caught.value.issues[0].path == "style.overrides.legacy.rules.visibility"
+    assert caught.value.issues[0].path == "overrides.legacy.rules.visibility"
 
 
 def test_a_broad_child_setting_does_not_reactivate_an_off_rule(tmp_path: Path) -> None:
@@ -748,7 +746,7 @@ def test_a_broad_child_setting_does_not_reactivate_an_off_rule(tmp_path: Path) -
         tmp_path,
         {
             "base.yml": "rules: {visibility/prefer-private-symbol: error, visibility/redundant-private-delegate: off}\n",
-            "smelt.yml": "extends: base.yml\nversion: 2\n"
+            "smelt.yml": "extends: base.yml\nversion: 3\n"
             "project: {root_packages: [app]}\nrules: {visibility: warning}\n",
         },
     )
@@ -758,7 +756,7 @@ def test_a_broad_child_setting_does_not_reactivate_an_off_rule(tmp_path: Path) -
 
 _WORKSPACE = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\n',
-    "smelt.yml": "version: 2\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n",
+    "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n",
     "services/api/src/api/__init__.py": "",
     "services/api/src/api/views.py": "def helper(): return 1\n",
     "services/api/src/api/legacy/__init__.py": "def helper(): return 1\n",
@@ -830,8 +828,8 @@ def test_a_package_contract_beats_the_member_setting(tmp_path: Path) -> None:
         tmp_path,
         {
             "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: warning}\n"
-            "style:\n  overrides:\n    legacy:\n      match: api.legacy\n"
-            "      rules: {visibility/prefer-private-symbol: off}\n"
+            "overrides:\n  legacy:\n    match: api.legacy\n"
+            "    rules: {visibility/prefer-private-symbol: off}\n"
         },
     )
 
@@ -919,14 +917,14 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
             "max must be at least 1",
         ),
         (
-            "rules: {complexity/excess-positional-parameters: {max: 3}}",
-            "rules.complexity/excess-positional-parameters",
-            "is not enabled; add its severity, e.g. {severity: warning, max: 3}",
+            "rules: {complexity/excess-positional-parameters: {min_keys: 3}}",
+            "rules.complexity/excess-positional-parameters.min_keys",
+            "min_keys belongs to modeling/anonymous-dict-return",
         ),
         (
-            "rules: {tests/excess-patches: error}\nstyle:\n  overrides:\n"
+            "rules: {tests/excess-patches: error}\noverrides:\n"
             "    api: {match: app, rules: {tests/excess-patches: {max: 1}}}",
-            "style.overrides.api.rules.tests/excess-patches.max",
+            "overrides.api.rules.tests/excess-patches.max",
             "this limit applies to the whole project",
         ),
     ],
@@ -937,7 +935,7 @@ def test_a_max_is_validated_where_it_is_written(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 2\nproject: {{root_packages: [app]}}\n{policy}\n",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{policy}\n",
             "app/__init__.py": "",
         },
     )
@@ -956,14 +954,13 @@ def test_a_package_max_refines_the_root_limit_and_keeps_its_severity(
         tmp_path,
         {
             "smelt.yml": """\
-version: 2
+version: 3
 project: {root_packages: [app]}
 rules: {complexity/excess-positional-parameters: {severity: error, max: 2}}
-style:
-  overrides:
-    legacy:
-      match: app.legacy
-      rules: {complexity/excess-positional-parameters: {max: 3}}
+overrides:
+  legacy:
+    match: app.legacy
+    rules: {complexity/excess-positional-parameters: {max: 3}}
 """,
             "app/__init__.py": "",
             "app/core.py": source,
@@ -995,12 +992,11 @@ def test_status_tells_project_wide_scoped_off_and_missing_policy_apart(
         tmp_path,
         {
             "smelt.yml": """\
-version: 2
+version: 3
 project: {root_packages: [app]}
 rules: {complexity/excess-positional-parameters: error}
-style:
-  overrides:
-    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
+overrides:
+  api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
 """,
             "app/__init__.py": "",
         },
@@ -1055,7 +1051,7 @@ def test_catalog_status_applies_without_a_configuration() -> None:
             RuleUsage(
                 "rules: {complexity/excess-positional-parameters: "
                 "{severity: warning, max: 5}}",
-                ("max (default 5)", "style.overrides"),
+                ("max (default 5)", "overrides"),
                 None,
             ),
         ),
@@ -1084,3 +1080,68 @@ def test_rule_usage_names_the_entry_options_and_required_policy(
     assert rule is not None
 
     assert rule_usage(rule) == usage
+
+
+def test_billing_example_activates_declared_policies_without_leaking_scoped_rules(
+    tmp_path: Path, pytestconfig: pytest.Config
+) -> None:
+    example = pytestconfig.rootpath / "docs/proposals/billing-v3.yml"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": example.read_text(encoding="utf-8"),
+            "tests/domain/test_customer.py": "",
+            "src/billing/__init__.py": "",
+            "src/billing/domain/__init__.py": "",
+            "src/billing/application/__init__.py": "",
+            "src/billing/adapters/__init__.py": "",
+            "src/billing/adapters/http/__init__.py": "",
+            "src/billing/domain/customer.py": "import requests\nimport billing.application\n",
+        },
+    )
+    loaded = load_config(tmp_path / "smelt.yml")
+    rules = build_rule_set()
+    settings = RuleSettings(rules, loaded)
+    outcome = check(tmp_path)
+    assert loaded.config.structure.imports is not None
+    assert loaded.config.structure.imports.style == "absolute"
+    assert loaded.config.structure.anonymous_dict_min_keys == 4
+    assert loaded.config.overrides["domain"].style.dataclass_options == [
+        "slots",
+        "frozen",
+    ]
+    assert {
+        item.target_module
+        for item in outcome.report.violations
+        if item.rule == "architecture/forbidden-layer-dependency"
+    } == {"requests", "billing.application"}
+    scoped = rules.lookup("frameworks/prefer-pydantic-model")
+    assert scoped is not None
+    assert settings.severity(scoped, outcome.context, "billing.domain") is None
+    assert (
+        settings.severity(scoped, outcome.context, "billing.adapters.http")
+        == Severity.WARNING
+    )
+
+
+@pytest.mark.parametrize(
+    ("inherited", "expected"),
+    [("", Severity.WARNING), ("error", Severity.ERROR), ("off", None)],
+)
+def test_parameter_only_entry_preserves_inherited_level_or_uses_catalog(
+    tmp_path: Path, inherited: str, expected: Severity | None
+) -> None:
+    name = "complexity/excess-positional-parameters"
+    write_project(
+        tmp_path,
+        {
+            "base.yml": f"rules: {{{name}: {inherited}}}\n" if inherited else "{}\n",
+            "smelt.yml": f"version: 3\nextends: base.yml\nproject: {{root_packages: [app]}}\nrules: {{{name}: {{max: 0}}}}\n",
+            "app/__init__.py": "def run(value): return value\n",
+        },
+    )
+    assert _severities(tmp_path).get(name) == expected
+    assert (
+        load_config(tmp_path / "smelt.yml").config.structure.max_positional_parameters
+        == 0
+    )

@@ -6,18 +6,18 @@ discovery picks `smelt.yml`.
 
 | Key | Root | `extends` base | uv member | How policy resolves |
 | --- | --- | --- | --- | --- |
-| `version` | Required after composition | Optional | Optional | The effective root uses `version: 2`. |
-| `extends` | Local files, installed package files | Local files, installed package files | ? | Bases apply first, in the listed order. A local path is relative to the file declaring it. |
-| `project` | Roots, package selection, workspace, coverage, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
+| `version` | Required after composition | Optional | Optional | The effective root uses `version: 3`. |
+| `extends` | Local files, installed package files | Local files, installed package files | Unavailable | Bases apply first, in the listed order. A local path is relative to the file declaring it. |
+| `project` | Roots, package selection, workspace, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
 | `plugins` | Local rule files | Optional list | Inherited | The list replaces its base. Paths are relative to the declaring configuration. See [project rules](project-rules.md). |
-| `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `style.overrides` entry. A member needs a reason to lower inherited severity. |
+| `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member needs a reason to lower inherited severity. |
 | `style` | Shared source conventions | Optional defaults | Member conventions | A member inherits root values option by option. Changing an inherited value requires a reason. |
-| `style.overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
-| `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | ? | Apply from the root throughout the workspace. |
-| `architecture.features`, `layers`, `modules`, `shared`, `composition_root`, `wiring`, `cross_feature` | Root-owned packages | Optional defaults for the root | Member-owned packages | Each project declares its own local layout. |
+| `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
+| `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
+| `architecture.features`, `layers`, `shared`, `composition_root`, `wiring`, `cross_feature` | Root-owned packages | Optional defaults for the root | Member-owned packages | Each project declares its own local layout. |
 | `architecture.packages` | Package APIs of root-owned packages | Optional entries for the root | Package APIs of member-owned packages | Each applicable package API constrains its callers. |
-| `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | ? | The root governs member boundaries, graph options and canonical exports. |
-| `tests`, `suppressions` | Workspace-wide | Optional defaults | ? | Apply from the root throughout the workspace. |
+| `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
+| `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
 | `ignore`, `debt` | Shared ignores and fallback debt | Optional defaults | Member-relative paths | Member ignores add to root ignores. A member debt file takes precedence for that member. |
 
 In the `extends` chain, mappings usually merge and lists replace. Each `rules`
@@ -30,9 +30,9 @@ the form `family/finding`. The value activates that check and sets its severity.
 A family selector can disable or cap rules that are already active.
 See [families](rule-selection.md#families).
 The same names appear in YAML, CLI selection, `explain`, diagnostics and JSON.
-Each code starts with its family prefix, such as `architecture/forbidden-layer-dependency` or `tests/string-patch-target`.
-Old `SMTnnn` codes are rejected with the new code; see the
-[upgrade guide](upgrading.md#use-the-family-rule-codes).
+Use the [complete v3 example](https://github.com/mathisarends/smelt/blob/main/docs/proposals/billing-v3.yml) to see a project with
+layer rules, package APIs, test policies, local overrides and a reasoned exception.
+The [upgrade guide](upgrading.md#use-full-rule-names) explains the cutover.
 
 ## A small Python project
 
@@ -40,7 +40,7 @@ For a project containing `src/harnessed/` and `tests/`:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.24.0/smelt.schema.json
-version: 2
+version: 3
 
 project:
   root_packages: [harnessed]
@@ -50,10 +50,6 @@ project:
 rules:
   layout/definition-order: error
   idioms/bundled-instance-assignment: error
-  visibility/prefer-private-symbol: warning
-  visibility/prefer-private-symbol: warning
-  visibility/prefer-private-symbol: warning
-  visibility/prefer-private-symbol: warning
   visibility/prefer-private-symbol: warning
   layout/misplaced-static-helper: hint
   tests/missing-outcome-check: warning
@@ -89,7 +85,7 @@ instead:
 
 ```yaml
 # smelt.base.yml (a policy fragment; no project selection is required here)
-version: 2
+version: 3
 rules:
   architecture/import-cycle: error
   tests/unbounded-wait: warning
@@ -125,7 +121,7 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   replace inherited values; the result must satisfy the field's type.
 - Defaults, package discovery and cross-field validation run on the complete
   effective configuration. A fragment need not declare `project` or `version`,
-  but the combined result must declare `version: 2` and `project`. The editor
+  but the combined result must declare `version: 3` and `project`. The editor
   schema permits fragments; Smelt checks required fields after composition.
 - **All project paths use the selected project's directory**, including inherited
   source/test roots, project exclusions, test globs, `ignore.paths` and `debt`.
@@ -167,7 +163,7 @@ house-policy/
 
 ```yaml
 # smelt.yml in each project
-version: 2
+version: 3
 extends: [pkg:house_policy/base.yml]
 project:
   root_packages: [shop]
@@ -207,7 +203,37 @@ still covers a broader rule or convert individual debt entries.
 
 The command returns 1 for decisions to review, 2 for invalid input and 0
 otherwise. It never writes files and cannot be combined with `--write`.
-This is a review of rule selection. The checker still accepts v2 policy files.
+The checker requires version 3. Preview the conversion with
+`smelt config migrate`. Once the review is clear, `smelt config migrate --write`
+updates the local base, project and member files. The command leaves source
+comments and existing debt files untouched.
+
+### Rule parameters
+
+Put each limit with the rule it controls. A first parameter-only entry at the
+root activates the catalog severity. An inherited severity, including `off`,
+survives a change to the threshold alone. Test parameters apply project-wide.
+
+```yaml
+rules:
+  complexity/excess-positional-parameters: {max: 0}
+  modeling/anonymous-dict-return: {severity: hint, min_keys: 4}
+  tests/missing-skip-reason: {severity: warning, reason_pattern: 'PROJ-\d+'}
+  tests/duplicate-test-double: {min_modules: 3}
+  tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
+
+overrides:
+  api:
+    match: billing.adapters.http
+    style:
+      imports: {style: relative, max_relative_level: 2}
+    rules:
+      modeling/anonymous-dict-return: {min_keys: 5}
+```
+
+The API package keeps the inherited hint and changes its threshold to five
+keys. Other packages still use four. For the default import depth write
+`style: {imports: absolute}` or `style: {imports: relative}`.
 
 ### Inspecting the resolved policy
 
@@ -241,7 +267,7 @@ declares the workspace and the shared policy:
 
 ```yaml
 # smelt.yml (workspace root, next to the pyproject.toml with tool.uv.workspace)
-version: 2
+version: 3
 project:
   workspace: uv
   test_roots: [tests]
@@ -306,10 +332,10 @@ project:
   exclude: [{path: src/api/generated/**, reason: Generated client.}]
 ```
 
-- **Allowed keys:** `version`, `project.exclude`, `style`, `rules`, `debt`,
+- **Allowed keys:** `version`, `project.exclude`, `style`, `overrides`, `rules`, `debt`,
   `ignore` and `architecture`. The graph policy, member boundaries and canonical
   exports are configured at the root. A member cannot
-  set `extends`, `tests`, `suppressions` or other `project` keys. Smelt
+  set `extends`, `tests` or other `project` keys. Smelt
   reports each of these as an error that names the member file.
 - **Paths are member-relative.** `ignore.paths` and `project.exclude` paths are
   resolved from the member directory.
@@ -317,9 +343,9 @@ project:
   setting comes first, then the member's, then the closest style override.
   See [rule precedence](rule-selection.md#workspace-members).
 - **`style` options apply to the member's source packages.** A more specific
-  `style.overrides` entry lives in the same member file.
+  `overrides` entry lives in the same member file.
 - **Package API and style matches stay with their owner.** Write
-  `architecture.packages` and `style.overrides` in the config of the project
+  `architecture.packages` and `overrides` in the config of the project
   that owns the matching packages. Anchor member patterns to an owned top-level
   package, such as `api.*`.
 
@@ -392,7 +418,7 @@ object form, but only member weakening requires it. Reasons survive
 A member that changes an inherited source convention must use a nonempty inline
 reason beside `value`. This applies to scalar, list and mapping-valued
 options. A rule's `max` in member `rules` refines the limit for the member and
-needs no reason. Member `style` inherits root conventions, and `style.overrides` inherits
+needs no reason. Member `style` inherits root conventions, and `overrides` inherits
 any matching member value before falling back to the root. A matching value or
 an option left open by the surrounding policy needs no reason.
 Root style also accepts the inline form. Existing `reasons` maps can still
@@ -404,9 +430,10 @@ style:
   future_annotations:
     value: allow
     reason: The legacy API still exports runtime-evaluated annotations.
-  overrides:
-    generated:
-      match: legacy.generated
+overrides:
+  generated:
+    match: legacy.generated
+    style:
       dataclass_options:
         value: []
         reason: The generator owns dataclass decorators in this package.
@@ -510,12 +537,12 @@ Choose the narrowest mechanism that states why the code differs:
 | --- | --- | --- |
 | `project.exclude` | Code that should not be analyzed at all, such as generated clients | Path globs, optional reason |
 | `ignore` | Findings of a rule that do not apply to some files or modules | Path globs or modules, any rule, required reason |
-| `style.overrides` | Different conventions, severities or limits for a package | Package `match`; source rules and style options |
+| `overrides` | Different conventions, severities or limits for a package | Package `match`; source rules and style options |
 | `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | A single finding |
 | [Debt](adoption.md) | Accepted existing findings you plan to fix | Recorded findings; new ones still fail |
 
-`ignore` and `style.overrides` are separate on purpose. `ignore` hides
-findings and always needs a reason. `style.overrides` changes the policy that
+`ignore` and `overrides` are separate on purpose. `ignore` hides
+findings and always needs a reason. `overrides` changes the policy that
 applies to a package and can also enable a rule there. Use `ignore` for test
 files; package overrides cover only production modules.
 
@@ -561,22 +588,22 @@ eager import-time failure.
 Fixed patterns need no additional policy. Real parameters stay with their concept:
 
 ```yaml
-style:
-  overrides:
-    ordering-options:
-      match: harnessed
+overrides:
+  ordering-options:
+    match: harnessed
+    style:
       ordering:
         constants_exempt: true
         fix: off
-    supported-integrations:
-      match: harnessed.integrations
-      rules:
-        visibility: off
-        layout/misplaced-static-helper: off
-    strict-core:
-      match: harnessed.core
-      rules:
-        visibility/prefer-private-symbol: error
+  supported-integrations:
+    match: harnessed.integrations
+    rules:
+      visibility: off
+      layout/misplaced-static-helper: off
+  strict-core:
+    match: harnessed.core
+    rules:
+      visibility/prefer-private-symbol: error
 
 tests:
   assertion_helpers: [tests.assertions.assert_response]
@@ -609,7 +636,7 @@ a rule whose required policy is missing is a configuration error. See
 
 Source-convention options such as `future_annotations` or
 `dataclass_options` can be set directly under `style` for the whole project and
-overridden in `style.overrides`. Enable the matching rule in `rules`, or in the
+overridden in `overrides`. Enable the matching rule in `rules`, or in the
 override's `rules` to check only those packages; see
 [project-wide options](structure.md#project-wide-options-and-package-overrides).
 
@@ -670,26 +697,25 @@ matches, aliases and architecture semantics are still validated by Smelt.
 This section covers the 0.1.x to 0.2.0 configuration migration. For upgrading to
 0.3.0, including JSON reports and installation pins, see [Upgrading Smelt](upgrading.md).
 
-Removed switches are errors, not silent aliases. Move fixed-check activation to
-the rule map; use `off` instead of a former `false`/`allow` exception. Existing
-numeric codes keep their meanings. That migration kept `version: 1`; 0.14 moved
-the format to `version: 2` (see [Upgrading Smelt](upgrading.md#013-to-014)).
+Run `smelt config migrate` to preview the upgrade. Check the
+[rule mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md) before merging old exceptions.
+The following table covers switches removed in earlier releases.
 
 | Removed setting | Explicit rule |
 | --- | --- |
-| `ordering.enabled` or an implicitly activating `ordering` object | `layout/definition-order` (layout/definition-order) |
-| `instance_assignments: separate` | `idioms/bundled-instance-assignment` (idioms/bundled-instance-assignment) |
-| `member_visibility: private-when-internal` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
-| `static_methods: module-functions` | `layout/misplaced-static-helper` (layout/misplaced-static-helper) |
-| `tests.forbid_private_imports` | `tests/private-access` (tests/private-access) |
-| `tests.forbid_string_patch_targets` | `tests/string-patch-target` (tests/string-patch-target) |
-| `tests.require_assertions` | `tests/missing-outcome-check` (tests/missing-outcome-check) |
-| `tests.require_non_vacuous_assertions` | `tests/vacuous-assertion` (tests/vacuous-assertion) |
-| `tests.review_test_deadlines` | `tests/unbounded-wait` (tests/unbounded-wait) |
-| `tests.review_case_loops` | `tests/independent-case-loop` (tests/independent-case-loop) |
-| `tests.review_async_mock_assertions` | `tests/missing-await-assertion` (tests/missing-await-assertion) |
-| `tests.review_test_only_public_functions` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
-| `tests.review_test_only_public_attributes` | `visibility/prefer-private-symbol` (visibility/prefer-private-symbol) |
+| `ordering.enabled` or an implicitly activating `ordering` object | `layout/definition-order` |
+| `instance_assignments: separate` | `idioms/bundled-instance-assignment` |
+| `member_visibility: private-when-internal` | `visibility/prefer-private-symbol` |
+| `static_methods: module-functions` | `layout/misplaced-static-helper` |
+| `tests.forbid_private_imports` | `tests/private-access` |
+| `tests.forbid_string_patch_targets` | `tests/string-patch-target` |
+| `tests.require_assertions` | `tests/missing-outcome-check` |
+| `tests.require_non_vacuous_assertions` | `tests/vacuous-assertion` |
+| `tests.review_test_deadlines` | `tests/unbounded-wait` |
+| `tests.review_case_loops` | `tests/independent-case-loop` |
+| `tests.review_async_mock_assertions` | `tests/missing-await-assertion` |
+| `tests.review_test_only_public_functions` | `visibility/prefer-private-symbol` |
+| `tests.review_test_only_public_attributes` | `visibility/prefer-private-symbol` |
 
 Former names `definition-order`, `prefer-private-module-function`,
 `missing-test-assertion`, `vacuous-test-outcome`, `test-deadline`,

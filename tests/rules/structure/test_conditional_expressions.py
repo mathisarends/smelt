@@ -11,7 +11,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/forbidden-nested-conditional",))
 
 
@@ -71,8 +71,8 @@ def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> No
     (root / "smelt.yml").write_text(
         CONFIG
         + "rules: {complexity/forbidden-nested-conditional: warning}\n"
-        + "style:\n  overrides:\n    quiet:\n      match: app.quiet\n"
-        + "      rules: {complexity/forbidden-nested-conditional: off}\n",
+        + "overrides:\n  quiet:\n    match: app.quiet\n"
+        + "    rules: {complexity/forbidden-nested-conditional: off}\n",
         encoding="utf-8",
     )
     write_project(

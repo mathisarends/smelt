@@ -279,7 +279,29 @@ impl<'a> Policy<'a> {
         let mut issues = 0usize;
         let mut resolved_layers = Vec::new();
         for layer in layers {
-            resolved_layers.push(entries(catalog, layer, &guard, &mut issues));
+            let mut entries = entries(catalog, layer, &guard, &mut issues);
+            for (key, value) in layer.as_object().into_iter().flatten() {
+                if value.is_object() && raw_value(value).is_none() {
+                    let Some(rule) = catalog.by_code(key) else {
+                        issues += 1;
+                        continue;
+                    };
+                    if !resolved_layers
+                        .iter()
+                        .any(|layer: &Entries| layer.contains_key(key))
+                    {
+                        entries.insert(
+                            key.clone(),
+                            Setting {
+                                value: rule.default_severity.clone(),
+                                broad: false,
+                                reason: has_reason(value),
+                            },
+                        );
+                    }
+                }
+            }
+            resolved_layers.push(entries);
         }
         let contracts = config["__structure__"]["contracts"].as_object();
         let mut packages = Vec::new();
@@ -312,8 +334,7 @@ impl<'a> Policy<'a> {
             strict,
         };
         policy.enable_declared_policies();
-        issues += policy.root_limit_issues(layers);
-        let refinements = config["style"]["overrides"]
+        let refinements = config["overrides"]
             .as_object()
             .into_iter()
             .flatten()
@@ -327,6 +348,12 @@ impl<'a> Policy<'a> {
             );
         for rules in refinements {
             for (key, value) in rules.as_object().into_iter().flatten() {
+                if ["min_modules", "repeated_cleanup", "reason_pattern"]
+                    .iter()
+                    .any(|&field| !value[field].is_null())
+                {
+                    issues += 1;
+                }
                 if catalog
                     .code_of(key)
                     .is_some_and(|code| ROOT_LIMITS.contains(&code))
@@ -435,23 +462,6 @@ impl<'a> Policy<'a> {
                 .implied_packages
                 .iter()
                 .any(|codes| codes.contains(code))
-    }
-
-    /// `_root_limit_issues`: a root entry that sets only max leaves its rule off.
-    fn root_limit_issues(&self, layers: &[Value]) -> usize {
-        let named: HashSet<&String> = self.layers.iter().flat_map(HashMap::keys).collect();
-        layers
-            .iter()
-            .flat_map(|layer| layer.as_object().into_iter().flatten())
-            .filter(|(key, value)| {
-                value.is_object()
-                    && raw_value(value).is_none()
-                    && self
-                        .catalog
-                        .code_of(key)
-                        .is_some_and(|code| !named.contains(&code.to_owned()))
-            })
-            .count()
     }
 
     /// `_validate_root_broad`: a broad selector must cap a rule enabled before it.
@@ -964,6 +974,16 @@ fn entries(
         return result;
     };
     for (key, value) in raw {
+        for (field, rule) in [
+            ("min_keys", "modeling/anonymous-dict-return"),
+            ("min_modules", "tests/duplicate-test-double"),
+            ("repeated_cleanup", "tests/inline-cleanup"),
+            ("reason_pattern", "tests/missing-skip-reason"),
+        ] {
+            if !value[field].is_null() && key != rule {
+                *issues += 1;
+            }
+        }
         let Some(max) = entry_max(value).filter(|_| value.is_object()) else {
             continue;
         };

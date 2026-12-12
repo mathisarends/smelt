@@ -11,12 +11,11 @@ def test_fixed_key_returns_keep_named_types_and_wire_formats_quiet(
         tmp_path,
         {
             "smelt.yml": """
-                version: 2
+                version: 3
                 project: {root_packages: [app]}
                 rules: {modeling/anonymous-dict-return: hint}
-                style:
-                  overrides:
-                    wire: {match: app.wire, rules: {modeling/anonymous-dict-return: off}}
+                overrides:
+                  wire: {match: app.wire, rules: {modeling/anonymous-dict-return: off}}
                 """,
             "app/__init__.py": "",
             "app/records.py": """\
@@ -63,8 +62,8 @@ def test_fixed_key_threshold_counts_distinct_keys(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
-            "style: {anonymous_dict_min_keys: 2}\nrules: {modeling/anonymous-dict-return: hint}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "rules: {modeling/anonymous-dict-return: {severity: hint, min_keys: 2}}\n",
             "app/__init__.py": "def record(): return {'a': 1, 'b': 2}\ndef duplicate(): return {'a': 1, 'a': 2}\n",
         },
     )
@@ -79,7 +78,7 @@ def test_local_record_points_to_literal_even_after_consumer_call(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nstyle: {anonymous_dict_min_keys: 2}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {modeling/anonymous-dict-return: {min_keys: 2}}\n",
             "app/__init__.py": """\
                 from collections.abc import Mapping as Fields
 
@@ -110,7 +109,7 @@ def test_local_lookup_stops_at_mutation_rebinding_or_another_scope(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 def typed():
                     user: User = {"id": 1, "name": "Jo", "active": True}

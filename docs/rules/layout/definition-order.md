@@ -39,7 +39,7 @@ Review the expected order and execution barriers. Explicit check --fix can apply
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 - `project.python_version`
 
 Explain it in the terminal with `smelt explain layout/definition-order`.

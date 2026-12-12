@@ -36,6 +36,6 @@ Use explicit branches or a model serializer with the same omission semantics. Pr
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain idioms/conditional-dict-unpacking`.

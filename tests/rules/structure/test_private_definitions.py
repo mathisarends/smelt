@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/excess-private-definitions",))
 
 
@@ -200,7 +200,7 @@ def test_checks_initializers_and_excludes_tests_and_excluded_sources(
             "app/__init__.py": "class _Model: pass\n",
             "tests/test_state.py": "class _TestModel: pass\n",
             "app/excluded.py": "class _Excluded: pass\n",
-            "smelt.yml": "version: 2\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
         },
     )
     [finding] = violations(root, SELECT)
@@ -214,11 +214,10 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         source,
         settings="""\
 rules: {complexity/excess-private-definitions: {severity: warning, max: 1}}
-style:
-  overrides:
-    outer: {match: app, rules: {complexity/excess-private-definitions: {max: 0}}}
-    inherited: {match: app.legacy, module_docstrings: allow}
-    inner: {match: app.legacy.models, rules: {complexity/excess-private-definitions: {max: 1}}}
+overrides:
+  outer: {match: app, rules: {complexity/excess-private-definitions: {max: 0}}}
+  inherited: {match: app.legacy, style: {module_docstrings: allow}}
+  inner: {match: app.legacy.models, rules: {complexity/excess-private-definitions: {max: 1}}}
 """,
     )
     write_project(
@@ -267,9 +266,8 @@ def test_requires_opt_in_and_supports_off_overrides_and_suppression(
             "smelt.yml": CONFIG
             + """\
 rules: {complexity/excess-private-definitions: {severity: warning, max: 0}}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {complexity/excess-private-definitions: off}}
+overrides:
+  quiet: {match: app.quiet, rules: {complexity/excess-private-definitions: off}}
 """,
             "app/quiet/__init__.py": source,
             "app/intentional.py": "class _Local: pass  # smelt: ignore[complexity/excess-private-definitions] -- cohesive parser implementation\n",
@@ -283,7 +281,7 @@ style:
     "setting",
     [
         "rules: {complexity/excess-private-definitions: {severity: hint, max: -1}}",
-        "style: {overrides: {bad: {match: app, rules: {complexity/excess-private-definitions: {max: -1}}}}}",
+        "overrides: {bad: {match: app, rules: {complexity/excess-private-definitions: {max: -1}}}}",
     ],
 )
 def test_rejects_negative_limits(tmp_path: Path, setting: str) -> None:

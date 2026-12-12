@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """
-    version: 2
+    version: 3
     project:
       root_packages: [app]
     rules:
@@ -180,7 +180,7 @@ def test_inline_cleanup_review_is_opt_in_and_suppressible(tmp_path: Path) -> Non
     root = _project(
         tmp_path,
         source.format(suppression=""),
-        "version: 2\nproject: {root_packages: [app]}\n",
+        "version: 3\nproject: {root_packages: [app]}\n",
     )
     assert violations(root) == []
     root = _project(
@@ -207,9 +207,7 @@ def _frames(count: int) -> str:
 def test_repeated_cleanup_groups_local_resources_at_the_first_test(
     tmp_path: Path,
 ) -> None:
-    config = (
-        "version: 2\nproject: {root_packages: [app]}\ntests: {repeated_cleanup: {}}\n"
-    )
+    config = "version: 3\nproject: {root_packages: [app]}\nrules: {tests/inline-cleanup: {repeated_cleanup: {}}}\n"
     root = _project(tmp_path, _frames(3), config)
     [found] = violations(root)
     assert (found.code, found.line, found.severity) == (
@@ -246,12 +244,16 @@ def test_repeated_cleanup_groups_local_resources_at_the_first_test(
 def test_two_frames_and_unrelated_cleanup_stay_quiet(
     tmp_path: Path, neighbor: str
 ) -> None:
-    config = POLICY + "\n    tests: {repeated_cleanup: {min_tests: 3}}\n"
+    config = POLICY.replace(
+        "hint", "{severity: hint, repeated_cleanup: {min_tests: 3}}"
+    )
     assert violations(_project(tmp_path, _frames(2) + neighbor, config)) == []
 
 
 def test_repeated_cleanup_threshold_and_explicit_off(tmp_path: Path) -> None:
-    config = POLICY + "\n    tests: {repeated_cleanup: {min_tests: 2}}\n"
+    config = POLICY.replace(
+        "hint", "{severity: hint, repeated_cleanup: {min_tests: 2}}"
+    )
     root = _project(tmp_path, _frames(2), config)
     [found] = violations(root)
     assert (

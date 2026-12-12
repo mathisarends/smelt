@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("modeling/prefer-str-enum-discriminator",))
 SOURCE = """from dataclasses import dataclass, field
 from typing import Literal
@@ -254,8 +254,8 @@ def test_explicit_rule_settings_enable_the_hint(tmp_path: Path, name: str) -> No
         (
             CONFIG
             + "rules: {modeling/prefer-str-enum-discriminator: error}\n"
-            + "style:\n  overrides:\n    external-schema:\n"
-            + "      match: app\n      rules: {modeling/prefer-str-enum-discriminator: off}\n",
+            + "overrides:\n  external-schema:\n"
+            + "    match: app\n    rules: {modeling/prefer-str-enum-discriminator: off}\n",
             OPTIONS,
         ),
     ],

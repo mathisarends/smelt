@@ -341,7 +341,7 @@ def _native_analysis(
 
 
 def _codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:
-    """The rule codes that prefixes already validated by `_resolve_active_rules` name."""
+    """The rule names that selectors already validated by `_resolve_active_rules` name."""
     return tuple(code for prefix in prefixes for code in rules.matching_codes(prefix))
 
 

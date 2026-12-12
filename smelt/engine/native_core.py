@@ -57,7 +57,7 @@ class Baseline:
 
 @dataclass(frozen=True, slots=True)
 class NativeRun:
-    """What one check asks of the core; `select` and `ignore` hold rule codes."""
+    """What one check asks of the core; `select` and `ignore` hold qualified rule names."""
 
     select: tuple[str, ...]
     ignore: tuple[str, ...]

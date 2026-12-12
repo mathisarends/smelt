@@ -16,6 +16,6 @@ class FastapiCanonContractInRouter(Rule):
         good="from fastapi_canon import APIRouter\nfrom .schemas import Query\nfrom .errors import MISSING\n\nrouter = APIRouter(raises=[MISSING])",
         fix="Move wire models to schemas.py and HTTP error values to errors.py, then import those definitions into the router.",
         canonical="Keep FastAPI Canon models and public errors outside router modules",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         subject="{name}",
     )

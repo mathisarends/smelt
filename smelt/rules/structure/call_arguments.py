@@ -64,5 +64,5 @@ class InlineCallArgument(Rule):
             "Bind awaited results, comprehensions and builtin reductions to a"
             " local name before passing them as arguments"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

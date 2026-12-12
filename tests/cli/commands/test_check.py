@@ -73,7 +73,7 @@ def clock_project(tmp_path: Path) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 2\nproject: {root_packages: [app]}\n"
+                "version: 3\nproject: {root_packages: [app]}\n"
                 "extends: policy/base.yml\n"
                 "architecture: {layers: {domain: {path: domain}, infra: {path: infra}}}\n"
                 "rules: {acme/domain-clock: warning}\n"
@@ -139,7 +139,7 @@ def test_project_matchers_share_resolution_and_exclude_package_descendants(
         tmp_path,
         {
             "smelt.yml": """
-                version: 2
+                version: 3
                 project: {root_packages: [app]}
                 plugins: [rules.py]
                 architecture: {layers: {domain: {path: domain}}}
@@ -280,7 +280,7 @@ def exceptions_project(tmp_path: Path) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/exceptions.py": (
                 "class ParseException(Exception): ...\n\n\n"
@@ -354,7 +354,7 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
 ) -> None:
     config = exceptions_project / "smelt.yml"
     config.write_text(
-        "version: 2\nproject: {root_packages: [app]}\n"
+        "version: 3\nproject: {root_packages: [app]}\n"
         "rules: {typing/prefer-unquoted-annotations: warning}\n",
         encoding="utf-8",
     )
@@ -455,10 +455,9 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 2\n"
+                "version: 3\n"
                 "project: {root_packages: [app], test_roots: [tests]}\n"
-                "rules: {tests/missing-skip-reason: error}\n"
-                f"tests: {{skip_reason_pattern: '{pattern}'}}\n"
+                f"rules: {{tests/missing-skip-reason: {{severity: error, reason_pattern: '{pattern}'}}}}\n"
             ),
             "app/__init__.py": "",
             "tests/test_app.py": "import pytest\n@pytest.mark.skip\ndef test_app(): ...\n",
@@ -479,7 +478,7 @@ def packaged_policy_project(tmp_path: Path) -> Path:
         {
             "site/house_policy/base.yml": "rules: {idioms/redundant-name-alias: error}\n",
             "project/smelt.yml": (
-                "version: 2\n"
+                "version: 3\n"
                 "extends: [pkg:house_policy/base.yml, local.yml]\n"
                 "project: {root_packages: [app]}\n"
             ),
@@ -532,7 +531,7 @@ def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 2\n"
+                "version: 3\n"
                 "project: {workspace: uv, workspace_layout: src}\n"
                 "rules:\n"
                 "  architecture/undeclared-member-dependency: error\n"
@@ -596,7 +595,7 @@ def test_partial_checks_leave_allowances_unassessed(
         tmp_path,
         {
             "smelt.yml": """
-            version: 2
+            version: 3
             project: {root_packages: [app]}
             architecture:
               features: {root: app}

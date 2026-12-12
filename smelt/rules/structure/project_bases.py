@@ -52,7 +52,7 @@ class PreferProjectBaseClass(Rule):
         canonical=(
             "Inherit the project base class instead of the configured outside base"
         ),
-        config=("style.bases", "style.overrides"),
+        config=("style.bases", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

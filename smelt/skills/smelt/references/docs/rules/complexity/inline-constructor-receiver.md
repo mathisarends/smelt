@@ -42,6 +42,6 @@ Assign the constructor call to a descriptive variable before the statement and u
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/inline-constructor-receiver`.

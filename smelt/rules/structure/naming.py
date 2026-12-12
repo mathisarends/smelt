@@ -22,7 +22,7 @@ class ModuleNameConvention(Rule):
         good="app/durations.py\napp/service.py",
         fix="Choose a descriptive permitted module name and update imports and exports. No files are renamed automatically.",
         canonical="Follow the module and package naming policy",
-        config=("style.forbidden_names", "style.private_modules", "style.overrides"),
+        config=("style.forbidden_names", "style.private_modules", "overrides"),
         example_language="text",
     )
 
@@ -89,7 +89,7 @@ class ForbiddenClassAffix(Rule):
             "style override, or --select modeling/forbidden-class-affix."
         ),
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
-        config=("rules", "style.forbidden_class_affixes", "style.overrides"),
+        config=("rules", "style.forbidden_class_affixes", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
@@ -138,7 +138,7 @@ class RedundantModuleName(Rule):
             "file suppression for intentional public names."
         ),
         canonical="Do not repeat the package name in a module file name",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         example_language="text",
         smell="A module file name repeats the name of a package above it, as in cars/application/car_exporter.py.",
         no_smell="A repetition that carries domain meaning or is a published import path; keep it with a reasoned file suppression or a package override set to off.",

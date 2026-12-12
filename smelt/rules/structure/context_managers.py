@@ -22,5 +22,5 @@ class DeprecatedAsyncContextmanagerReturn(Rule):
         canonical=(
             "Annotate @asynccontextmanager functions as AsyncGenerator[T, None]"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

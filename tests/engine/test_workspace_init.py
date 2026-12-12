@@ -116,7 +116,7 @@ def test_flat_member_draft_leaves_local_layout_to_the_member(
             "libs/core/src/core/ids.py": "VALUE = 1\n",
         },
     )
-    shared = "version: 2\nproject: {workspace: uv}\nrules: {architecture/uncovered-source: error}\n"
+    shared = "version: 3\nproject: {workspace: uv}\nrules: {architecture/uncovered-source: error}\n"
     if member_only:
         write_project(root, {"smelt.yml": shared})
     monkeypatch.chdir(root)

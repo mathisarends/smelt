@@ -23,5 +23,5 @@ class ImplicitOptionalDefault(Rule):
             "Check optional parameters with is not None, not truthiness, "
             "before falling back"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

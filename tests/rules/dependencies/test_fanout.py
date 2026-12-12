@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 2
+version: 3
 project: {root_packages: [app]}
 architecture:
   packages:

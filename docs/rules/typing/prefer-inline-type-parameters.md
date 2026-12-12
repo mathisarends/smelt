@@ -37,7 +37,7 @@ Declare the parameters on the class, remove the Generic base and keep any other 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 - `project.python_version`
 
 Explain it in the terminal with `smelt explain typing/prefer-inline-type-parameters`.

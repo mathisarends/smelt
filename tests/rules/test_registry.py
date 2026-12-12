@@ -107,7 +107,7 @@ def test_member_check_does_not_import_inactive_test_rules(tmp_path: Path) -> Non
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("def helper(): pass\n")
     (tmp_path / "smelt.yml").write_text(
-        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
+        "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n"
     )
     script = """
 import sys

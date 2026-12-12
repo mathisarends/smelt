@@ -12,7 +12,7 @@ def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages:\n  - app\nrules:\n  tests/independent-case-loop: hint\n",
+            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/independent-case-loop: hint\n",
             "app/__init__.py": "",
             "tests/test_selection.py": "def test_selection():\n    for path in ['app/a.py', 'app/b.py']:\n        selected = select(path)\n        assert selected == ['app']",
         },
@@ -26,7 +26,7 @@ def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
 
 
 PARAMETER_BRANCH_POLICY = """
-    version: 2
+    version: 3
     project:
       root_packages: [app]
     rules:

@@ -19,7 +19,7 @@ class DuplicateLiteralType(Rule):
             "Share one type alias for a repeated multi-value Literal that "
             "names one concept"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
 
@@ -36,7 +36,7 @@ class DuplicateEnumLiteral(Rule):
         good='from enum import StrEnum\n\nclass OrderSide(StrEnum):\n    BUY = "buy"\n    SELL = "sell"\n\ndef fee(side: OrderSide) -> int:\n    return 1 if side is OrderSide.BUY else 2',
         fix="Annotate with the enum when both describe the same concept; validation frameworks such as Pydantic still accept the raw strings at the boundary. Use Literal[Enum.MEMBER] for a single variant. Keep the Literal where the enum cannot be imported without breaking a boundary, or where the values only coincide, and suppress that finding with the reason. No automatic rewrite is performed; analyzed code is never executed.",
         canonical="Annotate with the StrEnum instead of repeating its values in a Literal",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         smell="One value set has two definitions that can drift apart.",
         no_smell="Keep a Literal that only shares its spelling with the enum or must not import it; suppress it with that reason.",
         repair="Annotate with the listed enum, or with Literal[Enum.MEMBER] for one variant.",

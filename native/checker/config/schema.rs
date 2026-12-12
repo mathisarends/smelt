@@ -351,10 +351,10 @@ impl Validator {
                 None
             }
             Ty::Version => {
-                if matches!(input, Yaml::Int(2)) || matches!(input, Yaml::Float(v) if *v == 2.0) {
-                    return Some(Value::from(2));
+                if matches!(input, Yaml::Int(3)) || matches!(input, Yaml::Float(v) if *v == 3.0) {
+                    return Some(Value::from(3));
                 }
-                self.error(format!("Input should be 2, got {}", input.repr()));
+                self.error(format!("Input should be 3, got {}", input.repr()));
                 None
             }
             Ty::List(item) => self.sequence(item, input),
@@ -588,7 +588,7 @@ fn retired_message(path: &[String]) -> Option<String> {
             Some("architecture.imports was renamed to architecture.import_graph")
         }
         ["style", "contracts"] => {
-            Some("use style.overrides for conventions and architecture.packages for package APIs")
+            Some("use overrides for conventions and architecture.packages for package APIs")
         }
         ["style", "canonical_exports"] => {
             Some("canonical_exports moved to architecture.canonical_exports")

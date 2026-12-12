@@ -44,6 +44,6 @@ Review registering the constructor directly. Verify its type hints and Dishka de
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain frameworks/redundant-dishka-provider`.

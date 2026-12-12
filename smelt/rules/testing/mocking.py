@@ -100,7 +100,7 @@ class InMemoryStore(Store): ...
         canonical="Share compatible doubles of the same port across test modules",
         config=(
             "rules",
-            "tests.duplicate_test_double_min_modules",
+            "rules.tests/duplicate-test-double.min_modules",
             "tests.quality_exclude",
         ),
     )

@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 ROOT = (
-    "version: 2\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n"
+    "version: 3\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n"
 )
 PYPROJECT = '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\nexclude = ["packages/legacy"]\n'
 
@@ -61,7 +61,7 @@ def test_member_boundaries_require_a_uv_workspace(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture: {members: {'packages/*': {may_depend_on: []}}}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {members: {'packages/*': {may_depend_on: []}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -77,7 +77,7 @@ def test_a_root_project_contributes_its_packages_but_not_member_folders(
         tmp_path,
         {
             "pyproject.toml": '[project]\nname = "gateway"\n' + PYPROJECT,
-            "smelt.yml": "version: 2\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 3\nproject: {workspace: uv}\n",
             "gateway/__init__.py": "",
         },
     )
@@ -94,7 +94,7 @@ def test_regular_member_package_shadows_workspace_namespace_scaffolding(
         tmp_path,
         {
             "pyproject.toml": '[project]\nname = "gateway"\n' + PYPROJECT,
-            "smelt.yml": "version: 2\nproject: {workspace: uv, source_roots: ['.'], root_packages: [packages]}\n",
+            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: ['.'], root_packages: [packages]}\n",
             "services/api/packages/__init__.py": "",
         },
     )
@@ -247,12 +247,12 @@ def test_root_style_override_cannot_target_a_member(
         tmp_path,
         {
             "smelt.yml": ROOT
-            + "style:\n  overrides:\n    domain: {match: api.*, future_annotations: forbid}\n",
+            + "overrides:\n  domain: {match: api.*, style: {future_annotations: forbid}}\n",
             member: """
-                style:
-                  overrides:
-                    legacy:
-                      match: api.legacy
+                overrides:
+                  legacy:
+                    match: api.legacy
+                    style:
                       future_annotations: allow
                 """,
         },
@@ -261,23 +261,23 @@ def test_root_style_override_cannot_target_a_member(
     with pytest.raises(ConfigError, match="owning member config") as caught:
         load_config(root / "smelt.yml")
 
-    assert caught.value.issues[0].path == "style.overrides.domain.match"
+    assert caught.value.issues[0].path == "overrides.domain.match"
     write_project(root, {"smelt.yml": ROOT + "style: {future_annotations: forbid}\n"})
     write_project(
         root,
         {
             member: """
-                style:
-                  overrides:
-                    legacy:
-                      match: api.legacy
+                overrides:
+                  legacy:
+                    match: api.legacy
+                    style:
                       future_annotations: allow
                       reasons: {future_annotations: Legacy modules use forward references.}
                 """,
         },
     )
     data = load_config(root / "smelt.yml").config.model_dump(mode="json")
-    assert data["members"]["services/api"]["style"]["overrides"]["legacy"][
+    assert data["members"]["services/api"]["overrides"]["legacy"]["style"][
         "future_annotations"
     ] == {"value": "allow", "reason": "Legacy modules use forward references."}
 
@@ -322,7 +322,7 @@ def test_member_paths_are_relative_to_the_member(tmp_path: Path) -> None:
         ),
         ("project: {source_roots: [lib]}\n", "project.source_roots", "only add"),
         ("debt: ../debt.json\n", "debt", "member-relative"),
-        ("rules: {Nope: error}\n", "rules", "not a rule code"),
+        ("rules: {Nope: error}\n", "rules", "not a rule name"),
         (
             "architecture:\n  packages:\n    x: {match: core, public: ['.']}\n",
             "architecture.packages.x.match",
@@ -374,9 +374,8 @@ def test_member_package_api_has_no_local_layers(tmp_path: Path) -> None:
                 architecture:
                   packages:
                     public-api: {match: core, public: ['.']}
-                style:
-                  overrides:
-                    public-api: {match: core, rules: {complexity/excess-positional-parameters: {max: 2}}}
+                overrides:
+                  public-api: {match: core, rules: {complexity/excess-positional-parameters: {max: 2}}}
                 """,
         },
     )
@@ -427,8 +426,8 @@ def test_without_a_workspace_root_a_nested_config_stays_its_own_project(
     root = _workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [api]}\n",
-            "services/api/smelt.yml": "version: 2\nproject: {source_roots: [src]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [api]}\n",
+            "services/api/smelt.yml": "version: 3\nproject: {source_roots: [src]}\n",
         },
     )
 
@@ -467,7 +466,7 @@ def test_member_without_workspace_opt_in_explains_root_setting(tmp_path: Path) -
     root = _workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [api]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [api]}\n",
             "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {severity: warning, max: 2}}\n",
         },
     )

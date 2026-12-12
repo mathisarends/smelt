@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 TOOL_REASON = CheckOptions(select=("meta/missing-tool-suppression-reason",))
 
 
@@ -153,7 +153,7 @@ def test_opt_in_excluded_paths_and_unchanged_smelt_reason_rule(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject:\n  root_packages: [app]\n"
+            "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n"
             "  test_roots: [tests]\n  exclude:\n"
             "    - {path: app/api.py, reason: Generated client.}\n"
             "rules: {meta/missing-tool-suppression-reason: warning}\n",

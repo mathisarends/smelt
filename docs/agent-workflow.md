@@ -11,15 +11,14 @@ Enable visibility/prefer-private-symbol explicitly; the hook alone does not enab
 For example:
 
 ```yaml
-version: 2
+version: 3
 project:
   root_packages: [app]
-style:
-  overrides:
-    internal-helpers:
-      match: app
-      rules:
-        visibility/prefer-private-symbol: warning
+overrides:
+  internal-helpers:
+    match: app
+    rules:
+      visibility/prefer-private-symbol: warning
 ```
 
 In the existing Smelt prek repository entry, choose `id: smelt-staged`.

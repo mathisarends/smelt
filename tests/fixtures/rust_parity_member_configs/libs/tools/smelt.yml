@@ -1,5 +1,5 @@
 # A member that only refines rules.
-version: 2
+version: 3
 
 rules:
   complexity/excess-positional-parameters: {severity: hint, reason: Tool helpers mirror CLI signatures.}

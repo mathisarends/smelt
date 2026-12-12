@@ -25,7 +25,7 @@ class PreferMatchTypeDispatch(Rule):
         ),
         config=(
             "style.type_dispatch",
-            "style.overrides",
+            "overrides",
             "project.python_version",
         ),
     )

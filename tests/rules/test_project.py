@@ -27,7 +27,7 @@ def _rule(
 
 
 def _context(tmp_path: Path) -> AnalysisContext:
-    config, _ = parse_config({"version": 2, "project": {"root_packages": ["app"]}})
+    config, _ = parse_config({"version": 3, "project": {"root_packages": ["app"]}})
     return AnalysisContext(tmp_path, config)
 
 

@@ -1,5 +1,5 @@
 # Rules enabled where their policy is missing, and facades too empty for api/prefer-facade-import.
-version: 2
+version: 3
 extends: base.yml
 
 project:
@@ -12,17 +12,17 @@ architecture:
       match: shop.billing
       min_importers_to_export: 2
 
-style:
-  overrides:
-    billing_style:
-      match: shop.billing
+overrides:
+  billing_style:
+    match: shop.billing
+    style:
       imports: {style: absolute}
-      rules:
-        layout/import-style-convention: warning
-    legacy:
-      match: shop.legacy
-      rules:
-        "api/missing-facade-export": {severity: hint, reason: Legacy exports are reviewed.}
+    rules:
+      layout/import-style-convention: warning
+  legacy:
+    match: shop.legacy
+    rules:
+      "api/missing-facade-export": {severity: hint, reason: Legacy exports are reviewed.}
 
 rules:
   api/missing-facade-export: hint

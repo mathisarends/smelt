@@ -38,8 +38,8 @@ Options live under `style` and can differ per package:
 ```yaml
 style:
   dataclass_options: [slots]
-  overrides:
-    legacy: {match: app.legacy, dataclass_options: []}
+overrides:
+  legacy: {match: app.legacy, style: {dataclass_options: []}}
 
 rules:
   modeling/missing-dataclass-option: warning

@@ -17,5 +17,5 @@ class BundledInstanceAssignment(Rule):
         good="class Inbox:\n    def __init__(self, log, control):\n        self.log = log\n        self.control = control",
         fix="Use one direct instance attribute write per statement. Preserve evaluation timing by unpacking into locals before assigning fields when appropriate. check --fix --unsafe-fixes can split chained writes of a name or constant and same-length tuple or list unpacking into direct fields. Review the change: splitting can repeat a name lookup or write a field before a later value is evaluated.",
         canonical="Assign one instance attribute per statement",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

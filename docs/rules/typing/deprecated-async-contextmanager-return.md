@@ -41,6 +41,6 @@ Replace AsyncIterator[T] with AsyncGenerator[T, None] and import AsyncGenerator 
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/deprecated-async-contextmanager-return`.

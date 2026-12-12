@@ -43,13 +43,13 @@ earlier setting. A broad setting can disable or cap matching rules. Use
 
 ## Information hiding
 
-The visibility reviews cover functions and methods (visibility/prefer-private-symbol), module constants
-and type aliases (visibility/prefer-private-symbol), data attributes (visibility/prefer-private-symbol) and APIs whose only observed
-consumers are tests (visibility/prefer-private-symbol and visibility/prefer-private-symbol). Enable the ones your project uses by
-individual name. Explore these five together with:
+Use `visibility/prefer-private-symbol` to review public functions, methods,
+module constants, type aliases and attributes together. The finding distinguishes
+internal use from test-only access. One severity applies to all of them in each
+scope. A local exception on a definition covers this rule on that definition.
 
 ```sh
-smelt check --select visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol,visibility/prefer-private-symbol
+smelt check --select visibility/prefer-private-symbol
 ```
 
 The static checker cannot prove a rename is safe. Preserve deliberate public
@@ -62,7 +62,7 @@ one more rules layer. It applies by path to the member's sources and tests:
 
 1. the root rules layers, bases first;
 2. the member's `rules`, from the innermost member that contains the file;
-3. the closest `style.overrides` entry that sets the rule.
+3. the closest `overrides` entry that sets the rule.
 
 ```yaml
 # smelt.yml at the workspace root
@@ -155,10 +155,10 @@ they can disable a global rule, change severity or enable it locally. CLI ignore
 apply across the run. Duplicate rule entries and conflicting settings for
 the same concrete package are config errors.
 
-`architecture/uncovered-source` (architecture/uncovered-source) is a guard. Enable it with
+`architecture/uncovered-source` is a guard. Enable it with
 `rules: {architecture/uncovered-source: error}` in the root config, or for one
-run with `--strict-coverage`. Once enabled it stays enabled outside a select
-prefix and always reports errors. Lowering its severity, ignoring it, recording
+run with `--strict-coverage`. Once enabled it stays enabled outside a narrow
+selection and always reports errors. Lowering its severity, ignoring it, recording
 it as debt or enabling it in a workspace member is rejected. Invalid
 configuration, discovery and source-analysis errors remain fatal independently
 of selection.

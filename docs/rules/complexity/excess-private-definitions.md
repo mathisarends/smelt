@@ -37,6 +37,6 @@ Review the listed definitions for a cohesive group that deserves its own module,
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/excess-private-definitions`.

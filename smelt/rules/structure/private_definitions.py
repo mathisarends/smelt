@@ -57,7 +57,7 @@ class ExcessPrivateDefinitions(Rule):
             "Keep private definitions per module within the limit; split "
             "cohesive groups out"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

@@ -49,6 +49,6 @@ Annotate with the enum when both describe the same concept; validation framework
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain typing/literal-duplicates-enum`.

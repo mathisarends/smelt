@@ -11,7 +11,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("api/misplaced-dunder-all",))
 _REEXPORT_OPTIONS = CheckOptions(select=("api/reexport-only-module",))
 
@@ -67,7 +67,7 @@ def test_rule_is_opt_in_and_closest_off_wins(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": CONFIG
-            + "style:\n  overrides:\n    legacy: {match: app, rules: {api/misplaced-dunder-all: off}}\n"
+            + "overrides:\n  legacy: {match: app, rules: {api/misplaced-dunder-all: off}}\n"
         },
     )
     assert violations(tmp_path, OPTIONS) == []

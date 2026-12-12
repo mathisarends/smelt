@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("frameworks/prefer-secret-type",))
 
 
@@ -97,7 +97,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
         tmp_path,
         source,
         CONFIG
-        + "style:\n  overrides:\n    legacy: {match: app, rules: {frameworks/prefer-secret-type: off}}\n",
+        + "overrides:\n  legacy: {match: app, rules: {frameworks/prefer-secret-type: off}}\n",
     )
     assert violations(root, OPTIONS) == []
     _project(

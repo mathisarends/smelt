@@ -5,7 +5,7 @@ import pytest
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
-_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 
 
 def test_conditional_unpacking_reports_one_decision_per_dictionary(

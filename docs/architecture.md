@@ -4,7 +4,7 @@
 
 
 ```yaml
-version: 2
+version: 3
 project:
   root_packages: [backend, agent]
   source_roots: [backend/src, libs/agent/src]

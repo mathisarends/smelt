@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 AWAIT = CheckOptions(select=("complexity/inline-call-argument",))
 AWAIT_SOURCE = """\
 async def read(browser):
@@ -383,10 +383,9 @@ def test_package_overrides_and_suppression(tmp_path: Path) -> None:
             "smelt.yml": CONFIG
             + """\
 rules: {complexity/inline-call-argument: hint}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {complexity/inline-call-argument: off}}
-    strict: {match: app.strict, rules: {complexity/inline-call-argument: warning}}
+overrides:
+  quiet: {match: app.quiet, rules: {complexity/inline-call-argument: off}}
+  strict: {match: app.strict, rules: {complexity/inline-call-argument: warning}}
 """,
             "app/quiet/__init__.py": source,
             "app/strict/__init__.py": source,
@@ -439,7 +438,7 @@ def test_one_severity_applies_to_all_three_kinds(tmp_path: Path) -> None:
     [
         "style: {call_argument_kinds: [await]}",
         "style: {call_argument_kinds: []}",
-        "style: {overrides: {custom: {match: app, call_argument_kinds: [aggregate]}}}",
+        "overrides: {custom: {match: app, style: {call_argument_kinds: [aggregate]}}}",
     ],
 )
 def test_retired_filter_points_to_the_rule(tmp_path: Path, policy: str) -> None:

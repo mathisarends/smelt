@@ -1,5 +1,5 @@
 # A member with its own feature architecture and rule refinements.
-version: 2
+version: 3
 
 project:
   exclude:
@@ -16,10 +16,10 @@ architecture:
       path: application
       may_depend_on: [domain]
 
-style:
-  overrides:
-    relaxed:
-      match: core.features.one
+overrides:
+  relaxed:
+    match: core.features.one
+    style:
       imports:
         value: {style: relative, max_relative_level: 1}
         reason: The loose module predates the absolute style.

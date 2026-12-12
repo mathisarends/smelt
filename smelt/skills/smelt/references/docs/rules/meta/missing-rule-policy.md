@@ -41,7 +41,7 @@ Configure the named policy for the intended scope. Remove the explicit rule sett
 
 - `rules`
 - `style.imports`
-- `style.overrides`
+- `overrides`
 - `architecture.packages`
 
 Explain it in the terminal with `smelt explain meta/missing-rule-policy`.

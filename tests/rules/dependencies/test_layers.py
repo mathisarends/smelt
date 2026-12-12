@@ -244,7 +244,7 @@ class TestTransitive:
 
 def test_edges_group_modules_by_their_layer_assignment(tmp_path: Path) -> None:
     config = """
-version: 2
+version: 3
 project: {root_packages: [app]}
 architecture:
   layers:
@@ -409,7 +409,7 @@ def _third_party_project(
     tmp_path: Path, third_party: str, source: str, *, transitive: bool = False
 ) -> Path:
     config = f"""
-version: 2
+version: 3
 project:
   root_packages: [app]
 architecture:

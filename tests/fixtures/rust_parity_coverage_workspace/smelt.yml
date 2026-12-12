@@ -1,5 +1,5 @@
 # Strict coverage across a uv workspace and its members.
-version: 2
+version: 3
 
 project:
   workspace: uv

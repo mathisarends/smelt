@@ -1,4 +1,4 @@
-"""Retired SMT rule codes, for migration hints and stable debt fingerprints."""
+"""Historical rule identifiers for migration and diagnostics only."""
 
 # Frozen: debt fingerprints hash these codes, so existing baselines stay valid.
 LEGACY_CODES: dict[str, str] = {

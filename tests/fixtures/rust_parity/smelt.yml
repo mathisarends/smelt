@@ -1,5 +1,5 @@
 # Edge cases whose findings the golden reports in tests/fixtures/golden keep.
-version: 2
+version: 3
 
 project:
   root_packages: [parity]
@@ -18,109 +18,135 @@ style:
     pydantic.BaseModel: parity.modeling.base.Options
     external.Base: parity.modeling.base.Options
   errors: {base: parity.domain_errors.base.AppError, allow: [TypeError]}
-  overrides:
-    call_arguments:
-      match: parity.call_kinds
-      rules:
-        complexity/inline-call-argument: hint
-    stricter_calls:
-      match: parity.call_kinds.awaits
-      rules:
-        complexity/inline-call-argument: warning
-    quiet_calls:
-      match: parity.call_kinds.aggregates
-      rules:
-        complexity/inline-call-argument: off
-    dataclass_policy:
-      match: parity.dataclass_policy
+overrides:
+  call_arguments:
+    match: parity.call_kinds
+    rules:
+      complexity/inline-call-argument: hint
+  stricter_calls:
+    match: parity.call_kinds.awaits
+    rules:
+      complexity/inline-call-argument: warning
+  quiet_calls:
+    match: parity.call_kinds.aggregates
+    rules:
+      complexity/inline-call-argument: off
+  dataclass_policy:
+    match: parity.dataclass_policy
+    style:
       dataclass_options: [frozen, slots, kw_only]
-    dataclass_lifted:
-      match: parity.dataclass_policy.lifted
+  dataclass_lifted:
+    match: parity.dataclass_policy.lifted
+    style:
       dataclass_options: []
-    dataclass_frozen:
-      match: parity.dataclass_policy.only_frozen
+  dataclass_frozen:
+    match: parity.dataclass_policy.only_frozen
+    style:
       dataclass_options: [frozen]
-    quotes_forbidden:
-      match: parity.quoted_annotations.forbidden
+  quotes_forbidden:
+    match: parity.quoted_annotations.forbidden
+    style:
       future_annotations: forbid
-    quotes_deferred_forbidden:
-      match: parity.quoted_annotations.deferred.forbidden
+  quotes_deferred_forbidden:
+    match: parity.quoted_annotations.deferred.forbidden
+    style:
       future_annotations: forbid
-    reexports_alias:
-      match: parity.reexport_styles.alias
+  reexports_alias:
+    match: parity.reexport_styles.alias
+    style:
       reexports: alias
-    reexports_allow:
-      match: parity.reexport_styles.allowed
+  reexports_allow:
+    match: parity.reexport_styles.allowed
+    style:
       reexports: allow
-    enums_auto:
-      match: parity.enum_styles.derived
+  enums_auto:
+    match: parity.enum_styles.derived
+    style:
       str_enum_values: auto
-    ordering_custom:
-      match: parity.ordering.custom
+  ordering_custom:
+    match: parity.ordering.custom
+    style:
       ordering:
         module: [docstring, future-imports, imports, type-vars, dunder-assignments, public, private, main-guard]
         class: [init, class-attributes, dunders, public, private]
         constants_exempt: true
-    ordering_manual:
-      match: parity.ordering.manual
+  ordering_manual:
+    match: parity.ordering.manual
+    style:
       ordering: {fix: "off"}
-    docs_required:
-      match: parity.doc_policy.required
+  docs_required:
+    match: parity.doc_policy.required
+    style:
       module_docstrings: require
-    docs_required_exempt:
-      match: parity.doc_policy.required.exempt
+  docs_required_exempt:
+    match: parity.doc_policy.required.exempt
+    style:
       module_docstrings: allow
-    docs_forbidden:
-      match: parity.doc_policy.forbidden
+  docs_forbidden:
+    match: parity.doc_policy.forbidden
+    style:
       module_docstrings: forbid
-    docs_forbidden_exempt:
-      match: parity.doc_policy.forbidden.exempt
+  docs_forbidden_exempt:
+    match: parity.doc_policy.forbidden.exempt
+    style:
       module_docstrings: allow
-    future_forbidden:
-      match: parity.future_policy.forbidden
+  future_forbidden:
+    match: parity.future_policy.forbidden
+    style:
       future_annotations: forbid
-    future_allowed:
-      match: parity.future_policy.allowed
+  future_allowed:
+    match: parity.future_policy.allowed
+    style:
       future_annotations: allow
-    future_deferred:
-      match: parity.future_policy.deferred
+  future_deferred:
+    match: parity.future_policy.deferred
+    style:
       future_annotations: when-needed
-    future_needed:
-      match: parity.future_policy.needed
+  future_needed:
+    match: parity.future_policy.needed
+    style:
       future_annotations: when-needed
-    future_old:
-      match: parity.future_policy.old
+  future_old:
+    match: parity.future_policy.old
+    style:
       future_annotations: when-needed
-    future_generics:
-      match: parity.future_policy.generics
+  future_generics:
+    match: parity.future_policy.generics
+    style:
       future_annotations: when-needed
-    future_unions:
-      match: parity.future_policy.unions
+  future_unions:
+    match: parity.future_policy.unions
+    style:
       future_annotations: when-needed
-    errors_lifted:
-      match: parity.domain_errors.free
+  errors_lifted:
+    match: parity.domain_errors.free
+    style:
       errors: {}
-    errors_strict:
-      match: parity.domain_errors.strict
+  errors_strict:
+    match: parity.domain_errors.strict
+    style:
       errors: {base: parity.domain_errors.base.StrictError}
-    relaxed:
-      match: parity.relaxed
+  relaxed:
+    match: parity.relaxed
+    style:
       type_dispatch: {style: match, min_branches: 4}
-      rules:
-        complexity/excess-positional-parameters: {severity: hint, max: 4}
-        complexity/excess-comprehension-steps: {severity: hint, max: 3}
-        complexity/excess-constructor-decisions: {severity: hint, max: 4}
-        complexity/excess-private-definitions: {severity: hint, max: 1}
-    free_bases:
-      match: parity.modeling.free
+    rules:
+      complexity/excess-positional-parameters: {severity: hint, max: 4}
+      complexity/excess-comprehension-steps: {severity: hint, max: 3}
+      complexity/excess-constructor-decisions: {severity: hint, max: 4}
+      complexity/excess-private-definitions: {severity: hint, max: 1}
+  free_bases:
+    match: parity.modeling.free
+    style:
       bases: {}
-    dispatch_off:
-      match: parity.versioned.allowed
+  dispatch_off:
+    match: parity.versioned.allowed
+    style:
       type_dispatch: {style: allow}
-    silenced:
-      match: parity.silenced
-      rules:
-        complexity/forbidden-nested-conditional: "off"
+  silenced:
+    match: parity.silenced
+    rules:
+      complexity/forbidden-nested-conditional: "off"
 
 rules:
   complexity/excess-positional-parameters: {severity: warning, max: 2}

@@ -29,7 +29,7 @@ def test_workspace_policy_checks_source_location_and_package_name(
         tmp_path,
         {
             "smelt.yml": (
-                f"version: 2\nproject: {{workspace: uv, workspace_layout: {layout}}}\n"
+                f"version: 3\nproject: {{workspace: uv, workspace_layout: {layout}}}\n"
                 "rules: {layout/workspace-layout-convention: error}\n"
             ),
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
@@ -64,7 +64,7 @@ def test_workspace_policy_uses_one_layout_across_members(tmp_path: Path) -> None
         tmp_path,
         {
             "smelt.yml": (
-                "version: 2\nproject: {workspace: uv, workspace_layout: src}\n"
+                "version: 3\nproject: {workspace: uv, workspace_layout: src}\n"
                 "rules: {layout/workspace-layout-convention: error}\n"
             ),
             "pyproject.toml": (
@@ -94,7 +94,7 @@ def test_workspace_policy_checks_namespace_at_custom_source_root(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 2\n"
+                "version: 3\n"
                 "project: {workspace: uv, workspace_layout: src, "
                 "source_roots: [lib], root_packages: [backend]}\n"
                 "rules: {layout/workspace-layout-convention: error}\n"

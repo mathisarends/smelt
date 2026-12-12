@@ -28,7 +28,7 @@ class PreferPydanticModel(Rule):
         ),
         fix="Use the project's Pydantic base and validate incoming data at the boundary. Review required fields, aliases, serialization and consumers before changing a mapping to an object.",
         canonical="Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         smell="An input contract relies on unvalidated dictionary fields.",
         no_smell="Keep TypedDict for Unpack or an external mapping contract and record that reason locally.",
         repair="Validate the input with a Pydantic model and preserve the external representation.",

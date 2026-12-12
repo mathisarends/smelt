@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 OPTIONS = CheckOptions(select=("idioms/redundant-getattr",))
-CONFIG = "version: 2\nproject: {root_packages: [app]}\nrules: {idioms/redundant-getattr: hint}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\nrules: {idioms/redundant-getattr: hint}\n"
 MODELS = """from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -251,7 +251,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/models.py": MODELS,
             "app/service.py": "from app.models import UserMessage\n\n"

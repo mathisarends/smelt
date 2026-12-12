@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from smelt.config.composition import ConfigComposition, add_member, compose_config
 from smelt.config.discovery import packages_in
@@ -20,7 +20,7 @@ from smelt.config.errors import (
     did_you_mean,
     format_loc,
 )
-from smelt.config.models import LIMIT_RULES, SmeltConfig
+from smelt.config.models import LIMIT_RULES, RuleSetting, SmeltConfig
 from smelt.config.project_rules import Rule, load_project_rules
 from smelt.config.source import SourceStore
 from smelt.config.validation import partial_layer_issues, validate_semantics
@@ -195,7 +195,7 @@ def parse_config(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     if "version" not in raw:
-        raise ConfigError([ConfigIssue("version", "`version: 2` is required")], source)
+        raise ConfigError([ConfigIssue("version", "`version: 3` is required")], source)
     if outdated := _outdated_versions(raw):
         raise ConfigError(outdated, source)
     try:
@@ -237,7 +237,7 @@ def raw_config(path: Path, *, store: SourceStore | None = None) -> Mapping[str, 
 
 
 def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
-    """Version 1 files are not read; the migration converts them."""
+    """Only the migration tool accepts earlier versions."""
     members = raw.get("members")
     files = [("", raw)] + (
         [
@@ -249,15 +249,15 @@ def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
         else []
     )
     return [
-        ConfigIssue(f"{prefix}version", _VERSION_1)
+        ConfigIssue(f"{prefix}version", _OUTDATED_VERSION)
         for prefix, file in files
-        if file.get("version") == 1
+        if file.get("version") in (1, 2)
     ]
 
 
-_VERSION_1 = (
-    "version 1 is no longer read; run `smelt config migrate --write` "
-    "to convert this file to version 2"
+_OUTDATED_VERSION = (
+    "versions 1 and 2 are no longer read; run `smelt config migrate --write` "
+    "to convert this file to version 3"
 )
 
 
@@ -290,12 +290,17 @@ def _load_selected(
             raise _with_origins(exc, composed) from exc
         raise
     if len(composed.rule_layers) > 1:
-        try:
-            config = config.with_rule_layers(composed.rule_layers)
-        except ValidationError as exc:
-            raise _with_origins(
-                ConfigError(_issues_from_validation(exc), path.name), composed
-            ) from exc
+        adapter = TypeAdapter(dict[str, RuleSetting])
+        layers = []
+        for raw, source in zip(
+            composed.rule_layers, composed.rule_sources, strict=True
+        ):
+            try:
+                layers.append(adapter.validate_python(raw))
+            except ValidationError as exc:
+                issues = _issues_from_validation(exc, prefix=("rules",))
+                raise ConfigError(issues, source) from exc
+        config = config.with_rule_layers(layers)
     if composed.composite:
         warnings = tuple(
             ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
@@ -477,14 +482,16 @@ def _with_root_packages(
     )
 
 
-def _issues_from_validation(exc: ValidationError) -> list[ConfigIssue]:
+def _issues_from_validation(
+    exc: ValidationError, *, prefix: tuple[str, ...] = ()
+) -> list[ConfigIssue]:
     issues: list[ConfigIssue] = []
     allowance_prefix = ("architecture", "cross_feature", "allow")
     branch_index = len(allowance_prefix) + 1
     exclusion_prefix = ("project", "exclude")
     exclusion_branch_index = len(exclusion_prefix) + 1
     for error in exc.errors():
-        loc = _rule_setting_location(tuple(error["loc"]), value=error.get("input"))
+        loc = _rule_setting_location((*prefix, *error["loc"]), value=error.get("input"))
         if loc is None:
             continue
         # Expose YAML keys, not the internal branches of the allowance union.
@@ -577,7 +584,7 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     (
         "style",
         "contracts",
-    ): "use style.overrides for conventions and architecture.packages for package APIs",
+    ): "use overrides for conventions and architecture.packages for package APIs",
     (
         "style",
         "canonical_exports",
@@ -600,7 +607,7 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
         (option,): f"{option} moved into the rule entry; write "
         f"rules: {{{name}: {{severity: ..., max: ...}}}} in the same scope "
         "(smelt config migrate does this)"
-        for option, (_, name) in LIMIT_RULES.items()
+        for option, name in LIMIT_RULES.items()
     },
 }
 

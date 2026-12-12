@@ -42,7 +42,7 @@ Review class patterns, guards and subclass ordering. For a guard chain, move eac
 ## Config
 
 - `style.type_dispatch`
-- `style.overrides`
+- `overrides`
 - `project.python_version`
 
 Explain it in the terminal with `smelt explain idioms/prefer-match-type-dispatch`.

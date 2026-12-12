@@ -61,7 +61,7 @@ class StrEnumValueConvention(Rule):
         canonical=(
             "Follow the package's StrEnum value convention (explicit strings or auto())"
         ),
-        config=("rules", "style.str_enum_values", "style.overrides"),
+        config=("rules", "style.str_enum_values", "overrides"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:

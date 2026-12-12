@@ -728,7 +728,7 @@ fn untracked_skips(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vi
                 (
                     format!("{} {action} without a tracked reason", skip.form),
                     format!(
-                        "Fix the test, or add reason=\"#123: <why>\" (matching tests.skip_reason_pattern `{pattern}`) so it can be found and removed later."
+                        "Fix the test, or add reason=\"#123: <why>\" (matching rules.tests/missing-skip-reason.reason_pattern `{pattern}`) so it can be found and removed later."
                     ),
                 )
             };

@@ -44,6 +44,6 @@ Rename the class to the suggested Error name and the module or package to errors
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/prefer-error-name`.

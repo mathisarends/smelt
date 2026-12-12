@@ -44,7 +44,7 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
             "style: {module_import_exemptions: []}\n"
             "rules: {visibility/prefer-private-symbol: off}\n",
         },
@@ -89,7 +89,7 @@ def test_rule_listing_reports_the_status_in_the_project(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
             "rules: {complexity/excess-positional-parameters: error}\n",
         },
     )
@@ -115,7 +115,7 @@ def test_explain_shows_how_to_enable_and_the_project_status(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -145,7 +145,7 @@ def test_explain_json_omits_the_status_outside_a_project(
 
     data = json.loads(capsys.readouterr().out)
     assert data["status"] is None
-    assert data["options"] == ["max (default 5)", "style.overrides"]
+    assert data["options"] == ["max (default 5)", "overrides"]
     assert data["requires_policy"] is None
 
 
@@ -174,7 +174,7 @@ def test_counts_order_undecided_rules_by_their_findings(
         {
             "app/__init__.py": "",
             "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -197,7 +197,7 @@ def test_counts_list_the_cheapest_rules_first(
         {
             "app/__init__.py": "",
             "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)

@@ -300,7 +300,7 @@ impl FileNaming {
     }
 }
 
-/// An issue reference or a link, as `tests.skip_reason_pattern` defaults to.
+/// An issue reference or a link, as `rules.tests/missing-skip-reason.reason_pattern` defaults to.
 pub const DEFAULT_SKIP_REASON_PATTERN: &str = r"#\d+|https?://\S+";
 
 /// The `tests` section and the project-wide patch limit.
@@ -366,7 +366,7 @@ pub struct Contract {
     pub symbols: Vec<SymbolPolicy>,
     pub pattern: String,
     pub style_override: bool,
-    /// Where the style part of the contract is configured, if not `style.overrides.<name>`.
+    /// Where the style part of the contract is configured, if not `overrides.<name>`.
     pub style_location: Option<String>,
     pub required: Vec<String>,
     /// Public entry points relative to the package; `None` leaves it unrestricted.

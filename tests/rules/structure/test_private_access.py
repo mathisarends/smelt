@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("visibility/foreign-private-access",))
 
 
@@ -260,8 +260,8 @@ def test_rule_is_explicit_and_supports_package_overrides(tmp_path: Path) -> None
         {
             "smelt.yml": CONFIG
             + "rules: {visibility/foreign-private-access: error}\n"
-            + "style:\n  overrides:\n    caller:\n      match: app\n"
-            + "      rules: {visibility/foreign-private-access: off}\n"
+            + "overrides:\n  caller:\n    match: app\n"
+            + "    rules: {visibility/foreign-private-access: off}\n"
         },
     )
     assert violations(root, SELECT) == []
@@ -290,7 +290,7 @@ def test_nested_relative_imports_and_namespace_source_layouts(
     tmp_path: Path, with_init: bool
 ) -> None:
     files = {
-        "smelt.yml": "version: 2\nproject: {root_packages: [app], source_roots: [src]}\n",
+        "smelt.yml": "version: 3\nproject: {root_packages: [app], source_roots: [src]}\n",
         "src/app/feature/client.py": "from ..service import _helper\n",
         "src/app/service.py": "def _helper(): pass\n",
     }
@@ -539,9 +539,9 @@ def test_closest_package_boundary_overrides_the_global_default(tmp_path: Path) -
         settings="""\
 style:
   private_attribute_boundary: package
-  overrides:
-    strict: {match: app, private_attribute_boundary: module}
-    inner: {match: app.runtime, private_attribute_boundary: package}
+overrides:
+  strict: {match: app, style: {private_attribute_boundary: module}}
+  inner: {match: app.runtime, style: {private_attribute_boundary: package}}
 """,
     )
     write_project(
@@ -578,9 +578,8 @@ def test_opt_in_package_off_suppression_and_test_exclusion(tmp_path: Path) -> No
             "smelt.yml": CONFIG
             + """\
 rules: {visibility/foreign-private-access: error}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {visibility/foreign-private-access: off}}
+overrides:
+  quiet: {match: app.quiet, rules: {visibility/foreign-private-access: off}}
 """,
             "app/quiet/__init__.py": "",
             "app/quiet/client.py": source,
@@ -618,8 +617,8 @@ def test_reexported_owner_resolves_through_the_facade(
     "settings",
     [
         "style: {private_attribute_boundary: tree}",
-        "style: {overrides: {bad: {match: app, private_attribute_boundary: tree}}}",
-        "style:\n  overrides:\n    a: {match: app, private_attribute_boundary: module}\n    b: {match: app, private_attribute_boundary: package}\n",
+        "overrides: {bad: {match: app, style: {private_attribute_boundary: tree}}}",
+        "overrides:\n  a: {match: app, style: {private_attribute_boundary: module}}\n  b: {match: app, style: {private_attribute_boundary: package}}\n",
     ],
 )
 def test_rejects_invalid_or_conflicting_boundaries(

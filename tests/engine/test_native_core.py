@@ -26,7 +26,7 @@ from tests.helpers import (
 
 PROJECT = {
     "smelt.yml": """
-        version: 2
+        version: 3
         project:
           root_packages: [shop]
         architecture:
@@ -62,7 +62,7 @@ def test_source_that_does_not_parse_fails_only_rules_reading_syntax(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [shop]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [shop]}\n",
             "shop/__init__.py": "",
             "shop/broken.py": "total = = 0\n",
         },

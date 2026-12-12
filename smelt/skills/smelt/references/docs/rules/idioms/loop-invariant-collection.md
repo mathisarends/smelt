@@ -39,6 +39,6 @@ Review computing the lookup set once and reusing it. Preserve the empty-loop cas
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain idioms/loop-invariant-collection`.

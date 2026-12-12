@@ -1,5 +1,5 @@
 # Each architecture of a uv workspace judges only the files of its own packages.
-version: 2
+version: 3
 
 project:
   workspace: uv

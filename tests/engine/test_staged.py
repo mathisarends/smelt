@@ -20,11 +20,10 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
-CONFIG = """version: 2
+CONFIG = """version: 3
 project: {root_packages: [app]}
-style:
-  overrides:
-    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
+overrides:
+  api: {match: app, rules: {visibility/prefer-private-symbol: warning}}
 """
 
 
@@ -119,7 +118,7 @@ def test_staged_member_scope_uses_workspace_paths_and_metadata(
 ) -> None:
     files = {
         **MEMBER_BOUNDARIES,
-        "smelt.yml": "version: 2\nproject: {workspace: uv, source_roots: [src]}\nrules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}\n",
+        "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\nrules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}\n",
         "services/api/src/api/http.py": "def helper(first, second):\n    return first\n",
         "packages/core/src/core/model.py": "def helper(first, second):\n    return first\n",
     }
@@ -149,7 +148,7 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {typing/duplicate-literal-type: warning}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {typing/duplicate-literal-type: warning}\n",
             "app/first.py": source,
         },
     )
@@ -312,7 +311,7 @@ def test_tracked_directory_link_preserves_new_findings(
 def test_staged_redundant_module_name_uses_index_paths(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = """version: 2
+    config = """version: 3
 project: {root_packages: [app]}
 rules: {layout/redundant-module-name: warning}
 """
@@ -343,7 +342,7 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n" + policy,
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
             "deploy/compose.yml": "services: {}\n",
         },
     )
@@ -395,7 +394,7 @@ def test_staged_inheritance_uses_parent_blobs(
     write_project(
         repo,
         {
-            "policy/base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "policy/base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "smelt.yml": "extends: policy/base.yml\n",
         },
     )
@@ -415,7 +414,7 @@ def test_staged_inheritance_uses_parent_blobs(
 
     # Only the inherited policy changes in the index. The child is untouched.
     (repo / "policy/base.yml").write_text(
-        "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
+        "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
         encoding="utf-8",
     )
     _git(repo, "add", "policy/base.yml")
@@ -447,7 +446,7 @@ def test_staged_check_reads_an_installed_base_from_its_package(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n"
         },
     )
     _git(repo, "add", ".")
@@ -470,7 +469,7 @@ def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     write_project(
         repo,
         {
-            "base.yml": "version: 2\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+            "base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
             "smelt.yml": "extends: base.yml\n",
         },
     )
@@ -504,7 +503,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n",
             "app/api/__init__.py": "",
             "app/api/impl.py": "class Item: pass\n",
             "app/first.py": caller,
@@ -540,7 +539,7 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
 def test_staged_test_imports_use_index_callers_policy_and_exports(
     repo: Path, capsys: pytest.CaptureFixture[str], code: str, *, count: int
 ) -> None:
-    config = "version: 2\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n"
+    config = "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  packages:\n    api: {match: app.api, public: ['.'], min_imports_to_bundle: 2}\n"
     write_project(
         repo,
         {
@@ -720,7 +719,7 @@ def test_staged_python_metadata_determines_version_aware_findings(
     (repo / "smelt.yml").write_text(
         CONFIG.replace(
             "rules: {visibility/prefer-private-symbol: warning}",
-            "future_annotations: when-needed,"
+            "style: {future_annotations: when-needed},"
             " rules: {typing/forbidden-future-annotations: error}",
         )
     )
@@ -828,7 +827,7 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
     write_project(
         repo,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
             "style: {third_party_reexports: [vendor]}\n"
             "rules: {api/prefer-facade-import: warning}\n",
             "app/existing.py": "from vendor.routing import Router\n",

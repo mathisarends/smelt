@@ -16,7 +16,7 @@ class SettingsFieldDefault(Rule):
         good="from pydantic_settings import BaseSettings\n\nclass Settings(BaseSettings):\n    database_url: str",
         fix="Remove the default and state the value in each deployment and in the development and test environment files. Keep a nullable field required as well, so that its absence is a decision. Removing a default makes startup fail where the variable is missing, so provide the values first. Suppress a deliberate fallback with a reason. No automatic rewrite is performed; package overrides can restrict adoption.",
         canonical="Declare settings fields without defaults",
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
         smell="Missing configuration starts the process with a value nobody chose for it.",
         no_smell="Keep a default that is the same in every environment by design; suppress it with that reason.",
         repair="Remove the default and set the value in each environment.",

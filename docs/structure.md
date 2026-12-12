@@ -11,16 +11,17 @@ it for matching packages. The closest style override that sets an option wins, t
 style:
   future_annotations: when-needed
   dataclass_options: [slots]
-  overrides:
-    legacy:
-      match: app.legacy
+overrides:
+  legacy:
+    match: app.legacy
+    style:
       dataclass_options: []
 ```
 
 Setting an option enables its rule:
 
 - Under `style` an option applies to the whole project; under
-  `style.overrides` it applies to the matching packages. So
+  `overrides` it applies to the matching packages. So
   `dataclass_options: [slots]` checks `modeling/missing-dataclass-option`
   without a `rules` entry.
 - An option that has a default in the table below and is set only in a style
@@ -47,7 +48,6 @@ Setting an option enables its rule:
 | `type_dispatch` | idioms/prefer-match-type-dispatch | none |
 | `navigation` | complexity/excess-attribute-depth | none |
 | `str_enum_values` | modeling/str-enum-value-convention | `explicit` |
-| `anonymous_dict_min_keys` | [modeling/anonymous-dict-return](rules/modeling/anonymous-dict-return.md) | 3 |
 | `dataclass_options` | modeling/missing-dataclass-option | none |
 | `bases` | modeling/prefer-project-base-class | none |
 | `third_party_reexports` | api/prefer-facade-import | none |
@@ -72,7 +72,7 @@ so the record and container rules apply to it. A service made by `needs(Service)
 stays a collaborator.
 
 `architecture.packages` sets `required`, `public`, `min_imports_to_bundle`,
-`min_importers_to_export` and `count_tests`. Use `style.overrides` for
+`min_importers_to_export` and `count_tests`. Use `overrides` for
 conventions and package-level `rules`. Top-level `rules` set project-wide
 severities. `smelt context` shows the source of each effective option.
 
@@ -84,12 +84,11 @@ entry rather than as a `style` option:
 ```yaml
 rules:
   complexity/excess-positional-parameters: {severity: warning, max: 3}
-style:
-  overrides:
-    legacy:
-      match: app.legacy
-      rules:
-        complexity/excess-positional-parameters: {max: 6}
+overrides:
+  legacy:
+    match: app.legacy
+    rules:
+      complexity/excess-positional-parameters: {max: 6}
 ```
 
 An entry in a style override's or workspace member's `rules` may set only
@@ -157,7 +156,7 @@ style override, and `smelt context` shows the effective value.
 No automatic rewrite is performed. Review the documented inference limits before
 depending on the review as an error gate.
 
-Opt-in `complexity/excess-comprehension-steps` (complexity/excess-comprehension-steps) reviews list, set, dict and generator
+Opt-in `complexity/excess-comprehension-steps` reviews list, set, dict and generator
 comprehensions with multiple iteration or decision steps. Enable
 `rules: {complexity/excess-comprehension-steps: hint}`; a `max` (default 1)
 in the entry, or in a style override's entry, permits intentional flattening,
@@ -165,7 +164,7 @@ for example in one package. Simple filters and conditional elements with names, 
 or constants on both branches remain valid. See [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) for the
 exact triggers and repairs that preserve generator laziness.
 
-Opt-in `complexity/excess-constructor-decisions` (complexity/excess-constructor-decisions) reviews decision nodes in `__init__` and
+Opt-in `complexity/excess-constructor-decisions` reviews decision nodes in `__init__` and
 `__post_init__`. Enable `rules: {complexity/excess-constructor-decisions: hint}`
 and set its `max` (default 2) there or in a style override's entry. Zero forbids counted decisions. A single fallback or guard remains valid at the default threshold;
 nested helper bodies are excluded. See [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) for the exact
@@ -308,12 +307,11 @@ with a style override.
 ```yaml
 rules:
   complexity/excess-positional-parameters: {severity: warning, max: 3}
-style:
-  overrides:
-    named-arguments:
-      match: app.api
-      rules:
-        complexity/excess-positional-parameters: {max: 2}
+overrides:
+  named-arguments:
+    match: app.api
+    rules:
+      complexity/excess-positional-parameters: {max: 2}
 ```
 
 [complexity/excess-positional-parameters](rules/complexity/excess-positional-parameters.md) reports definitions accepting more than that limit:
@@ -363,7 +361,7 @@ annotations and externally defined override/dunder/overload signatures.
 three distinct fixed string keys, including a local record assigned shortly
 before its return. A standalone call such as `save_user(user)` can intervene.
 The check stops at control flow and direct mutations. Serializers such as
-`to_json` and `to_dict` stay quiet. Set `style.anonymous_dict_min_keys` to
+`to_json` and `to_dict` stay quiet. Set `rules.modeling/anonymous-dict-return.min_keys` to
 change the threshold for a project or package. Keep dynamic lookups such as
 `dict[UserId, User]` and preserve external representations.
 
@@ -383,12 +381,11 @@ rules:
   typing/implicit-keyword-contract: warning
   idioms/conditional-dict-unpacking: error
   typing/implicit-keyword-contract: warning
-style:
-  overrides:
-    validated-inputs:
-      match: app.inputs
-      rules:
-        frameworks/prefer-pydantic-model: hint
+overrides:
+  validated-inputs:
+    match: app.inputs
+    rules:
+      frameworks/prefer-pydantic-model: hint
 ```
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
@@ -412,10 +409,10 @@ Require descriptive module/package names while keeping private helpers inside
 them:
 
 ```yaml
-style:
-  overrides:
-    module-names:
-      match: app
+overrides:
+  module-names:
+    match: app
+    style:
       private_modules: forbid
 ```
 
@@ -447,12 +444,11 @@ update imports and facade exports; Smelt never renames files or symbols itself.
 To keep field initialization readable, opt into `idioms/bundled-instance-assignment`:
 
 ```yaml
-style:
-  overrides:
-    instance-fields:
-      match: app
-      rules:
-        idioms/bundled-instance-assignment: error
+overrides:
+  instance-fields:
+    match: app
+    rules:
+      idioms/bundled-instance-assignment: error
 ```
 
 This reports `self.log, self.control = log, control` and chained assignments such
@@ -484,10 +480,10 @@ then assigning each field while preserving evaluation timing.
 `isinstance`/`elif` chains over the same simple name:
 
 ```yaml
-style:
-  overrides:
-    event-dispatch:
-      match: app
+overrides:
+  event-dispatch:
+    match: app
+    style:
       type_dispatch:
         style: match
         min_branches: 3
@@ -545,13 +541,14 @@ packages. This example uses absolute imports by default and relative imports
 within infrastructure packages where at most one leading dot is needed:
 
 ```yaml
-style:
-  overrides:
-    default-style:
-      match: app
+overrides:
+  default-style:
+    match: app
+    style:
       imports: {style: absolute}
-    adapter-style:
-      match: app.features.*.infrastructure
+  adapter-style:
+    match: app.features.*.infrastructure
+    style:
       imports: {style: relative, max_relative_level: 1}
 ```
 
@@ -597,9 +594,10 @@ value and the reason for the override.
 ```yaml
 style:
   reexports: alias
-  overrides:
-    plugin-registry:
-      match: app.plugins
+overrides:
+  plugin-registry:
+    match: app.plugins
+    style:
       reexports: {value: allow, reason: Plugins are discovered via __all__.}
 ```
 
@@ -621,11 +619,11 @@ rules:
   complexity/excess-module-imports: {severity: hint, max: 20}
 style:
   module_import_exemptions: [facades, composition_root]  # default; [] checks both
-  overrides:
-    core:
-      match: app.core
-      rules:
-        complexity/excess-module-imports: {max: 12}
+overrides:
+  core:
+    match: app.core
+    rules:
+      complexity/excess-module-imports: {max: 12}
 ```
 
 The entry's `max` sets the limit, and the closest style override's `max`
@@ -785,10 +783,10 @@ Module docstrings and future imports can be governed independently:
 project:
   python_version: "3.14"
 
-style:
-  overrides:
-    source-conventions:
-      match: app
+overrides:
+  source-conventions:
+    match: app
+    style:
       module_docstrings: forbid
       future_annotations: when-needed
 ```
@@ -817,7 +815,7 @@ ignore:
     reason: The public API already documents the empty compatibility facade.
 ```
 
-The same code covers retaining a docstring under `forbid`. Normal suppression
+The same rule covers retaining a docstring under `forbid`. Normal suppression
 checks require reasons and flag unused exceptions. Smelt never adds or removes
 documentation automatically.
 
@@ -865,10 +863,10 @@ Enable `layout/definition-order` to put the public interface first while keeping
 prerequisites, binding versions and runtime boundaries intact:
 
 ```yaml
-style:
-  overrides:
-    definition-order:
-      match: app
+overrides:
+  definition-order:
+    match: app
+    style:
       ordering:
         module:
         - docstring
@@ -887,15 +885,15 @@ style:
         - private
         constants_exempt: false
         fix: safe-only
-      rules:
-        layout/definition-order: error
+    rules:
+      layout/definition-order: error
 ```
 
 The defaults are shown above. Each list must contain its categories exactly once;
 module docstrings, future imports and imports form the fixed prefix, and the
 main guard belongs last. Use package `rules: {layout/definition-order: off}` to exempt a package.
 The closest explicit rule setting wins. Enable the check in `rules` and
-configure ordering in `style` or the matching `style.overrides` entry.
+configure ordering in `style` or the matching `overrides` entry.
 
 The analyzer partitions module and directly nested class bodies into sections.
 Within each section it computes a stable topological order: configured priority,
@@ -976,18 +974,17 @@ rename fixer is implied by this option.
 Adopt visibility and helper-placement conventions per package:
 
 ```yaml
-style:
-  overrides:
-    internal-helpers:
-      match: app
-      rules:
-        visibility/prefer-private-symbol: warning
-        layout/misplaced-static-helper: hint
-    deliberate-api:
-      match: app.integrations
-      rules:
-        visibility/prefer-private-symbol: 'off'
-        layout/misplaced-static-helper: 'off'
+overrides:
+  internal-helpers:
+    match: app
+    rules:
+      visibility/prefer-private-symbol: warning
+      layout/misplaced-static-helper: hint
+  deliberate-api:
+    match: app.integrations
+    rules:
+      visibility/prefer-private-symbol: 'off'
+      layout/misplaced-static-helper: 'off'
 ```
 
 [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) reviews public module functions and ordinary instance
@@ -997,8 +994,7 @@ inside `Browser` gets a private-name suggestion such as `_emit`. The JSON lists
 internal reference lines and distinguishes unused members from internal helpers.
 Existing private-name collisions get a distinct suggested name. Explicit module
 exports, decorated members and inherited/subclassed classes are preserved.
-Discovered test accesses count as external uses; visibility/prefer-private-symbol separately reviews
-test-only public module functions when that named rule is enabled.
+Test-only public functions use the same rule and report the observed test callers.
 
 [layout/misplaced-static-helper](rules/layout/misplaced-static-helper.md) suggests moving an internal `@staticmethod` helper
 to a private module function, such as `Browser._normalize(value)` becoming
@@ -1014,12 +1010,7 @@ the effective policies even for planned files.
 
 ## Internal public module constants and type aliases
 
-Enable [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) separately to review module data:
-
-```yaml
-rules:
-  visibility/prefer-private-symbol: warning
-```
+The same visibility decision covers module data.
 
 The rule covers single, unconditional uppercase assignments and PEP 695
 `type Alias = ...` declarations in implementation modules. It suggests reviewing

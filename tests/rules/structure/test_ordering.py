@@ -10,7 +10,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "\nversion: 2\nproject:\n  root_packages:\n  - app\nstyle:\n  overrides:\n    definitions:\n      match: app\n      ordering: {}\n      rules:\n        layout/definition-order: error\n"
+CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  definitions:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n"
 OPTIONS = CheckOptions(select=("layout/definition-order",))
 
 
@@ -105,7 +105,7 @@ def test_check_exposes_execution_barriers_and_expected_order(tmp_path: Path) -> 
 def test_inner_disabled_policy_overrides_parent_ordering(tmp_path: Path) -> None:
     config = (
         CONFIG
-        + "    legacy:\n      match: app.legacy\n      ordering: {}\n      rules:\n        layout/definition-order: 'off'\n"
+        + "  legacy:\n    match: app.legacy\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: 'off'\n"
     )
     write_project(
         tmp_path,
@@ -123,7 +123,7 @@ def test_ordering_is_opt_in(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/module.py": "def _helper(): pass\ndef api(): pass\n",
         },
     )

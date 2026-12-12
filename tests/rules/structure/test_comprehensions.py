@@ -12,7 +12,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/excess-comprehension-steps",))
 
 
@@ -106,10 +106,9 @@ def test_global_limit_and_closest_package_override(tmp_path: Path) -> None:
             "smelt.yml": CONFIG
             + """\
 rules: {complexity/excess-comprehension-steps: {severity: warning, max: 3}}
-style:
-  overrides:
-    outer: {match: app, rules: {complexity/excess-comprehension-steps: {max: 2}}}
-    inner: {match: app.quiet, rules: {complexity/excess-comprehension-steps: {max: 3}}}
+overrides:
+  outer: {match: app, rules: {complexity/excess-comprehension-steps: {max: 2}}}
+  inner: {match: app.quiet, rules: {complexity/excess-comprehension-steps: {max: 3}}}
 """,
             "app/quiet/__init__.py": "",
             "app/quiet/model.py": source,
@@ -154,9 +153,8 @@ def test_explicit_selection_off_override_suppression_and_test_exclusion(
             "smelt.yml": CONFIG
             + """\
 rules: {complexity/excess-comprehension-steps: warning}
-style:
-  overrides:
-    quiet: {match: app.quiet, rules: {complexity/excess-comprehension-steps: off}}
+overrides:
+  quiet: {match: app.quiet, rules: {complexity/excess-comprehension-steps: off}}
 """,
             "app/quiet/__init__.py": source,
             "app/intentional.py": source.rstrip()
@@ -172,7 +170,7 @@ style:
     "setting",
     [
         "rules: {complexity/excess-comprehension-steps: {severity: hint, max: 0}}",
-        "style: {overrides: {bad: {match: app, rules: {complexity/excess-comprehension-steps: {max: 0}}}}}",
+        "overrides: {bad: {match: app, rules: {complexity/excess-comprehension-steps: {max: 0}}}}",
     ],
 )
 def test_rejects_limits_below_one(tmp_path: Path, setting: str) -> None:

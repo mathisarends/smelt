@@ -10,7 +10,7 @@ from tests.helpers import codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 _ENABLED = _CONFIG + "rules: {api/deep-reexport: warning}\n"
 _RUNTIME = {
     "app/runtime/__init__.py": "",

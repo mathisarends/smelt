@@ -14,11 +14,10 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 OPTIONS = CheckOptions(select=("idioms/prefer-match-type-dispatch",))
-CONFIG = """version: 2
+CONFIG = """version: 3
 project: {root_packages: [app], python_version: '3.12'}
-style:
-  overrides:
-    dispatch: {match: app, type_dispatch: {style: match, min_branches: 3}}
+overrides:
+  dispatch: {match: app, style: {type_dispatch: {style: match, min_branches: 3}}}
 """
 SOURCE = "if isinstance(event, Started): start(event)\nelif isinstance(event, Progress): update(event)\nelif isinstance(event, Finished): finish(event)\n"
 
@@ -45,7 +44,7 @@ def test_type_dispatch_reports_a_structured_review_hint(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "config",
     [
-        "version: 2\nproject: {root_packages: [app]}",
+        "version: 3\nproject: {root_packages: [app]}",
         CONFIG.replace("style: match", "style: allow"),
         CONFIG.replace("min_branches: 3", "min_branches: 4"),
         CONFIG.replace("'3.12'", "'3.9'"),
@@ -70,7 +69,8 @@ def test_unknown_python_minimum_keeps_version_review_in_the_evidence(
 def test_closest_allow_override_wins(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        CONFIG + "    exception: {match: app.compat, type_dispatch: {style: allow}}\n",
+        CONFIG
+        + "  exception: {match: app.compat, style: {type_dispatch: {style: allow}}}\n",
     )
     write_project(
         root,

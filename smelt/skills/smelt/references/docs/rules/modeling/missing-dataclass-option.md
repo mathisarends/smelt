@@ -35,6 +35,6 @@ Add the missing options to the decorator. A dataclass that must stay mutable or 
 ## Config
 
 - `style.dataclass_options`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/missing-dataclass-option`.

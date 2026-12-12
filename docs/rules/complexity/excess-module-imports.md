@@ -36,7 +36,7 @@ Split a cohesive responsibility into its own module or depend on deliberate pack
 ## Config
 
 - `style.module_import_exemptions`
-- `style.overrides`
+- `overrides`
 - `rules`
 - `architecture.composition_root`
 - `architecture.import_graph.type_checking`

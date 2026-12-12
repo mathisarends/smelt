@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 2\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("tests/missing-skip-reason",))
 
 
@@ -177,7 +177,10 @@ def test_skip_reason_pattern_is_configurable(tmp_path: Path) -> None:
     assert finding.expected["skip_reason_pattern"] == r"#\d+|https?://\S+"
     write_project(
         tmp_path,
-        {"smelt.yml": CONFIG + "tests: {skip_reason_pattern: 'PROJ-\\d+'}\n"},
+        {
+            "smelt.yml": CONFIG
+            + "rules: {tests/missing-skip-reason: {reason_pattern: 'PROJ-\\d+'}}\n"
+        },
     )
     assert violations(tmp_path, OPTIONS) == []
 
@@ -185,9 +188,13 @@ def test_skip_reason_pattern_is_configurable(tmp_path: Path) -> None:
 def test_invalid_skip_reason_pattern_is_a_configuration_error(tmp_path: Path) -> None:
     _tests(tmp_path, "def test_sync(): ...\n")
     write_project(
-        tmp_path, {"smelt.yml": CONFIG + "tests: {skip_reason_pattern: '(#'}\n"}
+        tmp_path,
+        {
+            "smelt.yml": CONFIG
+            + "rules: {tests/missing-skip-reason: {reason_pattern: '(#'}}\n"
+        },
     )
-    with pytest.raises(ConfigError, match="skip_reason_pattern"):
+    with pytest.raises(ConfigError, match="reason_pattern"):
         check(tmp_path, OPTIONS)
 
 

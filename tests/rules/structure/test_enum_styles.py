@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 AUTO_CONFIG = CONFIG + "style: {str_enum_values: auto}\n"
 SELECT = CheckOptions(select=("modeling/str-enum-value-convention",))
 HEADER = "from enum import StrEnum, auto"

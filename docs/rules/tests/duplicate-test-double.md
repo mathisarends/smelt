@@ -38,7 +38,7 @@ Share a compatible double in a support module or a conftest fixture. Keep scenar
 ## Config
 
 - `rules`
-- `tests.duplicate_test_double_min_modules`
+- `rules.tests/duplicate-test-double.min_modules`
 - `tests.quality_exclude`
 
 Explain it in the terminal with `smelt explain tests/duplicate-test-double`.

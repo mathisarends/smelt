@@ -40,7 +40,7 @@ Remove the quotes; on targets before Python 3.14 add from __future__ import anno
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 - `project.python_version`
 
 Explain it in the terminal with `smelt explain typing/prefer-unquoted-annotations`.

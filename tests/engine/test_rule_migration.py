@@ -40,7 +40,7 @@ def _review(root: Path, policy: str, *, source: str = "") -> RuleReview:
     write_project(
         root,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n" + policy,
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
             "app/__init__.py": source,
         },
     )
@@ -53,7 +53,7 @@ def test_inherited_settings_are_resolved_before_collapsing_each_package(
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 2\nrules: {TYP011: error, IDM011: warning}\n",
+            "base.yml": "version: 3\nrules: {TYP011: error, IDM011: warning}\n",
             "app/domain/__init__.py": "",
             "app/domain/quiet/__init__.py": "",
             "app/other/__init__.py": "",
@@ -63,10 +63,9 @@ def test_inherited_settings_are_resolved_before_collapsing_each_package(
         tmp_path,
         """extends: [base.yml]
 rules: {TYP011: on}
-style:
-  overrides:
-    domain: {match: app.domain, rules: {IDM011: error}}
-    quiet: {match: app.domain.quiet, rules: {TYP011: off, IDM011: off}}
+overrides:
+  domain: {match: app.domain, rules: {IDM011: error}}
+  quiet: {match: app.domain.quiet, rules: {TYP011: off, IDM011: off}}
 """,
     )
     assert result.changes == (

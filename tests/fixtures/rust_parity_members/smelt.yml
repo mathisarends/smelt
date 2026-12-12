@@ -1,5 +1,5 @@
 # Member usage evidence across modules and tests.
-version: 2
+version: 3
 
 project:
   root_packages: [app]
@@ -10,8 +10,8 @@ project:
 architecture:
   composition_root: [app.boot]
 
-style:
-  overrides:
-    modular:
-      match: app.modular
+overrides:
+  modular:
+    match: app.modular
+    style:
       public_attribute_boundary: module

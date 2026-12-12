@@ -30,7 +30,7 @@ class PreferPrivateSymbol(Rule):
         config=(
             "rules",
             "style.public_attribute_boundary",
-            "style.overrides",
+            "overrides",
             "project.test_roots",
         ),
     )
@@ -59,5 +59,5 @@ class InternalStaticHelper(Rule):
             "Write internal static helpers as private module functions, not "
             "@staticmethod"
         ),
-        config=("rules", "style.overrides", "project.test_roots"),
+        config=("rules", "overrides", "project.test_roots"),
     )

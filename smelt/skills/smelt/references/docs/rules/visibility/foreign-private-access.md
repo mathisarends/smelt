@@ -40,7 +40,7 @@ Give a shared helper a module-public name, keeping it out of __all__ and the pac
 
 - `rules`
 - `style.private_attribute_boundary`
-- `style.overrides`
+- `overrides`
 - `architecture.import_graph.type_checking`
 
 Explain it in the terminal with `smelt explain visibility/foreign-private-access`.

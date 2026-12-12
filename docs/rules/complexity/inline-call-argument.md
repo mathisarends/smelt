@@ -40,6 +40,6 @@ Assign the value to a local variable in the statement before the call and pass t
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain complexity/inline-call-argument`.

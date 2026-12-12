@@ -120,10 +120,10 @@ def smoke(directory: Path) -> None:
             caller = package / "caller.py"
             caller.write_text("from .browser import Browser\nBrowser().emit()\n")
             (project / "smelt.yml").write_text(
-                "version: 2\nproject: {root_packages: [app]}\n"
+                "version: 3\nproject: {root_packages: [app]}\n"
                 "architecture:\n  layers:\n    domain: {path: domain}\n"
                 "  import_graph: {transitive: true}\n"
-                "style:\n  overrides:\n"
+                "overrides:\n"
                 "    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}\n"
             )
             command = [str(binary), "check", "--format", "json"]

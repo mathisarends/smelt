@@ -44,6 +44,6 @@ Review ownership. Use tuple or frozenset for immutable sequences/sets. For a map
 ## Config
 
 - `rules`
-- `style.overrides`
+- `overrides`
 
 Explain it in the terminal with `smelt explain modeling/mutable-field-in-frozen-dataclass`.

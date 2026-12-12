@@ -11,12 +11,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 2
+version: 3
 project: {root_packages: [app]}
-style:
-  overrides:
-    records:
-      match: app
+overrides:
+  records:
+    match: app
+    style:
       dataclass_options: [frozen, slots]
 """
 SELECT = CheckOptions(select=("modeling/missing-dataclass-option",))
@@ -156,12 +156,12 @@ def test_skips_slots_for_cached_properties(tmp_path: Path) -> None:
 
 def test_closest_package_policy_wins(tmp_path: Path) -> None:
     config = POLICY + (
-        "    state:\n"
-        "      match: app.state\n"
-        "      dataclass_options: [slots]\n"
-        "    legacy:\n"
-        "      match: app.legacy\n"
-        "      dataclass_options: []\n"
+        "  state:\n"
+        "    match: app.state\n"
+        "    style:\n      dataclass_options: [slots]\n"
+        "  legacy:\n"
+        "    match: app.legacy\n"
+        "    style:\n      dataclass_options: []\n"
     )
     source = HEADER + "@dataclass\nclass Holder:\n    name: str\n"
     root = write_project(
@@ -197,7 +197,7 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/records.py": HEADER + "@dataclass\nclass Policy:\n    name: str\n",
         },

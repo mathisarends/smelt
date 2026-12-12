@@ -41,5 +41,5 @@ class NestedConditionalExpression(Rule):
             "Write nested decisions as if/elif or match statements, not "
             "nested conditional expressions"
         ),
-        config=("rules", "style.overrides"),
+        config=("rules", "overrides"),
     )

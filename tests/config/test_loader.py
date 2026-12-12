@@ -14,7 +14,7 @@ from tests.helpers import FIXTURES, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-MINIMAL = {"version": 2, "project": {"root_packages": ["app"]}}
+MINIMAL = {"version": 3, "project": {"root_packages": ["app"]}}
 
 
 def _with(**sections: object) -> dict[str, object]:
@@ -26,20 +26,20 @@ class TestDiscovery:
     def test_walks_up_from_nested_directory(
         self, tmp_path: Path, filename: str
     ) -> None:
-        (tmp_path / filename).write_text("version: 2\n")
+        (tmp_path / filename).write_text("version: 3\n")
         nested = tmp_path / "a" / "b"
         nested.mkdir(parents=True)
 
         assert discover_config(nested) == (tmp_path / filename).resolve()
 
     def test_accepts_yaml_extension(self, tmp_path: Path) -> None:
-        (tmp_path / "smelt.yaml").write_text("version: 2\n")
+        (tmp_path / "smelt.yaml").write_text("version: 3\n")
 
         assert discover_config(tmp_path) == (tmp_path / "smelt.yaml").resolve()
 
     def test_prefers_yml_over_yaml(self, tmp_path: Path) -> None:
-        (tmp_path / "smelt.yml").write_text("version: 2\n")
-        (tmp_path / "smelt.yaml").write_text("version: 2\n")
+        (tmp_path / "smelt.yml").write_text("version: 3\n")
+        (tmp_path / "smelt.yaml").write_text("version: 3\n")
 
         assert discover_config(tmp_path) == (tmp_path / "smelt.yml").resolve()
 
@@ -113,7 +113,7 @@ class TestParsing:
     ) -> None:
         path = tmp_path / "smelt.yml"
         path.write_text(
-            "version: 2\nproject: {root_packages: [app]}\n" + repeated, encoding="utf-8"
+            "version: 3\nproject: {root_packages: [app]}\n" + repeated, encoding="utf-8"
         )
 
         with pytest.raises(ConfigError, match="duplicate key") as caught:
@@ -124,7 +124,7 @@ class TestParsing:
     def test_yaml_merge_can_be_overridden_explicitly(self) -> None:
         config, _ = parse_config(
             _load_yaml(
-                "version: 2\nproject: {root_packages: [app]}\n"
+                "version: 3\nproject: {root_packages: [app]}\n"
                 "architecture:\n  layers:\n"
                 "    domain: &base {path: domain}\n"
                 "    application: {<<: *base, path: application}\n"
@@ -165,7 +165,7 @@ class TestParsing:
         assert loaded.root == (FIXTURES / "gateway").resolve()
 
     def test_version_is_required(self) -> None:
-        with pytest.raises(ConfigError, match="version: 2` is required"):
+        with pytest.raises(ConfigError, match="version: 3` is required"):
             parse_config({"project": {"root_packages": ["app"]}})
 
     def test_version_1_points_to_the_migration(self, tmp_path: Path) -> None:
@@ -204,7 +204,7 @@ class TestParsing:
 
     def test_severity_off_is_not_a_boolean(self) -> None:
         raw = _load_yaml(
-            "version: 2\nproject: {root_packages: [app]}\nrules:\n  architecture/forbidden-layer-dependency: off\n"
+            "version: 3\nproject: {root_packages: [app]}\nrules:\n  architecture/forbidden-layer-dependency: off\n"
         )
 
         config, _ = parse_config(raw)
@@ -212,7 +212,7 @@ class TestParsing:
         assert config.rules == {"architecture/forbidden-layer-dependency": "off"}
 
     def test_rejects_malformed_rule_key(self) -> None:
-        with pytest.raises(ConfigError, match='"Layer Boundary" is not a rule code'):
+        with pytest.raises(ConfigError, match='"Layer Boundary" is not a rule name'):
             parse_config(_with(rules={"Layer Boundary": "off"}))
 
     @pytest.mark.parametrize(
@@ -250,7 +250,7 @@ class TestRootPackages:
         )
 
         config, _ = parse_config(
-            {"version": 2, "project": {"source_roots": [source_root]}},
+            {"version": 3, "project": {"source_roots": [source_root]}},
             root=tmp_path,
         )
 
@@ -262,7 +262,7 @@ class TestRootPackages:
             {"app/__init__.py": "", "deploy/inner/__init__.py": ""},
         )
 
-        config, _ = parse_config({"version": 2, "project": {}}, root=tmp_path)
+        config, _ = parse_config({"version": 3, "project": {}}, root=tmp_path)
 
         assert config.project.root_packages == ["app"]
 
@@ -276,7 +276,7 @@ class TestRootPackages:
             },
         )
         raw = {
-            "version": 2,
+            "version": 3,
             "project": {"source_roots": ["backend/src", "libs/agent/src"]},
         }
 
@@ -293,7 +293,7 @@ class TestRootPackages:
 
     def test_error_when_nothing_is_found(self, tmp_path: Path) -> None:
         with pytest.raises(ConfigError, match="no packages found under source_roots"):
-            parse_config({"version": 2, "project": {}}, root=tmp_path)
+            parse_config({"version": 3, "project": {}}, root=tmp_path)
 
 
 class TestThirdPartyPolicy:

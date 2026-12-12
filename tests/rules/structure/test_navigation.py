@@ -7,7 +7,7 @@ from smelt.engine.check import CheckOptions, snippet_reader
 from tests.helpers import check, violations, write_project
 
 OPTIONS = CheckOptions(select=("complexity/excess-attribute-depth",))
-BASE_CONFIG = "version: 2\nproject: {root_packages: [app]}\n"
+BASE_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 CONFIG = BASE_CONFIG + "rules: {complexity/excess-attribute-depth: hint}\n"
 
 
@@ -261,10 +261,9 @@ def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> 
     source = "class Controller:\n    def run(self):\n        self.browser.input.motor()"
     config = (
         BASE_CONFIG
-        + """style:
-  overrides:
-    navigation: {match: app, rules: {complexity/excess-attribute-depth: warning}}
-    external: {match: app.external, rules: {complexity/excess-attribute-depth: 'off'}}
+        + """overrides:
+  navigation: {match: app, rules: {complexity/excess-attribute-depth: warning}}
+  external: {match: app.external, rules: {complexity/excess-attribute-depth: 'off'}}
 """
     )
     root = _project(tmp_path, source, config)
@@ -366,7 +365,7 @@ def test_undeclared_factories_leave_class_attributes_unresolved(
 def test_closest_package_override_sets_navigation(tmp_path: Path) -> None:
     config = CONFIG + (
         "style:\n  navigation: {namespace_types: [sdk.Client]}\n"
-        "  overrides:\n    app: {match: app, navigation: {}}\n"
+        "overrides:\n  app: {match: app, style: {navigation: {}}}\n"
     )
     root = _project(tmp_path, _SDK_SOURCE, config)
 

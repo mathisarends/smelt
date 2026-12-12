@@ -72,9 +72,15 @@ _V2_POLICY = {
 class _ReviewRuleSet(RuleSet):
     def selectors(self) -> dict[str, str]:
         selectors = super().selectors()
+        # The preview moves the old style threshold to the rule before review.
+        selectors["modeling/anonymous-dict-return"] = selectors[
+            "typing/anonymous-dict-type"
+        ]
         return selectors | {code: selectors[name] for code, name in V2_NAMES.items()}
 
     def lookup(self, code_or_name: str) -> RuleContract | None:
+        if code_or_name == "modeling/anonymous-dict-return":
+            return self.by_code(code_or_name)
         return super().lookup(V2_NAMES.get(code_or_name.upper(), code_or_name))
 
     def family_codes(self, selector: str) -> tuple[str, ...] | None:
@@ -236,7 +242,7 @@ def _selectors(loaded: LoadedConfig) -> Iterator[_Selector]:
             yield _Selector(f"members.{path}.rules", selector)
     for name, contract in config.structure.contracts.items():
         for selector in contract.rules:
-            location = contract.style_location or f"style.overrides.{name}"
+            location = contract.style_location or f"overrides.{name}"
             yield _Selector(f"{location}.rules", selector)
 
 

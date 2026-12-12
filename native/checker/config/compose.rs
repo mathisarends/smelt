@@ -395,7 +395,7 @@ fn key_is(segment: &Segment, name: &str) -> bool {
 fn is_style_scope(prefix: &[Segment]) -> bool {
     match prefix {
         [style] => key_is(style, "style"),
-        [style, overrides, _] => key_is(style, "style") && key_is(overrides, "overrides"),
+        [overrides, _, style] => key_is(style, "style") && key_is(overrides, "overrides"),
         _ => false,
     }
 }
@@ -447,7 +447,7 @@ fn replaces_style_value(
 ) -> bool {
     let name = match location {
         [style, name] if key_is(style, "style") => name,
-        [style, overrides, _, name] if key_is(style, "style") && key_is(overrides, "overrides") => {
+        [overrides, _, style, name] if key_is(style, "style") && key_is(overrides, "overrides") => {
             name
         }
         _ => return false,
