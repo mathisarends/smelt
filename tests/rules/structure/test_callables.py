@@ -142,7 +142,7 @@ def test_reasoned_suppression_and_test_files_are_respected(tmp_path: Path) -> No
         tmp_path,
         SINGLE_METHOD.replace(
             "class ReportService:",
-            "class ReportService:  # smelt: ignore[IDM003] -- Keep the published generate API.",
+            "class ReportService:  # smelt: ignore[idioms/prefer-callable-instance] -- Keep the published generate API.",
         ),
     )
     write_project(root, {"tests/test_reports.py": SINGLE_METHOD})

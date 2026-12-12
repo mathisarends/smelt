@@ -35,7 +35,6 @@ _MEMBER_CONFIG_NAMES = ("smelt.yml", "smelt.yaml")
 _UNSUPPORTED_MEMBER_KEYS = {
     "extends": "a member config inherits the workspace root implicitly",
     "tests": "test options are configured in the workspace root",
-    "suppressions": "the suppression policy is configured in the workspace root",
     "members": "members are declared in pyproject.toml",
 }
 

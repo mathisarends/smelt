@@ -808,10 +808,13 @@ Choose one canonical `module_docstrings` convention for a package:
 
 The single policy field keeps `require` and `forbid` mutually exclusive for each
 module; a more specific package can deliberately choose the opposite convention.
-For an individual file exception, mark the file with a reason:
+Put file exceptions in the project policy.
 
-```python
-# smelt: ignore-file[LAY002] -- Empty compatibility facade; documented in the public API.
+```yaml
+ignore:
+  - rule: layout/module-docstring-convention
+    paths: [src/app/compat.py]
+    reason: The public API already documents the empty compatibility facade.
 ```
 
 The same code covers retaining a docstring under `forbid`. Normal suppression

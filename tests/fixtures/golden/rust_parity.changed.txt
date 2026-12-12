@@ -1,4 +1,4 @@
-modules: 414, suppressed: 10, in debt: 0
+modules: 414, suppressed: 7, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 372, "uncovered": 2} complete=False
 CPX002 parity/call_kinds/comprehensions/__init___copy.py:2:10 hint name the awaited result before passing it to show()
 CPX002 parity/call_kinds/comprehensions/__init___copy.py:3:10 hint Name the collection transformation before passing it to show()

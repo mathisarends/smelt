@@ -125,11 +125,13 @@ def test_file_suppression_with_a_reason_keeps_a_deliberately_covered_module(
     root = _project(
         tmp_path,
         {
-            "app/billing/invoice.py": (
-                "# smelt: ignore-file[TST012] -- covered by tests/e2e/test_checkout.py\n"
-                + BEHAVIOUR
-            )
+            "app/billing/invoice.py": BEHAVIOUR,
         },
+    )
+    path = root / "smelt.yml"
+    path.write_text(
+        path.read_text()
+        + "\nignore: [{rule: tests/missing-mirror-test, paths: [app/billing/invoice.py], reason: Covered by checkout tests}]\n"
     )
 
     assert violations(root, ONLY_TST012) == []

@@ -110,7 +110,7 @@ def test_is_opt_in_and_supports_intentional_reference_holder(tmp_path: Path) -> 
         from dataclasses import dataclass
         @dataclass(frozen=True)
         class Reference:
-            values: list[int]  # smelt: ignore[MOD011] -- intentionally shares an append-only log
+            values: list[int]  # smelt: ignore[modeling/mutable-field-in-frozen-dataclass] -- intentionally shares an append-only log
     """
     root = _project(tmp_path, source)
     assert not any(item.code == "MOD011" for item in violations(root))

@@ -1342,13 +1342,6 @@ static IGNORE_ENTRY: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(ignore_after)
 });
 
-static SUPPRESSIONS: LazyLock<ModelDef> = LazyLock::new(|| {
-    ModelDef::new(
-        "SuppressionsConfig",
-        vec![with_default("require_reason", Ty::Bool, json!(true))],
-    )
-});
-
 static MEMBER_PROJECT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "MemberProjectConfig",
@@ -1521,7 +1514,6 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
             nested("tests", &TESTS),
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
-            nested("suppressions", &SUPPRESSIONS),
             optional("debt", Ty::Str),
             with_default("members", dict(Ty::Model(&MEMBER)), json!({})),
         ],

@@ -158,7 +158,7 @@ style:
 """,
             "app/quiet/__init__.py": source,
             "app/intentional.py": source.rstrip()
-            + "  # smelt: ignore[CPX006] -- deliberate flattening\n",
+            + "  # smelt: ignore[complexity/excess-comprehension-loops] -- deliberate flattening\n",
             "tests/test_model.py": source,
         },
     )

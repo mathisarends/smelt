@@ -305,7 +305,7 @@ def test_deliberate_implementation_import_can_be_suppressed(tmp_path: Path) -> N
     root = _project(
         tmp_path,
         client=CLIENT.rstrip()
-        + "  # smelt: ignore[IMP004] -- avoid initializer side effects here\n",
+        + "  # smelt: ignore[imports/prefer-package-import] -- avoid initializer side effects here\n",
     )
     outcome = check(root, OPTIONS)
     assert outcome.report.violations == []

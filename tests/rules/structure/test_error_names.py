@@ -180,7 +180,7 @@ def test_package_override_and_suppression(tmp_path: Path) -> None:
         tmp_path,
         {
             "app/legacy/__init__.py": "class LegacyException(Exception): pass\n",
-            "app/api.py": "class ApiException(Exception):  # smelt: ignore[MOD013] -- Published client name.\n    pass\n",
+            "app/api.py": "class ApiException(Exception):  # smelt: ignore[modeling/prefer-error-name] -- Published client name.\n    pass\n",
         },
         config,
     )

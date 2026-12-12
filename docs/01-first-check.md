@@ -88,7 +88,7 @@ fails on errors; add `--fail-on warning` to fail on warnings too.
 | Choice | How |
 | --- | --- |
 | Fix the code | Move the test; for TYP003, `smelt check --select TYP003 --fix --unsafe-fixes` |
-| Keep a deliberate exception | `return limit or 100  # smelt: ignore[TYP003] -- Zero means the default.` |
+| Keep a deliberate exception | `return limit or 100  # smelt: ignore[typing/implicit-optional-default] -- Zero means the default.` |
 | Change the convention | Edit `smelt.yml`; the change shows up in review |
 
 Never weaken a rule just to get a green check.

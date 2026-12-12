@@ -9,8 +9,8 @@ import pytest
 
 from smelt.engine.evaluation import (
     EvaluationOptions,
-    _compare_reports,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
-    _run_process,  # smelt: ignore[TST002] -- Exercise the private analysis primitive and its safety boundaries directly.
+    _compare_reports,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
+    _run_process,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
     evaluate,
 )
 from tests.helpers import write_project

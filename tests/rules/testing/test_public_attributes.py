@@ -343,7 +343,7 @@ def test_reasoned_suppression_and_severity_override(tmp_path: Path) -> None:
         tmp_path,
         source=SOURCE.replace(
             "self.pending = []",
-            "self.pending = []  # smelt: ignore[VIS010] -- supported diagnostic API",
+            "self.pending = []  # smelt: ignore[visibility/test-only-public-attribute] -- supported diagnostic API",
         ),
         config=CONFIG.replace("warning", "error"),
     )

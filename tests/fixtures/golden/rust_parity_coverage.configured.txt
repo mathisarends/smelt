@@ -43,5 +43,5 @@ ARC013 src/shop/orders/domain/order.py:None:None error src/shop/orders/domain/or
 ARC013 src/shop/orders/helpers.py:None:None error src/shop/orders/helpers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 src/shop/orders/tests/test_orders.py:None:None error src/shop/orders/tests/test_orders.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 ARC013 src/standalone.py:None:None error src/standalone.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-MET001 src/shop/orders/helpers.py:2:15 warning fix unused suppression (all codes)
+MET001 src/shop/orders/helpers.py:2:15 warning invalid inline suppression
 MET002 src/shop/orders/helpers.py:2:15 error suppression without a reason

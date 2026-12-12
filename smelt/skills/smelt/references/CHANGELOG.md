@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking**. Inline exceptions require a single full rule name and a
+  nonempty reason. Invalid directives leave the original finding visible.
+  Move file exceptions to [scoped YAML entries](docs/adoption.md) and
+  remove the obsolete `suppressions.require_reason` setting.
+
 - **Breaking**. [CPX002](docs/rules/CPX002.md) now reviews awaited results,
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)

@@ -591,8 +591,7 @@ fn check_files(
     };
     let audit = SuppressionAudit {
         unused: meta_rule("MET001"),
-        reason: meta_rule("MET002").filter(|_| request.require_reason),
-        known: catalog.iter().map(|rule| rule.code.as_str()).collect(),
+        reason: meta_rule("MET002"),
         // The rules a full run would execute; the others are off and need no suppression.
         enabled: settings
             .active(&[])
@@ -1251,20 +1250,20 @@ fn settle(
         .into_iter()
         .map(|item| item.resolve_names(names))
         .collect();
-    let mut usage: Vec<Vec<String>> = vec![Vec::new(); suppressions.len()];
+    let mut usage = vec![0; suppressions.len()];
     found.retain(|violation| {
         if violation.code == STRICT_COVERAGE {
             return true;
         }
         match suppressions.iter().position(|item| item.matches(violation)) {
             Some(index) => {
-                usage[index].push(violation.code.clone());
+                usage[index] += 1;
                 false
             }
             None => true,
         }
     });
-    let hidden = usage.iter().map(Vec::len).sum();
+    let hidden = usage.iter().sum();
     if audit.is_active() {
         found.extend(audit.findings(path, &parsed.text, &suppressions, &usage));
     }

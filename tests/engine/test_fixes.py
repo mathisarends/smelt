@@ -164,8 +164,12 @@ def test_disabled_rule_is_not_fixed(tmp_path: Path) -> None:
 
 
 def test_suppressed_findings_are_not_fixed(tmp_path: Path) -> None:
-    source = "# smelt: ignore-file[LAY004] -- legacy declaration order\n" + ORDER_SOURCE
-    root = _project(tmp_path, source=source)
+    source = ORDER_SOURCE
+    config = (
+        ORDER_CONFIG
+        + "ignore: [{rule: layout/definition-order, paths: [app/service.py], reason: Legacy order}]\n"
+    )
+    root = _project(tmp_path, source=source, config=config)
 
     assert _fix(root, ORDER).files == []
     assert (root / "app/service.py").read_text() == source
@@ -383,7 +387,7 @@ def test_scope_ignores_and_suppressions_bound_the_fix(tmp_path: Path) -> None:
     root = _defaults(tmp_path)
     suppressed = DEFAULT_SOURCE.replace(
         "options or 7",
-        "options or 7  # smelt: ignore[TYP003] -- intentional falsy fallback",
+        "options or 7  # smelt: ignore[typing/implicit-optional-default] -- intentional falsy fallback",
     )
     write_project(root, {"app/other.py": DEFAULT_SOURCE, "app/legacy.py": suppressed})
     ignored = CheckOptions(select=("TYP003",), ignore=("TYP003",))
@@ -567,19 +571,15 @@ def test_fix_turns_the_bad_example_into_the_good_one(
     ("line", "expected"),
     [
         (
-            "    return options or 7  # smelt: ignore[TYP003, LAY006] -- legacy",
-            "    return options or 7  # smelt: ignore[TYP003] -- legacy",
-        ),
-        (
             "    return options or 7  # smelt: ignore[complexity/constructor-logic] -- x",
             "    return options or 7  # smelt: ignore[complexity/excess-constructor-decisions] -- x",
         ),
         (
-            "    return options or 7  # smelt: ignore[LAY006] -- legacy",
+            "    return options or 7  # smelt: ignore[layout/callee-before-caller] -- legacy",
             "    return options or 7",
         ),
     ],
-    ids=["unused-identifier", "retired-name", "whole-directive"],
+    ids=["retired-name", "whole-directive"],
 )
 def test_suppression_fixes_keep_what_is_still_needed(
     tmp_path: Path, line: str, expected: str

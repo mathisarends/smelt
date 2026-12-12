@@ -1,7 +1,7 @@
 """Tests no enabled rule reads keep their suppressions judged."""
 
 
-def test_private():  # smelt: ignore[TST002] -- reaches into a private helper
+def test_private():  # smelt: ignore[tests/private-access] -- reaches into a private helper
     assert True
 
 

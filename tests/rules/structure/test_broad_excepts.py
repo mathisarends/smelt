@@ -198,7 +198,7 @@ def test_ignores_specific_handlers_and_tests(tmp_path: Path) -> None:
 
 def test_suppression_reason_explains_the_handler(tmp_path: Path) -> None:
     body = (
-        "    except Exception:  # smelt: ignore[IDM006] -- legacy loader\n"
+        "    except Exception:  # smelt: ignore[idioms/missing-broad-except-reason] -- legacy loader\n"
         "        return None\n"
     )
 

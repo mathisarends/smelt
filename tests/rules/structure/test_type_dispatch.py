@@ -92,7 +92,7 @@ def test_suppression_and_severity_overrides_are_supported(tmp_path: Path) -> Non
     source.write_text(
         SOURCE.replace(
             ": start(event)",
-            ": start(event)  # smelt: ignore[IDM002] -- retain current dispatch",
+            ": start(event)  # smelt: ignore[idioms/prefer-match-type-dispatch] -- retain current dispatch",
         )
     )
     outcome = check(root, OPTIONS)

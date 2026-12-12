@@ -272,7 +272,7 @@ def test_closest_package_override_and_severity_are_respected(tmp_path: Path) -> 
 
 
 def test_inline_suppression_and_rule_off_are_respected(tmp_path: Path) -> None:
-    source = "class Controller:\n    def run(self):\n        self.browser.input.motor()  # smelt: ignore[CPX001] -- public SDK navigation\n"
+    source = "class Controller:\n    def run(self):\n        self.browser.input.motor()  # smelt: ignore[complexity/excess-attribute-depth] -- public SDK navigation\n"
     root = _project(tmp_path, source)
     outcome = check(root)
     assert outcome.report.violations == []

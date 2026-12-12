@@ -57,7 +57,7 @@ the method can be renamed: plugins, frameworks or downstream packages may call i
 
 ```python
 class Plugin:
-    def on_event(self, event):  # smelt: ignore[VIS001] -- Public callback invoked by plugin hosts.
+    def on_event(self, event):  # smelt: ignore[visibility/internal-public-member] -- Public callback invoked by plugin hosts.
         ...
 ```
 

@@ -7,7 +7,7 @@ import pytest
 
 from smelt.config import ConfigError, discover_config, load_config, parse_config
 from smelt.config.loader import (
-    _load_yaml,  # smelt: ignore[TST002] -- Unit-test this parser boundary.
+    _load_yaml,  # smelt: ignore[tests/private-access] -- Unit-test this parser boundary.
 )
 from tests.helpers import FIXTURES, write_project
 

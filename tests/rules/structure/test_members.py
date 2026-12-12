@@ -459,11 +459,11 @@ def test_closest_allow_overrides_apply_to_both_member_policies(tmp_path: Path) -
     [
         (
             "VIS001",
-            "class Browser:\n    def emit(self): pass  # smelt: ignore[VIS001] -- third-party callback contract",
+            "class Browser:\n    def emit(self): pass  # smelt: ignore[visibility/internal-public-member] -- third-party callback contract",
         ),
         (
             "LAY005",
-            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()  # smelt: ignore[LAY005] -- intentional static API",
+            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()  # smelt: ignore[layout/misplaced-static-helper] -- intentional static API",
         ),
     ],
 )

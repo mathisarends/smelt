@@ -106,7 +106,7 @@ def test_package_override_and_reasoned_suppression_are_respected(
 ) -> None:
     root = _project(
         tmp_path,
-        "MIN_LENGTH = 8  # smelt: ignore[VIS002] -- Supported external constant.\n",
+        "MIN_LENGTH = 8  # smelt: ignore[visibility/internal-public-module-symbol] -- Supported external constant.\n",
         config=CONFIG
         + "style:\n  overrides:\n    legacy:\n      match: app.legacy\n      rules: {visibility/internal-public-module-symbol: off}\n",
     )

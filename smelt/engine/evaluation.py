@@ -54,7 +54,7 @@ def evaluate(
     options: EvaluationOptions,
 ) -> dict[
     str, Any
-]:  # smelt: ignore[VIS009] -- Public evaluation entry point called by excluded scripts/evaluate.py.
+]:  # smelt: ignore[visibility/test-only-public-function] -- Public evaluation entry point called by excluded scripts/evaluate.py.
     """Never fix sources, alter policy, install packages, suppress findings or record debt."""
     if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
         raise ValueError("timeout must be finite and positive")

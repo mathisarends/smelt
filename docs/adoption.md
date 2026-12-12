@@ -113,8 +113,9 @@ Silence a single finding inline, always with a reason:
 from gateway.infra.sql import Repo  # smelt: ignore[architecture/layer-boundary] -- migration tracked in #123
 ```
 
-Rule names keep the exception readable in review; stable codes such as `ARC001`
-and code prefixes work too.
+Use one full rule name and a nonempty reason. Codes, families, lists,
+`ignore-file` and blanket directives leave the finding visible. For a file
+exception use a reasoned `ignore` entry with `paths` in the YAML policy.
 
 Comments within a logical statement cover that statement,
 including its continuation lines, so formatting a long call or signature does

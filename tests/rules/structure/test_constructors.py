@@ -227,7 +227,7 @@ style:
             "app/quiet/__init__.py": SOURCE,
             "app/intentional.py": SOURCE.replace(
                 "def __init__(self, values):",
-                "def __init__(self, values):  # smelt: ignore[CPX007] -- preserve ordered resource setup",
+                "def __init__(self, values):  # smelt: ignore[complexity/excess-constructor-decisions] -- preserve ordered resource setup",
             ),
         },
     )

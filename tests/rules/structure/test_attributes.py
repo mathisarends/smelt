@@ -301,7 +301,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
         {
             "smelt.yml": _CONFIG.replace("warning", "error"),
             "app/readiness.py": source
-            + "  # smelt: ignore[VIS004] -- public diagnostic API\n",
+            + "  # smelt: ignore[visibility/internal-public-attribute] -- public diagnostic API\n",
         },
     )
     outcome = check(root)

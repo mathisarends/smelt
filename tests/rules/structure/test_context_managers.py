@@ -161,7 +161,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
         tmp_path,
         SOURCE.replace(
             "AsyncIterator[None]:",
-            "AsyncIterator[None]:  # smelt: ignore[TYP004] -- Legacy type checker contract.",
+            "AsyncIterator[None]:  # smelt: ignore[typing/deprecated-async-contextmanager-return] -- Legacy type checker contract.",
         ),
     )
     assert violations(root, OPTIONS) == []

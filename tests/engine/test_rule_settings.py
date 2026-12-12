@@ -555,7 +555,7 @@ def test_group_configuration_preserves_stable_suppressions(tmp_path: Path) -> No
         {
             "app/api.py": _VISIBILITY_SOURCE.replace(
                 "self.pending = 0",
-                "self.pending = 0  # smelt: ignore[VIS004] -- diagnostic API",
+                "self.pending = 0  # smelt: ignore[visibility/internal-public-attribute] -- diagnostic API",
             )
         },
     )

@@ -48,8 +48,8 @@ def test_private_production_access(tmp_path: Path, source: str, flagged: bool) -
 @pytest.mark.parametrize(
     "source",
     [
-        "from app.service import (\n    _first as first,  # smelt: ignore[TST002] -- Deliberate parser boundary test.\n    _second as second,\n)\n",
-        "import app._first as first, \\\n    app._second as second  # smelt: ignore[TST002] -- Deliberate parser boundary test.\n",
+        "from app.service import (\n    _first as first,  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n    _second as second,\n)\n",
+        "import app._first as first, \\\n    app._second as second  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n",
     ],
 )
 def test_multiline_import_exceptions_cover_only_the_named_alias(

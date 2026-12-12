@@ -1,14 +1,23 @@
-modules: 6, suppressed: 22, in debt: 0
+modules: 6, suppressed: 6, in debt: 0
 coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 5, "uncovered": 0} complete=False
+CPX003 audit/cases_copy.py:12:1 warning fix used_prefix accepts 3 positional parameters; style allows 2
+CPX003 audit/cases_copy.py:16:1 warning fix lower_case accepts 3 positional parameters; style allows 2
+CPX003 audit/cases_copy.py:20:1 warning fix partly_unused accepts 3 positional parameters; style allows 2
+CPX003 audit/cases_copy.py:24:1 warning fix without_reason accepts 3 positional parameters; style allows 2
+CPX003 audit/cases_copy.py:28:1 warning fix bare accepts 3 positional parameters; style allows 2
+CPX005 audit/cases_copy.py:41:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 LAY004 audit/ignored.py:8:None error imports appear after later definition groups
-MET001 audit/cases_copy.py:20:43 warning fix unused suppression (CPX005)
-MET001 audit/cases_copy.py:41:46 warning fix unused suppression (CPX003)
-MET001 audit/cases_copy.py:44:13 warning fix unused suppression (all codes)
-MET001 audit/cases_copy.py:46:19 warning fix unused suppression (all codes)
-MET001 audit/cases_copy.py:47:15 warning fix unused suppression (all codes)
-MET001 audit/cases_copy.py:49:1 warning fix unused suppression (all codes)
-MET001 audit/cases_copy.py:50:13 warning fix unused suppression (all codes)
-MET001 audit/cases_copy.py:51:12 warning fix unused suppression (all codes)
+MET001 audit/cases_copy.py:12:41 warning fix unknown suppression identifiers (CPX)
+MET001 audit/cases_copy.py:16:40 warning fix unknown suppression identifiers (cpx003)
+MET001 audit/cases_copy.py:20:43 warning invalid inline suppression
+MET001 audit/cases_copy.py:28:34 warning invalid inline suppression
+MET001 audit/cases_copy.py:41:46 warning invalid inline suppression
+MET001 audit/cases_copy.py:44:13 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases_copy.py:45:18 warning invalid inline suppression
+MET001 audit/cases_copy.py:47:15 warning fix unused suppression (typing/forbidden-future-annotations)
+MET001 audit/cases_copy.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases_copy.py:50:13 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 audit/cases_copy.py:51:12 warning invalid inline suppression
 MET001 audit/unknown_copy.py:10:16 warning fix unknown suppression identifiers (made-up-rule)
 MET001 audit/unknown_copy.py:3:11 warning fix unknown suppression identifiers (complexity/excess-positonal-parameters)
 MET001 audit/unknown_copy.py:4:14 warning fix unknown suppression identifiers (complexity/deep-object-navigation)
@@ -16,8 +25,7 @@ MET001 audit/unknown_copy.py:5:13 warning fix unknown suppression identifiers (S
 MET001 audit/unknown_copy.py:6:13 warning fix unknown suppression identifiers (SMT901)
 MET001 audit/unknown_copy.py:7:17 warning fix unknown suppression identifiers (SMT999)
 MET001 audit/unknown_copy.py:8:13 warning fix unknown suppression identifiers (information-hiding)
-MET001 audit/unknown_copy.py:9:15 warning fix unknown suppression identifiers (XYZ123)
-MET001 audit/unknown_copy.py:9:15 warning fix unused suppression (CPX003)
+MET001 audit/unknown_copy.py:9:15 warning invalid inline suppression
 MET002 audit/cases_copy.py:24:44 error suppression without a reason
 MET002 audit/cases_copy.py:46:19 error suppression without a reason
 MET002 audit/unknown_copy.py:10:16 error suppression without a reason
@@ -25,11 +33,13 @@ VIS001 audit/cases_copy.py:12:1 warning used_prefix is public, but has no observ
 VIS001 audit/cases_copy.py:16:1 warning lower_case is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:20:1 warning partly_unused is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:24:1 warning without_reason is public, but has no observed use outside its module
+VIS001 audit/cases_copy.py:28:1 warning bare is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:32:1 warning spanning is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:40:1 warning nested is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:4:1 warning used_code is public, but has no observed use outside its module
 VIS001 audit/cases_copy.py:8:1 warning used_name is public, but has no observed use outside its module
 VIS002 audit/cases_copy.py:44:1 warning UNUSED is public, but has no observed use outside its module or public-signature evidence
+VIS002 audit/cases_copy.py:45:1 warning BARE_UNUSED is public, but has no observed use outside its module or public-signature evidence
 VIS002 audit/cases_copy.py:46:1 warning EMPTY_REASON is public, but has no observed use outside its module or public-signature evidence
 VIS002 audit/cases_copy.py:47:1 warning INACTIVE is public, but has no observed use outside its module or public-signature evidence
 VIS002 audit/cases_copy.py:48:1 warning TEXT is public, but has no observed use outside its module or public-signature evidence

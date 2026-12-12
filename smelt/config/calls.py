@@ -12,7 +12,7 @@ class CallMatcher(SourceMatcher):
     kind: str = field(default="call", init=False)
 
 
-def to(  # smelt: ignore[VIS009] -- Public API that project rule modules call as calls.to(...).
+def to(  # smelt: ignore[visibility/test-only-public-function] -- Public API that project rule modules call as calls.to(...).
     target: str,
 ) -> CallMatcher:
     return CallMatcher(target)

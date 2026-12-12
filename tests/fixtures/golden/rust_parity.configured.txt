@@ -1,4 +1,4 @@
-modules: 389, suppressed: 10, in debt: 0
+modules: 389, suppressed: 7, in debt: 0
 coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 347, "uncovered": 1} complete=False
 CPX002 parity/call_kinds/awaits/__init__.py:2:10 warning name the awaited result before passing it to show()
 CPX002 parity/call_kinds/awaits/__init__.py:3:10 warning Name the collection transformation before passing it to show()
@@ -10,6 +10,7 @@ CPX003 parity/callables.py:75:5 warning fix run accepts 3 positional parameters;
 CPX003 parity/enum_styles/__init__.py:47:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/__init__.py:59:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
 CPX003 parity/enum_styles/derived/__init__.py:30:5 warning fix _generate_next_value_ accepts 3 positional parameters; style allows 2
+CPX003 parity/file_level.py:8:1 warning fix hidden accepts 4 positional parameters; style allows 2
 CPX003 parity/instance_assignments.py:103:5 warning fix other_receiver accepts 3 positional parameters; style allows 2
 CPX003 parity/instance_assignments.py:147:5 warning fix static accepts 3 positional parameters; style allows 2
 CPX003 parity/instance_assignments.py:155:5 warning fix builtin_static accepts 3 positional parameters; style allows 2
@@ -96,6 +97,8 @@ CPX005 parity/conditionals.py:8:11 hint This conditional expression contains mul
 CPX005 parity/conditionals.py:9:9 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/file_level.py:5:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/ignored.py:4:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+CPX005 parity/suppressed.py:12:13 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+CPX005 parity/suppressed.py:13:14 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/suppressed.py:14:14 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX005 parity/suppressed.py:21:8 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 CPX006 parity/relaxed/thresholds.py:5:14 hint Complex comprehension: too many for clauses
@@ -122,15 +125,17 @@ LAY002 parity/doc_policy/required/empty_doc.py:1:1 error contract "docs_required
 LAY002 parity/doc_policy/required/fstring_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
 LAY002 parity/doc_policy/required/later_string.py:1:1 error contract "docs_required" requires a non-empty module docstring
 LAY002 parity/doc_policy/required/no_doc.py:1:1 error contract "docs_required" requires a non-empty module docstring
-MET001 parity/broad_handlers.py:162:24 warning fix unused suppression (all codes)
-MET001 parity/broad_handlers.py:166:24 warning fix unused suppression (all codes)
-MET001 parity/suppressed.py:14:41 warning fix unused suppression (all codes)
-MET001 parity/suppressed.py:3:19 warning fix unused suppression (all codes)
-MET001 parity/suppressed.py:44:9 warning fix unused suppression (all codes)
-MET001 parity/suppressed.py:49:1 warning fix unused suppression (all codes)
-MET001 parity/suppressed.py:5:11 warning fix unused suppression (all codes)
-MET001 parity_tests/test_suppressed.py:1:53 warning fix unused suppression (all codes)
-MET001 parity_tests/test_suppressed.py:4:31 warning fix unused suppression (all codes)
+MET001 parity/broad_handlers.py:166:24 warning invalid inline suppression
+MET001 parity/file_level.py:1:1 warning invalid inline suppression
+MET001 parity/suppressed.py:12:40 warning fix unknown suppression identifiers (cpx)
+MET001 parity/suppressed.py:13:41 warning invalid inline suppression
+MET001 parity/suppressed.py:14:41 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 parity/suppressed.py:3:19 warning fix unused suppression (complexity/forbidden-nested-conditional)
+MET001 parity/suppressed.py:44:9 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 parity/suppressed.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 parity/suppressed.py:5:11 warning fix unused suppression (complexity/excess-positional-parameters)
+MET001 parity_tests/test_suppressed.py:1:53 warning fix unused suppression (tests/private-access)
+MET001 parity_tests/test_suppressed.py:4:31 warning fix unused suppression (tests/missing-outcome-check)
 MET002 parity/broad_handlers.py:162:24 error suppression without a reason
 MET002 parity/broad_handlers.py:166:24 error suppression without a reason
 MOD004 parity/enum_styles/derived/__init__.py:13:1 hint fix StrEnum Custom has custom values; spell its auto() members explicitly

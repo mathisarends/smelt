@@ -194,7 +194,7 @@ def test_closest_package_override_can_disable_the_rule(tmp_path: Path) -> None:
 def test_reasoned_suppression_and_test_classes_are_supported(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        'class DownloadController:\n    _EXTENSIONS = {".pdf"}  # smelt: ignore[LAY008] -- Subclasses override this contract.\n',
+        'class DownloadController:\n    _EXTENSIONS = {".pdf"}  # smelt: ignore[layout/misplaced-private-constant] -- Subclasses override this contract.\n',
     )
     write_project(root, {"tests/test_download.py": DOWNLOADS})
 

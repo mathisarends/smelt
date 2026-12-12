@@ -218,8 +218,6 @@ def _changed_selection(selector: str, rules: RuleSet) -> bool:
 
 def _policies(loaded: LoadedConfig) -> Iterator[str]:
     config = loaded.config
-    if not config.suppressions.require_reason:
-        yield "suppressions.require_reason: add reasons to inline exceptions"
     for declaration in loaded.project_rules:
         if declaration.name.startswith("api/"):
             yield f"plugins: move {declaration.name} out of the new built-in api family"

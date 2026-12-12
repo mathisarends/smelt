@@ -112,7 +112,7 @@ pub fn check_docstring(input: &RuleInput<'_>) -> Vec<Violation> {
             end_line: None,
             end_column: None,
             expected,
-            hint: "Add a module docstring before imports, or mark a justified file exception with # smelt: ignore-file[LAY002] -- reason.".to_owned(),
+            hint: "Add a module docstring before imports, or use a reasoned YAML ignore entry for a file exception.".to_owned(),
             fix: None,
         })];
     }

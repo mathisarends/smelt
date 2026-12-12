@@ -93,8 +93,6 @@ version: 2
 rules:
   architecture/import-cycle: error
   tests/unbounded-wait: warning
-suppressions:
-  require_reason: true
 ```
 
 ```yaml
@@ -201,7 +199,7 @@ function review, the output shows which other visibility checks are off.
 A layer without a third-party restriction keeps that distinction.
 
 The review lists affected YAML and inline exceptions. It also flags changed
-family membership, missing reason requirements, plugin namespace collisions
+family membership, missing reasons, plugin namespace collisions
 and configured debt files. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
 before reviewing the remaining rules. The review reads the Python
 files in the project inventory. It cannot determine whether a justification
@@ -513,7 +511,7 @@ Choose the narrowest mechanism that states why the code differs:
 | `project.exclude` | Code that should not be analyzed at all, such as generated clients | Path globs, optional reason |
 | `ignore` | Findings of a rule that do not apply to some files or modules | Path globs or modules, any rule, required reason |
 | `style.overrides` | Different conventions, severities or limits for a package | Package `match`; source rules and style options |
-| `# smelt: ignore[CODE] -- reason` | One deliberate exception at one location | A single finding |
+| `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | A single finding |
 | [Debt](adoption.md) | Accepted existing findings you plan to fix | Recorded findings; new ones still fail |
 
 `ignore` and `style.overrides` are separate on purpose. `ignore` hides

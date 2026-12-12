@@ -52,7 +52,7 @@ class ParallelRecordFields(Rule):
             "    x: list[float]\n"
             "    y: list[float]\n\n"
             "    def points(self):\n"
-            "        # smelt: ignore[MOD012] -- deliberate numerical column storage\n"
+            "        # smelt: ignore[modeling/parallel-record-fields] -- deliberate numerical column storage\n"
             "        return zip(self.x, self.y, strict=True)"
         ),
         fix=(
