@@ -517,6 +517,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
+    "code": "FWK006",
+    "name": "frameworks/prefer-pydantic-model",
+    "category": "frameworks",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package that prefers validated models declares a TypedDict.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
     "code": "IDM001",
     "name": "idioms/bundled-instance-assignment",
@@ -663,6 +679,38 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A literal getattr or hasattr reads an attribute that the receiver's declared project type always has.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.unpacking:ConditionalDictUnpacking",
+    "code": "IDM010",
+    "name": "idioms/conditional-dict-unpacking",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A dictionary unpacks a conditional expression with **.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.unpacking:ImplicitKeywordArguments",
+    "code": "IDM011",
+    "name": "idioms/implicit-keyword-arguments",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A one-use local dictionary hides fixed keyword arguments.",
     "activation": null
   },
   {
@@ -1740,7 +1788,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A function returns a dictionary literal that spells out a fixed record.",
+    "summary": "A function returns an anonymous dictionary with fixed fields.",
     "activation": {
       "description": "style or a package override sets anonymous_dict_min_keys.",
       "option": "anonymous_dict_min_keys",
@@ -1761,6 +1809,22 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A multi-value Literal type repeats the values of a project StrEnum.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.kwargs:UnstructuredKwargs",
+    "code": "TYP011",
+    "name": "typing/unstructured-kwargs",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function leaves both the names and values of keyword arguments open.",
     "activation": null
   },
   {

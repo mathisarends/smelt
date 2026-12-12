@@ -365,13 +365,52 @@ source spans and version pairs may intentionally retain tuple semantics. The
 rule excludes variable-length tuples, two distinct element types, quoted
 annotations and externally defined override/dunder/overload signatures.
 
-[TYP009](rules/TYP009.md) reviews dictionary returns with fixed string keys.
-Use a `TypedDict` when the result needs to stay a dictionary or a dataclass
-when callers benefit from a domain value. Set `style.anonymous_dict_min_keys`
-to change the threshold for a project or package.
+[TYP009](rules/TYP009.md) reviews returned dictionary literals with at least
+three distinct fixed string keys, including a local record assigned shortly
+before its return. A standalone call such as `save_user(user)` can intervene.
+The check stops at control flow and direct mutations. Serializers such as
+`to_json` and `to_dict` stay quiet. Set `style.anonymous_dict_min_keys` to
+change the threshold for a project or package. Keep dynamic lookups such as
+`dict[UserId, User]` and preserve external representations.
 
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.
+
+## Records and keyword arguments
+
+Choose a frozen dataclass for an internal value, a Pydantic model for input
+validation or a `TypedDict` for an API that requires a mapping. A package that
+owns validated inputs can review explicit `TypedDict` declarations with
+[FWK006](rules/FWK006.md). It works with both class and functional declarations.
+Use [MOD007](rules/MOD007.md) separately to enforce a project model base.
+
+```yaml
+rules:
+  typing/unstructured-kwargs: warning
+  idioms/conditional-dict-unpacking: error
+  idioms/implicit-keyword-arguments: warning
+style:
+  overrides:
+    validated-inputs:
+      match: app.inputs
+      rules:
+        frameworks/prefer-pydantic-model: hint
+```
+
+- [TYP011](rules/TYP011.md) reviews signatures with an unannotated `**kwargs`
+  or a value type of `Any` or `object`. Prefer keyword-only parameters or
+  a named options model. Typed forwarding and pure wrappers stay quiet.
+- [IDM010](rules/IDM010.md) reports a dictionary containing
+  `**(fields if enabled else {})` once. Preserve the difference between
+  missing fields and falsy values. Ordinary `{**defaults, **overrides}` merges
+  are fine.
+- [IDM011](rules/IDM011.md) reviews `options = {"retries": 3}` immediately
+  followed by `connect(**options)` when the dictionary is used only there.
+  Prefer `connect(retries=3)`. Dynamic and shared mappings stay quiet.
+  Ruff PIE804 covers literals passed directly with `**`.
+
+All four checks are opt-in source reviews. They skip tests and have no
+automatic rewrite.
 
 ## Module names without private prefixes
 

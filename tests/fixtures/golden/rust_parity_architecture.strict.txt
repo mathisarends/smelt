@@ -387,6 +387,9 @@ TYP005 shop/tools/literals/first.py:43:8 hint consider a shared alias for Litera
 TYP005 shop/tools/literals/second.py:3:7 hint consider a shared alias for Literal['left', 'right']; 14 occurrences in shop
 TYP005 shop/tools/literals/second.py:5:11 hint consider a shared alias for Literal['down', 'up']; 5 occurrences in shop
 TYP006 shop/tools/literals/first.py:16:9 hint 8 quoted annotation(s); the annotations future import already defers them
+TYP011 shop/tools/shapes/one.py:5:54 warning alpha accepts arbitrary keys and values through **extra
+TYP011 shop/tools/shapes/two.py:14:70 warning alpha_default_differs accepts arbitrary keys and values through **extra
+TYP011 shop/tools/shapes/two.py:5:59 warning alpha_copy accepts arbitrary keys and values through **extra
 VIS001 shop/tools/bases.py:1:1 warning decorator is public, but has no observed use outside its module
 VIS001 shop/tools/bases.py:28:1 warning outer is public, but has no observed use outside its module
 VIS001 shop/tools/dupes/two.py:11:1 warning nested is public, but has no observed use outside its module

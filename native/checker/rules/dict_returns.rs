@@ -1,15 +1,23 @@
 //! TYP009 reviews return literals whose string keys spell out a record.
 use super::{Finding, RuleInput, tuples};
-use crate::checker::analysis::bindings::{annotation_name, qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::{qualified_name, root_name, unshadowed_bindings};
+use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprDict, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 const DEFAULT_MIN_KEYS: usize = 3;
-const WIRE_METHODS: [&str; 5] = ["as_dict", "asdict", "dict", "model_dump", "to_dict"];
+const WIRE_METHODS: [&str; 6] = [
+    "as_dict",
+    "asdict",
+    "dict",
+    "model_dump",
+    "to_dict",
+    "to_json",
+];
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let minimum = input.contracts.threshold(
@@ -26,10 +34,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     };
     returns.visit_body(&tree.body);
     returns.found.into_iter().filter_map(|dict| {
-        let keys: BTreeSet<_> = dict.items.iter().map(|item| match item.key.as_ref()? {
-            Expr::StringLiteral(key) => Some(key.value.to_str()),
-            _ => None,
-        }).collect::<Option<_>>()?;
+        let keys = string_keys(dict)?;
         if keys.len() < minimum {
             return None;
         }
@@ -38,7 +43,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             message: format!("returned dictionary has {} fixed string keys", keys.len()),
             line, column, end_line: None, end_column: None,
             expected: json!({"keys": keys, "count": keys.len(), "min_keys": minimum}),
-            hint: "Name the fields with a dataclass or TypedDict when the value represents a record.".to_owned(),
+            hint: "Use a dataclass for an internal record, a Pydantic model for validation or a TypedDict for a required dictionary interface.".to_owned(),
             fix: None,
         }))
     }).collect()
@@ -68,27 +73,44 @@ impl Returns<'_, '_> {
         }) {
             return false;
         }
-        let Some(annotation) = function.returns.as_deref() else {
-            return true;
-        };
-        if !matches!(
-            annotation_name(annotation, self.bindings).as_deref(),
-            Some("builtins.dict" | "typing.Dict" | "typing.Mapping" | "collections.abc.Mapping")
-        ) || matches!(annotation, Expr::StringLiteral(_))
-        {
-            return false;
-        }
-        let Expr::Subscript(subscript) = annotation else {
-            return true;
-        };
-        let Expr::Tuple(arguments) = subscript.slice.as_ref() else {
-            return false;
-        };
-        matches!(arguments.elts.as_slice(), [key_type, _] if qualified_name(key_type, self.bindings).as_deref() == Some("builtins.str"))
+        function
+            .returns
+            .as_deref()
+            .is_none_or(|annotation| plain_mapping(annotation, self.bindings))
     }
 }
 
 impl<'a> Visitor<'a> for Returns<'a, '_> {
+    fn visit_body(&mut self, body: &'a [Stmt]) {
+        for (index, statement) in body.iter().enumerate() {
+            if self.eligible
+                && let Stmt::Return(node) = statement
+            {
+                match node.value.as_deref() {
+                    Some(Expr::Dict(dict)) => self.found.push(dict),
+                    Some(Expr::Name(name)) => {
+                        let name = name.id.as_str();
+                        // Stay in one suite. A direct call such as save_user(user)
+                        // may consume the record before the function returns it.
+                        let previous = body[..index]
+                            .iter()
+                            .rev()
+                            .find(|stmt| !simple_call(stmt, name));
+                        if let Some((bound, dict)) =
+                            previous.and_then(|stmt| assignment(stmt, self.bindings))
+                            && bound == name
+                        {
+                            self.found.push(dict);
+                        }
+                    }
+                    _ => {}
+                }
+            } else {
+                self.visit_stmt(statement);
+            }
+        }
+    }
+
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
             Stmt::FunctionDef(function) => {
@@ -97,14 +119,33 @@ impl<'a> Visitor<'a> for Returns<'a, '_> {
                 self.visit_body(&function.body);
                 self.eligible = previous;
             }
-            Stmt::Return(node) if self.eligible => {
-                if let Some(Expr::Dict(dict)) = node.value.as_deref() {
-                    self.found.push(dict);
-                }
-            }
             _ => visitor::walk_stmt(self, statement),
         }
     }
 
     fn visit_expr(&mut self, _expression: &'a Expr) {}
+}
+
+fn simple_call(statement: &Stmt, name: &str) -> bool {
+    let Stmt::Expr(node) = statement else {
+        return false;
+    };
+    let value = match node.value.as_ref() {
+        Expr::Await(node) => node.value.as_ref(),
+        value => value,
+    };
+    let Expr::Call(call) = value else {
+        return false;
+    };
+    root_name(&call.func).is_some_and(|root| root != name)
+        && call
+            .arguments
+            .args
+            .iter()
+            .all(|arg| matches!(arg, Expr::Name(_)))
+        && call
+            .arguments
+            .keywords
+            .iter()
+            .all(|kw| matches!(kw.value, Expr::Name(_)))
 }

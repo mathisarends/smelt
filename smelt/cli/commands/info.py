@@ -137,23 +137,14 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         else None
     )
     if args.format == "json":
-        console.print(
-            json.dumps(
-                [
-                    {
-                        **meta.to_json(),
-                        **_status_json(statuses[meta.code]),
-                        **(
-                            {"findings": counts.get(meta.code)}
-                            if counts is not None
-                            else {}
-                        ),
-                    }
-                    for meta in metas
-                ],
-                indent=2,
-            )
-        )
+        entries = []
+        for meta in metas:
+            entry = meta.to_json()
+            entry.update(_status_json(statuses[meta.code]))
+            if counts is not None:
+                entry["findings"] = counts.get(meta.code)
+            entries.append(entry)
+        console.print(json.dumps(entries, indent=2))
         return EXIT_OK
     if counts is not None:
         _print_queue(console, metas, counts)

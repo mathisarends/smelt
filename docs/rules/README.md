@@ -31,6 +31,7 @@
 | [FWK003](FWK003.md) | frameworks/fastapi-canon-wire-model-in-router | frameworks | explicit | warning |
 | [FWK004](FWK004.md) | frameworks/fastapi-canon-error-in-router | frameworks | explicit | warning |
 | [FWK005](FWK005.md) | frameworks/forbidden-settings-default | frameworks | explicit | warning |
+| [FWK006](FWK006.md) | frameworks/prefer-pydantic-model | frameworks | explicit | hint |
 | [IDM001](IDM001.md) | idioms/bundled-instance-assignment | idioms | explicit | error |
 | [IDM002](IDM002.md) | idioms/prefer-match-type-dispatch | idioms | policy | hint |
 | [IDM003](IDM003.md) | idioms/prefer-callable-instance | idioms | explicit | hint |
@@ -40,6 +41,8 @@
 | [IDM007](IDM007.md) | idioms/duplicate-narrowing-assert | idioms | explicit | warning |
 | [IDM008](IDM008.md) | idioms/loop-invariant-collection | idioms | explicit | hint |
 | [IDM009](IDM009.md) | idioms/redundant-getattr | idioms | explicit | hint |
+| [IDM010](IDM010.md) | idioms/conditional-dict-unpacking | idioms | explicit | warning |
+| [IDM011](IDM011.md) | idioms/implicit-keyword-arguments | idioms | explicit | warning |
 | [IMP001](IMP001.md) | imports/excess-package-imports | imports | policy | hint |
 | [IMP002](IMP002.md) | imports/excess-module-imports | imports | policy | hint |
 | [IMP003](IMP003.md) | imports/forbidden-import-style | imports | policy | error |
@@ -104,6 +107,7 @@
 | [TYP008](TYP008.md) | typing/prefer-inline-type-parameters | typing | explicit | hint |
 | [TYP009](TYP009.md) | typing/anonymous-dict-type | typing | policy | hint |
 | [TYP010](TYP010.md) | typing/duplicate-enum-literal | typing | explicit | hint |
+| [TYP011](TYP011.md) | typing/unstructured-kwargs | typing | explicit | warning |
 | [VIS001](VIS001.md) | visibility/internal-public-member | visibility | explicit | warning |
 | [VIS002](VIS002.md) | visibility/internal-public-module-symbol | visibility | explicit | warning |
 | [VIS003](VIS003.md) | visibility/misplaced-dunder-all | visibility | explicit | error |

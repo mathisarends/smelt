@@ -20,11 +20,14 @@ rules:
   complexity/inline-constructor-receiver: warning
 
   # Framework checks apply where their imports are present.
+  # Enable frameworks/prefer-pydantic-model in validated input packages.
   frameworks/prefer-secret-type: error
 
   # Prefer explicit control flow and interface contracts.
   idioms/bundled-instance-assignment: error
+  idioms/conditional-dict-unpacking: error
   idioms/duplicate-narrowing-assert: error
+  idioms/implicit-keyword-arguments: warning
   idioms/loop-invariant-collection: warning
   idioms/missing-broad-except-reason: error
   idioms/missing-interface-docstring: warning
@@ -76,7 +79,7 @@ rules:
   tests/vacuous-assertion: error
 
   # Precise, named types.
-  typing/anonymous-dict-type: hint
+  typing/anonymous-dict-type: warning
   typing/anonymous-tuple-type: error
   typing/deprecated-async-contextmanager-return: error
   typing/duplicate-enum-literal: hint
@@ -84,6 +87,7 @@ rules:
   typing/implicit-optional-default: error
   typing/prefer-deferred-annotations: error
   typing/prefer-inline-type-parameters: error
+  typing/unstructured-kwargs: warning
 
   # Keep implementation details private and exports deliberate.
   visibility/deep-package-reexport: error

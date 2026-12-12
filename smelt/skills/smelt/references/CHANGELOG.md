@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Review open keyword signatures ([TYP011](docs/rules/TYP011.md)), conditional
+  dictionary unpacking ([IDM010](docs/rules/IDM010.md)) and one-use keyword
+  dictionaries ([IDM011](docs/rules/IDM011.md)). Enable
+  [FWK006](docs/rules/FWK006.md) in input packages that prefer Pydantic over
+  `TypedDict`. All four are opt-in. [TYP009](docs/rules/TYP009.md) now also
+  checks locally assigned records returned in the same block and skips
+  `to_json`. The house policy raises TYP009 to warning and enables TYP011
+  and IDM011 as warnings and IDM010 as an error.
+
 ## [0.23.0] - 2026-12-09
 
 See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.

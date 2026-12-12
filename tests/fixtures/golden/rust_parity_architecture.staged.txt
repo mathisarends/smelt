@@ -219,6 +219,7 @@ TYP005 shop/tools/literals/second.py:4:7 hint consider a shared alias for Litera
 TYP005 shop/tools/literals/second_copy.py:3:7 hint consider a shared alias for Literal['left', 'right']; 2 occurrences in shop
 TYP005 shop/tools/literals/second_copy.py:4:7 hint consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
 TYP005 shop/tools/literals/second_copy.py:5:11 hint consider a shared alias for Literal['down', 'up']; 2 occurrences in shop
+TYP011 shop/tools/shapes/one_copy.py:5:54 warning alpha accepts arbitrary keys and values through **extra
 VIS001 shop/tools/dupes/two_copy.py:11:1 warning nested is public, but has no observed use outside its module
 VIS001 shop/tools/dupes/two_copy.py:1:1 warning decorator is public, but has no observed use outside its module
 VIS001 shop/tools/enums/kinds_copy.py:75:1 warning decorator is public, but has no observed use outside its module

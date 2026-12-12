@@ -603,6 +603,7 @@ FWK002 parity/frameworks.py:78:5 hint review direct constructor registration for
 FWK002 parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
 FWK005 parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
 FWK005 parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
+FWK006 parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
 IDM001 parity/constructors.py:140:9 error assignment writes 2 instance attributes; use separate statements
 IDM001 parity/instance_assignments.py:108:13 error fix assignment writes 2 instance attributes; use separate statements
 IDM001 parity/instance_assignments.py:110:13 error fix assignment writes 2 instance attributes; use separate statements
@@ -1888,6 +1889,12 @@ TYP008 parity/generics/two_classes.py:10:1 hint fix declare type parameters inli
 TYP008 parity/generics/two_classes.py:6:1 hint fix declare type parameters inline on class One
 TYP010 parity/discriminators.py:28:11 hint Literal['a', 'b'] repeats the values of StrEnum Duplicate, Only
 TYP010 parity/quoted_annotations/needs_future.py:14:14 hint Literal['a', 'b'] repeats the values of StrEnum Duplicate, Only
+TYP011 parity/call_order.py:77:22 warning shadowed_kwarg accepts arbitrary keys and values through **helper
+TYP011 parity/callables.py:54:20 warning go accepts arbitrary keys and values through **kwargs
+TYP011 parity/private_delegates.py:104:35 warning wrong_double_star accepts arbitrary keys and values through **options
+TYP011 parity/private_delegates.py:107:36 warning _wrong_double_star accepts arbitrary keys and values through **options
+TYP011 parity/private_delegates.py:28:41 warning _varargs accepts arbitrary keys and values through **options
+TYP011 parity/signatures.py:53:33 warning keyword_variadic accepts arbitrary keys and values through **rest
 VIS001 parity/async_contexts/extended.py:15:1 warning stream is public, but has no observed use outside its module
 VIS001 parity/async_contexts/local_import.py:4:1 warning scope is public, but has no observed use outside its module
 VIS001 parity/async_contexts/reused.py:10:1 warning other is public, but has no observed use outside its module
