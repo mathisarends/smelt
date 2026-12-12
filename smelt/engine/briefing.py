@@ -12,6 +12,7 @@ from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches
 from smelt.diagnostics.violation import Category, Severity
 from smelt.engine.coverage import policy_hash
+from smelt.engine.import_policies import ImportPolicies, import_policies
 from smelt.engine.rule_settings import RuleSettings
 from smelt.model import ModuleKind, is_within
 from smelt.rules.registry import build_rule_set
@@ -56,22 +57,6 @@ class LayerBrief:
 
 
 @dataclass(frozen=True, slots=True)
-class _SymbolAccess:
-    entry: str
-    consumer: str
-    allowed: tuple[str, ...]
-    key: str
-    source: str
-
-
-@dataclass(frozen=True, slots=True)
-class _OptionalExtra:
-    extra: str
-    entries: tuple[str, ...]
-    imports: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
 class Briefing:
     target: Target
     package: str | None
@@ -91,9 +76,7 @@ class Briefing:
     type_checking: str = "include"
     cycles: tuple[str, ...] = ()
     type_checking_cycles: str = "include"
-    optional_imports: tuple[_OptionalExtra, ...] = ()
-    symbol_access: tuple[_SymbolAccess, ...] = ()
-    importers: dict[str, dict[str, Any]] = field(default_factory=dict)
+    import_policies: ImportPolicies = field(default_factory=ImportPolicies)
     canonical_exports: dict[str, str] = field(default_factory=dict)
     file_naming: dict[str, str] = field(default_factory=dict)
     # cross_feature as fields: default and allow entries, None feature = every feature
@@ -165,24 +148,7 @@ class Briefing:
             if self.workspace_policy
             else [],
             "policy_hash": self.policy_hash,
-            "optional_imports": {
-                policy.extra: {
-                    "entries": list(policy.entries),
-                    "imports": list(policy.imports),
-                }
-                for policy in self.optional_imports
-            },
-            "symbol_access": [
-                {
-                    "entry": item.entry,
-                    "consumer": item.consumer,
-                    "allowed": list(item.allowed),
-                    "source": item.source,
-                    "key": item.key,
-                }
-                for item in self.symbol_access
-            ],
-            "importers": self.importers,
+            **self.import_policies.to_json(),
             "imports": {
                 "transitive": self.transitive,
                 "type_checking": self.type_checking,
@@ -334,21 +300,12 @@ def build_briefing(
         type_checking=arch.import_graph.type_checking,
         cycles=tuple(arch.import_graph.cycles),
         type_checking_cycles=arch.import_graph.type_checking_cycles,
-        optional_imports=tuple(
-            _OptionalExtra(extra, tuple(policy.entries), tuple(policy.imports))
-            for extra, policy in policy_file.config.architecture.optional_imports.items()
+        import_policies=import_policies(
+            ctx,
+            module,
+            policy_file.config.architecture,
+            source=lambda key: _policy_source(policy_file, key),
         ),
-        symbol_access=_symbol_access(ctx, module, policy_file),
-        importers={
-            name: {
-                "only": policy.only,
-                "reason": policy.reason,
-                "source": _policy_source(
-                    policy_file, f"architecture.importers.{name}.only"
-                ),
-            }
-            for name, policy in policy_file.config.architecture.importers.items()
-        },
         canonical_exports=dict(ctx.config.structure.canonical_exports),
         file_naming=ctx.config.structure.file_naming.model_dump(exclude_none=True),
         cross_feature_policy={
@@ -426,22 +383,7 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         if briefing.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
-    for extra in briefing.optional_imports:
-        lines.append(
-            f"Keep {', '.join(extra.entries)} loadable without extra {extra.extra} ({', '.join(extra.imports)})"
-        )
-    for item in briefing.symbol_access:
-        names = ", ".join(item.allowed) or "(none)"
-        lines.append(
-            f"{item.consumer} may import from {item.entry} ({item.source}, {item.key}): {names}"
-        )
-    for dependency, policy in briefing.importers.items():
-        allowed = ", ".join(policy["only"]) or "(none)"
-        lines.append(
-            f"Direct importers of {dependency} ({policy['source']}): {allowed}"
-        )
-        if policy["reason"]:
-            lines.append(f"  {policy['reason']}")
+    lines.extend(briefing.import_policies.lines())
     lines.extend(_contract_lines(briefing))
     if briefing.type_checking_cycles != "include":
         lines.append(f"Type-checking cycle edges: {briefing.type_checking_cycles}")
@@ -662,31 +604,6 @@ def _layer_assignment(
         "prefix": binding.prefix,
         "inherited": binding.prefix != info.name,
     }
-
-
-def _symbol_access(
-    ctx: AnalysisContext, module: str | None, loaded: LoadedConfig
-) -> tuple[_SymbolAccess, ...]:
-    access = []
-    for contract in ctx.contracts.resolved:
-        member, separator, name = contract.name.rpartition(":")
-        prefix = f"members.{member}." if separator else ""
-        for relative, consumers in contract.spec.symbols.items():
-            entry = contract.qualify(relative)
-            for consumer, names in consumers.items():
-                if module and module != entry and not module_matches(consumer, module):
-                    continue
-                key = f"{prefix}architecture.packages.{name}.symbols.{relative}.{consumer}"
-                access.append(
-                    _SymbolAccess(
-                        entry,
-                        consumer,
-                        tuple(names),
-                        key=key,
-                        source=_policy_source(loaded, key),
-                    )
-                )
-    return tuple(access)
 
 
 def _policy_source(
