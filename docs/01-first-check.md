@@ -37,8 +37,8 @@ An empty `may_depend_on` list keeps the domain independent of other layers.
 
 ## Add conventions
 
-Set a test layout to check where tests live. Add an explicit preference for
-how the code handles falsy values. These lines extend the same file.
+Change `tests.layout` from `none` to `mirror` to check where tests live, and
+add a `rules` section with a preference for how the code handles falsy values:
 
 ```yaml
 tests:

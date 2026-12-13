@@ -129,9 +129,7 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 - `rules` do not merge key by key: every file is its own rules layer, and a
   named setting can replace an earlier setting. Families and `ALL` can
   cap or disable active rules.
-  Within one file, a rule name and its code together remain a
-  duplicate-alias error. Unknown rules, invalid severities and strict-coverage
-  restrictions still fail.
+  Unknown rules, invalid severities and strict-coverage restrictions still fail.
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
@@ -490,8 +488,9 @@ always pass. Member-local wiring or shared roles do not bypass these boundaries.
 Only direct production imports count, regardless of `architecture.import_graph.transitive`;
 `TYPE_CHECKING` imports follow the root `architecture.import_graph.type_checking` setting.
 
-`project.workspace: uv` also enables [architecture/undeclared-member-dependency](rules/architecture/undeclared-member-dependency.md)
-`architecture/undeclared-member-dependency`. A production import of another member
+`project.workspace: uv` also enables
+[architecture/undeclared-member-dependency](rules/architecture/undeclared-member-dependency.md).
+A production import of another member
 requires a declaration in the importing member's `project.dependencies` or
 `project.optional-dependencies`. If the root's member boundary forbids the import,
 architecture/undeclared-member-dependency advises removing or moving it. Distribution names come from `[project].name`,
@@ -649,7 +648,7 @@ the inherited severity and refines the limit for those files. Families and
 
 ```bash
 smelt check --select visibility/prefer-private-symbol,tests/unbounded-wait
-smelt check --select LAY --ignore layout/misplaced-static-helper
+smelt check --select layout --ignore layout/misplaced-static-helper
 smelt explain tests/missing-await-assertion
 smelt rules --format json
 smelt config show

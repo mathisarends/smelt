@@ -59,8 +59,8 @@ installed skill records the CLI version that installed it.
   values. `--unsafe-fixes` alone writes nothing. `--staged` rejects `--fix`.
 - Review new style policies before adopting them. modeling/str-enum-value-convention
   follows `style.str_enum_values` (`explicit` or `auto`); choose the project's
-  convention once and preserve serialized values. visibility/redundant-private-delegate/idioms/redundant-name-alias review forwarding
-  methods and name aliases. typing/prefer-unquoted-annotations prefers deferred annotations; verify runtime
+  convention once and preserve serialized values. visibility/redundant-private-delegate reviews
+  forwarding methods and idioms/redundant-name-alias name aliases. typing/prefer-unquoted-annotations prefers deferred annotations; verify runtime
   annotation consumers before removing quotes or adding a future import.
   modeling/anonymous-tuple-record reviews anonymous tuple types; repeated shapes can represent distinct
   concepts, so name records where field meaning benefits callers rather than
@@ -71,8 +71,8 @@ installed skill records the CLI version that installed it.
 - modeling/anonymous-dict-return reviews fixed-field dictionary returns, including local records.
   Use dataclasses for internal values and Pydantic for validated inputs.
   frameworks/prefer-pydantic-model reviews TypedDict declarations in selected packages. Preserve required
-  mapping contracts. typing/implicit-keyword-contract reviews open keyword signatures, idioms/conditional-dict-unpacking conditional
-  dictionary unpacking and typing/implicit-keyword-contract one-use keyword dictionaries. Review omitted
+  mapping contracts. typing/implicit-keyword-contract reviews open keyword signatures and one-use keyword
+  dictionaries, idioms/conditional-dict-unpacking conditional dictionary unpacking. Review omitted
   fields, key precedence and evaluation order before changing these interfaces.
 - Keep shared conventions in `style` and package-specific choices in
   `overrides`. Enable an option's rule in an override's `rules` to check

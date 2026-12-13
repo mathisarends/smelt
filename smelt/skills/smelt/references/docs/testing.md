@@ -247,7 +247,8 @@ uv run python scripts/evaluate.py --config ../application/smelt.yml \
 Both import roots must contain `smelt/__init__.py`; checkouts and extracted wheels
 are supported. Use `--candidate`, `--python`, `--test-python`, `--pythonpath` and
 repeatable `--pytest-arg` options when the project uses a separate test environment.
-`--select` defaults to the test-quality rules tests/private-access-tests/missing-await-assertion; use `--select ''` for the adopted policy. Enable new
+`--select` defaults to the test-quality rules, from `tests/private-access` to
+`tests/missing-await-assertion`; use `--select ''` for the adopted policy. Enable new
 candidate-only policies in a separate review run; old versions reject unknown
 configuration fields. Keep reports outside inspected source roots.
 

@@ -122,8 +122,9 @@ Fixed-pattern source/test reviews are selected directly by a problem name in
 `rules`; do not add `review_*`, `require_*` or other duplicate boolean switches.
 Keep real options separate from activation. Package `rules` use the same names
 and severities, with closest-package precedence. Update the canonical class/name,
-CLI explanation, findings, editor schema and documentation together. Stable rule
-codes preserve diagnostic and debt identities across a documented name migration.
+CLI explanation, findings, editor schema and documentation together. The name is
+also the identity of a finding in debt and suppressions, so renaming a rule needs
+an entry in `smelt/rules/renames.py` and a migration note.
 
 - Reserve `enabled_by_default = True` for reliable baseline diagnostics that need
   no opinionated policy. The baseline set is locked by catalog tests.

@@ -94,7 +94,7 @@ The catalog distinguishes three modes, independently of severity:
 
 | Mode | Activation |
 | --- | --- |
-| `default` | architecture/unknown-layer, suppression/debt hygiene meta/unused-suppression–meta/resolved-debt, and missing required rule policy meta/missing-rule-policy |
+| `default` | Baseline checks: `architecture/unknown-layer`, `meta/unused-suppression`, `meta/missing-suppression-reason`, `meta/resolved-debt`, `meta/missing-rule-policy` and `meta/uncovered-package-facade` |
 | `policy` | A rule that checks a declared policy, such as architecture/forbidden-layer-dependency for `architecture.layers`; declaring the policy enables it |
 | `explicit` | Every other rule; enable it with `rules` or CLI selection |
 
