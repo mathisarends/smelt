@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-13
+
+Smelt now reads only YAML version 3 and full rule names. `smelt config migrate`
+converts the configuration. Follow the
+[upgrade steps](docs/upgrading.md#upgrade-to-yaml-version-3) in the same change
+that raises your hook and CI pins.
+
 - **Breaking**. [YAML version 3](docs/upgrading.md#upgrade-to-yaml-version-3)
   moves package overrides to the top level and rule parameters to their
   owning rule. Declared policies activate their checks in scope. Preview a
@@ -16,53 +23,41 @@ current configuration and complete rule contracts, see the [README](README.md),
   [catalog mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md) explains the five merged
   decisions. JSON findings use `rule` and catalog entries use `name`.
   Report and debt formats now use version 3. Review prior debt separately.
-
 - **Breaking**. Inline exceptions require a single full rule name and a
   nonempty reason. Invalid directives leave the original finding visible.
   Move file exceptions to [scoped YAML entries](docs/adoption.md) and
   remove the obsolete `suppressions.require_reason` setting.
-
 - **Breaking**. [Inline call argument review](docs/rules/complexity/inline-call-argument.md) now covers awaited results,
   eager comprehensions and generator reductions together. Replace
   `style.call_argument_kinds` with the [rule setting](docs/upgrading.md#inline-call-arguments)
   in each affected scope. The review remains opt-in.
-
 - Run [`smelt config migrate --review-v3`](docs/configuration.md#reviewing-the-v3-rule-catalog)
   to identify rule selections and exceptions that need a decision before
   switching to the v3 catalog. This read-only review uses the existing v2 policy.
   It accepts a shared installed policy before and after its own upgrade.
-
 - [`smelt config migrate`](docs/upgrading.md#upgrade-to-yaml-version-3) also
   converts rule names retired before 0.24.0, rewrites empty debt files to
   version 3 and updates the release in the editor schema URL.
-
 - `smelt check --fix` now applies safe fixes in test files. Run it with
   `--select meta/unused-suppression` to rename former rule names and codes in
   [inline exceptions](docs/upgrading.md#upgrade-to-yaml-version-3).
-
 - Set `rules: {tests/inline-cleanup: {repeated_cleanup: {}}}` for one [cleanup](docs/rules/tests/inline-cleanup.md)
   hint per module with at least three matching cleanup frames. Plain
   `tests/inline-cleanup` keeps its existing per-test behavior.
-
 - Inspect `coverage.allowance_usage` with `check --show-coverage --format json`.
   [meta/unused-allowance](docs/rules/meta/unused-allowance.md) optionally flags unused cross-feature
   allowances after a complete check.
-
 - Declare [optional imports](docs/rules/architecture/eager-optional-import.md) by extra and entry point
   to detect eager SDK loads. The rule leaves lazy function bodies and guarded
   fallbacks out of the startup graph.
-
 - Limit named imports from a package facade per consumer with
   [api/forbidden-symbol-import](docs/rules/api/forbidden-symbol-import.md). Add `symbols` to an existing package API.
-
 - Restrict direct dependency access with [architecture/forbidden-importer](docs/rules/architecture/forbidden-importer.md).
   Declaring `architecture.importers` activates the rule. Indirect consumers
   can still call the adapter.
-
 - [Import boundaries](docs/architecture.md) now cover literal absolute calls to
   `importlib.import_module` and `__import__`. Existing policies can report new
   findings. Inspect unresolved calls with `check --show-coverage --format json`.
-
 - `smelt check` compiles `tests.mirror` once when package contracts set
   [`test_access: mirrored`](docs/structure.md#suggestions-to-bundle-implementation-imports). In a
   workspace with 223 modules, the full check dropped from 3.4 to 0.2 seconds.
@@ -1996,7 +1991,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/mathisarends/smelt/compare/v0.22.1...v0.23.0
 [0.22.1]: https://github.com/mathisarends/smelt/compare/v0.22.0...v0.22.1

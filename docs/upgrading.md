@@ -2,15 +2,23 @@
 
 ## Upgrade to YAML version 3
 
-1. Run `smelt config migrate --review-v3` on the v2 project. Reconcile
-   incompatible severities and partial selections in each affected scope.
+Smelt 0.25.0 reads only version 3 of `smelt.yml`. Convert the configuration in
+the same change that raises the version. You can come directly from any release
+that uses version 2; the migration also knows the rule names they had.
+
+1. Install 0.25.0 locally, for example with `uv tool install smelt-cli==0.25.0`.
+   If you extend this repository's [house policy](../policies/README.md), set
+   its Git tag to `v0.25.0` together with the CLI.
+2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
+   `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
+   Reconcile incompatible severities and partial selections in each affected scope.
    An exception for a merged rule would cover more findings than before.
    Write the new rule name to accept that scope, for example
    `# smelt: ignore[visibility/prefer-private-symbol] -- External plugin API`,
    or remove the exception. Move blanket or file exceptions to reasoned YAML
    entries. If a debt file still records findings, keep a copy for review, then
    remove the file and its `debt` setting. The next step converts empty ones.
-2. Run `smelt config migrate` to preview the changes to your local files. Use
+3. Run `smelt config migrate` to preview the changes to your local files. Use
    `smelt config migrate --write` to apply a validated conversion. It also
    updates the release in the editor schema URL. Refresh a local copy with
    `smelt config schema > .smelt.schema.json`.
@@ -18,10 +26,13 @@
    You can upgrade a shared installed policy before or after this step. The
    command reads either version and leaves the package alone, but `smelt check`
    needs the upgraded policy.
-3. Run `smelt check --select meta/unused-suppression --fix` to rename the
+4. Run `smelt check --select meta/unused-suppression --fix` to rename the
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check --show-hints`.
+5. Update your [hook and CI pins](integrations.md) to 0.25.0 and refresh the
+   bundled agent reference with `smelt skill install --force`. Scripts that
+   read JSON reports need the [new field names](#use-full-rule-names).
 
 The [billing example](proposals/billing-v3.yml) shows the resulting layout.
 Move package policies from `style.overrides` to `overrides` and put their
