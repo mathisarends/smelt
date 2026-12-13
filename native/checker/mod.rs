@@ -849,6 +849,7 @@ fn check_files(
                         canonical_exports: &request.canonical_exports,
                         namespaces: OnceLock::new(),
                         facade_usage: OnceLock::new(),
+                        mirroring: OnceLock::new(),
                         uv_workspace: request.project.uv_workspace,
                         workspace: OnceLock::new(),
                     };

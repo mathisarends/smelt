@@ -88,6 +88,8 @@ pub struct GraphContext<'a> {
     pub canonical_exports: &'a BTreeMap<String, String>,
     pub namespaces: OnceLock<HashMap<&'a str, Namespace>>,
     pub facade_usage: OnceLock<FacadeUsage<'a>>,
+    /// Compiles `tests.mirror` once for every contract and test import.
+    pub mirroring: OnceLock<Mirroring<'a>>,
     /// `project.workspace: uv`.
     pub uv_workspace: bool,
     pub workspace: OnceLock<Result<WorkspaceIndex, String>>,
@@ -196,7 +198,9 @@ impl<'a> GraphContext<'a> {
             return is_within(importer, contract.package);
         }
         contract.spec.mirrored_test_access
-            && Mirroring::new(self.files, self.test_policy, self.root_packages)
+            && self
+                .mirroring
+                .get_or_init(|| Mirroring::new(self.files, self.test_policy, self.root_packages))
                 .mirrored_modules(path)
                 .iter()
                 .any(|module| is_within(module, contract.package))

@@ -59,6 +59,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `importlib.import_module` and `__import__`. Existing policies can report new
   findings. Inspect unresolved calls with `check --show-coverage --format json`.
 
+- `smelt check` compiles `tests.mirror` once when package contracts set
+  [`test_access: mirrored`](docs/structure.md#suggestions-to-bundle-implementation-imports). In a
+  workspace with 223 modules, the full check dropped from 3.4 to 0.2 seconds.
+
 ## [0.24.0] - 2026-12-12
 
 See [upgrading from 0.23.0](docs/upgrading.md#0230-to-0240) for updated pins

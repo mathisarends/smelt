@@ -2,10 +2,11 @@
 
 Each workload runs a fixed number of times per installation, alternating the
 order. The synthetic project has layered packages, cross-module imports and
-mirrored tests, so discovery, the import graph, coverage and test rules all scale
-with `--modules`. A fixed corpus exercises overlapping parameter groups.
-`--smelt NAME=PATH` times existing installations instead of
-building disposable ones, which is quicker while iterating locally.
+mirrored tests with access to their package, so discovery, the import graph,
+coverage, package contracts and test rules all scale with `--modules`. A fixed
+corpus exercises overlapping parameter groups. `--smelt NAME=PATH` times existing
+installations instead of building disposable ones, which is quicker while
+iterating locally.
 """
 
 from __future__ import annotations
@@ -43,6 +44,11 @@ architecture:
 {layers}
   import_graph:
     transitive: true
+  packages:
+    layer-facades:
+      match: corpus.*
+      min_imports_to_bundle: 8
+      test_access: mirrored
 
 style:
   forbidden_names: [utils, helpers]
