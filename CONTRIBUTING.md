@@ -351,7 +351,8 @@ when the candidate median exceeds the base by both 25% and 0.35 seconds.
 
 The check-latency job times `smelt check` itself: the strict full check of the
 repository and full, staged and changed checks of a generated layered project
-with mirrored tests and a YAML naming policy for deployment manifests. A
+with mirrored tests, package contracts that grant them access and a YAML naming
+policy for deployment manifests. A
 separate complexity/duplicate-parameter-group workload checks 240 functions with eight
 overlapping signatures and verifies the nine expected group sizes before timing.
 The job fails when a median exceeds the base by both 25% and 0.1 seconds. The
