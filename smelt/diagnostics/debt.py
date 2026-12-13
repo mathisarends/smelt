@@ -81,6 +81,23 @@ def fingerprint(violation: Violation, snippet: str, *, legacy: bool = False) -> 
     return hashlib.sha256(payload.encode()).hexdigest()[:32]
 
 
+def outdated_violations(
+    path: Path, *, store: SourceStore | None = None
+) -> list[object] | None:
+    """What a baseline of an earlier format records; None for any other file."""
+    store = store or SourceStore()
+    if not store.is_file(path):
+        return None
+    try:
+        document = json.loads(store.read_text(path))
+    except ValueError:
+        return None  # `Debt.load` explains a malformed file.
+    if not isinstance(document, dict) or document.get("version") == _DEBT_VERSION:
+        return None
+    violations = document.get("violations")
+    return violations if isinstance(violations, list) else None
+
+
 def _scope(violation: Violation) -> str | None:
     expected = violation.expected or {}
     value = expected.get("definition") or expected.get("scope")
@@ -169,7 +186,7 @@ class Debt:
                     [
                         ConfigIssue(
                             "version",
-                            "debt requires version 3 and qualified rule names. Review old entries individually before accepting any new debt.",
+                            "debt requires version 3 and qualified rule names. Keep a copy of this file for review and remove it; `smelt debt` then records a new baseline.",
                         )
                     ],
                     path.as_posix(),

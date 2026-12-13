@@ -7,6 +7,11 @@ SCHEMA_ID = (
     "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"
 )
 _RELEASE = re.compile(r"\d+\.\d+\.\d+")
+_MODELINE = re.compile(
+    r"^(# yaml-language-server: \$schema=)"
+    r"https://raw\.githubusercontent\.com/mathisarends/smelt/v\d+\.\d+\.\d+/smelt\.schema\.json",
+    re.MULTILINE,
+)
 
 
 def schema_url(version: str) -> str:
@@ -14,6 +19,11 @@ def schema_url(version: str) -> str:
     if _RELEASE.fullmatch(version) is None:
         return SCHEMA_ID
     return f"https://raw.githubusercontent.com/mathisarends/smelt/v{version}/smelt.schema.json"
+
+
+def update_schema_url(text: str, version: str) -> str:
+    """Point an editor modeline at ``version``; other schema locations stay as written."""
+    return _MODELINE.sub(lambda match: match[1] + schema_url(version), text)
 
 
 def config_json_schema() -> dict[str, Any]:

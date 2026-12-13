@@ -185,7 +185,7 @@ importing the package, so the package needs no code and none of it runs.
 ### Reviewing the v3 rule catalog
 
 Run `smelt config migrate --review-v3` on a valid v2 project to inspect the
-planned names and merged severities. The command resolves inherited settings
+new names and merged severities. The command resolves inherited settings
 and compares the applicable checks at the root, in workspace members and in
 matching packages. For instance, if one package enables only the test-only
 function review, the output shows which other visibility checks are off.
@@ -193,7 +193,7 @@ A layer without a third-party restriction keeps that distinction.
 
 The review lists affected YAML and inline exceptions. It also flags changed
 family membership, missing reasons, plugin namespace collisions
-and configured debt files. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
+and debt files with recorded findings. Resolve [retired expression filters](upgrading.md#inline-call-arguments)
 before reviewing the remaining rules. The review reads the Python
 files in the project inventory. It cannot determine whether a justification
 still covers a broader rule or convert individual debt entries. An exception
@@ -203,8 +203,9 @@ The command returns 1 for decisions to review, 2 for invalid input and 0
 otherwise. It never writes files and cannot be combined with `--write`.
 The checker requires version 3. Preview the conversion with
 `smelt config migrate`. Once the review is clear, `smelt config migrate --write`
-updates the local base, project and member files. The command leaves source
-comments and existing debt files untouched.
+updates the local base, project and member files, the release in their editor
+schema URL and empty debt files. The command leaves source comments and recorded
+debt untouched.
 
 ### Rule parameters
 

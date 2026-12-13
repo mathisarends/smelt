@@ -148,6 +148,9 @@ _CURRENT_RENAMES = {
     "modeling/forbidden-base-class-affix": "modeling/forbidden-class-affix",
 }
 
+_INFORMATION_HIDING = "information-hiding"
+_INFORMATION_HIDING_TARGET = "visibility/prefer-private-symbol"
+
 _MERGED_CODES: dict[str, str] = {
     "SMT325": "LAY002",
     "SMT326": "MOD002",
@@ -168,7 +171,7 @@ def migration_catalog() -> dict[str, str]:
         *_RENAMED_RULES,
         *_CURRENT_RENAMES,
         *_V3_TARGETS,
-        "information-hiding",
+        _INFORMATION_HIDING,
     }
     return {
         key: replacement_selectors(key)[0]
@@ -191,22 +194,29 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     return ""
 
 
+def v2_rule_names(name: str) -> tuple[str, ...]:
+    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
+    if name.lower() == _INFORMATION_HIDING:
+        name = _INFORMATION_HIDING_TARGET
+    return tuple(old for old, new in _V3_TARGETS.items() if new == name)
+
+
 def replacement_selectors(key: str) -> tuple[str, ...]:
     """Resolve obsolete selectors only while migrating a configuration."""
-    if key.lower() == "information-hiding":
-        return ("visibility/prefer-private-symbol",)
+    if key.lower() == _INFORMATION_HIDING:
+        return (_INFORMATION_HIDING_TARGET,)
+    target = v3_rule_name(v2_rule_name(key))
+    return (target,) if target != key else ()
+
+
+def v2_rule_name(key: str) -> str:
+    """The last v2 name of a rule, also for a selector retired before v3."""
     wanted = key.strip().upper()
     code = _MERGED_CODES.get(wanted) or LEGACY_CODES.get(wanted, wanted)
     previous = V2_NAMES.get(code) or _RENAMED_RULES.get(key) or key
-    target = v3_rule_name(_CURRENT_RENAMES.get(previous, previous))
-    return (target,) if target != key else ()
+    return _CURRENT_RENAMES.get(previous, previous)
 
 
 def v3_rule_name(name: str) -> str:
     """Map one resolved v2 name to its public v3 rule, keeping unchanged names."""
     return _V3_TARGETS.get(name, name)
-
-
-def v2_rule_names(name: str) -> tuple[str, ...]:
-    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
-    return tuple(old for old, new in _V3_TARGETS.items() if new == name)

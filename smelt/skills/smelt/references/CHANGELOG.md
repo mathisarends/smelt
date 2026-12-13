@@ -32,6 +32,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   switching to the v3 catalog. This read-only review uses the existing v2 policy.
   It accepts a shared installed policy before and after its own upgrade.
 
+- [`smelt config migrate`](docs/upgrading.md#upgrade-to-yaml-version-3) also
+  converts rule names retired before 0.24.0, rewrites empty debt files to
+  version 3 and updates the release in the editor schema URL.
+
 - `smelt check --fix` now applies safe fixes in test files. Run it with
   `--select meta/unused-suppression` to rename former rule names and codes in
   [inline exceptions](docs/upgrading.md#upgrade-to-yaml-version-3).

@@ -8,13 +8,16 @@
    Write the new rule name to accept that scope, for example
    `# smelt: ignore[visibility/prefer-private-symbol] -- External plugin API`,
    or remove the exception. Move blanket or file exceptions to reasoned YAML
-   entries. Review any existing debt before removing its reference from the old
-   policy.
+   entries. If a debt file still records findings, keep a copy for review, then
+   remove the file and its `debt` setting. The next step converts empty ones.
 2. Run `smelt config migrate` to preview the changes to your local files. Use
-   `smelt config migrate --write` to apply a validated conversion. You can
-   upgrade a shared installed policy before or after this step. The command
-   reads either version and leaves the package alone, but `smelt check` needs
-   the upgraded policy.
+   `smelt config migrate --write` to apply a validated conversion. It also
+   updates the release in the editor schema URL. Refresh a local copy with
+   `smelt config schema > .smelt.schema.json`.
+
+   You can upgrade a shared installed policy before or after this step. The
+   command reads either version and leaves the package alone, but `smelt check`
+   needs the upgraded policy.
 3. Run `smelt check --select meta/unused-suppression --fix` to rename the
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
@@ -39,8 +42,8 @@ JSON reports use schema version 3. Read `rule` on findings and `name` on
 catalog entries. The old `code` field is gone. Debt format 3 identifies rules by
 name. Old baselines cannot be relabeled safely because a merged rule may report
 new findings. Keep a copy of the old baseline, compare findings without debt,
-and review each outstanding exception before recording a new baseline.
-
+and review each outstanding exception before recording a new baseline with
+`smelt debt`.
 
 ## Inline call arguments
 
