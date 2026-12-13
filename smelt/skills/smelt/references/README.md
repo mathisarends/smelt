@@ -59,7 +59,7 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-Moving to YAML v3? See the [upgrade guide](docs/upgrading.md#upgrade-to-yaml-version-3).
+Upgrading to 0.25.0? It needs YAML version 3. See the [upgrade guide](docs/upgrading.md#upgrade-to-yaml-version-3).
 
 | You want to… | Command |
 | --- | --- |
@@ -85,7 +85,7 @@ repos:
         name: smelt
         entry: smelt check --staged --fail-on warning
         language: python
-        additional_dependencies: [smelt-cli==0.24.0]
+        additional_dependencies: [smelt-cli==0.25.0]
         pass_filenames: false
         always_run: true
         require_serial: true
