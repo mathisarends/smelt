@@ -7,7 +7,7 @@ a check at each step:
 | --- | --- |
 | Before writing a file | `smelt context <path> --guide` |
 | After an edit | `smelt check --changed --format concise` |
-| When stuck | `smelt explain <code>` |
+| When stuck | `smelt explain <rule>` |
 | At commit | the staged prek hook |
 | In CI | `smelt check --fail-on warning` |
 
@@ -25,7 +25,7 @@ After upgrading Smelt, run `smelt skill install --force`.
 Before editing, run `smelt context <feature-or-path>` to read the applicable policy
 and `smelt context <path> --guide` for the instructions to write the file by.
 After editing, run `smelt check --changed --format concise` and address new findings.
-Use `smelt explain <code>` for the rule's intent and repair advice.
+Use `smelt explain <rule>` for the rule's intent and repair advice.
 Run focused tests, stage your changes, then run `prek run --all-files`.
 Inspect and stage any hook fixes, and rerun until the checks pass.
 Do not disable rules or record debt just to pass a check.

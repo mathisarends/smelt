@@ -10,7 +10,7 @@ Points that are easy to get wrong:
   CONTRIBUTING.md (`redundant-`, `missing-`, `forbidden-`, `excess-`,
   `prefer-<alternative>`, ...). Never start a new name with `no-`,
   `unnecessary-`, `review-`, `require-` or `check-`.
-- Allocate codes from the live catalog (`uv run smelt rules --format json`) and
-  regenerate with `uv run python scripts/generate.py` after registering a rule.
+- New rules have no numeric code; set `code = name`. Regenerate with
+  `uv run python scripts/generate.py` after registering a rule.
 - Run `uv run ruff format --check .` in addition to prek before pushing; CI
   rejects unformatted files.

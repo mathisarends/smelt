@@ -79,10 +79,10 @@ Do not lower the severity or baseline the new findings to obtain a pass.
 
 ## Capability checklist for the v3 schema
 
-The following are compatibility requirements and proposed placements for
-advanced cases. The exact syntax beyond the billing example remains open.
+The following records where the design placed each v2 setting. The
+[configuration guide](../configuration.md) describes the syntax that shipped.
 
-| Existing v2 surface | What the v3 design needs to preserve |
+| v2 surface | What v3 preserves |
 | --- | --- |
 | `extends`, workspace members, `style.overrides` | Apply bases in order, then root, owning member and closest applicable package. Preserve relative paths, member ownership, reasons for weaker member settings and the distinction between an omitted setting and an empty collection. Move `style.overrides` to `overrides`. |
 | `plugins` | Keep local rules addressable by qualified names. Check for namespace collisions with new built-in families such as `api`. |

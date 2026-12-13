@@ -41,7 +41,7 @@ smelt rules --unconfigured --counts  # undecided rules, fewest findings first
 smelt debt                           # record today's violations as known debt
 smelt debt --prune                   # drop debt entries that were fixed
 smelt debt --show src/app            # inspect stored debt for a file/directory
-smelt debt --show --format json      # inspect the grouped version-2 baseline
+smelt debt --show --format json      # inspect the grouped version-3 baseline
 smelt config show                    # the resolved config
 smelt config show --sources --format json  # policy inputs and explicit value origins
 smelt config schema                  # the JSON schema of smelt.yml
@@ -58,7 +58,7 @@ config targets. All targets are checked before any write.
 from a member it maintains only that member's baseline. `--prune` never creates a
 new member scope. Workspace-wide `debt --show --format json` returns one object
 with a `files` map when several baselines are selected; one selected file retains
-the normal version-2 document. Stored paths remain workspace-relative.
+the normal version-3 document. Stored paths remain workspace-relative.
 
 Normal checks are read-only. A finding can carry a fix: concrete text edits
 with an applicability. `--fix` applies the `safe` fixes of visible findings,

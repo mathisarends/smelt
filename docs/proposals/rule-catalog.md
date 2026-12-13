@@ -1,10 +1,10 @@
 # Rule catalog redesign
 
-**Accepted design, available for migration review.** Smelt will expose 114 rules in
+**Implemented with YAML version 3.** Smelt has 114 built-in rules in
 11 families. The [mapping](#catalog-map) covers all 122 diagnostics in
 [the original catalog](https://github.com/mathisarends/smelt/blob/82801fd04ad4ef830324409d8bc8bdbfae667dd5/smelt/rules/catalog.json).
 This decision covers the rule boundaries, family assignments and names.
-The [selection guide](../rule-selection.md) describes the CLI that ships today.
+The [selection guide](../rule-selection.md) describes how to enable and select them.
 
 The [configuration decision](config-v3.md) defines how these rules are
 selected. The [identifier decision](#identifiers-at-cutover) retires the old
@@ -82,7 +82,7 @@ Codes are short, but their prefixes can become misleading. For example,
 where to look and what the exception allows.
 
 For example, consider an externally loaded function that appears to have only
-test callers. The following example uses the proposed name.
+test callers:
 
 ```python
 def load_plugin():  # smelt: ignore[visibility/prefer-private-symbol] -- Loaded by the external plugin host.
@@ -104,16 +104,10 @@ may no longer apply.
   creating a second set of selectors.
 - Version the baseline format if identity changes. Require an explicit
   migration or review of incompatible entries. Rebuilding a baseline from all
-  current findings could accept new debt. The existing
-  [fingerprints](../../smelt/diagnostics/debt.py) use codes, including a
-  [historical mapping](../../smelt/diagnostics/legacy_codes.py).
+  current findings could accept new debt.
 
-The current [registry tests](../../tests/rules/test_registry.py) tie code
-prefixes to families. [Inline suppressions](../../native/checker/suppressions.rs)
-resolve names to codes. Both assumptions need revisiting at cutover.
 Use [the read-only migration review](../configuration.md#reviewing-the-v3-rule-catalog)
-to compare a project's effective v2 selections against this map. The checker
-still applies v2 selectors and exceptions.
+to compare a project's effective v2 selections against this map.
 
 ## Catalog map
 

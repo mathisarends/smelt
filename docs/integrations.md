@@ -18,7 +18,7 @@ Add this to your `AGENTS.md` or `CLAUDE.md`:
 Before implementing, run `smelt context <feature-or-path>` to see what applies
 and `smelt context <path> --guide` for the instructions to write the file by.
 After editing, run `smelt check --changed --format concise` and fix new findings.
-Use `smelt explain <code>` when unsure, then run focused tests. Stage the intended
+Use `smelt explain <rule>` when unsure, then run focused tests. Stage the intended
 changes and run `smelt check --staged --fail-on warning` and `prek run --all-files`.
 If a hook changes files or fails, inspect its output,
 fix the cause, and rerun the checks until they pass. Review and stage any hook
