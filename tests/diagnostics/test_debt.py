@@ -321,5 +321,5 @@ def test_fingerprints_use_rule_names_and_old_debt_requires_review(
         fingerprint(violation, "x =  1")
         == (hashlib.sha256(payload.encode()).hexdigest()[:32])
     )
-    with pytest.raises(ConfigError, match="Review old entries"):
+    with pytest.raises(ConfigError, match="Keep a copy of this file"):
         Debt.load(path)

@@ -10,7 +10,7 @@ from smelt.config import load_config
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rule_migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import v3_rule_name
+from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
 from tests.helpers import MEMBER_ARCHITECTURES, write_project
 
 
@@ -201,13 +201,61 @@ def test_comments_require_review_without_matching_strings(
     assert (tmp_path / "app/__init__.py").read_text(encoding="utf-8") == source
 
 
-def test_retired_options_and_debt_require_review(tmp_path: Path) -> None:
+_RECORDED = (
+    '{"version": 2, "violations": [{"rule": "ARC001", "fingerprints": ["0a1b"]}]}'
+)
+
+
+@pytest.mark.parametrize(
+    ("baseline", "decisions"),
+    [
+        (_RECORDED, 1),
+        ('{"version": 2, "violations": []}', 0),
+        ('{"version": 3, "violations": []}', 0),
+        (None, 0),
+    ],
+)
+def test_only_a_baseline_with_old_findings_requires_review(
+    tmp_path: Path, baseline: str | None, decisions: int
+) -> None:
+    if baseline is not None:
+        (tmp_path / "accepted.json").write_text(baseline, encoding="utf-8")
+    result = _review(tmp_path, "debt: accepted.json\n")
+    assert len(result.decisions) == decisions
+    for decision in result.decisions:
+        assert "accepted.json" in decision
+        assert "remove the file and its debt setting" in decision
+
+
+@pytest.mark.parametrize(
+    "retired",
+    # The migration splits a selector of several rules before the review.
+    sorted(key for key in migration_catalog() if not v2_rule_names(key)),
+)
+def test_review_resolves_every_selector_retired_before_v3(
+    tmp_path: Path, retired: str
+) -> None:
+    result = _review(tmp_path, f"rules: {{{retired}: off}}\n")
+    assert result.decisions == ()
+
+
+def test_review_names_the_v3_rule_of_a_selector_renamed_within_v2(
+    tmp_path: Path,
+) -> None:
     result = _review(
         tmp_path,
-        """debt: accepted.json
+        """rules: {modeling/forbidden-base-class-affix: warning}
+ignore:
+  - {rule: complexity/complex-comprehension, modules: [app], reason: Generated}
+  - {rule: private-module-import, modules: [app], reason: Plugin}
 """,
     )
-    assert any("accepted.json" in issue for issue in result.decisions)
+    assert result.decisions == ()
+    assert result.changes == (
+        "smelt.yml rules: modeling/forbidden-base-class-affix -> modeling/forbidden-class-affix",
+        "ignore[0].rule: complexity/complex-comprehension -> complexity/excess-comprehension-steps",
+        "ignore[1].rule: private-module-import -> api/forbidden-module-import",
+    )
 
 
 def test_new_api_family_reserves_its_namespace_without_absorbing_plugin_rules(

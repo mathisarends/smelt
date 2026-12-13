@@ -5,9 +5,11 @@ from typing import TYPE_CHECKING
 import pytest
 import yaml
 
+from smelt import __version__
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.config.models import RuleOverride
+from smelt.config.schema import schema_url
 from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 
 if TYPE_CHECKING:
@@ -716,6 +718,78 @@ ignore: [{rule: LAY003, paths: [app/_tool.py], reason: Generated}]
     assert main([*args, "--write"]) == 0
     [entry] = yaml.safe_load(path.read_text(encoding="utf-8"))["ignore"]
     assert entry["rule"] == "layout/module-name-convention"
+
+
+def test_migrate_converts_selectors_retired_before_the_last_v2_release(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """version: 2
+project: {root_packages: [app]}
+rules: {modeling/forbidden-base-class-affix: error, complexity/constructor-logic: hint}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0, (
+        capsys.readouterr().err
+    )
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == {
+        "modeling/forbidden-class-affix": "error",
+        "complexity/excess-constructor-decisions": "hint",
+    }
+
+
+def test_migrate_converts_empty_baselines_and_keeps_recorded_ones(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+            "app/__init__.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+    debt = tmp_path / "debt.json"
+    args = ["--config", str(path), "config", "migrate"]
+    recorded = (
+        '{"version": 2, "violations": [{"rule": "ARC001", "fingerprints": ["0a1b"]}]}'
+    )
+    debt.write_text(recorded, encoding="utf-8")
+
+    assert main([*args, "--write"]) == 2
+    assert "the findings in debt.json cannot be converted" in capsys.readouterr().err
+    assert debt.read_text(encoding="utf-8") == recorded
+
+    empty = '{\n  "version": 2,\n  "violations": []\n}\n'
+    debt.write_text(empty, encoding="utf-8")
+    assert main(args) == 0
+    assert (
+        "debt.json: Updated the empty baseline to version 3." in capsys.readouterr().out
+    )
+    assert debt.read_text(encoding="utf-8") == empty
+
+    assert main([*args, "--write"]) == 0
+    assert debt.read_text(encoding="utf-8") == empty.replace("2", "3")
+    assert main(["--config", str(path), "check"]) == 0
+
+
+def test_migrate_updates_the_editor_schema_with_the_version(tmp_path: Path) -> None:
+    modeline = "# yaml-language-server: $schema={}\n"
+    policy = "version: 2\nproject: {root_packages: [app]}\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": modeline.format(schema_url("0.23.0")) + policy,
+            "app/__init__.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    expected = modeline.format(schema_url(__version__))
+    assert path.read_text(encoding="utf-8").startswith(expected)
 
 
 def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:

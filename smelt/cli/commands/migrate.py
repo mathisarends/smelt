@@ -1,16 +1,21 @@
 from __future__ import annotations
 
 import difflib
+import json
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from smelt import __version__
 from smelt.analysis.context import AnalysisContext
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError
 from smelt.config import ConfigError, load_config
 from smelt.config.errors import ConfigIssue
 from smelt.config.loader import config_files, discover_config, raw_config
+from smelt.config.schema import update_schema_url
 from smelt.config.source import SourceStore
+from smelt.config.workspace import debt_scopes
+from smelt.diagnostics.debt import Debt, outdated_violations
 from smelt.engine.migration import (
     LayerModuleMigration,
     Migration,
@@ -28,6 +33,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.cli.support import Console
+    from smelt.config.loader import LoadedConfig
     from smelt.engine.rule_migration import RuleReview
 
 
@@ -117,6 +123,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
             enablements,
         )
     )
+    files |= _empty_debt(loaded)
     base = loaded.root
     for file in files.values():
         label = _label(file.path, base)
@@ -150,6 +157,20 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         for file in changed:
             _replace(file.path, file.original, file.content)
     return EXIT_OK
+
+
+def _empty_debt(loaded: LoadedConfig) -> dict[Path, _File]:
+    """Baselines that accept nothing, converted because no finding can get lost."""
+    files: dict[Path, _File] = {}
+    for scope in debt_scopes(loaded.config):
+        path = loaded.root / scope.path
+        if outdated_violations(path) == []:
+            files[path] = _File(path)
+            content = json.dumps(Debt([]).to_json(), indent=2) + "\n"
+            files[path].apply(
+                Migration(content, ("Updated the empty baseline to version 3.",))
+            )
+    return files
 
 
 def _review_v3(path: Path, console: Console) -> int:
@@ -237,9 +258,17 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
             project_limits=project_limits if source in bases else frozenset(),
         )
         file.apply(migration)
+        file.apply(_updated_schema(file.after))
         if source in inputs.project:
             inherited_rules = migration.configured_rules
     return files
+
+
+def _updated_schema(text: str) -> Migration:
+    """The schema of an earlier release rejects the version the migration writes."""
+    updated = update_schema_url(text, __version__)
+    notes = () if updated == text else ("Updated the editor schema URL.",)
+    return Migration(updated, notes)
 
 
 def _preview(files: Mapping[Path, _File], bases: SourceStore) -> _Preview:

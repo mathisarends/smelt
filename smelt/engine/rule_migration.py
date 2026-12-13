@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from smelt.analysis.context import AnalysisContext
 from smelt.analysis.errors import AnalysisError
 from smelt.config.workspace import debt_scopes
+from smelt.diagnostics.debt import outdated_violations
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.diagnostics.violation import Category
 from smelt.engine.rule_settings import RuleSettings
@@ -20,7 +21,12 @@ from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
 from smelt.rules.project import ProjectRule
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import v2_rule_names, v3_rule_name
+from smelt.rules.renames import (
+    migration_catalog,
+    v2_rule_name,
+    v2_rule_names,
+    v3_rule_name,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -72,7 +78,12 @@ _V2_POLICY = {
 class _ReviewRuleSet(RuleSet):
     def selectors(self) -> dict[str, str]:
         selectors = super().selectors()
-        selectors |= {code: selectors[name] for code, name in V2_NAMES.items()}
+        # Releases before v3 also renamed rules; their last v2 name decides.
+        selectors |= {
+            key: selectors[name]
+            for key in migration_catalog()
+            if (name := v2_rule_name(key)) in selectors
+        }
         # Shared bases and reviewed files can already use the new names.
         return selectors | {
             v3_rule_name(name): selectors[name]
@@ -84,11 +95,11 @@ class _ReviewRuleSet(RuleSet):
         previous = v2_rule_names(code_or_name)
         if len(previous) == 1:
             return super().lookup(previous[0])
-        return super().lookup(V2_NAMES.get(code_or_name.upper(), code_or_name))
+        return super().lookup(v2_rule_name(code_or_name))
 
     def matching_codes(self, selector: str) -> tuple[str, ...]:
-        if selector in _MERGED:
-            previous = v2_rule_names(selector)
+        previous = v2_rule_names(selector)
+        if len(previous) > 1:
             return tuple(rule.code for rule in self.rules if rule.name in previous)
         return super().matching_codes(selector)
 
@@ -312,7 +323,13 @@ def _policies(loaded: LoadedConfig) -> Iterator[str]:
         if declaration.name.startswith("api/"):
             yield f"plugins: move {declaration.name} out of the new built-in api family"
     for scope in debt_scopes(config):
-        yield f"debt: review stored finding identities in {scope.path} before migration"
+        # An empty baseline has nothing to review; the migration converts it.
+        if outdated_violations(loaded.root / scope.path, store=loaded.source):
+            yield (
+                f"debt: the findings in {scope.path} cannot be converted; keep a copy for "
+                "review, then remove the file and its debt setting. After the migration, "
+                "`smelt debt` records a new baseline"
+            )
 
 
 _DIRECTIVE = re.compile(
