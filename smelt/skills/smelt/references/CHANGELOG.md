@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The check summary counts the findings YAML `ignore` entries hide as
+  `N ignored by policy`, apart from inline exceptions in `suppressed`. JSON
+  reports add `summary.ignored`; `--show-coverage` adds `coverage.ignores` with
+  each entry's count and reason, which `--verbose` and `--show-coverage` also
+  list in text. [Details](docs/configuration.md#where-an-exception-belongs).
+  **Compatibility:** after a complete check, `meta/unused-suppression` now
+  reports an `ignore` entry that hid nothing, such as one whose paths match no
+  file. Remove the entry or fix its paths.
 - An inline exception that does not fit beside its code can stand on its own
   line above the statement as `# smelt: ignore-next[<rule>] -- <reason>`. It
   covers that statement, and above a decorator the definition's header too.

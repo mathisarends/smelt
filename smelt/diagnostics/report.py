@@ -63,6 +63,8 @@ class Report:
     rules: list[RuleMeta] = field(default_factory=list)
     fail_on: Severity = Severity.ERROR
     suppressed: int = 0
+    # findings YAML ignore entries hid
+    ignored: int = 0
     in_debt: int = 0
     scope: tuple[str, ...] = ()
     checked_files: int = 0
@@ -108,5 +110,6 @@ class Report:
             "hints": self.count(Severity.HINT),
             "modules": self.modules,
             "suppressed": self.suppressed,
+            "ignored": self.ignored,
             "in_debt": self.in_debt,
         }

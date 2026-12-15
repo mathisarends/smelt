@@ -1207,7 +1207,7 @@
     "architecture_scoped": false,
     "scope": "project",
     "fix_availability": "sometimes",
-    "summary": "An inline suppression is unused or names an unknown identifier.",
+    "summary": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier.",
     "activation": null
   },
   {

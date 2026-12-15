@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.render.text import render_concise, render_text
+from smelt.diagnostics.render.text import (
+    render_concise,
+    render_ignore_usage,
+    render_text,
+)
 from smelt.diagnostics.report import ConfigurationDiagnostic
 from smelt.diagnostics.violation import ImportLink, Severity
 from smelt.engine.check import CheckOptions
@@ -20,6 +24,53 @@ if TYPE_CHECKING:
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 # A Python dictionary printed as it is, or a SHA-256 digest.
 RAW_EVIDENCE = re.compile(r"\{'|\b[0-9a-f]{64}\b")
+
+
+class TestIgnoredByPolicy:
+    def test_summary_counts_findings_ignore_entries_hide(self, report: Report) -> None:
+        report.ignored = 11
+
+        out = render_text(report, read_line)
+
+        assert out.endswith(
+            "1 suppressed · 11 ignored by policy · 2 in debt · 4 modules\n"
+        )
+
+    def test_each_entry_is_listed_with_its_count_and_reason(self) -> None:
+        coverage = {
+            "ignores": [
+                {
+                    "key": "ignore[0]",
+                    "source": "smelt.yml",
+                    "rule": "complexity/excess-attribute-depth",
+                    "modules": [],
+                    "paths": ["app/bridge/**"],
+                    "reason": "Bridge payloads mirror the API.",
+                    "ignored": 11,
+                },
+                {
+                    "key": "members.libs/core.ignore[0]",
+                    "source": "libs/core/smelt.yml",
+                    "rule": "architecture",
+                    "modules": ["core.legacy.**"],
+                    "paths": ["libs/core/scripts/*.py"],
+                    "reason": "Scheduled for removal.",
+                    "ignored": 0,
+                },
+            ]
+        }
+
+        assert render_ignore_usage(coverage) == (
+            "Ignored by policy:\n"
+            "  smelt.yml ignore[0]: 11 complexity/excess-attribute-depth in "
+            "app/bridge/** — Bridge payloads mirror the API.\n"
+            "  libs/core/smelt.yml members.libs/core.ignore[0]: 0 architecture in "
+            "libs/core/scripts/*.py, core.legacy.** — Scheduled for removal.\n"
+        )
+
+    def test_a_configuration_without_entries_lists_nothing(self) -> None:
+        assert render_ignore_usage({"ignores": []}) == ""
+        assert render_ignore_usage(None) == ""
 
 
 class TestViolations:

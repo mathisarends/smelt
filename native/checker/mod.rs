@@ -50,6 +50,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use suppressions::Suppression;
 use violation::Violation;
 
@@ -145,6 +146,8 @@ struct Baseline {
 pub(crate) struct Outcome {
     pub(crate) violations: Vec<Value>,
     pub(crate) suppressed: usize,
+    /// The findings YAML `ignore` entries hid.
+    pub(crate) ignored: usize,
     pub(crate) coverage: Value,
     pub(crate) modules: usize,
     pub(crate) paths: Vec<String>,
@@ -231,6 +234,7 @@ fn respond_to_check() -> i32 {
             json!({
                 "violations": outcome.violations,
                 "suppressed": outcome.suppressed,
+                "ignored": outcome.ignored,
                 "coverage": outcome.coverage,
                 "modules": outcome.modules,
                 "paths": outcome.paths,
@@ -697,7 +701,7 @@ fn check_files(
             && meta_rule("meta/uncovered-package-facade").is_some()
             && configured.contains("api/prefer-facade-import"));
     let mut ownership_issues = Vec::new();
-    let (mut violations, suppressed, coverage, digests, features) = (|| {
+    let (mut violations, suppressed, ignored, coverage, digests, features) = (|| {
         let parsed = profile::time("parse sources", || parse_sources(&sources, needs_syntax))?;
         let source_pairs: Vec<(&SourceFile, &ParsedSource)> =
             sources.iter().copied().zip(&parsed).collect();
@@ -1007,7 +1011,7 @@ fn check_files(
         let found = dependencies::deduplicate(outcomes.into_iter().flatten().collect());
         let mut by_path: HashMap<String, Vec<Violation>> = HashMap::new();
         for violation in found {
-            if !ignores.covers(&violation) {
+            if !ignores.hides(&violation) {
                 by_path
                     .entry(violation.path.clone())
                     .or_default()
@@ -1096,14 +1100,14 @@ fn check_files(
             };
             let evidence: Vec<Violation> = uncovered_imports(&inputs)
                 .into_iter()
-                .filter(|evidence| !ignores.covers(evidence))
+                .filter(|evidence| !ignores.excludes(evidence))
                 .collect();
             configuration.extend(uncovered_facades(&inputs, &evidence, rule, severity));
         }
         violations.extend(
             configuration
                 .into_iter()
-                .filter(|violation| !ignores.covers(violation)),
+                .filter(|violation| !ignores.hides(violation)),
         );
         drop(configuration_span);
         let coverage_span = profile::span("coverage report");
@@ -1131,10 +1135,21 @@ fn check_files(
                 configuration_findings,
                 meta_rule("meta/unused-allowance"),
             );
-            violations.extend(findings.into_iter().filter(|item| !ignores.covers(item)));
+            violations.extend(findings.into_iter().filter(|item| !ignores.hides(item)));
         }
+        let unused_ignore = meta_rule("meta/unused-suppression").filter(|_| {
+            configuration_findings
+                && coverage["omitted_workspace_members"]
+                    .as_array()
+                    .is_none_or(Vec::is_empty)
+        });
+        let (ignored, usage, unused) = ignores.usage(request, &audit, unused_ignore);
+        if !usage.is_empty() {
+            coverage["ignores"] = Value::Array(usage);
+        }
+        violations.extend(unused.into_iter().filter(|item| !ignores.covers(item)));
         drop(coverage_span);
-        Ok::<_, String>((violations, suppressed, coverage, digests, features))
+        Ok::<_, String>((violations, suppressed, ignored, coverage, digests, features))
     })()?;
     let _span = profile::span("build report");
     violations.sort_by(Violation::compare);
@@ -1168,6 +1183,7 @@ fn check_files(
     Ok(Outcome {
         violations: report,
         suppressed,
+        ignored,
         coverage,
         modules: files.sources.len(),
         paths,
@@ -1376,21 +1392,29 @@ fn path_patterns(patterns: &[String]) -> Result<Vec<PathPattern>, String> {
         .collect()
 }
 
-struct Ignores {
-    entries: Vec<IgnoreRule>,
+struct Ignores<'a> {
+    entries: Vec<IgnoreRule<'a>>,
 }
 
-struct IgnoreRule {
+struct IgnoreRule<'a> {
+    entry: &'a config::IgnoreEntry,
     codes: BTreeSet<String>,
     modules: Vec<ModulePattern>,
     paths: Vec<PathPattern>,
+    /// The findings this entry hid; one an earlier entry hides is not counted again.
+    hidden: AtomicUsize,
+    /// Whether the entry left out evidence another rule reads, which uses it too.
+    excluded: AtomicBool,
 }
 
-impl Ignores {
-    fn new(request: &Request, settings: &Settings) -> Result<Self, String> {
+impl<'a> Ignores<'a> {
+    fn new(request: &'a Request, settings: &Settings) -> Result<Self, String> {
         let mut entries = Vec::with_capacity(request.ignore_entries.len());
         for entry in &request.ignore_entries {
             entries.push(IgnoreRule {
+                entry,
+                hidden: AtomicUsize::new(0),
+                excluded: AtomicBool::new(false),
                 codes: settings.matching_codes(&entry.rule),
                 modules: entry
                     .modules
@@ -1407,17 +1431,111 @@ impl Ignores {
         Ok(Self { entries })
     }
 
-    fn covers(&self, violation: &Violation) -> bool {
+    /// The first entry that matches `violation`.
+    fn matching(&self, violation: &Violation) -> Option<&IgnoreRule<'a>> {
         // Strict coverage cannot be ignored; reasoned exclusions are the only way out.
-        violation.code != STRICT_COVERAGE
-            && self.entries.iter().any(|entry| {
-                entry.codes.contains(&violation.code)
-                    && (violation
-                        .source_module
-                        .as_deref()
-                        .is_some_and(|module| entry.modules.iter().any(|p| p.matches(module)))
-                        || entry.paths.iter().any(|p| p.matches(&violation.path)))
+        if violation.code == STRICT_COVERAGE {
+            return None;
+        }
+        self.entries.iter().find(|entry| {
+            entry.codes.contains(&violation.code)
+                && (violation
+                    .source_module
+                    .as_deref()
+                    .is_some_and(|module| entry.modules.iter().any(|p| p.matches(module)))
+                    || entry.paths.iter().any(|p| p.matches(&violation.path)))
+        })
+    }
+
+    /// Whether an entry matches `violation`, without counting it as hidden.
+    fn covers(&self, violation: &Violation) -> bool {
+        self.matching(violation).is_some()
+    }
+
+    /// Whether an entry leaves out `evidence`, a finding another rule reads; the
+    /// entry is then in use although it hides no finding.
+    fn excludes(&self, evidence: &Violation) -> bool {
+        self.matching(evidence)
+            .inspect(|entry| entry.excluded.store(true, Ordering::Relaxed))
+            .is_some()
+    }
+
+    /// Whether an entry hides the finding `violation`, counted on that entry.
+    fn hides(&self, violation: &Violation) -> bool {
+        self.matching(violation)
+            .inspect(|entry| {
+                entry.hidden.fetch_add(1, Ordering::Relaxed);
             })
+            .is_some()
+    }
+
+    /// How many findings the entries hid, each entry's count for the coverage
+    /// report, and an unused-suppression finding per entry that hid nothing.
+    ///
+    /// An entry is judged only when `unused` is set, which a scoped run never
+    /// does, and when the run executed every enabled rule the entry names.
+    fn usage(
+        &self,
+        request: &Request,
+        audit: &SuppressionAudit<'_>,
+        unused: Option<(&CatalogRule, &str)>,
+    ) -> (usize, Vec<Value>, Vec<Violation>) {
+        let mut total = 0;
+        let mut usage = Vec::with_capacity(self.entries.len());
+        let mut found = Vec::new();
+        for rule in &self.entries {
+            let entry = rule.entry;
+            let hidden = rule.hidden.load(Ordering::Relaxed);
+            total += hidden;
+            let source = request.policy_source(&entry.key);
+            usage.push(json!({
+                "key": entry.key, "source": source, "rule": entry.rule,
+                "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
+                "ignored": hidden,
+            }));
+            let checked = rule
+                .codes
+                .iter()
+                .filter(|code| audit.enabled.contains(code.as_str()))
+                .all(|code| audit.checked.contains(code.as_str()));
+            let used = hidden > 0 || rule.excluded.load(Ordering::Relaxed);
+            if let Some((meta, severity)) = unused.filter(|_| !used && checked) {
+                found.push(Violation {
+                    code: meta.code.clone(),
+                    rule: meta.name.clone(),
+                    category: meta.category.clone(),
+                    severity: severity.to_owned(),
+                    message: format!("unused ignore entry {} ({})", entry.key, entry.rule),
+                    path: source,
+                    line: None,
+                    column: None,
+                    end_line: None,
+                    end_column: None,
+                    source_module: None,
+                    target_module: None,
+                    import_chain: Vec::new(),
+                    feature: None,
+                    layer: None,
+                    edge: None,
+                    expected: json!({
+                        "key": entry.key, "rule": entry.rule, "modules": entry.modules,
+                        "paths": entry.paths, "reason": entry.reason,
+                    }),
+                    hint: Some(
+                        if rule.codes.iter().all(|code| code == STRICT_COVERAGE) {
+                            "Strict coverage cannot be ignored. Give the files a policy \
+                             or a reasoned `project.exclude` entry, then remove this entry."
+                        } else {
+                            "Remove the entry; no finding of its rule lies in its paths or \
+                             modules. A pattern that matches no file hides nothing."
+                        }
+                        .to_owned(),
+                    ),
+                    fix: None,
+                });
+            }
+        }
+        (total, usage, found)
     }
 }
 

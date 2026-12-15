@@ -89,6 +89,8 @@ def _counts(report: Report, findings: list[Violation], brief: RuleBrief) -> str:
         parts.append(f"{report.in_debt} in debt (--no-debt lists them)")
     if report.suppressed:
         parts.append(f"{report.suppressed} suppressed")
+    if report.ignored:
+        parts.append(f"{report.ignored} ignored by policy")
     return _SEPARATOR.join(parts)
 
 
