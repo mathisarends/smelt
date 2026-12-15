@@ -1,5 +1,5 @@
 modules: 389, suppressed: 7, in debt: 0
-coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 347, "uncovered": 1} complete=False
+coverage: {"excluded": 0, "facade": 42, "governed": 0, "test_support": 1, "unclassified": 347, "uncovered": 1} complete=False
 api/reexport-convention parity/reexport_styles/alias/__init__.py:1:21 warning fix mark the re-export of Event with a same-name alias
 api/reexport-convention parity/reexport_styles/alias/multi/__init__.py:2:5 warning fix mark the re-export of Event with a same-name alias
 api/reexport-convention parity/reexport_styles/alias/multi/__init__.py:3:5 warning fix mark the re-export of Other with a same-name alias

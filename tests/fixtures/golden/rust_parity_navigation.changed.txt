@@ -1,5 +1,5 @@
 modules: 6, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 5, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 0, "unclassified": 5, "uncovered": 0} complete=False
 complexity/duplicate-function app/client.py:170:1 warning Function factory repeats factory in app/client_copy.py
 complexity/duplicate-function app/client_copy.py:170:1 warning Function factory repeats factory in app/client.py
 complexity/excess-attribute-depth app/client_copy.py:100:9 hint review method call through self.generic.client; it traverses 2 instance attributes

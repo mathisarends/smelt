@@ -1,5 +1,5 @@
 modules: 28, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 10, "governed": 0, "unclassified": 18, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=False
 architecture/uncovered-source src/app/billing/__init___copy.py:None:None error src/app/billing/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source src/app/billing/payment.py:None:None error src/app/billing/payment.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source src/app/billing/stripe/__init___copy.py:None:None error src/app/billing/stripe/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

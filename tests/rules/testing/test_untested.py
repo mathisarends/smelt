@@ -57,6 +57,20 @@ def test_mirrored_test_covers_the_module(tmp_path: Path) -> None:
     assert violations(root, ONLY_TST012) == []
 
 
+def test_test_support_at_the_mirrored_path_is_no_test(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/billing/invoice.py": BEHAVIOUR,
+            "tests/billing/invoice.py": "def make_invoice():\n    return []\n",
+        },
+    )
+
+    [found] = violations(root, ONLY_TST012)
+
+    assert found.expected == {"test_path": "tests/billing/test_invoice.py"}
+
+
 def test_custom_mirror_pattern_decides_the_test_path(tmp_path: Path) -> None:
     root = _project(
         tmp_path,

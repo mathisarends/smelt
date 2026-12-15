@@ -1,5 +1,5 @@
 modules: 6, suppressed: 6, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 5, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 1, "unclassified": 5, "uncovered": 0} complete=False
 architecture/uncovered-source audit/cases.py:None:None error audit/cases.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source audit/cases_copy.py:None:None error audit/cases_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source audit/ignored.py:None:None error audit/ignored.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

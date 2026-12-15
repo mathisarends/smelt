@@ -50,6 +50,8 @@ class FileIndex:
     sources: dict[str, SourceFile] = field(default_factory=dict)
     packages: dict[str, PackageDir] = field(default_factory=dict)
     tests: dict[str, TestFile] = field(default_factory=dict)
+    # The other Python files below the test roots, such as shared fakes.
+    test_support: dict[str, TestFile] = field(default_factory=dict)
     missing_root_packages: list[str] = field(default_factory=list)
     # YAML files by name alone, listed when a file naming policy reads them.
     yaml_paths: tuple[str, ...] = ()
@@ -114,18 +116,22 @@ class FileIndex:
             )
             for entry in inventory["sources"]
         }
-        tests = {
-            entry["path"]: TestFile(
-                entry["path"], base / entry["path"], entry["test_root"]
-            )
-            for entry in inventory["tests"]
-        }
+        tests, test_support = (
+            {
+                entry["path"]: TestFile(
+                    entry["path"], base / entry["path"], entry["test_root"]
+                )
+                for entry in inventory[key]
+            }
+            for key in ("tests", "test_support")
+        )
         return cls(
             root=base,
             config=config,
             sources=sources,
             packages=packages,
             tests=tests,
+            test_support=test_support,
             missing_root_packages=list(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             store=store,

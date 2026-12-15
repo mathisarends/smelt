@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from smelt.model import ModuleInfo
 
 type CoverageStatus = Literal[
-    "governed", "facade", "unclassified", "uncovered", "excluded"
+    "governed", "facade", "unclassified", "uncovered", "excluded", "test_support"
 ]
 
 
@@ -111,6 +111,7 @@ class CoverageIndex:
                     "unclassified",
                     "uncovered",
                     "excluded",
+                    "test_support",
                 )
             },
             "scan_roots": list(self.scan_roots),
