@@ -45,12 +45,17 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
         "source": "base.yml",
         "reason": "Keep parsing in the adapter.",
     }
-    target = resolve_target(result.context, "app/store.py")
+    # An allowed importer sees the policy with its reason and declaring file.
+    target = resolve_target(result.context, "app/adapters/reader.py")
     brief = build_briefing(
         result.context, target, result.report, loaded=load_config(root / "smelt.yml")
     )
     assert brief.to_json()["importers"]["yaml"]["source"] == "base.yml"
-    assert "Keep parsing in the adapter." in render_briefing(brief, result.context)
+    rendered = render_briefing(brief, result.context)
+    assert "Direct importers of yaml (base.yml): app.skills.files, app.adapters.**" in (
+        rendered
+    )
+    assert "Keep parsing in the adapter." in rendered
 
 
 def test_relative_import_and_independent_layer_policy(tmp_path: Path) -> None:

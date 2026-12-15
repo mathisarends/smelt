@@ -27,6 +27,7 @@ from smelt.engine.coverage import effective_coverage
 from smelt.engine.git_source import GitSourceStore
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from smelt.config.loader import LoadedConfig
@@ -45,6 +46,8 @@ class NativeAnalysis:
     files: dict[str, Any] = field(default_factory=dict)
     # Each failed `architecture.canonical_exports` declaration, with why.
     ownership_issues: list[list[str]] = field(default_factory=list)
+    # The first-party modules each optional-import entry loads at startup.
+    startup_loads: tuple[Mapping[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +130,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     if "error" in data:
         raise AnalysisError(data["error"])
     facts = data["coverage"]
+    startup_loads = tuple(facts.pop("startup_loads", []))
     facts["contracts"] = [
         describe_contract(
             ResolvedContract(
@@ -157,6 +161,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         digests=data["digests"],
         files=data["files"],
         ownership_issues=data["ownership_issues"],
+        startup_loads=startup_loads,
     )
 
 

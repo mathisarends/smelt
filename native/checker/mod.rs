@@ -803,6 +803,8 @@ fn check_files(
         };
         let mut usage = Vec::new();
         let mut unresolved = Vec::new();
+        // Internal: what each optional-import entry loads, for `smelt context`.
+        let mut startup = Vec::new();
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             let imported_tests: &[(&SourceFile, &ParsedSource)] =
                 if imports_tests { &all_test_pairs } else { &[] };
@@ -820,6 +822,10 @@ fn check_files(
             };
             if let Some(index) = &imports {
                 unresolved.extend(index.unresolved().cloned());
+                startup.extend(dependencies::startup_loads(
+                    &request.architecture.optional_imports,
+                    index,
+                ));
             }
             let mut graph = |scope: &str,
                              import_rules: &[&CatalogRule],
@@ -1086,6 +1092,9 @@ fn check_files(
         })?;
         if !unresolved.is_empty() {
             coverage["unresolved_imports"] = Value::Array(unresolved);
+        }
+        if !startup.is_empty() {
+            coverage["startup_loads"] = Value::Array(startup);
         }
         if !usage.is_empty() {
             let findings = dependencies::allowances::finish(

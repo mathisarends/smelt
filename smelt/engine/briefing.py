@@ -306,6 +306,7 @@ def build_briefing(
             module,
             policy_file.config.architecture,
             source=lambda key: _policy_source(policy_file, key),
+            startup_loads=ctx.startup_loads,
         ),
         canonical_exports=dict(ctx.config.structure.canonical_exports),
         file_naming=ctx.config.structure.file_naming.model_dump(exclude_none=True),

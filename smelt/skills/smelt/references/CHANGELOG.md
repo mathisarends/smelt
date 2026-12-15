@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt context` lists only the dependency policies that concern the target:
+  the importer policies whose `only` list matches it, the optional extras that
+  name it as an entry, and the entry points that load it at startup with the
+  extras they must not load. One line counts the others. `--format json` keeps
+  every policy and adds `loaded_at_startup_by`.
 - `smelt debt` lists what a replaced baseline changes: each rule and path with
   new findings (`+`) and with resolved entries (`-`). A first baseline is
   summarized by rule, and `--prune` lists the entries it removes.
