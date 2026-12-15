@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt debt` lists what a replaced baseline changes: each rule and path with
+  new findings (`+`) and with resolved entries (`-`). A first baseline is
+  summarized by rule, and `--prune` lists the entries it removes.
+  **Compatibility:** in a uv workspace, a member without findings and without
+  a baseline no longer gets an empty `.smelt/debt.json` or a `debt:` key. An
+  existing member baseline is still updated when it becomes empty.
+
 ## [0.25.0] - 2026-12-13
 
 Smelt now reads only YAML version 3 and full rule names. `smelt config migrate`
