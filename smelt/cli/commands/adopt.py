@@ -17,6 +17,7 @@ from smelt.config.workspace import (
     member_config_files,
 )
 from smelt.diagnostics.debt import Debt
+from smelt.diagnostics.render.debt import render_debt_changes, render_rule_counts
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, relative_scope, run_check, snippet_reader
 from smelt.engine.inference import (
@@ -235,7 +236,16 @@ def _update_debt(
             f"Removed {len(resolved)} resolved entr{'y' if len(resolved) == 1 else 'ies'} "
             f"from {relative} ({remaining} remain)"
         )
+        if resolved:
+            console.print("\n".join(render_debt_changes([], resolved)))
     else:
+        replaced = path.is_file()
+        # A clean member needs no baseline; one it already has is still emptied.
+        if scope.member is not None and not current and not replaced:
+            console.print(f"Skipped {scope.member}: no findings to record")
+            return
+        recorded = Debt(eligible)
+        new, _, resolved = recorded.match(current, snippet)
         updated = Debt.from_violations(current, snippet)
         combined = Debt([*updated.entries, *dormant])
         combined.write(path)
@@ -243,6 +253,13 @@ def _update_debt(
             f"Wrote {relative} ({len(current)} violation{'s' * (len(current) != 1)}, "
             f"{len(updated.entries)} matching entr{'y' if len(updated.entries) == 1 else 'ies'})"
         )
+        changes = (
+            render_debt_changes(new, resolved)
+            if replaced
+            else render_rule_counts(current)
+        )
+        if changes:
+            console.print("\n".join(changes))
     if dormant:
         console.print(
             f"Kept {len(dormant)} unassessed debt entries for inactive or hint-only rules."
