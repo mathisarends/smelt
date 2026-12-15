@@ -1,5 +1,5 @@
 modules: 15, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 6, "governed": 0, "unclassified": 9, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
 architecture/uncovered-source single/alone.py:None:None error single/alone.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source single/sibling.py:None:None error single/sibling.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source styled/a.py:None:None error styled/a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

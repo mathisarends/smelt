@@ -2200,6 +2200,7 @@ class TestDebtCommand:
         assert (code, err) == (0, "")
         assert out == (
             "Wrote .smelt/debt.json (1 violation, 1 matching entry)\n"
+            "  1 architecture/forbidden-layer-dependency\n"
             "Added `debt: .smelt/debt.json` to smelt.yml\n"
         )
         assert _run(capsys, "check")[0] == 0
@@ -2237,7 +2238,10 @@ class TestDebtCommand:
         code, out, err = _run(capsys, "debt", "--prune")
 
         assert code == 0
-        assert out == "Removed 1 resolved entry from debt.json (0 remain)\n"
+        assert out == (
+            "Removed 1 resolved entry from debt.json (0 remain)\n"
+            "  - architecture/forbidden-layer-dependency app/domain/model.py\n"
+        )
         assert err == ""
         data = json.loads((root / "debt.json").read_text(encoding="utf-8"))
         assert data["violations"] == []

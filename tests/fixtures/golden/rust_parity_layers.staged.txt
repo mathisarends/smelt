@@ -1,5 +1,5 @@
 modules: 56, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 13, "governed": 21, "unclassified": 22, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 13, "governed": 21, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=False
 architecture/composition-root-leak extras/boot_copy.py:1:23 error extras.boot_copy must not import the composition root core.boot
 architecture/forbidden-layer-dependency core/kernel/inner_copy.py:3:33 error kernel must not depend on web
 architecture/uncovered-source core/boot_copy.py:None:None error core/boot_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

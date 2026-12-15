@@ -429,6 +429,7 @@ pub fn dump_model(config: &Value) -> Value {
             "__workspace_packages__",
             "__rule_layers__",
             "__workspace_base__",
+            "__ignore_keys__",
         ] {
             entries.shift_remove(hidden);
         }

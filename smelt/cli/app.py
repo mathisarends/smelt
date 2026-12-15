@@ -143,7 +143,8 @@ def _add_check(sub: _Subparsers) -> None:
         "--verbose",
         action="store_true",
         help="print the evidence of every finding, hints and indirect import "
-        "findings included; with one selected rule this replaces the rule view",
+        "findings included, and what each ignore entry hid; with one selected "
+        "rule this replaces the rule view",
     )
     check.add_argument(
         "--statistics",
@@ -191,7 +192,8 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument(
         "--show-coverage",
         action="store_true",
-        help="include full policy details and per-file inventory in JSON, or the inventory in text",
+        help="include full policy details, per-file inventory and ignore entry counts "
+        "in JSON, or the inventory and ignore entry counts in text",
     )
     check.set_defaults(handler=commands.handler("check"))
 

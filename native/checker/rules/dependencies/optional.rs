@@ -1,10 +1,12 @@
 //! Definite startup imports of explicitly mapped optional extras.
 use super::{GraphContext, ImportFinding, import_violation};
+use crate::checker::analysis::imports::ImportIndex;
+use crate::checker::config::architecture::OptionalImports;
 use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::{ImportLink, Violation};
-use serde_json::json;
-use std::collections::HashSet;
+use serde_json::{Value, json};
+use std::collections::{BTreeSet, HashSet};
 
 pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
     let mut found = Vec::new();
@@ -52,4 +54,28 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
         }
     }
     found
+}
+
+/// The first-party modules each optional-import entry loads at startup, so
+/// `smelt context` can name the entries a module must keep loadable.
+pub fn startup_loads(policies: &[OptionalImports], imports: &ImportIndex) -> Vec<Value> {
+    let mut loads = Vec::new();
+    for policy in policies {
+        for entry in &policy.entries {
+            let modules: BTreeSet<&str> = imports
+                .eager_chains_from(entry)
+                .into_iter()
+                .flatten()
+                .filter(|edge| !edge.external)
+                .map(|edge| edge.imported.as_str())
+                .collect();
+            loads.push(json!({
+                "entry": entry,
+                "extra": policy.extra,
+                "imports": policy.imports,
+                "modules": modules,
+            }));
+        }
+    }
+    loads
 }

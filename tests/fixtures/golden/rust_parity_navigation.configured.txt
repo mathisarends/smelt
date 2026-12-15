@@ -1,5 +1,5 @@
 modules: 5, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 4, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 0, "unclassified": 4, "uncovered": 0} complete=False
 complexity/excess-attribute-depth app/client.py:100:9 hint review method call through self.generic.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client.py:101:9 hint review method call through self.twice.path; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client.py:104:9 hint review method call through self.counter.real; it traverses 2 instance attributes

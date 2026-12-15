@@ -393,10 +393,12 @@ class TestStrictCoverage:
         )
         assert entry["status"] == "governed"
         assert "architecture.layers.domain.modules" in entry["policies"]
-        assert not any(
-            item["path"].startswith("tests/")
+        tests = {
+            item["path"]: item["status"]
             for item in outcome.report.coverage["inventory"]
-        )
+            if item["path"].startswith("tests/")
+        }
+        assert tests == {"tests/helpers.py": "test_support"}
 
     def test_scoping_and_rule_selection_cannot_hide_gaps(self, tmp_path: Path) -> None:
         root = _project(tmp_path, {"src/client/api.py": ""})
@@ -438,7 +440,8 @@ class TestStrictCoverage:
         assert any(
             v.code == "architecture/uncovered-source" for v in outcome.report.violations
         )
-        assert outcome.report.in_debt == 0
+        # Only the ignore entry, which can hide no coverage gap, is accepted debt.
+        assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
     def test_strict_coverage_cannot_be_demoted(

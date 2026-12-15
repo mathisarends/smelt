@@ -1,5 +1,5 @@
 modules: 22, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 5, "unclassified": 6, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 5, "test_support": 0, "unclassified": 6, "uncovered": 0} complete=False
 api/missing-required-module src/app/features/billing/__init__.py:None:None error member=. contract "slices" on app.features.billing is missing required module app.features.billing.domain
 architecture/composition-root-leak src/app/features/orders/application/__init__.py:2:22 error member=. app.features.orders.application must not import the composition root app.main
 architecture/cross-feature-import src/app/features/orders/application/__init__.py:1:46 error member=. feature orders must not import feature billing (application -> application)

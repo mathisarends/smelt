@@ -333,7 +333,7 @@ def _policies(loaded: LoadedConfig) -> Iterator[str]:
 
 
 _DIRECTIVE = re.compile(
-    r"#\s*smelt:\s*(ignore-file|ignore)\b(?:\[([^\]]*)\])?(?:\s*--\s*(.*))?"
+    r"#\s*smelt:\s*(ignore-file|ignore-next|ignore)\b(?:\[([^\]]*)\])?(?:\s*--\s*(.*))?"
 )
 
 

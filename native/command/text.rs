@@ -10,16 +10,17 @@ const TOP_EDGES: usize = 5;
 /// Longer listings end with a per-rule breakdown.
 const STATISTICS_THRESHOLD: usize = 10;
 /// Keys of `expected` that only machine readers need.
-const MACHINE_ONLY: [&str; 8] = [
+const MACHINE_ONLY: [&str; 7] = [
     "cycle",
     "members",
-    "cyclic_edges",
     "subject",
     "evidence",
     "usage_scope",
     "fix_blocker",
     "affected_lines",
 ];
+/// Keys of `expected` that another key lists in the form a reader acts on.
+const SUPERSEDED: [(&str, &str); 1] = [("modules", "imports_by_package")];
 const BOLD: &str = "\x1b[1m";
 const GREEN: &str = "\x1b[32m";
 const RED: &str = "\x1b[31m";
@@ -729,8 +730,7 @@ fn expected_lines(violation: &Finding, expected: &Map<String, Value>) -> Vec<Str
                 "  Allowed: {} → {targets}",
                 layer.unwrap_or_default()
             ));
-        } else if MACHINE_ONLY.contains(&key.as_str())
-            || key.starts_with("automatic_")
+        } else if machine_only(key, expected)
             || (key == "fix_reason"
                 && violation
                     .hint
@@ -750,6 +750,19 @@ fn expected_lines(violation: &Finding, expected: &Map<String, Value>) -> Vec<Str
         }
     }
     lines
+}
+
+/// Evidence that JSON carries and the text report leaves out.
+///
+/// `automatic_*` flags state a constant fact. `*_edges` keys hold the hashes and
+/// witnesses that keep debt fingerprints stable.
+fn machine_only(key: &str, expected: &Map<String, Value>) -> bool {
+    MACHINE_ONLY.contains(&key)
+        || key.starts_with("automatic_")
+        || key.ends_with("_edges")
+        || SUPERSEDED
+            .iter()
+            .any(|(superseded, by)| *superseded == key && expected.contains_key(*by))
 }
 
 /// `str.capitalize()`: the first character upper case, the rest lower case.
@@ -793,13 +806,55 @@ fn format_value(value: &Value) -> String {
     match value {
         Value::Bool(flag) => if *flag { "yes" } else { "no" }.to_owned(),
         Value::Array(items) if items.is_empty() => "(none)".to_owned(),
-        Value::Array(items) => items.iter().map(display).collect::<Vec<_>>().join(", "),
+        Value::Array(items) => items.iter().map(format_item).collect::<Vec<_>>().join(", "),
         Value::Object(entries) => entries
             .iter()
             .map(|(key, item)| format!("{key}: {}", format_value(item)))
             .collect::<Vec<_>>()
             .join("; "),
         other => display(other),
+    }
+}
+
+/// One entry of a list; an object becomes the part a reader acts on.
+///
+/// `for (36)`, `Settings (26)`, `tests/test_a.py:1`, an import edge with its
+/// line, or the suggested import; any other object lists its fields.
+fn format_item(item: &Value) -> String {
+    let Value::Object(fields) = item else {
+        return display(item);
+    };
+    let present = |key: &str| fields.get(key).filter(|value| super::pyjson::truthy(value));
+    let line = present("line").map(display);
+    if let Some(import) = present("suggested_import") {
+        return display(import);
+    }
+    if let (Some(importer), Some(imported)) = (fields.get("importer"), fields.get("imported")) {
+        let mut details: Vec<String> = line.iter().map(|line| format!("line {line}")).collect();
+        details.extend(present("phase").map(display));
+        let edge = format!("{} → {}", display(importer), display(imported));
+        return if details.is_empty() {
+            edge
+        } else {
+            format!("{edge} ({})", details.join(", "))
+        };
+    }
+    if let Some(path) = present("path") {
+        return match line {
+            Some(line) => format!("{}:{line}", display(path)),
+            None => display(path),
+        };
+    }
+    let label = match present("kind") {
+        Some(kind) => Some(display(kind).to_lowercase()),
+        None => ["name", "text", "definition"]
+            .into_iter()
+            .find_map(|key| present(key).map(display)),
+    };
+    match (label, line) {
+        (None, _) => format_value(item),
+        (Some(label), Some(line)) => format!("{label} ({line})"),
+        (Some(label), None) => label,
     }
 }
 
@@ -810,6 +865,41 @@ fn wrap(label: &str, text: &str) -> String {
         &format!("  {label}"),
         &" ".repeat(label.chars().count() + 2),
     )
+}
+
+/// How many findings each YAML `ignore` entry hid, with its reason; empty
+/// when the configuration has none.
+pub fn ignore_usage(coverage: &Map<String, Value>) -> String {
+    let Some(entries) = coverage
+        .get("ignores")
+        .and_then(Value::as_array)
+        .filter(|entries| !entries.is_empty())
+    else {
+        return String::new();
+    };
+    let mut text = String::from("Ignored by policy:\n");
+    for entry in entries {
+        let scope: Vec<String> = ["paths", "modules"]
+            .into_iter()
+            .flat_map(|key| entry[key].as_array().into_iter().flatten())
+            .map(display)
+            .collect();
+        let reason = entry["reason"].as_str().unwrap_or("");
+        text.push_str(&format!(
+            "  {} {}: {} {} in {}{}\n",
+            display(&entry["source"]),
+            display(&entry["key"]),
+            display(&entry["ignored"]),
+            display(&entry["rule"]),
+            scope.join(", "),
+            if reason.is_empty() {
+                String::new()
+            } else {
+                format!(" — {reason}")
+            },
+        ));
+    }
+    text
 }
 
 fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
@@ -833,6 +923,9 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
     };
     if report.suppressed > 0 {
         tail.push(format!("{} suppressed{scope}", report.suppressed));
+    }
+    if report.ignored > 0 {
+        tail.push(format!("{} ignored by policy{scope}", report.ignored));
     }
     if report.in_debt > 0 {
         tail.push(format!("{} in debt{scope}", report.in_debt));

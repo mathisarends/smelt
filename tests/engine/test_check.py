@@ -61,6 +61,53 @@ GATEWAY_EXPECTED = [
 ]
 
 
+FORBIDDEN = "api/forbidden-module-import"
+PRIVATE = "tests/private-access"
+POSITIONAL = "complexity/excess-positional-parameters"
+
+
+def _contracted(tmp_path: Path, conftest: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+                "architecture:\n  packages:\n    feat: {match: app.feat, public: ['.']}\n"
+                f"rules: {{{FORBIDDEN}: error, {PRIVATE}: error}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/feat/__init__.py": "",
+            "app/feat/_x.py": "a = 1\nb = 2\n",
+            "app/feat/_y.py": "",
+            "tests/conftest.py": conftest,
+        },
+    )
+
+
+def _positional(tmp_path: Path, source: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                f"rules: {{{POSITIONAL}: error}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/api.py": source,
+        },
+    )
+
+
+_TWO_IMPORTS = "from app.infra import db\nimport app.infra.db\n"
+_IGNORE_SERVICE = (
+    "ignore:\n  - rule: architecture/forbidden-layer-dependency\n"
+    "    paths: [app/application/service.py]\n    reason: legacy\n"
+)
+_UNUSED_AUDITED = LAYERED_CONFIG.replace(
+    "rules: {", "rules: {meta/unused-suppression: warning, ", 1
+)
+
+
 def _layered(tmp_path: Path, service: str, config: str = LAYERED_CONFIG) -> Path:
     return write_project(
         tmp_path,
@@ -205,6 +252,120 @@ class TestIgnoreEntries:
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         assert violations(root) == []
+
+    def test_report_counts_the_findings_an_entry_hides(self, tmp_path: Path) -> None:
+        root = _layered(tmp_path, _TWO_IMPORTS, LAYERED_CONFIG + _IGNORE_SERVICE)
+
+        report = check(root).report
+
+        assert report.violations == []
+        assert (report.ignored, report.suppressed) == (2, 0)
+        assert report.summary_json()["ignored"] == 2
+
+    def test_coverage_lists_each_entry_with_its_count_and_reason(
+        self, tmp_path: Path
+    ) -> None:
+        root = _layered(tmp_path, _TWO_IMPORTS, LAYERED_CONFIG + _IGNORE_SERVICE)
+
+        coverage = check(root).report.coverage
+
+        assert coverage is not None
+        assert coverage["ignores"] == [
+            {
+                "key": "ignore[0]",
+                "source": "smelt.yml",
+                "rule": "architecture/forbidden-layer-dependency",
+                "modules": [],
+                "paths": ["app/application/service.py"],
+                "reason": "legacy",
+                "ignored": 2,
+            }
+        ]
+
+    def test_a_finding_counts_on_the_first_entry_that_hides_it(
+        self, tmp_path: Path
+    ) -> None:
+        config = (
+            LAYERED_CONFIG
+            + _IGNORE_SERVICE
+            + "  - rule: architecture\n    modules: [app.application.**]\n    reason: layered later\n"
+        )
+        root = _layered(tmp_path, _TWO_IMPORTS, config)
+
+        report = check(root).report
+
+        assert report.ignored == 2
+        assert report.coverage is not None
+        assert [entry["ignored"] for entry in report.coverage["ignores"]] == [2, 0]
+
+    def test_an_entry_that_hides_nothing_is_unused(self, tmp_path: Path) -> None:
+        config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")
+        root = _layered(tmp_path, "from app.infra import db\n", config)
+
+        found = violations(root)
+
+        assert [(v.code, v.path, v.line, v.message) for v in found] == [
+            (
+                "architecture/forbidden-layer-dependency",
+                "app/application/service.py",
+                1,
+                found[0].message,
+            ),
+            (
+                "meta/unused-suppression",
+                "smelt.yml",
+                None,
+                "unused ignore entry ignore[0] (architecture/forbidden-layer-dependency)",
+            ),
+        ]
+        assert found[1].fix is None
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            CheckOptions(paths=("app/application",)),
+            CheckOptions(select=("meta/unused-suppression",)),
+        ],
+        ids=["path-limited", "rule-not-run"],
+    )
+    def test_an_incomplete_run_does_not_judge_entries(
+        self, tmp_path: Path, options: CheckOptions
+    ) -> None:
+        config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")
+        root = _layered(tmp_path, "", config)
+
+        found = violations(root, options)
+
+        assert [v.code for v in found if v.code == "meta/unused-suppression"] == []
+
+    def test_a_member_entry_is_named_by_its_member(self, tmp_path: Path) -> None:
+        write_project(
+            tmp_path,
+            {
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
+                "smelt.yml": (
+                    "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
+                    "rules: {complexity/excess-positional-parameters: error}\n"
+                ),
+                "packages/core/smelt.yml": (
+                    "ignore:\n  - rule: complexity/excess-positional-parameters\n"
+                    "    paths: [src/core/api.py]\n    reason: External signature.\n"
+                ),
+                "packages/core/src/core/__init__.py": "",
+                "packages/core/src/core/api.py": "def f(a, b, c, d, e, g):\n    return 1\n",
+            },
+        )
+
+        report = check(tmp_path).report
+
+        assert report.ignored == 1
+        assert report.coverage is not None
+        [entry] = report.coverage["ignores"]
+        assert (entry["key"], entry["source"], entry["ignored"]) == (
+            "members.packages/core.ignore[0]",
+            "packages/core/smelt.yml",
+            1,
+        )
 
 
 class TestSuppressions:
@@ -367,6 +528,7 @@ class TestSuppressions:
             "ignore -- blanket",
             "ignore[architecture/forbidden-layer-dependency, architecture/import-cycle] -- mixed",
             "ignore[architecture/forbidden-layer-dependency] --  ",
+            "ignore-next[architecture/forbidden-layer-dependency] -- trailing code",
         ],
     )
     def test_invalid_exception_never_hides_the_original_finding(
@@ -434,6 +596,116 @@ class TestSuppressions:
             )
             == []
         )
+
+    @pytest.mark.parametrize(
+        ("rule", "position", "remaining"),
+        [
+            (FORBIDDEN, "header", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "name", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "closing", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "before", [(PRIVATE, 3), (PRIVATE, 4)]),
+            (PRIVATE, "header", [(FORBIDDEN, 1)]),
+            (PRIVATE, "name", [(FORBIDDEN, 1), (PRIVATE, 3)]),
+            (PRIVATE, "closing", [(FORBIDDEN, 1)]),
+            (PRIVATE, "before", [(FORBIDDEN, 2)]),
+        ],
+    )
+    def test_multiline_import_directive_covers_its_statement_or_name(
+        self,
+        tmp_path: Path,
+        rule: str,
+        position: str,
+        remaining: list[tuple[str, int]],
+    ) -> None:
+        directive = f"  # smelt: ignore[{rule}] -- seam"
+        source = (
+            (f"# smelt: ignore-next[{rule}] -- seam\n" if position == "before" else "")
+            + "from app.feat._x import ("
+            + (directive if position == "header" else "")
+            + "\n    a,"
+            + (directive if position == "name" else "")
+            + "\n    b,\n)"
+            + (directive if position == "closing" else "")
+            + "\n"
+        )
+
+        outcome = check(_contracted(tmp_path, source))
+
+        assert codes_at(outcome.report.violations) == [
+            (code, "tests/conftest.py", line) for code, line in remaining
+        ]
+        assert outcome.report.suppressed == 3 - len(remaining)
+
+    def test_name_directive_leaves_the_import_of_another_name(
+        self, tmp_path: Path
+    ) -> None:
+        source = (
+            "from app.feat import (\n"
+            f"    _x,  # smelt: ignore[{FORBIDDEN}] -- seam\n"
+            "    _y,\n)\n"
+        )
+
+        [finding] = violations(
+            _contracted(tmp_path, source), CheckOptions(select=(FORBIDDEN,))
+        )
+
+        assert (finding.line, finding.target_module) == (1, "app.feat._y")
+
+    @pytest.mark.parametrize(
+        "between",
+        ["", "# Python supplies every import argument.\n", "@decorator\n"],
+    )
+    def test_directive_before_a_definition_covers_its_header(
+        self, tmp_path: Path, between: str
+    ) -> None:
+        source = (
+            f"# smelt: ignore-next[{POSITIONAL}] -- Python supplies all six.\n"
+            f"{between}@decorator\ndef load(a, b, c, d, e, f):\n"
+            "    return a\ndef other(a, b, c, d, e, f):\n    return a\n"
+        )
+
+        outcome = check(_positional(tmp_path, source))
+
+        assert [v.code for v in outcome.report.violations] == [POSITIONAL]
+        assert outcome.report.violations[0].line == source.count("\n") - 1
+        assert outcome.report.suppressed == 1
+
+    @pytest.mark.parametrize(
+        ("directive", "hint"),
+        [
+            (f"# smelt: ignore[{POSITIONAL}] -- seam\n", "ignore-next"),
+            (f"# smelt: ignore-next[{POSITIONAL}] -- seam\n\n", "directly above"),
+        ],
+    )
+    def test_misplaced_directive_names_the_line_of_the_finding(
+        self, tmp_path: Path, directive: str, hint: str
+    ) -> None:
+        source = directive + "def load(a, b, c, d, e, f):\n    return a\n"
+
+        unused, finding = sorted(
+            violations(_positional(tmp_path, source)), key=lambda v: v.line or 0
+        )
+
+        line = source.count("\n") - 1
+        assert (finding.code, finding.line) == (POSITIONAL, line)
+        assert (unused.code, unused.line) == ("meta/unused-suppression", 1)
+        assert unused.expected is not None
+        assert unused.expected["finding_line"] == line
+        assert hint in (unused.hint or "")
+        assert unused.fix is None
+
+    def test_directive_before_a_statement_needs_a_reason(self, tmp_path: Path) -> None:
+        source = (
+            f"# smelt: ignore-next[{POSITIONAL}]\n"
+            "def load(a, b, c, d, e, f):\n    return a\n"
+        )
+
+        found = violations(_positional(tmp_path, source))
+
+        assert codes_at(found) == [
+            ("meta/missing-suppression-reason", "app/api.py", 1),
+            (POSITIONAL, "app/api.py", 2),
+        ]
 
     def test_suppression_for_a_rule_that_is_off(self, tmp_path: Path) -> None:
         root = _layered(

@@ -1,15 +1,76 @@
 from __future__ import annotations
 
+import re
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from smelt.diagnostics.render.text import render_concise, render_text
+import pytest
+
+from smelt.diagnostics.render.text import (
+    render_concise,
+    render_ignore_usage,
+    render_text,
+)
 from smelt.diagnostics.report import ConfigurationDiagnostic
 from smelt.diagnostics.violation import ImportLink, Severity, Violation
+from smelt.engine.check import CheckOptions
 from tests.diagnostics.render.conftest import read_line
+from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
     from smelt.diagnostics.report import Report
+
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+# A Python dictionary printed as it is, or a SHA-256 digest.
+RAW_EVIDENCE = re.compile(r"\{'|\b[0-9a-f]{64}\b")
+
+
+class TestIgnoredByPolicy:
+    def test_summary_counts_findings_ignore_entries_hide(self, report: Report) -> None:
+        report.ignored = 11
+
+        out = render_text(report, read_line)
+
+        assert out.endswith(
+            "1 suppressed · 11 ignored by policy · 2 in debt · 4 modules\n"
+        )
+
+    def test_each_entry_is_listed_with_its_count_and_reason(self) -> None:
+        coverage = {
+            "ignores": [
+                {
+                    "key": "ignore[0]",
+                    "source": "smelt.yml",
+                    "rule": "complexity/excess-attribute-depth",
+                    "modules": [],
+                    "paths": ["app/bridge/**"],
+                    "reason": "Bridge payloads mirror the API.",
+                    "ignored": 11,
+                },
+                {
+                    "key": "members.libs/core.ignore[0]",
+                    "source": "libs/core/smelt.yml",
+                    "rule": "architecture",
+                    "modules": ["core.legacy.**"],
+                    "paths": ["libs/core/scripts/*.py"],
+                    "reason": "Scheduled for removal.",
+                    "ignored": 0,
+                },
+            ]
+        }
+
+        assert render_ignore_usage(coverage) == (
+            "Ignored by policy:\n"
+            "  smelt.yml ignore[0]: 11 complexity/excess-attribute-depth in "
+            "app/bridge/** — Bridge payloads mirror the API.\n"
+            "  libs/core/smelt.yml members.libs/core.ignore[0]: 0 architecture in "
+            "libs/core/scripts/*.py, core.legacy.** — Scheduled for removal.\n"
+        )
+
+    def test_a_configuration_without_entries_lists_nothing(self) -> None:
+        assert render_ignore_usage({"ignores": []}) == ""
+        assert render_ignore_usage(None) == ""
 
 
 class TestViolations:
@@ -340,6 +401,99 @@ def _through(direct: Violation, module: str) -> Violation:
         source_module=module,
         import_chain=(ImportLink(module, link.importer, 3), link),
     )
+
+
+class TestEvidence:
+    def test_decisions_read_as_kind_and_line_without_hashes(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-constructor-decisions: error}\n",
+                "app/__init__.py": "",
+                "app/policy.py": """
+                    class ReconnectPolicy:
+                        def __init__(self, delays, limit):
+                            for delay in delays:
+                                if delay < 0:
+                                    raise ValueError(delay)
+                            self.limit = 3 if limit is None else limit
+                    """,
+            },
+        )
+
+        out = _text(root)
+
+        assert "  Decisions: for (3), if (4), raise (5), ifexp (6)\n" in out
+        assert "Decision edges" not in out
+
+    def test_module_imports_list_each_module_once_by_package(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-module-imports: {severity: error, max: 1}}\n",
+                "app/__init__.py": "",
+                "app/pkg/__init__.py": "",
+                "app/pkg/a.py": "",
+                "app/pkg/b.py": "",
+                "app/use.py": "import app.pkg.a\nimport app.pkg.b\n",
+            },
+        )
+
+        out = _text(root)
+
+        assert "  Imports by package: app.pkg: app.pkg.a, app.pkg.b\n" in out
+        assert "  Modules:" not in out
+        assert "Import edges" not in out
+
+    def test_listed_objects_name_what_a_reader_acts_on(self, report: Report) -> None:
+        report.violations = [
+            replace(
+                report.violations[0],
+                expected={
+                    "witness_edges": [{"importer": "a", "imported": "b", "line": 1}],
+                    "test_references": [{"path": "tests/test_a.py", "line": 2}],
+                    "annotations": [{"line": 9, "text": "AsyncIterator[int]"}],
+                    "blocked_exports": [
+                        {"definition": "a.b.C", "suggested_import": "from .b import C"}
+                    ],
+                    "other": [{"weight": 1}],
+                },
+            )
+        ]
+
+        out = render_text(report, read_line)
+
+        assert "Witness edges" not in out
+        assert "  Test references: tests/test_a.py:2\n" in out
+        assert "  Annotations: AsyncIterator[int] (9)\n" in out
+        assert "  Blocked exports: from .b import C\n" in out
+        assert "  Other: weight: 1\n" in out
+
+    @pytest.mark.parametrize(
+        "project",
+        sorted(
+            path.name
+            for path in FIXTURES.glob("rust_parity*")
+            if (path / "smelt.yml").is_file()
+            and path.name != "rust_parity_syntax_error"
+        ),
+    )
+    def test_no_rule_prints_a_raw_dictionary_or_a_hash(self, project: str) -> None:
+        out = _text(FIXTURES / project)
+
+        assert RAW_EVIDENCE.search(out) is None
+
+
+def _text(root: Path) -> str:
+    """The text report of every rule on `root`, hints included, without source lines."""
+    outcome = check(root, CheckOptions(select=("ALL",)))
+    return render_text(outcome.report, lambda _path, _line: "", show_hints=True)
 
 
 class TestStatistics:

@@ -1,5 +1,5 @@
 modules: 6, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 5, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 0, "unclassified": 5, "uncovered": 0} complete=False
 architecture/uncovered-source app/client.py:None:None error app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client_copy.py:None:None error app/client_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/models.py:None:None error app/models.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

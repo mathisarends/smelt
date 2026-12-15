@@ -4,32 +4,21 @@ import itertools
 import posixpath
 import textwrap
 from collections import Counter
-from collections.abc import Mapping
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from smelt.diagnostics.fixes import Applicability
 from smelt.diagnostics.groups import collapse_indirect, group_findings, is_transitive
+from smelt.diagnostics.render.evidence import format_value, machine_only
 from smelt.diagnostics.violation import Severity, Violation
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.diagnostics.report import LineReader, Report
 
 _WIDTH = 88
 _TOP_EDGES = 5
-# Keys of "expected" that only machine readers need; the message or hint says the same.
-_MACHINE_ONLY = frozenset(
-    {
-        "cycle",
-        "members",
-        "cyclic_edges",
-        "subject",
-        "evidence",
-        "usage_scope",
-        "fix_blocker",
-        "affected_lines",
-    }
-)
 _COLORS = {
     Severity.ERROR: "\x1b[31m",
     Severity.WARNING: "\x1b[33m",
@@ -72,6 +61,25 @@ def render_concise(
         show_hints=show_hints,
         statistics=statistics,
     )
+
+
+def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
+    """How many findings each YAML ``ignore`` entry hid, with its reason.
+
+    Empty when the configuration has no ``ignore`` entry.
+    """
+    entries = (coverage or {}).get("ignores")
+    if not entries:
+        return ""
+    lines = ["Ignored by policy:"]
+    for entry in entries:
+        scope = ", ".join([*entry["paths"], *entry["modules"]])
+        reason = f" — {entry['reason']}" if entry["reason"] else ""
+        lines.append(
+            f"  {entry['source']} {entry['key']}: {entry['ignored']} {entry['rule']}"
+            f" in {scope}{reason}"
+        )
+    return "\n".join(lines) + "\n"
 
 
 def fixable_summary(violations: list[Violation]) -> list[str]:
@@ -506,11 +514,8 @@ def _expected(violation: Violation, expected: Mapping[str, Any]) -> list[str]:
         if key == "may_depend_on" and violation.layer:
             targets = ", ".join(value) if value else "(nothing)"
             lines.append(f"  Allowed: {violation.layer} → {targets}")
-        # automatic_* flags state a constant fact for machine consumers.
-        elif (
-            key in _MACHINE_ONLY
-            or key.startswith("automatic_")
-            or (key == "fix_reason" and violation.hint and str(value) in violation.hint)
+        elif machine_only(key, expected) or (
+            key == "fix_reason" and violation.hint and str(value) in violation.hint
         ):
             continue
         elif key == "candidates":
@@ -519,7 +524,7 @@ def _expected(violation: Violation, expected: Mapping[str, Any]) -> list[str]:
             lines.append(f"  Expected: {value}")
         else:
             label = key.replace("_", " ").capitalize()
-            lines.append(_wrap(f"{label}: ", _format_value(value)))
+            lines.append(_wrap(f"{label}: ", format_value(value)))
     return lines
 
 
@@ -536,16 +541,6 @@ def _candidate_lines(candidates: list[Mapping[str, Any]]) -> list[str]:
             else f"    {candidate['source']} → {candidate['test_path']}"
         )
     return lines
-
-
-def _format_value(value: object) -> str:
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, list | tuple):
-        return ", ".join(str(v) for v in value) if value else "(none)"
-    if isinstance(value, Mapping):
-        return "; ".join(f"{k}: {_format_value(v)}" for k, v in value.items())
-    return str(value)
 
 
 def _wrap(label: str, text: str) -> str:
@@ -571,6 +566,8 @@ def _summary(report: Report, style: _Style, *, show_hints: bool) -> str:
     scope = " in workspace" if report.workspace_totals else ""
     if report.suppressed:
         tail.append(f"{report.suppressed} suppressed{scope}")
+    if report.ignored:
+        tail.append(f"{report.ignored} ignored by policy{scope}")
     if report.in_debt:
         tail.append(f"{report.in_debt} in debt{scope}")
     tail.append(_plural(report.modules, "module") + scope)

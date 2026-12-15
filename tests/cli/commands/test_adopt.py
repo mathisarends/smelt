@@ -252,3 +252,95 @@ def test_invalid_inspection_arguments_never_write_debt(
     output = capsys.readouterr()
     assert output.err or json.loads(output.out)["status"] == "error"
     assert not (tmp_path / ".smelt").exists()
+
+
+_SIX_PARAMETERS = "def handle(a, b, c, d, e, f):\n    return a\n"
+
+
+def test_replacing_a_baseline_lists_new_and_resolved_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: error}\n"
+            ),
+            "app/__init__.py": "",
+            "app/a.py": _SIX_PARAMETERS,
+            "app/c.py": _SIX_PARAMETERS,
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["debt"]) == 0
+    assert capsys.readouterr().out.splitlines()[:2] == [
+        "Wrote .smelt/debt.json (2 violations, 2 matching entries)",
+        "  2 complexity/excess-positional-parameters",
+    ]
+
+    write_project(tmp_path, {"app/a.py": "", "app/b.py": _SIX_PARAMETERS})
+    assert main(["debt"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "Wrote .smelt/debt.json (2 violations, 2 matching entries)",
+        "  + complexity/excess-positional-parameters app/b.py",
+        "  - complexity/excess-positional-parameters app/a.py",
+    ]
+
+    assert main(["debt"]) == 0
+    assert capsys.readouterr().out.splitlines()[1:] == ["  No new or resolved entries."]
+
+
+def test_a_member_without_findings_gets_no_baseline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    member = "version: 3\n"
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["one", "two"]\n',
+            "smelt.yml": (
+                "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
+                "rules: {complexity/excess-positional-parameters: error}\n"
+                "debt: .smelt/debt.json\n"
+            ),
+            "one/pyproject.toml": '[project]\nname = "one"\n',
+            "one/smelt.yml": member,
+            "one/src/one/__init__.py": _SIX_PARAMETERS,
+            "two/pyproject.toml": '[project]\nname = "two"\n',
+            "two/smelt.yml": member,
+            "two/src/two/__init__.py": "",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["debt"]) == 0
+
+    output = capsys.readouterr().out
+    assert "Skipped two: no findings to record" in output
+    assert not (tmp_path / "two/.smelt").exists()
+    assert (tmp_path / "two/smelt.yml").read_text(encoding="utf-8") == member
+    [entry] = Debt.load(tmp_path / "one/.smelt/debt.json").entries
+    assert entry.path == "one/src/one/__init__.py"
+    assert "debt: .smelt/debt.json" in (tmp_path / "one/smelt.yml").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_a_member_baseline_that_becomes_empty_is_still_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _member_debt_project(tmp_path)
+    write_project(
+        root,
+        {
+            "packages/core/src/core/domain/task.py": "def run():\n    return 1\n",
+        },
+    )
+    monkeypatch.chdir(root / "packages/core")
+
+    assert main(["debt"]) == 0
+
+    assert Debt.load(root / "packages/core/.smelt/debt.json").entries == []
+    assert "Skipped" not in capsys.readouterr().out

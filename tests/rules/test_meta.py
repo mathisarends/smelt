@@ -5,13 +5,18 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 TOOL_REASON = CheckOptions(select=("meta/missing-tool-suppression-reason",))
+SUPPORT_CONFIG = (
+    "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+    "architecture:\n  packages:\n    orders: {match: app.orders, public: [api]}\n"
+)
 
 
 def _project(root: Path, source: str, *, path: str = "app/api.py") -> None:
@@ -177,3 +182,46 @@ def test_smelt_suppression_reason_stays_with_met002(tmp_path: Path) -> None:
         ),
     )
     assert "meta/missing-tool-suppression-reason" not in {v.code for v in found}
+
+
+def _support(root: Path, helper: str) -> None:
+    write_project(
+        root,
+        {
+            "smelt.yml": SUPPORT_CONFIG,
+            "app/__init__.py": "",
+            "app/orders/__init__.py": "",
+            "app/orders/api.py": "",
+            "app/orders/storage.py": "class OrderStore:\n    pass\n",
+            "tests/fakes.py": helper,
+        },
+    )
+
+
+def test_suppressions_in_test_support_are_audited(tmp_path: Path) -> None:
+    _support(tmp_path, "import os  # smelt: ignore[bogus/rule] -- nope\n")
+
+    [finding] = violations(tmp_path)
+
+    assert (finding.code, finding.path, finding.line, finding.message) == (
+        "meta/unused-suppression",
+        "tests/fakes.py",
+        1,
+        "unknown suppression identifiers (bogus/rule)",
+    )
+
+
+def test_fix_renames_a_retired_name_in_test_support(tmp_path: Path) -> None:
+    _support(
+        tmp_path,
+        "from app.orders.storage import OrderStore  # smelt: ignore[ARC007] -- fake\n",
+    )
+
+    apply_fixes(check(tmp_path), lambda: check(tmp_path))
+
+    assert (tmp_path / "tests/fakes.py").read_text(encoding="utf-8") == (
+        "from app.orders.storage import OrderStore"
+        "  # smelt: ignore[api/forbidden-module-import] -- fake\n"
+    )
+    report = check(tmp_path).report
+    assert (report.violations, report.suppressed) == ([], 1)

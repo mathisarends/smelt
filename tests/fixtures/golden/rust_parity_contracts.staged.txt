@@ -1,7 +1,8 @@
 modules: 36, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 0, "unclassified": 25, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 1, "unclassified": 25, "uncovered": 0} complete=False
 api/excess-package-import-paths app/admin_copy.py:1:8 hint app.admin_copy imports 3 modules of app.features.teams.application; consider its package facade
 api/excess-package-import-paths tests/test_teams_copy.py:1:51 hint tests.test_teams_copy imports 2 modules of app.features.teams.application; consider its package facade
+api/forbidden-module-import tests/conftest_copy.py:1:33 error tests.conftest_copy imports private module app.billing.storage of contract "billing-api"
 api/missing-facade-export app/features/teams/application/create.py:5:1 hint app.features.teams.application.create.CreateTeam has 4 outside importers but is not exported by app.features.teams.application
 api/missing-facade-export app/features/teams/application/remove.py:1:1 hint app.features.teams.application.remove.RemoveTeam has 4 outside importers but is not exported by app.features.teams.application
 api/missing-facade-export app/shop/cart.py:17:1 hint app.shop.cart.Wagon has 2 outside importers but is not exported by app.shop

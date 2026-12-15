@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 class Analysis:
     violations: list[Violation]
     suppressed: int
+    # findings YAML ignore entries hid
+    ignored: int
     coverage: dict[str, Any]
     modules: int
     paths: list[str]

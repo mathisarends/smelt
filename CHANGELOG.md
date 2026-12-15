@@ -18,6 +18,53 @@ current configuration and complete rule contracts, see the [README](README.md),
   fingerprints and the JSON `violations` are unchanged.
   **Compatibility:** scripts that parse the text or concise report see fewer
   findings and a changed order; use `--format json` for every finding.
+- The check summary counts the findings YAML `ignore` entries hide as
+  `N ignored by policy`, apart from inline exceptions in `suppressed`. JSON
+  reports add `summary.ignored`; `--show-coverage` adds `coverage.ignores` with
+  each entry's count and reason, which `--verbose` and `--show-coverage` also
+  list in text. [Details](docs/configuration.md#where-an-exception-belongs).
+  **Compatibility:** after a complete check, `meta/unused-suppression` now
+  reports an `ignore` entry that hid nothing, such as one whose paths match no
+  file. Remove the entry or fix its paths.
+- An inline exception that does not fit beside its code can stand on its own
+  line above the statement as `# smelt: ignore-next[<rule>] -- <reason>`. It
+  covers that statement, and above a decorator the definition's header too.
+  `--fix` keeps this form when it renames a rule. See
+  [inline exceptions](docs/adoption.md).
+- In a multiline import, an exception beside an imported name now also covers
+  the findings about the import itself, so `ruff format` moving the comment no
+  longer turns it into an unused suppression. Other names keep their findings.
+  **Compatibility:** such an exception can now hide a finding on the import's
+  first line that it reported as unused before.
+- An unused exception next to a finding of its rule names the line of that
+  finding. **Compatibility:** `--fix` no longer deletes such a reasoned
+  comment; move it to the finding or use `ignore-next`.
+- **Compatibility**. Python files below `project.test_roots` that are not test
+  files, such as shared fakes and builders, are now
+  [test support](docs/testing.md#test-discovery). Smelt checks their inline
+  exceptions, and `--fix` renames retired names in them. The package import
+  contracts `api/forbidden-module-import` and `api/excess-package-import-paths`
+  judge their imports. Projects can see new findings in these files.
+  `check --show-coverage` lists them, and the coverage counts gain
+  `test_support`.
+- `smelt context` lists only the dependency policies that concern the target:
+  the importer policies whose `only` list matches it, the optional extras that
+  name it as an entry, and the entry points that load it at startup with the
+  extras they must not load. One line counts the others. `--format json` keeps
+  every policy and adds `loaded_at_startup_by`.
+- `smelt debt` lists what a replaced baseline changes: each rule and path with
+  new findings (`+`) and with resolved entries (`-`). A first baseline is
+  summarized by rule, and `--prune` lists the entries it removes.
+  **Compatibility:** in a uv workspace, a member without findings and without
+  a baseline no longer gets an empty `.smelt/debt.json` or a `debt:` key. An
+  existing member baseline is still updated when it becomes empty.
+- The text report no longer prints hashes or raw dictionaries. Evidence keys
+  that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
+  and appear only in JSON. Listed objects show the part a reader acts on:
+  `Decisions: for (36), if (37)`, `Test references: tests/test_a.py:2`, an
+  import edge with its line, or the suggested import of an export.
+  `complexity/excess-module-imports` lists each module once, by package. JSON
+  fields and debt fingerprints are unchanged.
 
 ## [0.25.0] - 2026-12-13
 

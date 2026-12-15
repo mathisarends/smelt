@@ -1,5 +1,5 @@
 modules: 126, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 24, "governed": 38, "unclassified": 64, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 24, "governed": 38, "test_support": 0, "unclassified": 64, "uncovered": 0} complete=False
 api/forbidden-module-import shop/features/billing/application/charges.py:3:47 error shop.features.billing.application.charges imports private module shop.features.orders.domain.order of contract "slices"
 api/forbidden-module-import shop/features/billing/application/charges.py:4:44 error shop.features.billing.application.charges imports private module shop.features.orders.providers of contract "slices"
 api/forbidden-module-import shop/features/billing/infra/gateway.py:2:44 error shop.features.billing.infra.gateway imports private module shop.features.orders.infra.sql of contract "slices"

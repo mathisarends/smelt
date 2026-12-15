@@ -1,5 +1,5 @@
 modules: 389, suppressed: 7, in debt: 0
-coverage: {"excluded": 0, "facade": 42, "governed": 0, "unclassified": 347, "uncovered": 1} complete=False
+coverage: {"excluded": 0, "facade": 42, "governed": 0, "test_support": 1, "unclassified": 347, "uncovered": 1} complete=False
 api/reexport-convention parity/reexport_styles/alias/__init__.py:1:21 warning fix mark the re-export of Event with a same-name alias
 api/reexport-convention parity/reexport_styles/alias/multi/__init__.py:2:5 warning fix mark the re-export of Event with a same-name alias
 api/reexport-convention parity/reexport_styles/alias/multi/__init__.py:3:5 warning fix mark the re-export of Other with a same-name alias
@@ -139,10 +139,11 @@ meta/unused-suppression parity/suppressed.py:13:41 warning invalid inline suppre
 meta/unused-suppression parity/suppressed.py:14:41 warning fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:3:19 warning fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression parity/suppressed.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression parity/suppressed.py:49:1 warning unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 warning fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity_tests/test_suppressed.py:1:53 warning fix unused suppression (tests/private-access)
 meta/unused-suppression parity_tests/test_suppressed.py:4:31 warning fix unused suppression (tests/missing-outcome-check)
+meta/unused-suppression smelt.yml:None:None warning unused ignore entry ignore[1] (tests/private-access)
 modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:101:1 warning fix Dataclass Parenthesized is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:106:1 warning fix Dataclass ParenthesizedCall is missing frozen=True, slots=True, kw_only=True; contract "dataclass_policy" requires it
 modeling/missing-dataclass-option parity/dataclass_policy/__init__.py:113:1 warning fix Dataclass MultiLine is missing slots=True, kw_only=True; contract "dataclass_policy" requires it

@@ -216,6 +216,7 @@ class TestClosing:
             _report(_finding("app/exceptions.py", 4, "ParseException")),
             in_debt=3,
             suppressed=1,
+            ignored=4,
             scope=("app",),
             comparison={"mode": "changed"},
         )
@@ -224,7 +225,7 @@ class TestClosing:
 
         assert (
             "1 finding · 1 file · 3 in debt (--no-debt lists them) · 1 suppressed"
-            in out
+            " · 4 ignored by policy" in out
         )
         assert "Scope: app\nScope: findings new since the compared commit.\n" in out
 

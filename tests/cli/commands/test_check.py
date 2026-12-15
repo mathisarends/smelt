@@ -471,6 +471,35 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert fell_back == (exit_code == 2)
 
 
+def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: error}\n"
+                "ignore:\n  - {rule: complexity/excess-positional-parameters, "
+                "paths: [app/m.py], reason: External signature.}\n"
+            ),
+            "app/__init__.py": "",
+            "app/m.py": "def f(a, b, c, d, e, g):\n    return 1\n",
+        },
+    )
+    code, report, fell_back = _check(tmp_path, ("--verbose",), native=True)
+
+    assert (code, report) == _check(tmp_path, ("--verbose",), native=False)[:2]
+    assert not fell_back
+    summary, heading, entry = report.decode().splitlines()[-3:]
+    assert summary.endswith("· 1 ignored by policy · 2 modules")
+    assert (heading, entry) == (
+        "Ignored by policy:",
+        "  smelt.yml ignore[0]: 1 complexity/excess-positional-parameters in "
+        "app/m.py — External signature.",
+    )
+
+
 @pytest.fixture
 def packaged_policy_project(tmp_path: Path) -> Path:
     write_project(
