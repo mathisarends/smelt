@@ -648,6 +648,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             Severity::Error
         },
         suppressed: outcome.suppressed as u64,
+        ignored: outcome.ignored as u64,
         in_debt: debt.in_debt,
         scope,
         checked_files,
@@ -685,6 +686,9 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
                 show_hints,
             )
             .map_err(|()| "an unreadable source")?;
+            if args.show_coverage || args.verbose {
+                text.push_str(&text::ignore_usage(&report.coverage));
+            }
             if args.show_coverage {
                 text.push_str("Coverage inventory:\n");
                 for entry in report

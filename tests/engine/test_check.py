@@ -61,6 +61,16 @@ GATEWAY_EXPECTED = [
 ]
 
 
+_TWO_IMPORTS = "from app.infra import db\nimport app.infra.db\n"
+_IGNORE_SERVICE = (
+    "ignore:\n  - rule: architecture/forbidden-layer-dependency\n"
+    "    paths: [app/application/service.py]\n    reason: legacy\n"
+)
+_UNUSED_AUDITED = LAYERED_CONFIG.replace(
+    "rules: {", "rules: {meta/unused-suppression: warning, ", 1
+)
+
+
 def _layered(tmp_path: Path, service: str, config: str = LAYERED_CONFIG) -> Path:
     return write_project(
         tmp_path,
@@ -205,6 +215,120 @@ class TestIgnoreEntries:
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         assert violations(root) == []
+
+    def test_report_counts_the_findings_an_entry_hides(self, tmp_path: Path) -> None:
+        root = _layered(tmp_path, _TWO_IMPORTS, LAYERED_CONFIG + _IGNORE_SERVICE)
+
+        report = check(root).report
+
+        assert report.violations == []
+        assert (report.ignored, report.suppressed) == (2, 0)
+        assert report.summary_json()["ignored"] == 2
+
+    def test_coverage_lists_each_entry_with_its_count_and_reason(
+        self, tmp_path: Path
+    ) -> None:
+        root = _layered(tmp_path, _TWO_IMPORTS, LAYERED_CONFIG + _IGNORE_SERVICE)
+
+        coverage = check(root).report.coverage
+
+        assert coverage is not None
+        assert coverage["ignores"] == [
+            {
+                "key": "ignore[0]",
+                "source": "smelt.yml",
+                "rule": "architecture/forbidden-layer-dependency",
+                "modules": [],
+                "paths": ["app/application/service.py"],
+                "reason": "legacy",
+                "ignored": 2,
+            }
+        ]
+
+    def test_a_finding_counts_on_the_first_entry_that_hides_it(
+        self, tmp_path: Path
+    ) -> None:
+        config = (
+            LAYERED_CONFIG
+            + _IGNORE_SERVICE
+            + "  - rule: architecture\n    modules: [app.application.**]\n    reason: layered later\n"
+        )
+        root = _layered(tmp_path, _TWO_IMPORTS, config)
+
+        report = check(root).report
+
+        assert report.ignored == 2
+        assert report.coverage is not None
+        assert [entry["ignored"] for entry in report.coverage["ignores"]] == [2, 0]
+
+    def test_an_entry_that_hides_nothing_is_unused(self, tmp_path: Path) -> None:
+        config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")
+        root = _layered(tmp_path, "from app.infra import db\n", config)
+
+        found = violations(root)
+
+        assert [(v.code, v.path, v.line, v.message) for v in found] == [
+            (
+                "architecture/forbidden-layer-dependency",
+                "app/application/service.py",
+                1,
+                found[0].message,
+            ),
+            (
+                "meta/unused-suppression",
+                "smelt.yml",
+                None,
+                "unused ignore entry ignore[0] (architecture/forbidden-layer-dependency)",
+            ),
+        ]
+        assert found[1].fix is None
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            CheckOptions(paths=("app/application",)),
+            CheckOptions(select=("meta/unused-suppression",)),
+        ],
+        ids=["path-limited", "rule-not-run"],
+    )
+    def test_an_incomplete_run_does_not_judge_entries(
+        self, tmp_path: Path, options: CheckOptions
+    ) -> None:
+        config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")
+        root = _layered(tmp_path, "", config)
+
+        found = violations(root, options)
+
+        assert [v.code for v in found if v.code == "meta/unused-suppression"] == []
+
+    def test_a_member_entry_is_named_by_its_member(self, tmp_path: Path) -> None:
+        write_project(
+            tmp_path,
+            {
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
+                "smelt.yml": (
+                    "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
+                    "rules: {complexity/excess-positional-parameters: error}\n"
+                ),
+                "packages/core/smelt.yml": (
+                    "ignore:\n  - rule: complexity/excess-positional-parameters\n"
+                    "    paths: [src/core/api.py]\n    reason: External signature.\n"
+                ),
+                "packages/core/src/core/__init__.py": "",
+                "packages/core/src/core/api.py": "def f(a, b, c, d, e, g):\n    return 1\n",
+            },
+        )
+
+        report = check(tmp_path).report
+
+        assert report.ignored == 1
+        assert report.coverage is not None
+        [entry] = report.coverage["ignores"]
+        assert (entry["key"], entry["source"], entry["ignored"]) == (
+            "members.packages/core.ignore[0]",
+            "packages/core/smelt.yml",
+            1,
+        )
 
 
 class TestSuppressions:

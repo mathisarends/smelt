@@ -773,6 +773,41 @@ fn wrap(label: &str, text: &str) -> String {
     )
 }
 
+/// How many findings each YAML `ignore` entry hid, with its reason; empty
+/// when the configuration has none.
+pub fn ignore_usage(coverage: &Map<String, Value>) -> String {
+    let Some(entries) = coverage
+        .get("ignores")
+        .and_then(Value::as_array)
+        .filter(|entries| !entries.is_empty())
+    else {
+        return String::new();
+    };
+    let mut text = String::from("Ignored by policy:\n");
+    for entry in entries {
+        let scope: Vec<String> = ["paths", "modules"]
+            .into_iter()
+            .flat_map(|key| entry[key].as_array().into_iter().flatten())
+            .map(display)
+            .collect();
+        let reason = entry["reason"].as_str().unwrap_or("");
+        text.push_str(&format!(
+            "  {} {}: {} {} in {}{}\n",
+            display(&entry["source"]),
+            display(&entry["key"]),
+            display(&entry["ignored"]),
+            display(&entry["rule"]),
+            scope.join(", "),
+            if reason.is_empty() {
+                String::new()
+            } else {
+                format!(" — {reason}")
+            },
+        ));
+    }
+    text
+}
+
 fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
     let errors = report.count(Severity::Error);
     let warnings = report.count(Severity::Warning);
@@ -794,6 +829,9 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
     };
     if report.suppressed > 0 {
         tail.push(format!("{} suppressed{scope}", report.suppressed));
+    }
+    if report.ignored > 0 {
+        tail.push(format!("{} ignored by policy{scope}", report.ignored));
     }
     if report.in_debt > 0 {
         tail.push(format!("{} in debt{scope}", report.in_debt));

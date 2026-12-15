@@ -16,7 +16,11 @@ from smelt.cli.support import (
 )
 from smelt.diagnostics.render.machine import render_github, render_json, render_sarif
 from smelt.diagnostics.render.rule_view import RuleBrief, render_rule_view
-from smelt.diagnostics.render.text import render_concise, render_text
+from smelt.diagnostics.render.text import (
+    render_concise,
+    render_ignore_usage,
+    render_text,
+)
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, relative_scope, run_check
 from smelt.engine.fixes import apply_fixes, fix_diff
@@ -178,6 +182,8 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
             by=args.by,
         )
     console.print(text, end="")
+    if args.show_coverage or args.verbose:
+        console.print(render_ignore_usage(report.coverage), end="")
     if args.show_coverage and report.coverage:
         console.print("Coverage inventory:")
         for entry in report.coverage.get("inventory", []):

@@ -454,6 +454,10 @@ fn object(value: &Value) -> Out {
 fn compile_members(config: &mut Value, packages: &Packages) -> Result<(), Vec<Issue>> {
     let mut contracts = object(&config["__structure__"]["contracts"]);
     let mut ignore = config["ignore"].as_array().cloned().unwrap_or_default();
+    // Where each entry is declared, since member entries join the root's list.
+    let mut ignore_keys: Vec<Value> = (0..ignore.len())
+        .map(|index| json!(format!("ignore[{index}]")))
+        .collect();
     let mut exclude = config["project"]["exclude"]
         .as_array()
         .cloned()
@@ -565,7 +569,13 @@ fn compile_members(config: &mut Value, packages: &Packages) -> Result<(), Vec<Is
             }
             contracts.insert(qualified, compiled);
         }
-        for entry in member["ignore"].as_array().into_iter().flatten() {
+        for (index, entry) in member["ignore"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            ignore_keys.push(json!(format!("members.{path}.ignore[{index}]")));
             let mut entry = entry.clone();
             let moved: Vec<String> = string_list(entry.get("paths"))
                 .iter()
@@ -596,6 +606,7 @@ fn compile_members(config: &mut Value, packages: &Packages) -> Result<(), Vec<Is
         return Err(issues);
     }
     config["ignore"] = Value::Array(ignore);
+    config["__ignore_keys__"] = Value::Array(ignore_keys);
     config["project"]["exclude"] = Value::Array(exclude);
     config["members"] = Value::Object(compiled_members);
     config["__structure__"]["contracts"] = Value::Object(contracts);

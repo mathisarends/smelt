@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The check summary counts the findings YAML `ignore` entries hide as
+  `N ignored by policy`, apart from inline exceptions in `suppressed`. JSON
+  reports add `summary.ignored`; `--show-coverage` adds `coverage.ignores` with
+  each entry's count and reason, which `--verbose` and `--show-coverage` also
+  list in text. [Details](docs/configuration.md#where-an-exception-belongs).
+  **Compatibility:** after a complete check, `meta/unused-suppression` now
+  reports an `ignore` entry that hid nothing, such as one whose paths match no
+  file. Remove the entry or fix its paths.
+
 ## [0.25.0] - 2026-12-13
 
 Smelt now reads only YAML version 3 and full rule names. `smelt config migrate`

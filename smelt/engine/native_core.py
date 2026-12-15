@@ -142,6 +142,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     analysis = Analysis(
         _VIOLATIONS.validate_python(data["violations"]),
         data["suppressed"],
+        data["ignored"],
         effective_coverage(
             loaded.config,
             facts,

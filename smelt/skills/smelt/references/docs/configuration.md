@@ -546,6 +546,17 @@ findings and always needs a reason. `overrides` changes the policy that
 applies to a package and can also enable a rule there. Use `ignore` for test
 files; package overrides cover only production modules.
 
+Findings an `ignore` entry hides are counted, apart from inline exceptions. The
+summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports
+carry `summary.ignored`. `--show-coverage` or `--verbose` lists each entry with
+the findings it hid and its reason; JSON lists them in `coverage.ignores` with
+`--show-coverage`. A finding counts once, on the first entry that matches it.
+`--changed`, `--staged` and path-limited checks analyze the whole project and
+count the same findings as a full check of the selected rules. After a complete
+check, `meta/unused-suppression` reports an entry that hid nothing, such as one
+whose paths match no file. Limited checks, and checks whose selection skips the
+entry's rules, do not judge entries.
+
 API ownership can be stated separately from export-frequency review:
 
 ```yaml

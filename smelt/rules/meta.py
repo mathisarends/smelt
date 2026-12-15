@@ -20,17 +20,24 @@ class UnusedSuppression(_EngineRule):
     default_severity = Severity.WARNING
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
-        summary="An inline suppression is unused or names an unknown identifier.",
+        summary=(
+            "An inline suppression or YAML ignore entry hides nothing, or a "
+            "suppression names an unknown identifier."
+        ),
         rationale=(
             "Stale suppressions hide future violations on the same line and make readers "
             "believe there is an exception where there is none."
             " Inline exceptions require one full rule name and a reason. "
-            "File exceptions belong in a reasoned YAML ignore entry."
+            "File exceptions belong in a reasoned YAML ignore entry. After a "
+            "complete check, an ignore entry that hid no finding is reported too, "
+            "such as one whose paths match no file; limited runs and runs that skip "
+            "the entry's rules do not judge entries."
         ),
         bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
         fix=(
-            "Remove an unused comment. Check the intended scope before renaming "
+            "Remove an unused comment or ignore entry. Check the intended scope "
+            "before renaming "
             "a retired selector. An invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",

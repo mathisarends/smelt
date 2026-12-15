@@ -44,6 +44,8 @@ pub struct Report<'a> {
     pub rules: Vec<&'a Rule>,
     pub fail_on: Severity,
     pub suppressed: u64,
+    /// The findings YAML `ignore` entries hid.
+    pub ignored: u64,
     pub in_debt: usize,
     pub scope: Vec<String>,
     pub checked_files: usize,
@@ -106,6 +108,7 @@ impl Report<'_> {
             "hints": self.count(Severity::Hint),
             "modules": self.modules,
             "suppressed": self.suppressed,
+            "ignored": self.ignored,
             "in_debt": self.in_debt,
         })
     }

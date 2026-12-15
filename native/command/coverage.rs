@@ -161,6 +161,9 @@ pub fn effective(config: &Value, layers: &[Value], strict: bool, mut facts: Valu
     if let Some(usage) = facts.get_mut("allowance_usage") {
         report.insert("allowance_usage".into(), usage.take());
     }
+    if let Some(ignores) = facts.get_mut("ignores") {
+        report.insert("ignores".into(), ignores.take());
+    }
     if let Some(unresolved) = facts.get_mut("unresolved_imports") {
         report.insert("unresolved_imports".into(), unresolved.take());
     }

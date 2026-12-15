@@ -71,6 +71,25 @@ def render_concise(
     )
 
 
+def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
+    """How many findings each YAML ``ignore`` entry hid, with its reason.
+
+    Empty when the configuration has no ``ignore`` entry.
+    """
+    entries = (coverage or {}).get("ignores")
+    if not entries:
+        return ""
+    lines = ["Ignored by policy:"]
+    for entry in entries:
+        scope = ", ".join([*entry["paths"], *entry["modules"]])
+        reason = f" — {entry['reason']}" if entry["reason"] else ""
+        lines.append(
+            f"  {entry['source']} {entry['key']}: {entry['ignored']} {entry['rule']}"
+            f" in {scope}{reason}"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def fixable_summary(violations: list[Violation]) -> list[str]:
     """How many findings `--fix`, `--unsafe-fixes` and `--suggestions` cover."""
     counts = Counter(v.fix.applicability for v in violations if v.fix)
@@ -556,6 +575,8 @@ def _summary(report: Report, style: _Style, *, show_hints: bool) -> str:
     scope = " in workspace" if report.workspace_totals else ""
     if report.suppressed:
         tail.append(f"{report.suppressed} suppressed{scope}")
+    if report.ignored:
+        tail.append(f"{report.ignored} ignored by policy{scope}")
     if report.in_debt:
         tail.append(f"{report.in_debt} in debt{scope}")
     tail.append(_plural(report.modules, "module") + scope)

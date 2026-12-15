@@ -143,10 +143,15 @@ impl Request {
             .as_array()
             .into_iter()
             .flatten()
-            .map(|entry| IgnoreEntry {
+            .enumerate()
+            .map(|(index, entry)| IgnoreEntry {
                 rule: entry["rule"].as_str().unwrap_or_default().to_owned(),
                 modules: string_list(entry.get("modules")),
                 paths: string_list(entry.get("paths")),
+                reason: entry["reason"].as_str().unwrap_or_default().to_owned(),
+                key: policy["__ignore_keys__"][index]
+                    .as_str()
+                    .map_or_else(|| format!("ignore[{index}]"), str::to_owned),
             })
             .collect();
         // Both spellings may be set; the name is read last, so it wins.
@@ -420,4 +425,7 @@ pub struct IgnoreEntry {
     pub rule: String,
     pub modules: Vec<String>,
     pub paths: Vec<String>,
+    pub reason: String,
+    /// Where the entry is declared: `ignore[0]`, or `members.<path>.ignore[0]`.
+    pub key: String,
 }

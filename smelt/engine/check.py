@@ -236,6 +236,7 @@ def _run_check(
         rules=selected_rules,
         fail_on=options.fail_on,
         suppressed=suppressed,
+        ignored=analyzed.ignored,
         in_debt=debt.in_debt,
         scope=options.paths,
         checked_files=checked_files,

@@ -27,6 +27,7 @@ class TestJson:
             "hints": 1,
             "modules": 4,
             "suppressed": 1,
+            "ignored": 0,
             "in_debt": 2,
         }
         assert [v["rule"] for v in document["violations"]] == [

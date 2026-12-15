@@ -438,7 +438,8 @@ class TestStrictCoverage:
         assert any(
             v.code == "architecture/uncovered-source" for v in outcome.report.violations
         )
-        assert outcome.report.in_debt == 0
+        # Only the ignore entry, which can hide no coverage gap, is accepted debt.
+        assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
     def test_strict_coverage_cannot_be_demoted(
