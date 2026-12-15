@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt debt` lists what a replaced baseline changes: each rule and path with
+  new findings (`+`) and with resolved entries (`-`). A first baseline is
+  summarized by rule, and `--prune` lists the entries it removes.
+  **Compatibility:** in a uv workspace, a member without findings and without
+  a baseline no longer gets an empty `.smelt/debt.json` or a `debt:` key. An
+  existing member baseline is still updated when it becomes empty.
 - The text report no longer prints hashes or raw dictionaries. Evidence keys
   that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
   and appear only in JSON. Listed objects show the part a reader acts on:
