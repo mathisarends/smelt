@@ -1,5 +1,5 @@
 modules: 15, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 0, "governed": 3, "unclassified": 12, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 0, "governed": 3, "test_support": 1, "unclassified": 12, "uncovered": 0} complete=False
 architecture/unclassified-module shop/__main___copy.py:None:None warning shop.__main___copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module shop/method_copy.py:None:None warning shop.method_copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module shop/suppressed_copy.py:None:None warning shop.suppressed_copy is not part of a feature, layer, shared or composition root

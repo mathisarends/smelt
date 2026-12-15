@@ -206,8 +206,17 @@ scope and limits.
 The scope is the discovered `test_*.py`, `*_test.py` and conftest files. Test
 functions use the usual test_ prefix; methods in Test-prefixed classes and direct
 unittest.TestCase/IsolatedAsyncioTestCase subclasses are supported. Custom pytest
-collection settings and inherited tests are not resolved. Helper modules outside
-this inventory and transitive fixture/helper effects are not traversed. A fixture
+collection settings and inherited tests are not resolved.
+
+Every other Python file below `project.test_roots`, such as shared fakes,
+builders and scenario modules, is test support. Its inline exceptions are
+checked like any other, and `api/forbidden-module-import` and
+`api/excess-package-import-paths` judge its imports. The test-quality rules do
+not read it, it never counts as a mirrored test, and `check --show-coverage`
+lists it with the status `test_support`. `project.exclude` removes a file from
+both groups.
+
+Transitive fixture and helper effects are not traversed. A fixture
 in a permitted shared conftest can therefore introduce mocking into a domain test
 without this path policy detecting that dependency. Direct production constructors,
 explicit instance annotations and annotated local/conftest fixture returns support

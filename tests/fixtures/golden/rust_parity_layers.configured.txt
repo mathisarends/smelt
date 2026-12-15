@@ -1,5 +1,5 @@
 modules: 48, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 13, "governed": 20, "unclassified": 15, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 13, "governed": 20, "test_support": 0, "unclassified": 15, "uncovered": 0} complete=False
 architecture/composition-root-leak core/logic/rules.py:1:23 error core.logic.rules must not import the composition root core.boot
 architecture/composition-root-leak core/logic/rules.py:2:31 error core.logic.rules must not import the wiring module core.logic.wiring
 architecture/forbidden-layer-dependency core/kernel/__init__.py:1:30 error kernel must not depend on logic

@@ -1,5 +1,5 @@
 modules: 5, suppressed: 3, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 0, "unclassified": 4, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 1, "unclassified": 4, "uncovered": 0} complete=False
 complexity/excess-positional-parameters audit/cases.py:12:1 warning fix used_prefix accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters audit/cases.py:16:1 warning fix lower_case accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters audit/cases.py:20:1 warning fix partly_unused accepts 3 positional parameters; style allows 2

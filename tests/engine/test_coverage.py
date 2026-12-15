@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import load_config
+from smelt.engine.check import CheckOptions
 from smelt.engine.coverage import policy_hash
 from tests.helpers import MEMBER_ARCHITECTURES, check, write_project
 
@@ -221,3 +222,31 @@ def test_coverage_lists_the_packages_each_member_architecture_governs(
         "packages/core": ["core"],
         "services/api": ["api"],
     }
+
+
+def test_inventory_lists_test_support_apart_from_tests(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject:\n  root_packages: [app]\n  exclude:\n"
+                "    - {path: tests/data/**, reason: Generated inputs.}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/__init__.py": "",
+            "tests/conftest.py": "",
+            "tests/test_app.py": "",
+            "tests/fakes.py": "",
+            "tests/data/generated.py": "",
+        },
+    )
+
+    coverage = check(tmp_path, CheckOptions(show_coverage=True)).report.coverage
+
+    assert coverage is not None
+    assert [
+        entry["path"]
+        for entry in coverage["inventory"]
+        if entry["status"] == "test_support"
+    ] == ["tests/__init__.py", "tests/fakes.py"]
+    assert coverage["counts"]["test_support"] == 2

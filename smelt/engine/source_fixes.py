@@ -32,7 +32,11 @@ class SourceEdit:
         cls, ctx: AnalysisContext, path: str, rewrite: Callable[[str], str]
     ) -> SourceEdit:
         files = ctx.files
-        source = files.source_for_path(path) or files.tests.get(path)
+        source = (
+            files.source_for_path(path)
+            or files.tests.get(path)
+            or files.test_support.get(path)
+        )
         if source is None or not _local_target(source.absolute, ctx.root):
             raise AnalysisError(
                 "safe fixes require a regular source file inside the project root"

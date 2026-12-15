@@ -1,5 +1,5 @@
 modules: 23, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 10, "governed": 0, "unclassified": 13, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 13, "uncovered": 0} complete=False
 tests/misplaced-test tests/billing/test_payment.py:None:None error test_payment.py belongs in tests/app/billing/
 tests/misplaced-test tests/lib/test_tool.py:None:None error test_tool.py has no source module at its mirrored path src/lib/tool.py (did you mean "tools.py"?)
 tests/misplaced-test tests/other/test_service.py:None:None error test_service.py belongs in tests/app/other/
