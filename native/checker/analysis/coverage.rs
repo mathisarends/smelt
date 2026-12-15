@@ -23,6 +23,8 @@ use std::sync::OnceLock;
 
 const UNCOVERED_REASON: &str =
     "Not selected by project.root_packages/source_roots, or not an importable module.";
+const TEST_SUPPORT_REASON: &str = "Test support below a test root: only inline suppressions and \
+     package import contracts are checked, and it mirrors no module.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -31,6 +33,8 @@ pub enum Status {
     Unclassified,
     Uncovered,
     Excluded,
+    /// A Python file below a test root that is not a test file.
+    TestSupport,
 }
 
 impl Status {
@@ -41,6 +45,7 @@ impl Status {
             Self::Unclassified => "unclassified",
             Self::Uncovered => "uncovered",
             Self::Excluded => "excluded",
+            Self::TestSupport => "test_support",
         }
     }
 }
@@ -256,6 +261,15 @@ impl Coverage {
                 inventory.insert(relative, entry);
             }
         }
+        // Listed so a report shows which files below the test roots no test rule reads.
+        for path in files.test_support.keys() {
+            inventory
+                .entry(path.clone())
+                .or_insert_with(|| CoverageEntry {
+                    reason: Some(TEST_SUPPORT_REASON.to_owned()),
+                    ..CoverageEntry::unclassified(path.clone(), None, Status::TestSupport)
+                });
+        }
         Ok(Self {
             entries: inventory.into_values().collect(),
             scan_roots,
@@ -292,6 +306,7 @@ impl Coverage {
                 "unclassified": count(Status::Unclassified),
                 "uncovered": count(Status::Uncovered),
                 "excluded": count(Status::Excluded),
+                "test_support": count(Status::TestSupport),
             },
             "scan_roots": self.scan_roots,
             "unexplained_exclusions": self.unexplained_exclusions,

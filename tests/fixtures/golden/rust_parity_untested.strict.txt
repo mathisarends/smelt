@@ -1,5 +1,5 @@
 modules: 14, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 0, "governed": 3, "unclassified": 11, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 0, "governed": 3, "test_support": 1, "unclassified": 11, "uncovered": 0} complete=False
 architecture/uncovered-source shop/__init__.py:None:None error shop/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/__main__.py:None:None error shop/__main__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/async_job.py:None:None error shop/async_job.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

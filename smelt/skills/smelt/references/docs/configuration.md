@@ -538,7 +538,7 @@ Choose the narrowest mechanism that states why the code differs:
 | `project.exclude` | Code that should not be analyzed at all, such as generated clients | Path globs, optional reason |
 | `ignore` | Findings of a rule that do not apply to some files or modules | Path globs or modules, any rule, required reason |
 | `overrides` | Different conventions, severities or limits for a package | Package `match`; source rules and style options |
-| `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | A single finding |
+| `# smelt: ignore[family/rule] -- reason` | One deliberate exception at one location | One statement; `ignore-next` on the line above it |
 | [Debt](adoption.md) | Accepted existing findings you plan to fix | Recorded findings; new ones still fail |
 
 `ignore` and `overrides` are separate on purpose. `ignore` hides

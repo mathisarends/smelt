@@ -61,6 +61,43 @@ GATEWAY_EXPECTED = [
 ]
 
 
+FORBIDDEN = "api/forbidden-module-import"
+PRIVATE = "tests/private-access"
+POSITIONAL = "complexity/excess-positional-parameters"
+
+
+def _contracted(tmp_path: Path, conftest: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+                "architecture:\n  packages:\n    feat: {match: app.feat, public: ['.']}\n"
+                f"rules: {{{FORBIDDEN}: error, {PRIVATE}: error}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/feat/__init__.py": "",
+            "app/feat/_x.py": "a = 1\nb = 2\n",
+            "app/feat/_y.py": "",
+            "tests/conftest.py": conftest,
+        },
+    )
+
+
+def _positional(tmp_path: Path, source: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                f"rules: {{{POSITIONAL}: error}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/api.py": source,
+        },
+    )
+
+
 _TWO_IMPORTS = "from app.infra import db\nimport app.infra.db\n"
 _IGNORE_SERVICE = (
     "ignore:\n  - rule: architecture/forbidden-layer-dependency\n"
@@ -491,6 +528,7 @@ class TestSuppressions:
             "ignore -- blanket",
             "ignore[architecture/forbidden-layer-dependency, architecture/import-cycle] -- mixed",
             "ignore[architecture/forbidden-layer-dependency] --  ",
+            "ignore-next[architecture/forbidden-layer-dependency] -- trailing code",
         ],
     )
     def test_invalid_exception_never_hides_the_original_finding(
@@ -558,6 +596,116 @@ class TestSuppressions:
             )
             == []
         )
+
+    @pytest.mark.parametrize(
+        ("rule", "position", "remaining"),
+        [
+            (FORBIDDEN, "header", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "name", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "closing", [(PRIVATE, 2), (PRIVATE, 3)]),
+            (FORBIDDEN, "before", [(PRIVATE, 3), (PRIVATE, 4)]),
+            (PRIVATE, "header", [(FORBIDDEN, 1)]),
+            (PRIVATE, "name", [(FORBIDDEN, 1), (PRIVATE, 3)]),
+            (PRIVATE, "closing", [(FORBIDDEN, 1)]),
+            (PRIVATE, "before", [(FORBIDDEN, 2)]),
+        ],
+    )
+    def test_multiline_import_directive_covers_its_statement_or_name(
+        self,
+        tmp_path: Path,
+        rule: str,
+        position: str,
+        remaining: list[tuple[str, int]],
+    ) -> None:
+        directive = f"  # smelt: ignore[{rule}] -- seam"
+        source = (
+            (f"# smelt: ignore-next[{rule}] -- seam\n" if position == "before" else "")
+            + "from app.feat._x import ("
+            + (directive if position == "header" else "")
+            + "\n    a,"
+            + (directive if position == "name" else "")
+            + "\n    b,\n)"
+            + (directive if position == "closing" else "")
+            + "\n"
+        )
+
+        outcome = check(_contracted(tmp_path, source))
+
+        assert codes_at(outcome.report.violations) == [
+            (code, "tests/conftest.py", line) for code, line in remaining
+        ]
+        assert outcome.report.suppressed == 3 - len(remaining)
+
+    def test_name_directive_leaves_the_import_of_another_name(
+        self, tmp_path: Path
+    ) -> None:
+        source = (
+            "from app.feat import (\n"
+            f"    _x,  # smelt: ignore[{FORBIDDEN}] -- seam\n"
+            "    _y,\n)\n"
+        )
+
+        [finding] = violations(
+            _contracted(tmp_path, source), CheckOptions(select=(FORBIDDEN,))
+        )
+
+        assert (finding.line, finding.target_module) == (1, "app.feat._y")
+
+    @pytest.mark.parametrize(
+        "between",
+        ["", "# Python supplies every import argument.\n", "@decorator\n"],
+    )
+    def test_directive_before_a_definition_covers_its_header(
+        self, tmp_path: Path, between: str
+    ) -> None:
+        source = (
+            f"# smelt: ignore-next[{POSITIONAL}] -- Python supplies all six.\n"
+            f"{between}@decorator\ndef load(a, b, c, d, e, f):\n"
+            "    return a\ndef other(a, b, c, d, e, f):\n    return a\n"
+        )
+
+        outcome = check(_positional(tmp_path, source))
+
+        assert [v.code for v in outcome.report.violations] == [POSITIONAL]
+        assert outcome.report.violations[0].line == source.count("\n") - 1
+        assert outcome.report.suppressed == 1
+
+    @pytest.mark.parametrize(
+        ("directive", "hint"),
+        [
+            (f"# smelt: ignore[{POSITIONAL}] -- seam\n", "ignore-next"),
+            (f"# smelt: ignore-next[{POSITIONAL}] -- seam\n\n", "directly above"),
+        ],
+    )
+    def test_misplaced_directive_names_the_line_of_the_finding(
+        self, tmp_path: Path, directive: str, hint: str
+    ) -> None:
+        source = directive + "def load(a, b, c, d, e, f):\n    return a\n"
+
+        unused, finding = sorted(
+            violations(_positional(tmp_path, source)), key=lambda v: v.line or 0
+        )
+
+        line = source.count("\n") - 1
+        assert (finding.code, finding.line) == (POSITIONAL, line)
+        assert (unused.code, unused.line) == ("meta/unused-suppression", 1)
+        assert unused.expected is not None
+        assert unused.expected["finding_line"] == line
+        assert hint in (unused.hint or "")
+        assert unused.fix is None
+
+    def test_directive_before_a_statement_needs_a_reason(self, tmp_path: Path) -> None:
+        source = (
+            f"# smelt: ignore-next[{POSITIONAL}]\n"
+            "def load(a, b, c, d, e, f):\n    return a\n"
+        )
+
+        found = violations(_positional(tmp_path, source))
+
+        assert codes_at(found) == [
+            ("meta/missing-suppression-reason", "app/api.py", 1),
+            (POSITIONAL, "app/api.py", 2),
+        ]
 
     def test_suppression_for_a_rule_that_is_off(self, tmp_path: Path) -> None:
         root = _layered(

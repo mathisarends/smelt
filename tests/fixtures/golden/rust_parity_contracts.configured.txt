@@ -1,5 +1,5 @@
 modules: 33, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 11, "governed": 0, "unclassified": 22, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 11, "governed": 0, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=False
 api/excess-package-import-paths app/admin.py:1:8 hint app.admin imports 3 modules of app.features.teams.application; consider its package facade
 api/excess-package-import-paths app/web.py:1:56 hint app.web imports 3 modules of app.features.users.application; consider its package facade
 api/excess-package-import-paths tests/test_teams.py:1:51 hint tests.test_teams imports 2 modules of app.features.teams.application; consider its package facade

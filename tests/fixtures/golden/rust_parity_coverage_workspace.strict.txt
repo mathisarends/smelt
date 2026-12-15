@@ -1,5 +1,5 @@
 modules: 9, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 3, "governed": 2, "unclassified": 4, "uncovered": 4} complete=False
+coverage: {"excluded": 0, "facade": 3, "governed": 2, "test_support": 0, "unclassified": 4, "uncovered": 4} complete=False
 architecture/uncovered-source libs/core/src/core/domain/__init__.py:None:None error member=libs/core libs/core/src/core/domain/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/core/src/core/loose.py:None:None error member=libs/core libs/core/src/core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source libs/flat/flat/__init__.py:None:None error member=libs/flat libs/flat/flat/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.

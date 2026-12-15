@@ -107,6 +107,25 @@ def test_deliberate_private_test_import_can_be_suppressed(tmp_path: Path) -> Non
     assert report.suppressed == 1
 
 
+@pytest.mark.parametrize(
+    "helper", ["tests/fakes.py", "tests/orders/builders.py", "tests/__init__.py"]
+)
+def test_test_support_obeys_the_public_package_interface(
+    tmp_path: Path, helper: str
+) -> None:
+    _project(tmp_path, "")
+    write_project(tmp_path, {helper: "from app.orders.storage import OrderStore\n"})
+
+    [finding] = violations(tmp_path, OPTIONS)
+
+    assert (finding.code, finding.path, finding.line) == (
+        "api/forbidden-module-import",
+        helper,
+        1,
+    )
+    assert finding.target_module == "app.orders.storage"
+
+
 def test_project_exclusions_still_exempt_test_imports(tmp_path: Path) -> None:
     _project(
         tmp_path,
@@ -118,7 +137,10 @@ def test_project_exclusions_still_exempt_test_imports(tmp_path: Path) -> None:
     )
     write_project(
         tmp_path,
-        {"tests/test_orders.py": "from app.orders.storage import OrderStore\n"},
+        {
+            "tests/test_orders.py": "from app.orders.storage import OrderStore\n",
+            "tests/fakes.py": "from app.orders.storage import OrderStore\n",
+        },
     )
     assert violations(tmp_path, OPTIONS) == []
 

@@ -1,5 +1,5 @@
 modules: 138, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 24, "governed": 38, "unclassified": 76, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 24, "governed": 38, "test_support": 0, "unclassified": 76, "uncovered": 0} complete=False
 api/forbidden-module-import shop/main_copy.py:1:45 error shop.main_copy imports private module shop.features.billing.providers of contract "slices"
 api/forbidden-module-import shop/main_copy.py:2:44 error shop.main_copy imports private module shop.features.orders.providers of contract "slices"
 api/forbidden-module-import shop/tools/style/sibling_copy.py:20:27 error shop.tools.style.sibling_copy imports private module shop.platform.auth of contract "platform_api"

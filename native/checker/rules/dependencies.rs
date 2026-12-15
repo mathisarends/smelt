@@ -9,6 +9,8 @@ mod members;
 mod optional;
 mod permissions;
 
+pub use optional::startup_loads;
+
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
 use crate::checker::analysis::facade_usage::FacadeUsage;
 use crate::checker::analysis::imports::{ImportDetail, ImportIndex};

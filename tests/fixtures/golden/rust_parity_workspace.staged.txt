@@ -1,5 +1,5 @@
 modules: 13, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 5, "governed": 0, "unclassified": 8, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 5, "governed": 0, "test_support": 0, "unclassified": 8, "uncovered": 0} complete=False
 architecture/member-boundary packages/core/src/core/model.py:4:26 error member=packages/core member packages/core must not depend on services/api
 architecture/member-boundary packages/core/src/core/model_copy.py:4:26 error member=packages/core member packages/core must not depend on services/api
 architecture/member-boundary packages/tools/src/tools/helpers_copy.py:1:24 error member=packages/tools member packages/tools must not depend on packages/core

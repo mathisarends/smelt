@@ -41,6 +41,10 @@ pub struct FileIndex {
     pub sources: BTreeMap<String, SourceFile>,
     /// Test files by project-relative path.
     pub tests: BTreeMap<String, SourceFile>,
+    /// The other Python files below the test roots, by project-relative path:
+    /// fakes, builders and other helpers the tests share. Only rules that do
+    /// not read test functions check them, and they mirror no module.
+    pub test_support: BTreeMap<String, SourceFile>,
     pub packages: Vec<String>,
     /// Packages without an initializer.
     pub namespace_packages: Vec<String>,
@@ -55,6 +59,8 @@ pub struct FileIndex {
     package_source_roots: HashMap<String, String>,
     /// The declared test root that owns each test, the most specific one.
     test_roots: HashMap<String, String>,
+    /// The declared test root that owns each test support module.
+    support_roots: HashMap<String, String>,
     default_source_root: String,
     exclude: Vec<PathPattern>,
     /// Every package directory in discovery order.
@@ -108,8 +114,12 @@ impl FileIndex {
                 .iter()
                 .try_for_each(|package| discovery.package_root(package, &project.source_roots))
         })?;
-        let (tests, test_roots) =
-            profile::time("discover tests", || discovery.tests(&project.test_roots));
+        let TestFiles {
+            tests,
+            test_roots,
+            support: test_support,
+            support_roots,
+        } = profile::time("discover tests", || discovery.tests(&project.test_roots));
         let namespace_packages = discovery
             .portions
             .iter()
@@ -133,6 +143,7 @@ impl FileIndex {
             root: discovery.root,
             sources: discovery.sources,
             tests,
+            test_support,
             packages,
             namespace_packages,
             found_roots: discovery.found_roots,
@@ -141,6 +152,7 @@ impl FileIndex {
             package_parts: discovery.parts,
             package_source_roots,
             test_roots,
+            support_roots,
             default_source_root: project
                 .source_roots
                 .first()
@@ -184,6 +196,11 @@ impl FileIndex {
             .keys()
             .map(|path| json!({"path": path, "test_root": self.test_root(path)}))
             .collect();
+        let support: Vec<Value> = self
+            .test_support
+            .keys()
+            .map(|path| json!({"path": path, "test_root": self.support_roots.get(path)}))
+            .collect();
         let missing: Vec<&String> = self
             .root_packages
             .iter()
@@ -193,6 +210,7 @@ impl FileIndex {
             "sources": sources,
             "packages": packages,
             "tests": tests,
+            "test_support": support,
             "missing_root_packages": missing,
             "yaml_paths": if yaml { self.yaml_paths() } else { &[] },
         })
@@ -454,15 +472,15 @@ impl Discovery {
         Ok(())
     }
 
-    /// Test files below the declared roots that are neither sources nor excluded.
-    fn tests(&self, roots: &[String]) -> (BTreeMap<String, SourceFile>, HashMap<String, String>) {
+    /// The Python files below the declared roots that are neither sources nor
+    /// excluded: test files by their name, and every other one as test support.
+    fn tests(&self, roots: &[String]) -> TestFiles {
         let source_paths: HashSet<&str> = self
             .sources
             .values()
             .map(|source| source.path.as_str())
             .collect();
-        let mut tests = BTreeMap::new();
-        let mut owners = HashMap::new();
+        let mut found = TestFiles::default();
         // Broad roots first, so the most specific declared root owns a test.
         let mut ordered: Vec<(usize, &String)> = roots
             .iter()
@@ -488,25 +506,30 @@ impl Discovery {
                     .and_then(|stem| stem.to_str())
                     .unwrap_or_default();
                 let name = file_name(&path);
-                if name == "conftest.py" || name.starts_with("test_") || stem.ends_with("_test") {
-                    let module = relative
-                        .strip_suffix(".py")
-                        .unwrap_or(&relative)
-                        .replace('/', ".");
-                    owners.insert(relative.clone(), root.trim_matches('/').to_owned());
-                    tests.insert(
-                        relative.clone(),
-                        SourceFile {
-                            module,
-                            path: relative,
-                            absolute: path,
-                            is_package: false,
-                        },
-                    );
+                let is_test =
+                    name == "conftest.py" || name.starts_with("test_") || stem.ends_with("_test");
+                let module = relative
+                    .strip_suffix(".py")
+                    .unwrap_or(&relative)
+                    .replace('/', ".");
+                let file = SourceFile {
+                    module,
+                    path: relative.clone(),
+                    absolute: path,
+                    is_package: false,
+                };
+                // A more specific root lists a file again and becomes its owner.
+                let owner = root.trim_matches('/').to_owned();
+                if is_test {
+                    found.test_roots.insert(relative.clone(), owner);
+                    found.tests.insert(relative, file);
+                } else {
+                    found.support_roots.insert(relative.clone(), owner);
+                    found.support.insert(relative, file);
                 }
             }
         }
-        (tests, owners)
+        found
     }
 
     fn excluded(&self, path: &str) -> bool {
@@ -516,6 +539,15 @@ impl Discovery {
     fn relative(&self, path: &Path) -> String {
         relative_path(&self.root, path)
     }
+}
+
+/// The Python files discovery found below the test roots, and the root owning each.
+#[derive(Default)]
+struct TestFiles {
+    tests: BTreeMap<String, SourceFile>,
+    test_roots: HashMap<String, String>,
+    support: BTreeMap<String, SourceFile>,
+    support_roots: HashMap<String, String>,
 }
 
 /// The POSIX path of `path` from the resolved `root`, with `..` for a path outside it.

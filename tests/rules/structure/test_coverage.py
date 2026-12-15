@@ -393,10 +393,12 @@ class TestStrictCoverage:
         )
         assert entry["status"] == "governed"
         assert "architecture.layers.domain.modules" in entry["policies"]
-        assert not any(
-            item["path"].startswith("tests/")
+        tests = {
+            item["path"]: item["status"]
             for item in outcome.report.coverage["inventory"]
-        )
+            if item["path"].startswith("tests/")
+        }
+        assert tests == {"tests/helpers.py": "test_support"}
 
     def test_scoping_and_rule_selection_cannot_hide_gaps(self, tmp_path: Path) -> None:
         root = _project(tmp_path, {"src/client/api.py": ""})

@@ -35,6 +35,16 @@ impl SourceText {
         self.starts.get(line).copied().unwrap_or(self.text.len())
     }
 
+    /// The number of lines, with an empty one after a final newline.
+    pub fn line_count(&self) -> usize {
+        self.starts.len()
+    }
+
+    /// The text of the 1-based `line`, without its newline.
+    pub fn line(&self, line: usize) -> &str {
+        self.text[self.line_start(line)..self.line_end(line)].trim_end_matches(['\r', '\n'])
+    }
+
     /// The 1-based line that contains `offset`.
     pub fn line_at(&self, offset: usize) -> usize {
         self.position(offset).0

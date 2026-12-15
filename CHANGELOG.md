@@ -15,6 +15,32 @@ current configuration and complete rule contracts, see the [README](README.md),
   **Compatibility:** after a complete check, `meta/unused-suppression` now
   reports an `ignore` entry that hid nothing, such as one whose paths match no
   file. Remove the entry or fix its paths.
+- An inline exception that does not fit beside its code can stand on its own
+  line above the statement as `# smelt: ignore-next[<rule>] -- <reason>`. It
+  covers that statement, and above a decorator the definition's header too.
+  `--fix` keeps this form when it renames a rule. See
+  [inline exceptions](docs/adoption.md).
+- In a multiline import, an exception beside an imported name now also covers
+  the findings about the import itself, so `ruff format` moving the comment no
+  longer turns it into an unused suppression. Other names keep their findings.
+  **Compatibility:** such an exception can now hide a finding on the import's
+  first line that it reported as unused before.
+- An unused exception next to a finding of its rule names the line of that
+  finding. **Compatibility:** `--fix` no longer deletes such a reasoned
+  comment; move it to the finding or use `ignore-next`.
+- **Compatibility**. Python files below `project.test_roots` that are not test
+  files, such as shared fakes and builders, are now
+  [test support](docs/testing.md#test-discovery). Smelt checks their inline
+  exceptions, and `--fix` renames retired names in them. The package import
+  contracts `api/forbidden-module-import` and `api/excess-package-import-paths`
+  judge their imports. Projects can see new findings in these files.
+  `check --show-coverage` lists them, and the coverage counts gain
+  `test_support`.
+- `smelt context` lists only the dependency policies that concern the target:
+  the importer policies whose `only` list matches it, the optional extras that
+  name it as an entry, and the entry points that load it at startup with the
+  extras they must not load. One line counts the others. `--format json` keeps
+  every policy and adds `loaded_at_startup_by`.
 - `smelt debt` lists what a replaced baseline changes: each rule and path with
   new findings (`+`) and with resolved entries (`-`). A first baseline is
   summarized by rule, and `--prune` lists the entries it removes.
