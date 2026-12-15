@@ -13,7 +13,7 @@ from smelt.diagnostics.render.text import (
     render_text,
 )
 from smelt.diagnostics.report import ConfigurationDiagnostic
-from smelt.diagnostics.violation import ImportLink, Severity
+from smelt.diagnostics.violation import ImportLink, Severity, Violation
 from smelt.engine.check import CheckOptions
 from tests.diagnostics.render.conftest import read_line
 from tests.helpers import check, write_project
@@ -329,6 +329,78 @@ class TestRepeatedEdges:
         assert (
             "  2x architecture/forbidden-layer-dependency a4 -> b\n  … 2 more\n" in out
         )
+
+
+class TestIndirectFindings:
+    def test_indirect_findings_collapse_under_their_direct_cause(
+        self, report: Report
+    ) -> None:
+        direct = report.violations[0]
+        report.violations = [*(_through(direct, f"gw.m{n}") for n in range(3)), direct]
+
+        out = render_text(report, read_line)
+
+        assert "(indirectly)" not in out
+        assert (
+            "  Hint: Depend on a port instead.\n"
+            "  +3 indirect findings through this import (--verbose lists them)\n"
+        ) in out
+        assert "✗ 4 errors (1 direct)" in out
+
+    def test_concise_collapses_indirect_findings(self, report: Report) -> None:
+        direct = report.violations[0]
+        report.violations = [_through(direct, "gw.m"), direct]
+
+        out = render_concise(report)
+
+        assert (
+            "-> Depend on a port instead.\n"
+            "  +1 indirect finding through this import (--verbose lists them)\n"
+        ) in out
+        assert "(indirectly)" not in out
+
+    def test_verbose_lists_indirect_findings_after_the_direct_ones(
+        self, report: Report
+    ) -> None:
+        direct, role = report.violations[:2]
+        report.violations = [_through(direct, "gw.m"), direct, role]
+
+        out = render_text(report, read_line, verbose=True)
+
+        assert "indirect finding through" not in out
+        assert (
+            out.index("must not import infrastructure\n")
+            < out.index("port Sessions")
+            < out.index("(indirectly)")
+        )
+        assert "✗ 2 errors (1 direct)" in out
+
+    def test_an_indirect_finding_without_a_direct_cause_stays_listed(
+        self, report: Report
+    ) -> None:
+        direct, role = report.violations[:2]
+        allowed = replace(
+            direct, import_chain=(), target_module="gw.features.voice.app"
+        )
+        report.violations = [_through(direct, "gw.m"), allowed, role]
+
+        out = render_text(report, read_line)
+
+        assert out.index("port Sessions") < out.index("(indirectly)")
+        assert "indirect finding through" not in out
+        assert "✗ 2 errors (1 direct) · 1 warning" in out
+
+
+def _through(direct: Violation, module: str) -> Violation:
+    """A finding in `module` that reaches the target through `direct`'s import."""
+    link = direct.import_chain[0]
+    return replace(
+        direct,
+        path=f"{module.replace('.', '/')}.py",
+        message=f"{module} must not import infrastructure (indirectly)",
+        source_module=module,
+        import_chain=(ImportLink(module, link.importer, 3), link),
+    )
 
 
 class TestEvidence:

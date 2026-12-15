@@ -85,6 +85,14 @@ chain; JSON includes the source line of every hop. Cycles terminate safely, and
 `architecture.import_graph.type_checking: ignore` removes guarded imports at every hop.
 Direct violations are not repeated as indirect ones for the same target.
 
+One forbidden import in a low-level module makes every module that reaches it a
+finding. The text and concise reports list direct findings first and show the
+indirect findings of a rule under the direct finding of that rule whose import lies
+on their chain, as `+1420 indirect findings through this import`; `--verbose` lists
+them. An indirect finding without such a cause, such as a path of allowed imports
+into a forbidden layer, stays listed on its own. The summary counts the direct
+errors, and JSON keeps every finding and adds a `cause` group per direct finding.
+
 This is a module-graph check: importing one name from a facade also makes the
 facade's other imports reachable. A layer's `may_depend_on` and cross-feature
 allowances must permit all reachable targets when transitive checking is enabled.

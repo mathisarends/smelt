@@ -1,7 +1,7 @@
 //! The text and concise reports, as `smelt.diagnostics.render.text` writes them.
 use super::finding::{Finding, Severity};
 use super::pytext::{display, fill, is_space, plural, squash};
-use super::report::{Report, group_findings, merged_ordering};
+use super::report::{Report, group_findings, indirect_causes, is_transitive, merged_ordering};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -41,6 +41,8 @@ pub type LineReader<'a> = dyn FnMut(&str, u64) -> Result<String, ()> + 'a;
 struct Style {
     color: bool,
     concise: bool,
+    /// List the indirect findings a direct finding causes.
+    verbose: bool,
 }
 
 impl Style {
@@ -59,13 +61,19 @@ pub fn render(
     color: bool,
     concise: bool,
     show_hints: bool,
+    verbose: bool,
 ) -> Result<String, ()> {
-    let style = Style { color, concise };
+    let style = Style {
+        color,
+        concise,
+        verbose,
+    };
     let shown: Vec<&Finding> = report
         .violations
         .iter()
         .filter(|violation| show_hints || violation.severity != Severity::Hint)
         .collect();
+    let (listed, caused) = collapse_indirect(&shown, style.verbose);
     let mut blocks: Vec<String> = report
         .diagnostics
         .iter()
@@ -76,7 +84,7 @@ pub fn render(
             )
         })
         .collect();
-    let (findings, shared) = finding_blocks(&shown, read_line, &style)?;
+    let (findings, shared) = finding_blocks(&listed, read_line, &style, &caused)?;
     blocks.extend(findings);
     let mut lines: Vec<String> = Vec::new();
     if !blocks.is_empty() {
@@ -92,7 +100,7 @@ pub fn render(
         lines.extend(edges);
         lines.push(String::new());
     }
-    let facades = facades(&shown);
+    let facades = facades(&listed);
     if !facades.is_empty() {
         lines.extend(facades);
         lines.push(String::new());
@@ -175,10 +183,38 @@ pub fn render(
 
 type Repair = (String, String);
 
+/// The findings to list, direct ones first, and how many each one causes, by id.
+///
+/// Without `verbose`, an indirect finding caused by a listed direct finding is
+/// left out and counted on its cause; one without a cause stays listed.
+fn collapse_indirect<'a>(
+    shown: &[&'a Finding],
+    verbose: bool,
+) -> (Vec<&'a Finding>, HashMap<String, usize>) {
+    let causes = if verbose {
+        vec![None; shown.len()]
+    } else {
+        indirect_causes(shown)
+    };
+    let mut caused: HashMap<String, usize> = HashMap::new();
+    for cause in causes.iter().flatten() {
+        *caused.entry(shown[*cause].finding_id()).or_default() += 1;
+    }
+    let mut listed: Vec<&Finding> = shown
+        .iter()
+        .zip(&causes)
+        .filter(|(_, cause)| cause.is_none())
+        .map(|(violation, _)| *violation)
+        .collect();
+    listed.sort_by_key(|violation| is_transitive(violation));
+    (listed, caused)
+}
+
 fn finding_blocks(
     shown: &[&Finding],
     read_line: &mut LineReader,
     style: &Style,
+    caused: &HashMap<String, usize>,
 ) -> Result<(Vec<String>, BTreeMap<Repair, usize>), ()> {
     let owned: Vec<Finding> = shown.iter().map(|violation| (*violation).clone()).collect();
     let helper_groups = group_findings(&owned);
@@ -229,12 +265,15 @@ fn finding_blocks(
                     violation.code.clone(),
                     violation.hint.clone().unwrap_or_default(),
                 );
-                blocks.push(render_violation(
-                    violation,
-                    read_line,
-                    style,
-                    !shared.contains_key(&repair),
-                )?);
+                let mut block =
+                    render_violation(violation, read_line, style, !shared.contains_key(&repair))?;
+                if let Some(count) = caused.get(&violation.finding_id()) {
+                    block.push_str(&format!(
+                        "\n  +{} through this import (--verbose lists them)",
+                        plural(*count, "indirect finding")
+                    ));
+                }
+                blocks.push(block);
             }
             Some(group) => {
                 let key = group["key"].as_str().unwrap_or_default().to_owned();
@@ -916,12 +955,27 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
         style.paint("!", YELLOW)
     };
     let mut counts = vec![
-        plural(errors, "error"),
-        plural(warnings, "warning"),
+        direct_count(report, Severity::Error, errors, "error"),
+        direct_count(report, Severity::Warning, warnings, "warning"),
         hint_text,
     ];
     counts.extend(tail);
     format!("{mark} {}", counts.join(" · "))
+}
+
+/// `5 errors (1 direct)` when some of them are indirect import findings.
+fn direct_count(report: &Report, severity: Severity, total: usize, word: &str) -> String {
+    let indirect = report
+        .violations
+        .iter()
+        .filter(|violation| violation.severity == severity && is_transitive(violation))
+        .count();
+    let count = plural(total, word);
+    if indirect > 0 {
+        format!("{count} ({} direct)", total - indirect)
+    } else {
+        count
+    }
 }
 
 fn fixable(violations: &[Finding]) -> Vec<String> {

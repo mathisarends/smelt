@@ -8,8 +8,9 @@ Settle each edge once: fix the code, or record an intended dependency as policy,
 JSON also lists `groups`, sorted by size: a `facade` group collects the indirect
 findings one module relays (its count is what narrowing that facade's exports would
 address), an `edge` group counts `direct` and `transitive` findings of one dependency, a
-`cycle` group carries the witness import path, and a `test_move` group the tests/misplaced-test files
-moving between the same directories. Groups cite findings by their `id`; every finding
+`cycle` group carries the witness import path, a `cause` group joins a direct import
+finding (`cause`) with the indirect findings whose chain runs through that import, and
+a `test_move` group the tests/misplaced-test files moving between the same directories. Groups cite findings by their `id`; every finding
 stays in `violations`, so a group is one decision, not one more defect.
 
 Accept what remains with a baseline:

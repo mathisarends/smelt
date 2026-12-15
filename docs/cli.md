@@ -120,7 +120,8 @@ name it and `--no-debt` lists it.
 
 A rule without `Smell` and `No smell` text shows its summary and each finding's
 message. `--verbose` prints the usual report with the evidence of every finding
-and lists hints. `--format concise`, `--statistics`, the machine formats and a
+and lists hints and the indirect import findings that the usual report counts
+under their direct cause. `--format concise`, `--statistics`, the machine formats and a
 selection of several rules are unchanged.
 
 Exit codes: `0` clean, `1` violations at or above `--fail-on`, `2` config or usage error.
