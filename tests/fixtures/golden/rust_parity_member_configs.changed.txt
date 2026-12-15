@@ -1,5 +1,5 @@
 modules: 32, suppressed: 0, in debt: 0
-coverage: {"excluded": 1, "facade": 10, "governed": 11, "unclassified": 11, "uncovered": 0} complete=False
+coverage: {"excluded": 1, "facade": 10, "governed": 11, "test_support": 0, "unclassified": 11, "uncovered": 0} complete=False
 architecture/cross-feature-import libs/core/src/core/features/one/__init___copy.py:1:31 error member=libs/core feature one must not import feature two ((feature root) -> (feature root))
 architecture/shared-imports-feature src/app/shared/__init___copy.py:1:40 error member=. shared module app.shared.__init___copy must not import feature orders
 architecture/unclassified-module libs/core/src/core/application/__init___copy.py:None:None hint member=libs/core core.application.__init___copy is not part of a feature, layer, shared or composition root

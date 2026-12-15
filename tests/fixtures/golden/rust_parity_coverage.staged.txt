@@ -1,5 +1,5 @@
 modules: 71, suppressed: 0, in debt: 0
-coverage: {"excluded": 2, "facade": 19, "governed": 6, "unclassified": 46, "uncovered": 8} complete=False
+coverage: {"excluded": 2, "facade": 19, "governed": 6, "test_support": 0, "unclassified": 46, "uncovered": 8} complete=False
 api/misplaced-dunder-all src/shop/facades/bare_annotation/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
 api/misplaced-dunder-all src/shop/facades/concat/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
 api/misplaced-dunder-all src/shop/facades/metadata/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module

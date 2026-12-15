@@ -1,5 +1,5 @@
 modules: 28, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 10, "governed": 0, "unclassified": 18, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 10, "governed": 0, "test_support": 0, "unclassified": 18, "uncovered": 0} complete=False
 layout/definition-order src/app/billing/payment.py:5:None error imports appear after later definition groups
 layout/definition-order src/app/errors.py:5:None error imports appear after later definition groups
 layout/definition-order src/app/health/presentation/router.py:5:None error imports appear after later definition groups

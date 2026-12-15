@@ -1,5 +1,5 @@
 modules: 54, suppressed: 0, in debt: 0
-coverage: {"excluded": 3, "facade": 19, "governed": 6, "unclassified": 29, "uncovered": 8} complete=False
+coverage: {"excluded": 3, "facade": 19, "governed": 6, "test_support": 0, "unclassified": 29, "uncovered": 8} complete=False
 architecture/uncovered-source None:None:None error exclusion "src/shop/legacy/**" has no coverage reason
 architecture/uncovered-source extra/9lives/module.py:None:None error extra/9lives/module.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
 architecture/uncovered-source extra/tool.py:None:None error extra/tool.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.

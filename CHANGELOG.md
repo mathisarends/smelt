@@ -20,6 +20,19 @@ current configuration and complete rule contracts, see the [README](README.md),
 - An unused exception next to a finding of its rule names the line of that
   finding. **Compatibility:** `--fix` no longer deletes such a reasoned
   comment; move it to the finding or use `ignore-next`.
+- **Compatibility**. Python files below `project.test_roots` that are not test
+  files, such as shared fakes and builders, are now
+  [test support](docs/testing.md#test-discovery). Smelt checks their inline
+  exceptions, and `--fix` renames retired names in them. The package import
+  contracts `api/forbidden-module-import` and `api/excess-package-import-paths`
+  judge their imports. Projects can see new findings in these files.
+  `check --show-coverage` lists them, and the coverage counts gain
+  `test_support`.
+- `smelt context` lists only the dependency policies that concern the target:
+  the importer policies whose `only` list matches it, the optional extras that
+  name it as an entry, and the entry points that load it at startup with the
+  extras they must not load. One line counts the others. `--format json` keeps
+  every policy and adds `loaded_at_startup_by`.
 - `smelt debt` lists what a replaced baseline changes: each rule and path with
   new findings (`+`) and with resolved entries (`-`). A first baseline is
   summarized by rule, and `--prune` lists the entries it removes.

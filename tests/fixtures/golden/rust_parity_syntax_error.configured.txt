@@ -1,5 +1,5 @@
 modules: 7, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 1, "governed": 5, "unclassified": 1, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 1, "governed": 5, "test_support": 0, "unclassified": 1, "uncovered": 0} complete=False
 architecture/unclassified-module shop/helpers.py:None:None warning shop.helpers is not part of a feature, layer, shared or composition root
 layout/file-name-convention deploy/settings.yml:None:None warning filename must use .yaml: deploy/settings.yml
 layout/file-name-convention smelt.yml:None:None warning filename must use .yaml: smelt.yml

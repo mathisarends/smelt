@@ -480,6 +480,7 @@ fn baseline_findings(
     let findings = with_files(&request, |files| {
         if files.sources.is_empty()
             && files.tests.is_empty()
+            && files.test_support.is_empty()
             && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
         {
             return Ok(Vec::new());
@@ -658,6 +659,7 @@ fn check_files(
     let quality_exclude = path_patterns(&request.tests.quality_exclude)?;
     let forbidden_mocks = path_patterns(&request.tests.forbidden_mock_paths)?;
     let all_tests: Vec<&SourceFile> = files.tests.values().collect();
+    let test_support: Vec<&SourceFile> = files.test_support.values().collect();
     let members = if request.project.uv_workspace {
         Some(analysis::workspace::member_paths(&files)?)
     } else {
@@ -731,6 +733,22 @@ fn check_files(
         };
         let all_test_pairs: Vec<(&SourceFile, &ParsedSource)> =
             all_tests.iter().copied().zip(&parsed_tests).collect();
+        // Test support is read only for its imports and suppressions; a file that
+        // cannot be read or parsed has neither, as tests no rule reads.
+        let parsed_support: Vec<(&SourceFile, ParsedSource)> = if imports_tests {
+            profile::time("parse test support", || {
+                test_support
+                    .par_iter()
+                    .filter_map(|file| ParsedSource::read(file).ok().map(|parsed| (*file, parsed)))
+                    .collect()
+            })
+        } else {
+            Vec::new()
+        };
+        let support_pairs: Vec<(&SourceFile, &ParsedSource)> = parsed_support
+            .iter()
+            .map(|(file, parsed)| (*file, parsed))
+            .collect();
         let mut outcomes: Vec<Vec<Violation>> =
             profile::time("file rules", || {
                 let mut outcomes: Vec<Vec<Violation>> = source_pairs
@@ -803,9 +821,19 @@ fn check_files(
         };
         let mut usage = Vec::new();
         let mut unresolved = Vec::new();
+        // Internal: what each optional-import entry loads, for `smelt context`.
+        let mut startup = Vec::new();
         if !import_rules.is_empty() || !structure_rules.is_empty() {
-            let imported_tests: &[(&SourceFile, &ParsedSource)] =
-                if imports_tests { &all_test_pairs } else { &[] };
+            // The package import contracts also judge the imports of test support.
+            let imported_tests: Vec<(&SourceFile, &ParsedSource)> = if imports_tests {
+                all_test_pairs
+                    .iter()
+                    .chain(&support_pairs)
+                    .copied()
+                    .collect()
+            } else {
+                Vec::new()
+            };
             let imports = if import_rules.is_empty() {
                 None
             } else {
@@ -814,12 +842,16 @@ fn check_files(
                         &files,
                         &request.project.root_packages,
                         &source_pairs,
-                        imported_tests,
+                        &imported_tests,
                     )
                 })?)
             };
             if let Some(index) = &imports {
                 unresolved.extend(index.unresolved().cloned());
+                startup.extend(dependencies::startup_loads(
+                    &request.architecture.optional_imports,
+                    index,
+                ));
             }
             let mut graph = |scope: &str,
                              import_rules: &[&CatalogRule],
@@ -985,11 +1017,13 @@ fn check_files(
         let parsed_by_path: HashMap<&str, &ParsedSource> = source_pairs
             .iter()
             .chain(&all_test_pairs)
+            .chain(&support_pairs)
             .map(|(file, parsed)| (file.path.as_str(), *parsed))
             .collect();
         let python_files: Vec<(&SourceFile, Vec<Violation>)> = sources
             .iter()
             .chain(&all_tests)
+            .chain(&test_support)
             .map(|file| (*file, by_path.remove(&file.path).unwrap_or_default()))
             .collect();
         let settle_span = profile::span("suppressions");
@@ -1001,7 +1035,7 @@ fn check_files(
                 }
                 match parsed_by_path.get(file.path.as_str()) {
                     Some(parsed) => settle(parsed, file, found, &audit, &names),
-                    // Tests no rule read are parsed only for their suppressions.
+                    // Tests and test support no rule read are parsed only for their suppressions.
                     None => match unparsed_suppressions(file) {
                         Some(parsed) => settle(&parsed, file, found, &audit, &names),
                         None => (found, 0),
@@ -1087,6 +1121,9 @@ fn check_files(
         if !unresolved.is_empty() {
             coverage["unresolved_imports"] = Value::Array(unresolved);
         }
+        if !startup.is_empty() {
+            coverage["startup_loads"] = Value::Array(startup);
+        }
         if !usage.is_empty() {
             let findings = dependencies::allowances::finish(
                 usage,
@@ -1123,6 +1160,7 @@ fn check_files(
         .values()
         .map(|source| source.path.clone())
         .chain(files.tests.keys().cloned())
+        .chain(files.test_support.keys().cloned())
         .collect();
     if request.file_naming.checks_yaml() {
         paths.extend_from_slice(files.yaml_paths());

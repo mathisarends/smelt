@@ -3,11 +3,12 @@ from __future__ import annotations
 from copy import copy
 from enum import StrEnum
 from functools import cached_property
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from smelt.config.source import SourceStore
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from smelt.analysis.contracts import ContractIndex
@@ -97,6 +98,15 @@ class AnalysisContext:
 
         msg = "policy coverage comes from a native core run of the project"
         raise AnalysisError(msg)
+
+    @cached_property
+    def startup_loads(self) -> tuple[Mapping[str, Any], ...]:
+        """The first-party modules each optional-import entry loads at startup.
+
+        Only a native core run with optional imports reports them; without one
+        no entry is known to load anything.
+        """
+        return ()
 
     @cached_property
     def workspace(self) -> WorkspaceIndex:

@@ -1,5 +1,5 @@
 modules: 25, suppressed: 0, in debt: 0
-coverage: {"excluded": 0, "facade": 7, "governed": 0, "unclassified": 18, "uncovered": 0} complete=False
+coverage: {"excluded": 0, "facade": 7, "governed": 0, "test_support": 1, "unclassified": 18, "uncovered": 0} complete=False
 api/deep-reexport app/__init__.py:6:1 warning this re-export bypasses the app.sub package API
 api/prefer-facade-import app/client.py:10:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import app/client.py:23:1 hint fix import these names from the existing app.sub package API

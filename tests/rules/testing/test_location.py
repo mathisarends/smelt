@@ -53,6 +53,18 @@ class TestMirrorLayout:
 
         assert violations(root, ONLY_TST001) == []
 
+    def test_test_support_has_no_mirrored_place(self, tmp_path: Path) -> None:
+        root = _mirror(
+            tmp_path,
+            {
+                "tests/fakes.py": "",
+                "tests/elsewhere/builders.py": "",
+                "tests/billing/test_invoice.py": "",
+            },
+        )
+
+        assert violations(root, ONLY_TST001) == []
+
     @pytest.mark.parametrize("prefix", ["", "./"])
     @pytest.mark.parametrize("separator", ["/", "\\"])
     def test_workspace_roots_have_canonical_paths(
