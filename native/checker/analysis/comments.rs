@@ -18,7 +18,7 @@ static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
       | (?: type | pyrIght ): S* Ignore (?: \[[^\]]*\] )?
       | mypy: S* (?: Ignore-errors | dIsable-error-code S* = S* W+ (?: S* , S* W+ )* )
       | pragma: S* no S+ (?: cover | branch )
-      | smelt: S* Ignore (?: -fIle )? (?: \[[^\]]*\] )?
+      | smelt: S* Ignore (?: -fIle | -next )? (?: \[[^\]]*\] )?
       | fmt: S* (?: on | off | skIp )
     )";
     Regex::new(&expand(pattern)).expect("the directive pattern is valid")

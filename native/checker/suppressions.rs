@@ -1,7 +1,11 @@
 //! `# smelt: ignore` comments with the statement spans of the Python tokenizer.
+use super::analysis::namespace::resolve_relative;
+use super::analysis::walk::{TreeNode, tree_nodes};
+use super::patterns::is_within;
 use super::source::{ParsedSource, SourceText};
 use super::violation::Violation;
 use regex::Regex;
+use ruff_python_ast::Stmt;
 use ruff_python_ast::token::TokenKind;
 use ruff_text_size::Ranged;
 use serde_json::Value;
@@ -10,10 +14,36 @@ use std::sync::LazyLock;
 
 static DIRECTIVE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"#\s*smelt:\s*(?P<kind>ignore-file|ignore)\b(?:\[(?P<codes>[^\]]*)\])?(?:\s*--\s*(?P<reason>.*))?",
+        r"#\s*smelt:\s*(?P<kind>ignore-file|ignore-next|ignore)\b(?:\[(?P<codes>[^\]]*)\])?(?:\s*--\s*(?P<reason>.*))?",
     )
     .expect("the directive pattern is valid")
 });
+
+/// How a directive is spelled.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// `ignore`: the statement it stands beside.
+    Inline,
+    /// `ignore-next` on its own line: the statement that follows it.
+    Next,
+    /// `ignore-file`, which no longer suppresses anything.
+    File,
+}
+
+/// The findings a directive covers.
+enum Scope {
+    /// Every finding from the first to the last line.
+    Lines(usize, usize),
+    /// The names a multiline import lists on `line`: findings on that line, and
+    /// findings at the import's `header` about the whole import or these names.
+    ImportNames {
+        line: usize,
+        header: usize,
+        names: Vec<String>,
+    },
+    /// Nothing: `ignore-next` beside code or before no statement.
+    Nothing,
+}
 
 pub struct Suppression {
     pub line: usize,
@@ -21,11 +51,16 @@ pub struct Suppression {
     pub column: usize,
     /// The byte offset of the directive within its line.
     byte_column: usize,
-    pub file_level: bool,
+    pub kind: Kind,
+    /// Whether the comment stands on a line of its own.
+    pub alone: bool,
     pub selector: String,
     pub rule: Option<String>,
     pub reason: Option<String>,
-    span: Option<(usize, usize)>,
+    scope: Scope,
+    /// The lines a misplaced directive was probably written for: the statement
+    /// it stands in, or the one after a comment on its own line.
+    pub near: Option<(usize, usize)>,
 }
 
 impl Suppression {
@@ -37,27 +72,76 @@ impl Suppression {
     }
 
     pub fn matches(&self, violation: &Violation) -> bool {
-        !self.file_level
-            && self.reason.is_some()
-            && self.rule.as_ref() == Some(&violation.code)
-            && (violation.line == Some(self.line)
-                || self
-                    .span
-                    .zip(violation.line)
-                    .is_some_and(|((first, last), line)| (first..=last).contains(&line)))
+        if self.kind == Kind::File
+            || self.reason.is_none()
+            || self.rule.as_ref() != Some(&violation.code)
+        {
+            return false;
+        }
+        let Some(line) = violation.line else {
+            return false;
+        };
+        match &self.scope {
+            Scope::Lines(first, last) => (*first..=*last).contains(&line),
+            Scope::ImportNames {
+                line: own,
+                header,
+                names,
+            } => {
+                line == *own
+                    || (line == *header
+                        && violation.target_module.as_deref().is_none_or(|target| {
+                            names
+                                .iter()
+                                .any(|name| is_within(name, target) || is_within(target, name))
+                        }))
+            }
+            Scope::Nothing => false,
+        }
+    }
+
+    /// Whether the directive stands on its own line and covers only that line.
+    pub fn covers_only_itself(&self) -> bool {
+        self.alone
+            && matches!(self.scope, Scope::Lines(first, last) if first == self.line && last == self.line)
+    }
+
+    /// The lines the directive covers, as a finding names them.
+    pub fn covered_lines(&self) -> String {
+        match &self.scope {
+            Scope::Lines(first, last) if first == last => format!("line {first}"),
+            Scope::Lines(first, last) => format!("lines {first}-{last}"),
+            Scope::ImportNames { line, header, .. } => {
+                format!("line {line} and the import on line {header}")
+            }
+            Scope::Nothing => "no line".to_owned(),
+        }
     }
 }
 
-pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
+/// One logical line of the tokenizer.
+struct Statement {
+    first: usize,
+    last: usize,
+    import: bool,
+    decorator: bool,
+}
+
+pub fn parse(source: &ParsedSource, module: &str, is_package: bool) -> Vec<Suppression> {
     let tokens = source.parsed.tokens();
-    let mut statements: Vec<(usize, usize, bool)> = Vec::new();
-    let mut start: Option<(usize, bool)> = None;
+    let mut statements: Vec<Statement> = Vec::new();
+    let mut start: Option<(usize, TokenKind)> = None;
     for token in tokens {
         let kind = token.kind();
         if kind == TokenKind::Newline {
-            if let Some((first, is_import)) = start.take() {
+            if let Some((first, opening)) = start.take() {
                 let (last, _) = source.text.position(usize::from(token.start()));
-                statements.push((first, last, is_import));
+                statements.push(Statement {
+                    first,
+                    last,
+                    import: matches!(opening, TokenKind::From | TokenKind::Import),
+                    decorator: opening == TokenKind::At,
+                });
             }
         } else if !matches!(
             kind,
@@ -69,9 +153,14 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
         ) && start.is_none()
         {
             let (line, _) = source.text.position(usize::from(token.start()));
-            start = Some((line, matches!(kind, TokenKind::From | TokenKind::Import)));
+            start = Some((line, kind));
         }
     }
+    let lines = Lines {
+        source,
+        statements: &statements,
+        names: import_names(source, module, is_package),
+    };
     let mut found = Vec::new();
     for token in tokens {
         if token.kind() != TokenKind::Comment {
@@ -94,17 +183,27 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
             .map(str::to_owned);
         let (line, column) = source.text.position(offset);
         let before = &source.text.text[offset - column..offset];
-        // Inline exceptions follow their statement; interior import comments stay local.
-        let span = statements
-            .iter()
-            .find(|(first, last, is_import)| {
-                *first <= line
-                    && line <= *last
-                    && (!is_import
-                        || line == *first
-                        || (line == *last && before.trim_start().starts_with([')', ']', '}'])))
-            })
-            .map(|(first, last, _)| (*first, *last));
+        let alone = before.trim().is_empty();
+        let kind = match &captures["kind"] {
+            "ignore-file" => Kind::File,
+            "ignore-next" => Kind::Next,
+            _ => Kind::Inline,
+        };
+        let (scope, near) = match kind {
+            Kind::Next if alone => lines.next(line),
+            Kind::Inline => match lines.containing(line) {
+                Some(statement) => (
+                    lines.beside(line, before),
+                    Some((statement.first, statement.last)),
+                ),
+                // A comment on its own line between statements covers only itself.
+                None => (
+                    Scope::Lines(line, line),
+                    lines.after(line).map(|statement| lines.unit(statement)),
+                ),
+            },
+            Kind::Next | Kind::File => (Scope::Nothing, None),
+        };
         let byte_column = column + captures.get(0).map_or(0, |found| found.start());
         let line_start = offset - column;
         found.push(Suppression {
@@ -113,14 +212,181 @@ pub fn parse(source: &ParsedSource) -> Vec<Suppression> {
                 .chars()
                 .count(),
             byte_column,
-            file_level: &captures["kind"] == "ignore-file",
+            kind,
+            alone,
             selector,
             rule: None,
             reason,
-            span,
+            scope,
+            near,
         });
     }
     found
+}
+
+/// Where the statements of a source are, for placing its directives.
+struct Lines<'a> {
+    source: &'a ParsedSource,
+    statements: &'a [Statement],
+    /// The names each import lists, by line, with the import's first line.
+    names: HashMap<usize, (usize, Vec<String>)>,
+}
+
+impl Lines<'_> {
+    fn containing(&self, line: usize) -> Option<&Statement> {
+        self.statements
+            .iter()
+            .find(|statement| statement.first <= line && line <= statement.last)
+    }
+
+    /// The first statement after `line`.
+    fn after(&self, line: usize) -> Option<&Statement> {
+        self.statements
+            .iter()
+            .find(|statement| statement.first > line)
+    }
+
+    /// What an `ignore` on `line` covers; `before` is the text before it.
+    ///
+    /// It covers its whole statement, except inside a multiline import: there a
+    /// directive beside names stays with them, and one on its own line covers
+    /// only that line.
+    fn beside(&self, line: usize, before: &str) -> Scope {
+        let Some(statement) = self.containing(line) else {
+            return Scope::Lines(line, line);
+        };
+        let closing = line == statement.last && before.trim_start().starts_with([')', ']', '}']);
+        if !statement.import || line == statement.first || closing {
+            return Scope::Lines(statement.first, statement.last);
+        }
+        if before.trim().is_empty() {
+            return Scope::Lines(line, line);
+        }
+        let names = self
+            .names
+            .get(&line)
+            .filter(|(header, _)| *header == statement.first)
+            .map(|(_, names)| names.clone())
+            .unwrap_or_default();
+        Scope::ImportNames {
+            line,
+            header: statement.first,
+            names,
+        }
+    }
+
+    /// What an `ignore-next` on its own `line` covers: what an `ignore` beside the
+    /// next line of code would cover, and from a decorator to the definition's header.
+    ///
+    /// Comment lines may stand between them, so directives for several rules
+    /// stack; a blank line or the end of the file leaves the directive nothing.
+    fn next(&self, line: usize) -> (Scope, Option<(usize, usize)>) {
+        let text = &self.source.text;
+        let mut target = line + 1;
+        loop {
+            if target > text.line_count() {
+                return (Scope::Nothing, None);
+            }
+            let content = text.line(target).trim();
+            if content.is_empty() {
+                let near = self.after(line).map(|statement| self.unit(statement));
+                return (Scope::Nothing, near);
+            }
+            if !content.starts_with('#') {
+                break;
+            }
+            target += 1;
+        }
+        match self.containing(target) {
+            Some(statement) if statement.first == target && statement.decorator => {
+                let (first, last) = self.unit(statement);
+                (Scope::Lines(first, last), Some((first, last)))
+            }
+            Some(statement) => {
+                let before = text.line(target);
+                (
+                    self.beside(target, before),
+                    Some((statement.first, statement.last)),
+                )
+            }
+            None => (Scope::Lines(target, target), Some((target, target))),
+        }
+    }
+
+    /// The lines of `statement`, and for a decorator those up to the header of
+    /// the definition it decorates.
+    fn unit(&self, statement: &Statement) -> (usize, usize) {
+        let mut last = statement.last;
+        if statement.decorator {
+            for following in self
+                .statements
+                .iter()
+                .skip_while(|item| item.first <= statement.first)
+            {
+                last = following.last;
+                if !following.decorator {
+                    break;
+                }
+            }
+        }
+        (statement.first, last)
+    }
+}
+
+/// The fully qualified names each import lists, by the line of the name, with
+/// the line of the import that lists them.
+fn import_names(
+    source: &ParsedSource,
+    module: &str,
+    is_package: bool,
+) -> HashMap<usize, (usize, Vec<String>)> {
+    let mut names: HashMap<usize, (usize, Vec<String>)> = HashMap::new();
+    for node in tree_nodes(source.module()) {
+        let TreeNode::Statement(statement) = node else {
+            continue;
+        };
+        let (header, listed): (usize, Vec<(&ruff_python_ast::Alias, String)>) = match statement {
+            Stmt::Import(node) => (
+                source.text.line_at(usize::from(node.start())),
+                node.names
+                    .iter()
+                    .map(|alias| (alias, alias.name.to_string()))
+                    .collect(),
+            ),
+            Stmt::ImportFrom(node) => {
+                let base = resolve_relative(
+                    module,
+                    is_package,
+                    node.level,
+                    node.module.as_ref().map(|name| name.as_str()),
+                );
+                (
+                    source.text.line_at(usize::from(node.start())),
+                    node.names
+                        .iter()
+                        .map(|alias| {
+                            let name = if base.is_empty() {
+                                alias.name.to_string()
+                            } else {
+                                format!("{base}.{}", alias.name)
+                            };
+                            (alias, name)
+                        })
+                        .collect(),
+                )
+            }
+            _ => continue,
+        };
+        for (alias, name) in listed {
+            let line = source.text.line_at(usize::from(alias.start()));
+            names
+                .entry(line)
+                .or_insert_with(|| (header, Vec::new()))
+                .1
+                .push(name);
+        }
+    }
+    names
 }
 
 /// Edit just the selector, or remove the whole directive and any now-empty line.

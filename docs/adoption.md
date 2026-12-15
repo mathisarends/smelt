@@ -119,9 +119,29 @@ exception use a reasoned `ignore` entry with `paths` in the YAML policy.
 Comments within a logical statement cover that statement,
 including its continuation lines, so formatting a long call or signature does
 not invalidate the exception. The scope ends before the next statement; a
-comment on a function signature does not cover its body. Comments beside an
-individual name inside a multiline import stay local to that name's line, so
-neighboring private imports still receive review.
+comment on a function signature does not cover its body.
+
+In a multiline import, a comment on the first line or beside the closing
+parenthesis covers the whole statement. A comment beside a name covers the
+findings on that line and the findings about the import itself, such as an
+import of a private module. Neighboring names keep their own findings.
+
+When the reason does not fit beside the code, put the directive on its own line
+directly above the statement:
+
+```python
+# smelt: ignore-next[complexity/excess-positional-parameters] -- Python supplies all five import arguments positionally.
+@functools.wraps(original)
+def _import(name, globals_=None, locals_=None, fromlist=(), level=0):
+    ...
+```
+
+`ignore-next` covers what an `ignore` at the end of the next line of code would
+cover. Before a decorator it also covers the decorated definition's header, but
+never its body. Other comment lines may stand between the directive and the
+statement, so several directives can stack; a blank line ends it. A plain
+`ignore` on its own line covers only that line, and the unused-suppression
+finding names the line of the finding it missed.
 
 Every rule has a page under [docs/rules](rules/). The config `smelt init` writes
 names an editor schema with completion, validation and bad/good hover examples

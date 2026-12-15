@@ -1000,10 +1000,10 @@ fn check_files(
                     return (found, 0);
                 }
                 match parsed_by_path.get(file.path.as_str()) {
-                    Some(parsed) => settle(parsed, &file.path, found, &audit, &names),
+                    Some(parsed) => settle(parsed, file, found, &audit, &names),
                     // Tests no rule read are parsed only for their suppressions.
                     None => match unparsed_suppressions(file) {
-                        Some(parsed) => settle(&parsed, &file.path, found, &audit, &names),
+                        Some(parsed) => settle(&parsed, file, found, &audit, &names),
                         None => (found, 0),
                     },
                 }
@@ -1267,7 +1267,7 @@ impl Analysis<'_> {
 /// Apply the inline suppressions of one file and judge them with the meta rules.
 fn settle(
     parsed: &ParsedSource,
-    path: &str,
+    file: &SourceFile,
     mut found: Vec<Violation>,
     audit: &SuppressionAudit<'_>,
     names: &HashMap<&str, &str>,
@@ -1275,7 +1275,7 @@ fn settle(
     if !parsed.text.text.contains("smelt:") {
         return (found, 0);
     }
-    let suppressions: Vec<Suppression> = suppressions::parse(parsed)
+    let suppressions: Vec<Suppression> = suppressions::parse(parsed, &file.module, file.is_package)
         .into_iter()
         .map(|item| item.resolve_names(names))
         .collect();
@@ -1294,7 +1294,8 @@ fn settle(
     });
     let hidden = usage.iter().sum();
     if audit.is_active() {
-        found.extend(audit.findings(path, &parsed.text, &suppressions, &usage));
+        let meta = audit.findings(&file.path, &parsed.text, &suppressions, &usage, &found);
+        found.extend(meta);
     }
     (found, hidden)
 }
