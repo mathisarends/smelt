@@ -1208,7 +1208,7 @@ meta/unused-suppression parity/suppressed.py:13:41 warning invalid inline suppre
 meta/unused-suppression parity/suppressed.py:14:41 warning fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:3:19 warning fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression parity/suppressed.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression parity/suppressed.py:49:1 warning unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 warning fix unused suppression (complexity/excess-positional-parameters)
 modeling/anonymous-tuple-record parity/tuples.py:10:11 hint tuple[int, int] leaves its fields unnamed (repeated element type)
 modeling/anonymous-tuple-record parity/tuples.py:15:19 hint tuple[int, int, str] leaves its fields unnamed (repeated element type)

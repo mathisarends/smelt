@@ -30,7 +30,10 @@ class UnusedSuppression(_EngineRule):
         bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
         fix=(
-            "Remove an unused comment. Check the intended scope before renaming "
+            "Remove an unused comment. When the finding names the line it missed, "
+            "move the directive there, or put "
+            "`# smelt: ignore-next[<rule>] -- <reason>` on its own line directly "
+            "above the statement. Check the intended scope before renaming "
             "a retired selector. An invalid directive never hides a finding."
         ),
         canonical="Remove suppressions that no longer match a finding",

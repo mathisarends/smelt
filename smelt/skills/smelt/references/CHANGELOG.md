@@ -7,6 +7,19 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- An inline exception that does not fit beside its code can stand on its own
+  line above the statement as `# smelt: ignore-next[<rule>] -- <reason>`. It
+  covers that statement, and above a decorator the definition's header too.
+  `--fix` keeps this form when it renames a rule. See
+  [inline exceptions](docs/adoption.md).
+- In a multiline import, an exception beside an imported name now also covers
+  the findings about the import itself, so `ruff format` moving the comment no
+  longer turns it into an unused suppression. Other names keep their findings.
+  **Compatibility:** such an exception can now hide a finding on the import's
+  first line that it reported as unused before.
+- An unused exception next to a finding of its rule names the line of that
+  finding. **Compatibility:** `--fix` no longer deletes such a reasoned
+  comment; move it to the finding or use `ignore-next`.
 - **Compatibility**. Python files below `project.test_roots` that are not test
   files, such as shared fakes and builders, are now
   [test support](docs/testing.md#test-discovery). Smelt checks their inline

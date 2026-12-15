@@ -139,7 +139,7 @@ meta/unused-suppression parity/suppressed.py:13:41 warning invalid inline suppre
 meta/unused-suppression parity/suppressed.py:14:41 warning fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:3:19 warning fix unused suppression (complexity/forbidden-nested-conditional)
 meta/unused-suppression parity/suppressed.py:44:9 warning fix unused suppression (complexity/excess-positional-parameters)
-meta/unused-suppression parity/suppressed.py:49:1 warning fix unused suppression (complexity/excess-positional-parameters)
+meta/unused-suppression parity/suppressed.py:49:1 warning unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity/suppressed.py:5:11 warning fix unused suppression (complexity/excess-positional-parameters)
 meta/unused-suppression parity_tests/test_suppressed.py:1:53 warning fix unused suppression (tests/private-access)
 meta/unused-suppression parity_tests/test_suppressed.py:4:31 warning fix unused suppression (tests/missing-outcome-check)

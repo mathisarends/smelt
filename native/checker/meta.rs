@@ -4,7 +4,7 @@ use super::config::errors::did_you_mean;
 use super::renames::{replacement, retired_hint, safe_replacement};
 use super::settings::CatalogRule;
 use super::source::SourceText;
-use super::suppressions::{Suppression, directive_edit};
+use super::suppressions::{Kind, Suppression, directive_edit};
 use super::violation::Violation;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -37,13 +37,15 @@ impl SuppressionAudit<'_> {
         self.unused.is_some() || self.reason.is_some()
     }
 
-    /// The meta findings of one file's suppressions and the codes each one hid.
+    /// The meta findings of one file's suppressions, given how many findings each
+    /// one hid and the findings no directive hid.
     pub fn findings(
         &self,
         path: &str,
         text: &SourceText,
         suppressions: &[Suppression],
         usage: &[usize],
+        remaining: &[Violation],
     ) -> Vec<Violation> {
         let mut found = Vec::new();
         for (suppression, used) in suppressions.iter().zip(usage) {
@@ -65,11 +67,18 @@ impl SuppressionAudit<'_> {
                 continue;
             };
             let name = &suppression.selector;
-            if suppression.file_level || name.is_empty() || name.contains(',') {
+            if suppression.kind == Kind::File || name.is_empty() || name.contains(',') {
                 found.push(violation(
                     rule, severity, path, suppression,
                     "invalid inline suppression".to_owned(), Value::Null,
                     "Name one full rule and give a reason. Move file exceptions to a scoped YAML ignore entry.".to_owned(),
+                    None,
+                ));
+            } else if suppression.kind == Kind::Next && !suppression.alone {
+                found.push(violation(
+                    rule, severity, path, suppression,
+                    "invalid inline suppression".to_owned(), Value::Null,
+                    format!("Put `ignore-next` on its own line before the statement, or write `ignore[{name}]` beside it."),
                     None,
                 ));
             } else if let Some(code) = &suppression.rule {
@@ -78,17 +87,7 @@ impl SuppressionAudit<'_> {
                     && (!self.enabled.contains(code.as_str())
                         || self.checked.contains(code.as_str()))
                 {
-                    let edit = directive_edit(text, suppression, None);
-                    found.push(violation(
-                        rule,
-                        severity,
-                        path,
-                        suppression,
-                        format!("unused suppression ({name})"),
-                        Value::Null,
-                        "Remove the suppression; nothing on this statement needs it.".to_owned(),
-                        edit.map(|edit| fix("safe", "Remove the unused suppression", vec![edit])),
-                    ));
+                    found.push(unused(rule, severity, path, text, suppression, remaining));
                 }
             } else {
                 found.push(violation(
@@ -134,6 +133,71 @@ impl SuppressionAudit<'_> {
         }
         format!("{name}{suggestion}.")
     }
+}
+
+/// A directive that hides nothing, and where a finding of its rule nearby is.
+///
+/// A misplaced directive keeps its reason: the finding names the line it
+/// covers and the line of the finding, and offers no removal.
+fn unused(
+    rule: &CatalogRule,
+    severity: &str,
+    path: &str,
+    text: &SourceText,
+    suppression: &Suppression,
+    remaining: &[Violation],
+) -> Violation {
+    let name = &suppression.selector;
+    let misplaced = suppression.near.and_then(|(first, last)| {
+        remaining
+            .iter()
+            .filter(|item| Some(&item.code) == suppression.rule.as_ref())
+            .filter_map(|item| item.line)
+            .filter(|line| (first..=last).contains(line))
+            .min()
+    });
+    let Some(line) = misplaced else {
+        let edit = directive_edit(text, suppression, None);
+        return violation(
+            rule,
+            severity,
+            path,
+            suppression,
+            format!("unused suppression ({name})"),
+            Value::Null,
+            "Remove the suppression; nothing on this statement needs it.".to_owned(),
+            edit.map(|edit| fix("safe", "Remove the unused suppression", vec![edit])),
+        );
+    };
+    let hint = if suppression.kind == Kind::Next {
+        format!(
+            "`ignore-next` covers {}, but the finding is on line {line}. Put it directly \
+             above that statement; only comment lines may stand between them.",
+            suppression.covered_lines()
+        )
+    } else if suppression.covers_only_itself() {
+        format!(
+            "A comment on its own line covers only that line. To cover the finding on \
+             line {line}, write `# smelt: ignore-next[{name}] -- <reason>` directly \
+             above its statement, or move this directive to the end of line {line}."
+        )
+    } else {
+        format!(
+            "This directive covers {}, but the finding is on line {line}. Move it to \
+             the end of line {line}.",
+            suppression.covered_lines()
+        )
+    };
+    violation(
+        rule,
+        severity,
+        path,
+        suppression,
+        format!("unused suppression ({name})"),
+        json!({"covers": suppression.covered_lines(), "finding_line": line}),
+        hint,
+        None,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]
