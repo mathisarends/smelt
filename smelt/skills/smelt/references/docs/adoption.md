@@ -17,6 +17,9 @@ Accept what remains with a baseline:
 `smelt debt` records today's violations in `.smelt/debt.json` and sets `debt:` in
 `smelt.yml`. `smelt check` then fails only on new violations, and meta/resolved-debt reports entries
 that were fixed and can leave the file (`smelt debt --prune`).
+A first baseline is summarized by rule. When `smelt debt` replaces a baseline, it lists
+each rule and path with new findings (`+`) and with resolved entries (`-`), so a newly
+accepted violation is visible in the command output as well as in the diff.
 Existing debt files remain readable. Run `smelt debt --prune` once before editing imports
 covered by an older baseline to upgrade their fingerprints; pruning accepts no new debt.
 New import fingerprints survive comments, aliases and formatting changes.
@@ -30,8 +33,10 @@ member. The closest member baseline takes precedence over root debt; root debt
 covers the remaining files. An entry copied to another member's file cannot
 suppress that member's finding.
 
-`smelt debt` at the root records one baseline per Python member plus a root
-baseline. From a member directory, or with its config selected, it records only
+`smelt debt` at the root records one baseline per Python member with findings
+plus a root baseline. A member without findings and without a baseline gets
+neither a file nor a `debt` key; one that already has a baseline is still
+updated, even when it becomes empty. From a member directory, or with its config selected, it records only
 that member's debt and adds the member-relative `debt` key there. Missing member
 configs are created as policy fragments inheriting the root. This remains an
 explicit acceptance operation; it never records hints or strict-coverage gaps.
