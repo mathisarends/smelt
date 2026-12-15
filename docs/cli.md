@@ -153,8 +153,13 @@ allowances and hash. `style` describes effective source conventions for the
 target. `rule_details` describes resolved rules, including their severity,
 activation source and any exception reason. For production targets, the text
 view focuses on the source policy. It presents package APIs separately from
-style settings. Use `smelt config show --sources` to trace inheritance and
-review the root and member files together.
+style settings. Of the dependency policies it lists only those that concern the
+target: the `architecture.importers` entries whose `only` list matches it, the
+`architecture.optional_imports` extras that name it as an entry, and the entry
+points that load it at startup, with the extras they must not load. One line
+counts the others; `--format json` lists them all and adds `loaded_at_startup_by`.
+Use `smelt config show --sources` to trace inheritance and review the root and
+member files together.
 
 `smelt context TARGET --guide` turns the same policy into instructions for
 writing the target, without analyzing the project. Each active rule contributes

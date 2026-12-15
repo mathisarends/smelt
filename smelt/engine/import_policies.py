@@ -8,10 +8,14 @@ from typing import TYPE_CHECKING, Any
 from smelt.config.patterns import module_matches
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping, Sequence
 
     from smelt.analysis.context import AnalysisContext
     from smelt.config.models import ArchitectureConfig
+
+
+# Startup entry points named in text; JSON lists every one.
+_NAMED_ENTRIES = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +23,10 @@ class ImportPolicies:
     _extras: tuple[_OptionalExtra, ...] = ()
     _symbols: tuple[_SymbolAccess, ...] = ()
     _importers: tuple[_Importers, ...] = ()
+    # The module the briefing describes; None lists every policy.
+    _module: str | None = None
+    # The entry points that load the module at startup, with the extras each must not load.
+    _startup: tuple[_Startup, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -29,6 +37,14 @@ class ImportPolicies:
                 }
                 for policy in self._extras
             },
+            "loaded_at_startup_by": [
+                {
+                    "entry": item.entry,
+                    "extra": item.extra,
+                    "imports": list(item.imports),
+                }
+                for item in self._startup
+            ],
             "symbol_access": [
                 {
                     "entry": item.entry,
@@ -50,23 +66,69 @@ class ImportPolicies:
         }
 
     def lines(self) -> list[str]:
+        """The policies that concern the module, and a count of the others."""
+        extras = [extra for extra in self._extras if self._is_entry(extra)]
+        importers = [policy for policy in self._importers if self._may_import(policy)]
         lines = [
             f"Keep {', '.join(extra.entries)} loadable without extra {extra.extra} ({', '.join(extra.imports)})"
-            for extra in self._extras
+            for extra in extras
         ]
+        lines.extend(self._startup_lines())
         for item in self._symbols:
             names = ", ".join(item.allowed) or "(none)"
             lines.append(
                 f"{item.consumer} may import from {item.entry} ({item.source}, {item.key}): {names}"
             )
-        for policy in self._importers:
+        for policy in importers:
             allowed = ", ".join(policy.only) or "(none)"
             lines.append(
                 f"Direct importers of {policy.dependency} ({policy.source}): {allowed}"
             )
             if policy.reason:
                 lines.append(f"  {policy.reason}")
+        concerned = [extra for extra in self._extras if self._concerns(extra)]
+        others = [
+            _plural(len(self._importers) - len(importers), "dependency owner"),
+            _plural(len(self._extras) - len(concerned), "optional extra"),
+        ]
+        unrelated = [count for count in others if not count.startswith("0 ")]
+        if unrelated:
+            lines.append(
+                f"{' and '.join(unrelated)} declared elsewhere (--format json lists them)"
+            )
         return lines
+
+    def _concerns(self, extra: _OptionalExtra) -> bool:
+        """Whether the module is an entry of ``extra`` or loaded by one at startup."""
+        return self._is_entry(extra) or any(
+            item.extra == extra.extra for item in self._startup
+        )
+
+    def _is_entry(self, extra: _OptionalExtra) -> bool:
+        return self._module is None or self._module in extra.entries
+
+    def _may_import(self, policy: _Importers) -> bool:
+        return self._module is None or any(
+            module_matches(pattern, self._module) for pattern in policy.only
+        )
+
+    def _startup_lines(self) -> list[str]:
+        """The entry points that load the module, then every extra one of them protects."""
+        if not self._startup:
+            return []
+        entries = list(dict.fromkeys(item.entry for item in self._startup))
+        extras = dict.fromkeys(
+            f"{item.extra} ({', '.join(item.imports)})" for item in self._startup
+        )
+        named = ", ".join(entries[:_NAMED_ENTRIES])
+        if len(entries) > _NAMED_ENTRIES:
+            named += (
+                f" and {_plural(len(entries) - _NAMED_ENTRIES, 'more entry point')}"
+            )
+        return [
+            f"Loaded at startup by {named}",
+            f"  Keep out of eager imports: {', '.join(extras)}",
+        ]
 
 
 def import_policies(
@@ -75,7 +137,13 @@ def import_policies(
     root: ArchitectureConfig,
     *,
     source: Callable[[str], str],
+    startup_loads: Sequence[Mapping[str, Any]] = (),
 ) -> ImportPolicies:
+    """The dependency policies of ``root``, as they concern ``module``.
+
+    ``startup_loads`` holds the first-party modules each optional-import entry
+    loads at startup, as the core reports them.
+    """
     return ImportPolicies(
         tuple(
             _OptionalExtra(extra, tuple(policy.entries), tuple(policy.imports))
@@ -90,6 +158,12 @@ def import_policies(
                 source=source(f"architecture.importers.{name}.only"),
             )
             for name, policy in root.importers.items()
+        ),
+        module,
+        tuple(
+            _Startup(load["entry"], load["extra"], tuple(load["imports"]))
+            for load in startup_loads
+            if _loads_at_startup(load, module)
         ),
     )
 
@@ -109,6 +183,13 @@ class _SymbolAccess:
     allowed: tuple[str, ...]
     key: str
     source: str
+
+
+@dataclass(frozen=True, slots=True)
+class _Startup:
+    entry: str
+    extra: str
+    imports: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,3 +222,12 @@ def _symbol_access(
                     )
                 )
     return tuple(access)
+
+
+def _loads_at_startup(load: Mapping[str, Any], module: str | None) -> bool:
+    """Whether the entry of ``load`` loads ``module``, another module, at startup."""
+    return module is not None and module != load["entry"] and module in load["modules"]
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
