@@ -139,6 +139,7 @@ def _check_loaded(
                     show_hints=args.show_hints or args.verbose or options.changed,
                     statistics=args.statistics,
                     by=args.by,
+                    verbose=args.verbose,
                 ),
                 end="",
             )
@@ -176,6 +177,7 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
             show_hints=args.show_hints or args.verbose or changed,
             statistics=args.statistics,
             by=args.by,
+            verbose=args.verbose,
         )
     console.print(text, end="")
     if args.show_coverage and report.coverage:

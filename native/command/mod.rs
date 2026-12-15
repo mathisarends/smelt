@@ -671,6 +671,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             true,
             // Hints on the files just changed are few and relevant.
             show_hints,
+            args.verbose,
         )
         .map_err(|()| "an unreadable source")?,
         Format::Text => {
@@ -683,6 +684,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
                 color,
                 false,
                 show_hints,
+                args.verbose,
             )
             .map_err(|()| "an unreadable source")?;
             if args.show_coverage {

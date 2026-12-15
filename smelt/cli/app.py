@@ -142,8 +142,8 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument(
         "--verbose",
         action="store_true",
-        help="print the evidence of every finding, hints included; with one "
-        "selected rule this replaces the rule view",
+        help="print the evidence of every finding, hints and indirect import "
+        "findings included; with one selected rule this replaces the rule view",
     )
     check.add_argument(
         "--statistics",

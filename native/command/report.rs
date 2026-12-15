@@ -432,8 +432,88 @@ pub fn usage_scopes(violations: &[Finding]) -> Vec<&Value> {
     scopes
 }
 
-fn is_transitive(violation: &Finding) -> bool {
+/// An import finding reached through other modules, not the import itself.
+pub fn is_transitive(violation: &Finding) -> bool {
     violation.code != CYCLE && violation.import_chain.len() > 1
+}
+
+/// The import a direct import finding reports, as importer and imported module.
+fn direct_import(violation: &Finding) -> Option<(&str, &str)> {
+    if violation.code == CYCLE || is_transitive(violation) {
+        return None;
+    }
+    if let Some(link) = violation.import_chain.first() {
+        return Some((&link.importer, &link.imported));
+    }
+    Some((
+        violation.source_module.as_deref()?,
+        violation.target_module.as_deref()?,
+    ))
+    .filter(|(source, target)| !source.is_empty() && !target.is_empty())
+}
+
+/// For each finding, the position of the direct finding that causes it.
+///
+/// An indirect finding is caused by a direct finding of its rule whose import
+/// lies on its import chain: fixing that import breaks the chain. The first
+/// such import along the chain is the cause. A finding without one has none.
+pub fn indirect_causes<F: std::borrow::Borrow<Finding>>(violations: &[F]) -> Vec<Option<usize>> {
+    let mut direct: HashMap<(&str, &str, &str), usize> = HashMap::new();
+    for (position, violation) in violations.iter().enumerate() {
+        let violation = violation.borrow();
+        if let Some((importer, imported)) = direct_import(violation) {
+            direct
+                .entry((violation.code.as_str(), importer, imported))
+                .or_insert(position);
+        }
+    }
+    violations
+        .iter()
+        .map(|violation| {
+            let violation = violation.borrow();
+            if !is_transitive(violation) {
+                return None;
+            }
+            violation.import_chain.iter().find_map(|link| {
+                direct
+                    .get(&(
+                        violation.code.as_str(),
+                        link.importer.as_str(),
+                        link.imported.as_str(),
+                    ))
+                    .copied()
+            })
+        })
+        .collect()
+}
+
+/// Each direct finding with the indirect findings it causes, cause first.
+fn cause_groups(violations: &[Finding]) -> Vec<(usize, &'static str, String, Value)> {
+    let mut caused: Vec<(usize, Vec<&Finding>)> = Vec::new();
+    let mut positions: HashMap<usize, usize> = HashMap::new();
+    for (violation, cause) in violations.iter().zip(indirect_causes(violations)) {
+        let Some(cause) = cause else {
+            continue;
+        };
+        match positions.get(&cause) {
+            Some(position) => caused[*position].1.push(violation),
+            None => {
+                positions.insert(cause, caused.len());
+                caused.push((cause, vec![&violations[cause], violation]));
+            }
+        }
+    }
+    caused
+        .into_iter()
+        .map(|(position, found)| {
+            let cause = &violations[position];
+            let (importer, imported) = direct_import(cause).unwrap_or_default();
+            let key = format!("{} {importer} -> {imported}", cause.code);
+            let mut group = group("cause", &key, &found);
+            group["cause"] = json!(cause.finding_id());
+            (found.len(), "cause", key, group)
+        })
+        .collect()
 }
 
 fn facade_key(violation: &Finding) -> Option<String> {
@@ -522,7 +602,7 @@ fn shared_helper_key(violation: &Finding) -> Option<String> {
 
 type GroupKey = fn(&Finding) -> Option<String>;
 
-/// `group_findings`: facades, edges, cycles and test moves behind several findings.
+/// `group_findings`: facades, edges, cycles, test moves and causes behind several findings.
 pub fn group_findings(violations: &[Finding]) -> Vec<Value> {
     let kinds: [(&str, GroupKey, usize); 6] = [
         ("facade", facade_key, 1),
@@ -555,6 +635,7 @@ pub fn group_findings(violations: &[Finding]) -> Vec<Value> {
             }
         }
     }
+    groups.extend(cause_groups(violations));
     groups.sort_by(|left, right| {
         right
             .0
@@ -580,7 +661,7 @@ fn group(kind: &str, key: &str, found: &[&Finding]) -> Value {
         .map(|violation| violation.finding_id())
         .collect();
     group.insert("violations".into(), json!(ids));
-    if kind == "facade" || kind == "edge" {
+    if matches!(kind, "facade" | "edge" | "cause") {
         let transitive = found
             .iter()
             .filter(|violation| is_transitive(violation))

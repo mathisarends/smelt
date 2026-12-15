@@ -1,0 +1,8 @@
+modules: 10, suppressed: 0, in debt: 0
+coverage: {"excluded": 0, "facade": 1, "governed": 9, "unclassified": 0, "uncovered": 0} complete=True
+architecture/forbidden-layer-dependency app/application/handler.py:1:8 error application must not depend on presentation (indirectly)
+architecture/forbidden-layer-dependency app/application/service.py:1:8 error application must not depend on presentation (indirectly)
+architecture/forbidden-layer-dependency app/domain/base.py:1:8 error domain must not depend on presentation
+architecture/forbidden-layer-dependency app/domain/events.py:1:8 error domain must not depend on presentation (indirectly)
+architecture/forbidden-layer-dependency app/presentation/views.py:1:8 error presentation must not depend on domain (indirectly)
+architecture/forbidden-layer-dependency app/presentation/views.py:1:8 error presentation must not depend on domain (indirectly)

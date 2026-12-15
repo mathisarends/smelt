@@ -7,6 +7,18 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- With `import_graph.transitive: true`, one forbidden import no longer buries
+  itself under the findings of every module that reaches it. The text and
+  concise reports list direct findings first and count the indirect findings of
+  the same rule whose chain runs through a reported direct import on that
+  import (`+1420 indirect findings through this import`); `--verbose` lists
+  them. An indirect finding without such a cause stays listed. The summary
+  names the direct errors, as in `1421 errors (1 direct)`, and JSON `groups`
+  gain a `cause` group per direct finding. Exit codes, totals, debt
+  fingerprints and the JSON `violations` are unchanged.
+  **Compatibility:** scripts that parse the text or concise report see fewer
+  findings and a changed order; use `--format json` for every finding.
+
 ## [0.25.0] - 2026-12-13
 
 Smelt now reads only YAML version 3 and full rule names. `smelt config migrate`

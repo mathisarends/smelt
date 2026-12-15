@@ -9,7 +9,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from smelt.diagnostics.fixes import Applicability
-from smelt.diagnostics.groups import group_findings
+from smelt.diagnostics.groups import collapse_indirect, group_findings, is_transitive
 from smelt.diagnostics.violation import Severity, Violation
 
 if TYPE_CHECKING:
@@ -45,11 +45,13 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     show_hints: bool = False,
     statistics: bool = False,
     by: str = "rule",
+    verbose: bool = False,
 ) -> str:
+    """The text report; `verbose` lists the indirect findings a direct one causes."""
     return _render(
         report,
         read_line,
-        _Style(color, statistics_by=by),
+        _Style(color, statistics_by=by, verbose=verbose),
         show_hints=show_hints,
         statistics=statistics,
     )
@@ -61,11 +63,12 @@ def render_concise(
     show_hints: bool = False,
     statistics: bool = False,
     by: str = "rule",
+    verbose: bool = False,
 ) -> str:
     return _render(
         report,
         lambda _path, _line: "",
-        _Style(False, concise=True, statistics_by=by),
+        _Style(False, concise=True, statistics_by=by, verbose=verbose),
         show_hints=show_hints,
         statistics=statistics,
     )
@@ -101,13 +104,14 @@ def _render(
         for violation in report.violations
         if show_hints or violation.severity is not Severity.HINT
     ]
+    listed, caused = collapse_indirect(shown, verbose=style.verbose)
     blocks: list[str] = [
         f"{diagnostic.severity.value}: {diagnostic.path}: {diagnostic.key}: {diagnostic.message}"
         for diagnostic in report.configuration_diagnostics
     ]
     shared: dict[_Repair, int] = {}
     if not statistics:
-        findings, shared = _finding_blocks(shown, read_line, style)
+        findings, shared = _finding_blocks(listed, read_line, style, caused=caused)
         blocks.extend(findings)
     lines = [("\n" if style.concise else "\n\n").join(blocks)] if blocks else []
     if blocks:
@@ -117,7 +121,7 @@ def _render(
     edges = _repeated_edges(shown)
     if edges:
         lines.extend([*edges, ""])
-    facades = _facades(shown)
+    facades = _facades(listed)
     if facades:
         lines.extend([*facades, ""])
     codes = {violation.code for violation in shown}
@@ -176,7 +180,11 @@ def _render(
 
 
 def _finding_blocks(
-    shown: list[Violation], read_line: LineReader, style: _Style
+    shown: list[Violation],
+    read_line: LineReader,
+    style: _Style,
+    *,
+    caused: Mapping[str, int],
 ) -> tuple[list[str], dict[_Repair, int]]:
     """Rendered findings and the repairs they share, which are listed once."""
     groups = {
@@ -195,15 +203,16 @@ def _finding_blocks(
     blocks: list[str] = []
     for violation, group in displayed:
         if group is None:
-            blocks.append(
-                _render_violation(
-                    violation,
-                    read_line,
-                    style,
-                    show_hint=_Repair(violation.code, violation.hint or "")
-                    not in shared,
-                )
+            block = _render_violation(
+                violation,
+                read_line,
+                style,
+                show_hint=_Repair(violation.code, violation.hint or "") not in shared,
             )
+            count = caused.get(violation.finding_id, 0)
+            if count:
+                block += f"\n  +{_plural(count, 'indirect finding')} through this import (--verbose lists them)"
+            blocks.append(block)
         elif group["key"] not in rendered:
             rendered.add(group["key"])
             common = replace(
@@ -272,11 +281,17 @@ class _Repair(NamedTuple):
 
 class _Style:
     def __init__(
-        self, color: bool, *, concise: bool = False, statistics_by: str = "rule"
+        self,
+        color: bool,
+        *,
+        concise: bool = False,
+        statistics_by: str = "rule",
+        verbose: bool = False,
     ) -> None:
         self.statistics_by = statistics_by
         self._color = color
         self.concise = concise
+        self.verbose = verbose
 
     def __call__(self, text: str, *codes: str) -> str:
         if not self._color or not codes:
@@ -568,8 +583,18 @@ def _summary(report: Report, style: _Style, *, show_hints: bool) -> str:
             parts.append(hint_text)
         return " · ".join([*parts, *tail])
     mark = style("✗", _RED) if report.failed else style("!", _YELLOW)
-    counts = [_plural(errors, "error"), _plural(warnings, "warning"), hint_text]
-    return f"{mark} " + " · ".join([*counts, *tail])
+    # `5 errors (1 direct)` when some of them are indirect import findings.
+    indirect = Counter(v.severity for v in report.violations if is_transitive(v))
+    counts: list[str] = []
+    for severity, total, word in (
+        (Severity.ERROR, errors, "error"),
+        (Severity.WARNING, warnings, "warning"),
+    ):
+        count = _plural(total, word)
+        if indirect[severity]:
+            count += f" ({total - indirect[severity]} direct)"
+        counts.append(count)
+    return f"{mark} " + " · ".join([*counts, hint_text, *tail])
 
 
 def _plural(count: int, word: str) -> str:

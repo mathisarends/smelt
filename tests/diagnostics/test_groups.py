@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.groups import group_findings
+from smelt.diagnostics.groups import collapse_indirect, group_findings
 from smelt.diagnostics.render.machine import render_json
 from smelt.diagnostics.render.text import render_concise, render_text
 from smelt.diagnostics.violation import ImportLink, Severity, Violation
@@ -248,6 +248,79 @@ class TestGroupFindings:
         [edge] = [g for g in group_findings(found) if g["kind"] == "edge"]
 
         assert (edge["direct"], edge["transitive"]) == (1, 1)
+
+    def test_cause_joins_a_direct_import_and_the_findings_through_it(self) -> None:
+        cause = _import("app/llm.py", "llm -> infrastructure")
+        caused = [
+            _import(
+                f"app/chat/{name}.py",
+                "chat -> infra",
+                _through_facade(f"app.chat.{name}"),
+            )
+            for name in ("a", "b")
+        ]
+        other_rule = _import(
+            "app/user/c.py",
+            "user -> infra",
+            _through_facade("app.user.c"),
+            code="architecture/cross-feature-import",
+        )
+
+        groups = group_findings([*caused, cause, other_rule])
+
+        assert [g for g in groups if g["kind"] == "cause"] == [
+            {
+                "kind": "cause",
+                "key": "architecture/forbidden-layer-dependency app.llm -> app.llm.providers.openai",
+                "count": 3,
+                "rules": ["architecture/forbidden-layer-dependency"],
+                "violations": [cause.finding_id, *(v.finding_id for v in caused)],
+                "direct": 1,
+                "transitive": 2,
+                "cause": cause.finding_id,
+            }
+        ]
+
+    def test_the_first_direct_import_on_the_chain_is_the_cause(self) -> None:
+        indirect = _import(
+            "app/chat/a.py", "chat -> infra", _through_facade("app.chat.a")
+        )
+        far = _import("app/llm.py", "llm -> infra")
+        near = replace(_import("app/chat/a.py", "chat -> llm"), target_module="app.llm")
+
+        causes = [
+            g for g in group_findings([indirect, far, near]) if g["kind"] == "cause"
+        ]
+
+        assert [g["cause"] for g in causes] == [near.finding_id]
+
+    def test_a_chain_without_a_reported_direct_import_stays_listed(self) -> None:
+        indirect = _import(
+            "app/chat/a.py", "chat -> infra", _through_facade("app.chat.a")
+        )
+        other_rule = replace(
+            _import("app/llm.py", "llm -> infra"),
+            code="architecture/cross-feature-import",
+        )
+
+        listed, caused = collapse_indirect([indirect, other_rule], verbose=False)
+
+        assert (listed, caused) == ([other_rule, indirect], {})
+
+    def test_verbose_lists_every_caused_finding(self) -> None:
+        indirect = _import(
+            "app/chat/a.py", "chat -> infra", _through_facade("app.chat.a")
+        )
+        cause = _import("app/llm.py", "llm -> infra")
+
+        assert collapse_indirect([indirect, cause], verbose=False) == (
+            [cause],
+            {cause.finding_id: 1},
+        )
+        assert collapse_indirect([indirect, cause], verbose=True) == (
+            [cause, indirect],
+            {},
+        )
 
     def test_cycle_keeps_its_witness_path(self) -> None:
         chain = (
