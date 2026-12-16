@@ -172,6 +172,11 @@ fn missing_modules(architecture: &Value, inventory: &Inventory) -> Result<(), ()
             return Err(());
         }
     }
+    if !texts(&architecture["optional_import_entries"])
+        .all(|module| inventory.modules.contains(module))
+    {
+        return Err(());
+    }
     for (_, extra) in architecture["optional_imports"]
         .as_object()
         .into_iter()

@@ -146,7 +146,9 @@ def import_policies(
     """
     return ImportPolicies(
         tuple(
-            _OptionalExtra(extra, tuple(policy.entries), tuple(policy.imports))
+            _OptionalExtra(
+                extra, tuple(root.optional_entries(extra)), tuple(policy.imports)
+            )
             for extra, policy in root.optional_imports.items()
         ),
         _symbol_access(ctx, module, source),
