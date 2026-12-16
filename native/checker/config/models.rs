@@ -7,6 +7,7 @@ use super::schema::{
 use super::yaml::{Yaml, str_repr};
 use regex::Regex;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
@@ -723,21 +724,55 @@ fn importer_selectors(value: &mut Value) -> Result<(), String> {
     )
 }
 
+static POLICY_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$").expect("the policy name pattern is valid")
+});
+
 fn dependency_names(value: &mut Value) -> Result<(), String> {
-    check_dotted(
-        value
-            .as_object()
-            .into_iter()
-            .flat_map(|map| map.keys().map(String::as_str)),
-    )
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for (name, policy) in value.as_object().into_iter().flatten() {
+        let listed = policy["dependencies"].as_array();
+        if listed.is_none() {
+            check_dotted([name.as_str()])?;
+        } else if !POLICY_NAME.is_match(name) {
+            return Err(format!(
+                "\"{name}\" must be a policy name of letters, digits, \".\", \"_\" or \"-\""
+            ));
+        }
+        let dependencies: Vec<&str> = match listed {
+            Some(items) => items.iter().filter_map(Value::as_str).collect(),
+            None => vec![name.as_str()],
+        };
+        for dependency in dependencies {
+            if let Some(owner) = owners.get(dependency) {
+                return Err(format!(
+                    "{dependency} is governed by both importers.{owner} and importers.{name}"
+                ));
+            }
+            owners.insert(dependency.to_owned(), name.clone());
+        }
+    }
+    Ok(())
+}
+
+fn unique_dotted(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    required_modules(value)
 }
 
 static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ImporterPolicy",
         vec![
+            optional(
+                "dependencies",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), unique_dotted),
+            ),
             required("only", checked(list(Ty::Str), importer_selectors)),
             optional("reason", Ty::TrimmedReason),
+            with_default("indirect", Ty::Lit(&["allow", "deny"]), json!("deny")),
         ],
     )
 });
