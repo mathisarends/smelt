@@ -49,7 +49,7 @@ architecture:
 
   importers:
     ruamel.yaml:
-      only: [smelt.engine.migration]
+      only: [smelt.engine.migration, smelt.engine.merge_keys]
       reason: Keep round-trip YAML editing in configuration migration.
 
   import_graph:
