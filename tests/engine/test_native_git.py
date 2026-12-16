@@ -41,7 +41,11 @@ def service(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
             monkeypatch.delenv(name)
     monkeypatch.setenv("SMELT_NATIVE_CLIENT", str(executable))
     monkeypatch.delenv("SMELT_NATIVE_GIT", raising=False)
-    monkeypatch.setattr(native_git, "_failed", False)
+    monkeypatch.setattr(
+        native_git,
+        "_failed",  # smelt: ignore[tests/private-access] -- Reset the process-wide failure latch an earlier test may have set.
+        False,
+    )
     with native_git.check_scope(enabled=True):
         yield
     native_git.close()

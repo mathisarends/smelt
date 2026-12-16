@@ -215,6 +215,15 @@ fn private_access(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vio
             "instance",
         ));
     }
+    for item in &module.patched_attributes {
+        accesses.push((
+            item.node.start(),
+            None,
+            &item.qualified,
+            item.provenance,
+            "patch",
+        ));
+    }
     let mut seen: HashSet<(usize, usize, String)> = HashSet::new();
     let mut found = Vec::new();
     for (start, statement, qualified, provenance, access) in accesses {
@@ -230,10 +239,10 @@ fn private_access(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vio
         let Some(private) = parts.iter().position(|name| is_private(name)) else {
             continue;
         };
-        let target = if access == "instance" {
-            qualified.to_owned()
-        } else {
+        let target = if access == "module" {
             parts[..=private].join(".")
+        } else {
+            qualified.to_owned()
         };
         let location = statement
             .and_then(|node| {
@@ -261,8 +270,12 @@ fn private_access(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vio
                     "access": access,
                     "provenance": provenance,
                 }),
-                hint: "Test the supported public behavior instead of an internal helper or module."
-                    .to_owned(),
+                hint: if access == "patch" {
+                    "Inject this collaborator through a constructor or parameter and pass a fake, instead of patching a private name."
+                } else {
+                    "Test the supported public behavior instead of an internal helper or module."
+                }
+                .to_owned(),
             }),
         );
     }

@@ -7,6 +7,18 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `tests/private-access` now knows more instances. It follows one call to an
+  unambiguous same-file helper (its return annotation or a consistent known
+  constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
+  It types a public attribute one hop deep from its class annotation or the only
+  constructor call `__init__` assigns, so `browser.tabs._attach()` is reported.
+  Private names in `monkeypatch.setattr`/`delattr(obj, "_name", ...)`,
+  `patch.object(obj, "_name")` and `mocker.patch.object(obj, "_name")` on
+  production modules, classes and known instances are reported as access
+  `patch`, with a hint to inject the collaborator instead. Replacing a private
+  constant with a literal is not reported.
+  **Compatibility:** projects with this rule enabled see more findings; record
+  deliberate exceptions with a reason rather than as debt.
 - A layer's `modules` may now hold `features.root`, so plugins under one layer
   are features that must not import each other without `cross_feature.allow`.
   The features root's initializer stays central and may re-export its features

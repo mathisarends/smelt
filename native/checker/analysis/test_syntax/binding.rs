@@ -113,17 +113,54 @@ impl Binding {
         binding
     }
 
-    /// The same value as a fixture whose type was inferred from its body.
-    pub fn inferred_fixture(&self) -> Self {
+    /// The same value with another provenance, its tuple items included.
+    pub fn with_provenance(&self, provenance: &'static str) -> Self {
         let mut binding = self.clone();
-        binding.provenance = "fixture-inferred";
+        binding.provenance = provenance;
         binding.items = self.items.as_ref().map(|items| {
             items
                 .iter()
-                .map(|item| item.as_ref().map(|item| Arc::new(item.inferred_fixture())))
+                .map(|item| {
+                    item.as_ref()
+                        .map(|item| Arc::new(item.with_provenance(provenance)))
+                })
                 .collect()
         });
         binding
+    }
+
+    /// The same value as a fixture whose type was inferred from its body.
+    pub fn inferred_fixture(&self) -> Self {
+        self.with_provenance("fixture-inferred")
+    }
+
+    /// The known instances in this value, as a helper returns them to its caller.
+    ///
+    /// Mocks and literals keep their meaning only at their own call site, so a
+    /// helper passes on instances and fixed tuples of them.
+    pub fn returned_instances(&self, provenance: &'static str) -> Option<Self> {
+        match self.kind {
+            Kind::Instance => Some(self.with_provenance(provenance)),
+            Kind::Nonempty => {
+                let items: Items = self
+                    .items
+                    .as_ref()?
+                    .iter()
+                    .map(|item| {
+                        item.as_ref()
+                            .and_then(|item| item.returned_instances(provenance))
+                            .map(Arc::new)
+                    })
+                    .collect();
+                if items.iter().all(Option::is_none) {
+                    return None;
+                }
+                let mut binding = Self::nonempty(provenance);
+                binding.items = Some(items);
+                Some(binding)
+            }
+            _ => None,
+        }
     }
 }
 
