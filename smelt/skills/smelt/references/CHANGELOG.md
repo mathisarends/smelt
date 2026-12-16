@@ -58,13 +58,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   **Compatibility:** in a uv workspace, a member without findings and without
   a baseline no longer gets an empty `.smelt/debt.json` or a `debt:` key. An
   existing member baseline is still updated when it becomes empty.
-- The text report no longer prints hashes or raw dictionaries. Evidence keys
-  that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
-  and appear only in JSON. Listed objects show the part a reader acts on:
-  `Decisions: for (36), if (37)`, `Test references: tests/test_a.py:2`, an
-  import edge with its line, or the suggested import of an export.
-  `complexity/excess-module-imports` lists each module once, by package. JSON
-  fields and debt fingerprints are unchanged.
 - `smelt explain` and the header of `check --select <rule>` name the file whose
   setting decides a rule, as `smelt context` does, instead of always naming
   `smelt.yml`. A base from an installed package appears as
@@ -72,6 +65,17 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt context`. A rule nobody configured shows `on (warning) by default` or
   plain `off`, and a rule its declared policy enables shows `by its policy in
   <file>`. `explain --format json` adds `status_origin`.
+- The text report no longer prints hashes or raw dictionaries. Evidence keys
+  that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
+  and appear only in JSON. Listed objects show the part a reader acts on:
+  `Decisions: for (36), if (37)`, `Test references: tests/test_a.py:2`, an
+  import edge with its line, or the suggested import of an export.
+  `complexity/excess-module-imports` lists each module once, by package. JSON
+  fields and debt fingerprints are unchanged.
+- `smelt config migrate` no longer fails on YAML merge keys (`<<:`) in package
+  overrides or their `rules`. Anchors survive the conversion; a nested `style`
+  gets its own anchor when an entry overrides one inherited setting. Errors
+  name the configuration file they come from.
 
 ## [0.25.0] - 2026-12-13
 

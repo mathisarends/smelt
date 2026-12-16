@@ -247,16 +247,16 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
                     final=source not in bases,
                 )
             )
+            migration = migrate_policy(
+                file.after,
+                review=review,
+                inherited_rules=inherited_rules,
+                project_limits=project_limits if source in bases else frozenset(),
+            )
         except ConfigError as exc:
             raise ConfigError(
                 exc.issues, _label(source, inputs.project[-1].parent)
             ) from exc
-        migration = migrate_policy(
-            file.after,
-            review=review,
-            inherited_rules=inherited_rules,
-            project_limits=project_limits if source in bases else frozenset(),
-        )
         file.apply(migration)
         file.apply(_updated_schema(file.after))
         if source in inputs.project:
