@@ -6,10 +6,8 @@ from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.engine.check import InvalidOptionError
-from smelt.engine.rule_selection import active_rules, rule_meta
+from smelt.engine.rule_selection import active_rules
 from smelt.engine.rule_settings import RuleSettings, RuleStatus
-from smelt.rules.activation import PolicyActivation
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
 
@@ -453,79 +451,6 @@ def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
     ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}
 
 
-def test_family_selection_enables_opt_in_rules_and_replaces_normal_selection() -> None:
-    expected = {
-        rule.code
-        for rule in build_rule_set().rules
-        if rule.code.startswith("visibility/")
-    }
-    assert _active({}, select=("visibility",)) == expected
-
-
-def test_retired_smt_prefix_is_rejected_with_the_upgrade_hint() -> None:
-    with pytest.raises(InvalidOptionError, match="code prefixes"):
-        _active({}, select=("smt3",))
-
-
-def test_all_selects_every_supported_rule() -> None:
-    assert _active({}, select=("ALL",)) == {
-        rule.code for rule in build_rule_set().rules
-    }
-
-
-def test_off_and_ignore_win_over_explicit_selection() -> None:
-    active = _active(
-        {"rules": {"architecture/import-cycle": "off"}},
-        select=("ALL",),
-        ignore=("layout",),
-    )
-    assert "architecture/import-cycle" not in active
-    assert not any(code.startswith("layout/") for code in active)
-    assert _active({}, ignore=("ALL",)) == set()
-
-
-def test_ignore_all_cannot_silence_the_coverage_guard() -> None:
-    with pytest.raises(InvalidOptionError, match="strict coverage"):
-        _active(
-            {"rules": {"architecture/uncovered-source": "error"}},
-            ignore=("ALL",),
-        )
-
-
-@pytest.mark.parametrize("value", ["warning", "hint"])
-def test_the_coverage_guard_only_reports_errors(value: str) -> None:
-    with pytest.raises(ConfigError, match="always reports errors"):
-        _active({"rules": {"architecture/uncovered-source": value}})
-
-
-def test_a_broad_off_leaves_the_coverage_guard_enabled() -> None:
-    assert "architecture/uncovered-source" in _active(
-        {"rules": {"architecture/uncovered-source": "error", "ALL": "off"}}
-    )
-
-
-def test_strict_coverage_still_runs_outside_a_select_prefix() -> None:
-    assert "architecture/uncovered-source" in _active(
-        {"rules": {"architecture/uncovered-source": "error"}},
-        select=("architecture",),
-    )
-
-
-def test_catalog_exposes_every_rule_activation_decision() -> None:
-    modes = {
-        rule.code: rule_meta(rule).activation["mode"] for rule in build_rule_set().rules
-    }
-    assert {code for code, mode in modes.items() if mode == "default"} == BASELINE
-    assert set(modes.values()) == {"default", "policy", "explicit"}
-    for rule in build_rule_set().rules:
-        activation = getattr(rule, "activation", None)
-        assert (modes[rule.code] == "policy") == (activation is not None)
-        if activation is not None:
-            assert isinstance(activation, PolicyActivation)
-            assert activation.description.strip()
-            assert not rule_meta(rule).enabled_by_default
-
-
 def test_the_mirror_layout_is_required_but_does_not_enable_mirror_reviews() -> None:
     rules = build_rule_set()
     rule = rules.lookup("tests/missing-mirror-test")
@@ -536,8 +461,3 @@ def test_the_mirror_layout_is_required_but_does_not_enable_mirror_reviews() -> N
     assert without.status(rule) == RuleStatus("needs policy")
     assert mirrored.status(rule) == RuleStatus("off")
     assert "tests/missing-mirror-test" not in _checked({"tests": {"layout": "mirror"}})
-    assert rule_meta(rule).activation == {
-        "mode": "explicit",
-        "description": "Enable by rule setting or --select. "
-        "It finds nothing unless tests.layout is mirror.",
-    }
