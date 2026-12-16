@@ -148,6 +148,9 @@ pub(crate) struct Outcome {
     pub(crate) suppressed: usize,
     /// The findings YAML `ignore` entries hid.
     pub(crate) ignored: usize,
+    /// Configuration warnings only a complete check can judge, each with its key,
+    /// source and message.
+    pub(crate) configuration_warnings: Vec<Value>,
     pub(crate) coverage: Value,
     pub(crate) modules: usize,
     pub(crate) paths: Vec<String>,
@@ -235,6 +238,7 @@ fn respond_to_check() -> i32 {
                 "violations": outcome.violations,
                 "suppressed": outcome.suppressed,
                 "ignored": outcome.ignored,
+                "configuration_warnings": outcome.configuration_warnings,
                 "coverage": outcome.coverage,
                 "modules": outcome.modules,
                 "paths": outcome.paths,
@@ -701,7 +705,7 @@ fn check_files(
             && meta_rule("meta/uncovered-package-facade").is_some()
             && configured.contains("api/prefer-facade-import"));
     let mut ownership_issues = Vec::new();
-    let (mut violations, suppressed, ignored, coverage, digests, features) = (|| {
+    let (mut violations, suppressed, ignored, warnings, coverage, digests, features) = (|| {
         let parsed = profile::time("parse sources", || parse_sources(&sources, needs_syntax))?;
         let source_pairs: Vec<(&SourceFile, &ParsedSource)> =
             sources.iter().copied().zip(&parsed).collect();
@@ -827,6 +831,7 @@ fn check_files(
         let mut unresolved = Vec::new();
         // Internal: what each optional-import entry loads, for `smelt context`.
         let mut startup = Vec::new();
+        let mut warnings = Vec::new();
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             // The package import contracts also judge the imports of test support.
             let imported_tests: Vec<(&SourceFile, &ParsedSource)> = if imports_tests {
@@ -856,6 +861,16 @@ fn check_files(
                     &request.architecture.optional_imports,
                     index,
                 ));
+                if configuration_findings {
+                    let active = |code: &str| import_rules.iter().any(|rule| rule.code == code);
+                    warnings.extend(dependencies::unmatched(
+                        request,
+                        &files,
+                        index,
+                        active("architecture/forbidden-importer"),
+                        active("architecture/eager-optional-import"),
+                    ));
+                }
             }
             let mut graph = |scope: &str,
                              import_rules: &[&CatalogRule],
@@ -1148,8 +1163,17 @@ fn check_files(
             coverage["ignores"] = Value::Array(usage);
         }
         violations.extend(unused.into_iter().filter(|item| !ignores.covers(item)));
+        // An omitted workspace member's imports are unknown.
+        if !coverage["omitted_workspace_members"]
+            .as_array()
+            .is_none_or(Vec::is_empty)
+        {
+            warnings.clear();
+        }
         drop(coverage_span);
-        Ok::<_, String>((violations, suppressed, ignored, coverage, digests, features))
+        Ok::<_, String>((
+            violations, suppressed, ignored, warnings, coverage, digests, features,
+        ))
     })()?;
     let _span = profile::span("build report");
     violations.sort_by(Violation::compare);
@@ -1184,6 +1208,7 @@ fn check_files(
         violations: report,
         suppressed,
         ignored,
+        configuration_warnings: warnings,
         coverage,
         modules: files.sources.len(),
         paths,

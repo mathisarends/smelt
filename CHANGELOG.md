@@ -65,6 +65,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
+- After a complete check, a dependency name in `architecture.importers` or
+  `architecture.optional_imports` that matches no analyzed import, first-party
+  module, installed module or declared dependency is a configuration warning
+  with a close match, such as `yamll matches no analyzed import, installed
+  module or declared dependency; did you mean yaml?`. A misspelled name no
+  longer switches its policy off without a word. Names the project metadata or
+  the environment knows stay silent. JSON reports list the warning under
+  `configuration_diagnostics`. [Details](docs/architecture.md#restrict-direct-importers).
+  **Compatibility:** with `--fail-on warning`, a check fails on such a name.
 
 ## [0.25.0] - 2026-12-13
 
