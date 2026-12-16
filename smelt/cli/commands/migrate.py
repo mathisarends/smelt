@@ -16,14 +16,14 @@ from smelt.config.schema import update_schema_url
 from smelt.config.source import SourceStore
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import Debt, outdated_violations
+from smelt.engine.layer_migration import LayerModuleMigration
 from smelt.engine.migration import (
-    LayerModuleMigration,
-    Migration,
     RuleEnablement,
     enable_rules,
     migrate_policy,
     project_limit_rules,
 )
+from smelt.engine.policy_document import Migration
 from smelt.engine.rule_migration import review_rules
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
