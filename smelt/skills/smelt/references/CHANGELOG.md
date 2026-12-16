@@ -65,6 +65,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
+- `smelt config migrate` no longer fails on YAML merge keys (`<<:`) in package
+  overrides or their `rules`. Anchors survive the conversion; a nested `style`
+  gets its own anchor when an entry overrides one inherited setting. Errors
+  name the configuration file they come from.
 
 ## [0.25.0] - 2026-12-13
 

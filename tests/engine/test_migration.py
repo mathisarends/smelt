@@ -166,3 +166,148 @@ def test_pre_family_codes_become_rule_names() -> None:
     assert data["ignore"] == [
         {"rule": "architecture/forbidden-layer-dependency", "paths": ["a.py"]}
     ]
+
+
+_PROJECT = 'version: 2\nproject: {root_packages: [app], source_roots: ["."]}\n'
+
+
+def test_a_block_merge_key_keeps_its_anchor_when_settings_move_under_style() -> None:
+    migrated = migrate_policy(
+        _PROJECT
+        + """\
+style:
+  overrides:
+    base: &base
+      match: app
+      private_modules: forbid  # keep
+      imports: absolute
+      rules: {complexity/excess-comprehension-loops: error}
+    api:
+      <<: *base
+      match: app.api
+"""
+    )
+
+    assert "  api:\n    <<: *base\n    match: app.api\n" in migrated.text
+    assert "private_modules: forbid  # keep" in migrated.text
+    overrides = yaml.safe_load(migrated.text)["overrides"]
+    assert overrides["api"] == {
+        "match": "app.api",
+        "rules": {"complexity/excess-comprehension-steps": "error"},
+        "style": {"private_modules": "forbid", "imports": "absolute"},
+    }
+
+
+def test_a_local_key_of_a_flow_merge_inherits_the_other_style_settings() -> None:
+    migrated = migrate_policy(
+        _PROJECT
+        + """\
+style:
+  overrides:
+    base: &base
+      match: app
+      private_modules: forbid
+      imports: absolute
+    api: {<<: *base, match: app.api, private_modules: allow}
+"""
+    )
+
+    # YAML merges one level, so the nested style needs an anchor of its own.
+    assert "style: &base_style" in migrated.text
+    assert (
+        "api: {<<: *base, match: app.api, style: {<<: *base_style, private_modules: allow}}"
+        in migrated.text
+    )
+    assert yaml.safe_load(migrated.text)["overrides"]["api"] == {
+        "match": "app.api",
+        "style": {"private_modules": "allow", "imports": "absolute"},
+    }
+
+
+def test_a_merge_key_inside_rules_follows_the_renamed_rules() -> None:
+    migrated = migrate_policy(
+        _PROJECT
+        + """\
+style:
+  overrides:
+    base:
+      match: app
+      rules: &rules {complexity/excess-comprehension-loops: error, IMP004: warning}
+    api:
+      match: app.api
+      rules: {<<: *rules, complexity/excess-comprehension-loops: hint}
+"""
+    )
+
+    assert (
+        "rules: {<<: *rules, complexity/excess-comprehension-steps: hint}"
+        in migrated.text
+    )
+    assert yaml.safe_load(migrated.text)["overrides"]["api"]["rules"] == {
+        "complexity/excess-comprehension-steps": "hint",
+        "api/prefer-facade-import": "warning",
+    }
+
+
+def test_a_merge_list_keeps_its_position_and_sources() -> None:
+    migrated = migrate_policy(
+        _PROJECT
+        + """\
+style:
+  overrides:
+    a: &a {match: app, private_modules: forbid}
+    b: &b {match: app.b, imports: absolute}
+    c:
+      match: app.c
+      <<: [*a, *b]
+"""
+    )
+
+    assert "    match: app.c\n    <<: [*a, *b]\n" in migrated.text
+    assert yaml.safe_load(migrated.text)["overrides"]["c"] == {
+        "match": "app.c",
+        "style": {"private_modules": "forbid", "imports": "absolute"},
+    }
+
+
+def test_an_entry_is_written_out_when_its_source_moves_elsewhere() -> None:
+    migrated = migrate_policy(
+        """\
+version: 1
+project: {root_packages: [app]}
+structure:
+  contracts:
+    base: &base
+      match: app
+      public: []
+    api:
+      <<: *base
+      match: app.api
+      imports: absolute
+"""
+    )
+
+    assert "<<" not in migrated.text
+    data = yaml.safe_load(migrated.text)
+    assert data["architecture"]["packages"]["api"] == {
+        "match": "app.api",
+        "public": [],
+    }
+    assert data["overrides"] == {
+        "api": {"match": "app.api", "style": {"imports": "absolute"}}
+    }
+    assert (
+        "Wrote out overrides.api without <<: its anchored source changed shape in version 3."
+        in migrated.notes
+    )
+
+
+def test_a_current_file_with_merge_keys_stays_unchanged() -> None:
+    text = """\
+version: 3
+overrides:
+  base: &base {match: app, style: {private_modules: forbid}}
+  api: {<<: *base, match: app.api}
+"""
+
+    assert migrate_policy(text).text == text
