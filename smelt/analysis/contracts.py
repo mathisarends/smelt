@@ -242,6 +242,14 @@ def describe_contract(
     }
     if spec.test_access != "public":
         description["test_access"] = spec.test_access
+    if spec.public_symbols:
+        description["public_symbols"] = [
+            {
+                "names": [f"{contract.package}.{name}" for name in entry.names],
+                "reason": entry.reason,
+            }
+            for entry in spec.public_symbols
+        ]
     if spec.type_dispatch:
         description["type_dispatch"] = spec.type_dispatch.model_dump(mode="json")
     if spec.errors:

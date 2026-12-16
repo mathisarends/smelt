@@ -25,12 +25,13 @@ class PreferPrivateSymbol(Rule):
         ),
         bad="def normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)",
         good="def _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)",
-        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.",
+        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.",
         canonical="Keep implementation details private even when tests use them",
         config=(
             "rules",
             "style.public_attribute_boundary",
             "overrides",
+            "architecture.packages.<name>.public_symbols",
             "project.test_roots",
         ),
     )
