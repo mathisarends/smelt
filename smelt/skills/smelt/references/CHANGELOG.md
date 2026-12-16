@@ -7,6 +7,17 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `style.docstrings` enables
+  [layout/forbidden-docstring](docs/rules/layout/forbidden-docstring.md) for
+  class and function docstrings in production and test modules. `forbid`
+  reports every one of them and every string statement outside a docstring
+  position, including attribute docstrings. `api` keeps docstrings on classes
+  and functions a package initializer exports and on their public methods.
+  `style.docstring_readers` lists decorators and base classes that read
+  docstrings at runtime, such as tool decorators or `pydantic.BaseModel`;
+  their definitions keep their docstrings. `docstrings: allow` exempts a
+  package.
+
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are comments

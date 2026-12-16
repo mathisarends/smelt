@@ -187,6 +187,11 @@ POLICIES = {
         "style or a package override sets comments to forbid.",
         lambda value: value == "forbid",
     ),
+    "layout/forbidden-docstring": option_policy(
+        "docstrings",
+        "style or a package override sets docstrings to api or forbid.",
+        lambda value: value in {"api", "forbid"},
+    ),
     "typing/forbidden-future-annotations": option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to forbid or when-needed.",

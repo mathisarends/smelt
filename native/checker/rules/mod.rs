@@ -59,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 114] = [
+pub const PORTED: [&str; 115] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -118,6 +118,7 @@ pub const PORTED: [&str; 114] = [
     "layout/misplaced-module-logger",
     "layout/redundant-comment",
     "layout/forbidden-comment",
+    "layout/forbidden-docstring",
     "layout/workspace-layout-convention",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",

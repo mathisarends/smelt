@@ -953,6 +953,27 @@
     }
   },
   {
+    "target": "smelt.rules.structure.docstrings:ForbiddenDocstring",
+    "code": "layout/forbidden-docstring",
+    "name": "layout/forbidden-docstring",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
+    "activation": {
+      "description": "style or a package override sets docstrings to api or forbid.",
+      "option": "docstrings",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.import_style:ImportStyle",
     "code": "layout/import-style-convention",
     "name": "layout/import-style-convention",

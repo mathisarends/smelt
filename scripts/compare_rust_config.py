@@ -212,6 +212,8 @@ _SINGLE: dict[str, Any] = {
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
         "comments": "allow",
+        "docstrings": "api",
+        "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
         "future_annotations": "forbid",
         "private_modules": "allow",
         "public_attribute_boundary": "module",

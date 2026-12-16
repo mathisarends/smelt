@@ -217,7 +217,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 38] = [
+static POLICIES: [(&str, Activation); 39] = [
     (
         "layout/file-name-convention",
         config(|config| {
@@ -325,6 +325,10 @@ static POLICIES: [(&str, Activation); 38] = [
     (
         "layout/forbidden-comment",
         option("comments", |value| value == "forbid"),
+    ),
+    (
+        "layout/forbidden-docstring",
+        option("docstrings", |value| value == "api" || value == "forbid"),
     ),
     (
         "typing/forbidden-future-annotations",
