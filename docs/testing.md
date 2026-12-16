@@ -54,7 +54,7 @@ rules:
 | tests/independent-case-loop | Small literal loops containing candidate independent cases (hint) |
 | tests/missing-await-assertion | Call-only assertions on known async mocks without corresponding await evidence (warning) |
 | [tests/duplicate-test-double](rules/tests/duplicate-test-double.md) | Explicit doubles of the same project port across test modules in one workspace member (hint) |
-| [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes (hint) |
+| [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code (hint) |
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |

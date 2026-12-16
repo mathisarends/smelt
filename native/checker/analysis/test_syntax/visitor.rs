@@ -6,8 +6,8 @@ use super::binding::{
 use super::scopes::{expression_bindings, local_names, stored_names};
 use super::subprocesses::checked_python_assertions;
 use super::{
-    AwaitedTask, Fixtures, InstanceAttribute, MockObservation, ObservationKind, SpecView, TestCall,
-    TestFunction, TestModule, dotted_module, nonempty_literal,
+    AwaitedTask, Fixtures, InstanceAttribute, MockObservation, NamespaceDouble, ObservationKind,
+    SpecView, TestCall, TestFunction, TestModule, dotted_module, nonempty_literal,
 };
 use crate::checker::analysis::namespace::resolve_relative;
 use crate::checker::analysis::nodes::is_constant;
@@ -26,6 +26,7 @@ use std::sync::Arc;
 type Env<'a> = HashMap<&'a str, Arc<Binding>>;
 
 const MAX_RANGE_ARGS: usize = 3;
+const NAMESPACE: &str = "types.SimpleNamespace";
 const MOCKER_FIXTURES: [&str; 5] = [
     "mocker",
     "class_mocker",
@@ -126,6 +127,8 @@ pub struct TestVisitor<'a, 's> {
     class_name: Option<&'a str>,
     unittest: bool,
     fixtures_only: bool,
+    /// Local names bound to a `SimpleNamespace` that holds a mock or lambda.
+    namespace_names: HashMap<&'a str, &'a Expr>,
 }
 
 impl<'a, 's> TestVisitor<'a, 's> {
@@ -156,6 +159,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
             class_name: None,
             unittest: false,
             fixtures_only,
+            namespace_names: HashMap::new(),
         }
     }
 
@@ -338,6 +342,66 @@ impl<'a, 's> TestVisitor<'a, 's> {
         None
     }
 
+    /// `SimpleNamespace(page=AsyncMock())`: a stand-in holding a mock or lambda,
+    /// directly or in a nested namespace.
+    fn namespace_double(&self, value: &Expr) -> bool {
+        let Expr::Call(call) = value else {
+            return false;
+        };
+        self.qualified(&call.func).as_deref() == Some(NAMESPACE)
+            && call
+                .arguments
+                .keywords
+                .iter()
+                .any(|keyword| self.holds_double(&keyword.value))
+    }
+
+    fn holds_double(&self, value: &Expr) -> bool {
+        match value {
+            Expr::Lambda(_) => true,
+            Expr::Name(name) => {
+                self.namespace_names.contains_key(name.id.as_str())
+                    || self
+                        .binding(value)
+                        .is_some_and(|binding| binding.kind == Kind::Mock)
+            }
+            Expr::Call(call) => {
+                self.namespace_double(value)
+                    || self.qualified(&call.func).is_some_and(|callee| {
+                        is_mock_constructor(&callee) || callee.ends_with(".create_autospec")
+                    })
+            }
+            _ => false,
+        }
+    }
+
+    /// The namespace stand-ins a call receives as arguments, for the rule to keep
+    /// those passed to production code.
+    fn record_namespace_doubles(&mut self, node: &'a ExprCall, callee: &str) {
+        if callee.is_empty() || callee == NAMESPACE {
+            return;
+        }
+        let arguments = node
+            .arguments
+            .args
+            .iter()
+            .chain(node.arguments.keywords.iter().map(|keyword| &keyword.value));
+        let mut found = Vec::new();
+        for argument in arguments {
+            let double = match argument {
+                Expr::Name(name) => self.namespace_names.get(name.id.as_str()).copied(),
+                other => self.namespace_double(other).then_some(other),
+            };
+            if let Some(double) = double {
+                found.push(NamespaceDouble {
+                    node: double,
+                    callee: callee.to_owned(),
+                });
+            }
+        }
+        self.result.namespace_doubles.extend(found);
+    }
+
     fn visit(&mut self, node: TreeNode<'a>) {
         match node {
             TreeNode::Statement(statement) => self.visit_statement(statement),
@@ -427,10 +491,17 @@ impl<'a, 's> TestVisitor<'a, 's> {
             Stmt::Assign(node) => {
                 self.visit_expression(&node.value);
                 let binding = self.value_binding(&node.value, false);
+                let double = self.namespace_double(&node.value);
                 for target in &node.targets {
                     self.visit_expression(target);
                     self.forget_mock_spec(target);
                     self.bind_target(target, binding.clone());
+                    for name in stored_names(target) {
+                        self.namespace_names.remove(name);
+                    }
+                    if double && let Expr::Name(name) = target {
+                        self.namespace_names.insert(name.id.as_str(), &node.value);
+                    }
                     if matches!(target, Expr::Subscript(_) | Expr::Attribute(_)) {
                         self.forget_mutable();
                         if let Expr::Attribute(attribute) = target
@@ -693,6 +764,12 @@ impl<'a, 's> TestVisitor<'a, 's> {
     }
 
     fn visit_function(&mut self, statement: &'a Stmt, node: &'a StmtFunctionDef) {
+        let outer_names = std::mem::take(&mut self.namespace_names);
+        self.visit_function_body(statement, node);
+        self.namespace_names = outer_names;
+    }
+
+    fn visit_function_body(&mut self, statement: &'a Stmt, node: &'a StmtFunctionDef) {
         let outer_test = self.test;
         let outer_yielded = self.yielded;
         let line = self.result.function_line(node);
@@ -1073,6 +1150,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
 
     fn visit_call(&mut self, expression: &'a Expr, node: &'a ExprCall) {
         if let Some(binding) = self.binding(&node.func) {
+            self.record_namespace_doubles(node, &binding.qualified);
             let call = Arc::new(TestCall {
                 node: expression,
                 qualified: binding.qualified.clone(),
@@ -1169,7 +1247,10 @@ impl<'a, 's> TestVisitor<'a, 's> {
         let receiver = self.binding(&node.value);
         if let Some(owner) = &receiver
             && owner.kind == Kind::Mock
-            && owner.provenance == "constructor"
+            && matches!(
+                owner.provenance,
+                "constructor" | "fixture-inferred" | "fixture-return"
+            )
             && !is_mock_control(node.attr.as_str())
             && let Some(origin) = &owner.mock_origin
         {

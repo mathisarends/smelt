@@ -154,6 +154,12 @@ pub struct AwaitedTask<'a> {
     pub provenance: &'static str,
 }
 
+/// A `SimpleNamespace` holding a mock or lambda, passed to a call.
+pub struct NamespaceDouble<'a> {
+    pub node: &'a Expr,
+    pub callee: String,
+}
+
 pub struct InstanceAttribute<'a> {
     pub node: &'a Expr,
     pub qualified: String,
@@ -227,6 +233,10 @@ pub struct TestModule<'a> {
     pub helpers: HashMap<usize, TestFunction<'a>>,
     pub instance_attributes: Vec<InstanceAttribute<'a>>,
     pub mock_object_uses: HashSet<String>,
+    /// The mock uses of every analyzed test module, so a construction in a
+    /// conftest fixture is judged by the tests that use it.
+    pub project_mock_uses: Arc<HashSet<String>>,
+    pub namespace_doubles: Vec<NamespaceDouble<'a>>,
 }
 
 impl<'a> TestModule<'a> {
@@ -241,6 +251,8 @@ impl<'a> TestModule<'a> {
             helpers: HashMap::new(),
             instance_attributes: Vec::new(),
             mock_object_uses: HashSet::new(),
+            project_mock_uses: Arc::default(),
+            namespace_doubles: Vec::new(),
         }
     }
 
@@ -471,7 +483,7 @@ pub fn analyze<'a>(
         scopes.push((scope, declared));
     }
     scopes.sort_by_key(|(scope, _)| scope.len());
-    tests
+    let mut modules: Vec<TestModule<'a>> = tests
         .par_iter()
         .map(|(file, parsed)| {
             let mut fixtures = Fixtures::new();
@@ -482,5 +494,15 @@ pub fn analyze<'a>(
             }
             analyze_module((file, parsed), &constructors, &fixtures, &async_specs)
         })
-        .collect()
+        .collect();
+    let uses: Arc<HashSet<String>> = Arc::new(
+        modules
+            .iter()
+            .flat_map(|module| module.mock_object_uses.iter().cloned())
+            .collect(),
+    );
+    for module in &mut modules {
+        module.project_mock_uses = Arc::clone(&uses);
+    }
+    modules
 }

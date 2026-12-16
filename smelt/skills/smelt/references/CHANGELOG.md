@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `tests/missing-mock-spec` follows mocks that fixtures return or yield, in the
+  same file and in `conftest.py`, to the tests that use them; the finding stays
+  on the construction. It also reports a `SimpleNamespace` that holds a mock or
+  lambda, directly or nested, when it is passed to a production constructor or
+  function, directly or through a local name. `patch` without `autospec` stays
+  out: a string target's kind is unknown and the patch rules report those lines.
+  **Compatibility:** projects with this rule enabled see more findings.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only

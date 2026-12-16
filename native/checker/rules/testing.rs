@@ -175,7 +175,7 @@ pub fn check(
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),
         "tests/missing-skip-reason" => untracked_skips(&report, project),
-        "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report),
+        "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report, project),
         "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),
         "tests/inline-cleanup" => match project.policy.repeated_cleanup_min_tests {
             Some(minimum) => repeated_cleanups(&report, minimum),
