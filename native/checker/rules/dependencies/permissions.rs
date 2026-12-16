@@ -8,27 +8,39 @@ use serde_json::json;
 pub fn check_importers(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
     let mut found = Vec::new();
     for policy in &context.request.architecture.importers {
-        let dependency = &policy.dependency;
-        let key = format!("architecture.importers.{dependency}");
+        let key = format!("architecture.importers.{}", policy.name);
         let source = context.request.policy_source(&format!("{key}.only"));
         for detail in context.imports.all_imports() {
-            if skip_import(context, detail)
-                || !detail.names.iter().any(|name| is_within(name, dependency))
-                || policy
-                    .only
-                    .iter()
-                    .any(|name| selects(name, &detail.importer))
-            {
+            if skip_import(context, detail) || policy.allows(&detail.importer) {
                 continue;
             }
+            let Some(dependency) = detail.names.iter().find_map(|name| policy.governs(name)) else {
+                continue;
+            };
             let allowed = super::join(&policy.only);
             let reason = policy.reason.as_deref().unwrap_or_default();
-            found.push(import_violation(rule, context, detail, ImportFinding {
-                message: format!("{} must not import {dependency} directly", detail.importer),
-                expected: json!({"dependency":dependency,"only":policy.only,"reason":policy.reason,"source":source,"key":key}),
-                hint: Some(format!("Direct importers allowed by {source} ({key}): {allowed}. {reason}").trim_end().to_owned()),
-                chain: Vec::new(), edge:None,
-            }));
+            let mut expected = json!({"dependency":dependency,"only":policy.only,"reason":policy.reason,"source":source,"key":key});
+            if policy.name != dependency {
+                expected["policy"] = json!(policy.name);
+            }
+            found.push(import_violation(
+                rule,
+                context,
+                detail,
+                ImportFinding {
+                    message: format!("{} must not import {dependency} directly", detail.importer),
+                    expected,
+                    hint: Some(
+                        format!(
+                            "Direct importers allowed by {source} ({key}): {allowed}. {reason}"
+                        )
+                        .trim_end()
+                        .to_owned(),
+                    ),
+                    chain: Vec::new(),
+                    edge: None,
+                },
+            ));
         }
     }
     found

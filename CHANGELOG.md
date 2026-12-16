@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `architecture.importers` can group dependencies and spare layers a grant per
+  owner. A named policy lists several import roots under `dependencies`;
+  findings name the matched dependency and the policy (`expected.policy`), and
+  a dependency belongs to one policy at most. `indirect: allow` lets a layer
+  that reaches the dependency only through an allowed importer omit it from
+  `third_party` under `import_graph.transitive: true`; direct imports and
+  paths that avoid every allowed importer stay reported. `smelt context` JSON
+  lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
+  their results. [Details](docs/architecture.md#restrict-direct-importers).
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and

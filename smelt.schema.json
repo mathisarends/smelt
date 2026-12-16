@@ -341,6 +341,23 @@
     "ImporterPolicy": {
       "additionalProperties": false,
       "properties": {
+        "dependencies": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
+          "title": "Dependencies"
+        },
         "only": {
           "description": "Exact importer modules or explicit subtrees ending in .**.",
           "items": {
@@ -361,6 +378,11 @@
           ],
           "default": null,
           "title": "Reason"
+        },
+        "indirect": {
+          "$ref": "#/$defs/Policy",
+          "default": "deny",
+          "description": "allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked."
         }
       },
       "title": "ImporterPolicy",
@@ -3429,8 +3451,8 @@
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
-          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
-          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
+          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
+          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
           "examples": [
             "error"
           ]
@@ -5380,8 +5402,8 @@
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
-          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
-          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
+          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
+          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
           "examples": [
             "error"
           ]
