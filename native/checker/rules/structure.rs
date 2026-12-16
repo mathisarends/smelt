@@ -2,6 +2,7 @@
 mod attribute_reflection;
 mod class_names;
 mod coverage;
+mod declared_public;
 mod deep_reexports;
 mod duplicate_functions;
 mod enum_values;
@@ -40,6 +41,7 @@ use crate::checker::rules::{reads_fact, shared_fact};
 use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
+pub use declared_public::stale as stale_public_symbols;
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -225,7 +227,10 @@ fn rule_findings<'r>(
                 findings
             }
             "layout/misplaced-static-helper" => members::check_static_helpers(context),
-            "complexity/unused-definition" => members::check_unused_definitions(context),
+            "complexity/unused-definition" => declared_public::undeclared(
+                members::check_unused_definitions(context),
+                context.contracts,
+            ),
             "layout/file-name-convention" => file_naming::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,
@@ -243,7 +248,7 @@ fn rule_findings<'r>(
                 findings.extend(members::check_internal_attributes(context));
                 findings.extend(members::check_test_only_functions(context));
                 findings.extend(members::check_test_only_attributes(context));
-                findings
+                declared_public::undeclared(findings, context.contracts)
             }
             "visibility/foreign-private-access" => private_access::check(context),
             "api/deep-reexport" => deep_reexports::check(context),

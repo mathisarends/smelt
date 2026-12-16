@@ -483,6 +483,23 @@ class _PackageTarget(_Model):
         return value
 
 
+class PublicSymbols(_Model):
+    """Names that callers outside the analyzed code use."""
+
+    names: list[str] = Field(
+        min_length=1,
+        description="Names relative to the package: module.symbol, module.Class.member, or a name the package initializer defines.",
+    )
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = (
+        Field(description="Who uses these names outside the analyzed code.")
+    )
+
+    @field_validator("names")
+    @classmethod
+    def _names(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(_check_dotted(values)))
+
+
 class PackageBoundary(_PackageTarget):
     """Public package entry points, required modules and facade thresholds."""
 
@@ -515,6 +532,10 @@ class PackageBoundary(_PackageTarget):
     test_access: Literal["public", "mirrored"] = Field(
         default="public",
         description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
+    )
+    public_symbols: list[PublicSymbols] = Field(
+        default_factory=list,
+        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
     @field_validator("required")
@@ -1613,6 +1634,7 @@ def _combine_packages(
             or boundary.public is not None
             or boundary.min_imports_to_bundle is not None
             or boundary.min_importers_to_export is not None
+            or boundary.public_symbols
         ):
             raise ValueError(f"architecture.packages.{name} has no package policy")
         if override is not None and not (override.style.configured() or override.rules):

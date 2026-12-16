@@ -34,13 +34,14 @@ def display(value):
 
 ## How to fix
 
-Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.
+Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.
 
 ## Config
 
 - `rules`
 - `style.public_attribute_boundary`
 - `overrides`
+- `architecture.packages.<name>.public_symbols`
 - `project.test_roots`
 
 Explain it in the terminal with `smelt explain visibility/prefer-private-symbol`.

@@ -17,7 +17,7 @@ current configuration and complete rule contracts, see the [README](README.md),
   functions, classes with a metaclass, a registering decorator, a third-party
   ancestor or an `__init_subclass__` ancestor, and modules or classes that
   reach names through `globals()` or `getattr` with a computed name are not
-  reported. Enable it with `rules: {complexity/unused-definition: warning}`.
+  reported, nor are names a package contract declares in `public_symbols`. Enable it with `rules: {complexity/unused-definition: warning}`.
   [Details](docs/rule-selection.md#dead-code).
   **Compatibility:** `visibility/prefer-private-symbol` no longer reports public
   functions, methods, constants and type aliases that nothing uses, and
@@ -25,6 +25,21 @@ current configuration and complete rule contracts, see the [README](README.md),
   calls; enable `complexity/unused-definition` to keep finding them. Debt
   recorded for those findings becomes `meta/resolved-debt`. Entry-point targets
   and import strings now also count as use for `visibility/prefer-private-symbol`.
+- visibility/foreign-private-access reports a private access through a
+  parameter or variable annotated with a union, such as `item: One | Two` or
+  `typing.Union[One, Two]`, when every member is a project class whose
+  attribute has the same owning class. A union with an unknown member or
+  different owners stays silent; `None` members are ignored as in optional
+  annotations. Loop targets and collection lookups are not inferred yet (#458).
+- A package contract can declare symbols that are public by design although no
+  analyzed module outside their own uses them, such as test helpers that other
+  repositories import: `architecture.packages.<name>.public_symbols` takes
+  entries of `names` relative to the package and a mandatory `reason`.
+  visibility/prefer-private-symbol accepts them as public API without a
+  suppression per definition; other symbols of the module and other rules stay
+  checked. `smelt context` lists the declarations with their reason, and a
+  complete check warns about a declared name that no analyzed module defines.
+  [Details](https://github.com/mathisarends/smelt/blob/main/docs/agent-workflow.md#keep-a-deliberate-public-api).
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

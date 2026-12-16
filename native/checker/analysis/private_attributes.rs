@@ -87,6 +87,8 @@ struct ModuleFacts<'a> {
 struct Value {
     name: String,
     own_receiver: bool,
+    /// The project classes of a union annotation; empty for a single class.
+    alternatives: Vec<String>,
 }
 
 impl Value {
@@ -94,6 +96,15 @@ impl Value {
         Self {
             name,
             own_receiver: false,
+            alternatives: Vec::new(),
+        }
+    }
+
+    fn union(alternatives: Vec<String>) -> Self {
+        Self {
+            name: alternatives.join(" | "),
+            own_receiver: false,
+            alternatives,
         }
     }
 }
@@ -199,9 +210,7 @@ impl<'a> PrivateAttributeIndex<'a> {
                     continue;
                 }
                 let value = match statement {
-                    Stmt::AnnAssign(node) => {
-                        self.annotation(module, &node.annotation).map(Value::named)
-                    }
+                    Stmt::AnnAssign(node) => self.annotated(module, &node.annotation),
                     Stmt::Assign(node) => self.value(module, &node.value, &env, &blocked, 0),
                     _ => None,
                 };
@@ -234,7 +243,7 @@ impl<'a> PrivateAttributeIndex<'a> {
             if receiver.own_receiver {
                 continue;
             }
-            let Some(member) = self.member(&receiver.name, node.attr.as_str(), 0) else {
+            let Some(member) = self.receiver_member(&receiver, node.attr.as_str()) else {
                 continue;
             };
             let operations = operations.get_or_insert_with(|| Operations::of(statement));
@@ -257,6 +266,82 @@ impl<'a> PrivateAttributeIndex<'a> {
                 receiver_type: receiver.name,
                 operation: operations.of_node(node),
             });
+        }
+    }
+
+    /// The member a receiver reaches; every class of a union must reach the same
+    /// owner's member, or the access stays unknown.
+    fn receiver_member(&mut self, receiver: &Value, attribute: &str) -> Option<Member> {
+        if receiver.alternatives.is_empty() {
+            return self.member(&receiver.name, attribute, 0);
+        }
+        let mut found: Option<Member> = None;
+        for alternative in &receiver.alternatives {
+            let member = self.member(alternative, attribute, 0)?;
+            match &found {
+                Some(first) if first.owner != member.owner => return None,
+                Some(_) => {}
+                None => found = Some(member),
+            }
+        }
+        found
+    }
+
+    /// The value an annotation gives a name: one project class, or a union of them.
+    fn annotated(&mut self, module: &str, node: &Expr) -> Option<Value> {
+        if let Some(name) = self.annotation(module, node) {
+            return Some(Value::named(name));
+        }
+        let mut members = Vec::new();
+        self.union_members(module, node, &mut members)?;
+        let mut alternatives: Vec<String> = Vec::new();
+        for member in members {
+            if member.is_none_literal_expr() {
+                continue;
+            }
+            let name = self.annotation(module, member)?;
+            if !alternatives.contains(&name) {
+                alternatives.push(name);
+            }
+        }
+        match alternatives.len() {
+            0 => None,
+            1 => alternatives.pop().map(Value::named),
+            _ => Some(Value::union(alternatives)),
+        }
+    }
+
+    /// The members of `A | B` and `typing.Union[A, B]`, flattened; `None` if `node`
+    /// is no union.
+    fn union_members<'n>(
+        &mut self,
+        module: &str,
+        node: &'n Expr,
+        members: &mut Vec<&'n Expr>,
+    ) -> Option<()> {
+        match node {
+            Expr::BinOp(operation) if operation.op == Operator::BitOr => {
+                for side in [&operation.left, &operation.right] {
+                    if self.union_members(module, side, members).is_none() {
+                        members.push(side);
+                    }
+                }
+                Some(())
+            }
+            Expr::Subscript(subscript) => {
+                let facts = self.module_facts(module);
+                let empty = HashMap::new();
+                let bindings = facts.as_ref().map_or(&empty, |facts| &facts.bindings);
+                if qualified_name(&subscript.value, bindings).as_deref() != Some("typing.Union") {
+                    return None;
+                }
+                match subscript.slice.as_ref() {
+                    Expr::Tuple(tuple) => members.extend(tuple.elts.iter()),
+                    other => members.push(other),
+                }
+                Some(())
+            }
+            _ => None,
         }
     }
 
@@ -483,8 +568,8 @@ impl<'a> PrivateAttributeIndex<'a> {
             let Some(annotation) = &argument.parameter.annotation else {
                 continue;
             };
-            if let Some(type_name) = self.annotation(module, annotation) {
-                parameters.insert(name, Value::named(type_name));
+            if let Some(value) = self.annotated(module, annotation) {
+                parameters.insert(name, value);
             }
         }
         let first = arguments.posonlyargs.iter().chain(&arguments.args).next();
@@ -505,6 +590,7 @@ impl<'a> PrivateAttributeIndex<'a> {
                 Value {
                     name: format!("{module}.{}", owner.name),
                     own_receiver: true,
+                    alternatives: Vec::new(),
                 },
             );
         }

@@ -27,12 +27,13 @@ class PreferPrivateSymbol(Rule):
         ),
         bad="def normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)",
         good="def _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)",
-        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.",
+        fix="Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.",
         canonical="Keep implementation details private even when tests use them",
         config=(
             "rules",
             "style.public_attribute_boundary",
             "overrides",
+            "architecture.packages.<name>.public_symbols",
             "project.test_roots",
         ),
     )
@@ -62,7 +63,8 @@ class UnusedDefinition(Rule):
             "methods. Decorated functions, classes with a metaclass, a registering "
             "decorator or a third-party ancestor, subclasses of a class with "
             "__init_subclass__, explicit exports, public names in a package "
-            "initializer, composition roots and modules or classes that reach names "
+            "initializer, names a package contract declares in public_symbols, "
+            "composition roots and modules or classes that reach names "
             "through computed strings are not reported. External consumers, "
             "frameworks, plugin hosts and unscanned callers cannot be ruled out; "
             "findings expose usage_scope. Deleting one definition can leave another "
@@ -78,7 +80,8 @@ class UnusedDefinition(Rule):
         fix=(
             "Delete the definition, together with the methods of an unused class. "
             "Keep a definition that something outside the analyzed code uses with "
-            "an explicit export or a reasoned inline exception naming that consumer."
+            "an explicit export, a public_symbols declaration on its package "
+            "contract or a reasoned inline exception naming that consumer."
         ),
         canonical="Delete functions, methods, classes and constants that nothing uses",
         config=(

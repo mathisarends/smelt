@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.violation import Severity, Violation
+from smelt.engine.briefing import build_briefing, render_briefing, resolve_target
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
@@ -1988,3 +1989,123 @@ def test_unused_definition_is_opt_in_selectable_and_suppressible(
     outcome = check(root)
     assert outcome.report.violations == []
     assert outcome.report.suppressed == 1
+
+
+_TESTING = (
+    "def light(name): return name\n"
+    "def numeric(name): return name\n"
+    "def helper(name): return name\n"
+    "class Builder:\n"
+    "    def build(self): return 1\n"
+    "LIMIT = 3\n"
+    "print(LIMIT)\n"
+)
+
+
+def _declared_project(tmp_path: Path, names: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\n"
+                "project: {root_packages: [app]}\n"
+                "rules: {visibility/prefer-private-symbol: warning}\n"
+                "architecture:\n"
+                "  packages:\n"
+                "    app:\n"
+                "      match: app\n"
+                "      public_symbols:\n"
+                f"      - names: [{names}]\n"
+                "        reason: Other repositories build exposes with these helpers.\n"
+            ),
+            "app/__init__.py": "",
+            "app/testing.py": _TESTING,
+            "tests/test_testing.py": (
+                "from app.testing import Builder, light, numeric, helper\n"
+                "def test_light(): assert light('a') == numeric('a') == helper('a')\n"
+                "def test_build(): assert Builder().build() == 1\n"
+            ),
+        },
+    )
+
+
+def test_declared_public_symbols_are_kept_and_the_rest_of_the_module_is_checked(
+    tmp_path: Path,
+) -> None:
+    root = _declared_project(
+        tmp_path, "testing.light, testing.numeric, testing.Builder.build"
+    )
+
+    report = check(root).report
+
+    assert sorted(v.target_module or v.message for v in report.violations) == [
+        "app.testing.LIMIT",
+        "app.testing.helper is public; unused outside tests among analyzed modules",
+    ]
+    assert report.configuration_diagnostics == []
+
+
+def test_declared_public_symbols_count_as_use_for_unused_definition(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "def start(): pass\n"
+        "def light(name): return name\n"
+        "def orphan(): pass\n"
+        "class Builder:\n"
+        "    def build(self): return 1\n",
+        {
+            "smelt.yml": UNUSED_DEFINITION_CONFIG + "architecture:\n"
+            "  packages:\n"
+            "    app:\n"
+            "      match: app\n"
+            "      public_symbols:\n"
+            "      - names: [service.light, service.Builder]\n"
+            "        reason: Other repositories build devices with these helpers.\n"
+        },
+    )
+
+    assert _unused(root) == ["function orphan"]
+
+
+def test_names_that_no_module_defines_are_reported_after_a_complete_check(
+    tmp_path: Path,
+) -> None:
+    root = _declared_project(
+        tmp_path, "testing.light, testing.ligth, testing, missing.thing"
+    )
+
+    report = check(root).report
+    key = "architecture.packages.app.public_symbols[0].names"
+    assert [(d.key, d.message) for d in report.configuration_diagnostics] == [
+        (f"{key}[1]", "app.testing.ligth matches no name that app.testing defines"),
+        (f"{key}[2]", "app.testing names a module, not a symbol"),
+        (f"{key}[3]", "app.missing.thing matches no name that app defines"),
+    ]
+    assert (
+        check(
+            root, CheckOptions(paths=("app/testing.py",))
+        ).report.configuration_diagnostics
+        == []
+    )
+
+
+def test_context_shows_why_a_symbol_is_public(tmp_path: Path) -> None:
+    root = _declared_project(tmp_path, "testing.light")
+
+    result = check(root)
+    target = resolve_target(result.context, "app/testing.py")
+    brief = build_briefing(result.context, target, result.report)
+
+    [contract] = brief.to_json()["contracts"]
+    assert contract["public_symbols"] == [
+        {
+            "names": ["app.testing.light"],
+            "reason": "Other repositories build exposes with these helpers.",
+        }
+    ]
+    assert (
+        "  Public by design: app.testing.light; reason: Other repositories build exposes with these helpers."
+        in render_briefing(brief, result.context)
+    )
