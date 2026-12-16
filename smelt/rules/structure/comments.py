@@ -1,6 +1,7 @@
-from smelt.analysis.context import Index
+from smelt.analysis.context import AnalysisContext, Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import Rule, RuleDoc
+from smelt.rules.activation import POLICIES
+from smelt.rules.base import GuideTarget, Rule, RuleDoc
 
 
 class RedundantComment(Rule):
@@ -54,3 +55,87 @@ class RedundantComment(Rule):
         canonical="Write comments that add a reason or constraint, not ones that restate the name",
         config=("rules",),
     )
+
+
+class ForbiddenComment(Rule):
+    activation = POLICIES["layout/forbidden-comment"]
+    name = "layout/forbidden-comment"
+    code = name
+    category = Category.LAYOUT
+    default_severity = Severity.ERROR
+    requires = frozenset({Index.SYNTAX})
+    doc = RuleDoc(
+        summary="A comment where the package's comments convention forbids it.",
+        rationale=(
+            "Comments are where code explains or excuses itself. A comment that "
+            "justifies a workaround is copied next to the next workaround, and "
+            "prose drifts from the code it describes. Smelt cannot judge whether "
+            "a comment is relevant, so this rule does not try: under "
+            "comments: forbid every comment is a finding unless it is "
+            "recognizably not prose. It reads the # comments of analyzed "
+            "production modules and test modules. Consecutive comment lines on "
+            "lines of their own are one finding; a trailing comment is its own. "
+            "Not reported: a comment that starts with a tool directive in that "
+            "tool's own syntax, such as noqa: E501, type: ignore[attr-defined], "
+            "pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no "
+            "cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after "
+            "a suppression is its reason, which "
+            "meta/missing-tool-suppression-reason and "
+            "meta/missing-suppression-reason govern. Any other text beside a "
+            "directive is reported: text before it, text after a directive that "
+            "suppresses nothing, such as fmt: skip, and a prefix without the "
+            "directive's syntax, such as a type comment other than type: ignore. "
+            "Also not reported: a shebang or an encoding declaration on the first "
+            "two lines, and a license header before the first statement whose "
+            "first line starts with Copyright, (c), SPDX- or Licensed under. Links "
+            "and issue references get no exception, because a link lets any prose "
+            "pass beside it: the reason for a workaround belongs in the commit "
+            "message, open work in an issue. Docstrings and other strings are not "
+            "comments here. An inline suppression does not hide a finding of this "
+            "rule, because it would be a comment excusing the code; exceptions are "
+            "scoped ignore entries in smelt.yml. allow exempts a more specific "
+            "package."
+        ),
+        bad=(
+            "# The SDK drops the first request after a reconnect, so try twice.\n"
+            "for _ in range(2):  # https://github.com/org/sdk/issues/412\n"
+            "    response = client.fetch()\n\n"
+            "TIMEOUT = 5  # seconds"
+        ),
+        good=(
+            "for _ in range(FETCH_ATTEMPTS_AFTER_RECONNECT):\n"
+            "    response = client.fetch()\n\n"
+            "TIMEOUT_SECONDS = 5"
+        ),
+        fix=(
+            "Say in code what the comment says: rename or extract so a name states "
+            "what the code does, give a value a name or type that carries its "
+            "meaning, and pin the reason for a special case in a test named after "
+            "it. Record an exception to another rule as a scoped ignore entry in "
+            "smelt.yml, open work as an issue, and why the code changed, with any "
+            "upstream link, in the commit message. Keep a tool directive alone. No "
+            "source is rewritten. Set style.comments: forbid, or the option in a "
+            "package override, to enable the rule."
+        ),
+        canonical="Write no comments; say it in names, types and tests",
+        config=("style.comments", "overrides"),
+        smell=(
+            "Prose in a comment explains or excuses code that could say it "
+            "itself, and the excuse is copied to the next workaround."
+        ),
+        no_smell=(
+            "A tool directive in its own syntax, a shebang, an encoding line and a "
+            "license header stay; any other exception is a scoped ignore entry in "
+            "smelt.yml with its reason."
+        ),
+        repair=(
+            "Move what the comment says into a name, a type, a test, smelt.yml, an "
+            "issue or the commit message, and keep a tool directive alone."
+        ),
+    )
+
+    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
+        contract = ctx.contracts.policy_for(target.module, "comments")
+        if contract is None or contract.spec.comments != "forbid":
+            return None
+        return self.doc.canonical

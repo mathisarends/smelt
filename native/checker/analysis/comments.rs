@@ -133,6 +133,11 @@ impl<'a> Comments<'a> {
         self.texts.get(&line).map(|(_, offset)| *offset)
     }
 
+    /// Whether the comment on a line stands on a line of its own.
+    pub fn is_standalone(&self, line: usize) -> bool {
+        self.standalone.contains(&line)
+    }
+
     /// The lines of the comment block that ends right above `line`, nearest first.
     pub fn block_above(&self, line: usize) -> Vec<usize> {
         let mut found = Vec::new();

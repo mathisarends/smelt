@@ -2,6 +2,7 @@
 use super::analysis::edits::fix;
 use super::config::errors::did_you_mean;
 use super::renames::{replacement, retired_hint, safe_replacement};
+use super::rules::CONFIG_ONLY_RULES;
 use super::settings::CatalogRule;
 use super::source::SourceText;
 use super::suppressions::{Kind, Suppression, directive_edit};
@@ -79,6 +80,15 @@ impl SuppressionAudit<'_> {
                     rule, severity, path, suppression,
                     "invalid inline suppression".to_owned(), Value::Null,
                     format!("Put `ignore-next` on its own line before the statement, or write `ignore[{name}]` beside it."),
+                    None,
+                ));
+            } else if let Some(code) = &suppression.rule
+                && CONFIG_ONLY_RULES.contains(&code.as_str())
+            {
+                found.push(violation(
+                    rule, severity, path, suppression,
+                    format!("{name} cannot be suppressed inline"), Value::Null,
+                    format!("{name} takes exceptions only from a scoped `ignore` entry in smelt.yml, with the reason there. Remove this directive."),
                     None,
                 ));
             } else if let Some(code) = &suppression.rule {

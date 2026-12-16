@@ -19,6 +19,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   constant with a literal is not reported.
   **Compatibility:** projects with this rule enabled see more findings; record
   deliberate exceptions with a reason rather than as debt.
+- `style.comments: forbid` enables
+  [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
+  reports every `#` comment in production and test modules. Exempt are only
+  comments with a fixed form: one that starts with a tool directive in its
+  tool's syntax (a suppression with its reason), a shebang or encoding line, and
+  a license header before the first statement. Text before a directive or beside
+  one that suppresses nothing is reported, and links and issue references get no
+  exception. Smelt does not judge whether a comment is relevant; an agent moves
+  what a comment says into names, types, tests, smelt.yml, an issue or the
+  commit message instead of justifying code in prose. `# smelt: ignore` does not
+  hide this rule's findings and is reported by `meta/unused-suppression`; put
+  exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
 - A layer's `modules` may now hold `features.root`, so plugins under one layer
   are features that must not import each other without `cross_feature.allow`.
   The features root's initializer stays central and may re-export its features
