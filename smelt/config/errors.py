@@ -48,25 +48,7 @@ class ConfigError(Exception):
     ) -> None:
         self.issues = tuple(issues)
         self.source = source
-        header = (
-            f"invalid configuration in {source}" if source else "invalid configuration"
-        )
-        lines = [header]
-        guide = False
-        for issue in self.issues:
-            message = issue.message.removesuffix(
-                f" (see {UPGRADE_GUIDE_URL})"
-            ).removesuffix(f"; see {UPGRADE_GUIDE_URL}")
-            guide |= message != issue.message
-            visible = replace(
-                issue,
-                message=message,
-                source=None if issue.source == source else issue.source,
-            )
-            lines.append(f"  {visible}")
-        if guide:
-            lines.append(f"  see {UPGRADE_GUIDE_URL}")
-        super().__init__("\n".join(lines))
+        super().__init__(_error_message(self.issues, source))
 
     def relative_to(self, root: Path) -> ConfigError:
         """Show declaring files relative to the project, once when all issues agree."""
@@ -112,3 +94,24 @@ def _relative_source(source: str | None, root: Path) -> str | None:
         return relative_path.as_posix()
     except ValueError:
         return source
+
+
+def _error_message(issues: Sequence[ConfigIssue], source: str | None) -> str:
+    """List the issues under one header, naming the upgrade guide once."""
+    header = f"invalid configuration in {source}" if source else "invalid configuration"
+    lines = [header]
+    guide = False
+    for issue in issues:
+        message = issue.message.removesuffix(
+            f" (see {UPGRADE_GUIDE_URL})"
+        ).removesuffix(f"; see {UPGRADE_GUIDE_URL}")
+        guide |= message != issue.message
+        visible = replace(
+            issue,
+            message=message,
+            source=None if issue.source == source else issue.source,
+        )
+        lines.append(f"  {visible}")
+    if guide:
+        lines.append(f"  see {UPGRADE_GUIDE_URL}")
+    return "\n".join(lines)
