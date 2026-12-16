@@ -196,6 +196,20 @@ of the graph's transitive and type-only settings. It reports the first import
 on a shortest path to each optional dependency. Import names that match
 nothing are reported as for [importers](#restrict-direct-importers).
 
+When several extras protect the same public entry points, declare them once.
+Each extra adds its own entries, and `smelt context` lists the effective
+entries per extra:
+
+```yaml
+architecture:
+  optional_import_entries: [app, app.plugins, app.testing]
+  optional_imports:
+    models: {entries: [app.models.adapter], imports: [pydantic_ai]}
+    mcp: {imports: [fastmcp, mcp, jsonschema]}
+```
+
+An extra needs at least one entry, its own or a shared one.
+
 Direct literal loader calls in expressions and assignments count. Conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.
 Smelt does not simulate calls, implicit parent initialization or import order.

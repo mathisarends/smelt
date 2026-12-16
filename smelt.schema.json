@@ -53,6 +53,14 @@
         "cross_feature": {
           "$ref": "#/$defs/CrossFeatureConfig"
         },
+        "optional_import_entries": {
+          "description": "Local modules every extra in optional_imports must keep importable; each extra adds its own entries.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Optional Import Entries",
+          "type": "array"
+        },
         "optional_imports": {
           "additionalProperties": {
             "$ref": "#/$defs/OptionalImports"
@@ -1534,11 +1542,10 @@
       "additionalProperties": false,
       "properties": {
         "entries": {
-          "description": "Local modules to keep importable without this extra.",
+          "description": "Local modules to keep importable without this extra, in addition to architecture.optional_import_entries.",
           "items": {
             "type": "string"
           },
-          "minItems": 1,
           "title": "Entries",
           "type": "array"
         },

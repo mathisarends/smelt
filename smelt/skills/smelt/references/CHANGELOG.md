@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `architecture.optional_import_entries` declares the entry points every
+  optional extra must keep importable, so a new entry point is one edit instead
+  of one per extra. `optional_imports.<extra>.entries` becomes optional and adds
+  to the shared entries; an extra needs at least one entry. `smelt context`
+  lists the effective entries per extra. Existing policies are unchanged.
+  [Details](docs/architecture.md#keep-optional-extras-out-of-startup).
 - `architecture.importers` can group dependencies and spare layers a grant per
   owner. A named policy lists several import roots under `dependencies`;
   findings name the matched dependency and the policy (`expected.policy`), and

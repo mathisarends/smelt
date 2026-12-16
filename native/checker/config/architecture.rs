@@ -68,15 +68,25 @@ impl Architecture {
             .flatten()
             .map(|(name, layer)| Layer::from_config(name, layer))
             .collect();
+        let shared = string_list(section.get("optional_import_entries"));
         Ok(Self {
             optional_imports: section["optional_imports"]
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(extra, policy)| OptionalImports {
-                    extra: extra.clone(),
-                    entries: string_list(policy.get("entries")),
-                    imports: string_list(policy.get("imports")),
+                .map(|(extra, policy)| {
+                    // The shared entries come first, then the extra's own.
+                    let mut entries = shared.clone();
+                    for entry in string_list(policy.get("entries")) {
+                        if !entries.contains(&entry) {
+                            entries.push(entry);
+                        }
+                    }
+                    OptionalImports {
+                        extra: extra.clone(),
+                        entries,
+                        imports: string_list(policy.get("imports")),
+                    }
                 })
                 .collect(),
             importers: section["importers"]

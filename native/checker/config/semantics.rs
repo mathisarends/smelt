@@ -6,9 +6,10 @@ use super::yaml::Yaml;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const NON_LAYOUT: [&str; 6] = [
+const NON_LAYOUT: [&str; 7] = [
     "packages",
     "canonical_exports",
+    "optional_import_entries",
     "optional_imports",
     "importers",
     "import_graph",
