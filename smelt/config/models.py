@@ -928,7 +928,7 @@ class PackagePolicy(_Model):
     )
     comments: Literal["allow", "forbid"] | None = Field(
         default=None,
-        description="Comment convention: forbid reports every comment in production and test modules except tool directives, file headers and a one-line comment with an issue reference or link (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+        description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
     )
     docstrings: Literal["allow", "api", "forbid"] | None = Field(
         default=None,
