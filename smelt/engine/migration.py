@@ -8,13 +8,9 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ruamel.yaml.comments import CommentedMap
 
+from smelt.config.architecture import PackageBoundary
 from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.config.models import (
-    LIMIT_RULES,
-    TEST_PARAMETERS,
-    UNCOVERED_SOURCE,
-    PackageBoundary,
-)
+from smelt.config.models import LIMIT_RULES, TEST_PARAMETERS, UNCOVERED_SOURCE
 from smelt.engine.limit_migration import (
     configured_rules,
     migrate_limits,

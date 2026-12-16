@@ -4,18 +4,18 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from smelt.config.models import LayerBinding
+from smelt.config.architecture import LayerBinding
 from smelt.config.patterns import module_matches, module_prefixes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from smelt.config.models import (
+    from smelt.config.architecture import (
         ArchitectureConfig,
         FeaturesConfig,
         LayerConfig,
-        SmeltConfig,
     )
+    from smelt.config.models import SmeltConfig
 
 
 class ModuleKind(StrEnum):

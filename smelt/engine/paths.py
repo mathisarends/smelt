@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.errors import ConfigIssue, did_you_mean
-from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS, CrossFeatureAllowance
+from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches, path_matches
 
 if TYPE_CHECKING:

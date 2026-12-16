@@ -22,7 +22,7 @@ from smelt.rules.testing.location import mirror_path
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
-    from smelt.config.models import ThirdPartyPolicy
+    from smelt.config.architecture import ThirdPartyPolicy
     from smelt.diagnostics.report import Report
     from smelt.model import ArchitectureModel, ModuleInfo
 

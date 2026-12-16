@@ -13,12 +13,10 @@ import tomllib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from smelt.config.architecture import ArchitectureConfig
 from smelt.config.discovery import packages_in
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.member_compilation import compile_members
-from smelt.config.models import (
-    ArchitectureConfig,
-)
 from smelt.config.source import SourceStore
 
 if TYPE_CHECKING:

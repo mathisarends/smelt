@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import load_config, parse_config
+from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.loader import (
     _load_yaml,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
 )
-from smelt.config.models import CrossFeatureAllowance
 from smelt.engine.check import CheckOptions, run_check
 from smelt.engine.inference import infer_config
 from smelt.engine.starter_config import render_config
