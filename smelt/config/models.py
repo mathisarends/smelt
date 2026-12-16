@@ -932,7 +932,7 @@ class PackagePolicy(_Model):
     )
     docstrings: Literal["allow", "api", "forbid"] | None = Field(
         default=None,
-        description="Docstring convention for classes and functions (layout/forbidden-docstring): forbid reports every class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; api keeps docstrings on definitions a package initializer exports and on their public methods; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
+        description="Docstring convention for classes and functions (layout/forbidden-docstring): forbid reports every class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; api keeps docstrings on definitions a package initializer exports and on their public methods, and on interfaces: a Protocol with its members and the abstract methods of an abstract class; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
     )
     docstring_readers: list[str] | None = Field(
         default=None,

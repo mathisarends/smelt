@@ -126,8 +126,8 @@ def test_api_keeps_docstrings_on_exported_definitions(tmp_path: Path) -> None:
         ("app/orders.py", 18, "docstring", "Ledger"),
     ]
     assert {v.message for v in violations(tmp_path)} == {
-        "style keeps attribute docstrings only on the exported API",
-        "style keeps docstrings only on the exported API",
+        "style keeps attribute docstrings only on the exported API and Protocols",
+        "style keeps docstrings only on the exported API and interfaces",
     }
 
 
@@ -172,6 +172,106 @@ def test_names_left_out_of_all_are_not_exported(tmp_path: Path) -> None:
     )
 
     assert _found(tmp_path) == [("app/orders.py", 5, "docstring", "Ledger")]
+
+
+PROTOCOL = (
+    "{imports}\n"
+    "\n"
+    "class Sink({base}):\n"
+    '    """Receives events in order."""\n'
+    "    name: str\n"
+    '    """Shown in logs."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event; raising fails the run."""\n'
+    "    def __call__(self, event):\n"
+    '        """Deliver like emit."""\n'
+    "\n"
+    "class MemorySink(Sink):\n"
+    '    """Keeps events in memory."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event."""\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("imports", "base"),
+    [
+        ("from typing import Protocol", "Protocol"),
+        ("import typing", "typing.Protocol"),
+        ("from typing import Protocol, TypeVar; T = TypeVar('T')", "Protocol[T]"),
+        ("import typing_extensions", "typing_extensions.Protocol"),
+    ],
+)
+def test_api_keeps_the_contract_of_a_protocol_but_not_its_implementation(
+    tmp_path: Path, imports: str, base: str
+) -> None:
+    source = PROTOCOL.format(imports=imports, base=base)
+    write_project(
+        tmp_path, {"smelt.yml": API, "app/__init__.py": "", "app/ports.py": source}
+    )
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 13, "docstring", "MemorySink"),
+        ("app/ports.py", 15, "docstring", "emit"),
+    ]
+
+
+ABSTRACT = (
+    "import abc\n"
+    "from abc import ABC, abstractmethod\n"
+    "\n"
+    "class Base(ABC):\n"
+    "    pass\n"
+    "\n"
+    "class Store({header}):\n"
+    '    """Keeps orders."""\n'
+    "    {decorator}\n"
+    "    def save(self, order):\n"
+    '        """Persist it; raises Conflict on a stale version."""\n'
+    "    def save_all(self, orders):\n"
+    '        """Save each order."""\n'
+    "\n"
+    "class SqlStore(Store):\n"
+    '    """Stores orders in SQL."""\n'
+    "    def save(self, order):\n"
+    '        """Persist it."""\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("header", "decorator"),
+    [
+        ("ABC", "@abstractmethod"),
+        ("metaclass=abc.ABCMeta", "@abc.abstractmethod"),
+        ("Base", "@abstractmethod"),
+    ],
+)
+def test_api_keeps_abstract_methods_but_not_concrete_ones_or_implementations(
+    tmp_path: Path, header: str, decorator: str
+) -> None:
+    source = ABSTRACT.format(header=header, decorator=decorator)
+    write_project(
+        tmp_path, {"smelt.yml": API, "app/__init__.py": "", "app/ports.py": source}
+    )
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 13, "docstring", "save_all"),
+        ("app/ports.py", 16, "docstring", "SqlStore"),
+        ("app/ports.py", 18, "docstring", "save"),
+    ]
+
+
+def test_interfaces_keep_docstrings_only_under_api_in_production_modules(
+    tmp_path: Path,
+) -> None:
+    protocol = 'from typing import Protocol\n\nclass Sink(Protocol):\n    """Receives events."""\n'
+    _project(tmp_path, {"app/ports.py": protocol}, config=FORBID)
+
+    assert _found(tmp_path) == [("app/ports.py", 4, "docstring", "Sink")]
+
+    write_project(tmp_path, {"smelt.yml": API, "tests/test_ports.py": protocol})
+
+    assert _found(tmp_path) == [("tests/test_ports.py", 4, "docstring", "Sink")]
 
 
 READERS = FORBID.replace(
@@ -259,8 +359,9 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
         ),
         (
             "api",
-            "Write docstrings only on exported classes and functions and their public"
-            " methods; say the rest in names, types and tests",
+            "Write docstrings only on exported classes and functions, their public"
+            " methods and interface contracts (Protocols, abstract methods); say the"
+            " rest in names, types and tests",
         ),
     ],
 )

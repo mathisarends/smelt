@@ -27,8 +27,15 @@ class ForbiddenDocstring(Rule):
             "__all__ or its public imports and followed through the modules that "
             "pass it on, the public methods and nested classes of such a class, "
             "the attribute docstrings in its body and the attribute docstring of "
-            "an exported module-level name. Test modules never belong to the "
-            "API. A docstring that code reads at runtime stays when "
+            "an exported module-level name. api also keeps the contract an "
+            "interface states for its implementations, exported or not: the "
+            "docstrings of a class deriving from typing.Protocol and of all its "
+            "members, including attribute docstrings and dunder methods such as "
+            "__call__, and of an abstract class, one deriving from abc.ABC, using "
+            "abc.ABCMeta or declaring an abstractmethod, and its abstract methods. "
+            "The concrete methods of an abstract class and the classes and methods "
+            "that implement an interface are reported, so the contract is written "
+            "once. Test modules never belong to the API. A docstring that code reads at runtime stays when "
             "style.docstring_readers lists the decorator of the function or a "
             "base class of the class, directly or through a project class, for "
             "example harnessed.tool for tool descriptions or pydantic.BaseModel "
@@ -61,7 +68,8 @@ class ForbiddenDocstring(Rule):
         no_smell=(
             "A docstring that code reads at runtime stays by listing its "
             "decorator or base class in style.docstring_readers; under "
-            "docstrings: api the exported API keeps its documentation."
+            "docstrings: api the exported API and the contracts of Protocols and "
+            "abstract methods keep their documentation."
         ),
         repair=(
             "Move what the docstring says into names, types and tests and delete "
@@ -77,7 +85,8 @@ class ForbiddenDocstring(Rule):
             return self.doc.canonical
         if mode == "api":
             return (
-                "Write docstrings only on exported classes and functions and their"
-                " public methods; say the rest in names, types and tests"
+                "Write docstrings only on exported classes and functions, their"
+                " public methods and interface contracts (Protocols, abstract"
+                " methods); say the rest in names, types and tests"
             )
         return None

@@ -12,8 +12,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   class and function docstrings in production and test modules. `forbid`
   reports every one of them and every string statement outside a docstring
   position, including attribute docstrings. `api` keeps docstrings on classes
-  and functions a package initializer exports and on their public methods.
-  `style.docstring_readers` lists decorators and base classes that read
+  and functions a package initializer exports and on their public methods,
+  and the contracts of interfaces: a `Protocol` with all its members and the
+  abstract methods of an abstract class, exported or not. Implementations do
+  not repeat the contract. `style.docstring_readers` lists decorators and base classes that read
   docstrings at runtime, such as tool decorators or `pydantic.BaseModel`;
   their definitions keep their docstrings. `docstrings: allow` exempts a
   package.

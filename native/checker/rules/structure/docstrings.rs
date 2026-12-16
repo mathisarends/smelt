@@ -6,7 +6,7 @@ use crate::checker::analysis::edits::is_docstring;
 use crate::checker::files::SourceFile;
 use crate::checker::rules::exports::static_export_declarations;
 use crate::checker::source::ParsedSource;
-use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt, StmtClassDef};
+use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -17,8 +17,20 @@ const MAX_HOPS: usize = 8;
 const DOCSTRING_HINT: &str = "Say it in the name, the types and a test named after the \
     behavior, then delete the docstring. A docstring a library reads at runtime, such as a \
     tool description, stays when style.docstring_readers lists its decorator or base class.";
-const API_HINT: &str = "Only definitions a package initializer exports, and their public \
-    methods, keep docstrings.";
+const API_HINT: &str = "Only definitions a package initializer exports, their public methods \
+    and the contracts of interfaces keep docstrings: a Protocol with its members and the \
+    abstract methods of an abstract class. An implementation does not repeat the contract.";
+
+/// Bases that make a class a Protocol, whose members are all part of its contract.
+const PROTOCOLS: [&str; 2] = ["typing.Protocol", "typing_extensions.Protocol"];
+const ABSTRACT_BASE: &str = "abc.ABC";
+const ABSTRACT_META: &str = "abc.ABCMeta";
+const ABSTRACT_METHODS: [&str; 4] = [
+    "abc.abstractmethod",
+    "abc.abstractproperty",
+    "abc.abstractclassmethod",
+    "abc.abstractstaticmethod",
+];
 const ATTRIBUTE_HINT: &str = "Python does not store an attribute docstring; it is a comment. \
     Name and type the field so it explains itself, and move a constraint into validation and \
     a test.";
@@ -90,7 +102,7 @@ fn check_file<'a>(
             let (message, hint) = match kind {
                 "attribute" if mode == "api" => (
                     format!(
-                        "{} keeps attribute docstrings only on the exported API",
+                        "{} keeps attribute docstrings only on the exported API and Protocols",
                         policy.label
                     ),
                     ATTRIBUTE_HINT.to_owned(),
@@ -107,7 +119,10 @@ fn check_file<'a>(
                     STRING_HINT.to_owned(),
                 ),
                 _ if mode == "api" => (
-                    format!("{} keeps docstrings only on the exported API", policy.label),
+                    format!(
+                        "{} keeps docstrings only on the exported API and interfaces",
+                        policy.label
+                    ),
                     format!("{API_HINT} {DOCSTRING_HINT}"),
                 ),
                 _ => (
@@ -282,12 +297,24 @@ fn class_bases(node: &StmtClassDef, names: &Names<'_>) -> Vec<String> {
 #[derive(Clone, Copy)]
 enum Scope {
     Module,
-    /// `api`: the class belongs to the exported API; `keeps`: its attribute docstrings stay.
+    /// `api`: the class belongs to the exported API; `keeps`: its attribute docstrings stay;
+    /// `contract`: what the class declares for its implementations.
     Class {
         api: bool,
         keeps: bool,
+        contract: Contract,
     },
     Function,
+}
+
+/// What a class declares for its implementations to fulfil, which `api` documents.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Contract {
+    None,
+    /// A Protocol: every member belongs to the contract.
+    Protocol,
+    /// An abstract class: its abstract methods are the contract.
+    Abstract,
 }
 
 struct Walk<'a, 'p> {
@@ -328,6 +355,17 @@ impl<'a> Walk<'a, '_> {
             match statement {
                 Stmt::FunctionDef(node) => {
                     let api = self.is_api(node.name.as_str(), scope);
+                    let member = match scope {
+                        Scope::Class {
+                            contract: Contract::Protocol,
+                            ..
+                        } => true,
+                        Scope::Class {
+                            contract: Contract::Abstract,
+                            ..
+                        } => self.is_abstract(node),
+                        _ => false,
+                    };
                     let reader = node.decorator_list.iter().any(|decorator| {
                         self.names
                             .qualify(&decorator.expression)
@@ -335,7 +373,7 @@ impl<'a> Walk<'a, '_> {
                                 self.readers.contains(&self.project.canonical(&name))
                             })
                     });
-                    self.definition(&node.body, node.name.as_str(), api || reader);
+                    self.definition(&node.body, node.name.as_str(), api || reader || member);
                     self.body(&node.body, Scope::Function, true);
                 }
                 Stmt::ClassDef(node) => {
@@ -344,12 +382,18 @@ impl<'a> Walk<'a, '_> {
                         self.project
                             .reads(&self.project.canonical(base), &self.readers, 0)
                     });
-                    self.definition(&node.body, node.name.as_str(), api || reader);
+                    let contract = self.contract(node);
+                    self.definition(
+                        &node.body,
+                        node.name.as_str(),
+                        api || reader || contract != Contract::None,
+                    );
                     self.body(
                         &node.body,
                         Scope::Class {
                             api,
-                            keeps: api || reader,
+                            keeps: api || reader || contract == Contract::Protocol,
+                            contract,
                         },
                         true,
                     );
@@ -381,6 +425,52 @@ impl<'a> Walk<'a, '_> {
             _ => return false,
         };
         matches!(target, Expr::Name(name) if self.is_api(name.id.as_str(), Scope::Module))
+    }
+
+    /// Under `api`, the contract a class declares for its implementations. A class that
+    /// derives from an interface without declaring its own is an implementation.
+    fn contract(&self, node: &StmtClassDef) -> Contract {
+        if !self.api {
+            return Contract::None;
+        }
+        let bases: Vec<String> = class_bases(node, &self.names)
+            .iter()
+            .map(|base| self.project.canonical(base))
+            .collect();
+        if bases.iter().any(|base| PROTOCOLS.contains(&base.as_str())) {
+            return Contract::Protocol;
+        }
+        let metaclass = node.keywords().iter().any(|keyword| {
+            keyword
+                .arg
+                .as_ref()
+                .is_some_and(|name| name.as_str() == "metaclass")
+                && self
+                    .qualified(&keyword.value)
+                    .is_some_and(|name| name == ABSTRACT_META)
+        });
+        let declares = node.body.iter().any(
+            |statement| matches!(statement, Stmt::FunctionDef(method) if self.is_abstract(method)),
+        );
+        if metaclass || declares || bases.iter().any(|base| base == ABSTRACT_BASE) {
+            Contract::Abstract
+        } else {
+            Contract::None
+        }
+    }
+
+    fn is_abstract(&self, node: &StmtFunctionDef) -> bool {
+        node.decorator_list.iter().any(|decorator| {
+            self.qualified(&decorator.expression)
+                .is_some_and(|name| ABSTRACT_METHODS.contains(&name.as_str()))
+        })
+    }
+
+    /// Where the name an expression refers to is defined.
+    fn qualified(&self, expression: &Expr) -> Option<String> {
+        self.names
+            .qualify(expression)
+            .map(|name| self.project.canonical(&name))
     }
 
     fn is_api(&self, name: &str, scope: Scope) -> bool {

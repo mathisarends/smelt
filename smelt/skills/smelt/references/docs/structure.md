@@ -932,7 +932,13 @@ overrides:
   imports, followed through the modules that pass it on, the public methods and
   nested classes of such a class, its attribute docstrings, and the attribute
   docstring of an exported module-level name. A name a package initializer
-  binds by assignment is not followed. Test modules never belong to the API.
+  binds by assignment is not followed. `api` also keeps the contract an
+  interface states for its implementations, exported or not: a class deriving
+  from `typing.Protocol` with all its members, and an abstract class (deriving
+  from `abc.ABC`, using `abc.ABCMeta` or declaring an `abstractmethod`) with its
+  abstract methods. Concrete methods of an abstract class and the classes that
+  implement an interface are reported, so the contract is written once. Test
+  modules never belong to the API.
 - `allow` exempts a more specific package.
 
 `docstring_readers` lists qualified decorators and base classes that read a
