@@ -53,6 +53,14 @@
         "cross_feature": {
           "$ref": "#/$defs/CrossFeatureConfig"
         },
+        "optional_import_entries": {
+          "description": "Local modules every extra in optional_imports must keep importable; each extra adds its own entries.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Optional Import Entries",
+          "type": "array"
+        },
         "optional_imports": {
           "additionalProperties": {
             "$ref": "#/$defs/OptionalImports"
@@ -227,6 +235,12 @@
           "default": null,
           "description": "Dotted pattern ending in {feature}, e.g. \"app.{feature}\".",
           "title": "Pattern"
+        },
+        "include_modules": {
+          "default": false,
+          "description": "Also treat the direct child modules of the features package as features, beside its child packages.",
+          "title": "Include Modules",
+          "type": "boolean"
         }
       },
       "title": "FeaturesConfig",
@@ -341,6 +355,23 @@
     "ImporterPolicy": {
       "additionalProperties": false,
       "properties": {
+        "dependencies": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
+          "title": "Dependencies"
+        },
         "only": {
           "description": "Exact importer modules or explicit subtrees ending in .**.",
           "items": {
@@ -361,6 +392,11 @@
           ],
           "default": null,
           "title": "Reason"
+        },
+        "indirect": {
+          "$ref": "#/$defs/Policy",
+          "default": "deny",
+          "description": "allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked."
         }
       },
       "title": "ImporterPolicy",
@@ -683,6 +719,69 @@
                       "default": null,
                       "description": "Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
                       "title": "Module Docstrings"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "comments": {
+          "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "forbid"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+              "title": "Comments"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "allow",
+                            "forbid"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+                      "title": "Comments"
                     },
                     {
                       "not": {
@@ -1512,11 +1611,10 @@
       "additionalProperties": false,
       "properties": {
         "entries": {
-          "description": "Local modules to keep importable without this extra.",
+          "description": "Local modules to keep importable without this extra, in addition to architecture.optional_import_entries.",
           "items": {
             "type": "string"
           },
-          "minItems": 1,
           "title": "Entries",
           "type": "array"
         },
@@ -2216,6 +2314,69 @@
                       "default": null,
                       "description": "Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
                       "title": "Module Docstrings"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "comments": {
+          "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "enum": [
+                    "allow",
+                    "forbid"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+              "title": "Comments"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "allow",
+                            "forbid"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+                      "title": "Comments"
                     },
                     {
                       "not": {
@@ -3429,8 +3590,8 @@
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
-          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
-          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
+          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
+          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
           "examples": [
             "error"
           ]
@@ -3493,8 +3654,8 @@
             "min_keys": false
           },
           "title": "architecture/shared-imports-feature: A shared or central module imports a feature module.",
-          "description": "A shared or central module imports a feature module. Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. Repair: Move the needed concept into shared, or move the shared code into the feature.",
-          "markdownDescription": "**architecture/shared-imports-feature**\n\nA shared or central module imports a feature module.\n\nShared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain.\n\n**Problem**\n```python\n# gateway/shared/money.py\nfrom gateway.features.billing.domain import Currency\n```\n\n**Preferred**\n```python\n# gateway/shared/money.py\nclass Currency: ...\n```\n\nMove the needed concept into shared, or move the shared code into the feature.\n\nRun `smelt explain architecture/shared-imports-feature` for details.",
+          "description": "A shared or central module imports a feature module. Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features. Repair: Move the needed concept into shared, or move the shared code into the feature.",
+          "markdownDescription": "**architecture/shared-imports-feature**\n\nA shared or central module imports a feature module.\n\nShared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features.\n\n**Problem**\n```python\n# gateway/shared/money.py\nfrom gateway.features.billing.domain import Currency\n```\n\n**Preferred**\n```python\n# gateway/shared/money.py\nclass Currency: ...\n```\n\nMove the needed concept into shared, or move the shared code into the feature.\n\nRun `smelt explain architecture/shared-imports-feature` for details.",
           "examples": [
             "error"
           ]
@@ -4049,6 +4210,22 @@
           "title": "layout/file-name-convention: A YAML or Compose filename differs from the project's canonical spelling.",
           "description": "A YAML or Compose filename differs from the project's canonical spelling. Choose spellings once in style.file_naming to keep configuration filenames consistent. yaml_extension (yaml or yml) checks lowercase .yaml and .yml filenames below the directory containing smelt.yml, including the Smelt configuration itself, Compose files and hidden directories such as .github. compose_basename (compose or docker-compose) recognizes compose.yaml, docker-compose.yml and dotted variants such as docker-compose.override.yaml anywhere below the project root; variant suffixes are preserved. A file violating both options gets one finding with the fully corrected path. Custom filenames such as stack.yaml are not classified by content. Project exclusions and tool/cache directories are skipped. No YAML contents are parsed, and an omitted option permits either spelling even with --select ALL. Repair: Rename the file to the expected path and update references to its old name, including CI, scripts, docker compose -f arguments and extends entries. Check for existing destination files before renaming. No file or reference is changed automatically. Use a reasoned project.exclude or ignore.paths entry for filenames required by another tool.",
           "markdownDescription": "**layout/file-name-convention**\n\nA YAML or Compose filename differs from the project's canonical spelling.\n\nChoose spellings once in style.file_naming to keep configuration filenames consistent. yaml_extension (yaml or yml) checks lowercase .yaml and .yml filenames below the directory containing smelt.yml, including the Smelt configuration itself, Compose files and hidden directories such as .github. compose_basename (compose or docker-compose) recognizes compose.yaml, docker-compose.yml and dotted variants such as docker-compose.override.yaml anywhere below the project root; variant suffixes are preserved. A file violating both options gets one finding with the fully corrected path. Custom filenames such as stack.yaml are not classified by content. Project exclusions and tool/cache directories are skipped. No YAML contents are parsed, and an omitted option permits either spelling even with --select ALL.\n\n**Problem**\n```yaml\n# With yaml_extension: yaml, compose_basename: compose\n# settings.yml\n# docker-compose.override.yaml\n```\n\n**Preferred**\n```yaml\n# With yaml_extension: yaml, compose_basename: compose\n# settings.yaml\n# compose.override.yaml\n```\n\nRename the file to the expected path and update references to its old name, including CI, scripts, docker compose -f arguments and extends entries. Check for existing destination files before renaming. No file or reference is changed automatically. Use a reasoned project.exclude or ignore.paths entry for filenames required by another tool.\n\nRun `smelt explain layout/file-name-convention` for details.",
+          "examples": [
+            "error"
+          ]
+        },
+        "layout/forbidden-comment": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
+          "description": "A comment where the package's comments convention forbids it. Comments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package. Repair: Say in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-comment**\n\nA comment where the package's comments convention forbids it.\n\nComments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package.\n\n**Problem**\n```python\n# The SDK drops the first request after a reconnect, so try twice.\nfor _ in range(2):  # https://github.com/org/sdk/issues/412\n    response = client.fetch()\n\nTIMEOUT = 5  # seconds\n```\n\n**Preferred**\n```python\nfor _ in range(FETCH_ATTEMPTS_AFTER_RECONNECT):\n    response = client.fetch()\n\nTIMEOUT_SECONDS = 5\n```\n\nSay in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-comment` for details.",
           "examples": [
             "error"
           ]
@@ -5058,7 +5235,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: every rule in the layout family",
-          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5138,7 +5315,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5396,8 +5573,8 @@
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
-          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
-          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. All matching policies apply independently of other boundaries.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
+          "description": "A module imports a dependency reserved for other direct importers. A shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant. Repair: Route the operation through a permitted module, or move the dependency-specific code into that module.",
+          "markdownDescription": "**architecture/forbidden-importer**\n\nA module imports a dependency reserved for other direct importers.\n\nA shared layer can contain an adapter and its clients. Only the adapter needs to know the SDK. Match a dependency and its descendants by whole dotted segments on direct production imports, including local imports and resolved literal loaders. With only, a module name is exact and a trailing .** includes its subtree. An empty list forbids all direct callers. A named policy can govern several dependencies listed under dependencies. All matching policies apply independently of other boundaries; with indirect: allow, layers that reach the dependency only through an allowed importer need no third-party grant.\n\n**Problem**\n```python\n# app/skills/other.py\nfrom yaml import safe_load\n```\n\n**Preferred**\n```python\n# app/skills/other.py\nfrom app.skills.files import read_document\n```\n\nRoute the operation through a permitted module, or move the dependency-specific code into that module.\n\nRun `smelt explain architecture/forbidden-importer` for details.",
           "examples": [
             "error"
           ]
@@ -5460,8 +5637,8 @@
             "min_keys": false
           },
           "title": "architecture/shared-imports-feature: A shared or central module imports a feature module.",
-          "description": "A shared or central module imports a feature module. Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. Repair: Move the needed concept into shared, or move the shared code into the feature.",
-          "markdownDescription": "**architecture/shared-imports-feature**\n\nA shared or central module imports a feature module.\n\nShared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain.\n\n**Problem**\n```python\n# gateway/shared/money.py\nfrom gateway.features.billing.domain import Currency\n```\n\n**Preferred**\n```python\n# gateway/shared/money.py\nclass Currency: ...\n```\n\nMove the needed concept into shared, or move the shared code into the feature.\n\nRun `smelt explain architecture/shared-imports-feature` for details.",
+          "description": "A shared or central module imports a feature module. Shared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features. Repair: Move the needed concept into shared, or move the shared code into the feature.",
+          "markdownDescription": "**architecture/shared-imports-feature**\n\nA shared or central module imports a feature module.\n\nShared code and central layers such as a platform package are importable by every feature. If they depend on a feature, every feature transitively depends on that feature and the slices collapse. With architecture.import_graph.transitive, paths through arbitrary project helpers and facades are checked and reported with a shortest import chain. The features root's initializer may re-export its features.\n\n**Problem**\n```python\n# gateway/shared/money.py\nfrom gateway.features.billing.domain import Currency\n```\n\n**Preferred**\n```python\n# gateway/shared/money.py\nclass Currency: ...\n```\n\nMove the needed concept into shared, or move the shared code into the feature.\n\nRun `smelt explain architecture/shared-imports-feature` for details.",
           "examples": [
             "error"
           ]
@@ -5984,6 +6161,22 @@
           "title": "layout/definition-order: Definitions are out of public-first order within modeled execution boundaries.",
           "description": "Definitions are out of public-first order within modeled execution boundaries. Public interfaces should be easy to find. A stable topological order prioritizes configured categories while preserving category order, definition-time reads, rebinding and execution barriers. Function bodies are deferred; decorators, defaults, assignments and eager annotations are not. Future imports and declared Python 3.14+ targets defer annotations. Unions of recognized, unshadowed builtin types (and None) are modeled in eager function annotations for declared Python 3.10+ targets; imported or user-defined types and operator expressions in defaults remain unknown. Overload/property families remain atomic. The builtin property, staticmethod and classmethod decorators, abc.abstractmethod, functools.cached_property and typing final/override only wrap or mark a function; other decorators run at definition time and are pinned. Unknown execution is pinned. Attribute dictionaries of unambiguous undecorated nested functions are distinct from the enclosing ordered namespace, so vars(local_function) and local_function.__dict__ alone do not block enclosing moves. Nonlocal closure writes alone are also unrelated to module/class definition order. Unknown receivers, globals, locals, vars(), global writes and code/annotation introspection still require review. Repair: Review the expected order and execution barriers. Explicit check --fix can apply bounded moves where the package permits safe-only fixes. Imports, unknown execution and a misplaced main guard require manual review. Names and visibility are never rewritten by ordering. Refused sections identify the triggering expression and its source location in fix_blocker and fix_reason; the safety boundary stays in place. Pinned definitions are listed under coverage.ordering[].barriers with check --format json --show-coverage. Dependencies take precedence over public-first order. On Python 3.12/3.13, keep a needed annotations future import when the chosen order uses forward references; typing/redundant-future-annotations retains it.",
           "markdownDescription": "**layout/definition-order**\n\nDefinitions are out of public-first order within modeled execution boundaries.\n\nPublic interfaces should be easy to find. A stable topological order prioritizes configured categories while preserving category order, definition-time reads, rebinding and execution barriers. Function bodies are deferred; decorators, defaults, assignments and eager annotations are not. Future imports and declared Python 3.14+ targets defer annotations. Unions of recognized, unshadowed builtin types (and None) are modeled in eager function annotations for declared Python 3.10+ targets; imported or user-defined types and operator expressions in defaults remain unknown. Overload/property families remain atomic. The builtin property, staticmethod and classmethod decorators, abc.abstractmethod, functools.cached_property and typing final/override only wrap or mark a function; other decorators run at definition time and are pinned. Unknown execution is pinned. Attribute dictionaries of unambiguous undecorated nested functions are distinct from the enclosing ordered namespace, so vars(local_function) and local_function.__dict__ alone do not block enclosing moves. Nonlocal closure writes alone are also unrelated to module/class definition order. Unknown receivers, globals, locals, vars(), global writes and code/annotation introspection still require review.\n\n**Problem**\n```python\ndef _load():\n    return 1\n\ndef get():\n    return _load()\n```\n\n**Preferred**\n```python\ndef get():\n    return _load()\n\ndef _load():\n    return 1\n```\n\nReview the expected order and execution barriers. Explicit check --fix can apply bounded moves where the package permits safe-only fixes. Imports, unknown execution and a misplaced main guard require manual review. Names and visibility are never rewritten by ordering. Refused sections identify the triggering expression and its source location in fix_blocker and fix_reason; the safety boundary stays in place. Pinned definitions are listed under coverage.ordering[].barriers with check --format json --show-coverage. Dependencies take precedence over public-first order. On Python 3.12/3.13, keep a needed annotations future import when the chosen order uses forward references; typing/redundant-future-annotations retains it.\n\nRun `smelt explain layout/definition-order` for details.",
+          "examples": [
+            "error"
+          ]
+        },
+        "layout/forbidden-comment": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
+          "description": "A comment where the package's comments convention forbids it. Comments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package. Repair: Say in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-comment**\n\nA comment where the package's comments convention forbids it.\n\nComments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package.\n\n**Problem**\n```python\n# The SDK drops the first request after a reconnect, so try twice.\nfor _ in range(2):  # https://github.com/org/sdk/issues/412\n    response = client.fetch()\n\nTIMEOUT = 5  # seconds\n```\n\n**Preferred**\n```python\nfor _ in range(FETCH_ATTEMPTS_AFTER_RECONNECT):\n    response = client.fetch()\n\nTIMEOUT_SECONDS = 5\n```\n\nSay in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-comment` for details.",
           "examples": [
             "error"
           ]
@@ -6582,7 +6775,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: the source rules in the layout family",
-          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6646,7 +6839,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]

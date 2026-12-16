@@ -16,6 +16,43 @@ current configuration and complete rule contracts, see the [README](README.md),
   independent check keeps a test. Several values configured for one callable,
   replaced clocks and positive validation tests named for acceptance are not
   reported. Enable it with `rules: {tests/echoed-expectation: warning}`.
+- `style.comments: forbid` enables
+  [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
+  reports every `#` comment in production and test modules. Exempt are only
+  comments with a fixed form: one that starts with a tool directive in its
+  tool's syntax (a suppression with its reason), a shebang or encoding line, and
+  a license header before the first statement. Text before a directive or beside
+  one that suppresses nothing is reported, and links and issue references get no
+  exception. Smelt does not judge whether a comment is relevant; an agent moves
+  what a comment says into names, types, tests, smelt.yml, an issue or the
+  commit message instead of justifying code in prose. `# smelt: ignore` does not
+  hide this rule's findings and is reported by `meta/unused-suppression`; put
+  exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
+- A layer's `modules` may now hold `features.root`, so plugins under one layer
+  are features that must not import each other without `cross_feature.allow`.
+  The features root's initializer stays central and may re-export its features
+  without `architecture/shared-imports-feature` findings.
+  `features.include_modules: true` also makes direct child modules features.
+  [Details](docs/architecture.md).
+  **Compatibility:** a layer binding on or above the features root no longer
+  turns the features into central modules of that layer; they are features in
+  it, so the feature rules apply to them. A binding inside a feature package
+  still wins, and one strictly inside the features root is still rejected.
+- `architecture.optional_import_entries` declares the entry points every
+  optional extra must keep importable, so a new entry point is one edit instead
+  of one per extra. `optional_imports.<extra>.entries` becomes optional and adds
+  to the shared entries; an extra needs at least one entry. `smelt context`
+  lists the effective entries per extra. Existing policies are unchanged.
+  [Details](docs/architecture.md#keep-optional-extras-out-of-startup).
+- `architecture.importers` can group dependencies and spare layers a grant per
+  owner. A named policy lists several import roots under `dependencies`;
+  findings name the matched dependency and the policy (`expected.policy`), and
+  a dependency belongs to one policy at most. `indirect: allow` lets a layer
+  that reaches the dependency only through an allowed importer omit it from
+  `third_party` under `import_graph.transitive: true`; direct imports and
+  paths that avoid every allowed importer stay reported. `smelt context` JSON
+  lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
+  their results. [Details](docs/architecture.md#restrict-direct-importers).
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and

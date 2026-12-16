@@ -15,17 +15,19 @@ const SUMMARY: [&str; 5] = [
     "unexplained_exclusions",
     "discovery_errors",
 ];
-const NON_LAYOUT: [&str; 6] = [
+const NON_LAYOUT: [&str; 7] = [
     "packages",
     "canonical_exports",
+    "optional_import_entries",
     "optional_imports",
     "importers",
     "import_graph",
     "members",
 ];
 /// The policy options `describe_contract` lists when a contract sets them.
-const DESCRIBED_OPTIONS: [&str; 16] = [
+const DESCRIBED_OPTIONS: [&str; 17] = [
     "module_docstrings",
+    "comments",
     "future_annotations",
     "reexports",
     "private_modules",

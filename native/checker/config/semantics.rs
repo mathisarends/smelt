@@ -6,9 +6,10 @@ use super::yaml::Yaml;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-const NON_LAYOUT: [&str; 6] = [
+const NON_LAYOUT: [&str; 7] = [
     "packages",
     "canonical_exports",
+    "optional_import_entries",
     "optional_imports",
     "importers",
     "import_graph",
@@ -504,8 +505,10 @@ impl<'a> Checker<'a> {
         for binding in bindings {
             let module = &binding.prefix;
             let path = format!("{location}.{}", binding.key);
+            // A layer may hold the features root; its features keep that layer.
             if let Some(root) = &features_root
-                && (within(module, root) || within(root, module))
+                && within(module, root)
+                && module != root
             {
                 self.error(
                     path.clone(),

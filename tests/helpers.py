@@ -12,6 +12,14 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 FIXTURES = Path(__file__).parent / "fixtures"
+# Rules without a v2 predecessor, which the v3 catalog decision cannot list.
+RULES_SINCE_V3 = frozenset(
+    {
+        "complexity/unused-definition",
+        "layout/forbidden-comment",
+        "tests/echoed-expectation",
+    }
+)
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

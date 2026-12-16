@@ -86,6 +86,7 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
 _POLICY_LABELS = {
     "imports": "import styles",
     "module_docstrings": "module docstring policies",
+    "comments": "comment policies",
     "future_annotations": "future annotation policies",
     "private_modules": "private module naming policies",
     "private_attribute_boundary": "private attribute boundaries",
@@ -186,6 +187,14 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                 ConfigIssue(
                     f"{location}.features.{key}",
                     f'package "{package}" does not exist{did_you_mean(package, packages)}',
+                )
+            )
+    for index, entry in enumerate(arch.optional_import_entries):
+        if entry not in known:
+            issues.append(
+                ConfigIssue(
+                    f"{location}.optional_import_entries[{index}]",
+                    f'module "{entry}" does not exist{did_you_mean(entry, known)}',
                 )
             )
     for extra, policy in arch.optional_imports.items():
