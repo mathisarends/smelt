@@ -63,7 +63,7 @@ def migrate_limits(
                 if key not in configured:
                     rule = catalog.lookup(key)
                     entry["severity"] = (
-                        _limitseverity_rank(rule, root.get("rules"), rules)
+                        _limit_severity(rule, root.get("rules"), rules)
                         if rule
                         else "warning"
                     )
@@ -91,7 +91,7 @@ def preserve_limit_caps(
     pending = codes - configured_rules(rules, catalog)
     for rule in catalog.rules:
         if rule.code in pending and _limit_cap(rule, rules) is not None:
-            severity = _limitseverity_rank(rule, rules)
+            severity = _limit_severity(rule, rules)
             key = rule.name
             if isinstance(entry := rules.get(key), dict):
                 entry["severity"] = severity
@@ -124,7 +124,7 @@ def severity_rank(setting: Any, default: str) -> int:
     return _LEVELS.index(value)
 
 
-def _limitseverity_rank(rule: RuleContract, *layers: object) -> str:
+def _limit_severity(rule: RuleContract, *layers: object) -> str:
     """Keep the caps that applied before the limit's rule was named."""
     default = rule.default_severity.value
     rank = severity_rank(default, default)
