@@ -36,6 +36,8 @@ class ConfigComposition:
     installed: set[Path] = field(default_factory=set)
     # The directory of each installed package a base came from, by package name.
     packages: dict[Path, str] = field(default_factory=dict)
+    # The version each file declares; only the project's own one is validated.
+    versions: dict[Path, object] = field(default_factory=dict)
 
     def labels(self) -> dict[str, str]:
         """The ``pkg:<package>/<file>`` name of each installed base, by its path."""
@@ -143,6 +145,8 @@ def _visit(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     _check_tree(raw, (), frozenset(), source=source)
+    if "version" in raw:
+        composed.versions[path] = raw["version"]
     for entry in _bases(raw, source):
         reference = package_file(entry)
         if reference is None:

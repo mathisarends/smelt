@@ -90,7 +90,7 @@ pub fn source_for(origins: &Origins, location: &str) -> Option<String> {
 /// Read each file's bases first and merge raw values before applying defaults.
 pub fn compose_config(path: &Path) -> Result<Composition, ConfigError> {
     let mut composed = Composition::default();
-    visit(&paths::resolve(path), &mut Vec::new(), &mut composed)?;
+    visit(&paths::resolve(path), &mut Vec::new(), &mut composed, false)?;
     Ok(composed)
 }
 
@@ -157,6 +157,7 @@ fn visit(
     path: &Path,
     parents: &mut Vec<PathBuf>,
     composed: &mut Composition,
+    installed: bool,
 ) -> Result<(), ConfigError> {
     let source = paths::posix(path);
     let referring = parents.last().map(|parent| paths::posix(parent));
@@ -211,7 +212,19 @@ fn visit(
         ));
     };
     check_tree(&raw, &mut Vec::new(), &source)?;
+    // The Python CLI names the release or package to upgrade.
+    if let Some(referring) = &referring
+        && let Some(Yaml::Int(version)) = raw.get("version")
+        && (*version > READ_VERSION || (installed && *version < READ_VERSION))
+    {
+        return Err(ConfigError::one(
+            "extends",
+            format!("{source} uses version {version}, which this release does not read"),
+            referring,
+        ));
+    }
     for entry in bases(&raw, &source)? {
+        let from_package = package_file(entry).is_some();
         let next = match package_file(entry) {
             None => paths::resolve(&path.parent().unwrap_or(path).join(entry)),
             Some((package, file)) => {
@@ -228,7 +241,7 @@ fn visit(
             }
         };
         parents.push(path.to_path_buf());
-        let outcome = visit(&next, parents, composed);
+        let outcome = visit(&next, parents, composed, installed || from_package);
         parents.pop();
         outcome?;
     }
@@ -248,6 +261,8 @@ fn visit(
     Ok(())
 }
 
+/// The configuration format this release reads.
+const READ_VERSION: i128 = 3;
 const BASE_FORMS: &str = "each base must be a local relative file path or pkg:<package>/<file> for a file of an installed package; list several bases to apply them in order";
 
 /// The bases a file extends, in the order they apply.

@@ -553,6 +553,44 @@ def test_native_check_leaves_a_missing_installed_base_to_python(
     assert b"cannot find pkg:house_policy/base.yml" in report
 
 
+@pytest.mark.parametrize(
+    ("base", "expected"),
+    [
+        ("version: 4\n", b"base.yml uses version 4, which smelt"),
+        (
+            "version: 2\nrules: {CPX003: error}\n",
+            b"base.yml uses version 2, which smelt",
+        ),
+        (
+            "version: 3\nrules: {CPX003: error, IDM001: warning}\n",
+            b"base.yml uses former settings (rules.CPX003, rules.IDM001)",
+        ),
+    ],
+)
+def test_native_check_leaves_a_base_for_another_release_to_python(
+    packaged_policy_project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    base: str,
+    expected: bytes,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    (packaged_policy_project / "site/house_policy/base.yml").write_text(
+        base, encoding="utf-8"
+    )
+    monkeypatch.setenv("PYTHONPATH", str(packaged_policy_project / "site"))
+    project = packaged_policy_project / "project"
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(project, args, native=True)
+
+    assert fell_back
+    assert (code, report) == _check(project, args, native=False)[:2]
+    assert code == 2
+    assert expected in report
+    assert b"renamed to" not in report
+
+
 def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

@@ -1,5 +1,20 @@
 # Upgrading Smelt
 
+## Upgrade with a policy package
+
+Smelt reads a `pkg:<package>/<file>` base from the environment that runs it.
+An isolated `uv tool install` cannot find the package, and
+`smelt config migrate` never changes an installed package. Upgrade both in the
+project environment:
+
+1. Raise the pins of `smelt-cli` and of the policy package together.
+2. Run `uv lock`, then `uv sync`.
+3. Run `uv run smelt config migrate` for the project's own files, and
+   continue the release steps with `uv run smelt`.
+
+When the two do not match, `smelt check` names the package, its installed
+version and the format it uses.
+
 ## Upgrade to YAML version 3
 
 Smelt 0.25.0 reads only version 3 of `smelt.yml`. Convert the configuration in
@@ -8,7 +23,9 @@ that uses version 2; the migration also knows the rule names they had.
 
 1. Install 0.25.0 locally, for example with `uv tool install smelt-cli==0.25.0`.
    If you extend this repository's [house policy](https://github.com/mathisarends/smelt/blob/main/policies/README.md), set
-   its Git tag to `v0.25.0` together with the CLI.
+   its Git tag to `v0.25.0` together with the CLI. A project that extends
+   a `pkg:` base follows [Upgrade with a policy package](#upgrade-with-a-policy-package)
+   instead.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
    Reconcile incompatible severities and partial selections in each affected scope.
