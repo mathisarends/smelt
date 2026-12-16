@@ -482,7 +482,7 @@ def _validate_scope(ctx: AnalysisContext, paths: tuple[str, ...]) -> None:
             raise InvalidOptionError(msg, option="paths", value=path)
         if not any(_under_any(p, (path,)) for p in known):
             msg = (
-                f'check path "{path}" contains no analyzed Python source or test files or configured YAML files; '
+                f'check path "{path}" contains no analyzed Python source or test files or configured YAML or instruction files; '
                 "check project.root_packages, source_roots, test_roots and exclude"
             )
             raise InvalidOptionError(msg, option="paths", value=path)

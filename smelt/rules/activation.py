@@ -255,6 +255,10 @@ POLICIES = {
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
     ),
+    "docs/excess-instruction-words": PolicyActivation(
+        "The docs/excess-instruction-words entry sets max, including zero.",
+        lambda config: config.max_instruction_words is not None,
+    ),
 }
 
 # Requirements are code too, so a lazily loaded rule reads them from here.

@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New `docs` family with the opt-in
+  [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md):
+  every `AGENTS.md` and `CLAUDE.md` below the project root, together with the
+  Markdown files it imports through `@path`, must fit a word budget. Enable it
+  with `rules: {docs/excess-instruction-words: {max: 500}}`; the limit is
+  project-wide. Staged and changed checks now read Markdown files from Git.
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and

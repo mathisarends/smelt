@@ -55,6 +55,8 @@ class FileIndex:
     missing_root_packages: list[str] = field(default_factory=list)
     # YAML files by name alone, listed when a file naming policy reads them.
     yaml_paths: tuple[str, ...] = ()
+    # AGENTS.md and CLAUDE.md files, listed when an instruction budget reads them.
+    instruction_paths: tuple[str, ...] = ()
     store: SourceStore = field(default_factory=SourceStore, repr=False)
     _text_cache: dict[str, str] = field(default_factory=dict, repr=False)
     _line_cache: dict[str, list[str]] = field(default_factory=dict, repr=False)
@@ -85,6 +87,7 @@ class FileIndex:
                 "exclude": list(project.exclude_patterns),
                 "yaml": naming.yaml_extension is not None
                 or naming.compose_basename is not None,
+                "instructions": config.max_instruction_words is not None,
             },
         )
         if "error" in inventory:
@@ -134,6 +137,7 @@ class FileIndex:
             test_support=test_support,
             missing_root_packages=list(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
+            instruction_paths=tuple(inventory.get("instruction_paths", ())),
             store=store,
         )
 
@@ -219,6 +223,7 @@ class FileIndex:
     def all_check_paths(self) -> Iterator[str]:
         yield from self.all_python_paths()
         yield from self.yaml_paths
+        yield from self.instruction_paths
 
     def _under_test_root(self, path: str) -> bool:
         # Import-policy rules ask once per import and contract.

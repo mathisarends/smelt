@@ -40,7 +40,7 @@ const RESOLVED_DEBT: &str = "meta/resolved-debt";
 /// The rule that imports installed packages from the interpreter's search path.
 const INSTALLED_PACKAGES: &str = "api/prefer-facade-import";
 /// The report's category order; meta findings judge the run, not a category.
-const CATEGORIES: [&str; 10] = [
+const CATEGORIES: [&str; 11] = [
     "architecture",
     "api",
     "layout",
@@ -51,6 +51,7 @@ const CATEGORIES: [&str; 10] = [
     "idioms",
     "frameworks",
     "tests",
+    "docs",
 ];
 const EXIT_OK: i32 = 0;
 const EXIT_VIOLATIONS: i32 = 1;

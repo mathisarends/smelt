@@ -11,6 +11,7 @@ mod fastapi_canon;
 mod file_naming;
 mod foreign_reexports;
 mod import_style;
+mod instructions;
 mod layout;
 mod literal_types;
 mod members;
@@ -46,7 +47,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 30] = [
+pub const STRUCTURE_RULES: [&str; 31] = [
+    "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -99,6 +101,8 @@ pub struct StructureContext<'a> {
     pub test_roots: &'a [String],
     pub forbidden_names: &'a [String],
     pub file_naming: &'a FileNaming,
+    /// The max of the root `docs/excess-instruction-words` entry.
+    pub max_instruction_words: Option<u64>,
     pub project: &'a Project,
     pub test_policy: &'a TestPolicy,
     /// Whether `architecture/uncovered-source` guards the whole run.
@@ -212,6 +216,7 @@ fn rule_findings<'r>(
             "complexity/excess-attribute-depth" => navigation::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
+            "docs/excess-instruction-words" => instructions::check(context),
             "frameworks/fastapi-canon-contract-in-router" => {
                 let mut findings = fastapi_canon::check_models(context);
                 findings.extend(fastapi_canon::check_errors(context));

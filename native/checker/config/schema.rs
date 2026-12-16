@@ -9,7 +9,7 @@ pub type Out = Map<String, Value>;
 pub type ModelRef = &'static LazyLock<ModelDef>;
 pub type Check = fn(&mut Value) -> Result<(), String>;
 
-const LIMIT_OPTIONS: [&str; 7] = [
+const LIMIT_OPTIONS: [&str; 8] = [
     "max_module_imports",
     "max_positional_parameters",
     "max_comprehension_loops",
@@ -17,8 +17,9 @@ const LIMIT_OPTIONS: [&str; 7] = [
     "max_private_definitions",
     "max_patches_per_test",
     "max_uncovered_facade_callers",
+    "max_instruction_words",
 ];
-const RENAMED_LIMITS: [(&str, &str); 7] = [
+const RENAMED_LIMITS: [(&str, &str); 8] = [
     ("max_module_imports", "complexity/excess-module-imports"),
     (
         "max_positional_parameters",
@@ -41,6 +42,7 @@ const RENAMED_LIMITS: [(&str, &str); 7] = [
         "max_uncovered_facade_callers",
         "meta/uncovered-package-facade",
     ),
+    ("max_instruction_words", "docs/excess-instruction-words"),
 ];
 const REMOVED_SWITCHES: [(&str, &str); 12] = [
     ("member_visibility", "visibility/prefer-private-symbol"),

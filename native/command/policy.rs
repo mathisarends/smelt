@@ -13,7 +13,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 const ALL_RULES: &str = "ALL";
-const CATEGORIES: [&str; 11] = [
+const CATEGORIES: [&str; 12] = [
     "architecture",
     "api",
     "layout",
@@ -24,10 +24,11 @@ const CATEGORIES: [&str; 11] = [
     "idioms",
     "frameworks",
     "tests",
+    "docs",
     "meta",
 ];
 /// The limit option and the rule code of each rule that takes a `max`.
-const LIMIT_RULES: [(&str, &str, &str); 7] = [
+const LIMIT_RULES: [(&str, &str, &str); 8] = [
     (
         "max_module_imports",
         "complexity/excess-module-imports",
@@ -63,9 +64,18 @@ const LIMIT_RULES: [(&str, &str, &str); 7] = [
         "meta/uncovered-package-facade",
         "meta/uncovered-package-facade",
     ),
+    (
+        "max_instruction_words",
+        "docs/excess-instruction-words",
+        "docs/excess-instruction-words",
+    ),
 ];
 /// Project-wide limits that package and member entries cannot refine.
-const ROOT_LIMITS: [&str; 2] = ["tests/excess-patches", "meta/uncovered-package-facade"];
+const ROOT_LIMITS: [&str; 3] = [
+    "tests/excess-patches",
+    "meta/uncovered-package-facade",
+    "docs/excess-instruction-words",
+];
 
 /// One catalog entry of `smelt/rules/catalog.json`.
 #[derive(Deserialize)]

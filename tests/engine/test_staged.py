@@ -365,6 +365,26 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     assert not data["violations"]
 
 
+def test_staged_instruction_budget_reads_the_staged_markdown(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    budget = "rules: {docs/excess-instruction-words: {max: 3}}\n"
+    write_project(repo, {"smelt.yml": CONFIG + budget, "AGENTS.md": "Run the tests.\n"})
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "short instructions")
+    monkeypatch.chdir(repo)
+    write_project(repo, {"docs/agents.md": "Restated policy words.\n"})
+    write_project(repo, {"AGENTS.md": "Run the tests. @docs/agents.md\n"})
+    _git(repo, "add", ".")
+    # An unstaged edit that fits the budget again must not hide the staged one.
+    write_project(repo, {"AGENTS.md": "Run tests.\n"})
+    code, data = _check(repo, capsys, "--select", "docs/excess-instruction-words")
+    assert code == 1
+    assert [(v["path"], v["expected"]["words"]) for v in data["violations"]] == [
+        ("AGENTS.md", 7),
+    ]
+
+
 @pytest.mark.parametrize("legacy_only", [False, True])
 def test_staged_discovery_prefers_the_current_config_name(
     repo: Path,

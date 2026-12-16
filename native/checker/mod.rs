@@ -284,6 +284,9 @@ struct FilesRequest {
     exclude: Vec<String>,
     /// Whether a file naming policy reads YAML files.
     yaml: bool,
+    /// Whether an instruction budget reads the agent instruction files.
+    #[serde(default)]
+    instructions: bool,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,
@@ -312,7 +315,7 @@ pub fn serve_files() -> i32 {
                 workspace_layout: None,
             };
             let files = FileIndex::scan(&request.root, &project)?;
-            let mut inventory = files.inventory(request.yaml);
+            let mut inventory = files.inventory(request.yaml, request.instructions);
             if request.member_edges {
                 inventory["member_edges"] = json!(member_edges(&files, &project.root_packages)?);
             }
@@ -490,6 +493,7 @@ fn baseline_findings(
             && files.tests.is_empty()
             && files.test_support.is_empty()
             && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
+            && (request.max_instruction_words.is_none() || files.instruction_paths().is_empty())
         {
             return Ok(Vec::new());
         }
@@ -943,6 +947,7 @@ fn check_files(
                         test_roots: &request.project.test_roots,
                         forbidden_names: &request.forbidden_names,
                         file_naming: &request.file_naming,
+                        max_instruction_words: request.max_instruction_words,
                         project: &request.project,
                         test_policy: &request.tests,
                         strict_coverage: request.strict_coverage,
@@ -1228,6 +1233,9 @@ fn check_files(
     if request.file_naming.checks_yaml() {
         paths.extend_from_slice(files.yaml_paths());
     }
+    if request.max_instruction_words.is_some() {
+        paths.extend_from_slice(files.instruction_paths());
+    }
     Ok(Outcome {
         violations: report,
         suppressed,
@@ -1238,7 +1246,10 @@ fn check_files(
         paths,
         digests,
         baseline: None,
-        files: files.inventory(request.file_naming.checks_yaml()),
+        files: files.inventory(
+            request.file_naming.checks_yaml(),
+            request.max_instruction_words.is_some(),
+        ),
         ownership_issues,
         features,
     })

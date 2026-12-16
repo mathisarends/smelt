@@ -185,6 +185,7 @@ the family, and the catalog test enforces it:
 | `idioms` | Local Python idioms with one clearer spelling |
 | `frameworks` | Library-specific conventions such as pydantic or dishka |
 | `tests` | Test layout, isolation, assertions and determinism |
+| `docs` | Instruction files that coding agents load |
 | `meta` | Suppressions and debt, evaluated after the other rules |
 
 The finding describes what is wrong, not the command that would fix it. Use
