@@ -26,6 +26,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   **Compatibility:** after a complete check, `meta/unused-suppression` now
   reports an `ignore` entry that hid nothing, such as one whose paths match no
   file. Remove the entry or fix its paths.
+- `tests/private-access` no longer reports the private classes and functions a
+  test or test support module defines itself when a uv workspace member's
+  directory has the same name as its package (`foo/foo/`). A name now counts
+  as production code by its longest discovered module, not because it starts
+  with a source package. Private names of the package itself stay reported.
 - An inline exception that does not fit beside its code can stand on its own
   line above the statement as `# smelt: ignore-next[<rule>] -- <reason>`. It
   covers that statement, and above a decorator the definition's header too.
@@ -65,11 +70,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
-- `tests/private-access` no longer reports the private classes and functions a
-  test or test support module defines itself when a uv workspace member's
-  directory has the same name as its package (`foo/foo/`). A name now counts
-  as production code by its longest discovered module, not because it starts
-  with a source package. Private names of the package itself stay reported.
+- `smelt config migrate` no longer fails on YAML merge keys (`<<:`) in package
+  overrides or their `rules`. Anchors survive the conversion; a nested `style`
+  gets its own anchor when an entry overrides one inherited setting. Errors
+  name the configuration file they come from.
 
 ## [0.25.0] - 2026-12-13
 
