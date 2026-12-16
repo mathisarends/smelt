@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- A package contract can declare symbols that are public by design although no
+  analyzed module outside their own uses them, such as test helpers that other
+  repositories import: `architecture.packages.<name>.public_symbols` takes
+  entries of `names` relative to the package and a mandatory `reason`.
+  visibility/prefer-private-symbol accepts them as public API without a
+  suppression per definition; other symbols of the module and other rules stay
+  checked. `smelt context` lists the declarations with their reason, and a
+  complete check warns about a declared name that no analyzed module defines.
+  [Details](docs/agent-workflow.md#keep-a-deliberate-public-api).
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

@@ -65,6 +65,26 @@ that is the line starting with `def` or `async def`. State the actual API contra
 "intentional" alone gives the next reviewer little evidence. For public module
 functions, explicit `__all__` exports can express the interface instead.
 
+When consumers outside the analyzed code use several names, such as test helpers
+that other repositories import, declare them once on the package contract instead
+of one exception per definition:
+
+```yaml
+architecture:
+  packages:
+    sdk:
+      match: app
+      public_symbols:
+        - names: [testing.light, testing.numeric, testing.Builder.build]
+          reason: Tests in other repositories build devices with these helpers.
+```
+
+Names are relative to the matched package: `module.symbol`, `module.Class.member`,
+or a name the package initializer defines. A declared name only counts as public
+evidence for visibility/prefer-private-symbol; the module's other symbols and every
+other rule are still checked. `smelt context` lists the declarations with their
+reason, and a complete check warns about a name that no analyzed module defines.
+
 By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.
 With the staged hook's warning threshold, a newly added reasonless exception blocks
 the commit. Smelt cannot verify the truth of a reason. Agents should preserve the
