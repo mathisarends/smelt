@@ -85,6 +85,40 @@ ignore:
     assert path.read_text(encoding="utf-8") == after
 
 
+def test_migrate_deletes_a_removed_rule_from_a_current_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "smelt.yml"
+    before = (
+        "# yaml-language-server: $schema=https://example.com/old/smelt.schema.json\n"
+        "version: 3\n"
+        "project: {root_packages: [app]}\n"
+        "rules:\n"
+        "  layout/missing-interface-docstring: warning  # contracts\n"
+        "  layout/redundant-comment: warning\n"
+    )
+    write_project(tmp_path, {"smelt.yml": before, "app/__init__.py": ""})
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main(args) == 0
+    preview = capsys.readouterr().out
+    assert (
+        "Removed rules.layout/missing-interface-docstring: the rule was removed "
+        "because Smelt no longer requires docstrings." in preview
+    )
+    assert path.read_text(encoding="utf-8") == before
+
+    assert main([*args, "--write"]) == 0
+    assert path.read_text(encoding="utf-8") == before.replace(
+        "  layout/missing-interface-docstring: warning  # contracts\n", ""
+    )
+    capsys.readouterr()
+    assert main(args) == 0
+    assert capsys.readouterr().out == (
+        "Configuration already uses the current keys and selectors.\n"
+    )
+
+
 def test_unresolved_key_keeps_original_and_reports_location(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

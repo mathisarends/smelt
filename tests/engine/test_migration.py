@@ -171,6 +171,47 @@ def test_pre_family_codes_become_rule_names() -> None:
 _PROJECT = 'version: 2\nproject: {root_packages: [app], source_roots: ["."]}\n'
 
 
+def test_selectors_of_a_removed_rule_are_deleted() -> None:
+    migrated = migrate_policy(
+        "version: 3\n"
+        "rules:\n"
+        "  layout/missing-interface-docstring: warning\n"
+        "  layout/redundant-comment: warning\n"
+        "ignore:\n"
+        "  - {rule: layout/missing-interface-docstring, paths: [app/ports.py], reason: Legacy.}\n"
+        "  - {rule: layout/redundant-comment, paths: [app/ports.py], reason: Legacy.}\n"
+        "overrides:\n"
+        "  legacy:\n"
+        "    match: app.legacy\n"
+        "    rules: {layout/missing-interface-docstring: off}\n"
+    )
+
+    data = yaml.safe_load(migrated.text)
+    assert data["rules"] == {"layout/redundant-comment": "warning"}
+    assert [entry["rule"] for entry in data["ignore"]] == ["layout/redundant-comment"]
+    assert data["overrides"]["legacy"]["rules"] == {}
+    reason = "the rule was removed because Smelt no longer requires docstrings."
+    assert migrated.notes == (
+        f"Removed rules.layout/missing-interface-docstring: {reason}",
+        f"Removed rules.layout/missing-interface-docstring: {reason}",
+        f"Removed the ignore entry for layout/missing-interface-docstring: {reason}",
+    )
+
+
+def test_a_removed_v2_rule_is_deleted_while_migrating_to_version_3() -> None:
+    migrated = migrate_policy(
+        "version: 2\nrules:\n  IDM005: warning\n  LAY012: warning\n"
+    )
+
+    assert yaml.safe_load(migrated.text)["rules"] == {
+        "layout/redundant-comment": "warning"
+    }
+    assert (
+        "Removed rules.IDM005: the rule was removed because Smelt no longer "
+        "requires docstrings."
+    ) in migrated.notes
+
+
 def test_a_block_merge_key_keeps_its_anchor_when_settings_move_under_style() -> None:
     migrated = migrate_policy(
         _PROJECT

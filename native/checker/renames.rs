@@ -8,6 +8,19 @@ static MIGRATIONS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
         .expect("generated rule migration catalog")
 });
 
+static REMOVALS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../smelt/rules/removals.json"))
+        .expect("generated rule removal catalog")
+});
+
+/// Why the rule a selector names was removed, if it was.
+pub fn removal(key: &str) -> Option<&'static str> {
+    REMOVALS
+        .get(key)
+        .or_else(|| REMOVALS.get(key.to_ascii_uppercase().as_str()))
+        .copied()
+}
+
 /// The v3 rule that covers a retired selector.
 pub fn replacement(key: &str) -> Option<&'static str> {
     MIGRATIONS
@@ -30,6 +43,12 @@ pub fn safe_replacement(key: &str) -> Option<&'static str> {
 }
 
 pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
+    if let Some(reason) = removal(key) {
+        return format!(
+            "; removed because {reason}. Delete the selector, or run `smelt config migrate` (see {})",
+            upgrade_guide_url()
+        );
+    }
     if let Some(target) = replacement(key) {
         return format!(
             "; renamed to \"{target}\"; run `smelt config migrate` (see {})",

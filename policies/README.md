@@ -22,9 +22,9 @@ version: 3
 extends: [pkg:house_policy/base.yml]
 ```
 
-The base names rule severities and limits only. Each project still declares
-its own project roots, layers, packages and test layout, and an entry in its
-own `rules` replaces the base entry for that rule.
+The base names rule severities, limits and the module docstring convention.
+Each project still declares its own project roots, layers, packages and test
+layout, and an entry in its own `rules` or `style` replaces the base entry.
 
 When upgrading, update the CLI version and policy tag together, then run
 `uv lock`. The lockfile records the exact policy commit. To try unreleased

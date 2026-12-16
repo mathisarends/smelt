@@ -22,10 +22,15 @@ from smelt.config.models import (
 )
 from smelt.engine.merge_keys import expand_merge_keys, restore_merge_keys
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import replacement_selectors, v2_rule_name, v2_rule_names
+from smelt.rules.renames import (
+    removal_reason,
+    replacement_selectors,
+    v2_rule_name,
+    v2_rule_names,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
 
     from smelt.engine.merge_keys import MergeKey
     from smelt.rules.base import RuleContract, RuleSet
@@ -209,39 +214,33 @@ def migrate_policy(
     _structure(root)
     _coverage(root, notes)
     catalog = build_rule_set(lazy=True)
-    _rules(root.get("rules"), catalog, notes)
-    style = root.get("style")
-    if isinstance(style, dict) and isinstance(
-        overrides := style.get("overrides"), dict
-    ):
-        for policy in overrides.values():
-            if isinstance(policy, dict):
-                _rules(policy.get("rules"), catalog, notes)
+    for settings in _rule_settings(root):
+        _rules(settings, catalog, notes)
     if project_limits and isinstance(rules := root.get("rules"), CommentedMap):
         _preserve_limit_caps(
             rules, catalog, project_limits - inherited_rules, notes=notes
         )
     _limits(root, catalog, notes, inherited_rules=inherited_rules)
     _v3_layout(root, notes)
-    ignore = root.get("ignore")
-    if isinstance(ignore, list):
-        for index in reversed(range(len(ignore))):
-            entry = ignore[index]
-            if not isinstance(entry, dict) or not isinstance(
-                old := entry.get("rule"), str
-            ):
-                continue
-            replacements = replacement_selectors(old)
-            if replacements:
-                entry["rule"] = replacements[0]
-                for new in reversed(replacements[1:]):
-                    extra = deepcopy(entry)
-                    extra["rule"] = new
-                    ignore.insert(index + 1, extra)
+    if isinstance(ignore := root.get("ignore"), list):
+        _ignore_entries(ignore, notes)
     configured = inherited_rules | _configured_rules(root.get("rules"), catalog)
     return replace(
         _dump(yaml, root, original, notes=notes), configured_rules=configured
     )
+
+
+def drop_removed_rules(text: str) -> Migration:
+    """Delete the selectors of removed rules from a current file, changing nothing else."""
+    yaml, root = _load(text)
+    before = deepcopy(root)
+    original = _Original(text, before, expand_merge_keys(root))
+    notes: list[str] = []
+    for settings in _rule_settings(root):
+        _drop_removed_rules(settings, notes)
+    if isinstance(ignore := root.get("ignore"), list):
+        _drop_removed_ignores(ignore, notes)
+    return _dump(yaml, root, original, notes=notes)
 
 
 def project_limit_rules(texts: Iterable[str]) -> frozenset[str]:
@@ -277,6 +276,50 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
     return _dump(yaml, root, original, notes=notes)
+
+
+def _rule_settings(root: CommentedMap) -> Iterator[Any]:
+    """The project rules and the rules of v2 contracts and v3 overrides."""
+    yield root.get("rules")
+    style = root.get("style")
+    scopes = [
+        style.get("overrides") if isinstance(style, dict) else None,
+        root.get("overrides"),
+    ]
+    for overrides in scopes:
+        if isinstance(overrides, dict):
+            for policy in overrides.values():
+                if isinstance(policy, dict):
+                    yield policy.get("rules")
+
+
+def _ignore_entries(ignore: list[Any], notes: list[str]) -> None:
+    _drop_removed_ignores(ignore, notes)
+    for index in reversed(range(len(ignore))):
+        entry = ignore[index]
+        if not isinstance(entry, dict) or not isinstance(old := entry.get("rule"), str):
+            continue
+        replacements = replacement_selectors(old)
+        if replacements:
+            entry["rule"] = replacements[0]
+            for new in reversed(replacements[1:]):
+                extra = deepcopy(entry)
+                extra["rule"] = new
+                ignore.insert(index + 1, extra)
+
+
+def _drop_removed_ignores(ignore: list[Any], notes: list[str]) -> None:
+    for index in reversed(range(len(ignore))):
+        entry = ignore[index]
+        if (
+            isinstance(entry, dict)
+            and isinstance(old := entry.get("rule"), str)
+            and (reason := removal_reason(old))
+        ):
+            del ignore[index]
+            notes.append(
+                f"Removed the ignore entry for {old}: the rule was removed because {reason}."
+            )
 
 
 def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:
@@ -660,6 +703,7 @@ def _split_contracts(overrides: CommentedMap, root: CommentedMap) -> None:
 def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
     if not isinstance(settings, CommentedMap):
         return
+    _drop_removed_rules(settings, notes)
     for old in list(settings):
         if not isinstance(old, str) or not (replacements := replacement_selectors(old)):
             continue
@@ -701,6 +745,15 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
             else:
                 settings[new] = deepcopy(value)
         settings.pop(old, None)
+
+
+def _drop_removed_rules(settings: Any, notes: list[str]) -> None:
+    if not isinstance(settings, CommentedMap):
+        return
+    for old in list(settings):
+        if isinstance(old, str) and (reason := removal_reason(old)):
+            del settings[old]
+            notes.append(f"Removed rules.{old}: the rule was removed because {reason}.")
 
 
 def _severity(setting: Any, default: str) -> int:

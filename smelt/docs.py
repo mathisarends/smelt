@@ -13,7 +13,7 @@ from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.engine.check import rule_meta
 from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set, catalog_metadata
-from smelt.rules.renames import migration_catalog
+from smelt.rules.renames import migration_catalog, removal_catalog
 
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract
@@ -96,6 +96,7 @@ def _generated_files() -> dict[str, str]:
     files["smelt/rules/migrations.json"] = (
         json.dumps(migration_catalog(), indent=2) + "\n"
     )
+    files["smelt/rules/removals.json"] = json.dumps(removal_catalog(), indent=2) + "\n"
     files["smelt/rules/catalog.json"] = json.dumps(catalog_metadata(), indent=2) + "\n"
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
     for rule in rules:

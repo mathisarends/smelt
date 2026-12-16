@@ -1,5 +1,16 @@
 # Upgrading Smelt
 
+## Unreleased
+
+- `layout/missing-interface-docstring` (IDM005, SMT348) was removed. Run
+  `smelt config migrate` to delete it from `rules` and `ignore` entries, and
+  `smelt check --fix` to delete it from inline exceptions. To decide where
+  docstrings belong, set
+  [`style.docstrings`](structure.md#docstrings) instead.
+- The house policy sets `style.module_docstrings: forbid`. A project that
+  extends it and keeps module docstrings sets `module_docstrings: allow` in
+  its own `style`.
+
 ## Upgrade with a policy package
 
 Smelt reads a `pkg:<package>/<file>` base from the environment that runs it.
@@ -908,7 +919,7 @@ new rules require explicit selection or package policy. See the
 
    | Rule | Activation | Review |
    | --- | --- | --- |
-   | [SMT348](rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
+   | SMT348 (removed) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
    | [SMT349](rules/modeling/dataclass-field-mutation.md) | `rules: {stateful-dataclass: hint}` | Dataclasses that mutate their fields after construction |
    | [SMT350](rules/idioms/missing-broad-except-reason.md) | `rules: {missing-broad-except-reason: hint}` | Broad exception handlers without an explanatory comment |
    | [SMT351](rules/modeling/missing-dataclass-option.md) | `structure.contracts.<name>: {match: app, dataclass_options: [slots]}` | Dataclasses missing required `frozen`, `slots` or `kw_only` options |

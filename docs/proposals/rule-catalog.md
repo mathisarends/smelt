@@ -197,7 +197,7 @@ How are files named and declarations, imports and documentation organized?
 | [LAY005](../rules/layout/misplaced-static-helper.md) | `layout/misplaced-static-helper` | `layout/misplaced-static-helper` |
 | [LAY008](../rules/layout/misplaced-private-constant.md) | `layout/misplaced-private-constant` | `layout/misplaced-private-constant` |
 | [LAY002](../rules/layout/module-docstring-convention.md) | `layout/module-docstring-convention` | `layout/module-docstring-convention` |
-| [IDM005](../rules/layout/missing-interface-docstring.md) | `idioms/missing-interface-docstring` | `layout/missing-interface-docstring` |
+| [IDM005](../upgrading.md) | `idioms/missing-interface-docstring` | `layout/missing-interface-docstring` |
 | [LAY012](../rules/layout/redundant-comment.md) | `layout/redundant-comment` | `layout/redundant-comment` |
 
 ### complexity

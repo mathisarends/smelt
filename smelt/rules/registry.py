@@ -139,7 +139,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.dict_returns:AnonymousDictType",
     "smelt.rules.structure.kwargs:ImplicitKeywordContract",
     "smelt.rules.structure.delegates:RedundantPrivateDelegate",
-    "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
     "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
     "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
     "smelt.rules.structure.dataclass_options:MissingDataclassOption",

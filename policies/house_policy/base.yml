@@ -30,7 +30,6 @@ rules:
   typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning
   idioms/missing-broad-except-reason: error
-  layout/missing-interface-docstring: warning
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: error
 
@@ -96,3 +95,7 @@ rules:
   api/misplaced-dunder-all: error
   visibility/redundant-private-delegate: error
   api/reexport-convention: error
+
+# Say what a module is in its name, not in a module docstring.
+style:
+  module_docstrings: forbid

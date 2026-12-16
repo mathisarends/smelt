@@ -28,7 +28,6 @@ pub(crate) use exports::explicit_exports;
 mod frozen_collections;
 mod generic_syntax;
 mod headers;
-mod interface_docstrings;
 mod kwargs;
 mod loop_collections;
 mod narrowing_asserts;
@@ -59,7 +58,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 115] = [
+pub const PORTED: [&str; 114] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -95,7 +94,6 @@ pub const PORTED: [&str; 115] = [
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
-    "layout/missing-interface-docstring",
     "idioms/missing-broad-except-reason",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
@@ -299,7 +297,6 @@ pub fn check(
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
-        "layout/missing-interface-docstring" => interface_docstrings::check(&input),
         "idioms/missing-broad-except-reason" => broad_excepts::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),

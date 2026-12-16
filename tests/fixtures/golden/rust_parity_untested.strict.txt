@@ -12,9 +12,6 @@ architecture/uncovered-source shop/tested.py:None:None error shop/tested.py is u
 architecture/uncovered-source shop/topical.py:None:None error shop/topical.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/untested.py:None:None error shop/untested.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 idioms/prefer-callable-instance shop/method.py:1:1 hint review Service.run as __call__ with an operation-based class name
-layout/missing-interface-docstring shop/stubs.py:11:5 hint Protocol method Port.fail has a placeholder body and no docstring
-layout/missing-interface-docstring shop/stubs.py:14:5 hint Protocol method Port.nothing has a placeholder body and no docstring
-layout/missing-interface-docstring shop/stubs.py:6:5 hint Protocol method Port.send has a placeholder body and no docstring
 meta/missing-tool-suppression-reason shop/stubs.py:27:22 warning `noqa` hides a linter finding without saying why
 meta/unused-suppression shop/suppressed.py:1:1 warning invalid inline suppression
 tests/missing-mirror-test shop/async_job.py:1:None warning shop.async_job has no test at its mirrored path tests/test_async_job.py

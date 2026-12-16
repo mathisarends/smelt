@@ -132,7 +132,6 @@ rules:
   layout/misplaced-module-logger: warning
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: warning
-  layout/missing-interface-docstring: warning
   layout/redundant-comment: warning
   layout/redundant-module-name: warning
 

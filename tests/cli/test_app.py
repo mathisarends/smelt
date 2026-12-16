@@ -1537,7 +1537,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 116
+        assert len(set(codes)) == len(codes) == 115
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))
 

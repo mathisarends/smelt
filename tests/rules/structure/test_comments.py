@@ -144,15 +144,15 @@ def test_required_module_docstring_is_reported_with_a_better_docstring_hint(
         'from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def save_order(self, order):\n        """Save the order."""\n',
     ],
 )
-def test_required_interface_docstring_points_to_a_better_docstring(
+def test_interface_docstring_restating_the_name_can_be_removed(
     tmp_path: Path, source: str
 ) -> None:
     _source(tmp_path, source)
     [finding] = violations(tmp_path, OPTIONS)
     assert finding.expected is not None
-    assert (
-        finding.expected["required_docstring"] == "layout/missing-interface-docstring"
-    )
+    assert finding.expected["required_docstring"] is None
+    assert finding.hint is not None
+    assert finding.hint.endswith("or remove the docstring.")
 
 
 def test_opt_in_and_tests_are_not_reported(tmp_path: Path) -> None:

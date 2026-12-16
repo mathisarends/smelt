@@ -1042,22 +1042,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
-    "code": "layout/missing-interface-docstring",
-    "name": "layout/missing-interface-docstring",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.headers:ModuleDocstringConvention",
     "code": "layout/module-docstring-convention",
     "name": "layout/module-docstring-convention",

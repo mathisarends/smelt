@@ -6,7 +6,7 @@ import pytest
 
 from smelt.config import ConfigError
 from smelt.config.errors import UPGRADE_GUIDE_URL
-from smelt.rules.renames import retired_hint
+from smelt.rules.renames import migration_catalog, removal_catalog, retired_hint
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
@@ -48,8 +48,36 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "key",
+    [
+        "layout/missing-interface-docstring",
+        "idioms/missing-interface-docstring",
+        "missing-interface-docstring",
+        "IDM005",
+        "SMT348",
+    ],
+)
+def test_a_removed_rule_has_no_replacement(key: str) -> None:
+    assert retired_hint(key, CODES) == (
+        "; removed because Smelt no longer requires docstrings. Delete the "
+        f"selector, or run `smelt config migrate` (see {UPGRADE_GUIDE_URL})"
+    )
+    assert key not in migration_catalog()
+    assert removal_catalog()[key] == "Smelt no longer requires docstrings"
+
+
+@pytest.mark.parametrize(
     ("setting", "message"),
     [
+        (
+            "rules: {layout/missing-interface-docstring: warning}",
+            'unknown rule "layout/missing-interface-docstring"; removed because '
+            "Smelt no longer requires docstrings",
+        ),
+        (
+            "ignore: [{rule: IDM005, paths: [app/__init__.py], reason: Legacy.}]",
+            'unknown rule "IDM005"; removed because Smelt no longer requires docstrings',
+        ),
         (
             "rules: {private-symbol-import: warning}",
             'unknown rule "private-symbol-import"; renamed to '

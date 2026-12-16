@@ -20,6 +20,7 @@ from smelt.engine.migration import (
     LayerModuleMigration,
     Migration,
     RuleEnablement,
+    drop_removed_rules,
     enable_rules,
     migrate_policy,
     project_limit_rules,
@@ -88,14 +89,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
     if version == _CURRENT_VERSION:
-        loaded = load_config(path)
-        rules = build_rule_set(loaded, lazy=True)
-        policy = RuleSettings(rules, loaded)
-        policy.validate_packages(
-            AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-        )
-        console.print("Configuration already uses the current keys and selectors.")
-        return EXIT_OK
+        return _migrate_current(path, console, write=args.write)
     if args.review_v3:
         return _review_v3(path, console)
     if version == _REVIEW_VERSION:
@@ -124,23 +118,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         )
     )
     files |= _empty_debt(loaded)
-    base = loaded.root
-    for file in files.values():
-        label = _label(file.path, base)
-        for note in file.notes:
-            console.print(f"{label}: {note}" if len(files) > 1 else note)
-        if file.changed:
-            console.print(
-                "".join(
-                    difflib.unified_diff(
-                        file.before.splitlines(keepends=True),
-                        file.after.splitlines(keepends=True),
-                        fromfile=label,
-                        tofile=label,
-                    )
-                ),
-                end="",
-            )
+    _print_changes(files, loaded.root, console)
     store = _preview(files, bases)
     loaded = load_config(path, store=store)
     policy = RuleSettings(rules, loaded)
@@ -157,6 +135,51 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         for file in changed:
             _replace(file.path, file.original, file.content)
     return EXIT_OK
+
+
+def _migrate_current(path: Path, console: Console, *, write: bool) -> int:
+    """A current file keeps its selectors, except those of removed rules."""
+    inputs = config_files(path)
+    files = {source: _File(source) for source in (*inputs.project, *inputs.members)}
+    for source, file in files.items():
+        try:
+            file.apply(drop_removed_rules(file.before))
+        except ConfigError as exc:
+            raise ConfigError(
+                exc.issues, _label(source, inputs.project[-1].parent)
+            ) from exc
+    store = _preview(files, _InstalledBases(review=False))
+    loaded = load_config(path, store=store)
+    policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
+    policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
+    changed = [file for file in files.values() if file.changed]
+    if not changed:
+        console.print("Configuration already uses the current keys and selectors.")
+        return EXIT_OK
+    _print_changes(files, loaded.root, console)
+    if write:
+        for file in changed:
+            _replace(file.path, file.original, file.content)
+    return EXIT_OK
+
+
+def _print_changes(files: Mapping[Path, _File], base: Path, console: Console) -> None:
+    for file in files.values():
+        label = _label(file.path, base)
+        for note in file.notes:
+            console.print(f"{label}: {note}" if len(files) > 1 else note)
+        if file.changed:
+            console.print(
+                "".join(
+                    difflib.unified_diff(
+                        file.before.splitlines(keepends=True),
+                        file.after.splitlines(keepends=True),
+                        fromfile=label,
+                        tofile=label,
+                    )
+                ),
+                end="",
+            )
 
 
 def _empty_debt(loaded: LoadedConfig) -> dict[Path, _File]:

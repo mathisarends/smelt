@@ -7,6 +7,17 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking**. `layout/missing-interface-docstring` (formerly IDM005) was
+  removed: Smelt no longer requires docstrings, and `style.docstrings` governs
+  them. A configuration that still names the rule fails with a hint; run
+  `smelt config migrate` to delete it from `rules` and `ignore` entries, and
+  `smelt check --fix` to delete it from inline exceptions.
+  [Upgrade notes](docs/upgrading.md#unreleased).
+- The [house policy](policies/README.md) sets `module_docstrings: forbid`,
+  which enables
+  [layout/module-docstring-convention](docs/rules/layout/module-docstring-convention.md)
+  in every project that extends it, and no longer enables the removed rule.
+
 - `style.docstrings` enables
   [layout/forbidden-docstring](docs/rules/layout/forbidden-docstring.md) for
   class and function docstrings in production and test modules. `forbid`
@@ -1289,7 +1300,7 @@ No baseline rewrite is required. See the
   evaluation. Simple fallbacks and independent conditionals remain valid. Enable
   `rules: {nested-conditional-expression: hint}`; no automatic rewrite. Implements
   [#152](https://github.com/mathisarends/smelt/issues/152).
-- Optional review [SMT348](docs/rules/layout/missing-interface-docstring.md) `missing-interface-docstring`
+- Optional review SMT348 `missing-interface-docstring`
   reports `@abstractmethod` and `typing.Protocol` methods whose body is only
   `...`, `pass` or `raise NotImplementedError` and which have no docstring, so
   ports state their contract where implementers read it. Default
