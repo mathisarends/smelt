@@ -150,6 +150,7 @@ rules:
   complexity/forbidden-nested-conditional: warning
   complexity/inline-call-argument: warning
   complexity/inline-constructor-receiver: warning
+  complexity/unused-definition: warning
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning

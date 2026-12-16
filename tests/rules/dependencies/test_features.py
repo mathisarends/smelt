@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.engine.briefing import build_briefing, resolve_target
 from smelt.engine.check import CheckOptions
 from tests.helpers import MEMBER_ARCHITECTURES, check, violations, write_project
 
@@ -652,3 +653,74 @@ def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None
     assert usage["status"] == "unassessed"
     assert usage["reason"] == "omitted workspace members"
     assert report.violations == []
+
+
+_PLUGINS = """
+version: 3
+project: {root_packages: [app]}
+architecture:
+  features: {root: app.plugins, include_modules: INCLUDE}
+  layers:
+    sdk: {modules: [app], may_depend_on: [plugins, core]}
+    plugins: {modules: [app.plugins], may_depend_on: [core]}
+    core: {modules: [app.core]}
+"""
+
+_PLUGIN_FILES = {
+    "app/__init__.py": "from app.plugins import Skills, Client\n",
+    # The root initializer re-exports every plugin.
+    "app/plugins/__init__.py": "from .skills import Skills\nfrom .mcp import Client\n",
+    "app/plugins/skills.py": "from app.plugins.mcp import Client\nclass Skills: pass\n",
+    "app/plugins/mcp/__init__.py": "from .client import Client\n",
+    "app/plugins/mcp/client.py": "import app.plugins.skills\nfrom app.core import engine\nclass Client: pass\n",
+    "app/core/__init__.py": "",
+    "app/core/engine.py": "import app.plugins\n",
+}
+_GRID = CheckOptions(
+    select=(
+        "architecture/cross-feature-import",
+        "architecture/forbidden-layer-dependency",
+        "architecture/shared-imports-feature",
+        "architecture/unclassified-module",
+    )
+)
+
+
+def test_plugins_inside_a_layer_are_features_that_must_not_import_each_other(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path, {"smelt.yml": _PLUGINS.replace("INCLUDE", "true"), **_PLUGIN_FILES}
+    )
+
+    result = check(root, _GRID)
+
+    assert sorted((v.code, v.source_module) for v in result.report.violations) == [
+        ("architecture/cross-feature-import", "app.plugins.mcp.client"),
+        ("architecture/cross-feature-import", "app.plugins.skills"),
+        ("architecture/forbidden-layer-dependency", "app.core.engine"),
+    ]
+    for path, feature, central in [
+        ("app/plugins/skills.py", "skills", False),
+        ("app/plugins/mcp/client.py", "mcp", False),
+        ("app/plugins/__init__.py", None, True),
+    ]:
+        target = resolve_target(result.context, path)
+        brief = build_briefing(result.context, target, result.report).to_json()
+        assert (brief["feature"], brief["layer"], brief["central"]) == (
+            feature,
+            "plugins",
+            central,
+        )
+
+
+def test_child_modules_are_features_only_when_included(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path, {"smelt.yml": _PLUGINS.replace("INCLUDE", "false"), **_PLUGIN_FILES}
+    )
+
+    # skills.py is then a central module of the plugins layer, as the initializer is.
+    assert sorted((v.code, v.source_module) for v in violations(root, _GRID)) == [
+        ("architecture/forbidden-layer-dependency", "app.core.engine"),
+        ("architecture/shared-imports-feature", "app.plugins.skills"),
+    ]

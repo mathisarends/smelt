@@ -14,7 +14,7 @@ architecture/unclassified-module wired/a/providers_copy.py:None:None warning wir
 architecture/unclassified-module wired/b/sub/__init___copy.py:None:None warning wired.b.sub.__init___copy is not part of a feature, layer, shared or composition root
 complexity/duplicate-function core/twin.py:1:1 warning Function repeated repeats repeated in core/twin_copy.py
 complexity/duplicate-function core/twin_copy.py:1:1 warning Function repeated repeats repeated in core/twin.py
+complexity/unused-definition core/twin_copy.py:1:1 warning function repeated has no observed use
 layout/definition-order core/literal_a.py:6:None error imports appear after later definition groups
 layout/definition-order extras/literal_b.py:6:None error imports appear after later definition groups
 layout/definition-order extras/twin.py:7:None error imports appear after later definition groups
-visibility/prefer-private-symbol core/twin_copy.py:1:1 warning repeated is public, but has no observed use outside its module

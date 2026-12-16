@@ -9,6 +9,8 @@ architecture/uncovered-source shop/ignored_caller.py:None:None error shop/ignore
 architecture/uncovered-source shop/legacy/__init___copy.py:None:None error shop/legacy/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/orders/order.py:None:None error shop/orders/order.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/orders/order_copy.py:None:None error shop/orders/order_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition shop/orders/order_copy.py:1:1 warning class Order has no observed use
+complexity/unused-definition shop/orders/order_copy.py:5:1 warning class Draft has no observed use
 layout/redundant-module-name shop/orders/order_copy.py:None:None hint module name "order_copy" repeats "order" from package "shop.orders"
 modeling/duplicate-class-name shop/orders/order.py:1:1 warning Class Order is also defined in shop.orders.order_copy:1
 modeling/duplicate-class-name shop/orders/order.py:5:1 warning Class Draft is also defined in shop.orders.order_copy:5

@@ -2,7 +2,8 @@
 //!
 //! Consumers outside the analyzed code, such as tests in another repository, leave
 //! no evidence of their use. The declaration is that evidence for
-//! visibility/prefer-private-symbol; every other rule keeps checking the symbol.
+//! visibility/prefer-private-symbol and complexity/unused-definition; every other
+//! rule keeps checking the symbol.
 use super::StructureFinding;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::config::Request;
@@ -31,7 +32,8 @@ pub fn undeclared(
         .collect()
 }
 
-/// The qualified symbol a visibility/prefer-private-symbol finding reports.
+/// The qualified symbol a visibility/prefer-private-symbol or complexity/unused-definition
+/// finding reports.
 fn symbol(finding: &StructureFinding) -> Option<String> {
     if let Some(target) = &finding.target_module {
         return Some(target.clone());

@@ -1,5 +1,9 @@
 modules: 23, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=False
+complexity/unused-definition app/errors.py:2:1 warning class Failure has no observed use
+complexity/unused-definition app/memory.py:1:1 warning function remember has no observed use
+complexity/unused-definition app/memory_copy.py:1:1 warning function remember has no observed use
+complexity/unused-definition app/orders/service_copy.py:1:1 warning function place has no observed use
 layout/definition-order app/billing/payment.py:5:None error imports appear after later definition groups
 layout/definition-order app/errors.py:5:None error imports appear after later definition groups
 layout/definition-order app/health/presentation/router.py:5:None error imports appear after later definition groups
@@ -19,6 +23,3 @@ tests/missing-mirror-test app/orders/repository.py:1:None warning app.orders.rep
 tests/missing-mirror-test app/orders/service_copy.py:1:None warning app.orders.service_copy has no test at its mirrored path tests/orders/test_service_copy.py
 tests/missing-mirror-test app/other/service.py:1:None warning app.other.service has no test at its mirrored path tests/other/test_service.py
 tests/missing-mirror-test app/session/infrastructure/repository.py:1:None warning app.session.infrastructure.repository has no test at its mirrored path tests/session/infrastructure/test_repository.py
-visibility/prefer-private-symbol app/memory.py:1:1 warning remember is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/memory_copy.py:1:1 warning remember is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/orders/service_copy.py:1:1 warning place is public, but has no observed use outside its module

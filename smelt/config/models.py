@@ -28,6 +28,7 @@ type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
 
+_POLICY_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 _DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 ALL_RULES = "ALL"
 _RULE_CODE = re.compile(r"^[A-Z]+[0-9]+$")
@@ -222,6 +223,10 @@ class FeaturesConfig(_Model):
     pattern: str | None = Field(
         default=None,
         description='Dotted pattern ending in {feature}, e.g. "app.{feature}".',
+    )
+    include_modules: bool = Field(
+        default=False,
+        description="Also treat the direct child modules of the features package as features, beside its child packages.",
     )
 
     @model_validator(mode="after")
@@ -535,7 +540,7 @@ class PackageBoundary(_PackageTarget):
     )
     public_symbols: list[PublicSymbols] = Field(
         default_factory=list,
-        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol). Other rules still check them; a complete check warns about names no analyzed module defines.",
+        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
     @field_validator("required")
@@ -589,12 +594,28 @@ class LayerBinding:
 
 
 class ImporterPolicy(_Model):
+    dependencies: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        description="Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
+    )
     only: list[str] = Field(
         description="Exact importer modules or explicit subtrees ending in .**."
     )
     reason: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
     ) = None
+    indirect: Policy = Field(
+        default="deny",
+        description="allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked.",
+    )
+
+    @field_validator("dependencies")
+    @classmethod
+    def _dependency_names(cls, values: list[str] | None) -> list[str] | None:
+        if values is None:
+            return None
+        return list(dict.fromkeys(_check_dotted(values)))
 
     @field_validator("only")
     @classmethod
@@ -606,7 +627,8 @@ class ImporterPolicy(_Model):
 
 class OptionalImports(_Model):
     entries: list[str] = Field(
-        min_length=1, description="Local modules to keep importable without this extra."
+        default_factory=list,
+        description="Local modules to keep importable without this extra, in addition to architecture.optional_import_entries.",
     )
     imports: list[str] = Field(
         min_length=1, description="Explicit Python import roots supplied by the extra."
@@ -642,6 +664,10 @@ class ArchitectureConfig(_Model):
     cross_feature: CrossFeatureConfig = Field(
         default_factory=CrossFeatureConfig, description="Imports between features."
     )
+    optional_import_entries: list[str] = Field(
+        default_factory=list,
+        description="Local modules every extra in optional_imports must keep importable; each extra adds its own entries.",
+    )
     optional_imports: dict[str, OptionalImports] = Field(
         default_factory=dict,
         description="Optional extras and the entry modules that must not load them eagerly (architecture/eager-optional-import).",
@@ -676,6 +702,7 @@ class ArchitectureConfig(_Model):
             - {
                 "packages",
                 "canonical_exports",
+                "optional_import_entries",
                 "optional_imports",
                 "importers",
                 "import_graph",
@@ -700,8 +727,41 @@ class ArchitectureConfig(_Model):
     def _dependencies(
         cls, values: dict[str, ImporterPolicy]
     ) -> dict[str, ImporterPolicy]:
-        _check_dotted(list(values))
+        owners: dict[str, str] = {}
+        for name, policy in values.items():
+            if policy.dependencies is None:
+                _check_dotted([name])
+            elif not _POLICY_NAME.fullmatch(name):
+                raise ValueError(
+                    f'"{name}" must be a policy name of letters, digits, ".", "_" or "-"'
+                )
+            for dependency in policy.dependencies or [name]:
+                if dependency in owners:
+                    raise ValueError(
+                        f"{dependency} is governed by both importers.{owners[dependency]} and importers.{name}"
+                    )
+                owners[dependency] = name
         return values
+
+    def optional_entries(self, extra: str) -> list[str]:
+        """The entries an extra protects: the shared ones, then its own."""
+        policy = self.optional_imports[extra]
+        return list(dict.fromkeys([*self.optional_import_entries, *policy.entries]))
+
+    @field_validator("optional_import_entries")
+    @classmethod
+    def _optional_entries(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(_check_dotted(values)))
+
+    @model_validator(mode="after")
+    def _extras_have_entries(self) -> Self:
+        if not self.optional_import_entries:
+            for extra, policy in self.optional_imports.items():
+                if not policy.entries:
+                    raise ValueError(
+                        f"optional_imports.{extra} needs entries or optional_import_entries"
+                    )
+        return self
 
     @field_validator("canonical_exports")
     @classmethod

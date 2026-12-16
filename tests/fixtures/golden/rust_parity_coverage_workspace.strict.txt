@@ -8,7 +8,7 @@ architecture/uncovered-source libs/ignored/src/ignored/__init__.py:None:None err
 architecture/uncovered-source libs/scripts/run.py:None:None error member=libs/scripts libs/scripts/run.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
 architecture/uncovered-source src/app/loose.py:None:None error member=. src/app/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source tools/cli/src/cli/main.py:None:None error member=tools/cli tools/cli/src/cli/main.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition libs/core/src/core/loose.py:1:1 warning member=libs/core constant X has no observed use
+complexity/unused-definition src/app/loose.py:1:1 warning member=. constant X has no observed use
+complexity/unused-definition tools/cli/src/cli/main.py:1:1 warning member=tools/cli constant X has no observed use
 tests/missing-outcome-check libs/core/tests/test_core.py:1:None warning member=libs/core test_core has no recognized outcome assertion
-visibility/prefer-private-symbol libs/core/src/core/loose.py:1:1 warning member=libs/core X is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol src/app/loose.py:1:1 warning member=. X is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol tools/cli/src/cli/main.py:1:1 warning member=tools/cli X is public, but has no observed use outside its module or public-signature evidence

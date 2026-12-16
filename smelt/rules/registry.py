@@ -105,6 +105,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.type_dispatch:PreferMatchTypeDispatch",
     "smelt.rules.structure.members:PreferPrivateSymbol",
     "smelt.rules.structure.members:InternalStaticHelper",
+    "smelt.rules.structure.members:UnusedDefinition",
     "smelt.rules.structure.enum_values:RedundantStrEnumValue",
     "smelt.rules.structure.package_imports:PreferPackageImport",
     "smelt.rules.structure.none_defaults:ImplicitOptionalDefault",

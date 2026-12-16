@@ -186,12 +186,12 @@ def _project(tmp_path: Path, policy: str) -> Path:
         {
             "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n" + policy,
             "app/__init__.py": "",
-            "app/api.py": "def helper(): return 1\n",
+            "app/api.py": "def helper(): return 1\nprint(helper())\n",
             "app/exported.py": "__all__ = ['supported']\ndef supported(): return 1\n",
             "app/legacy/__init__.py": "",
-            "app/legacy/api.py": "def helper(): return 1\n",
+            "app/legacy/api.py": "def helper(): return 1\nprint(helper())\n",
             "app/legacy/new/__init__.py": "",
-            "app/legacy/new/api.py": "def helper(): return 1\n",
+            "app/legacy/new/api.py": "def helper(): return 1\nprint(helper())\n",
         },
     )
 
@@ -544,9 +544,9 @@ def test_package_group_and_closest_individual_override(tmp_path: Path) -> None:
         root,
         {
             "app/legacy/__init__.py": "",
-            "app/legacy/api.py": "def helper(): return 1",
+            "app/legacy/api.py": "def helper(): return 1\nprint(helper())",
             "app/legacy/new/__init__.py": "",
-            "app/legacy/new/api.py": "def helper(): return 1",
+            "app/legacy/new/api.py": "def helper(): return 1\nprint(helper())",
         },
     )
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
@@ -759,11 +759,11 @@ _WORKSPACE = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\n',
     "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n",
     "services/api/src/api/__init__.py": "",
-    "services/api/src/api/views.py": "def helper(): return 1\n",
-    "services/api/src/api/legacy/__init__.py": "def helper(): return 1\n",
+    "services/api/src/api/views.py": "def helper(): return 1\nprint(helper())\n",
+    "services/api/src/api/legacy/__init__.py": "def helper(): return 1\nprint(helper())\n",
     "services/api/tests/test_views.py": "def test_views():\n    print(1)\n",
     "packages/core/src/core/__init__.py": "",
-    "packages/core/src/core/views.py": "def helper(): return 1\n",
+    "packages/core/src/core/views.py": "def helper(): return 1\nprint(helper())\n",
     "packages/core/tests/test_core.py": "def test_core():\n    print(1)\n",
     "tests/test_e2e.py": "def test_e2e():\n    print(1)\n",
 }

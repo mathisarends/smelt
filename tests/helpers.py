@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 FIXTURES = Path(__file__).parent / "fixtures"
 # Rules without a v2 predecessor, which the v3 catalog decision cannot list.
-RULES_SINCE_V3 = frozenset({"layout/forbidden-comment"})
+RULES_SINCE_V3 = frozenset({"complexity/unused-definition", "layout/forbidden-comment"})
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

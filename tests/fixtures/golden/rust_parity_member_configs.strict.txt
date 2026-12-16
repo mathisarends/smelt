@@ -30,13 +30,13 @@ complexity/excess-positional-parameters libs/tools/src/tools/a.py:1:1 hint fix m
 complexity/excess-positional-parameters src/app/features/orders/domain/order.py:1:1 warning fix member=. order accepts 3 positional parameters; style allows 2
 complexity/forbidden-nested-conditional libs/core/src/core/features/one/domain/model.py:2:12 hint member=libs/core This conditional expression contains multiple decision branches; use explicit if/elif or match statements
 complexity/forbidden-nested-conditional src/app/features/orders/domain/order.py:2:12 hint member=. This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+complexity/unused-definition libs/core/src/core/features/one/domain/model.py:1:1 warning member=libs/core function model has no observed use
+complexity/unused-definition libs/core/src/core/features/one/runner.py:4:1 warning member=libs/core function run has no observed use
+complexity/unused-definition libs/core/src/core/loose.py:4:1 warning member=libs/core function loose has no observed use
+complexity/unused-definition libs/tools/src/tools/a.py:1:1 warning member=libs/tools function helper has no observed use
+complexity/unused-definition src/app/features/billing/stray.py:1:1 warning member=. constant X has no observed use
+complexity/unused-definition src/app/features/orders/domain/order.py:1:1 warning member=. function order has no observed use
 layout/import-style-convention libs/core/src/core/loose.py:1:1 warning fix member=libs/core style expects an absolute import of core
 meta/missing-rule-policy libs/tools/smelt.yml:7:3 warning members.libs/tools.rules.api/missing-facade-export enables api/missing-facade-export without architecture.packages.<name>.min_importers_to_export
 tests/private-access libs/tools/tests/test_a.py:1:21 warning member=libs/tools test accesses private production name tools.a._hidden
 tests/private-access tests/test_order.py:1:46 error member=. test accesses private production name app.features.orders.domain.order._private
-visibility/prefer-private-symbol libs/core/src/core/features/one/domain/model.py:1:1 warning member=libs/core model is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/core/src/core/features/one/runner.py:4:1 warning member=libs/core run is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/core/src/core/loose.py:4:1 warning member=libs/core loose is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/tools/src/tools/a.py:1:1 warning member=libs/tools helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol src/app/features/billing/stray.py:1:1 warning member=. X is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol src/app/features/orders/domain/order.py:1:1 warning member=. order is public, but has no observed use outside its module

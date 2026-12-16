@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from smelt.config.errors import ConfigError
 from smelt.engine.briefing import build_briefing, render_briefing, resolve_target
 from tests.helpers import check, violations, write_project
 
@@ -91,3 +92,73 @@ def test_direct_loader_and_separate_direct_import_policy(tmp_path: Path) -> None
     )
     assert cli.expected is not None
     assert cli.expected["dependency"] == "sounddevice"
+
+
+_SHARED = """
+version: 3
+project: {root_packages: [app]}
+architecture:
+  optional_import_entries: [app, app.cli]
+  optional_imports:
+    audio: {imports: [sounddevice]}
+    video: {entries: [app.plugin, app], imports: [cv2]}
+"""
+
+
+def test_shared_entries_apply_to_every_extra(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _SHARED,
+            "app/__init__.py": "",
+            "app/cli.py": "import sounddevice\n",
+            "app/plugin.py": "import cv2\n",
+            "app/other.py": "import cv2\nimport sounddevice\n",
+        },
+    )
+
+    result = check(root)
+
+    assert sorted(
+        (v.expected["entry"], v.expected["extra"])
+        for v in result.report.violations
+        if v.expected is not None
+    ) == [("app.cli", "audio"), ("app.plugin", "video")]
+    target = resolve_target(result.context, "app/other.py")
+    brief = build_briefing(result.context, target, result.report)
+    extras = brief.to_json()["optional_imports"]
+    assert extras["audio"]["entries"] == ["app", "app.cli"]
+    assert extras["video"]["entries"] == ["app", "app.cli", "app.plugin"]
+
+
+def test_an_extra_without_any_entry_is_rejected(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _SHARED.replace(
+                "  optional_import_entries: [app, app.cli]\n", ""
+            ),
+            "app/__init__.py": "",
+        },
+    )
+
+    with pytest.raises(
+        ConfigError,
+        match=r"optional_imports\.audio needs entries or optional_import_entries",
+    ):
+        check(tmp_path)
+
+
+def test_a_missing_shared_entry_is_a_configuration_error(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _SHARED.replace("[app, app.cli]", "[app, app.clii]"),
+            "app/__init__.py": "",
+            "app/cli.py": "",
+            "app/plugin.py": "",
+        },
+    )
+
+    with pytest.raises(ConfigError, match=r'module "app.clii" does not exist'):
+        check(tmp_path)

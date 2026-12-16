@@ -666,6 +666,581 @@ complexity/inline-constructor-receiver parity/receivers.py:63:13 hint Name the L
 complexity/inline-constructor-receiver parity/receivers.py:67:9 hint Name the Local instance before calling .run()
 complexity/inline-constructor-receiver parity/receivers.py:72:19 hint Name the Local instance before calling .run()
 complexity/inline-constructor-receiver parity/receivers.py:74:18 hint Name the Local instance before calling .run()
+complexity/unused-definition parity/async_contexts/extended.py:15:1 warning function stream has no observed use
+complexity/unused-definition parity/async_contexts/local_import.py:4:1 warning function scope has no observed use
+complexity/unused-definition parity/async_contexts/name_in_fstring.py:4:1 warning constant LABEL has no observed use
+complexity/unused-definition parity/async_contexts/name_in_fstring.py:5:1 warning constant PLAIN has no observed use
+complexity/unused-definition parity/async_contexts/reused.py:10:1 warning function other has no observed use
+complexity/unused-definition parity/async_contexts/unmatched.py:41:1 warning class Holder has no observed use
+complexity/unused-definition parity/async_contexts/word_boundary.py:4:1 warning constant PLAIN has no observed use
+complexity/unused-definition parity/broad_handlers.py:194:1 warning function unusual_comments has no observed use
+complexity/unused-definition parity/broad_handlers.py:269:1 warning function propagating has no observed use
+complexity/unused-definition parity/broad_handlers.py:320:1 warning function decorated_body has no observed use
+complexity/unused-definition parity/broad_handlers.py:41:1 warning function reasons has no observed use
+complexity/unused-definition parity/broad_handlers.py:91:1 warning function directives has no observed use
+complexity/unused-definition parity/call_arguments.py:22:1 warning function conditional_awaits has no observed use
+complexity/unused-definition parity/call_arguments.py:4:1 warning function awaited has no observed use
+complexity/unused-definition parity/call_arguments.py:55:1 warning function transformations has no observed use
+complexity/unused-definition parity/call_arguments.py:86:1 warning function asynchronous_generators has no observed use
+complexity/unused-definition parity/call_arguments.py:92:1 warning function skipped_scopes has no observed use
+complexity/unused-definition parity/call_order.py:102:1 warning function shadowed_from has no observed use
+complexity/unused-definition parity/call_order.py:108:1 warning function shadowed_handler has no observed use
+complexity/unused-definition parity/call_order.py:116:1 warning function shadowed_match has no observed use
+complexity/unused-definition parity/call_order.py:123:1 warning function shadowed_mapping has no observed use
+complexity/unused-definition parity/call_order.py:130:1 warning function shadowed_as has no observed use
+complexity/unused-definition parity/call_order.py:137:1 warning function shadowed_global has no observed use
+complexity/unused-definition parity/call_order.py:142:1 warning function shadowed_definition has no observed use
+complexity/unused-definition parity/call_order.py:149:1 warning function shadowed_class has no observed use
+complexity/unused-definition parity/call_order.py:156:1 warning function in_comprehension has no observed use
+complexity/unused-definition parity/call_order.py:160:1 warning function in_generator has no observed use
+complexity/unused-definition parity/call_order.py:164:1 warning function in_lambda has no observed use
+complexity/unused-definition parity/call_order.py:168:1 warning function in_nested has no observed use
+complexity/unused-definition parity/call_order.py:175:1 warning function in_class has no observed use
+complexity/unused-definition parity/call_order.py:182:1 warning function in_branches has no observed use
+complexity/unused-definition parity/call_order.py:195:1 warning function default_reads has no observed use
+complexity/unused-definition parity/call_order.py:199:1 warning function annotation_reads has no observed use
+complexity/unused-definition parity/call_order.py:203:1 warning function return_reads has no observed use
+complexity/unused-definition parity/call_order.py:207:1 warning function keyword_default_reads has no observed use
+complexity/unused-definition parity/call_order.py:20:1 warning function async_caller has no observed use
+complexity/unused-definition parity/call_order.py:211:1 warning function vararg_annotation has no observed use
+complexity/unused-definition parity/call_order.py:215:1 warning function kwarg_annotation has no observed use
+complexity/unused-definition parity/call_order.py:222:1 warning function eager_default has no observed use
+complexity/unused-definition parity/call_order.py:226:1 warning function eager_annotation has no observed use
+complexity/unused-definition parity/call_order.py:237:1 warning function _after_rebound has no observed use
+complexity/unused-definition parity/call_order.py:241:1 warning function _plain_after has no observed use
+complexity/unused-definition parity/call_order.py:251:1 warning function trailing_comment has no observed use
+complexity/unused-definition parity/call_order.py:255:1 warning function one_line has no observed use
+complexity/unused-definition parity/call_order.py:280:1 warning function calls_duplicated has no observed use
+complexity/unused-definition parity/call_order.py:28:1 warning function public_of_private has no observed use
+complexity/unused-definition parity/call_order.py:32:1 warning function _private_caller has no observed use
+complexity/unused-definition parity/call_order.py:353:1 warning class PositionalOnly has no observed use
+complexity/unused-definition parity/call_order.py:369:1 warning class WithBase has no observed use
+complexity/unused-definition parity/call_order.py:36:1 warning function _private_of_public has no observed use
+complexity/unused-definition parity/call_order.py:399:1 warning class module has no observed use
+complexity/unused-definition parity/call_order.py:48:1 warning function calls_cycle has no observed use
+complexity/unused-definition parity/call_order.py:52:1 warning function self_recursive has no observed use
+complexity/unused-definition parity/call_order.py:64:1 warning function shadowed_local has no observed use
+complexity/unused-definition parity/call_order.py:69:1 warning function shadowed_parameter has no observed use
+complexity/unused-definition parity/call_order.py:73:1 warning function shadowed_vararg has no observed use
+complexity/unused-definition parity/call_order.py:77:1 warning function shadowed_kwarg has no observed use
+complexity/unused-definition parity/call_order.py:81:1 warning function shadowed_keyword_only has no observed use
+complexity/unused-definition parity/call_order.py:85:1 warning function shadowed_loop has no observed use
+complexity/unused-definition parity/call_order.py:91:1 warning function shadowed_walrus has no observed use
+complexity/unused-definition parity/call_order.py:96:1 warning function shadowed_import has no observed use
+complexity/unused-definition parity/call_order_eof.py:5:1 warning function caller has no observed use
+complexity/unused-definition parity/call_order_tight.py:3:1 warning function caller has no observed use
+complexity/unused-definition parity/callables.py:100:1 warning class EmptyParentheses has no observed use
+complexity/unused-definition parity/callables.py:116:1 warning class DecoratedMethod has no observed use
+complexity/unused-definition parity/callables.py:122:1 warning class NoReceiver has no observed use
+complexity/unused-definition parity/callables.py:127:1 warning class OtherSpecial has no observed use
+complexity/unused-definition parity/callables.py:135:1 warning class Duplicate has no observed use
+complexity/unused-definition parity/callables.py:143:1 warning class WithData has no observed use
+complexity/unused-definition parity/callables.py:150:1 warning class Conditional has no observed use
+complexity/unused-definition parity/callables.py:156:1 warning class Generic has no observed use
+complexity/unused-definition parity/callables.py:161:1 warning function factory has no observed use
+complexity/unused-definition parity/callables.py:18:1 warning class NoConstructor has no observed use
+complexity/unused-definition parity/callables.py:25:1 warning class Asynchronous has no observed use
+complexity/unused-definition parity/callables.py:30:1 warning class PositionalOnly has no observed use
+complexity/unused-definition parity/callables.py:38:1 warning class TwoPositionalOnly has no observed use
+complexity/unused-definition parity/callables.py:43:1 warning class DefaultOnReceiver has no observed use
+complexity/unused-definition parity/callables.py:48:1 warning class OnlyVariadic has no observed use
+complexity/unused-definition parity/callables.py:53:1 warning class OnlyKeywords has no observed use
+complexity/unused-definition parity/callables.py:58:1 warning class WithPrivate has no observed use
+complexity/unused-definition parity/callables.py:66:1 warning class Annotated has no observed use
+complexity/unused-definition parity/callables.py:71:1 warning class Literal has no observed use
+complexity/unused-definition parity/callables.py:79:1 warning class TwoPublic has no observed use
+complexity/unused-definition parity/callables.py:87:1 warning class AlreadyCallable has no observed use
+complexity/unused-definition parity/callables.py:95:1 warning class WithBase has no observed use
+complexity/unused-definition parity/class_constants.py:127:5 warning method Reads.first has no observed use
+complexity/unused-definition parity/class_constants.py:130:5 warning method Reads.nested_scope has no observed use
+complexity/unused-definition parity/class_constants.py:136:5 warning method Reads.literal has no observed use
+complexity/unused-definition parity/class_constants.py:139:5 warning method Reads.order has no observed use
+complexity/unused-definition parity/class_constants.py:146:5 warning method Reads.writes has no observed use
+complexity/unused-definition parity/class_constants.py:150:5 warning method Reads.other_receiver has no observed use
+complexity/unused-definition parity/class_constants.py:153:5 warning method Reads.nested_attribute has no observed use
+complexity/unused-definition parity/class_constants.py:156:5 warning method Reads.name_read has no observed use
+complexity/unused-definition parity/class_constants.py:159:5 warning method Reads.text_read has no observed use
+complexity/unused-definition parity/class_constants.py:162:5 warning method Reads.global_read has no observed use
+complexity/unused-definition parity/class_constants.py:166:5 warning staticmethod Reads.no_receiver has no observed use
+complexity/unused-definition parity/class_constants.py:177:1 warning class Commented has no observed use
+complexity/unused-definition parity/class_constants.py:182:1 warning class NoNewlineAfter has no observed use
+complexity/unused-definition parity/class_constants.py:69:1 warning class Inherits has no observed use
+complexity/unused-definition parity/class_constants.py:82:1 warning class EmptyParens has no observed use
+complexity/unused-definition parity/class_constants.py:87:1 warning function scope has no observed use
+complexity/unused-definition parity/class_constants.py:95:1 warning class OnlyConstant has no observed use
+complexity/unused-definition parity/class_constants_eof.py:1:1 warning class Tail has no observed use
+complexity/unused-definition parity/comprehensions.py:66:1 warning function asynchronous has no observed use
+complexity/unused-definition parity/comprehensions.py:72:1 warning class Holder has no observed use
+complexity/unused-definition parity/conditionals.py:29:1 warning function default has no observed use
+complexity/unused-definition parity/constructors.py:103:1 warning class Ignored has no observed use
+complexity/unused-definition parity/constructors.py:10:1 warning class Guarded has no observed use
+complexity/unused-definition parity/constructors.py:115:1 warning function outer has no observed use
+complexity/unused-definition parity/constructors.py:124:1 warning class Literals has no observed use
+complexity/unused-definition parity/constructors.py:17:1 warning class AllKinds has no observed use
+complexity/unused-definition parity/constructors.py:75:1 warning class Asynchronous has no observed use
+complexity/unused-definition parity/constructors.py:85:1 warning class PostInit has no observed use
+complexity/unused-definition parity/constructors.py:94:1 warning class Decorated has no observed use
+complexity/unused-definition parity/dataclass_policy/shadowed_builtin.py:12:1 warning class LocalClass has no observed use
+complexity/unused-definition parity/dataclass_policy/shadowed_builtin.py:17:1 warning class LocalAssignment has no observed use
+complexity/unused-definition parity/dataclass_policy/shadowed_builtin.py:22:1 warning class StillBuiltin has no observed use
+complexity/unused-definition parity/discriminators.py:15:1 warning class Wrapped has no observed use
+complexity/unused-definition parity/discriminators.py:21:1 warning class Quoted has no observed use
+complexity/unused-definition parity/discriminators.py:27:1 warning class Excluded has no observed use
+complexity/unused-definition parity/discriminators.py:33:1 warning class Spelled has no observed use
+complexity/unused-definition parity/discriminators.py:41:1 warning function factory has no observed use
+complexity/unused-definition parity/discriminators.py:8:1 warning class Event has no observed use
+complexity/unused-definition parity/dispatch.py:18:1 warning function guards has no observed use
+complexity/unused-definition parity/dispatch.py:29:1 warning class Holder has no observed use
+complexity/unused-definition parity/dispatch.py:37:1 warning function not_chains has no observed use
+complexity/unused-definition parity/dispatch.py:7:1 warning function simple has no observed use
+complexity/unused-definition parity/dispatch.py:85:1 warning function nested has no observed use
+complexity/unused-definition parity/dispatch.py:99:1 warning function exiting_guards has no observed use
+complexity/unused-definition parity/doc_policy/forbidden/empty_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/forbidden/multi_line.py:5:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/forbidden/no_doc.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/__main__.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/blank_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/bytes_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/concatenated_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/empty_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/fstring_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/has_doc.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/later_string.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/doc_policy/required/no_doc.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/domain_errors/base.py:5:1 warning class StrictError has no observed use
+complexity/unused-definition parity/domain_errors/free/module.py:1:1 warning function lifted has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:17:1 warning class Shadow has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:27:1 warning function plain has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:46:1 warning function shadowing has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:56:1 warning function locally_bound has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:61:1 warning function qualified has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:72:1 warning function versions has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:82:1 warning function nested has no observed use
+complexity/unused-definition parity/domain_errors/raising.py:96:1 warning class Protocols has no observed use
+complexity/unused-definition parity/enum_styles/commented.py:7:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/derived/auto_taken.py:6:1 warning class Literal has no observed use
+complexity/unused-definition parity/enum_styles/derived/no_auto.py:5:1 warning class Literal has no observed use
+complexity/unused-definition parity/enum_styles/derived/no_import_line.py:4:1 warning class Literal has no observed use
+complexity/unused-definition parity/enum_styles/derived/two_autos.py:4:1 warning class Literal has no observed use
+complexity/unused-definition parity/enum_styles/derived/two_modules.py:5:1 warning class Literal has no observed use
+complexity/unused-definition parity/enum_styles/guarded.py:5:1 warning class Skipped has no observed use
+complexity/unused-definition parity/enum_styles/in_string.py:6:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/only_use.py:4:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/own_line.py:5:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/renamed_use.py:4:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/still_used.py:4:1 warning class Only has no observed use
+complexity/unused-definition parity/enum_styles/still_used.py:8:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/file_level.py:8:1 warning function hidden has no observed use
+complexity/unused-definition parity/frameworks.py:58:1 warning class Unrelated has no observed use
+complexity/unused-definition parity/frozen_relative.py:17:1 warning class Rebound has no observed use
+complexity/unused-definition parity/frozen_shadowed.py:11:1 warning class Shadowed has no observed use
+complexity/unused-definition parity/frozen_shadowed.py:6:1 warning function helper has no observed use
+complexity/unused-definition parity/future_policy/needed/async_def.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/backward.py:8:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/based.py:4:1 warning class First has no observed use
+complexity/unused-definition parity/future_policy/needed/forward.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/no_annotations.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/future_policy/needed/none_annotation.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/plain_class.py:4:1 warning class First has no observed use
+complexity/unused-definition parity/future_policy/needed/quoted.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/same_line.py:2:12 warning constant VALUE has no observed use
+complexity/unused-definition parity/future_policy/needed/variadic.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/future_policy/needed/variadic_late.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/generics/aliased.py:12:1 warning class Two has no observed use
+complexity/unused-definition parity/generics/bases.py:102:1 warning class Unsubscripted has no observed use
+complexity/unused-definition parity/generics/bases.py:106:1 warning function scope has no observed use
+complexity/unused-definition parity/generics/bases.py:26:1 warning class SpacedName has no observed use
+complexity/unused-definition parity/generics/bases.py:30:1 warning class ManySpaces has no observed use
+complexity/unused-definition parity/generics/bases.py:34:1 warning class Trailing has no observed use
+complexity/unused-definition parity/generics/bases.py:38:1 warning class MultiLine has no observed use
+complexity/unused-definition parity/generics/bases.py:65:1 warning class CommentInside has no observed use
+complexity/unused-definition parity/generics/bases.py:71:1 warning class Continued has no observed use
+complexity/unused-definition parity/generics/bases.py:76:1 warning class ParenthesizedBase has no observed use
+complexity/unused-definition parity/generics/bases.py:90:1 warning class TwoGenerics has no observed use
+complexity/unused-definition parity/generics/bases.py:94:1 warning class Duplicate has no observed use
+complexity/unused-definition parity/generics/commented_import.py:10:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/guarded.py:7:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/in_string.py:4:1 warning constant NOTE has no observed use
+complexity/unused-definition parity/generics/in_string.py:7:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/kept_generic.py:11:1 warning class Refused has no observed use
+complexity/unused-definition parity/generics/kept_generic.py:7:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/kept_imports.py:10:1 warning constant RESULT has no observed use
+complexity/unused-definition parity/generics/kept_imports.py:6:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/kinds.py:11:1 warning class Everything has no observed use
+complexity/unused-definition parity/generics/not_alone.py:6:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/refused.py:100:1 warning class U has no observed use
+complexity/unused-definition parity/generics/refused.py:104:1 warning class V has no observed use
+complexity/unused-definition parity/generics/refused.py:108:1 warning class W has no observed use
+complexity/unused-definition parity/generics/refused.py:24:1 warning class A has no observed use
+complexity/unused-definition parity/generics/refused.py:28:1 warning class B has no observed use
+complexity/unused-definition parity/generics/refused.py:32:1 warning class C has no observed use
+complexity/unused-definition parity/generics/refused.py:36:1 warning class D has no observed use
+complexity/unused-definition parity/generics/refused.py:40:1 warning class E has no observed use
+complexity/unused-definition parity/generics/refused.py:44:1 warning class F has no observed use
+complexity/unused-definition parity/generics/refused.py:48:1 warning class G has no observed use
+complexity/unused-definition parity/generics/refused.py:52:1 warning class H has no observed use
+complexity/unused-definition parity/generics/refused.py:56:1 warning class I has no observed use
+complexity/unused-definition parity/generics/refused.py:60:1 warning class J has no observed use
+complexity/unused-definition parity/generics/refused.py:64:1 warning class K has no observed use
+complexity/unused-definition parity/generics/refused.py:68:1 warning class L has no observed use
+complexity/unused-definition parity/generics/refused.py:72:1 warning class M has no observed use
+complexity/unused-definition parity/generics/refused.py:76:1 warning class N has no observed use
+complexity/unused-definition parity/generics/refused.py:80:1 warning class O has no observed use
+complexity/unused-definition parity/generics/refused.py:84:1 warning class P has no observed use
+complexity/unused-definition parity/generics/refused.py:88:1 warning class Q has no observed use
+complexity/unused-definition parity/generics/refused.py:92:1 warning class R has no observed use
+complexity/unused-definition parity/generics/refused.py:96:1 warning class S has no observed use
+complexity/unused-definition parity/generics/shadowed.py:7:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/shared.py:10:1 warning function first has no observed use
+complexity/unused-definition parity/generics/shared.py:6:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/simple.py:6:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/split_imports.py:8:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/trailing_comment.py:6:1 warning class Box has no observed use
+complexity/unused-definition parity/generics/two_classes.py:10:1 warning class Two has no observed use
+complexity/unused-definition parity/generics/two_classes.py:6:1 warning class One has no observed use
+complexity/unused-definition parity/ignored.py:7:1 warning function hidden has no observed use
+complexity/unused-definition parity/instance_assignments.py:188:1 warning function function has no observed use
+complexity/unused-definition parity/instance_assignments.py:192:1 warning function scope has no observed use
+complexity/unused-definition parity/instance_assignments.py:7:1 warning class Inbox has no observed use
+complexity/unused-definition parity/instance_static.py:4:1 warning class Aliased has no observed use
+complexity/unused-definition parity/interfaces.py:100:1 warning class Shape has no observed use
+complexity/unused-definition parity/interfaces.py:11:1 warning class Port has no observed use
+complexity/unused-definition parity/interfaces.py:124:1 warning class Parametrized has no observed use
+complexity/unused-definition parity/interfaces.py:128:1 warning class Dotted has no observed use
+complexity/unused-definition parity/interfaces.py:132:1 warning class Combined has no observed use
+complexity/unused-definition parity/interfaces.py:140:1 warning class Outer has no observed use
+complexity/unused-definition parity/lazy/widgets.py:13:1 warning function helper has no observed use
+complexity/unused-definition parity/lazy/widgets.py:9:1 warning class Hidden has no observed use
+complexity/unused-definition parity/loop_collections.py:101:1 warning class Unpacked has no observed use
+complexity/unused-definition parity/loop_collections.py:112:1 warning class CustomAccess has no observed use
+complexity/unused-definition parity/loop_collections.py:126:1 warning class CustomNew has no observed use
+complexity/unused-definition parity/loop_collections.py:140:1 warning class Parametrized has no observed use
+complexity/unused-definition parity/loop_collections.py:163:1 warning class OddBody has no observed use
+complexity/unused-definition parity/loop_collections.py:189:1 warning class Plain has no observed use
+complexity/unused-definition parity/loop_collections.py:224:1 warning function membership has no observed use
+complexity/unused-definition parity/loop_collections.py:231:1 warning function scalar_annotations has no observed use
+complexity/unused-definition parity/loop_collections.py:265:1 warning function unknown_annotations has no observed use
+complexity/unused-definition parity/loop_collections.py:307:1 warning function grouped_renames has no observed use
+complexity/unused-definition parity/loop_collections.py:318:1 warning function separate_projections has no observed use
+complexity/unused-definition parity/loop_collections.py:330:1 warning function projections has no observed use
+complexity/unused-definition parity/loop_collections.py:389:1 warning function comprehension_shapes has no observed use
+complexity/unused-definition parity/loop_collections.py:437:1 warning function asynchronous has no observed use
+complexity/unused-definition parity/loop_collections.py:444:1 warning function awaiting has no observed use
+complexity/unused-definition parity/loop_collections.py:452:1 warning function async_loop has no observed use
+complexity/unused-definition parity/loop_collections.py:459:1 warning function async_comprehension has no observed use
+complexity/unused-definition parity/loop_collections.py:466:1 warning function yielding has no observed use
+complexity/unused-definition parity/loop_collections.py:472:1 warning function delegating has no observed use
+complexity/unused-definition parity/loop_collections.py:480:1 warning function nested_yield has no observed use
+complexity/unused-definition parity/loop_collections.py:490:1 warning function lambda_yield has no observed use
+complexity/unused-definition parity/loop_collections.py:505:1 warning function inner_scope has no observed use
+complexity/unused-definition parity/loop_collections.py:515:1 warning function conditional_branches has no observed use
+complexity/unused-definition parity/loop_collections.py:51:1 warning class Aliased has no observed use
+complexity/unused-definition parity/loop_collections.py:563:1 warning function statements_in_loop has no observed use
+complexity/unused-definition parity/loop_collections.py:636:1 warning function raises has no observed use
+complexity/unused-definition parity/loop_collections.py:672:1 warning function returns has no observed use
+complexity/unused-definition parity/loop_collections.py:682:1 warning function assignments has no observed use
+complexity/unused-definition parity/loop_collections.py:68:1 warning class Thawed has no observed use
+complexity/unused-definition parity/loop_collections.py:723:1 warning function written_inputs has no observed use
+complexity/unused-definition parity/loop_collections.py:748:1 warning function env_before_loop has no observed use
+complexity/unused-definition parity/loop_collections.py:79:1 warning class Undeclared has no observed use
+complexity/unused-definition parity/loop_collections.py:844:1 warning function loop_shapes has no observed use
+complexity/unused-definition parity/loop_collections.py:900:1 warning function not_a_generic has no observed use
+complexity/unused-definition parity/loop_collections.py:90:1 warning class WithBase has no observed use
+complexity/unused-definition parity/loop_shadowed/rebound_error.py:5:1 warning function check has no observed use
+complexity/unused-definition parity/loop_shadowed/rebound_tuple.py:4:1 warning function check has no observed use
+complexity/unused-definition parity/modeling/models.py:70:1 warning class Relative has no observed use
+complexity/unused-definition parity/modeling/models.py:78:1 warning function factory has no observed use
+complexity/unused-definition parity/module_loggers/after_logger.py:4:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/aliased.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/annotated.py:4:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/annotated_dotted.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/annotated_empty.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/attribute_write.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/chained.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/docstring.py:4:1 warning constant _TIMEOUT has no observed use
+complexity/unused-definition parity/module_loggers/docstring_only.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/double_keyword.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/from_alias.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/from_import.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/future.py:5:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/guarded_elif.py:10:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/guarded_if.py:8:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/guarded_try.py:12:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/in_place.py:4:1 warning constant _TIMEOUT has no observed use
+complexity/unused-definition parity/module_loggers/keyword.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/many_blanks.py:5:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/multi_line.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/nested.py:4:1 warning function scope has no observed use
+complexity/unused-definition parity/module_loggers/no_blank.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/no_imports.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/no_logging.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/no_name.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/no_newline.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/other_keyword.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/other_name.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/plain.py:3:1 warning constant _TIMEOUT has no observed use
+complexity/unused-definition parity/module_loggers/rebound.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/relative.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/same_line.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/same_line_after.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/same_line_after.py:4:40 warning constant OTHER has no observed use
+complexity/unused-definition parity/module_loggers/shadowed.py:4:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/spread.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/trailing_comment.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/tuple_target.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/two_arguments.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/two_before.py:5:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/module_loggers/two_loggers.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/name_aliases.py:38:6 warning type alias Fifth has no observed use
+complexity/unused-definition parity/name_aliases.py:39:6 warning type alias Parametrized has no observed use
+complexity/unused-definition parity/name_aliases.py:67:1 warning class Holder has no observed use
+complexity/unused-definition parity/narrowing.py:103:1 warning class PositionalOnly has no observed use
+complexity/unused-definition parity/narrowing.py:24:1 warning class WalkOrder has no observed use
+complexity/unused-definition parity/narrowing.py:4:1 warning class Repeats has no observed use
+complexity/unused-definition parity/narrowing.py:65:1 warning class Skipped has no observed use
+complexity/unused-definition parity/none_defaults.py:104:1 warning function skipped_contexts has no observed use
+complexity/unused-definition parity/none_defaults.py:10:1 warning function binary has no observed use
+complexity/unused-definition parity/none_defaults.py:127:1 warning function included_contexts has no observed use
+complexity/unused-definition parity/none_defaults.py:14:1 warning function reversed_union has no observed use
+complexity/unused-definition parity/none_defaults.py:157:1 warning function rebound_assignment has no observed use
+complexity/unused-definition parity/none_defaults.py:162:1 warning function rebound_augmented has no observed use
+complexity/unused-definition parity/none_defaults.py:167:1 warning function rebound_for has no observed use
+complexity/unused-definition parity/none_defaults.py:173:1 warning function rebound_comprehension has no observed use
+complexity/unused-definition parity/none_defaults.py:178:1 warning function rebound_walrus has no observed use
+complexity/unused-definition parity/none_defaults.py:183:1 warning function rebound_with has no observed use
+complexity/unused-definition parity/none_defaults.py:189:1 warning function rebound_delete has no observed use
+complexity/unused-definition parity/none_defaults.py:18:1 warning function nested_union has no observed use
+complexity/unused-definition parity/none_defaults.py:194:1 warning function rebound_import has no observed use
+complexity/unused-definition parity/none_defaults.py:201:1 warning function rebound_function has no observed use
+complexity/unused-definition parity/none_defaults.py:211:1 warning function rebound_handler has no observed use
+complexity/unused-definition parity/none_defaults.py:219:1 warning function rebound_match has no observed use
+complexity/unused-definition parity/none_defaults.py:22:1 warning function nested_right has no observed use
+complexity/unused-definition parity/none_defaults.py:230:1 warning function attribute_write has no observed use
+complexity/unused-definition parity/none_defaults.py:236:1 warning function nested_definitions has no observed use
+complexity/unused-definition parity/none_defaults.py:250:1 warning class Owner has no observed use
+complexity/unused-definition parity/none_defaults.py:26:1 warning function optional has no observed use
+complexity/unused-definition parity/none_defaults.py:30:1 warning function qualified has no observed use
+complexity/unused-definition parity/none_defaults.py:34:1 warning function unions has no observed use
+complexity/unused-definition parity/none_defaults.py:38:1 warning function annotated has no observed use
+complexity/unused-definition parity/none_defaults.py:42:1 warning function quoted has no observed use
+complexity/unused-definition parity/none_defaults.py:46:1 warning function unqualified has no observed use
+complexity/unused-definition parity/none_defaults.py:50:1 warning function defaults has no observed use
+complexity/unused-definition parity/none_defaults.py:54:1 warning function positional_only has no observed use
+complexity/unused-definition parity/none_defaults.py:58:1 warning function shapes has no observed use
+complexity/unused-definition parity/none_defaults.py:86:1 warning function strings has no observed use
+complexity/unused-definition parity/ordering/barriers.py:17:1 warning function fourth has no observed use
+complexity/unused-definition parity/ordering/barriers.py:21:1 warning function _fifth has no observed use
+complexity/unused-definition parity/ordering/barriers.py:33:1 warning function _seventh has no observed use
+complexity/unused-definition parity/ordering/barriers.py:37:1 warning function eighth has no observed use
+complexity/unused-definition parity/ordering/barriers.py:42:1 warning function _ninth has no observed use
+complexity/unused-definition parity/ordering/barriers.py:46:1 warning function tenth has no observed use
+complexity/unused-definition parity/ordering/barriers.py:4:1 warning function _first has no observed use
+complexity/unused-definition parity/ordering/barriers.py:8:1 warning function second has no observed use
+complexity/unused-definition parity/ordering/basic.py:19:1 warning constant T has no observed use
+complexity/unused-definition parity/ordering/basic.py:23:1 warning function _late has no observed use
+complexity/unused-definition parity/ordering/basic.py:47:6 warning type alias Alias has no observed use
+complexity/unused-definition parity/ordering/builtins_patched.py:4:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/builtins_patched.py:8:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/classes.py:45:1 warning class Split has no observed use
+complexity/unused-definition parity/ordering/classes.py:4:1 warning class Record has no observed use
+complexity/unused-definition parity/ordering/classes.py:64:1 warning class Outer has no observed use
+complexity/unused-definition parity/ordering/classes.py:75:1 warning class Based has no observed use
+complexity/unused-definition parity/ordering/comments.py:13:1 warning class Holder has no observed use
+complexity/unused-definition parity/ordering/custom/__init__.py:15:5 warning method Shape._private has no observed use
+complexity/unused-definition parity/ordering/deferred/__init__.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/dependencies.py:17:1 warning function _late has no observed use
+complexity/unused-definition parity/ordering/dependencies.py:21:1 warning function visible has no observed use
+complexity/unused-definition parity/ordering/dependencies.py:8:1 warning function use has no observed use
+complexity/unused-definition parity/ordering/formatter.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/formatter.py:6:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/future_deferred.py:4:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/future_deferred.py:8:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/local_namespace.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/local_namespace.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/local_namespace_global.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/local_namespace_global.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/local_namespace_shadowed.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/local_namespace_shadowed.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/manual/__init__.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/single_line_class.py:1:1 warning class Packed has no observed use
+complexity/unused-definition parity/ordering/single_line_class.py:4:1 warning class Spread has no observed use
+complexity/unused-definition parity/ordering/tabs.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/tabs.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/trailing.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/trailing.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/typevars.py:10:1 warning constant P has no observed use
+complexity/unused-definition parity/ordering/typevars.py:13:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/typevars.py:17:1 warning constant U has no observed use
+complexity/unused-definition parity/ordering/typevars.py:5:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/typevars.py:9:1 warning constant T has no observed use
+complexity/unused-definition parity/ordering/typevars_called.py:12:1 warning constant T has no observed use
+complexity/unused-definition parity/ordering/typevars_called.py:4:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/typevars_called.py:8:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/uncompilable.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/uncompilable.py:5:1 warning function public has no observed use
+complexity/unused-definition parity/ordering/unions/__init__.py:1:1 warning function _private has no observed use
+complexity/unused-definition parity/ordering/unions/__init__.py:9:1 warning function _shadowing has no observed use
+complexity/unused-definition parity/parallel_records.py:179:1 warning class Inherits has no observed use
+complexity/unused-definition parity/parallel_records.py:184:1 warning function scope has no observed use
+complexity/unused-definition parity/parallel_shadowed/parameter.py:1:1 warning class Shadowing has no observed use
+complexity/unused-definition parity/parallel_shadowed/rebound_types.py:4:1 warning class Rebound has no observed use
+complexity/unused-definition parity/patched_builtins.py:8:1 warning function chain has no observed use
+complexity/unused-definition parity/private_delegates.py:11:1 warning class Frames has no observed use
+complexity/unused-definition parity/private_delegates.py:191:1 warning class References has no observed use
+complexity/unused-definition parity/private_delegates.py:272:1 warning constant USES has no observed use
+complexity/unused-definition parity/private_delegates.py:291:1 warning class Neutral has no observed use
+complexity/unused-definition parity/private_delegates.py:299:1 warning class WithProtocol has no observed use
+complexity/unused-definition parity/private_delegates.py:307:1 warning class WithGeneric has no observed use
+complexity/unused-definition parity/private_delegates.py:315:1 warning class WithObject has no observed use
+complexity/unused-definition parity/private_delegates.py:375:1 warning class LocalChild has no observed use
+complexity/unused-definition parity/private_delegates.py:403:1 warning class SubscriptedLocal has no observed use
+complexity/unused-definition parity/private_delegates.py:419:1 warning class Shadowed has no observed use
+complexity/unused-definition parity/private_delegates.py:436:1 warning class Replaced has no observed use
+complexity/unused-definition parity/private_many.py:12:1 warning constant __DUNDER__ has no observed use
+complexity/unused-definition parity/private_many.py:13:1 warning constant _ÄPFEL has no observed use
+complexity/unused-definition parity/private_many.py:37:1 warning class __dunder__ has no observed use
+complexity/unused-definition parity/private_many.py:41:1 warning class Public has no observed use
+complexity/unused-definition parity/private_many.py:50:1 warning function _fourth has no observed use
+complexity/unused-definition parity/private_many.py:64:6 warning type alias _Fifth has no observed use
+complexity/unused-definition parity/private_many.py:65:6 warning type alias _Sixth has no observed use
+complexity/unused-definition parity/private_many.py:69:1 warning function _seventh has no observed use
+complexity/unused-definition parity/private_many.py:6:1 warning constant _ANNOTATED has no observed use
+complexity/unused-definition parity/private_many.py:76:1 warning class _Eighth has no observed use
+complexity/unused-definition parity/private_many.py:80:1 warning function _ninth has no observed use
+complexity/unused-definition parity/private_many.py:84:1 warning class _Tenth has no observed use
+complexity/unused-definition parity/private_many.py:88:1 warning function _eleventh has no observed use
+complexity/unused-definition parity/private_many.py:92:1 warning class _Twelfth has no observed use
+complexity/unused-definition parity/private_many.py:96:1 warning function _thirteenth has no observed use
+complexity/unused-definition parity/quoted_annotations/awaited.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/comment_first.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/concatenated.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/concatenated.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/docstring_only_code.py:2:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/escaped.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/escaped.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/escaped.py:5:1 warning constant C has no observed use
+complexity/unused-definition parity/quoted_annotations/first_statement.py:1:1 warning function first has no observed use
+complexity/unused-definition parity/quoted_annotations/forbidden/with_future.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:10:1 warning constant H has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:11:1 warning constant I has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:12:1 warning constant J has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:13:1 warning constant K has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:14:1 warning constant L has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:5:1 warning constant C has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:6:1 warning constant D has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:7:1 warning constant E has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:8:1 warning constant F has no observed use
+complexity/unused-definition parity/quoted_annotations/fstrings.py:9:1 warning constant G has no observed use
+complexity/unused-definition parity/quoted_annotations/future_later.py:4:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/guarded_future.py:4:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/has_future.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/quoted_annotations/loose_operators.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/multiline.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/needs_future.py:11:1 warning class Holder has no observed use
+complexity/unused-definition parity/quoted_annotations/needs_future.py:6:1 warning function plain has no observed use
+complexity/unused-definition parity/quoted_annotations/no_docstring.py:4:1 warning function first has no observed use
+complexity/unused-definition parity/quoted_annotations/none_quoted.py:1:1 warning function first has no observed use
+complexity/unused-definition parity/quoted_annotations/other_future.py:3:1 warning constant VALUE has no observed use
+complexity/unused-definition parity/quoted_annotations/spaced.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/spaced.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/spaced.py:5:1 warning constant C has no observed use
+complexity/unused-definition parity/quoted_annotations/ternary.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/tstrings.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/tstrings.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/tstrings.py:5:1 warning constant C has no observed use
+complexity/unused-definition parity/quoted_annotations/tstrings.py:6:1 warning constant D has no observed use
+complexity/unused-definition parity/quoted_annotations/tstrings.py:7:1 warning constant E has no observed use
+complexity/unused-definition parity/quoted_annotations/unicode.py:3:1 warning constant Ä has no observed use
+complexity/unused-definition parity/quoted_annotations/unicode.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/unparsable.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/unparsable.py:4:1 warning constant B has no observed use
+complexity/unused-definition parity/quoted_annotations/walrus.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/quoted_annotations/yielded.py:3:1 warning constant A has no observed use
+complexity/unused-definition parity/receivers.py:62:1 warning function function has no observed use
+complexity/unused-definition parity/receivers.py:71:1 warning function coroutine has no observed use
+complexity/unused-definition parity/receivers.py:77:1 warning function shadow has no observed use
+complexity/unused-definition parity/relaxed/dispatch.py:13:1 warning function four has no observed use
+complexity/unused-definition parity/relaxed/dispatch.py:4:1 warning function three has no observed use
+complexity/unused-definition parity/relaxed/limits.py:4:1 warning function allowed has no observed use
+complexity/unused-definition parity/relaxed/limits.py:8:1 warning function too_many has no observed use
+complexity/unused-definition parity/relaxed/thresholds.py:15:1 warning class Excessive has no observed use
+complexity/unused-definition parity/relaxed/thresholds.py:24:1 warning function _one has no observed use
+complexity/unused-definition parity/relaxed/thresholds.py:28:1 warning function _two has no observed use
+complexity/unused-definition parity/relaxed/thresholds.py:8:1 warning class Moderate has no observed use
+complexity/unused-definition parity/shadowed_aggregates.py:11:1 warning function run has no observed use
+complexity/unused-definition parity/shadowed_builtins.py:8:1 warning function chain has no observed use
+complexity/unused-definition parity/shadowed_settings.py:17:1 warning class Event has no observed use
+complexity/unused-definition parity/signatures.py:126:1 warning function no_self_in_function has no observed use
+complexity/unused-definition parity/signatures.py:15:1 warning function annotated has no observed use
+complexity/unused-definition parity/signatures.py:19:1 warning function already_keyword has no observed use
+complexity/unused-definition parity/signatures.py:23:1 warning function default_before_star has no observed use
+complexity/unused-definition parity/signatures.py:27:1 warning function odd_star_spacing has no observed use
+complexity/unused-definition parity/signatures.py:31:1 warning function star_with_comment has no observed use
+complexity/unused-definition parity/signatures.py:41:1 warning function positional_only has no observed use
+complexity/unused-definition parity/signatures.py:45:1 warning function boundary_positional_only has no observed use
+complexity/unused-definition parity/signatures.py:49:1 warning function variadic has no observed use
+complexity/unused-definition parity/signatures.py:53:1 warning function keyword_variadic has no observed use
+complexity/unused-definition parity/signatures.py:57:1 warning function größe has no observed use
+complexity/unused-definition parity/signatures.py:61:1 warning function asynchronous has no observed use
+complexity/unused-definition parity/signatures.py:90:1 warning class Methods has no observed use
+complexity/unused-definition parity/silenced/nested.py:7:1 warning function reported has no observed use
+complexity/unused-definition parity/stateful.py:10:1 warning class Assigns has no observed use
+complexity/unused-definition parity/stateful.py:126:1 warning class Frozen has no observed use
+complexity/unused-definition parity/stateful.py:134:1 warning class UnknownFrozen has no observed use
+complexity/unused-definition parity/stateful.py:142:1 warning class FalsyFrozen has no observed use
+complexity/unused-definition parity/stateful.py:150:1 warning class WithOptions has no observed use
+complexity/unused-definition parity/stateful.py:168:1 warning class FirstDecides has no observed use
+complexity/unused-definition parity/stateful.py:175:1 warning class Plain has no observed use
+complexity/unused-definition parity/stateful.py:180:1 warning function scope has no observed use
+complexity/unused-definition parity/stateful.py:75:1 warning class ExplicitlyMutable has no observed use
+complexity/unused-definition parity/suppressed.py:24:1 warning function hidden_function has no observed use
+complexity/unused-definition parity/suppressed.py:28:1 warning function spanning_signature has no observed use
+complexity/unused-definition parity/suppressed.py:36:1 warning function closing_comment has no observed use
+complexity/unused-definition parity/suppressed.py:50:1 warning function not_covered has no observed use
+complexity/unused-definition parity/tuples.py:34:6 warning type alias Modern has no observed use
+complexity/unused-definition parity/tuples.py:35:6 warning type alias Generic has no observed use
+complexity/unused-definition parity/tuples.py:38:1 warning function signature has no observed use
+complexity/unused-definition parity/tuples.py:77:1 warning class Holder has no observed use
+complexity/unused-definition parity/unit_durations.py:124:1 warning function calls has no observed use
+complexity/unused-definition parity/unit_durations.py:176:1 warning function deadlines has no observed use
+complexity/unused-definition parity/unit_durations.py:18:1 warning constant _FRAME_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:19:1 warning constant RETRY_DELAY has no observed use
+complexity/unused-definition parity/unit_durations.py:24:1 warning constant TIMEOUT_SECONDS has no observed use
+complexity/unused-definition parity/unit_durations.py:26:1 warning constant BOOL_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:27:1 warning constant TEXT_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:28:1 warning constant IMAGINARY_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:29:1 warning constant NEGATED_BOOL_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:30:1 warning constant NONE_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:31:1 warning constant __TIMEOUT__ has no observed use
+complexity/unused-definition parity/unit_durations.py:34:1 warning constant TIME_OUT has no observed use
+complexity/unused-definition parity/unit_durations.py:36:1 warning constant ANNOTATED_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:38:1 warning constant FINAL_DELAY has no observed use
+complexity/unused-definition parity/unit_durations.py:39:1 warning constant FINAL_BARE_DELAY has no observed use
+complexity/unused-definition parity/unit_durations.py:40:1 warning constant CLASSVAR_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:41:1 warning constant OPTIONAL_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:42:1 warning constant TYPING_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:43:1 warning constant ANNOTATED_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:44:1 warning constant ANNOTATED_EMPTY_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:45:1 warning constant UNION_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:46:1 warning constant REVERSED_UNION_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:47:1 warning constant TWO_NUMBERS_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:48:1 warning constant NONES_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:49:1 warning constant QUOTED_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:50:1 warning constant QUOTED_NESTED_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:51:1 warning constant QUOTED_BAD_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:52:1 warning constant QUOTED_TWICE_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:53:1 warning constant DELTA_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:54:1 warning constant DOTTED_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:55:1 warning constant STRING_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:56:1 warning constant LIST_WAIT has no observed use
+complexity/unused-definition parity/unit_durations.py:57:2 warning constant PARENS_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:58:2 warning constant ANNOTATED_PARENS_TIMEOUT has no observed use
+complexity/unused-definition parity/unit_durations.py:63:1 warning class Settings has no observed use
+complexity/unused-definition parity/unit_durations.py:78:1 warning class Record has no observed use
+complexity/unused-definition parity/unit_durations.py:82:1 warning function parameters has no observed use
+complexity/unused-definition parity/unit_durations.py:98:1 warning function starred_delay has no observed use
 frameworks/forbidden-settings-default parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
 frameworks/forbidden-settings-default parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
 frameworks/prefer-pydantic-model parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
@@ -1134,13 +1709,7 @@ layout/misplaced-private-constant parity/class_constants.py:8:5 warning fix move
 layout/misplaced-private-constant parity/class_constants.py:96:5 warning move private constant OnlyConstant._ALONE to module scope
 layout/misplaced-private-constant parity/class_constants.py:9:5 warning fix move private constant Controller._MAPPING to module scope
 layout/misplaced-private-constant parity/class_constants_eof.py:3:5 warning fix move private constant Tail._LAST to module scope
-layout/misplaced-static-helper parity/instance_assignments.py:147:5 hint Inbox.static is an internal static helper; prefer a private module function
-layout/misplaced-static-helper parity/instance_assignments.py:155:5 hint Inbox.builtin_static is an internal static helper; prefer a private module function
-layout/misplaced-static-helper parity/instance_static.py:6:5 hint Aliased.method is an internal static helper; prefer a private module function
-layout/misplaced-static-helper parity/narrowing.py:67:5 hint Skipped.static is an internal static helper; prefer a private module function
-layout/misplaced-static-helper parity/narrowing.py:71:5 hint Skipped.static_two is an internal static helper; prefer a private module function
 layout/misplaced-static-helper parity/private_delegates.py:151:5 hint Frames._decorated_callee is an internal static helper; prefer a private module function
-layout/misplaced-static-helper parity/signatures.py:102:5 hint Methods.static is an internal static helper; prefer a private module function
 layout/missing-interface-docstring parity/interfaces.py:103:5 hint Protocol method Shape.area has a placeholder body and no docstring
 layout/missing-interface-docstring parity/interfaces.py:117:5 hint Protocol method Shape.many has a placeholder body and no docstring
 layout/missing-interface-docstring parity/interfaces.py:121:5 hint Protocol method Shape.__call__ has a placeholder body and no docstring
@@ -1972,102 +2541,16 @@ typing/redundant-future-annotations parity/future_policy/old/plain.py:1:1 hint n
 typing/redundant-future-annotations parity/future_policy/unions/__init__.py:1:1 hint no static postponement need found; review the annotations future import
 typing/redundant-future-annotations parity/future_policy/unions/nested.py:1:1 hint no static postponement need found; review the annotations future import
 visibility/prefer-private-symbol parity/async_contexts/dotted_import.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/async_contexts/extended.py:15:1 warning stream is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/async_contexts/local_import.py:4:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/async_contexts/name_in_fstring.py:4:1 warning LABEL is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/async_contexts/name_in_fstring.py:5:1 warning PLAIN is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/async_contexts/reused.py:10:1 warning other is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/async_contexts/word_boundary.py:4:1 warning PLAIN is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/broad_handlers.py:194:1 warning unusual_comments is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/broad_handlers.py:269:1 warning propagating is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/broad_handlers.py:320:1 warning decorated_body is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/broad_handlers.py:41:1 warning reasons is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/broad_handlers.py:6:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/broad_handlers.py:91:1 warning directives is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_arguments.py:22:1 warning conditional_awaits is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_arguments.py:4:1 warning awaited is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_arguments.py:55:1 warning transformations is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_arguments.py:86:1 warning asynchronous_generators is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_arguments.py:92:1 warning skipped_scopes is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_kinds/aggregates/__init__.py:1:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_kinds/awaits/__init__.py:1:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_kinds/comprehensions/__init__.py:1:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:102:1 warning shadowed_from is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:108:1 warning shadowed_handler is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:116:1 warning shadowed_match is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:123:1 warning shadowed_mapping is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:130:1 warning shadowed_as is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:137:1 warning shadowed_global is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:142:1 warning shadowed_definition is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:149:1 warning shadowed_class is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:156:1 warning in_comprehension is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:160:1 warning in_generator is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:164:1 warning in_lambda is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:168:1 warning in_nested is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:16:1 warning async_helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:175:1 warning in_class is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:182:1 warning in_branches is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:195:1 warning default_reads is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:199:1 warning annotation_reads is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:203:1 warning return_reads is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:207:1 warning keyword_default_reads is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:20:1 warning async_caller is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:211:1 warning vararg_annotation is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:215:1 warning kwarg_annotation is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:222:1 warning eager_default is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:226:1 warning eager_annotation is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:234:1 warning CHANGED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/call_order.py:251:1 warning trailing_comment is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:255:1 warning one_line is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:280:1 warning calls_duplicated is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:28:1 warning public_of_private is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:357:5 warning PositionalOnly.caller is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/call_order.py:403:5 warning module.caller is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/call_order.py:48:1 warning calls_cycle is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:52:1 warning self_recursive is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:56:1 warning many is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:60:1 warning nested_calls is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:64:1 warning shadowed_local is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:69:1 warning shadowed_parameter is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:73:1 warning shadowed_vararg is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:77:1 warning shadowed_kwarg is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:81:1 warning shadowed_keyword_only is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:85:1 warning shadowed_loop is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:91:1 warning shadowed_walrus is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order.py:96:1 warning shadowed_import is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order_eof.py:1:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order_eof.py:5:1 warning caller is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order_star.py:4:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order_star.py:8:1 warning caller is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order_tight.py:1:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/call_order_tight.py:3:1 warning caller is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/callables.py:161:1 warning factory is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/callables.py:34:5 warning PositionalOnly.go is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:39:5 warning TwoPositionalOnly.go is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:44:5 warning DefaultOnReceiver.go is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:49:5 warning OnlyVariadic.go is public, but has no observed use outside its class
 visibility/prefer-private-symbol parity/callables.py:4:1 warning decorator is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/callables.py:54:5 warning OnlyKeywords.go is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:67:5 warning Annotated.go is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:80:5 warning TwoPublic.first is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/callables.py:83:5 warning TwoPublic.second is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:127:5 warning Reads.first is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:130:5 warning Reads.nested_scope is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:136:5 warning Reads.literal is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:139:5 warning Reads.order is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:146:5 warning Reads.writes is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:150:5 warning Reads.other_receiver is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:153:5 warning Reads.nested_attribute is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:156:5 warning Reads.name_read is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:159:5 warning Reads.text_read is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:162:5 warning Reads.global_read is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/class_constants.py:87:1 warning scope is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/comprehensions.py:10:1 warning convert is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/comprehensions.py:66:1 warning asynchronous is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/comprehensions.py:75:5 warning Holder.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/conditionals.py:29:1 warning default is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/constructors.py:109:5 warning Ignored.setup is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/constructors.py:115:1 warning outer is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/constructors.py:57:9 warning AllKinds.i is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/constructors.py:58:9 warning AllKinds.j is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/constructors.py:59:9 warning AllKinds.k is public, but has no observed access outside its class
@@ -2077,7 +2560,6 @@ visibility/prefer-private-symbol parity/constructors.py:62:9 warning AllKinds.n 
 visibility/prefer-private-symbol parity/constructors.py:63:9 warning AllKinds.o is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/constructors.py:6:1 warning wrap is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/constructors.py:72:9 warning AllKinds.p is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/dataclass_policy/__init__.py:282:1 warning scope is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/discriminators.py:10:5 warning Event.kind is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/discriminators.py:11:5 warning Event.tag is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/discriminators.py:16:5 warning Wrapped.type is public, but has no observed access outside its class
@@ -2092,317 +2574,20 @@ visibility/prefer-private-symbol parity/discriminators.py:30:5 warning Excluded.
 visibility/prefer-private-symbol parity/discriminators.py:34:6 warning Spelled.type is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/discriminators.py:35:5 warning Spelled.kind is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/discriminators.py:36:5 warning Spelled.tag is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/discriminators.py:41:1 warning factory is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/discriminators.py:9:5 warning Event.type is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/dispatch.py:18:1 warning guards is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/dispatch.py:30:5 warning Holder.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/dispatch.py:37:1 warning not_chains is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/dispatch.py:7:1 warning simple is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/dispatch.py:85:1 warning nested is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/dispatch.py:99:1 warning exiting_guards is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/doc_policy/forbidden/empty_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/forbidden/multi_line.py:5:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/forbidden/no_doc.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/__main__.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/blank_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/bytes_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/concatenated_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/empty_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/fstring_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/has_doc.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/later_string.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/doc_policy/required/no_doc.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/domain_errors/free/__init__.py:1:1 warning lifted is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/free/module.py:1:1 warning lifted is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:27:1 warning plain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:46:1 warning shadowing is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:56:1 warning locally_bound is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:61:1 warning qualified is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:72:1 warning versions is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/raising.py:82:1 warning nested is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/domain_errors/strict/__init__.py:1:1 warning strict is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/enum_styles/__init__.py:97:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/enum_styles/still_used.py:8:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/file_level.py:8:1 warning hidden is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/frameworks.py:59:5 warning Unrelated.password is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/frozen_shadowed.py:6:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/allowed/__init__.py:4:1 warning count is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/deferred/__init__.py:4:1 warning count is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/__init__.py:4:1 warning count is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/async_def.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/backward.py:8:1 warning first is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/future_policy/needed/def_end.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/forward.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/no_annotations.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/future_policy/needed/none_annotation.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/quoted.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/same_line.py:2:12 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/future_policy/needed/variadic.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/future_policy/needed/variadic_late.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/generics/bases.py:106:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/generics/in_string.py:4:1 warning NOTE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/generics/kept_imports.py:10:1 warning RESULT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/generics/shared.py:10:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ignored.py:7:1 warning hidden is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/import_graph/other.py:27:1 warning local is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/instance_assignments.py:100:5 warning Inbox.subscript is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:103:5 warning Inbox.other_receiver is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:106:5 warning Inbox.with_context is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:117:5 warning Inbox.nested_scopes is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:11:5 warning Inbox.lists is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:127:5 warning Inbox.renamed is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:131:5 warning Inbox.positional_only is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:143:5 warning Inbox.asynchronous is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:14:5 warning Inbox.mixed_sequences is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:17:5 warning Inbox.constants is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:188:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/instance_assignments.py:192:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/instance_assignments.py:20:5 warning Inbox.chained is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:23:5 warning Inbox.chained_constant is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:26:5 warning Inbox.indented is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:33:5 warning Inbox.parenthesized is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:36:5 warning Inbox.parenthesized_values is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:39:5 warning Inbox.trailing_comment is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:42:5 warning Inbox.inner_comment is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:48:5 warning Inbox.multi_line is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:54:5 warning Inbox.same_line is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:57:5 warning Inbox.same_line_after is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:60:5 warning Inbox.call_value is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:63:5 warning Inbox.chained_call is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:66:5 warning Inbox.different_length is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:69:5 warning Inbox.unequal is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:72:5 warning Inbox.starred is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:75:5 warning Inbox.starred_value is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:78:5 warning Inbox.nested_tuple is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:81:5 warning Inbox.mixed_target is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:84:5 warning Inbox.mixed_chain is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:87:5 warning Inbox.one_attribute is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:90:5 warning Inbox.single is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:93:5 warning Inbox.locals_only is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/instance_assignments.py:97:5 warning Inbox.deep_attribute is public, but has no observed use outside its class
 visibility/prefer-private-symbol parity/instance_assignments.py:9:19 warning Inbox.control is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/instance_assignments.py:9:9 warning Inbox.log is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/interfaces.py:144:5 warning Outer.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/lazy/unstable.py:17:1 warning consumer is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/lazy/widgets.py:13:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/legacy/__init__.py:10:1 warning chain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:197:5 warning Plain.instance_field is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/loop_collections.py:224:1 warning membership is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:231:1 warning scalar_annotations is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:265:1 warning unknown_annotations is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:307:1 warning grouped_renames is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:318:1 warning separate_projections is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:330:1 warning projections is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:389:1 warning comprehension_shapes is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:437:1 warning asynchronous is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:444:1 warning awaiting is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:452:1 warning async_loop is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:459:1 warning async_comprehension is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:466:1 warning yielding is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:472:1 warning delegating is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:480:1 warning nested_yield is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:490:1 warning lambda_yield is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:505:1 warning inner_scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:515:1 warning conditional_branches is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:563:1 warning statements_in_loop is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:636:1 warning raises is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:672:1 warning returns is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:682:1 warning assignments is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:723:1 warning written_inputs is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:748:1 warning env_before_loop is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:844:1 warning loop_shapes is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_collections.py:900:1 warning not_a_generic is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_shadowed/rebound_error.py:5:1 warning check is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_shadowed/rebound_tuple.py:4:1 warning check is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/loop_shadowed/wildcard.py:4:1 warning check is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/modeling/models.py:16:1 warning wrap is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/modeling/models.py:78:1 warning factory is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/module_loggers/after_logger.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/aliased.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/annotated.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/annotated_dotted.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/annotated_empty.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/attribute_write.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/chained.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/docstring_only.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/double_keyword.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/from_alias.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/from_import.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/future.py:5:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/guarded_elif.py:10:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/guarded_if.py:8:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/guarded_try.py:12:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/keyword.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/many_blanks.py:5:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/multi_line.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/nested.py:4:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/module_loggers/no_blank.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/no_imports.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/no_logging.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/no_name.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/no_newline.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/other_keyword.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/other_name.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/rebound.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/relative.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/same_line.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/same_line_after.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/same_line_after.py:4:40 warning OTHER is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/shadowed.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/spread.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/trailing_comment.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/tuple_target.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/two_arguments.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/two_before.py:5:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/module_loggers/two_loggers.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/name_aliases.py:19:1 warning helper is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/name_aliases.py:38:6 warning Fifth is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/name_aliases.py:39:6 warning Parametrized is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/narrowing.py:104:5 warning PositionalOnly.one is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:107:5 warning PositionalOnly.two is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:15:5 warning Repeats.third is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:19:5 warning Repeats.fourth is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:25:5 warning WalkOrder.one is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:35:5 warning WalkOrder.two is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:47:5 warning WalkOrder.three is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:5:5 warning Repeats.first is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:89:5 warning Skipped.other_forms is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/narrowing.py:9:5 warning Repeats.second is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/none_defaults.py:104:1 warning skipped_contexts is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:10:1 warning binary is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:127:1 warning included_contexts is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:14:1 warning reversed_union is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:157:1 warning rebound_assignment is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:162:1 warning rebound_augmented is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:167:1 warning rebound_for is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:173:1 warning rebound_comprehension is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:178:1 warning rebound_walrus is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:183:1 warning rebound_with is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:189:1 warning rebound_delete is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:18:1 warning nested_union is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:194:1 warning rebound_import is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:201:1 warning rebound_function is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:211:1 warning rebound_handler is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:219:1 warning rebound_match is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:22:1 warning nested_right is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:230:1 warning attribute_write is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:236:1 warning nested_definitions is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:26:1 warning optional is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:30:1 warning qualified is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:34:1 warning unions is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:38:1 warning annotated is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:42:1 warning quoted is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:46:1 warning unqualified is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:50:1 warning defaults is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:54:1 warning positional_only is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:58:1 warning shapes is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/none_defaults.py:86:1 warning strings is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/barriers.py:17:1 warning fourth is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/barriers.py:25:1 warning sixth is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/barriers.py:37:1 warning eighth is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/barriers.py:46:1 warning tenth is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/barriers.py:8:1 warning second is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/basic.py:14:1 warning build is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/basic.py:19:1 warning T is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/ordering/basic.py:20:1 warning LIMIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/basic.py:47:6 warning Alias is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/builtins_patched.py:8:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/classes.py:60:5 warning Split.visible is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/ordering/classes.py:71:5 warning Outer.second is public, but has no observed use outside its class
 visibility/prefer-private-symbol parity/ordering/classes.py:92:1 warning decorated is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/deferred/__init__.py:5:1 warning public is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/dependencies.py:14:1 warning TABLE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/dependencies.py:21:1 warning visible is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/dependencies.py:8:1 warning use is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/formatter.py:6:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/future_deferred.py:8:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/local_namespace.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/local_namespace_global.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/local_namespace_shadowed.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/manual/__init__.py:5:1 warning visible is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/reflective.py:5:1 warning public is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/ordering/single_line_class.py:1:28 warning Packed.visible is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/ordering/single_line_class.py:6:5 warning Spread.visible is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/ordering/tabs.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/trailing.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/typevars.py:10:1 warning P is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/typevars.py:13:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/typevars.py:17:1 warning U is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/typevars.py:9:1 warning T is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/typevars_called.py:12:1 warning T is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/ordering/typevars_called.py:8:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/uncompilable.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/unions/__init__.py:13:1 warning visible is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/ordering/unions/__init__.py:5:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/parallel_records.py:184:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/patched_builtins.py:8:1 warning chain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/private_delegates.py:104:5 warning Frames.wrong_double_star is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:110:5 warning Frames.keyword_value is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:116:5 warning Frames.keyword_other is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:122:5 warning Frames.calls_public is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:128:5 warning Frames.calls_dunder is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:12:5 warning Frames.events is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:147:5 warning Frames.decorated_callee is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:154:5 warning Frames.not_a_method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:157:5 warning Frames.on_other_object is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:163:5 warning Frames.itself is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:181:5 warning Frames.returns_nothing is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:184:5 warning Frames.not_returned is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:18:5 warning Frames.documented is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:192:5 warning References.by_name is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:198:5 warning References.by_string is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:204:5 warning References.by_fstring is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:210:5 warning References.by_format_spec is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:216:5 warning References.by_concatenation is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:222:5 warning References.by_template is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:228:5 warning References.by_attribute is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:234:5 warning References.not_by_fragment is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:240:5 warning References.not_by_interpolated is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:246:5 warning References.not_by_bytes is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:252:5 warning References.not_by_keyword is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:258:5 warning References.defined_twice is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:25:5 warning Frames.varargs is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:272:1 warning USES is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/private_delegates.py:316:5 warning WithObject.forward is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:31:5 warning Frames.positional_only is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:37:5 warning Frames.keyword_passed is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:43:5 warning Frames.no_parameters is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:49:5 warning Frames.extra_statement is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:56:5 warning Frames.changed is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:62:5 warning Frames.swapped is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:74:5 warning Frames.duplicated is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:80:5 warning Frames.renamed_parameter is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:86:5 warning Frames.other_kind is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:92:5 warning Frames.default_differs is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/private_delegates.py:98:5 warning Frames.wrong_star is public, but has no observed use outside its class
 visibility/prefer-private-symbol parity/private_many.py:18:1 warning wrap is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/awaited.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/comment_first.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/concatenated.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/concatenated.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/docstring_only_code.py:2:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/escaped.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/escaped.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/escaped.py:5:1 warning C is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/first_statement.py:1:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/forbidden/with_future.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:10:1 warning H is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:11:1 warning I is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:12:1 warning J is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:13:1 warning K is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:14:1 warning L is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:5:1 warning C is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:6:1 warning D is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:7:1 warning E is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:8:1 warning F is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/fstrings.py:9:1 warning G is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/future_later.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/guarded_future.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/has_future.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/loose_operators.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/multiline.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:14:5 warning Holder.literal is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:16:5 warning Holder.metadata is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:17:5 warning Holder.bare_annotated is public, but has no observed access outside its class
@@ -2416,112 +2601,20 @@ visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:26:5 
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:27:5 warning Holder.comprehended is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:28:5 warning Holder.sliced is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:29:5 warning Holder.prefixed is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/quoted_annotations/needs_future.py:6:1 warning plain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/no_docstring.py:4:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/none_quoted.py:1:1 warning first is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/quoted_annotations/other_future.py:3:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/spaced.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/spaced.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/spaced.py:5:1 warning C is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/ternary.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/tstrings.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/tstrings.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/tstrings.py:5:1 warning C is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/tstrings.py:6:1 warning D is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/tstrings.py:7:1 warning E is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/unicode.py:3:1 warning Ä is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/unicode.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/unparsable.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/unparsable.py:4:1 warning B is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/walrus.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/quoted_annotations/yielded.py:3:1 warning A is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/receivers.py:62:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/receivers.py:71:1 warning coroutine is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/receivers.py:77:1 warning shadow is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/relaxed/dispatch.py:13:1 warning four is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/relaxed/dispatch.py:4:1 warning three is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/relaxed/limits.py:4:1 warning allowed is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/relaxed/limits.py:8:1 warning too_many is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/shadowed_aggregates.py:11:1 warning run is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/shadowed_aggregates.py:7:1 warning max is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/shadowed_builtins.py:4:1 warning isinstance is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/shadowed_builtins.py:8:1 warning chain is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/shadowed_settings.py:18:5 warning Event.type is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/signatures.py:110:9 warning Methods.values is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/signatures.py:115:5 warning Methods.nested_function is public, but has no observed use outside its class
 visibility/prefer-private-symbol parity/signatures.py:11:1 warning with_defaults is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:126:1 warning no_self_in_function is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:15:1 warning annotated is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:19:1 warning already_keyword is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:23:1 warning default_before_star is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:27:1 warning odd_star_spacing is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:31:1 warning star_with_comment is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:41:1 warning positional_only is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:45:1 warning boundary_positional_only is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:49:1 warning variadic is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:53:1 warning keyword_variadic is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:57:1 warning größe is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:61:1 warning asynchronous is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/signatures.py:7:1 warning plain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/signatures.py:91:5 warning Methods.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/signatures.py:94:5 warning Methods.within_limit is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/silenced/nested.py:7:1 warning reported is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/stateful.py:176:5 warning Plain.set is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/stateful.py:180:1 warning scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/suppressed.py:24:1 warning hidden_function is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/suppressed.py:28:1 warning spanning_signature is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/suppressed.py:36:1 warning closing_comment is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/suppressed.py:50:1 warning not_covered is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/test_support/_internal.py:1:None warning parity.test_support._internal.value is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol parity/test_support/checks.py:1:None warning parity.test_support.checks.check_result is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol parity/test_support/checks.py:6:None warning parity.test_support.checks.guard is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol parity/test_support/service.py:50:None warning parity.test_support.service.normalize is public; unused outside tests among analyzed modules
-visibility/prefer-private-symbol parity/tuples.py:34:6 warning Modern is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/tuples.py:35:6 warning Generic is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/tuples.py:38:1 warning signature is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/tuples.py:87:5 warning Holder.coroutine is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/tuples.py:90:5 warning Holder.lambda_default is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/unit_durations.py:124:1 warning calls is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/unit_durations.py:176:1 warning deadlines is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/unit_durations.py:19:1 warning RETRY_DELAY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:24:1 warning TIMEOUT_SECONDS is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:26:1 warning BOOL_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:27:1 warning TEXT_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:28:1 warning IMAGINARY_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:29:1 warning NEGATED_BOOL_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:30:1 warning NONE_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:34:1 warning TIME_OUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:36:1 warning ANNOTATED_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:38:1 warning FINAL_DELAY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:39:1 warning FINAL_BARE_DELAY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:40:1 warning CLASSVAR_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:41:1 warning OPTIONAL_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:42:1 warning TYPING_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:43:1 warning ANNOTATED_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:44:1 warning ANNOTATED_EMPTY_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:45:1 warning UNION_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:46:1 warning REVERSED_UNION_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:47:1 warning TWO_NUMBERS_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:48:1 warning NONES_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:49:1 warning QUOTED_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:50:1 warning QUOTED_NESTED_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:51:1 warning QUOTED_BAD_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:52:1 warning QUOTED_TWICE_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:53:1 warning DELTA_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:54:1 warning DOTTED_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:55:1 warning STRING_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:56:1 warning LIST_WAIT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:57:2 warning PARENS_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol parity/unit_durations.py:58:2 warning ANNOTATED_PARENS_TIMEOUT is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/unit_durations.py:64:5 warning Settings.request_timeout is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/unit_durations.py:65:5 warning Settings.retry_delay is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/unit_durations.py:66:5 warning Settings.connect_timeout_seconds is public, but has no observed access outside its class
 visibility/prefer-private-symbol parity/unit_durations.py:67:5 warning Settings.label_timeout is public, but has no observed access outside its class
-visibility/prefer-private-symbol parity/unit_durations.py:69:5 warning Settings.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol parity/unit_durations.py:82:1 warning parameters is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/unit_durations.py:98:1 warning starred_delay is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/versioned/__init__.py:10:1 warning chain is public, but has no observed use outside its module
-visibility/prefer-private-symbol parity/versioned/allowed/__init__.py:4:1 warning chain is public, but has no observed use outside its module
 visibility/redundant-private-delegate parity/call_order.py:336:5 hint calls_dunder only forwards to __dunder
 visibility/redundant-private-delegate parity/callables.py:62:5 hint run only forwards to _helper
 visibility/redundant-private-delegate parity/ordering/classes.py:41:5 hint public only forwards to _secret

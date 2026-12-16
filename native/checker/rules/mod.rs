@@ -24,6 +24,7 @@ mod enum_styles;
 mod exports;
 mod forbidden_comments;
 pub(super) mod project;
+pub(crate) use domain_exceptions::is_builtin_exception;
 pub(crate) use exports::explicit_exports;
 mod frozen_collections;
 mod generic_syntax;
@@ -59,7 +60,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 114] = [
+pub const PORTED: [&str; 115] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -171,6 +172,7 @@ pub const PORTED: [&str; 114] = [
     "visibility/foreign-private-access",
     "visibility/redundant-private-delegate",
     "complexity/excess-private-definitions",
+    "complexity/unused-definition",
     "api/reexport-convention",
     "api/deep-reexport",
     "api/foreign-reexport",

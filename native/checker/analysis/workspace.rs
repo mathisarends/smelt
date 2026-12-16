@@ -255,6 +255,41 @@ pub fn member_for_path<'m>(members: &'m [String], path: &str) -> &'m str {
         .map_or(".", String::as_str)
 }
 
+/// The objects that `[project.scripts]`, `[project.gui-scripts]` and
+/// `[project.entry-points]` of the root and member metadata start, as dotted paths.
+/// Unreadable metadata names none; the workspace rules report it.
+pub fn entry_point_objects(files: &FileIndex) -> Vec<String> {
+    let members = member_paths(files).unwrap_or_default();
+    std::iter::once(".".to_owned())
+        .chain(members)
+        .filter_map(|member| read_project(files, &member).ok())
+        .flat_map(|data| entry_points_of(&data))
+        .collect()
+}
+
+fn entry_points_of(data: &Table) -> Vec<String> {
+    let Some(Value::Table(project)) = data.get("project") else {
+        return Vec::new();
+    };
+    let mut tables: Vec<&Table> = ["scripts", "gui-scripts"]
+        .iter()
+        .filter_map(|key| project.get(*key).and_then(Value::as_table))
+        .collect();
+    if let Some(Value::Table(groups)) = project.get("entry-points") {
+        tables.extend(groups.values().filter_map(Value::as_table));
+    }
+    tables
+        .into_iter()
+        .flat_map(Table::values)
+        .filter_map(Value::as_str)
+        .filter_map(|reference| {
+            let (module, object) = reference.split_once(':')?;
+            let object = object.split(['[', ' ']).next()?.trim();
+            Some(format!("{}.{object}", module.trim()))
+        })
+        .collect()
+}
+
 fn read_project(files: &FileIndex, member: &str) -> Result<Table, String> {
     let text = match paths::read_text(&files.root.join(member).join("pyproject.toml")) {
         Ok(text) => text,

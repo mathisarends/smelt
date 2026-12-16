@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.symbols import Loader, ModuleSymbols, Namespace
 _STARTER_RULES = {
+    "complexity/unused-definition",
     "layout/definition-order",
     "idioms/bundled-instance-assignment",
     "visibility/prefer-private-symbol",

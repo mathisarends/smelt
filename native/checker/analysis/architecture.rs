@@ -253,6 +253,12 @@ impl<'a> ArchitectureModel<'a> {
         )
     }
 
+    /// Whether `module` is the features root, whose initializer may re-export them.
+    pub fn is_features_root(&self, module: &str) -> bool {
+        let spec = self.part_for(module).config.features.as_ref();
+        spec.and_then(|spec| spec.root.as_deref()) == Some(module)
+    }
+
     pub fn feature_names(&self) -> impl Iterator<Item = &str> {
         self.features.keys().map(String::as_str)
     }
@@ -404,7 +410,19 @@ impl<'a> Classifier<'a> {
         if config.shared.iter().any(|entry| is_within(module, entry)) {
             return info(ModuleKind::Shared, None, None, false);
         }
-        if let Some(layer) = self.central_layer(module) {
+        let segments: Vec<&str> = module.split('.').collect();
+        let feature = self.feature_index(&segments);
+        let central = self.central_binding(module);
+        // A binding above the features keeps their layer; one inside a feature wins.
+        if let Some(index) = feature
+            && central.is_none_or(|(prefix, _)| !is_within(prefix, &segments[..=index].join(".")))
+        {
+            let layer = self
+                .match_layer(&segments[index + 1..])
+                .or(central.map(|(_, layer)| layer));
+            return info(ModuleKind::Feature, Some(segments[index]), layer, false);
+        }
+        if let Some((_, layer)) = central {
             return info(ModuleKind::Feature, None, Some(layer), true);
         }
         if config.features.is_none() {
@@ -416,19 +434,15 @@ impl<'a> Classifier<'a> {
             };
             return info(kind, None, layer, false);
         }
-        let segments: Vec<&str> = module.split('.').collect();
-        let Some(index) = self.feature_index(&segments) else {
-            return info(ModuleKind::Unclassified, None, None, false);
-        };
-        let layer = self.match_layer(&segments[index + 1..]);
-        info(ModuleKind::Feature, Some(segments[index]), layer, false)
+        info(ModuleKind::Unclassified, None, None, false)
     }
 
-    fn central_layer(&self, module: &str) -> Option<&'a str> {
+    /// The closest module binding of `module` and its layer.
+    fn central_binding<'m>(&self, module: &'m str) -> Option<(&'m str, &'a str)> {
         let mut prefix = module;
         loop {
             if let Some(layer) = self.central.get(prefix) {
-                return Some(layer);
+                return Some((prefix, layer));
             }
             prefix = prefix.rsplit_once('.')?.0;
         }
@@ -458,9 +472,17 @@ impl<'a> Classifier<'a> {
         if segments.len() <= index || segments[..index] != prefix[..] {
             return None;
         }
-        self.packages
-            .contains(segments[..=index].join(".").as_str())
-            .then_some(index)
+        let direct_module = self
+            .config
+            .features
+            .as_ref()
+            .is_some_and(|features| features.include_modules)
+            && segments.len() == index + 1;
+        (direct_module
+            || self
+                .packages
+                .contains(segments[..=index].join(".").as_str()))
+        .then_some(index)
     }
 
     fn match_layer(&self, rest: &[&str]) -> Option<&'a str> {
