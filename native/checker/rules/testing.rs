@@ -80,6 +80,8 @@ const CLOCK_FREEZERS: [&str; 3] = [
 pub struct TestProject<'a> {
     pub policy: &'a TestPolicy,
     pub known: &'a HashSet<&'a str>,
+    /// Test modules and the packages holding them that no source module shares.
+    pub test_namespaces: &'a HashSet<String>,
     pub forbidden_mocks: &'a [PathPattern],
     pub tracked_skip_reason: Option<Regex>,
     pub mock_ban: Option<&'a CatalogRule>,
@@ -222,7 +224,7 @@ fn private_access(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vio
             // each public operation on that instance.
             continue;
         }
-        if !(1..=parts.len()).any(|end| project.known.contains(parts[..end].join(".").as_str())) {
+        if !is_production(&parts, project) {
             continue;
         }
         let Some(private) = parts.iter().position(|name| is_private(name)) else {
@@ -265,6 +267,26 @@ fn private_access(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Vio
         );
     }
     found
+}
+
+/// Whether the longest module prefix of a name is a discovered source module.
+///
+/// A workspace member can share its directory name with its package, so a test
+/// module's own name may start with a source package.
+fn is_production(parts: &[&str], project: &TestProject<'_>) -> bool {
+    (1..=parts.len())
+        .rev()
+        .find_map(|end| {
+            let prefix = parts[..end].join(".");
+            if project.known.contains(prefix.as_str()) {
+                Some(true)
+            } else if project.test_namespaces.contains(&prefix) {
+                Some(false)
+            } else {
+                None
+            }
+        })
+        .unwrap_or(false)
 }
 
 fn forbidden_mocks(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> {
