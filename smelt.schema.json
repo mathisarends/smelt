@@ -1660,6 +1660,14 @@
           ],
           "title": "Test Access",
           "type": "string"
+        },
+        "public_symbols": {
+          "description": "Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol). Other rules still check them; a complete check warns about names no analyzed module defines.",
+          "items": {
+            "$ref": "#/$defs/PublicSymbols"
+          },
+          "title": "Public Symbols",
+          "type": "array"
         }
       },
       "title": "PackageBoundary",
@@ -1777,6 +1785,29 @@
         "module"
       ],
       "type": "string"
+    },
+    "PublicSymbols": {
+      "additionalProperties": false,
+      "description": "Names that callers outside the analyzed code use.",
+      "properties": {
+        "names": {
+          "description": "Names relative to the package: module.symbol, module.Class.member, or a name the package initializer defines.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Names",
+          "type": "array"
+        },
+        "reason": {
+          "description": "Who uses these names outside the analyzed code.",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "title": "PublicSymbols",
+      "type": "object"
     },
     "ReexportStyle": {
       "enum": [
@@ -4954,8 +4985,8 @@
             "min_keys": false
           },
           "title": "visibility/prefer-private-symbol: A public symbol has no observed production use beyond its visibility boundary.",
-          "description": "A public symbol has no observed production use beyond its visibility boundary. Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming. Repair: Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.",
-          "markdownDescription": "**visibility/prefer-private-symbol**\n\nA public symbol has no observed production use beyond its visibility boundary.\n\nReview module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol` for details.",
+          "description": "A public symbol has no observed production use beyond its visibility boundary. Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming. Repair: Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.",
+          "markdownDescription": "**visibility/prefer-private-symbol**\n\nA public symbol has no observed production use beyond its visibility boundary.\n\nReview module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol` for details.",
           "examples": [
             "warning"
           ]
@@ -6462,8 +6493,8 @@
             "min_keys": false
           },
           "title": "visibility/prefer-private-symbol: A public symbol has no observed production use beyond its visibility boundary.",
-          "description": "A public symbol has no observed production use beyond its visibility boundary. Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming. Repair: Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.",
-          "markdownDescription": "**visibility/prefer-private-symbol**\n\nA public symbol has no observed production use beyond its visibility boundary.\n\nReview module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol` for details.",
+          "description": "A public symbol has no observed production use beyond its visibility boundary. Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming. Repair: Check external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.",
+          "markdownDescription": "**visibility/prefer-private-symbol**\n\nA public symbol has no observed production use beyond its visibility boundary.\n\nReview module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.\n\n**Problem**\n```python\ndef normalize(value):\n    return value.strip()\n\ndef display(value):\n    return normalize(value)\n```\n\n**Preferred**\n```python\ndef _normalize(value):\n    return value.strip()\n\ndef display(value):\n    return _normalize(value)\n```\n\nCheck external consumers and collisions, then add a leading underscore and update callers, including tests. Keep intended public APIs with an explicit export, a package contract's public_symbols entry or a reasoned exception.\n\nRun `smelt explain visibility/prefer-private-symbol` for details.",
           "examples": [
             "warning"
           ]
