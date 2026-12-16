@@ -17,7 +17,21 @@ current configuration and complete rule contracts, see the [README](README.md),
   smelt.yml instead of justifying code in prose. `# smelt: ignore` does not
   hide this rule's findings and is reported by `meta/unused-suppression`; put
   exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
-
+- visibility/foreign-private-access reports a private access through a
+  parameter or variable annotated with a union, such as `item: One | Two` or
+  `typing.Union[One, Two]`, when every member is a project class whose
+  attribute has the same owning class. A union with an unknown member or
+  different owners stays silent; `None` members are ignored as in optional
+  annotations. Loop targets and collection lookups are not inferred yet (#458).
+- A package contract can declare symbols that are public by design although no
+  analyzed module outside their own uses them, such as test helpers that other
+  repositories import: `architecture.packages.<name>.public_symbols` takes
+  entries of `names` relative to the package and a mandatory `reason`.
+  visibility/prefer-private-symbol accepts them as public API without a
+  suppression per definition; other symbols of the module and other rules stay
+  checked. `smelt context` lists the declarations with their reason, and a
+  complete check warns about a declared name that no analyzed module defines.
+  [Details](docs/agent-workflow.md#keep-a-deliberate-public-api).
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

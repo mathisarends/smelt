@@ -208,3 +208,28 @@ impl<'a> Contracts<'a> {
         }
     }
 }
+
+/// A name a contract declares public, as `public_symbols` states it.
+pub struct DeclaredPublic {
+    pub qualified: String,
+    /// The configuration key of the name, for warnings about it.
+    pub key: String,
+}
+
+impl<'a> Contracts<'a> {
+    /// Every name the resolved contracts declare public, qualified by their package.
+    pub fn declared_public(&self) -> Vec<DeclaredPublic> {
+        let mut declared = Vec::new();
+        for contract in &self.resolved {
+            for entry in &contract.spec.public_symbols {
+                for (index, name) in entry.names.iter().enumerate() {
+                    declared.push(DeclaredPublic {
+                        qualified: format!("{}.{name}", contract.package),
+                        key: format!("{}.names[{index}]", entry.key),
+                    });
+                }
+            }
+        }
+        declared
+    }
+}

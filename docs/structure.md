@@ -697,6 +697,13 @@ architecture:
       public: ['.']
       test_access: mirrored  # default public
 ```
+
+Smelt has no policy key for other test seams. To replace a clock or a
+transport, a test passes it through a constructor parameter or a public factory.
+If many tests need an internal module, add it to the contract's `public` list. A
+rare exception keeps a reasoned inline suppression, which stays visible in
+review.
+
 `tests.quality_exclude` only affects test-quality reviews; use ordinary reasoned
 suppressions for deliberate API exceptions. Project exclusions still apply.
 

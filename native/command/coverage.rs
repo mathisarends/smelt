@@ -388,6 +388,24 @@ fn describe(entry: &Value, spec: &Value) -> Value {
     if spec["test_access"] != "public" {
         described.insert("test_access".into(), spec["test_access"].clone());
     }
+    if let Some(entries) = spec["public_symbols"]
+        .as_array()
+        .filter(|items| !items.is_empty())
+    {
+        let entries = entries
+            .iter()
+            .map(|entry| {
+                let names: Vec<Value> = entry["names"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|name| json!(format!("{package}.{}", name.as_str().unwrap_or_default())))
+                    .collect();
+                json!({"names": names, "reason": entry["reason"]})
+            })
+            .collect();
+        described.insert("public_symbols".into(), Value::Array(entries));
+    }
     for key in ["type_dispatch", "errors", "navigation", "ordering"] {
         if set(&spec[key]) {
             described.insert(key.into(), spec[key].clone());
