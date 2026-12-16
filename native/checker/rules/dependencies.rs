@@ -8,8 +8,10 @@ mod fanout;
 mod members;
 mod optional;
 mod permissions;
+mod unmatched;
 
 pub use optional::startup_loads;
+pub use unmatched::unmatched;
 
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
 use crate::checker::analysis::facade_usage::FacadeUsage;

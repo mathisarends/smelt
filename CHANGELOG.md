@@ -41,6 +41,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   longer turns it into an unused suppression. Other names keep their findings.
   **Compatibility:** such an exception can now hide a finding on the import's
   first line that it reported as unused before.
+- After a complete check, a dependency name in `architecture.importers` or
+  `architecture.optional_imports` that matches no analyzed import, first-party
+  module, installed module or declared dependency is a configuration warning
+  with a close match, such as `yamll matches no analyzed import, installed
+  module or declared dependency; did you mean yaml?`. A misspelled name no
+  longer switches its policy off without a word. Names the project metadata or
+  the environment knows stay silent. JSON reports list the warning under
+  `configuration_diagnostics`. [Details](docs/architecture.md#restrict-direct-importers).
+  **Compatibility:** with `--fail-on warning`, a check fails on such a name.
 - An unused exception next to a finding of its rule names the line of that
   finding. **Compatibility:** `--fix` no longer deletes such a reasoned
   comment; move it to the finding or use `ignore-next`.

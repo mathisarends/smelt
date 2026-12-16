@@ -211,6 +211,36 @@ pub fn root_project_name(files: &FileIndex) -> Result<Option<String>, String> {
         .map(str::to_owned))
 }
 
+/// The canonical names of every distribution the root and member projects require,
+/// with optional dependencies and dependency groups; `None` when a project declares
+/// its dependencies dynamically or its metadata cannot be read.
+pub fn declared_distributions(files: &FileIndex) -> Option<BTreeSet<String>> {
+    let members = member_paths(files).unwrap_or_default();
+    let mut names = BTreeSet::new();
+    for member in std::iter::once(".").chain(members.iter().map(String::as_str)) {
+        let data = read_project(files, member).ok()?;
+        let mut found = match data.get("project") {
+            Some(Value::Table(project)) => requirements(project, member).ok()??,
+            _ => Vec::new(),
+        };
+        if let Some(Value::Table(groups)) = data.get("dependency-groups") {
+            // `{include-group = ...}` entries name other groups, not distributions.
+            found.extend(
+                groups
+                    .values()
+                    .filter_map(Value::as_array)
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned),
+            );
+        }
+        for requirement in found {
+            names.insert(canonicalize_name(&requirement_name(&requirement).ok()?));
+        }
+    }
+    Some(names)
+}
+
 /// The innermost member holding `path`, `.` for files of the root.
 pub fn member_for_path<'m>(members: &'m [String], path: &str) -> &'m str {
     members

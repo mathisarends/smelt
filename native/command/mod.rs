@@ -631,6 +631,14 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             key: issue.path.clone(),
             message: issue.message.clone(),
         })
+        .chain(outcome.configuration_warnings.iter().map(|warning| {
+            let text = |field: &str| warning[field].as_str().unwrap_or_default().to_owned();
+            Diagnostic {
+                path: text("source"),
+                key: text("key"),
+                message: text("message"),
+            }
+        }))
         .collect();
     let checked_files = outcome
         .paths
