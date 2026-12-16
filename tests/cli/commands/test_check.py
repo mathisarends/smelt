@@ -303,7 +303,7 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 
     out = capsys.readouterr().out
     assert out.startswith(
-        "modeling/prefer-error-name · error · off in smelt.yml\n"
+        "modeling/prefer-error-name · error · off\n"
         "Name exception classes with an Error suffix and their module errors\n"
         "  Smell:    An exception class ends in Exception"
     )
@@ -679,3 +679,36 @@ def _git(root: Path, *args: str) -> None:
         capture_output=True,
         timeout=30,
     )
+
+
+def test_native_check_reports_unmatched_policy_names_like_python(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                "architecture:\n  importers:\n    yamll: {only: [app.other]}\n"
+            ),
+            "app/__init__.py": "",
+            "app/m.py": "import yaml\n",
+            "app/other.py": "",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert not fell_back
+    assert json.loads(report)["configuration_diagnostics"] == [
+        {
+            "path": "smelt.yml",
+            "key": "architecture.importers.yamll",
+            "message": "yamll matches no analyzed import, installed module or "
+            "declared dependency; did you mean yaml?",
+            "severity": "warning",
+        }
+    ]

@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from smelt.config import load_config
+from smelt.diagnostics.report import ConfigurationDiagnostic
 from smelt.engine.briefing import build_briefing, render_briefing, resolve_target
+from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
 
@@ -179,3 +181,97 @@ def test_allowed_export_does_not_grant_module_access(tmp_path: Path) -> None:
         },
     )
     assert [v.code for v in violations(root)] == ["architecture/forbidden-importer"]
+
+
+_NO_MATCH = "matches no analyzed import, installed module or declared dependency"
+
+
+def _project(tmp_path: Path, architecture: str, **files: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+            version: 3
+            project: {{root_packages: [app], source_roots: ["."]}}
+            architecture:
+            {architecture}
+            """,
+            "app/__init__.py": "",
+            "app/m.py": "import yaml\n",
+            "app/other.py": "",
+            **files,
+        },
+    )
+
+
+def test_a_misspelled_importer_dependency_is_reported_with_a_suggestion(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        "  importers:\n"
+        "                yamll: {only: [app.other], reason: One module owns parsing.}",
+    )
+
+    report = check(root).report
+
+    assert report.violations == []
+    assert report.configuration_diagnostics == [
+        ConfigurationDiagnostic(
+            "smelt.yml",
+            "architecture.importers.yamll",
+            f"yamll {_NO_MATCH}; did you mean yaml?",
+        )
+    ]
+
+
+def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "  optional_imports: {y: {entries: [app.m], imports: [yaml, yamll]}}",
+    )
+
+    report = check(root).report
+
+    assert [(d.key, d.message) for d in report.configuration_diagnostics] == [
+        (
+            "architecture.optional_imports.y.imports[1]",
+            f"yamll {_NO_MATCH}; did you mean yaml?",
+        )
+    ]
+
+
+def test_known_dependencies_nobody_imports_yet_stay_silent(tmp_path: Path) -> None:
+    # pytest is installed, some-lib is declared, and the uninstalled PyFancy could
+    # provide the import name fancy.
+    root = _project(
+        tmp_path,
+        "  importers:\n"
+        "                pytest: {only: [app.other]}\n"
+        "                some_lib: {only: [app.other]}\n"
+        "                fancy: {only: [app.other]}\n"
+        "                app.other: {only: [app.m]}",
+        **{
+            "pyproject.toml": """
+            [project]
+            name = "app"
+            version = "0"
+            dependencies = ["some-lib>=1"]
+            [dependency-groups]
+            extra = ["PyFancy; python_version > '3'"]
+            """,
+        },
+    )
+
+    assert check(root).report.configuration_diagnostics == []
+
+
+def test_limited_checks_do_not_judge_policy_names(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "  importers:\n                yamll: {only: [app.other]}",
+    )
+
+    report = check(root, CheckOptions(paths=("app/m.py",))).report
+
+    assert report.configuration_diagnostics == []

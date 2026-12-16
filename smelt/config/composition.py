@@ -34,6 +34,19 @@ class ConfigComposition:
     rule_sources: list[str] = field(default_factory=list)
     # Bases read from installed packages; they belong to no project.
     installed: set[Path] = field(default_factory=set)
+    # The directory of each installed package a base came from, by package name.
+    packages: dict[Path, str] = field(default_factory=dict)
+
+    def labels(self) -> dict[str, str]:
+        """The ``pkg:<package>/<file>`` name of each installed base, by its path."""
+        found: dict[str, str] = {}
+        for file in self.installed:
+            for directory, package in self.packages.items():
+                if file.is_relative_to(directory):
+                    relative = file.relative_to(directory).as_posix()
+                    found[file.as_posix()] = f"pkg:{package}/{relative}"
+                    break
+        return found
 
     @property
     def composite(self) -> bool:
@@ -149,6 +162,8 @@ def _visit(
                     source,
                 )
             base, reader = found, store.installed()
+            depth = len(Path(reference.file).parts)
+            composed.packages.setdefault(found.parents[depth - 1], reference.package)
         inherited = len(composed.files)
         _visit(
             base,

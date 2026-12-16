@@ -31,7 +31,7 @@ tests/billing/test_invoice.py
 
 ## How to fix
 
-Add the mirrored test file with tests of the module's behaviour. When another test deliberately covers the module, mark the module with a reasoned YAML ignore entry, or turn the rule off for a package in its `rules`. In an existing project, record current gaps with `smelt adopt` so changed checks report only new modules. Enable rules: {tests/missing-mirror-test: warning} or select tests/missing-mirror-test.
+Add the mirrored test file with tests of the module's behaviour. When another test deliberately covers the module, mark the module with a reasoned YAML ignore entry, or turn the rule off for a package in its `rules`. In an existing project, record current gaps with `smelt debt` so checks report only new modules. Enable rules: {tests/missing-mirror-test: warning} or select tests/missing-mirror-test.
 
 ## Config
 

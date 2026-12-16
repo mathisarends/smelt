@@ -312,8 +312,9 @@ method with a real body and has no test at its mirrored path (or, with
 `mirror_suffixes`, no topic test). Packages, `__main__.py` and modules declaring only
 data, constants, protocols or abstract stubs are skipped. Mark a module that other
 tests cover deliberately with a reasoned YAML `ignore` entry for that path.
-In an existing project, record the current gaps with `smelt adopt` so that
-`smelt check --changed` reports only modules added without a test.
+In an existing project, enable the rule and run `smelt debt` to record the current gaps.
+From then on, checks report only modules added without a test, and `smelt debt --prune`
+drops an entry once its test exists.
 
 Mirroring repeats file names: `auth/presentation/test_router.py` and
 `user/presentation/test_router.py`. pytest's default import mode only tells them apart

@@ -129,8 +129,51 @@ def test_explain_shows_how_to_enable_and_the_project_status(
         "architecture.layers.<layer>.modules, architecture.import_graph.transitive, "
         "architecture.import_graph.type_checking",
         "Requires:  architecture.layers defines layer dependencies.",
-        "Status:    needs policy in smelt.yml",
+        "Status:    needs policy",
     ]
+
+
+def test_explain_names_the_file_that_decides_the_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    site = write_project(
+        tmp_path / "site",
+        {"house_policy/base.yml": "rules: {modeling/prefer-error-name: error}\n"},
+    )
+    monkeypatch.syspath_prepend(str(site))
+    project = write_project(
+        tmp_path / "project",
+        {
+            "app/__init__.py": "",
+            "local.yml": "rules: {complexity/excess-comprehension-steps: warning}\n",
+            "smelt.yml": (
+                "version: 3\n"
+                "extends: [pkg:house_policy/base.yml, local.yml]\n"
+                "project: {root_packages: [app]}\n"
+                "rules: {tests/missing-skip-reason: error}\n"
+            ),
+        },
+    )
+    monkeypatch.chdir(project)
+    statuses = {}
+    for rule in (
+        "modeling/prefer-error-name",
+        "complexity/excess-comprehension-steps",
+        "tests/missing-skip-reason",
+        "meta/unused-suppression",
+        "complexity/excess-positional-parameters",
+    ):
+        assert main(["explain", rule]) == 0
+        out = capsys.readouterr().out
+        statuses[rule] = next(line for line in out.splitlines() if "Status:" in line)
+
+    assert statuses == {
+        "modeling/prefer-error-name": "Status:    on (error) in pkg:house_policy/base.yml",
+        "complexity/excess-comprehension-steps": "Status:    on (warning) in local.yml",
+        "tests/missing-skip-reason": "Status:    on (error) in smelt.yml",
+        "meta/unused-suppression": "Status:    on (warning) by default",
+        "complexity/excess-positional-parameters": "Status:    off",
+    }
 
 
 def test_explain_json_omits_the_status_outside_a_project(

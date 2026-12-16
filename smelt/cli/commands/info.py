@@ -68,6 +68,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             "options": list(usage.options),
             "requires_policy": usage.requires,
             "status": _status_json(status) if status else None,
+            "status_origin": settings.status_origin(rule) if settings else None,
             "rationale": doc.rationale,
             "bad": doc.bad,
             "good": doc.good,
@@ -90,7 +91,8 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         f"Requires:  {usage.requires or 'nothing'}",
     ]
     if settings is not None and status is not None:
-        lines.append(f"Status:    {_status_text(status)} in {settings.source}")
+        origin = settings.status_origin(rule)
+        lines.append(f"Status:    {_status_text(status)} {origin}".rstrip())
     lines.append(f"Guide:     {doc.canonical}")
     brief = (("Smell", doc.smell), ("No smell", doc.no_smell), ("Fix", doc.repair))
     lines.extend(f"{label + ':':<10} {text}" for label, text in brief if text)

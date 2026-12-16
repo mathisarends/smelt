@@ -155,6 +155,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         ),
         data["modules"],
         data["paths"],
+        data.get("configuration_warnings", []),
     )
     return NativeAnalysis(
         analysis,

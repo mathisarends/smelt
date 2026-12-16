@@ -7,6 +7,7 @@
 use super::imports::is_type_checking;
 use super::namespace::resolve_relative;
 use super::walk::{TreeNode, expression_key, tree_nodes};
+use super::workspace::canonicalize_name;
 use crate::checker::config::paths;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
@@ -233,6 +234,63 @@ impl InstalledPackages {
         self.roots.insert(top.to_owned(), found.clone());
         found
     }
+}
+
+/// What the import search path of a project provides, listed without importing.
+pub struct Environment {
+    /// Top-level modules and packages, the standard library included.
+    pub modules: HashSet<String>,
+    /// Canonical names of the installed distributions.
+    pub distributions: HashSet<String>,
+}
+
+impl Environment {
+    /// The environment a check of `project_root` imports from; `None` when there is
+    /// none, so nothing can be ruled out as not installed.
+    pub fn read(project_root: &Path) -> Option<Self> {
+        let entries = search_path(project_root);
+        if entries.is_empty() {
+            return None;
+        }
+        let mut found = Self {
+            modules: HashSet::new(),
+            distributions: HashSet::new(),
+        };
+        for entry in entries {
+            let Ok(items) = fs::read_dir(&entry) else {
+                continue;
+            };
+            for item in items.filter_map(Result::ok) {
+                let name = item.file_name().to_string_lossy().into_owned();
+                if let Some(stem) = name
+                    .strip_suffix(".dist-info")
+                    .or_else(|| name.strip_suffix(".egg-info"))
+                {
+                    let distribution = stem.split_once('-').map_or(stem, |(name, _)| name);
+                    found.distributions.insert(canonicalize_name(distribution));
+                } else if let Some(module) = module_name(&name, item.path().is_dir()) {
+                    found.modules.insert(module.to_owned());
+                }
+            }
+        }
+        Some(found)
+    }
+}
+
+/// The importable name of a search path entry: a package directory, a source, a
+/// stub or a compiled extension.
+fn module_name(name: &str, directory: bool) -> Option<&str> {
+    let stem = if directory {
+        name
+    } else {
+        let (stem, suffix) = name.split_once('.')?;
+        let kind = suffix.rsplit('.').next()?;
+        if !matches!(kind, "py" | "pyi" | "pyd" | "so") {
+            return None;
+        }
+        stem
+    };
+    (!stem.is_empty() && stem.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(stem)
 }
 
 fn parse(path: &Path) -> Option<ParsedSource> {
