@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from smelt.config.base_versions import collapse_installed, version_issues
 from smelt.config.composition import ConfigComposition, add_member, compose_config
 from smelt.config.discovery import packages_in
 from smelt.config.errors import (
@@ -122,6 +123,7 @@ class LoadedConfig:
             ConfigComposition(
                 raw={"members": self.config.members}, origins=self.origins
             ),
+            self.package_labels,
         ).relative_to(self.root)
 
     def display_source(self, source: str | None) -> str:
@@ -285,6 +287,9 @@ def _load_selected(
     path: Path, view: SourceStore, *, member: str | None, store: SourceStore | None
 ) -> LoadedConfig:
     composed = compose_config(path, view, _load_yaml)
+    labels = composed.labels()
+    if issues := version_issues(composed.versions, labels, path):
+        raise ConfigError(issues, path.name)
     if "members" in composed.raw:
         raise ConfigError(
             [
@@ -307,7 +312,7 @@ def _load_selected(
         )
     except ConfigError as exc:
         if composed.composite:
-            raise _with_origins(exc, composed) from exc
+            raise _with_origins(exc, composed, labels) from exc
         raise
     if len(composed.rule_layers) > 1:
         adapter = TypeAdapter(dict[str, RuleSetting])
@@ -339,7 +344,7 @@ def _load_selected(
         origins=composed.origins,
         member=member,
         rule_sources=tuple(composed.rule_sources),
-        package_labels=types.MappingProxyType(composed.labels()),
+        package_labels=types.MappingProxyType(labels),
     )
 
 
@@ -442,7 +447,9 @@ def _declares_workspace(raw: dict[str, Any]) -> bool:
     return isinstance(project, dict) and project.get("workspace") == "uv"
 
 
-def _with_origins(error: ConfigError, composed: ConfigComposition) -> ConfigError:
+def _with_origins(
+    error: ConfigError, composed: ConfigComposition, labels: Mapping[str, str]
+) -> ConfigError:
     issues = [
         replace(
             issue,
@@ -451,7 +458,7 @@ def _with_origins(error: ConfigError, composed: ConfigComposition) -> ConfigErro
         )
         for issue in error.issues
     ]
-    return ConfigError(issues, error.source)
+    return ConfigError(collapse_installed(issues, labels), error.source)
 
 
 def _member_relative(location: str, composed: ConfigComposition) -> str:

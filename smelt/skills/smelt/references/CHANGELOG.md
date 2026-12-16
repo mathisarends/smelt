@@ -72,6 +72,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt context`. A rule nobody configured shows `on (warning) by default` or
   plain `off`, and a rule its declared policy enables shows `by its policy in
   <file>`. `explain --format json` adds `status_origin`.
+- A base written for another Smelt release now fails with one message
+  instead of a list of renamed rules. An installed `pkg:` base that uses an
+  earlier version or former rule names names its package and installed
+  version, and asks to upgrade the package together with `smelt-cli`, because
+  `smelt config migrate` never changes installed packages. A base with a newer
+  version than Smelt reads asks for a newer `smelt-cli`. **Compatibility:**
+  a base declaring another version used to load when its keys were valid. The
+  [upgrade guide](docs/upgrading.md#upgrade-with-a-policy-package) has a path
+  for projects with a policy package.
 
 ## [0.25.0] - 2026-12-13
 

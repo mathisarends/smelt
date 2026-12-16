@@ -324,7 +324,6 @@ def test_cycles_report_the_chain_even_with_equivalent_paths(tmp_path: Path) -> N
             "rules.architecture/import-cycle.reason",
         ),
         ("architecture: {layerz: {}}", "architecture.layerz"),
-        ("version: 4", "version"),
     ],
 )
 def test_effective_validation_reports_the_base_origin(
@@ -335,7 +334,7 @@ def test_effective_validation_reports_the_base_origin(
         {
             "base.yml": base,
             "smelt.yml": "extends: base.yml\nproject: {root_packages: [app]}\n"
-            + ("" if base.startswith("version") else "version: 3\n"),
+            "version: 3\n",
         },
     )
 

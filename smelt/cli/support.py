@@ -108,7 +108,12 @@ def _load_reporting_selectors(path: Path) -> LoadedConfig:
         return load_config(path)
     except ConfigError as exc:
         raw = raw_config(path)
-        if "version" not in raw or raw.get("plugins"):
+        # An unreadable base explains its selectors; listing them would suggest migrating it.
+        if (
+            "version" not in raw
+            or raw.get("plugins")
+            or any(issue.path == "extends" for issue in exc.issues)
+        ):
             raise
         # Inspect rule selectors only while explaining invalid policy.
         from smelt.engine.rule_settings import unknown_selectors  # noqa: PLC0415
