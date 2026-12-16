@@ -3,7 +3,7 @@
 A source module with behaviour has no test at its mirrored path.
 
 - **Category:** tests
-- **Activation:** explicit — Enable by rule setting or --select.
+- **Activation:** explicit — Enable by rule setting or --select. It finds nothing unless tests.layout is mirror.
 - **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Add a test at the mirrored path for every module with behavior

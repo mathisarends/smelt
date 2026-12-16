@@ -305,7 +305,9 @@ tests go in `tests.mirror_exclude` (e.g. `["tests/e2e/**"]`); `tests.mirror_suff
 also allows `test_invoice_<topic>.py`.
 
 tests/misplaced-test checks the tests that exist. To also review modules that have none, enable
-`tests/missing-mirror-test`. It reports a module that defines a function or
+`tests/missing-mirror-test`. It needs `tests.layout: mirror`, which does not enable it: enabled
+without the layout, it checks nothing and `meta/missing-rule-policy` warns. With the layout,
+`smelt rules --unconfigured --counts` names the rule as the next step. It reports a module that defines a function or
 method with a real body and has no test at its mirrored path (or, with
 `mirror_suffixes`, no topic test). Packages, `__main__.py` and modules declaring only
 data, constants, protocols or abstract stubs are skipped. Mark a module that other

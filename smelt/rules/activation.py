@@ -31,6 +31,19 @@ class PolicyActivation:
     """Which values of ``option`` declare the policy."""
 
 
+@dataclass(frozen=True, slots=True)
+class PolicyRequirement:
+    """A policy a rule needs to find anything, which does not enable the rule.
+
+    Unlike a ``PolicyActivation``, declaring the policy leaves the rule off, so
+    checks that pass today keep passing. Enabling the rule without the policy is
+    a warning (meta/missing-rule-policy), not a configuration error.
+    """
+
+    description: str
+    matches: Callable[[SmeltConfig], bool]
+
+
 def option_policy(
     option: PolicyOption,
     description: str,
@@ -241,5 +254,24 @@ POLICIES = {
     "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
+    ),
+}
+
+# Requirements are code too, so a lazily loaded rule reads them from here.
+REQUIREMENTS = {
+    "tests/missing-mirror-test": PolicyRequirement(
+        "tests.layout is mirror.", lambda config: config.tests.layout == "mirror"
+    ),
+}
+
+# A framework rule reviews code written against one library, so a project that
+# imports none of these top-level packages gives it nothing to review.
+FRAMEWORK_IMPORTS = {
+    "frameworks/fastapi-canon-contract-in-router": frozenset({"fastapi_canon"}),
+    "frameworks/redundant-dishka-provider": frozenset({"dishka"}),
+    "frameworks/prefer-pydantic-model": frozenset({"pydantic"}),
+    "frameworks/prefer-secret-type": frozenset({"pydantic", "pydantic_settings"}),
+    "frameworks/forbidden-settings-default": frozenset(
+        {"pydantic", "pydantic_settings"}
     ),
 }

@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config.loader import LoadedConfig
     from smelt.config.models import RuleSetting
+    from smelt.rules.activation import PolicyRequirement
     from smelt.rules.base import RuleContract, RuleSet
 
 _STRICT_COVERAGE = "architecture/uncovered-source"
@@ -95,7 +96,11 @@ def rule_usage(rule: RuleContract) -> RuleUsage:
         enable = f"on by default; turn it off with rules: {{{rule.name}: off}}"
     options.extend(key for key in rule.explain().config if key != "rules")
     activation = getattr(rule, "activation", None)
-    requires = activation.description if activation and activation.required else None
+    requirement = getattr(rule, "requirement", None)
+    if activation and activation.required:
+        requires = activation.description
+    else:
+        requires = requirement.description if requirement else None
     return RuleUsage(enable, tuple(options), requires)
 
 
@@ -104,9 +109,10 @@ def catalog_status(rule: RuleContract) -> RuleStatus:
     if getattr(rule, "enabled_by_default", False):
         return RuleStatus("on", rule.default_severity.value)
     activation = getattr(rule, "activation", None)
-    return RuleStatus(
-        "needs policy" if activation is not None and activation.required else "off"
-    )
+    needs = (activation is not None and activation.required) or getattr(
+        rule, "requirement", None
+    ) is not None
+    return RuleStatus("needs policy" if needs else "off")
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,7 +320,16 @@ class RuleSettings:
             and not activation.matches(self.config)
         ):
             return RuleStatus("needs policy")
+        if value is None and not self._meets_requirement(rule):
+            return RuleStatus("needs policy")
         return RuleStatus("off")
+
+    def declared_requirement(self, rule: RuleContract) -> str | None:
+        """What ``rule`` needs, once the configuration declares it."""
+        requirement: PolicyRequirement | None = getattr(rule, "requirement", None)
+        if requirement is None or not self._meets_requirement(rule):
+            return None
+        return requirement.description
 
     def has_package_activation(self, code: str) -> bool:
         """Whether a package contract or workspace member enables the rule locally."""
@@ -425,6 +440,13 @@ class RuleSettings:
             for rule in self.rules.rules
             if rule.code not in named and not self._default_enabled(rule)
         }
+
+    def _meets_requirement(self, rule: RuleContract) -> bool:
+        """Whether the project or a member architecture declares what ``rule`` needs."""
+        requirement = getattr(rule, "requirement", None)
+        return requirement is None or any(
+            requirement.matches(policy) for policy in self._policies
+        )
 
     def _target_settings(
         self,

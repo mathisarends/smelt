@@ -1,5 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
+from smelt.rules.activation import REQUIREMENTS
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -10,6 +11,7 @@ class MissingMirrorTest(Rule):
     category = Category.TESTS
     default_severity = Severity.WARNING
     requires = frozenset({Index.FILES, Index.SYNTAX})
+    requirement = REQUIREMENTS["tests/missing-mirror-test"]
     doc = RuleDoc(
         summary="A source module with behaviour has no test at its mirrored path.",
         rationale=(

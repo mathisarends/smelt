@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext, Index
     from smelt.model import ModuleInfo
-    from smelt.rules.activation import PolicyActivation
+    from smelt.rules.activation import PolicyActivation, PolicyRequirement
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +90,8 @@ class Rule:
     requires: frozenset[Index] = frozenset()
     enabled_by_default: ClassVar[bool] = False
     activation: ClassVar[PolicyActivation | None] = None
+    requirement: ClassVar[PolicyRequirement | None] = None
+    """A policy the rule needs to find anything, which does not enable it."""
     scope: ClassVar[str] = "source"
     fix_availability: ClassVar[FixAvailability] = FixAvailability.NONE
     """Whether findings carry a machine-readable Fix; published in the catalog."""

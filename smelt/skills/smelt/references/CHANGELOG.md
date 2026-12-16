@@ -65,6 +65,19 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
+- `tests/missing-mirror-test` names its requirement `tests.layout: mirror`.
+  `smelt explain` shows it under `Requires`, and without the layout
+  `smelt rules --unconfigured` lists the rule as `needs policy` instead of a
+  ready rule with 0 findings. With the layout, `--counts` names it as the next
+  step with its number of findings. Declaring the layout still does not enable
+  the rule. **Compatibility:** after a complete check,
+  `meta/missing-rule-policy` warns when a configuration enables the rule
+  without the layout, where it checked nothing before.
+- `smelt rules --unconfigured --counts` no longer recommends a framework
+  rule as ready when no source module imports the library it reviews
+  (`fastapi_canon`, `dishka`, `pydantic` or `pydantic_settings`). Those rules
+  are listed under `not used here`, and the JSON entries of framework rules
+  gain `framework_imported`.
 
 ## [0.25.0] - 2026-12-13
 

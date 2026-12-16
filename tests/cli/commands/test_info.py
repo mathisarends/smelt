@@ -79,7 +79,7 @@ def test_rule_listing_explains_its_columns_without_a_config(
     out = capsys.readouterr().out
     assert out.splitlines()[0].split() == ["rule", "status", "severity"]
     assert "status without a smelt.yml:" in out
-    assert "needs policy: declare its policy before enabling it" in out
+    assert "needs policy: declare the policy it needs first" in out
 
 
 def test_rule_listing_reports_the_status_in_the_project(
@@ -214,6 +214,35 @@ def test_counts_list_the_cheapest_rules_first(
     assert any(line.startswith("needs policy") for line in lines)
 
 
+def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "app/wiring.py": "import os, dishka.integrations as di\n",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["rules", "--unconfigured", "--counts"]) == 0
+    queue = capsys.readouterr().out.splitlines()
+    assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
+    found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
+
+    listed = {line.split()[1] for line in queue if line.strip()[:1].isdigit()}
+    unused = next(line for line in queue if line.startswith("not used here"))
+    assert "frameworks/redundant-dishka-provider" in listed
+    assert "frameworks/fastapi-canon-contract-in-router" not in listed
+    assert "frameworks/fastapi-canon-contract-in-router (fastapi_canon)" in unused
+    assert "frameworks/prefer-secret-type (pydantic or pydantic_settings)" in unused
+    assert found["frameworks/redundant-dishka-provider"]["framework_imported"] is True
+    assert found["frameworks/prefer-pydantic-model"]["framework_imported"] is False
+    assert "framework_imported" not in found["idioms/redundant-name-alias"]
+
+
 def test_counts_require_the_unconfigured_listing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -221,3 +250,53 @@ def test_counts_require_the_unconfigured_listing(
 
     assert main(["rules", "--counts"]) == 2
     assert "--counts requires --unconfigured" in capsys.readouterr().err
+
+
+def _mirror_project(root: Path, monkeypatch: pytest.MonkeyPatch, layout: str) -> None:
+    write_project(
+        root,
+        {
+            "app/__init__.py": "",
+            "app/m.py": "def f():\n    return 1\n",
+            "tests/conftest.py": "",
+            "smelt.yml": "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+            + layout,
+        },
+    )
+    monkeypatch.chdir(root)
+
+
+def test_missing_mirror_tests_need_the_mirror_layout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _mirror_project(tmp_path, monkeypatch, "")
+
+    assert main(["explain", "tests/missing-mirror-test"]) == 0
+    explained = capsys.readouterr().out.splitlines()
+    assert main(["rules", "--unconfigured", "--counts"]) == 0
+    queue = capsys.readouterr().out
+
+    assert "Requires:  tests.layout is mirror." in explained
+    status = next(line for line in explained if line.startswith("Status:"))
+    assert status.split()[1:3] == ["needs", "policy"]
+    needs = next(line for line in queue.splitlines() if line.startswith("needs"))
+    assert "tests/missing-mirror-test" in needs
+    assert "tests/missing-mirror-test" not in queue.split("\nneeds")[0]
+
+
+def test_the_mirror_layout_makes_missing_mirror_tests_the_next_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _mirror_project(tmp_path, monkeypatch, "tests: {layout: mirror}\n")
+
+    assert main(["explain", "tests/missing-mirror-test"]) == 0
+    explained = capsys.readouterr().out.splitlines()
+    assert main(["rules", "--unconfigured", "--counts"]) == 0
+    queue = capsys.readouterr().out
+
+    status = next(line for line in explained if line.startswith("Status:"))
+    assert status.split()[1] == "off"
+    assert (
+        "next step: tests.layout is mirror, so tests/missing-mirror-test can run "
+        "(1 findings)." in queue
+    )
