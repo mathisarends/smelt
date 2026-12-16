@@ -20,13 +20,10 @@ from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.render.debt import render_debt_changes, render_rule_counts
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, relative_scope, run_check, snippet_reader
-from smelt.engine.inference import (
-    LOCAL_SCHEMA,
-    infer_config,
-    render_config,
-)
+from smelt.engine.inference import infer_config
 from smelt.engine.rule_settings import RuleSettings
 from smelt.engine.schema import SCHEMA_COMMENT, config_json_schema
+from smelt.engine.starter_config import LOCAL_SCHEMA, render_config
 from smelt.engine.workspace_init import workspace_drafts
 
 if TYPE_CHECKING:
@@ -35,7 +32,7 @@ if TYPE_CHECKING:
     from smelt.analysis.workspace import WorkspaceMember
     from smelt.config import LoadedConfig
     from smelt.engine.check import CheckOutcome
-    from smelt.engine.inference import InferredConfig
+    from smelt.engine.inferred_config import InferredConfig
 
 
 def init(args: argparse.Namespace, console: Console, cwd: Path) -> int:

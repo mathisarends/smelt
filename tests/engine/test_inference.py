@@ -10,12 +10,15 @@ from smelt.config.loader import (
 )
 from smelt.config.models import CrossFeatureAllowance
 from smelt.engine.check import CheckOptions, run_check
-from smelt.engine.inference import InferredLayer, infer_config, render_config
+from smelt.engine.inference import infer_config
+from smelt.engine.starter_config import render_config
 from smelt.rules.registry import build_rule_set
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from smelt.engine.inferred_config import InferredLayer
 
 
 def _layers(layers: list[InferredLayer]) -> list[tuple[str, str, list[str]]]:
