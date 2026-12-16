@@ -223,6 +223,10 @@ class FeaturesConfig(_Model):
         default=None,
         description='Dotted pattern ending in {feature}, e.g. "app.{feature}".',
     )
+    include_modules: bool = Field(
+        default=False,
+        description="Also treat the direct child modules of the features package as features, beside its child packages.",
+    )
 
     @model_validator(mode="after")
     def _exactly_one(self) -> Self:

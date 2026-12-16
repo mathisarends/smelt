@@ -323,7 +323,8 @@ pub fn check_shared(
             continue;
         };
         let shared = source.kind == ModuleKind::Shared;
-        if !shared && !source.central {
+        // The features root may re-export its features as their facade.
+        if !shared && (!source.central || context.model.is_features_root(&detail.importer)) {
             continue;
         }
         let Some(feature) = target.feature.as_deref().filter(|_| target.in_grid()) else {

@@ -314,8 +314,11 @@ class _Validator:
                     )
         for binding in bindings:
             module = binding.prefix
-            if features_root and (
-                _within(module, features_root) or _within(features_root, module)
+            # A layer may hold the features root; its features keep that layer.
+            if (
+                features_root
+                and _within(module, features_root)
+                and module != features_root
             ):
                 self._error(
                     f"{self.location}.{binding.key}",

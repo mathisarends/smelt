@@ -415,7 +415,11 @@ fn features_after(out: &mut Out) -> Result<(), String> {
 static FEATURES: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "FeaturesConfig",
-        vec![optional("root", Ty::Str), optional("pattern", Ty::Str)],
+        vec![
+            optional("root", Ty::Str),
+            optional("pattern", Ty::Str),
+            with_default("include_modules", Ty::Bool, json!(false)),
+        ],
     )
     .after(features_after)
 });
