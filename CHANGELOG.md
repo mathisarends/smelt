@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- visibility/foreign-private-access reports a private access through a
+  parameter or variable annotated with a union, such as `item: One | Two` or
+  `typing.Union[One, Two]`, when every member is a project class whose
+  attribute has the same owning class. A union with an unknown member or
+  different owners stays silent; `None` members are ignored as in optional
+  annotations. Loop targets and collection lookups are not inferred yet (#458).
 - A package contract can declare symbols that are public by design although no
   analyzed module outside their own uses them, such as test helpers that other
   repositories import: `architecture.packages.<name>.public_symbols` takes
