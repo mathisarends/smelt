@@ -387,6 +387,24 @@ fn describe(entry: &Value, spec: &Value) -> Value {
     if spec["test_access"] != "public" {
         described.insert("test_access".into(), spec["test_access"].clone());
     }
+    if let Some(seams) = spec["test_seams"]
+        .as_array()
+        .filter(|items| !items.is_empty())
+    {
+        let seams = seams
+            .iter()
+            .map(|seam| {
+                let modules: Vec<Value> = seam["modules"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(qualify)
+                    .collect();
+                json!({"modules": modules, "tests": seam["tests"], "reason": seam["reason"]})
+            })
+            .collect();
+        described.insert("test_seams".into(), Value::Array(seams));
+    }
     for key in ["type_dispatch", "errors", "navigation", "ordering"] {
         if set(&spec[key]) {
             described.insert(key.into(), spec[key].clone());

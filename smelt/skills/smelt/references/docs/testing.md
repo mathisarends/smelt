@@ -12,7 +12,8 @@ bundling thresholds, and opt-in api/prefer-facade-import suggests existing packa
 This includes `conftest.py` and configured test roots inside a source package.
 `tests.quality_exclude` does not exempt these imports; a contract's
 `test_access: mirrored` lets tests that mirror one of its modules import its
-internals. api/missing-facade-export's `count_tests`
+internals, and `test_seams` lets named tests import named private modules with a
+reason. api/missing-facade-export's `count_tests`
 option remains separate: it controls whether test demand suggests adding exports.
 
 Enable the policies that match your unit-test conventions in the existing YAML

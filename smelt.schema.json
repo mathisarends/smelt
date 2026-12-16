@@ -1660,6 +1660,14 @@
           ],
           "title": "Test Access",
           "type": "string"
+        },
+        "test_seams": {
+          "description": "Private modules that matching tests may import on purpose, with a reason (api/forbidden-module-import, api/excess-package-import-paths). Production imports stay forbidden; a complete check warns about a seam no test uses.",
+          "items": {
+            "$ref": "#/$defs/Seam"
+          },
+          "title": "Test Seams",
+          "type": "array"
         }
       },
       "title": "PackageBoundary",
@@ -1948,6 +1956,38 @@
         "off"
       ],
       "type": "string"
+    },
+    "Seam": {
+      "additionalProperties": false,
+      "description": "Package modules that selected tests may import although they are private.",
+      "properties": {
+        "modules": {
+          "description": "Relative module patterns inside the package, as in public; '.' names the facade, * one segment, ** any depth.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Modules",
+          "type": "array"
+        },
+        "tests": {
+          "description": "Project-relative test path globs, such as tests/integration/** or tests/conftest.py.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Tests",
+          "type": "array"
+        },
+        "reason": {
+          "description": "Why these tests replace or reach into these modules.",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "title": "Seam",
+      "type": "object"
     },
     "SourceExclusion": {
       "additionalProperties": false,
@@ -3206,8 +3246,8 @@
             "min_keys": false
           },
           "title": "api/forbidden-module-import: Code outside a contracted package imports a private implementation module.",
-          "description": "Code outside a contracted package imports a private implementation module. Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently. Repair: Import through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.",
-          "markdownDescription": "**api/forbidden-module-import**\n\nCode outside a contracted package imports a private implementation module.\n\nExplicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import` for details.",
+          "description": "Code outside a contracted package imports a private implementation module. Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. A contract's `test_seams` entry lets tests matching its globs import the modules it names, with a stated reason. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently. Repair: Import through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.",
+          "markdownDescription": "**api/forbidden-module-import**\n\nCode outside a contracted package imports a private implementation module.\n\nExplicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. A contract's `test_seams` entry lets tests matching its globs import the modules it names, with a stated reason. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import` for details.",
           "examples": [
             "error"
           ]
@@ -5141,8 +5181,8 @@
             "min_keys": false
           },
           "title": "api/forbidden-module-import: Code outside a contracted package imports a private implementation module.",
-          "description": "Code outside a contracted package imports a private implementation module. Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently. Repair: Import through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.",
-          "markdownDescription": "**api/forbidden-module-import**\n\nCode outside a contracted package imports a private implementation module.\n\nExplicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import` for details.",
+          "description": "Code outside a contracted package imports a private implementation module. Explicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. A contract's `test_seams` entry lets tests matching its globs import the modules it names, with a stated reason. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently. Repair: Import through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.",
+          "markdownDescription": "**api/forbidden-module-import**\n\nCode outside a contracted package imports a private implementation module.\n\nExplicit entry points keep callers coupled to a package's supported interface. Internal imports and intentional symbol re-exports through public facades remain valid. Wiring and composition roots still obey these contracts. Discovered tests, including conftest.py and tests inside the contracted package's configured test roots, are outside callers and must use the public API. With `test_access: mirrored`, a test whose tests.mirror path mirrors a module of the package counts as inside it and may import its private modules; conftest.py and other tests stay outside. A contract's `test_seams` entry lets tests matching its globs import the modules it names, with a stated reason. Test-quality exclusions do not exempt imports; project exclusions and normal suppressions apply. Layer and feature policies apply independently.\n\n**Problem**\n```python\n# app/client.py\nfrom app.orders.storage import OrderStore\n```\n\n**Preferred**\n```python\n# app/client.py\nfrom app.orders.api import place_order\n```\n\nImport through one of the contract's public entry points. Expose a deliberate API there if needed, or explicitly revise the contract. Public entries are exact module patterns; add .** only when the whole subtree is intentionally public.\n\nRun `smelt explain api/forbidden-module-import` for details.",
           "examples": [
             "error"
           ]

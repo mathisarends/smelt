@@ -139,6 +139,23 @@ def _check_dotted(values: list[str]) -> list[str]:
     return values
 
 
+def _relative_globs(values: list[str], label: str) -> list[str]:
+    result: list[str] = []
+    for value in values:
+        pattern = value.strip().replace("\\", "/")
+        if (
+            not pattern
+            or pattern.startswith("/")
+            or re.match(r"^[A-Za-z]:", pattern)
+            or ".." in pattern.split("/")
+        ):
+            raise ValueError(
+                f"{label} must be nonempty project-relative paths without '..'"
+            )
+        result.append(posixpath.normpath(pattern))
+    return list(dict.fromkeys(result))
+
+
 class SourceExclusion(_Model):
     path: str = Field(
         description="Project-relative glob of source files deliberately excluded from analysis."
@@ -483,6 +500,44 @@ class _PackageTarget(_Model):
         return value
 
 
+def _relative_module_patterns(values: list[str], label: str) -> list[str]:
+    for value in values:
+        if value == ".":
+            continue
+        if any(
+            segment not in ("*", "**") and not _DOTTED_NAME.fullmatch(segment)
+            for segment in value.split(".")
+        ):
+            raise ValueError(f"{label} must be relative dotted module patterns or '.'")
+    return list(dict.fromkeys(values))
+
+
+class Seam(_Model):
+    """Package modules that selected tests may import although they are private."""
+
+    modules: list[str] = Field(
+        min_length=1,
+        description="Relative module patterns inside the package, as in public; '.' names the facade, * one segment, ** any depth.",
+    )
+    tests: list[str] = Field(
+        min_length=1,
+        description="Project-relative test path globs, such as tests/integration/** or tests/conftest.py.",
+    )
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = (
+        Field(description="Why these tests replace or reach into these modules.")
+    )
+
+    @field_validator("modules")
+    @classmethod
+    def _modules(cls, values: list[str]) -> list[str]:
+        return _relative_module_patterns(values, "seam modules")
+
+    @field_validator("tests")
+    @classmethod
+    def _tests(cls, values: list[str]) -> list[str]:
+        return _relative_globs(values, "seam test globs")
+
+
 class PackageBoundary(_PackageTarget):
     """Public package entry points, required modules and facade thresholds."""
 
@@ -516,6 +571,10 @@ class PackageBoundary(_PackageTarget):
         default="public",
         description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
     )
+    test_seams: list[Seam] = Field(
+        default_factory=list,
+        description="Private modules that matching tests may import on purpose, with a reason (api/forbidden-module-import, api/excess-package-import-paths). Production imports stay forbidden; a complete check warns about a seam no test uses.",
+    )
 
     @field_validator("required")
     @classmethod
@@ -527,17 +586,7 @@ class PackageBoundary(_PackageTarget):
     def _public_modules(cls, values: list[str] | None) -> list[str] | None:
         if values is None:
             return None
-        for value in values:
-            if value == ".":
-                continue
-            if any(
-                segment not in ("*", "**") and not _DOTTED_NAME.fullmatch(segment)
-                for segment in value.split(".")
-            ):
-                raise ValueError(
-                    "public entries must be relative dotted module patterns or '.'"
-                )
-        return list(dict.fromkeys(values))
+        return _relative_module_patterns(values, "public entries")
 
     @model_validator(mode="after")
     def _symbol_contracts(self) -> Self:
@@ -1271,20 +1320,7 @@ class TestsConfig(_Model):
     @field_validator("quality_exclude", "forbidden_mock_paths")
     @classmethod
     def _quality_patterns(cls, values: list[str]) -> list[str]:
-        result: list[str] = []
-        for value in values:
-            pattern = value.strip().replace("\\", "/")
-            if (
-                not pattern
-                or pattern.startswith("/")
-                or re.match(r"^[A-Za-z]:", pattern)
-                or ".." in pattern.split("/")
-            ):
-                raise ValueError(
-                    "test quality globs must be nonempty project-relative paths without '..'"
-                )
-            result.append(posixpath.normpath(pattern))
-        return list(dict.fromkeys(result))
+        return _relative_globs(values, "test quality globs")
 
     @field_validator("assertion_helpers", "timeout_helpers")
     @classmethod
@@ -1613,6 +1649,7 @@ def _combine_packages(
             or boundary.public is not None
             or boundary.min_imports_to_bundle is not None
             or boundary.min_importers_to_export is not None
+            or boundary.test_seams
         ):
             raise ValueError(f"architecture.packages.{name} has no package policy")
         if override is not None and not (override.style.configured() or override.rules):

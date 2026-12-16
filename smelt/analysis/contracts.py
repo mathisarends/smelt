@@ -242,6 +242,15 @@ def describe_contract(
     }
     if spec.test_access != "public":
         description["test_access"] = spec.test_access
+    if spec.test_seams:
+        description["test_seams"] = [
+            {
+                "modules": [contract.qualify(entry) for entry in seam.modules],
+                "tests": seam.tests,
+                "reason": seam.reason,
+            }
+            for seam in spec.test_seams
+        ]
     if spec.type_dispatch:
         description["type_dispatch"] = spec.type_dispatch.model_dump(mode="json")
     if spec.errors:

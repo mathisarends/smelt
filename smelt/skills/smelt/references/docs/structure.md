@@ -696,6 +696,34 @@ architecture:
       public: ['.']
       test_access: mirrored  # default public
 ```
+
+Some tests reach a private module on purpose, for example to replace a clock or a
+transport, without mirroring it: integration tests, `conftest.py` or tests of a
+neighboring package. Declare such a seam once on the owning contract instead of
+an inline exception per import:
+
+```yaml
+architecture:
+  packages:
+    recording:
+      match: app.recording
+      public: ['.']
+      test_seams:
+        - modules: [clock]  # relative module patterns, as in public
+          tests: ['tests/integration/**', tests/conftest.py]
+          reason: Integration tests replace the clock.
+```
+
+A test whose path matches `tests` may then import the listed modules without
+api/forbidden-module-import, and those imports do not count toward
+api/excess-package-import-paths. Production imports stay forbidden, other tests
+stay outside callers, and tests/private-access still reports private names.
+`smelt context` lists the seams of a module's contract, and after a complete check
+a seam that no matching test imports is reported as a configuration warning.
+Inline exceptions the seam replaces then show up as unused suppressions.
+
+A seam is the wrong answer when many tests need it: export the symbol or accept
+the collaborator as a constructor parameter instead.
 `tests.quality_exclude` only affects test-quality reviews; use ordinary reasoned
 suppressions for deliberate API exceptions. Project exclusions still apply.
 

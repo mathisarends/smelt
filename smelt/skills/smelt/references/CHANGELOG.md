@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- A package contract can declare deliberate test seams:
+  `architecture.packages.<name>.test_seams` lists relative `modules`, test path
+  globs in `tests` and a mandatory `reason`. Matching tests may import those
+  private modules without api/forbidden-module-import, and the imports do not
+  count toward api/excess-package-import-paths. Production imports stay
+  forbidden. `smelt context` shows the seams of a module's contract, and a
+  complete check warns about a seam that no matching test imports. Inline
+  exceptions a seam replaces then show up as unused suppressions.
+  [Details](docs/structure.md).
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

@@ -882,6 +882,11 @@ fn check_files(
                         active("architecture/forbidden-importer"),
                         active("architecture/eager-optional-import"),
                     ));
+                    if active("api/forbidden-module-import")
+                        || active("api/excess-package-import-paths")
+                    {
+                        warnings.extend(dependencies::unused_seams(request, &contracts, index));
+                    }
                 }
             }
             let mut graph = |scope: &str,

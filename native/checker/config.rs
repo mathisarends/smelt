@@ -12,6 +12,7 @@ pub(crate) mod workspace;
 pub mod yaml;
 
 use super::activation::{Declared, declared};
+use super::patterns::PathPattern;
 use architecture::Architecture;
 use schema::string_list;
 use serde::Deserialize;
@@ -108,14 +109,7 @@ impl Request {
                         .flat_map(|(entry, consumers)| {
                             consumers.as_object().into_iter().flatten().map(
                                 move |(consumer, allowed)| {
-                                    let package_key = name.split_once(':').map_or_else(
-                                        || format!("architecture.packages.{name}"),
-                                        |(member, contract)| {
-                                            format!(
-                                                "members.{member}.architecture.packages.{contract}"
-                                            )
-                                        },
-                                    );
+                                    let package_key = package_key(name);
                                     SymbolPolicy {
                                         entry: entry.clone(),
                                         consumer: consumer.clone(),
@@ -130,6 +124,22 @@ impl Request {
                     min_importers_to_export: limit(&contract["min_importers_to_export"]),
                     count_tests: contract["count_tests"].as_bool().unwrap_or(false),
                     mirrored_test_access: contract["test_access"] == "mirrored",
+                    test_seams: contract["test_seams"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .enumerate()
+                        .map(|(index, entry)| {
+                            Ok(Seam {
+                                modules: string_list(entry.get("modules")),
+                                tests: string_list(entry.get("tests"))
+                                    .iter()
+                                    .map(|glob| PathPattern::new(glob))
+                                    .collect::<Result<_, _>>()?,
+                                key: format!("{}.test_seams[{index}]", package_key(name)),
+                            })
+                        })
+                        .collect::<Result<_, String>>()?,
                     rules: rule_map(&contract["rules"])?,
                     policy: Policy::from_value(contract),
                 },
@@ -356,6 +366,22 @@ impl TestPolicy {
     }
 }
 
+/// The configuration key of a package contract, inside a workspace member if any.
+fn package_key(name: &str) -> String {
+    name.split_once(':').map_or_else(
+        || format!("architecture.packages.{name}"),
+        |(member, contract)| format!("members.{member}.architecture.packages.{contract}"),
+    )
+}
+
+/// `test_seams`: private modules that matching tests may import on purpose.
+pub struct Seam {
+    /// Module patterns relative to the package, as in `public`.
+    pub modules: Vec<String>,
+    pub tests: Vec<PathPattern>,
+    pub key: String,
+}
+
 pub struct SymbolPolicy {
     pub entry: String,
     pub consumer: String,
@@ -377,6 +403,7 @@ pub struct Contract {
     pub count_tests: bool,
     /// `test_access: mirrored`: tests mirroring a module count as inside the package.
     pub mirrored_test_access: bool,
+    pub test_seams: Vec<Seam>,
     pub rules: RuleMap,
     pub policy: Policy,
 }

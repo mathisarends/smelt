@@ -1,6 +1,6 @@
 //! Package contracts resolved against the discovered inventory.
 use super::config::errors::ConfigError;
-use super::config::{Contract, Policy, Request};
+use super::config::{Contract, Policy, Request, Seam};
 use super::files::FileIndex;
 use super::patterns::{ModulePattern, is_within};
 use serde_json::Value;
@@ -39,6 +39,17 @@ impl ResolvedContract<'_> {
             public.iter().any(|pattern| {
                 ModulePattern::new(pattern).is_ok_and(|pattern| pattern.matches(module))
             })
+        })
+    }
+
+    /// The seam that lets the test at `path` import `module`, if one does.
+    pub fn seam_for(&self, path: &str, module: &str) -> Option<&Seam> {
+        self.spec.test_seams.iter().find(|seam| {
+            seam.tests.iter().any(|glob| glob.matches(path))
+                && seam.modules.iter().any(|entry| {
+                    ModulePattern::new(&self.qualify(entry))
+                        .is_ok_and(|pattern| pattern.matches(module))
+                })
         })
     }
 

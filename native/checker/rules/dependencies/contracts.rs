@@ -30,6 +30,7 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
                 if !is_within(&target, contract.package)
                     || context.inside_contract(path, &detail.importer, contract)
                     || contract.exposes(&target)
+                    || context.seam_allows(path, &target, contract)
                 {
                     continue;
                 }
@@ -109,7 +110,9 @@ pub fn check_bundles(
                 continue;
             }
             let imported = context.bound_module(detail);
-            if !is_within(imported, contract.package) {
+            if !is_within(imported, contract.package)
+                || context.seam_allows(path, imported, contract)
+            {
                 continue;
             }
             let targets = callers.entry(path).or_default();

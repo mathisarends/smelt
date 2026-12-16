@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.engine.briefing import build_briefing, render_briefing, resolve_target
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
@@ -476,3 +477,88 @@ def test_tests_not_mirroring_a_module_inside_stay_outside_callers(
     [finding] = violations(tmp_path, OPTIONS)
 
     assert (finding.code, finding.path) == ("api/forbidden-module-import", test_path)
+
+
+_SEAMS = CONFIG.replace(
+    "public: [api]",
+    "public: [api]\n"
+    "      min_imports_to_bundle: 2\n"
+    "      test_seams:\n"
+    "        - modules: [storage]\n"
+    "          tests: ['tests/integration/**', tests/conftest.py]\n"
+    "          reason: Integration tests replace the order store.",
+)
+_SEAM_OPTIONS = CheckOptions(
+    select=("api/forbidden-module-import", "api/excess-package-import-paths")
+)
+
+
+def test_a_declared_seam_lets_only_its_tests_import_the_private_module(
+    tmp_path: Path,
+) -> None:
+    _project(tmp_path, "from app.orders.storage import OrderStore\n", config=_SEAMS)
+    statement = "from app.orders.storage import OrderStore\nfrom app.orders.api import OrderStore as Api\n"
+    write_project(
+        tmp_path,
+        {
+            "tests/integration/test_checkout.py": statement,
+            "tests/conftest.py": statement,
+            "tests/test_orders.py": statement,
+        },
+    )
+
+    report = check(tmp_path, _SEAM_OPTIONS).report
+
+    # Production code and tests the seam does not name stay outside callers.
+    assert sorted((v.code, v.path) for v in report.violations) == [
+        ("api/excess-package-import-paths", "tests/test_orders.py"),
+        ("api/forbidden-module-import", "app/client.py"),
+        ("api/forbidden-module-import", "tests/test_orders.py"),
+    ]
+    assert report.configuration_diagnostics == []
+
+
+def test_a_seam_no_test_uses_is_reported_after_a_complete_check(
+    tmp_path: Path,
+) -> None:
+    _project(tmp_path, "", config=_SEAMS)
+    write_project(
+        tmp_path,
+        {
+            "tests/integration/test_checkout.py": "from app.orders.api import OrderStore\n"
+        },
+    )
+
+    report = check(tmp_path, _SEAM_OPTIONS).report
+
+    assert [(d.key, d.message) for d in report.configuration_diagnostics] == [
+        (
+            "architecture.packages.orders.test_seams[0]",
+            "no test that this seam names imports one of its modules; remove the seam or correct its modules and tests",
+        )
+    ]
+    scoped = CheckOptions(
+        select=_SEAM_OPTIONS.select, paths=("tests/integration/test_checkout.py",)
+    )
+    assert check(tmp_path, scoped).report.configuration_diagnostics == []
+
+
+def test_context_shows_the_seams_of_a_package(tmp_path: Path) -> None:
+    _project(tmp_path, "", config=_SEAMS)
+    result = check(tmp_path)
+
+    target = resolve_target(result.context, "app/orders/storage.py")
+    brief = build_briefing(result.context, target, result.report)
+
+    [contract] = brief.to_json()["contracts"]
+    assert contract["test_seams"] == [
+        {
+            "modules": ["app.orders.storage"],
+            "tests": ["tests/integration/**", "tests/conftest.py"],
+            "reason": "Integration tests replace the order store.",
+        }
+    ]
+    assert (
+        "  Test seam: app.orders.storage for tests/integration/**, tests/conftest.py; reason: Integration tests replace the order store."
+        in render_briefing(brief, result.context)
+    )

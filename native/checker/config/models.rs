@@ -601,6 +601,14 @@ fn public_modules(value: &mut Value) -> Result<(), String> {
     if value.is_null() {
         return Ok(());
     }
+    relative_module_patterns(value, "public entries")
+}
+
+fn seam_modules(value: &mut Value) -> Result<(), String> {
+    relative_module_patterns(value, "seam modules")
+}
+
+fn relative_module_patterns(value: &mut Value, label: &str) -> Result<(), String> {
     for entry in strings(value) {
         if entry == "." {
             continue;
@@ -609,11 +617,24 @@ fn public_modules(value: &mut Value) -> Result<(), String> {
             .split('.')
             .all(|segment| matches!(segment, "*" | "**") || DOTTED.is_match(segment));
         if !valid {
-            return Err("public entries must be relative dotted module patterns or '.'".to_owned());
+            return Err(format!(
+                "{label} must be relative dotted module patterns or '.'"
+            ));
         }
     }
     let names = strings(value).into_iter().map(str::to_owned).collect();
     *value = unique(names);
+    Ok(())
+}
+
+fn seam_tests(value: &mut Value) -> Result<(), String> {
+    let mut result = Vec::new();
+    for entry in strings(value) {
+        result.push(relative_glob(entry).ok_or_else(|| {
+            "seam test globs must be nonempty project-relative paths without '..'".to_owned()
+        })?);
+    }
+    *value = unique(result);
     Ok(())
 }
 
@@ -648,6 +669,23 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
+static SEAM: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "Seam",
+        vec![
+            required(
+                "modules",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), seam_modules),
+            ),
+            required(
+                "tests",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), seam_tests),
+            ),
+            required("reason", Ty::TrimmedReason),
+        ],
+    )
+});
+
 static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "PackageBoundary",
@@ -672,6 +710,7 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 Ty::Lit(&["public", "mirrored"]),
                 json!("public"),
             ),
+            with_default("test_seams", list(Ty::Model(&SEAM)), json!([])),
         ],
     )
     .after(boundary_after)
@@ -1594,11 +1633,13 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
         }
         if let Some(api) = boundary {
             let set = |key: &str| api.get(key).is_some_and(|value| !value.is_null());
-            let required = api
-                .get("required")
-                .and_then(Value::as_array)
-                .is_some_and(|items| !items.is_empty());
-            if !(required
+            let listed = |key: &str| {
+                api.get(key)
+                    .and_then(Value::as_array)
+                    .is_some_and(|items| !items.is_empty())
+            };
+            if !(listed("required")
+                || listed("test_seams")
                 || set("public")
                 || set("min_imports_to_bundle")
                 || set("min_importers_to_export"))
@@ -1665,6 +1706,7 @@ pub fn default_contract() -> Out {
     contract.insert("min_importers_to_export".to_owned(), Value::Null);
     contract.insert("count_tests".to_owned(), json!(false));
     contract.insert("test_access".to_owned(), json!("public"));
+    contract.insert("test_seams".to_owned(), json!([]));
     contract
 }
 

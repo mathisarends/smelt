@@ -22,7 +22,9 @@ class PrivateModuleImport(Rule):
             "callers and must use the public API. With `test_access: mirrored`, a "
             "test whose tests.mirror path mirrors a module of the package counts as "
             "inside it and may import its private modules; conftest.py and other "
-            "tests stay outside. Test-quality exclusions do not "
+            "tests stay outside. A contract's `test_seams` entry lets tests matching "
+            "its globs import the modules it names, with a stated reason. "
+            "Test-quality exclusions do not "
             "exempt imports; project exclusions and normal suppressions apply. "
             "Layer and feature policies apply independently."
         ),
@@ -38,6 +40,7 @@ class PrivateModuleImport(Rule):
         config=(
             "architecture.packages",
             "architecture.import_graph.type_checking",
+            "architecture.packages.<name>.test_seams",
             "project.test_roots",
             "tests.mirror",
         ),

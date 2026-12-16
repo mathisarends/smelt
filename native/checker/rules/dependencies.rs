@@ -8,9 +8,11 @@ mod fanout;
 mod members;
 mod optional;
 mod permissions;
+mod seams;
 mod unmatched;
 
 pub use optional::startup_loads;
+pub use seams::unused_seams;
 pub use unmatched::unmatched;
 
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
@@ -208,6 +210,11 @@ impl<'a> GraphContext<'a> {
                 .mirrored_modules(path)
                 .iter()
                 .any(|module| is_within(module, contract.package))
+    }
+
+    /// Whether a declared test seam lets the test at `path` import `target`.
+    fn seam_allows(&self, path: &str, target: &str, contract: &ResolvedContract<'_>) -> bool {
+        self.is_test_path(path) && contract.seam_for(path, target).is_some()
     }
 
     /// The module whose attribute a `from` import binds.
