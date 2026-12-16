@@ -3,10 +3,11 @@ use super::{BoundaryImport, GraphContext, ImportFinding, import_violation, join,
 use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
-use crate::checker::config::architecture::ThirdParty;
+use crate::checker::config::architecture::{ImporterPolicy, ThirdParty};
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::{ImportLink, Violation};
 use serde_json::{Value, json};
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 const SHARED_MAY_IMPORT: &str = "shared code and third-party packages, no feature";
@@ -228,6 +229,17 @@ pub fn check_third_party(
         if !policy.denies(&names) {
             continue;
         }
+        let mut chain = Cow::Borrowed(&item.chain);
+        if !item.chain.is_empty()
+            && let Some(owner) = indirect_owner(context, &names)
+        {
+            // Reaching the dependency through an allowed importer needs no grant; a
+            // path around every allowed importer still does.
+            let Some(path) = chain_around(context, &detail.importer, owner) else {
+                continue;
+            };
+            chain = Cow::Owned(path);
+        }
         let key = (detail.importer.as_str(), detail.imported.as_str());
         if !item.chain.is_empty() && reported.contains(&key) {
             continue;
@@ -245,12 +257,54 @@ pub fn check_third_party(
                 message,
                 expected: third_party_expected(policy),
                 hint: Some(third_party_hint(context, detail, layer)),
-                chain: item.chain.clone(),
+                chain: chain.into_owned(),
                 edge: None,
             },
         ));
     }
     found
+}
+
+/// The importer policy with `indirect: allow` that governs every one of `names`.
+fn indirect_owner<'c>(context: &GraphContext<'c>, names: &[&str]) -> Option<&'c ImporterPolicy> {
+    context
+        .request
+        .architecture
+        .importers
+        .iter()
+        .filter(|policy| policy.indirect_allowed)
+        .find(|policy| names.iter().all(|name| policy.governs(name).is_some()))
+}
+
+/// The shortest chain from `module` to a dependency of `owner` that enters no
+/// allowed importer of `owner`.
+fn chain_around(
+    context: &GraphContext<'_>,
+    module: &str,
+    owner: &ImporterPolicy,
+) -> Option<Vec<ImportLink>> {
+    let model = context.model;
+    let path = context.imports.shortest_chain_avoiding(
+        module,
+        model.config.import_graph.include_type_checking,
+        model.scope_roots(),
+        |entered| !owner.allows(entered),
+        |detail| {
+            !skip_import(context, detail)
+                && imported_names(detail)
+                    .iter()
+                    .any(|name| owner.governs(name).is_some())
+        },
+    )?;
+    Some(
+        path.iter()
+            .map(|hop| ImportLink {
+                importer: hop.importer.clone(),
+                imported: hop.imported.clone(),
+                line: Some(hop.line),
+            })
+            .collect(),
+    )
 }
 
 fn imported_names(detail: &ImportDetail) -> Vec<&str> {

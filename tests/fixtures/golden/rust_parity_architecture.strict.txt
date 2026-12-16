@@ -270,6 +270,65 @@ complexity/duplicate-function shop/tools/shapes/two.py:57:1 warning Function und
 complexity/duplicate-function shop/tools/shapes/two.py:5:1 warning Function alpha_copy repeats alpha in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/two.py:63:1 warning Function generic_copy repeats generic in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/two.py:69:1 warning Function nested_blocks_copy repeats nested_blocks in shop/tools/shapes/one.py
+complexity/unused-definition shop/tools/bases.py:10:1 warning class Baseline has no observed use
+complexity/unused-definition shop/tools/bases.py:11:1 warning class Baseball has no observed use
+complexity/unused-definition shop/tools/bases.py:12:1 warning class Database has no observed use
+complexity/unused-definition shop/tools/bases.py:13:1 warning class Base64 has no observed use
+complexity/unused-definition shop/tools/bases.py:14:1 warning class _Base has no observed use
+complexity/unused-definition shop/tools/bases.py:15:1 warning class __ has no observed use
+complexity/unused-definition shop/tools/bases.py:16:1 warning class Based has no observed use
+complexity/unused-definition shop/tools/bases.py:17:1 warning class BaseÄrger has no observed use
+complexity/unused-definition shop/tools/bases.py:18:1 warning class Baseärger has no observed use
+complexity/unused-definition shop/tools/bases.py:19:1 warning class X_Base has no observed use
+complexity/unused-definition shop/tools/bases.py:20:1 warning class _Base_ has no observed use
+complexity/unused-definition shop/tools/bases.py:21:1 warning class ___Base has no observed use
+complexity/unused-definition shop/tools/bases.py:28:1 warning function outer has no observed use
+complexity/unused-definition shop/tools/bases.py:33:1 warning class Outer has no observed use
+complexity/unused-definition shop/tools/bases.py:5:1 warning class BaseRepository has no observed use
+complexity/unused-definition shop/tools/bases.py:6:1 warning class _MessageBase has no observed use
+complexity/unused-definition shop/tools/bases.py:7:1 warning class Base has no observed use
+complexity/unused-definition shop/tools/bases.py:8:1 warning class __Base has no observed use
+complexity/unused-definition shop/tools/bases.py:9:1 warning class Base_Thing has no observed use
+complexity/unused-definition shop/tools/dupes/one.py:1:1 warning class Shared has no observed use
+complexity/unused-definition shop/tools/dupes/one.py:4:1 warning class _Hidden has no observed use
+complexity/unused-definition shop/tools/dupes/sub/three.py:1:1 warning class Shared has no observed use
+complexity/unused-definition shop/tools/dupes/two.py:11:1 warning function nested has no observed use
+complexity/unused-definition shop/tools/dupes/two.py:7:1 warning class Twice has no observed use
+complexity/unused-definition shop/tools/dupes/two.py:8:1 warning class _Hidden has no observed use
+complexity/unused-definition shop/tools/enums/shadowed_elsewhere.py:4:1 warning function function has no observed use
+complexity/unused-definition shop/tools/literals/first.py:101:1 warning function coroutine has no observed use
+complexity/unused-definition shop/tools/literals/first.py:105:1 warning function default_is_skipped has no observed use
+complexity/unused-definition shop/tools/literals/first.py:109:1 warning class Model has no observed use
+complexity/unused-definition shop/tools/literals/first.py:11:6 warning type alias Generic has no observed use
+complexity/unused-definition shop/tools/literals/first.py:58:1 warning function function has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_0.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_1.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_2.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_3.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_4.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_5.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_6.py:1:1 warning function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:15:1 warning function beta has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:21:1 warning function too_short has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:25:1 warning function docstring_is_not_counted has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:31:1 warning function elif_counts has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:38:1 warning function else_does_not_count has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:52:1 warning function generic has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:58:1 warning function nested_blocks has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:5:1 warning function alpha has no observed use
+complexity/unused-definition shop/tools/shapes/one.py:78:1 warning class Holder has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:14:1 warning function alpha_default_differs has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:23:1 warning function beta_not_async has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:29:1 warning function beta_copy has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:36:1 warning function elif_counts_copy has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:43:1 warning function else_does_not_count_copy has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:57:1 warning function undecorated has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:5:1 warning function alpha_copy has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:63:1 warning function generic_copy has no observed use
+complexity/unused-definition shop/tools/shapes/two.py:69:1 warning function nested_blocks_copy has no observed use
+complexity/unused-definition shop/tools/style/sibling.py:39:1 warning function function has no observed use
+complexity/unused-definition shop/tools/style/sibling.py:45:1 warning class Holder has no observed use
+complexity/unused-definition shop/tools/typed_left.py:4:1 warning function later has no observed use
 idioms/prefer-callable-instance shop/tools/shapes/one.py:78:1 hint review Holder.method_is_ignored as __call__ with an operation-based class name
 layout/file-name-convention .config/tool.yml:None:None error filename must use .yaml: .config/tool.yml
 layout/file-name-convention deploy/compose.yml:None:None error filename must use .yaml: deploy/compose.yml
@@ -392,42 +451,6 @@ typing/implicit-keyword-contract shop/tools/shapes/two.py:14:70 warning alpha_de
 typing/implicit-keyword-contract shop/tools/shapes/two.py:5:59 warning alpha_copy accepts arbitrary keys and values through **extra
 typing/prefer-unquoted-annotations shop/tools/literals/first.py:16:9 hint 8 quoted annotation(s); the annotations future import already defers them
 visibility/prefer-private-symbol shop/tools/bases.py:1:1 warning decorator is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/bases.py:28:1 warning outer is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/dupes/two.py:11:1 warning nested is public, but has no observed use outside its module
 visibility/prefer-private-symbol shop/tools/dupes/two.py:1:1 warning decorator is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/enums/shadowed_elsewhere.py:4:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/literals/first.py:101:1 warning coroutine is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/literals/first.py:105:1 warning default_is_skipped is public, but has no observed use outside its module
 visibility/prefer-private-symbol shop/tools/literals/first.py:110:5 warning Model.field is public, but has no observed access outside its class
 visibility/prefer-private-symbol shop/tools/literals/first.py:111:5 warning Model.self_attr is public, but has no observed access outside its class
-visibility/prefer-private-symbol shop/tools/literals/first.py:116:5 warning Model.method is public, but has no observed use outside its class
-visibility/prefer-private-symbol shop/tools/literals/first.py:11:6 warning Generic is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol shop/tools/literals/first.py:58:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/__init__.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_0.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_1.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_2.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_3.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_4.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_5.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/many/copy_6.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:15:1 warning beta is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:21:1 warning too_short is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:25:1 warning docstring_is_not_counted is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:31:1 warning elif_counts is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:38:1 warning else_does_not_count is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:52:1 warning generic is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:58:1 warning nested_blocks is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:5:1 warning alpha is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/one.py:79:5 warning Holder.method_is_ignored is public, but has no observed use outside its class
-visibility/prefer-private-symbol shop/tools/shapes/two.py:14:1 warning alpha_default_differs is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:23:1 warning beta_not_async is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:29:1 warning beta_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:36:1 warning elif_counts_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:43:1 warning else_does_not_count_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:57:1 warning undecorated is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:5:1 warning alpha_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:63:1 warning generic_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/shapes/two.py:69:1 warning nested_blocks_copy is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/style/sibling.py:39:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/typed_left.py:4:1 warning later is public, but has no observed use outside its module

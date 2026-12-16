@@ -124,7 +124,11 @@ def smoke(directory: Path) -> None:
                 "architecture:\n  layers:\n    domain: {path: domain}\n"
                 "  import_graph: {transitive: true}\n"
                 "overrides:\n"
-                "    api: {match: app, rules: {visibility/prefer-private-symbol: warning}}\n"
+                "    api:\n"
+                "      match: app\n"
+                "      rules:\n"
+                "        visibility/prefer-private-symbol: warning\n"
+                "        complexity/unused-definition: warning\n"
             )
             command = [str(binary), "check", "--format", "json"]
             if json.loads(run(command, project))["violations"]:
@@ -132,7 +136,7 @@ def smoke(directory: Path) -> None:
             caller.write_text("")
             edited = json.loads(run(command, project))
             if [finding["rule"] for finding in edited["violations"]] != [
-                "visibility/prefer-private-symbol"
+                "complexity/unused-definition"
             ]:
                 raise AssertionError("installed checker lost the removed caller")
             print(f"Installed and checked {distribution.name}")  # noqa: T201

@@ -132,6 +132,53 @@ impl ImportIndex {
         })
     }
 
+    /// The shortest indirect chain from `module` to an external import that `target`
+    /// accepts, entering only modules that `enter` accepts.
+    pub fn shortest_chain_avoiding(
+        &self,
+        module: &str,
+        include_type_checking: bool,
+        first_party_roots: Option<&[String]>,
+        enter: impl Fn(&str) -> bool,
+        target: impl Fn(&ImportDetail) -> bool,
+    ) -> Option<Vec<&ImportDetail>> {
+        let mut previous: HashMap<&str, &ImportDetail> = HashMap::new();
+        let mut visited: HashSet<&str> = HashSet::from([module]);
+        let mut queue: VecDeque<&str> = VecDeque::from([module]);
+        while let Some(current) = queue.pop_front() {
+            let mut details: Vec<&ImportDetail> = self.imports_of(current).iter().collect();
+            details.sort_by_key(|detail| (&detail.imported, detail.line, detail.column));
+            for detail in details {
+                if !include_type_checking && detail.type_checking {
+                    continue;
+                }
+                if detail.external {
+                    if current == module || !target(detail) {
+                        continue;
+                    }
+                    let mut path = vec![detail];
+                    while let Some(last) = path.last()
+                        && last.importer != module
+                    {
+                        path.push(previous[last.importer.as_str()]);
+                    }
+                    path.reverse();
+                    return Some(path);
+                }
+                if first_party_roots
+                    .is_some_and(|roots| !roots.iter().any(|r| r == detail.top_level()))
+                    || !enter(&detail.imported)
+                    || !visited.insert(detail.imported.as_str())
+                {
+                    continue;
+                }
+                previous.insert(detail.imported.as_str(), detail);
+                queue.push_back(detail.imported.as_str());
+            }
+        }
+        None
+    }
+
     pub fn eager_chains_from(&self, module: &str) -> Vec<Vec<&ImportDetail>> {
         self.chains(module, None, |detail| detail.eager && !detail.type_checking)
     }

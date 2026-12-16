@@ -61,4 +61,3 @@ layout/definition-order app/client.py:38:None error imports appear after later d
 layout/definition-order app/client.py:39:None error imports appear after later definition groups
 layout/definition-order app/client.py:40:None error imports appear after later definition groups
 visibility/foreign-private-access app/__init__.py:4:21 warning production code accesses private module symbol app.models._hidden
-visibility/prefer-private-symbol app/client.py:47:1 warning function is public, but has no observed use outside its module

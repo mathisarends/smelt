@@ -867,6 +867,18 @@ fn check_files(
                     )
                 })?)
             };
+            if configuration_findings
+                && structure_rules
+                    .iter()
+                    .any(|rule| rule.code == "visibility/prefer-private-symbol")
+            {
+                warnings.extend(structure::stale_public_symbols(
+                    request,
+                    &contracts,
+                    &files,
+                    &source_pairs,
+                ));
+            }
             if let Some(index) = &imports {
                 unresolved.extend(index.unresolved().cloned());
                 startup.extend(dependencies::startup_loads(

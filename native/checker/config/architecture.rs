@@ -6,9 +6,34 @@ use serde_json::Value;
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
 
 pub struct ImporterPolicy {
-    pub dependency: String,
+    /// The key: the dependency itself, or the name of a group of dependencies.
+    pub name: String,
+    pub dependencies: Vec<String>,
     pub only: Vec<String>,
     pub reason: Option<String>,
+    /// `indirect: allow`: reaching a dependency through an allowed importer needs no
+    /// third-party grant.
+    pub indirect_allowed: bool,
+}
+
+impl ImporterPolicy {
+    /// The dependency of this policy that `name` lies within.
+    pub fn governs(&self, name: &str) -> Option<&str> {
+        self.dependencies
+            .iter()
+            .find(|dependency| is_within(name, dependency))
+            .map(String::as_str)
+    }
+
+    /// Whether `module` is one of the allowed direct importers.
+    pub fn allows(&self, module: &str) -> bool {
+        self.only
+            .iter()
+            .any(|selector| match selector.strip_suffix(".**") {
+                Some(prefix) => is_within(module, prefix),
+                None => selector == module,
+            })
+    }
 }
 
 pub struct OptionalImports {
@@ -43,25 +68,41 @@ impl Architecture {
             .flatten()
             .map(|(name, layer)| Layer::from_config(name, layer))
             .collect();
+        let shared = string_list(section.get("optional_import_entries"));
         Ok(Self {
             optional_imports: section["optional_imports"]
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(extra, policy)| OptionalImports {
-                    extra: extra.clone(),
-                    entries: string_list(policy.get("entries")),
-                    imports: string_list(policy.get("imports")),
+                .map(|(extra, policy)| {
+                    // The shared entries come first, then the extra's own.
+                    let mut entries = shared.clone();
+                    for entry in string_list(policy.get("entries")) {
+                        if !entries.contains(&entry) {
+                            entries.push(entry);
+                        }
+                    }
+                    OptionalImports {
+                        extra: extra.clone(),
+                        entries,
+                        imports: string_list(policy.get("imports")),
+                    }
                 })
                 .collect(),
             importers: section["importers"]
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(dependency, policy)| ImporterPolicy {
-                    dependency: dependency.clone(),
+                .map(|(name, policy)| ImporterPolicy {
+                    name: name.clone(),
+                    dependencies: if policy["dependencies"].is_array() {
+                        string_list(policy.get("dependencies"))
+                    } else {
+                        vec![name.clone()]
+                    },
                     only: string_list(policy.get("only")),
                     reason: policy["reason"].as_str().map(str::to_owned),
+                    indirect_allowed: policy["indirect"] == "allow",
                 })
                 .collect(),
             features: Features::from_config(&section["features"]),

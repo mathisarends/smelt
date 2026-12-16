@@ -15,9 +15,10 @@ const SUMMARY: [&str; 5] = [
     "unexplained_exclusions",
     "discovery_errors",
 ];
-const NON_LAYOUT: [&str; 6] = [
+const NON_LAYOUT: [&str; 7] = [
     "packages",
     "canonical_exports",
+    "optional_import_entries",
     "optional_imports",
     "importers",
     "import_graph",
@@ -386,6 +387,24 @@ fn describe(entry: &Value, spec: &Value) -> Value {
     described.insert("missing_public".into(), entry["missing_public"].clone());
     if spec["test_access"] != "public" {
         described.insert("test_access".into(), spec["test_access"].clone());
+    }
+    if let Some(entries) = spec["public_symbols"]
+        .as_array()
+        .filter(|items| !items.is_empty())
+    {
+        let entries = entries
+            .iter()
+            .map(|entry| {
+                let names: Vec<Value> = entry["names"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|name| json!(format!("{package}.{}", name.as_str().unwrap_or_default())))
+                    .collect();
+                json!({"names": names, "reason": entry["reason"]})
+            })
+            .collect();
+        described.insert("public_symbols".into(), Value::Array(entries));
     }
     for key in ["type_dispatch", "errors", "navigation", "ordering"] {
         if set(&spec[key]) {

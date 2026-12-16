@@ -294,9 +294,9 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
             "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: error}\n"
             "architecture: {shared: [api]}\n",
             "services/api/src/api/__init__.py": "",
-            "services/api/src/api/views.py": "def helper(): return 1\n",
+            "services/api/src/api/views.py": "def helper(): return 1\nprint(helper())\n",
             "services/web/src/web/__init__.py": "",
-            "services/web/src/web/views.py": "def helper(): return 1\n",
+            "services/web/src/web/views.py": "def helper(): return 1\nprint(helper())\n",
         },
     )
     explicit = _run(
@@ -1537,7 +1537,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 114
+        assert len(set(codes)) == len(codes) == 115
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))
 
@@ -1850,7 +1850,7 @@ class TestInitCommand:
         assert code == 1
         assert err == ""
         report = json.loads(out)
-        assert {"layout/definition-order", "visibility/prefer-private-symbol"} <= {
+        assert {"layout/definition-order", "complexity/unused-definition"} <= {
             finding["rule"] for finding in report["violations"]
         }
 
@@ -1889,8 +1889,8 @@ class TestInitCommand:
         assert config.tests.layout == "none"
         assert {
             "architecture/forbidden-layer-dependency",
+            "complexity/unused-definition",
             "layout/definition-order",
-            "visibility/prefer-private-symbol",
         } <= {v.code for v in check(tmp_path).report.violations}
 
     def test_writes_inferred_config_and_reports_violations(
@@ -2103,9 +2103,9 @@ class TestDebtCommand:
             {
                 "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
                 "app/__init__.py": "",
-                "app/api.py": "def helper(): pass\n",
+                "app/api.py": "def helper(): pass\nprint(helper())\n",
                 "app/legacy/__init__.py": "",
-                "app/legacy/api.py": "def helper(): pass\n",
+                "app/legacy/api.py": "def helper(): pass\nprint(helper())\n",
             },
         )
         monkeypatch.chdir(tmp_path)

@@ -7,6 +7,7 @@ use super::schema::{
 use super::yaml::{Yaml, str_repr};
 use regex::Regex;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
@@ -652,6 +653,19 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
+static PUBLIC_SYMBOLS: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "PublicSymbols",
+        vec![
+            required(
+                "names",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules),
+            ),
+            required("reason", Ty::TrimmedReason),
+        ],
+    )
+});
+
 static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "PackageBoundary",
@@ -675,6 +689,11 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 "test_access",
                 Ty::Lit(&["public", "mirrored"]),
                 json!("public"),
+            ),
+            with_default(
+                "public_symbols",
+                list(Ty::Model(&PUBLIC_SYMBOLS)),
+                json!([]),
             ),
         ],
     )
@@ -727,35 +746,89 @@ fn importer_selectors(value: &mut Value) -> Result<(), String> {
     )
 }
 
+static POLICY_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$").expect("the policy name pattern is valid")
+});
+
 fn dependency_names(value: &mut Value) -> Result<(), String> {
-    check_dotted(
-        value
-            .as_object()
-            .into_iter()
-            .flat_map(|map| map.keys().map(String::as_str)),
-    )
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for (name, policy) in value.as_object().into_iter().flatten() {
+        let listed = policy["dependencies"].as_array();
+        if listed.is_none() {
+            check_dotted([name.as_str()])?;
+        } else if !POLICY_NAME.is_match(name) {
+            return Err(format!(
+                "\"{name}\" must be a policy name of letters, digits, \".\", \"_\" or \"-\""
+            ));
+        }
+        let dependencies: Vec<&str> = match listed {
+            Some(items) => items.iter().filter_map(Value::as_str).collect(),
+            None => vec![name.as_str()],
+        };
+        for dependency in dependencies {
+            if let Some(owner) = owners.get(dependency) {
+                return Err(format!(
+                    "{dependency} is governed by both importers.{owner} and importers.{name}"
+                ));
+            }
+            owners.insert(dependency.to_owned(), name.clone());
+        }
+    }
+    Ok(())
+}
+
+fn unique_dotted(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    required_modules(value)
 }
 
 static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ImporterPolicy",
         vec![
+            optional(
+                "dependencies",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), unique_dotted),
+            ),
             required("only", checked(list(Ty::Str), importer_selectors)),
             optional("reason", Ty::TrimmedReason),
+            with_default("indirect", Ty::Lit(&["allow", "deny"]), json!("deny")),
         ],
     )
 });
 
 static OPTIONAL_IMPORTS: LazyLock<ModelDef> = LazyLock::new(|| {
-    let modules = || checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules);
     ModelDef::new(
         "OptionalImports",
         vec![
-            required("entries", modules()),
-            required("imports", modules()),
+            with_default(
+                "entries",
+                checked(list(Ty::Str), required_modules),
+                json!([]),
+            ),
+            required(
+                "imports",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules),
+            ),
         ],
     )
 });
+
+fn extras_have_entries(out: &mut Out) -> Result<(), String> {
+    if !strings(&out["optional_import_entries"]).is_empty() {
+        return Ok(());
+    }
+    for (extra, policy) in out["optional_imports"].as_object().into_iter().flatten() {
+        if strings(&policy["entries"]).is_empty() {
+            return Err(format!(
+                "optional_imports.{extra} needs entries or optional_import_entries"
+            ));
+        }
+    }
+    Ok(())
+}
 
 pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
@@ -777,6 +850,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
                 json!({}),
             ),
             with_default(
+                "optional_import_entries",
+                checked(list(Ty::Str), required_modules),
+                json!([]),
+            ),
+            with_default(
                 "optional_imports",
                 dict(Ty::Model(&OPTIONAL_IMPORTS)),
                 json!({}),
@@ -795,6 +873,7 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
         ],
     )
+    .after(extras_have_entries)
     .tracked()
 });
 
@@ -1598,11 +1677,13 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
         }
         if let Some(api) = boundary {
             let set = |key: &str| api.get(key).is_some_and(|value| !value.is_null());
-            let required = api
-                .get("required")
-                .and_then(Value::as_array)
-                .is_some_and(|items| !items.is_empty());
-            if !(required
+            let listed = |key: &str| {
+                api.get(key)
+                    .and_then(Value::as_array)
+                    .is_some_and(|items| !items.is_empty())
+            };
+            if !(listed("required")
+                || listed("public_symbols")
                 || set("public")
                 || set("min_imports_to_bundle")
                 || set("min_importers_to_export"))
@@ -1669,6 +1750,7 @@ pub fn default_contract() -> Out {
     contract.insert("min_importers_to_export".to_owned(), Value::Null);
     contract.insert("count_tests".to_owned(), json!(false));
     contract.insert("test_access".to_owned(), json!("public"));
+    contract.insert("public_symbols".to_owned(), json!([]));
     contract
 }
 

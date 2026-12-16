@@ -245,7 +245,7 @@ def repo(tmp_path: Path) -> Path:
         {
             "smelt.yml": CONFIG,
             "app/__init__.py": "",
-            "app/browser.py": "class Browser:\n    def emit(self): pass\n",
+            "app/browser.py": "class Browser:\n    def emit(self): pass\n    def run(self): return self.emit()\n",
             "app/consumer.py": "from .browser import Browser\nBrowser().emit()\n",
         },
     )
@@ -617,7 +617,7 @@ def test_reasoned_api_exception_survives_caching_and_staging(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol] -- Called by plugin hosts.\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol] -- Called by plugin hosts.\n        pass\n    def run(self): return self.emit()\n"
     )
     _git(repo, "add", "app")
     for _ in range(2):
@@ -633,7 +633,7 @@ def test_exception_without_reason_blocks_the_commit(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol]\n        pass\n"
+        "class Browser:\n    def emit(self):  # smelt: ignore[visibility/prefer-private-symbol]\n        pass\n    def run(self): return self.emit()\n"
     )
     _git(repo, "add", "app")
     code, report = _check(repo, capsys)
@@ -654,7 +654,7 @@ def test_first_commit_and_removed_working_config(
         {
             "smelt.yml": CONFIG,
             "app/__init__.py": "",
-            "app/api.py": "def unused(): pass",
+            "app/api.py": "def helper(): pass\nprint(helper())",
         },
     )
     _git(empty, "init", "-q")
@@ -922,7 +922,7 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     (repo / "app/browser.py").write_text(
-        "class Browser:\n    def callback(self): pass\n"
+        "class Browser:\n    def callback(self): pass\n    def run(self): return self.callback()\n"
     )
     _git(repo, "add", "app/browser.py")
     (repo / "app/browser.py").write_text(
