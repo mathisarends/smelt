@@ -6,12 +6,8 @@ from typing import TYPE_CHECKING
 from smelt.analysis.errors import AnalysisError
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError
-from smelt.engine.briefing import (
-    TargetError,
-    build_briefing,
-    render_briefing,
-    resolve_target,
-)
+from smelt.engine.briefing import TargetError, build_briefing, resolve_target
+from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, relative_scope, run_check
 from smelt.engine.guide import build_guide, render_guide, resolve_guide_target
 from smelt.engine.native_core import project_context

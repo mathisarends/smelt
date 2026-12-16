@@ -5,12 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import load_config
-from smelt.engine.briefing import (
-    TargetError,
-    build_briefing,
-    render_briefing,
-    resolve_target,
-)
+from smelt.engine.briefing import TargetError, build_briefing, resolve_target
+from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, CheckOutcome, run_check
 from tests.helpers import FIXTURES, MEMBER_ARCHITECTURES, check, write_project
 
