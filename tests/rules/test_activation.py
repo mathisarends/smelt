@@ -6,12 +6,8 @@ from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.engine.check import (
-    CheckOptions,
-    InvalidOptionError,
-    _resolve_active_rules,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
-    rule_meta,
-)
+from smelt.engine.check import InvalidOptionError
+from smelt.engine.rule_selection import active_rules, rule_meta
 from smelt.engine.rule_settings import RuleSettings, RuleStatus
 from smelt.rules.activation import PolicyActivation
 from smelt.rules.base import Rule
@@ -34,11 +30,16 @@ def _loaded(extra: dict[str, object]) -> LoadedConfig:
     return LoadedConfig(config, Path("smelt.yml"))
 
 
-def _active(extra: dict[str, object], options: CheckOptions | None = None) -> set[str]:
+def _active(
+    extra: dict[str, object],
+    *,
+    select: tuple[str, ...] = (),
+    ignore: tuple[str, ...] = (),
+) -> set[str]:
     return {
         rule.code
-        for rule, _ in _resolve_active_rules(
-            build_rule_set(), _loaded(extra), options or CheckOptions()
+        for rule, _ in active_rules(
+            build_rule_set(), _loaded(extra), select=select, ignore=ignore
         )
     }
 
@@ -358,7 +359,7 @@ def test_a_rules_entry_sets_the_severity_of_a_declared_policy() -> None:
         "rules": {"architecture/forbidden-layer-dependency": "warning"},
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         severity.value
@@ -372,7 +373,7 @@ def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
         "architecture": {"layers": {"domain": {"path": "domain"}}}
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         (severity, rule.default_severity)
@@ -387,7 +388,7 @@ def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
         "rules": {"architecture": "hint"},
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         severity
@@ -458,16 +459,16 @@ def test_family_selection_enables_opt_in_rules_and_replaces_normal_selection() -
         for rule in build_rule_set().rules
         if rule.code.startswith("visibility/")
     }
-    assert _active({}, CheckOptions(select=("visibility",))) == expected
+    assert _active({}, select=("visibility",)) == expected
 
 
 def test_retired_smt_prefix_is_rejected_with_the_upgrade_hint() -> None:
     with pytest.raises(InvalidOptionError, match="code prefixes"):
-        _active({}, CheckOptions(select=("smt3",)))
+        _active({}, select=("smt3",))
 
 
 def test_all_selects_every_supported_rule() -> None:
-    assert _active({}, CheckOptions(select=("ALL",))) == {
+    assert _active({}, select=("ALL",)) == {
         rule.code for rule in build_rule_set().rules
     }
 
@@ -475,18 +476,19 @@ def test_all_selects_every_supported_rule() -> None:
 def test_off_and_ignore_win_over_explicit_selection() -> None:
     active = _active(
         {"rules": {"architecture/import-cycle": "off"}},
-        CheckOptions(select=("ALL",), ignore=("layout",)),
+        select=("ALL",),
+        ignore=("layout",),
     )
     assert "architecture/import-cycle" not in active
     assert not any(code.startswith("layout/") for code in active)
-    assert _active({}, CheckOptions(ignore=("ALL",))) == set()
+    assert _active({}, ignore=("ALL",)) == set()
 
 
 def test_ignore_all_cannot_silence_the_coverage_guard() -> None:
     with pytest.raises(InvalidOptionError, match="strict coverage"):
         _active(
             {"rules": {"architecture/uncovered-source": "error"}},
-            CheckOptions(ignore=("ALL",)),
+            ignore=("ALL",),
         )
 
 
@@ -505,7 +507,7 @@ def test_a_broad_off_leaves_the_coverage_guard_enabled() -> None:
 def test_strict_coverage_still_runs_outside_a_select_prefix() -> None:
     assert "architecture/uncovered-source" in _active(
         {"rules": {"architecture/uncovered-source": "error"}},
-        CheckOptions(select=("architecture",)),
+        select=("architecture",),
     )
 
 
