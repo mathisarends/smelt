@@ -7,6 +7,24 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
+  reports functions, methods, classes, constants and type aliases that no
+  analyzed module, test or entry point uses, private ones included, and
+  recommends deleting them. An unused class is one finding for the class and its
+  methods. Recursion and a class's references to itself do not count as use;
+  quoted annotations, import strings such as `app.plugins:Plugin` and the
+  targets of `[project.scripts]` and `[project.entry-points]` do. Decorated
+  functions, classes with a metaclass, a registering decorator, a third-party
+  ancestor or an `__init_subclass__` ancestor, and modules or classes that
+  reach names through `globals()` or `getattr` with a computed name are not
+  reported. Enable it with `rules: {complexity/unused-definition: warning}`.
+  [Details](docs/rule-selection.md#dead-code).
+  **Compatibility:** `visibility/prefer-private-symbol` no longer reports public
+  functions, methods, constants and type aliases that nothing uses, and
+  `layout/misplaced-static-helper` no longer reports static helpers nothing
+  calls; enable `complexity/unused-definition` to keep finding them. Debt
+  recorded for those findings becomes `meta/resolved-debt`. Entry-point targets
+  and import strings now also count as use for `visibility/prefer-private-symbol`.
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

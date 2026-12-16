@@ -4,6 +4,11 @@ architecture/unclassified-module shop/__main___copy.py:None:None warning shop.__
 architecture/unclassified-module shop/method_copy.py:None:None warning shop.method_copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module shop/suppressed_copy.py:None:None warning shop.suppressed_copy is not part of a feature, layer, shared or composition root
 architecture/unclassified-module shop/untested_copy.py:None:None warning shop.untested_copy is not part of a feature, layer, shared or composition root
+complexity/unused-definition shop/__main___copy.py:1:1 warning function main has no observed use
+complexity/unused-definition shop/domain/order_copy.py:1:1 warning function total has no observed use
+complexity/unused-definition shop/method_copy.py:1:1 warning class Service has no observed use
+complexity/unused-definition shop/suppressed_copy.py:2:1 warning function run has no observed use
+complexity/unused-definition shop/untested_copy.py:1:1 warning function run has no observed use
 idioms/prefer-callable-instance shop/method_copy.py:1:1 hint review Service.run as __call__ with an operation-based class name
 layout/definition-order shop/__init__.py:5:None error imports appear after later definition groups
 layout/definition-order shop/formatted.py:5:None error imports appear after later definition groups
@@ -22,8 +27,3 @@ tests/missing-mirror-test shop/suppressed_copy.py:1:None warning shop.suppressed
 tests/missing-mirror-test shop/topical.py:1:None warning shop.topical has no test at its mirrored path tests/test_topical.py
 tests/missing-mirror-test shop/untested_copy.py:1:None warning shop.untested_copy has no test at its mirrored path tests/test_untested_copy.py
 tests/missing-outcome-check tests/test_tested_copy.py:1:None warning test_run has no recognized outcome assertion
-visibility/prefer-private-symbol shop/__main___copy.py:1:1 warning main is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/domain/order_copy.py:1:1 warning total is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/method_copy.py:2:5 warning Service.run is public, but has no observed use outside its class
-visibility/prefer-private-symbol shop/suppressed_copy.py:2:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/untested_copy.py:1:1 warning run is public, but has no observed use outside its module

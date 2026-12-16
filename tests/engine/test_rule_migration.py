@@ -13,6 +13,9 @@ from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
 from tests.helpers import MEMBER_ARCHITECTURES, write_project
 
+# Rules introduced after the v3 cutover have no previous name to migrate from.
+_ADDED_AFTER_V3 = {"complexity/unused-definition"}
+
 
 def test_catalog_decision_covers_every_builtin_once() -> None:
     document = Path(__file__).parents[2] / "docs/proposals/rule-catalog.md"
@@ -22,7 +25,9 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
     )
     rules = build_rule_set().rules
     actual = [(code, name, v3_rule_name(name)) for code, name in V2_NAMES.items()]
-    assert {target for _, _, target in actual} == {rule.name for rule in rules}
+    assert {target for _, _, target in actual} == {
+        rule.name for rule in rules
+    } - _ADDED_AFTER_V3
     assert sorted(rows) == sorted(actual)
     targets = Counter(name for _, _, name in actual)
     assert len(targets) == 114

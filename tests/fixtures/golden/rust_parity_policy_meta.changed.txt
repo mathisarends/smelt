@@ -1,5 +1,7 @@
 modules: 15, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 1, "unclassified": 9, "uncovered": 0} complete=False
+complexity/unused-definition shop/orders/order_copy.py:1:1 warning class Order has no observed use
+complexity/unused-definition shop/orders/order_copy.py:5:1 warning class Draft has no observed use
 layout/definition-order shop/cart.py:11:None error imports appear after later definition groups
 layout/definition-order shop/checkout.py:15:None error imports appear after later definition groups
 layout/definition-order shop/ignored_caller.py:8:None error imports appear after later definition groups

@@ -18,6 +18,7 @@ rules:
   complexity/forbidden-nested-conditional: error
   complexity/inline-call-argument: error
   complexity/inline-constructor-receiver: warning
+  complexity/unused-definition: error
 
   # Framework checks apply where their imports are present.
   # Enable frameworks/prefer-pydantic-model in validated input packages.

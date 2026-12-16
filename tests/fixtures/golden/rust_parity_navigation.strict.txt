@@ -35,26 +35,18 @@ complexity/excess-attribute-depth app/client.py:92:9 hint review method call thr
 complexity/excess-attribute-depth app/client.py:98:9 hint review method call through self.made.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client.py:99:9 hint review method call through self.built.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/plain/__init__.py:8:9 hint review method call through self.sdk.api; it traverses 2 instance attributes
+complexity/unused-definition app/client.py:170:1 warning function factory has no observed use
+complexity/unused-definition app/client.py:178:1 warning class Shadowed has no observed use
+complexity/unused-definition app/client.py:17:1 warning class Controller has no observed use
+complexity/unused-definition app/client.py:187:1 warning class Annotated has no observed use
 idioms/prefer-callable-instance app/client.py:171:5 hint review Local.go as __call__ with an operation-based class name
 idioms/prefer-callable-instance app/client.py:178:1 hint review Shadowed.use as __call__ with an operation-based class name
 idioms/prefer-callable-instance app/models.py:12:1 hint review Service.run as __call__ with an operation-based class name
 idioms/redundant-name-alias app/models.py:95:1 hint Loop is a second name for class L10
 layout/definition-order app/client.py:52:None error fix definitions in module.Controller#0 have 7 avoidable ordering inversion(s)
-layout/misplaced-static-helper app/client.py:128:5 hint Controller.static is an internal static helper; prefer a private module function
 modeling/mutable-field-in-frozen-dataclass app/models.py:38:5 warning Frozen dataclass Other.values contains mutable dict contents
 typing/prefer-unquoted-annotations app/client.py:26:70 hint fix 1 quoted annotation(s); an annotations future import defers them
 typing/prefer-unquoted-annotations app/models.py:26:13 hint fix 3 quoted annotation(s); the annotations future import already defers them
-visibility/prefer-private-symbol app/client.py:131:5 warning Controller.rebinds is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:135:5 warning Controller.rebinds_import is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:142:5 warning Controller.walrus is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:147:5 warning Controller.except_bind is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:154:5 warning Controller.match_bind is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:160:5 warning Controller.other_receiver is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:163:5 warning Controller.asynchronous is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:170:1 warning factory is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:183:5 warning Shadowed.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:188:5 warning Annotated.setup is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:191:5 warning Annotated.use is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/client.py:19:5 warning Controller.model is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:21:5 warning Controller.loop is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:22:5 warning Controller.near is public, but has no observed access outside its class
@@ -76,6 +68,4 @@ visibility/prefer-private-symbol app/client.py:46:9 warning Controller.built is 
 visibility/prefer-private-symbol app/client.py:47:9 warning Controller.generic is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:48:9 warning Controller.counter is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:50:9 warning Controller.dynamic is public, but has no observed access outside its class
-visibility/prefer-private-symbol app/client.py:52:5 warning Controller.reset is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/client.py:54:9 warning Controller.later is public, but has no observed access outside its class
-visibility/prefer-private-symbol app/client.py:64:5 warning Controller.use is public, but has no observed use outside its class

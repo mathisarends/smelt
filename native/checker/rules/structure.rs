@@ -30,6 +30,7 @@ use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::test_syntax::{self, TestModule};
+use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
 use crate::checker::contracts::Contracts;
 use crate::checker::files::{FileIndex, SourceFile};
@@ -43,7 +44,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 29] = [
+pub const STRUCTURE_RULES: [&str; 30] = [
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -51,6 +52,7 @@ pub const STRUCTURE_RULES: [&str; 29] = [
     "complexity/excess-attribute-depth",
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
+    "complexity/unused-definition",
     "frameworks/fastapi-canon-contract-in-router",
     "frameworks/forbidden-settings-default",
     "idioms/redundant-getattr",
@@ -76,8 +78,9 @@ pub const STRUCTURE_RULES: [&str; 29] = [
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 4] = [
+pub const TEST_READING_RULES: [&str; 5] = [
     "api/prefer-facade-import",
+    "complexity/unused-definition",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
     "visibility/prefer-private-symbol",
@@ -107,7 +110,8 @@ pub struct StructureContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const MEMBER_USAGE_RULES: [&str; 2] = [
+const MEMBER_USAGE_RULES: [&str; 3] = [
+    "complexity/unused-definition",
     "layout/misplaced-static-helper",
     "visibility/prefer-private-symbol",
 ];
@@ -126,7 +130,8 @@ impl<'a> StructureContext<'a> {
     fn member_usage(&self) -> &MemberUsageIndex<'a> {
         shared_fact(&self.member_usage, || {
             let namespaces = project_namespaces(self.sources, &self.files.packages);
-            MemberUsageIndex::new(self.sources, self.tests, namespaces)
+            let entry_points = entry_point_objects(self.files);
+            MemberUsageIndex::new(self.sources, self.tests, namespaces, &entry_points)
         })
     }
 
@@ -220,6 +225,7 @@ fn rule_findings<'r>(
                 findings
             }
             "layout/misplaced-static-helper" => members::check_static_helpers(context),
+            "complexity/unused-definition" => members::check_unused_definitions(context),
             "layout/file-name-convention" => file_naming::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,

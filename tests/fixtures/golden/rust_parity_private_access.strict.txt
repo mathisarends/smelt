@@ -10,6 +10,12 @@ architecture/uncovered-source app/pkg/peer.py:None:None error app/pkg/peer.py is
 architecture/uncovered-source app/pkg/user.py:None:None error app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/service.py:None:None error app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/sibling.py:None:None error app/sibling.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/_private_module.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition app/client.py:102:5 warning method Holder.use has no observed use
+complexity/unused-definition app/client.py:108:5 warning staticmethod Holder.static has no observed use
+complexity/unused-definition app/client.py:117:5 warning method Rebinding.use has no observed use
+complexity/unused-definition app/pkg/user.py:6:1 warning function use has no observed use
+complexity/unused-definition app/sibling.py:5:1 warning function run has no observed use
 idioms/prefer-callable-instance app/client.py:116:1 hint review Rebinding.use as __call__ with an operation-based class name
 idioms/prefer-callable-instance app/service.py:19:1 hint review Images.retain as __call__ with an operation-based class name
 layout/definition-order app/service.py:20:None error fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
@@ -72,24 +78,6 @@ visibility/foreign-private-access app/pkg/user.py:7:12 warning app.pkg.user perf
 visibility/foreign-private-access app/sibling.py:1:22 warning production code accesses private module symbol app.service._normalize
 visibility/foreign-private-access app/sibling.py:6:29 warning production code accesses private module symbol app.service._cache
 visibility/foreign-private-access app/sibling.py:6:45 warning app.sibling performs a private read on app.service.SessionLog._images, owned by app.service; expose an operation on its owner
-visibility/prefer-private-symbol app/__init__.py:11:1 warning lazy is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/_private_module.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol app/client.py:100:9 warning Holder.other is public, but has no observed access outside its class
-visibility/prefer-private-symbol app/client.py:102:5 warning Holder.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:117:5 warning Rebinding.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client.py:122:1 warning nested is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:129:1 warning closures is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:144:1 warning comprehension is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:148:1 warning star_scope is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:154:1 warning rebind_import is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:36:1 warning persist is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:48:1 warning annotated is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:57:1 warning inherited is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:61:1 warning other_classes is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:65:1 warning locals_flow is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:85:1 warning shadowed is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/client.py:90:1 warning blocked is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/pkg/user.py:6:1 warning use is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/service.py:74:1 warning decorate is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/sibling.py:5:1 warning run is public, but has no observed use outside its module
 visibility/redundant-private-delegate app/service.py:23:5 hint retain only forwards to _retain

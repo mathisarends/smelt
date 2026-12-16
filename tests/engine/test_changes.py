@@ -591,7 +591,7 @@ class TestChangedMode:
             config.read_text() + f"\noverrides:\n  members: {{match: app, {policy}}}\n",
             encoding="utf-8",
         )
-        source = f"class Original:\n{decorator}    def emit(self): pass\n"
+        source = f"class Original:\n{decorator}    def emit(self): pass\n    def run(self): return self.emit()\n"
         write_project(repo, {"app/application/service.py": source})
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "original member")
@@ -616,13 +616,18 @@ class TestChangedMode:
         write_project(
             repo,
             {
-                "app/application/service.py": "class Browser:\n    def emit(self): pass",
-                "app/application/consumer.py": "from .service import Browser\nBrowser().emit()",
+                "app/application/service.py": "class Browser:\n    def emit(self): pass\n    def run(self): return self.emit()",
+                "app/application/consumer.py": "from .service import Browser\nBrowser().emit()\nBrowser().run()",
             },
         )
         _git(repo, "add", "-A")
         _git(repo, "commit", "-q", "-m", "external method user")
-        write_project(repo, {"app/application/consumer.py": ""})
+        write_project(
+            repo,
+            {
+                "app/application/consumer.py": "from .service import Browser\nBrowser().run()"
+            },
+        )
 
         [finding] = violations(
             repo,

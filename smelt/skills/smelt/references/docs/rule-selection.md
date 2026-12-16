@@ -54,6 +54,19 @@ smelt check --select visibility/prefer-private-symbol
 The static checker cannot prove a rename is safe. Preserve deliberate public
 interfaces and review external consumers before editing them.
 
+## Dead code
+
+Use `complexity/unused-definition` to find functions, methods, classes,
+constants and type aliases that nothing in the analyzed code uses, public or
+private. It recommends deleting them. `visibility/prefer-private-symbol` leaves
+these definitions to it, so one definition never gets both a rename and a
+removal. Keep a definition that a framework, plugin host or outside consumer
+loads by name with a reasoned exception naming that consumer.
+
+```sh
+smelt check --select complexity/unused-definition
+```
+
 ## Workspace members
 
 In a [uv workspace](configuration.md#uv-workspaces), a member's `smelt.yml` is

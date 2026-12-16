@@ -2,11 +2,14 @@
 //! `smelt.analysis.members.MemberUsageIndex` without its cache.
 use super::bindings::{Names, import_bindings};
 use super::namespace::{Namespace, resolve_dotted, resolve_export, resolve_relative};
-use super::nodes::{names_in, walk_expr_in_field_order, walk_statements, walk_stmt_in_field_order};
+use super::nodes::{
+    names_in, parse_eval, walk_expr_in_field_order, walk_statements, walk_stmt_in_field_order,
+};
+use super::stdlib::is_stdlib;
 use super::test_syntax::TestModule;
 use crate::checker::config::Project;
 use crate::checker::files::SourceFile;
-use crate::checker::rules::explicit_exports;
+use crate::checker::rules::{explicit_exports, is_builtin_exception};
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -20,6 +23,37 @@ const REFLECTION: [&str; 4] = ["getattr", "setattr", "hasattr", "delattr"];
 const REFLECTION_ARGUMENTS: usize = 2;
 const STATICMETHOD: [&str; 2] = ["staticmethod", "builtins.staticmethod"];
 const OBJECT: [&str; 2] = ["object", "builtins.object"];
+/// Calls that reach a module's names through a computed name.
+const MODULE_REFLECTION: [&str; 5] = ["globals", "locals", "vars", "eval", "exec"];
+/// Calls that reach an object's attributes through a computed name.
+const COMPUTED_ACCESS: [&str; 4] = ["getattr", "hasattr", "vars", "dir"];
+/// Class decorators that neither register nor replace the class.
+const PLAIN_DECORATORS: [&str; 7] = [
+    "dataclasses.dataclass",
+    "enum.unique",
+    "functools.total_ordering",
+    "typing.final",
+    "typing.runtime_checkable",
+    "typing_extensions.final",
+    "typing_extensions.runtime_checkable",
+];
+/// Builtin bases besides the exceptions; `type` would make a metaclass.
+const BUILTIN_BASES: [&str; 12] = [
+    "bytearray",
+    "bytes",
+    "complex",
+    "dict",
+    "float",
+    "frozenset",
+    "int",
+    "list",
+    "object",
+    "set",
+    "str",
+    "tuple",
+];
+/// Who uses an object that project metadata names as an entry point.
+const ENTRY_POINT_USER: &str = "pyproject.toml";
 // Slots and custom attribute hooks make renaming a field a runtime contract.
 const ATTRIBUTE_HOOKS: [&str; 5] = [
     "__slots__",
@@ -30,6 +64,8 @@ const ATTRIBUTE_HOOKS: [&str; 5] = [
 ];
 
 type Target = (String, Option<String>);
+/// The first and last line of a definition; references inside it are recursion.
+pub type Span = (usize, usize);
 
 /// A definition's name and its 1-based line and column.
 #[derive(Clone)]
@@ -68,6 +104,38 @@ pub struct Member<'a> {
     pub class_dependencies: bool,
     pub occupied_names: Arc<HashSet<String>>,
     pub module_names: Arc<HashSet<String>>,
+    pub span: Span,
+    /// Its module or class reaches names through computed strings, or a module
+    /// function is public in a package initializer, so it may be used unseen.
+    pub hidden_use: bool,
+}
+
+impl Member<'_> {
+    /// Neither another module, a test, nor code outside its own body refers to it.
+    pub fn unused(&self) -> bool {
+        !self.external_use && self.internal_references.is_empty()
+    }
+}
+
+/// A module-level class with no observed use, including by subclasses.
+pub struct UnusedClass<'a> {
+    pub source: &'a SourceFile,
+    pub node: Definition,
+}
+
+/// A module-level class and what could make an apparent absence of use misleading.
+struct ClassRecord<'a> {
+    source: &'a SourceFile,
+    node: Definition,
+    bases: Vec<Option<String>>,
+    /// No keyword, such as a metaclass, and only decorators known not to register it.
+    plain: bool,
+    /// A metaclass or `__init_subclass__` sees every subclass being defined.
+    hooks_subclasses: bool,
+    /// Defined once, not exported, not public in a package initializer and not in a
+    /// module that reaches its names through computed strings.
+    candidate: bool,
+    references: Vec<usize>,
 }
 
 pub struct AttributeMember<'a> {
@@ -95,10 +163,13 @@ struct FileFacts<'a> {
     imports: BTreeSet<String>,
     loads: BTreeSet<String>,
     stars: BTreeSet<String>,
+    /// Strings spelling an import path to an object, such as `app.plugins:Plugin`.
+    paths: BTreeSet<String>,
     attributes: HashMap<String, Vec<AttributeLine>>,
     bases: Vec<String>,
     attribute_candidates: Vec<AttributeMember<'a>>,
     public_exports: Vec<String>,
+    classes: Vec<ClassRecord<'a>>,
 }
 
 struct Resolved {
@@ -117,13 +188,17 @@ pub struct MemberUsageIndex<'a> {
     inherited: HashSet<Target>,
     public_exports: HashSet<Target>,
     members: Vec<Member<'a>>,
+    unused_classes: Vec<UnusedClass<'a>>,
+    unused_class_keys: HashSet<Target>,
 }
 
 impl<'a> MemberUsageIndex<'a> {
+    /// `entry_points` are the dotted objects project metadata starts; they count as used.
     pub fn new(
         sources: &[(&'a SourceFile, &'a ParsedSource)],
         tests: &[(&'a SourceFile, &'a ParsedSource)],
         namespaces: HashMap<&'a str, Namespace>,
+        entry_points: &[String],
     ) -> Self {
         let mut inputs: Vec<(&SourceFile, &ParsedSource, bool)> = sources
             .iter()
@@ -150,6 +225,8 @@ impl<'a> MemberUsageIndex<'a> {
             inherited: HashSet::new(),
             public_exports: HashSet::new(),
             members: Vec::new(),
+            unused_classes: Vec::new(),
+            unused_class_keys: HashSet::new(),
         };
         for (file, references) in files.iter().zip(resolved) {
             let module = file.source.module.as_str();
@@ -173,8 +250,23 @@ impl<'a> MemberUsageIndex<'a> {
             index.inherited.extend(references.inherited);
             index.public_exports.extend(references.public_exports);
         }
+        for object in entry_points {
+            if let Some(target @ (_, Some(_))) = resolve_dotted(object, &index.namespaces) {
+                for uses in [&mut index.module_uses, &mut index.production_uses] {
+                    uses.entry(target.clone())
+                        .or_default()
+                        .insert(ENTRY_POINT_USER);
+                }
+            }
+        }
         index.files = files;
         index.members = index.resolve_members();
+        index.unused_classes = index.resolve_unused_classes();
+        index.unused_class_keys = index
+            .unused_classes
+            .iter()
+            .map(|class| (class.source.module.clone(), Some(class.node.name.clone())))
+            .collect();
         index
     }
 
@@ -195,6 +287,89 @@ impl<'a> MemberUsageIndex<'a> {
 
     pub fn members(&self) -> &[Member<'a>] {
         &self.members
+    }
+
+    pub fn unused_classes(&self) -> &[UnusedClass<'a>] {
+        &self.unused_classes
+    }
+
+    /// Whether the member belongs to a class with no observed use.
+    pub fn in_unused_class(&self, member: &Member<'_>) -> bool {
+        member.owner.as_ref().is_some_and(|owner| {
+            self.unused_class_keys
+                .contains(&(member.source.module.clone(), Some(owner.name.clone())))
+        })
+    }
+
+    fn resolve_unused_classes(&self) -> Vec<UnusedClass<'a>> {
+        let records: HashMap<Target, &ClassRecord<'a>> = self
+            .files
+            .iter()
+            .flat_map(|file| &file.classes)
+            .map(|class| {
+                let key = (class.source.module.clone(), Some(class.node.name.clone()));
+                (key, class)
+            })
+            .collect();
+        let mut plain: HashMap<Target, bool> = HashMap::new();
+        let mut found = Vec::new();
+        for class in self.files.iter().flat_map(|file| &file.classes) {
+            let module = class.source.module.as_str();
+            let key = (module.to_owned(), Some(class.node.name.clone()));
+            if !class.candidate
+                || !class.references.is_empty()
+                || self.inherited.contains(&key)
+                || self.function_external(module, &class.node.name, false)
+                || !self.plain_ancestry(&key, &records, &mut plain)
+            {
+                continue;
+            }
+            found.push(UnusedClass {
+                source: class.source,
+                node: class.node.clone(),
+            });
+        }
+        found
+    }
+
+    /// Whether every ancestor is a builtin, standard-library or plain project class
+    /// that does not see its subclasses being defined.
+    fn plain_ancestry(
+        &self,
+        key: &Target,
+        records: &HashMap<Target, &ClassRecord<'a>>,
+        memo: &mut HashMap<Target, bool>,
+    ) -> bool {
+        if let Some(known) = memo.get(key) {
+            return *known;
+        }
+        // A cycle is not plain; the entry also stops the recursion.
+        memo.insert(key.clone(), false);
+        let Some(class) = records.get(key) else {
+            return false;
+        };
+        let plain = class.plain
+            && class.bases.iter().all(|base| {
+                let Some(base) = base else {
+                    return false;
+                };
+                let bare = base.strip_prefix("builtins.").unwrap_or(base);
+                if !bare.contains('.') {
+                    return BUILTIN_BASES.contains(&bare) || is_builtin_exception(bare);
+                }
+                match resolve_dotted(base, &self.namespaces) {
+                    Some(target @ (_, Some(_))) => {
+                        records
+                            .get(&target)
+                            .is_some_and(|parent| !parent.hooks_subclasses)
+                            && self.plain_ancestry(&target, records, memo)
+                    }
+                    Some(_) => false,
+                    None => is_stdlib(base),
+                }
+            });
+        memo.insert(key.clone(), plain);
+        plain
     }
 
     fn resolve_members(&self) -> Vec<Member<'a>> {
@@ -224,6 +399,7 @@ impl<'a> MemberUsageIndex<'a> {
                     member.production_external_use = production > local.len();
                     member.internal_references = local
                         .into_iter()
+                        .filter(|line| outside(candidate.span, *line))
                         .collect::<BTreeSet<_>>()
                         .into_iter()
                         .collect();
@@ -431,6 +607,12 @@ fn resolve_references(file: &FileFacts<'_>, namespaces: &HashMap<&str, Namespace
             targets.push(target);
         }
     }
+    // A module path alone names no object, so it does not make the module escape.
+    for path in &file.paths {
+        if let Some(target @ (_, Some(_))) = resolve(path) {
+            targets.push(target);
+        }
+    }
     let mut named = |names: &[String]| -> Vec<Target> {
         names
             .iter()
@@ -507,6 +689,13 @@ fn file_facts<'a>(
     };
     visitor.visit_body(&tree.body);
     let (imports, loads, stars) = reference_names(tree, source);
+    let mut strings = StringLiterals { found: Vec::new() };
+    strings.visit_body(&tree.body);
+    let paths = strings
+        .found
+        .into_iter()
+        .filter_map(|(text, _)| import_path(text))
+        .collect();
     let mut bases = Vec::new();
     for statement in walk_statements(tree) {
         if let Stmt::ClassDef(node) = statement {
@@ -520,6 +709,7 @@ fn file_facts<'a>(
         imports,
         loads,
         stars,
+        paths,
         attributes: visitor
             .uses
             .iter()
@@ -538,6 +728,7 @@ fn file_facts<'a>(
         bases,
         attribute_candidates: Vec::new(),
         public_exports: Vec::new(),
+        classes: Vec::new(),
     };
     if !production {
         return facts;
@@ -572,6 +763,15 @@ fn file_facts<'a>(
         .into_iter()
         .map(|name| format!("{}.{name}", source.module))
         .collect();
+    let defined: HashSet<&str> = tree
+        .body
+        .iter()
+        .filter_map(|statement| match statement {
+            Stmt::FunctionDef(node) => Some(node.name.as_str()),
+            Stmt::ClassDef(node) => Some(node.name.as_str()),
+            _ => None,
+        })
+        .collect();
     let mut name_loads: HashMap<&str, BTreeSet<usize>> = HashMap::new();
     let mut collector = NameLoads { found: Vec::new() };
     collector.visit_body(&tree.body);
@@ -581,6 +781,27 @@ fn file_facts<'a>(
             .or_default()
             .insert(parsed.text.line_at(offset.into()));
     }
+    for (name, lines) in string_references(tree, parsed, &defined) {
+        if let Some(name) = defined.get(name.as_str()) {
+            name_loads.entry(name).or_default().extend(lines);
+        }
+    }
+    let references = |name: &str, span: Span| -> Vec<usize> {
+        name_loads
+            .get(name)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|line| outside(span, *line))
+            .collect()
+    };
+    let reflective = reflective_module(tree);
+    let interface = |name: &str| {
+        exports
+            .as_ref()
+            .is_none_or(|exports| exports.contains(name))
+            || (source.is_package && !name.starts_with('_'))
+    };
     for statement in &tree.body {
         match statement {
             Stmt::FunctionDef(node) => {
@@ -591,47 +812,232 @@ fn file_facts<'a>(
                         .as_ref()
                         .is_some_and(|exports| !exports.contains(name))
                 {
+                    let span = span_of(parsed, statement);
                     facts.candidates.push(Member {
                         source,
                         owner: None,
                         node: function_definition(parsed, node),
                         kind: MemberKind::Function,
-                        internal_references: name_loads
-                            .get(name)
-                            .into_iter()
-                            .flatten()
-                            .copied()
-                            .collect(),
+                        internal_references: references(name, span),
                         external_use: false,
                         production_external_use: false,
                         class_dependencies: false,
                         occupied_names: Arc::clone(&occupied),
                         module_names: Arc::clone(&occupied),
+                        span,
+                        hidden_use: reflective || interface(name),
                     });
                 }
             }
-            Stmt::ClassDef(node)
-                if definitions.get(node.name.as_str()) == Some(&1)
+            Stmt::ClassDef(node) => {
+                let name = node.name.as_str();
+                let single = definitions.get(name) == Some(&1);
+                facts.classes.push(ClassRecord {
+                    source,
+                    node: class_definition(parsed, node),
+                    bases: node
+                        .bases()
+                        .iter()
+                        .map(|base| scope.qualified(base))
+                        .collect(),
+                    plain: node.keywords().is_empty()
+                        && node.decorator_list.iter().all(|decorator| {
+                            let expression = match &decorator.expression {
+                                Expr::Call(call) => call.func.as_ref(),
+                                other => other,
+                            };
+                            scope
+                                .qualified(expression)
+                                .is_some_and(|name| PLAIN_DECORATORS.contains(&name.as_str()))
+                        }),
+                    hooks_subclasses: !node.keywords().is_empty()
+                        || definition_counts(&node.body).contains_key("__init_subclass__"),
+                    candidate: single && !reflective && !interface(name),
+                    references: references(name, span_of(parsed, statement)),
+                });
+                if single
                     && node.decorator_list.is_empty()
                     && node.keywords().is_empty()
                     && node.bases().iter().all(|base| {
                         scope
                             .qualified(base)
                             .is_some_and(|name| OBJECT.contains(&name.as_str()))
-                    }) =>
-            {
-                let shadows = definitions.contains_key("staticmethod");
-                facts.candidates.extend(methods_in(
-                    node, source, parsed, &scope, &visitor, shadows, &occupied,
-                ));
-                facts
-                    .attribute_candidates
-                    .extend(attribute_candidates(node, source, parsed, &visitor));
+                    })
+                {
+                    let shadows = definitions.contains_key("staticmethod");
+                    facts.candidates.extend(methods_in(
+                        node, source, parsed, &scope, &visitor, shadows, &occupied,
+                    ));
+                    facts
+                        .attribute_candidates
+                        .extend(attribute_candidates(node, source, parsed, &visitor));
+                }
             }
             _ => {}
         }
     }
     facts
+}
+
+fn span_of(parsed: &ParsedSource, node: &impl Ranged) -> Span {
+    (
+        parsed.text.line_at(node.start().into()),
+        parsed.text.line_at(node.end().into()),
+    )
+}
+
+fn outside(span: Span, line: usize) -> bool {
+    line < span.0 || line > span.1
+}
+
+/// Lines of the strings that parse as expressions naming one of `names`, such as
+/// quoted annotations.
+fn string_references(
+    tree: &ModModule,
+    parsed: &ParsedSource,
+    names: &HashSet<&str>,
+) -> HashMap<String, BTreeSet<usize>> {
+    let mut strings = StringLiterals { found: Vec::new() };
+    strings.visit_body(&tree.body);
+    let mut found: HashMap<String, BTreeSet<usize>> = HashMap::new();
+    for (text, offset) in strings.found {
+        if !names.iter().any(|name| text.contains(name)) {
+            continue;
+        }
+        let Some(expression) = parse_eval(text) else {
+            continue;
+        };
+        let mut loads = NameLoads { found: Vec::new() };
+        loads.visit_expr(expression.expr());
+        let line = parsed.text.line_at(offset.into());
+        for (name, _) in loads.found {
+            found.entry(name.to_owned()).or_default().insert(line);
+        }
+    }
+    found
+}
+
+/// `module.path:object` or `module.path.object` as a dotted path, the form entry
+/// points and registries use to load an object by name.
+fn import_path(text: &str) -> Option<String> {
+    let dotted = |part: &str| {
+        part.split('.').all(|name| {
+            let mut characters = name.chars();
+            characters
+                .next()
+                .is_some_and(|first| first == '_' || first.is_alphabetic())
+                && characters.all(|next| next == '_' || next.is_alphanumeric())
+        })
+    };
+    match text.split_once(':') {
+        Some((module, object)) if dotted(module) && dotted(object) => {
+            Some(format!("{module}.{object}"))
+        }
+        None if text.contains('.') && dotted(text) => Some(text.to_owned()),
+        _ => None,
+    }
+}
+
+struct StringLiterals<'a> {
+    found: Vec<(&'a str, TextSize)>,
+}
+
+impl<'a> Visitor<'a> for StringLiterals<'a> {
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        if let Expr::StringLiteral(text) = expression {
+            self.found.push((text.value.to_str(), text.start()));
+        }
+        visitor::walk_expr(self, expression);
+    }
+}
+
+/// Whether the module reaches its names through computed strings, such as `globals()`,
+/// a module `__getattr__` or a star import.
+pub fn reflective_module(tree: &ModModule) -> bool {
+    let mut finder = ModuleReflection {
+        found: false,
+        nested: 0,
+    };
+    finder.visit_body(&tree.body);
+    finder.found
+}
+
+/// `nested` counts the enclosing classes and functions: a `__getattr__` method, or
+/// `locals()` inside a function, does not reach the module namespace.
+struct ModuleReflection {
+    found: bool,
+    nested: usize,
+}
+
+impl<'a> Visitor<'a> for ModuleReflection {
+    fn visit_stmt(&mut self, statement: &'a Stmt) {
+        let local = |alias: &ruff_python_ast::Alias| {
+            alias.asname.as_ref().unwrap_or(&alias.name).as_str() == "__all__"
+        };
+        self.found |= match statement {
+            Stmt::FunctionDef(node) => {
+                self.nested == 0 && matches!(node.name.as_str(), "__getattr__" | "__dir__")
+            }
+            Stmt::ImportFrom(node) => node
+                .names
+                .iter()
+                .any(|alias| alias.name.as_str() == "*" || local(alias)),
+            Stmt::Import(node) => node.names.iter().any(local),
+            _ => false,
+        };
+        let scope = matches!(statement, Stmt::FunctionDef(_) | Stmt::ClassDef(_));
+        self.nested += usize::from(scope);
+        visitor::walk_stmt(self, statement);
+        self.nested -= usize::from(scope);
+    }
+
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        if let Expr::Name(name) = expression
+            && match name.id.as_str() {
+                "locals" | "vars" => self.nested == 0,
+                other => MODULE_REFLECTION.contains(&other),
+            }
+        {
+            self.found = true;
+        }
+        visitor::walk_expr(self, expression);
+    }
+}
+
+/// Whether the class reaches attributes through computed names, as dispatch on
+/// `getattr(self, "visit_" + kind)` does.
+fn computed_access(owner: &StmtClassDef) -> bool {
+    let mut finder = ComputedAccess { found: false };
+    for statement in &owner.body {
+        if let Stmt::FunctionDef(node) = statement
+            && matches!(node.name.as_str(), "__getattr__" | "__getattribute__")
+        {
+            return true;
+        }
+        finder.visit_stmt(statement);
+    }
+    finder.found
+}
+
+struct ComputedAccess {
+    found: bool,
+}
+
+impl<'a> Visitor<'a> for ComputedAccess {
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        match expression {
+            Expr::Call(node)
+                if matches!(node.func.as_ref(), Expr::Name(function)
+                    if COMPUTED_ACCESS.contains(&function.id.as_str()))
+                    && !matches!(node.arguments.args.get(1), Some(Expr::StringLiteral(_))) =>
+            {
+                self.found = true;
+            }
+            Expr::Attribute(node) if node.attr.as_str() == "__dict__" => self.found = true,
+            _ => {}
+        }
+        visitor::walk_expr(self, expression);
+    }
 }
 
 fn function_definition(parsed: &ParsedSource, node: &StmtFunctionDef) -> Definition {
@@ -833,6 +1239,7 @@ fn methods_in<'a>(
             .collect(),
     );
     let owner_definition = class_definition(parsed, owner);
+    let hidden_use = computed_access(owner);
     let mut found = Vec::new();
     for statement in &owner.body {
         let Stmt::FunctionDef(node) = statement else {
@@ -869,6 +1276,8 @@ fn methods_in<'a>(
             class_dependencies: kind == MemberKind::StaticMethod && class_dependencies(node, owner),
             occupied_names: Arc::clone(&occupied),
             module_names: Arc::clone(module_names),
+            span: span_of(parsed, statement),
+            hidden_use,
         });
     }
     found

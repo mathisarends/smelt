@@ -1,9 +1,11 @@
-//! visibility/prefer-private-symbol: public module constants and PEP 695 aliases used only inside their module.
+//! Module constants and PEP 695 aliases: public ones used only inside their module
+//! (visibility/prefer-private-symbol) and those nothing uses (complexity/unused-definition).
 use super::members::{is_composition_root, private_name, rename_advice};
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::members::MemberUsageIndex;
+use crate::checker::analysis::members::{MemberUsageIndex, reflective_module};
 use crate::checker::analysis::nodes::{is_upper, parse_eval};
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
+use crate::checker::files::SourceFile;
 use crate::checker::rules::explicit_exports;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
@@ -13,12 +15,23 @@ use ruff_python_ast::{
 use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
-const REFLECTION: [&str; 5] = ["globals", "locals", "vars", "eval", "exec"];
+/// A module constant or PEP 695 alias that no other module uses.
+pub(super) struct ModuleSymbol<'a> {
+    pub source: &'a SourceFile,
+    pub name: &'a str,
+    pub kind: &'static str,
+    pub line: usize,
+    pub column: usize,
+    /// Lines in its module that load it or name it in a string, outside its own statement.
+    pub references: Vec<usize>,
+    occupied: Arc<HashSet<String>>,
+}
 
-pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+/// Single-binding constants and aliases of the assessable modules without outside use.
+pub(super) fn module_symbols<'a>(context: &StructureContext<'a>) -> Vec<ModuleSymbol<'a>> {
     let usage = context.member_usage();
-    let scope = MemberUsageIndex::usage_scope(context.project);
     let mut sources: Vec<_> = context
         .sources
         .iter()
@@ -26,68 +39,106 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect();
     sources.sort_by(|left, right| left.0.path.cmp(&right.0.path));
     let mut found = Vec::new();
-    for (source, parsed) in sources {
+    for &&(source, parsed) in &sources {
         let module = source.module.as_str();
         if is_composition_root(context, module) {
             continue;
         }
         let tree = parsed.module();
-        let candidates: Vec<(&str, &Expr, &str)> = candidates(tree)
+        let candidates: Vec<(&str, &Stmt, &Expr, &str)> = candidates(tree)
             .into_iter()
-            .filter(|(name, _, _)| {
-                !name.starts_with('_') && !usage.module_name_used_externally(module, name)
-            })
+            .filter(|(name, ..)| !usage.module_name_used_externally(module, name))
             .collect();
-        if candidates.is_empty() || reflective(tree) {
+        if candidates.is_empty() || reflective_module(tree) {
             continue;
         }
         let Some(exports) = explicit_exports(tree) else {
             continue;
         };
         let bindings = binding_counts(tree);
-        let mut loads: HashMap<&str, BTreeSet<usize>> = HashMap::new();
+        let mut loads: HashMap<String, BTreeSet<usize>> = HashMap::new();
         for node in nodes_below_module(tree) {
-            if let TreeNode::Expression(Expr::Name(name)) = node
-                && name.ctx == ExprContext::Load
-            {
-                loads
-                    .entry(name.id.as_str())
-                    .or_default()
-                    .insert(parsed.text.line_at(name.start().into()));
+            let TreeNode::Expression(expression) = node else {
+                continue;
+            };
+            let line = parsed.text.line_at(expression.start().into());
+            let names = match expression {
+                Expr::Name(name) if name.ctx == ExprContext::Load => vec![name.id.to_string()],
+                Expr::StringLiteral(text)
+                    if candidates
+                        .iter()
+                        .any(|(name, ..)| text.value.to_str().contains(name)) =>
+                {
+                    quoted_names(text.value.to_str())
+                }
+                _ => continue,
+            };
+            for name in names {
+                loads.entry(name).or_default().insert(line);
             }
         }
         let api = api_names(tree, module, &exports, usage);
-        let occupied: HashSet<String> = bindings.keys().map(|name| (*name).to_owned()).collect();
-        for (name, target, kind) in candidates {
+        let occupied: Arc<HashSet<String>> =
+            Arc::new(bindings.keys().map(|name| (*name).to_owned()).collect());
+        for (name, statement, target, kind) in candidates {
             if bindings.get(name) != Some(&1) || api.contains(name) {
                 continue;
             }
-            let suggested = private_name(name, &occupied);
+            let first = parsed.text.line_at(statement.start().into());
+            let last = parsed.text.line_at(statement.end().into());
             let (line, column) = parsed.text.position(target.start().into());
-            let references: Vec<usize> = loads.get(name).into_iter().flatten().copied().collect();
-            found.push(StructureFinding {
-                message: format!(
-                    "{name} is public, but has no observed use outside its module or public-signature evidence"
-                ),
-                path: source.path.clone(),
-                position: Some((line, column + 1)),
-                source_module: Some(module.to_owned()),
-                target_module: Some(format!("{module}.{name}")),
-                expected: json!({
-                    "kind": kind,
-                    "member": name,
-                    "suggested_name": suggested,
-                    "internal_references": references,
-                    "usage_scope": scope,
-                    "automatic_rename": false,
-                }),
-                hint: format!(
-                    "Unless public by design, {}; otherwise export it or suppress visibility/prefer-private-symbol with a reason.",
-                    rename_advice(name, &suggested)
-                ),
-                ..StructureFinding::default()
+            found.push(ModuleSymbol {
+                source,
+                name,
+                kind,
+                line,
+                column: column + 1,
+                references: loads
+                    .get(name)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|line| *line < first || *line > last)
+                    .collect(),
+                occupied: Arc::clone(&occupied),
             });
         }
+    }
+    found
+}
+
+pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let scope = MemberUsageIndex::usage_scope(context.project);
+    let mut found = Vec::new();
+    for symbol in module_symbols(context) {
+        let name = symbol.name;
+        if name.starts_with('_') || symbol.references.is_empty() {
+            continue;
+        }
+        let module = symbol.source.module.as_str();
+        let suggested = private_name(name, &symbol.occupied);
+        found.push(StructureFinding {
+            message: format!(
+                "{name} is public, but has no observed use outside its module or public-signature evidence"
+            ),
+            path: symbol.source.path.clone(),
+            position: Some((symbol.line, symbol.column)),
+            source_module: Some(module.to_owned()),
+            target_module: Some(format!("{module}.{name}")),
+            expected: json!({
+                "kind": symbol.kind,
+                "member": name,
+                "suggested_name": suggested,
+                "internal_references": symbol.references,
+                "usage_scope": scope,
+                "automatic_rename": false,
+            }),
+            hint: format!(
+                "Unless public by design, {}; otherwise export it or suppress visibility/prefer-private-symbol with a reason.",
+                rename_advice(name, &suggested)
+            ),
+            ..StructureFinding::default()
+        });
     }
     found
 }
@@ -100,7 +151,7 @@ fn nodes_below_module(tree: &ModModule) -> Vec<TreeNode<'_>> {
 }
 
 /// Single unconditional uppercase assignments and type aliases at top level.
-fn candidates(tree: &ModModule) -> Vec<(&str, &Expr, &'static str)> {
+fn candidates(tree: &ModModule) -> Vec<(&str, &Stmt, &Expr, &'static str)> {
     let mut found = Vec::new();
     for statement in &tree.body {
         let (target, kind) = match statement {
@@ -112,7 +163,7 @@ fn candidates(tree: &ModModule) -> Vec<(&str, &Expr, &'static str)> {
         if let Expr::Name(name) = target
             && (kind == "type-alias" || is_upper(name.id.as_str()))
         {
-            found.push((name.id.as_str(), target, kind));
+            found.push((name.id.as_str(), statement, target, kind));
         }
     }
     found
@@ -381,43 +432,6 @@ impl<'a> Visitor<'a> for AllNames {
 }
 
 /// Module namespace reflection, star imports or a re-bound `__all__`.
-fn reflective(tree: &ModModule) -> bool {
-    let mut finder = Reflection { found: false };
-    finder.visit_body(&tree.body);
-    finder.found
-}
-
-struct Reflection {
-    found: bool,
-}
-
-impl<'a> Visitor<'a> for Reflection {
-    fn visit_stmt(&mut self, statement: &'a Stmt) {
-        let local = |alias: &ruff_python_ast::Alias| {
-            alias.asname.as_ref().unwrap_or(&alias.name).as_str() == "__all__"
-        };
-        self.found |= match statement {
-            Stmt::FunctionDef(node) => matches!(node.name.as_str(), "__getattr__" | "__dir__"),
-            Stmt::ImportFrom(node) => node
-                .names
-                .iter()
-                .any(|alias| alias.name.as_str() == "*" || local(alias)),
-            Stmt::Import(node) => node.names.iter().any(local),
-            _ => false,
-        };
-        visitor::walk_stmt(self, statement);
-    }
-
-    fn visit_expr(&mut self, expression: &'a Expr) {
-        if let Expr::Name(name) = expression
-            && REFLECTION.contains(&name.id.as_str())
-        {
-            self.found = true;
-        }
-        visitor::walk_expr(self, expression);
-    }
-}
-
 /// Every binding of a name, like `module_symbols._bindings`.
 fn binding_counts(tree: &ModModule) -> HashMap<&str, usize> {
     let mut counter = Bindings {
