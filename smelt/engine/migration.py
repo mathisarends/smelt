@@ -20,12 +20,14 @@ from smelt.config.models import (
     UNCOVERED_SOURCE,
     PackageBoundary,
 )
+from smelt.engine.merge_keys import expand_merge_keys, restore_merge_keys
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import replacement_selectors, v2_rule_name, v2_rule_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
+    from smelt.engine.merge_keys import MergeKey
     from smelt.rules.base import RuleContract, RuleSet
 
 _CURRENT_VERSION = 3
@@ -70,7 +72,7 @@ class LayerModuleMigration:
         architecture = root.get("architecture")
         if not isinstance(architecture, CommentedMap):
             return Migration(text, ())
-        before = deepcopy(root)
+        original = _Original(text, deepcopy(root))
         architecture = _detach_merged_modules(root, architecture)
         legacy = architecture.pop("modules", None)
         if isinstance(legacy, CommentedMap):
@@ -96,9 +98,7 @@ class LayerModuleMigration:
                     legacy=legacy,
                 )
         notes = ["Moved architecture.modules to layer modules lists."]
-        return _dump(
-            yaml, root, before, text=text, notes=notes if root != before else []
-        )
+        return _dump(yaml, root, original, notes=notes if root != original.tree else [])
 
 
 def _detach_merged_modules(
@@ -200,11 +200,12 @@ def migrate_policy(
 ) -> Migration:
     yaml, root = _load(text)
     before = deepcopy(root)
+    original = _Original(text, before, expand_merge_keys(root))
     notes: list[str] = []
     if review:
         _v3_layout(root, notes, review=True)
         _split_merged_rules(root)
-        return _dump(yaml, root, before, text=text, notes=notes)
+        return _dump(yaml, root, original, notes=notes)
     _structure(root)
     _coverage(root, notes)
     catalog = build_rule_set(lazy=True)
@@ -239,7 +240,7 @@ def migrate_policy(
                     ignore.insert(index + 1, extra)
     configured = inherited_rules | _configured_rules(root.get("rules"), catalog)
     return replace(
-        _dump(yaml, root, before, text=text, notes=notes), configured_rules=configured
+        _dump(yaml, root, original, notes=notes), configured_rules=configured
     )
 
 
@@ -264,6 +265,7 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
     """
     yaml, root = _load(text)
     before = deepcopy(root)
+    original = _Original(text, before, expand_merge_keys(root))
     notes: list[str] = []
     for path, name, severity in entries:
         settings = root
@@ -274,7 +276,7 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
             notes.append(
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
-    return _dump(yaml, root, before, text=text, notes=notes)
+    return _dump(yaml, root, original, notes=notes)
 
 
 def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:
@@ -416,19 +418,46 @@ def _load(text: str) -> tuple[YAML, CommentedMap]:
     return yaml, root
 
 
+class _Original(NamedTuple):
+    """A file as loaded: its text, a copy of its tree and the merge keys it used."""
+
+    text: str
+    tree: CommentedMap
+    merges: tuple[MergeKey, ...] = ()
+
+
 def _dump(
-    yaml: YAML,
-    root: CommentedMap,
-    before: CommentedMap,
-    *,
-    text: str,
-    notes: list[str],
+    yaml: YAML, root: CommentedMap, original: _Original, *, notes: list[str]
 ) -> Migration:
-    if root == before:
-        return Migration(text, tuple(notes))
+    if root == original.tree:
+        return Migration(original.text, tuple(notes))
+    output = _write(yaml, root)
+    if original.merges:
+        restored = restore_merge_keys(root, original.merges)
+        candidate = _write(yaml, root)
+        if _resolved(candidate) == _resolved(output):
+            output = candidate
+            notes.extend(
+                f"Wrote out {path} without <<: its anchored source changed shape in version 3."
+                for path in restored
+            )
+        else:
+            notes.append(
+                "Wrote out every << merge: the restored anchors did not resolve "
+                "to the same policy."
+            )
+    return Migration(output, tuple(notes))
+
+
+def _write(yaml: YAML, root: CommentedMap) -> str:
     output = io.StringIO()
     yaml.dump(root, output)
-    return Migration(output.getvalue(), tuple(notes))
+    return output.getvalue()
+
+
+def _resolved(text: str) -> object:
+    loader = YAML(typ="safe", pure=True)
+    return loader.load(text)
 
 
 def _coverage(root: CommentedMap, notes: list[str]) -> None:
