@@ -2,6 +2,7 @@
 mod attribute_reflection;
 mod class_names;
 mod coverage;
+mod declared_public;
 mod deep_reexports;
 mod docstrings;
 mod duplicate_functions;
@@ -40,6 +41,7 @@ use crate::checker::rules::{reads_fact, shared_fact};
 use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
+pub use declared_public::stale as stale_public_symbols;
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -240,7 +242,7 @@ fn rule_findings<'r>(
                 findings.extend(members::check_internal_attributes(context));
                 findings.extend(members::check_test_only_functions(context));
                 findings.extend(members::check_test_only_attributes(context));
-                findings
+                declared_public::undeclared(findings, context.contracts)
             }
             "visibility/foreign-private-access" => private_access::check(context),
             "api/deep-reexport" => deep_reexports::check(context),

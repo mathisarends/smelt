@@ -651,6 +651,19 @@ fn boundary_after(out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
+static PUBLIC_SYMBOLS: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "PublicSymbols",
+        vec![
+            required(
+                "names",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules),
+            ),
+            required("reason", Ty::TrimmedReason),
+        ],
+    )
+});
+
 static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "PackageBoundary",
@@ -674,6 +687,11 @@ static PACKAGE_BOUNDARY: LazyLock<ModelDef> = LazyLock::new(|| {
                 "test_access",
                 Ty::Lit(&["public", "mirrored"]),
                 json!("public"),
+            ),
+            with_default(
+                "public_symbols",
+                list(Ty::Model(&PUBLIC_SYMBOLS)),
+                json!([]),
             ),
         ],
     )
@@ -1621,11 +1639,13 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
         }
         if let Some(api) = boundary {
             let set = |key: &str| api.get(key).is_some_and(|value| !value.is_null());
-            let required = api
-                .get("required")
-                .and_then(Value::as_array)
-                .is_some_and(|items| !items.is_empty());
-            if !(required
+            let listed = |key: &str| {
+                api.get(key)
+                    .and_then(Value::as_array)
+                    .is_some_and(|items| !items.is_empty())
+            };
+            if !(listed("required")
+                || listed("public_symbols")
                 || set("public")
                 || set("min_imports_to_bundle")
                 || set("min_importers_to_export"))
@@ -1692,6 +1712,7 @@ pub fn default_contract() -> Out {
     contract.insert("min_importers_to_export".to_owned(), Value::Null);
     contract.insert("count_tests".to_owned(), json!(false));
     contract.insert("test_access".to_owned(), json!("public"));
+    contract.insert("public_symbols".to_owned(), json!([]));
     contract
 }
 

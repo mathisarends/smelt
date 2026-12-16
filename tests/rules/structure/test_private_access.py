@@ -665,3 +665,62 @@ def test_attribute_package_boundary_does_not_relax_private_symbols(
     )
     found = violations(root, SELECT)
     assert sorted((v.expected or {})["kind"] for v in found) == ["attribute", "symbol"]
+
+
+_FAMILY = (
+    "class Base:\n"
+    "    def __init__(self) -> None:\n"
+    "        self._live = False\n"
+    "class One(Base):\n"
+    "    pass\n"
+    "class Two(Base):\n"
+    "    pass\n"
+    "class Other:\n"
+    "    def __init__(self) -> None:\n"
+    "        self._live = True\n"
+)
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    ["One | Two", "Union[One, Two]", "One | Two | None", "Optional[One]"],
+)
+def test_a_union_of_classes_with_one_owner_reports_the_access(
+    tmp_path: Path, annotation: str
+) -> None:
+    source = (
+        "from typing import Optional, Union\n"
+        "from app.session import One, Two\n"
+        f"def union(item: {annotation}) -> bool:\n"
+        "    return item._live\n"
+        f"def local() -> None:\n"
+        f"    item: {annotation} = make()\n"
+        "    item._live = True\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    found = violations(root, SELECT)
+
+    assert [(v.line, (v.expected or {})["owner_class"]) for v in found] == [
+        (4, "app.session.Base"),
+        (7, "app.session.Base"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    # Different owners, an unknown member and a builtin keep the access unknown.
+    ["One | Other", "One | Unknown", "One | int"],
+)
+def test_a_union_without_one_known_owner_stays_silent(
+    tmp_path: Path, annotation: str
+) -> None:
+    source = (
+        "from app.session import One, Other\n"
+        "from elsewhere import Unknown\n"
+        f"def union(item: {annotation}) -> bool:\n"
+        "    return item._live\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []
