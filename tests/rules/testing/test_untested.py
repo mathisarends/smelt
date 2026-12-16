@@ -174,3 +174,29 @@ def test_declared_assembly_modules_need_no_mirrored_test(
     assert [found.path for found in violations(root, ONLY_TST012)] == [
         "app/billing/invoice.py"
     ]
+
+
+@pytest.mark.parametrize(
+    ("tests", "warned"), [("{}", True), ("{layout: mirror}", False)]
+)
+def test_enabling_the_rule_without_the_mirror_layout_is_a_warning(
+    tmp_path: Path, tests: str, warned: bool
+) -> None:
+    root = _project(tmp_path, {"app/billing/invoice.py": BEHAVIOUR}, tests=tests)
+    path = root / "smelt.yml"
+    path.write_text(
+        path.read_text(encoding="utf-8")
+        + "rules: {tests/missing-mirror-test: error}\n",
+        encoding="utf-8",
+    )
+
+    found = [v for v in violations(root) if v.code == "meta/missing-rule-policy"]
+
+    assert [v.message for v in found] == (
+        [
+            "rules.tests/missing-mirror-test enables tests/missing-mirror-test "
+            "without tests.layout: mirror"
+        ]
+        if warned
+        else []
+    )

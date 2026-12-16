@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from smelt.diagnostics.report import LineReader
     from smelt.engine.check import CheckOutcome
     from smelt.engine.staged import StagedProject
+    from smelt.rules.base import RuleContract
 
 
 def check(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -223,9 +224,15 @@ def _rule_brief(
         group_by=doc.group_by,
         subject=doc.subject,
         # A rule that is on by default has no entry to add.
-        enable=usage.enable if state == "off" and usage.requires is None else "",
+        enable=usage.enable if state == "off" and not _activated(rule) else "",
         requires=(usage.requires or "") if state == "needs policy" else "",
     )
+
+
+def _activated(rule: RuleContract) -> bool:
+    """Whether declaring the rule's policy enables it, so no rules entry is needed."""
+    activation = getattr(rule, "activation", None)
+    return activation is not None and activation.required
 
 
 def _split_selectors(raw: str | None) -> tuple[str, ...]:

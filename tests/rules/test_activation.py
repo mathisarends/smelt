@@ -522,3 +522,20 @@ def test_catalog_exposes_every_rule_activation_decision() -> None:
             assert isinstance(activation, PolicyActivation)
             assert activation.description.strip()
             assert not rule_meta(rule).enabled_by_default
+
+
+def test_the_mirror_layout_is_required_but_does_not_enable_mirror_reviews() -> None:
+    rules = build_rule_set()
+    rule = rules.lookup("tests/missing-mirror-test")
+    assert rule is not None
+    without = RuleSettings(rules, _loaded({}))
+    mirrored = RuleSettings(rules, _loaded({"tests": {"layout": "mirror"}}))
+
+    assert without.status(rule) == RuleStatus("needs policy")
+    assert mirrored.status(rule) == RuleStatus("off")
+    assert "tests/missing-mirror-test" not in _checked({"tests": {"layout": "mirror"}})
+    assert rule_meta(rule).activation == {
+        "mode": "explicit",
+        "description": "Enable by rule setting or --select. "
+        "It finds nothing unless tests.layout is mirror.",
+    }

@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// The policy each rule enforces; enabling it without the policy checks nothing.
-const REQUIRED: [(&str, &str); 4] = [
+const REQUIRED: [(&str, &str); 5] = [
     (
         "api/forbidden-module-import",
         "architecture.packages.<name>.public",
@@ -27,6 +27,8 @@ const REQUIRED: [(&str, &str); 4] = [
         "architecture.packages.<name>.min_importers_to_export",
     ),
     ("layout/import-style-convention", "style.imports"),
+    // Declaring the layout does not enable the rule, so nothing else reports its absence.
+    ("tests/missing-mirror-test", "tests.layout: mirror"),
 ];
 
 /// What meta/missing-rule-policy reads from the run.
@@ -119,6 +121,13 @@ fn violation(
 /// The modules where the rule finds the policy it enforces.
 fn covered_modules<'a>(inputs: &PolicyInputs<'a>, code: &str, option: &str) -> HashSet<&'a str> {
     let modules = inputs.files.sources.keys().map(String::as_str);
+    if code == "tests/missing-mirror-test" {
+        return if inputs.request.tests.layout == "mirror" {
+            modules.collect()
+        } else {
+            HashSet::new()
+        };
+    }
     if code == "layout/import-style-convention" {
         return modules
             .filter(|module| inputs.contracts.policy_for(module, "imports").is_some())

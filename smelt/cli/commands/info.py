@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import yaml
 
@@ -20,6 +21,7 @@ from smelt.engine.rule_settings import (
     rule_usage,
 )
 from smelt.engine.schema import config_json_schema
+from smelt.rules.activation import FRAMEWORK_IMPORTS
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import retired_hint
 
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
+    from smelt.analysis.files import FileIndex
     from smelt.diagnostics.report import RuleMeta
     from smelt.rules.base import RuleSet
 
@@ -143,12 +146,20 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             entry = meta.to_json()
             entry.update(_status_json(statuses[meta.code]))
             if counts is not None:
-                entry["findings"] = counts.get(meta.code)
+                entry["findings"] = counts.findings.get(meta.code)
+                if meta.code in FRAMEWORK_IMPORTS:
+                    entry["framework_imported"] = meta.code not in counts.unused
             entries.append(entry)
         console.print(json.dumps(entries, indent=2))
         return EXIT_OK
-    if counts is not None:
-        _print_queue(console, metas, counts)
+    if counts is not None and settings is not None:
+        # A declared requirement makes its rule the next step to take.
+        declared = {
+            rule.code: description
+            for rule in selected
+            if (description := settings.declared_requirement(rule)) is not None
+        }
+        _print_queue(console, metas, counts, declared=declared)
         return EXIT_OK
     width = max((len(meta.name) for meta in metas), default=0)
     console.print(f"  {'rule':<{width}} {'status':<12} severity")
@@ -229,7 +240,7 @@ _STATUS_LEGEND = (
     ("off", "  off: not enabled; add it under rules: (catalog severity shown)"),
     (
         "needs policy",
-        "  needs policy: declare its policy before enabling it; `smelt explain CODE` names it",
+        "  needs policy: declare the policy it needs first; `smelt explain CODE` names it",
     ),
 )
 
@@ -253,40 +264,95 @@ def _project_settings(
         return None
 
 
-def _finding_counts(
-    args: argparse.Namespace, cwd: Path, codes: set[str]
-) -> dict[str, int]:
+class _Counts(NamedTuple):
+    findings: dict[str, int]
+    # framework rules whose libraries no source module imports
+    unused: frozenset[str]
+
+
+def _finding_counts(args: argparse.Namespace, cwd: Path, codes: set[str]) -> _Counts:
     """Findings per rule when only ``codes`` run, before debt."""
     loaded = load_project_config(getattr(args, "config", None), cwd)
     outcome = run_check(
         loaded, CheckOptions(select=tuple(sorted(codes)), use_debt=False)
     )
     found = Counter(v.code for v in outcome.unfiltered if v.code in codes)
-    return {code: found[code] for code in codes}
+    findings = {code: found[code] for code in codes}
+    imported = _imported_roots(outcome.context.files)
+    unused = frozenset(
+        code
+        for code in codes
+        if (roots := FRAMEWORK_IMPORTS.get(code)) and not roots & imported
+    )
+    return _Counts(findings, unused)
+
+
+# A text scan: an import inside a string can only keep a framework rule listed.
+_IMPORT = re.compile(
+    r"^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)|import[ \t]+([\w. \t,]+))", re.MULTILINE
+)
+
+
+def _imported_roots(files: FileIndex) -> set[str]:
+    """Top-level packages that the project's source modules import."""
+    roots: set[str] = set()
+    for source in files.sources.values():
+        for match in _IMPORT.finditer(files.read_text(source.path)):
+            names = [match[1]] if match[1] else match[2].split(",")
+            roots.update(
+                words[0].split(".")[0] for name in names if (words := name.split())
+            )
+    return roots
 
 
 def _print_queue(
-    console: Console, metas: list[RuleMeta], counts: dict[str, int]
+    console: Console,
+    metas: list[RuleMeta],
+    counts: _Counts,
+    *,
+    declared: dict[str, str],
 ) -> None:
     """Undecided rules, the cheapest to enable first."""
+    findings = counts.findings
     ready = sorted(
-        (meta for meta in metas if meta.code in counts),
-        key=lambda meta: (counts[meta.code], meta.code),
+        (
+            meta
+            for meta in metas
+            if meta.code in findings and meta.code not in counts.unused
+        ),
+        key=lambda meta: (findings[meta.code], meta.code),
     )
     width = max((len(meta.name) for meta in ready), default=0)
     console.print(f"  {'findings':>8}  {'rule':<{width}} severity")
     for meta in ready:
         console.print(
-            f"  {counts[meta.code]:>8}  {meta.name:<{width}} "
+            f"  {findings[meta.code]:>8}  {meta.name:<{width}} "
             f"{meta.default_severity.value}"
         )
-    waiting = [meta for meta in metas if meta.code not in counts]
+    for meta in ready:
+        if (requirement := declared.get(meta.code)) is not None:
+            policy = requirement[0].lower() + requirement[1:].rstrip(".")
+            console.print(
+                f"\nnext step: {policy}, so {meta.name} can run "
+                f"({findings[meta.code]} findings)."
+            )
+    unused = [meta for meta in metas if meta.code in counts.unused]
+    if unused:
+        console.print(
+            "\nnot used here (no source module imports the library it reviews): "
+            + ", ".join(
+                f"{meta.name} ({' or '.join(sorted(FRAMEWORK_IMPORTS[meta.code]))})"
+                for meta in unused
+            )
+        )
+    waiting = [meta for meta in metas if meta.code not in findings]
     if waiting:
         console.print(
-            "\nneeds policy (declare its policy to enable it): "
+            "\nneeds policy (declare the policy it needs first; "
+            "`smelt explain CODE` names it): "
             + ", ".join(meta.name for meta in waiting)
         )
-    clean = sum(counts[meta.code] == 0 for meta in ready)
+    clean = sum(findings[meta.code] == 0 for meta in ready)
     console.print(
         f"\n{clean} of {len(ready)} rules have no findings and can be enabled as they are. "
         "Adopt the others one rule per change, or record their findings with `smelt debt`. "
