@@ -20,6 +20,15 @@ api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 hint fix import these n
 api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 hint fix import these names from the existing app.sub package API
 complexity/duplicate-function app/client.py:47:1 warning Function function repeats function in app/client_copy.py
 complexity/duplicate-function app/client_copy.py:47:1 warning Function function repeats function in app/client.py
+complexity/unused-definition app/dynamic/inner_copy.py:1:1 warning class Hidden has no observed use
+complexity/unused-definition app/models_copy.py:1:1 warning class Record has no observed use
+complexity/unused-definition app/models_copy.py:2:1 warning class Other has no observed use
+complexity/unused-definition app/models_copy.py:3:1 warning class Unlisted has no observed use
+complexity/unused-definition app/service_copy.py:1:1 warning function run has no observed use
+complexity/unused-definition app/sub/impl_copy.py:1:1 warning class Thing has no observed use
+complexity/unused-definition app/sub/impl_copy.py:2:1 warning class Second has no observed use
+complexity/unused-definition app/sub/impl_copy.py:3:1 warning class Third has no observed use
+complexity/unused-definition app/sub/impl_copy.py:4:1 warning class Private has no observed use
 layout/definition-order app/__init__.py:15:None error imports appear after later definition groups
 layout/definition-order app/client_copy.py:27:None error imports appear after later definition groups
 layout/definition-order app/client_copy.py:28:None error imports appear after later definition groups
@@ -53,5 +62,3 @@ modeling/duplicate-class-name app/sub/impl_copy.py:1:1 warning Class Thing is al
 modeling/duplicate-class-name app/sub/impl_copy.py:2:1 warning Class Second is also defined in app.sub.impl:2
 modeling/duplicate-class-name app/sub/impl_copy.py:3:1 warning Class Third is also defined in app.sub.impl:3
 modeling/duplicate-class-name app/sub/impl_copy.py:4:1 warning Class Private is also defined in app.sub.impl:4
-visibility/prefer-private-symbol app/client_copy.py:47:1 warning function is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/service_copy.py:1:1 warning run is public, but has no observed use outside its module

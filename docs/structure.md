@@ -696,6 +696,13 @@ architecture:
       public: ['.']
       test_access: mirrored  # default public
 ```
+
+Smelt has no policy key for other test seams. To replace a clock or a
+transport, a test passes it through a constructor parameter or a public factory.
+If many tests need an internal module, add it to the contract's `public` list. A
+rare exception keeps a reasoned inline suppression, which stays visible in
+review.
+
 `tests.quality_exclude` only affects test-quality reviews; use ordinary reasoned
 suppressions for deliberate API exceptions. Project exclusions still apply.
 
@@ -985,10 +992,12 @@ overrides:
 ```
 
 [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) reviews public module functions and ordinary instance
-methods with no observed use outside their defining module or class, including
-unused definitions. For example, `emit` called or passed as `self.emit` only
-inside `Browser` gets a private-name suggestion such as `_emit`. The JSON lists
-internal reference lines and distinguishes unused members from internal helpers.
+methods whose observed use stays inside their defining module or class. For
+example, `emit` called or passed as `self.emit` only inside `Browser` gets a
+private-name suggestion such as `_emit`. The JSON lists internal reference lines.
+Members that nothing uses, apart from recursion, are left to
+[complexity/unused-definition](rules/complexity/unused-definition.md), which
+recommends deleting them and also covers private functions and unused classes.
 Existing private-name collisions get a distinct suggested name. Explicit module
 exports, decorated members and inherited/subclassed classes are preserved.
 Test-only public functions use the same rule and report the observed test callers.

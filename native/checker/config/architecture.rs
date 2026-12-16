@@ -6,9 +6,34 @@ use serde_json::Value;
 const DEFAULT_CYCLE_SCOPES: [&str; 3] = ["features", "layers", "siblings"];
 
 pub struct ImporterPolicy {
-    pub dependency: String,
+    /// The key: the dependency itself, or the name of a group of dependencies.
+    pub name: String,
+    pub dependencies: Vec<String>,
     pub only: Vec<String>,
     pub reason: Option<String>,
+    /// `indirect: allow`: reaching a dependency through an allowed importer needs no
+    /// third-party grant.
+    pub indirect_allowed: bool,
+}
+
+impl ImporterPolicy {
+    /// The dependency of this policy that `name` lies within.
+    pub fn governs(&self, name: &str) -> Option<&str> {
+        self.dependencies
+            .iter()
+            .find(|dependency| is_within(name, dependency))
+            .map(String::as_str)
+    }
+
+    /// Whether `module` is one of the allowed direct importers.
+    pub fn allows(&self, module: &str) -> bool {
+        self.only
+            .iter()
+            .any(|selector| match selector.strip_suffix(".**") {
+                Some(prefix) => is_within(module, prefix),
+                None => selector == module,
+            })
+    }
 }
 
 pub struct OptionalImports {
@@ -68,10 +93,16 @@ impl Architecture {
                 .as_object()
                 .into_iter()
                 .flatten()
-                .map(|(dependency, policy)| ImporterPolicy {
-                    dependency: dependency.clone(),
+                .map(|(name, policy)| ImporterPolicy {
+                    name: name.clone(),
+                    dependencies: if policy["dependencies"].is_array() {
+                        string_list(policy.get("dependencies"))
+                    } else {
+                        vec![name.clone()]
+                    },
                     only: string_list(policy.get("only")),
                     reason: policy["reason"].as_str().map(str::to_owned),
+                    indirect_allowed: policy["indirect"] == "allow",
                 })
                 .collect(),
             features: Features::from_config(&section["features"]),

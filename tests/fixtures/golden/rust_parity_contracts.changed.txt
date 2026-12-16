@@ -9,6 +9,20 @@ api/missing-facade-export app/shop/cart.py:17:1 hint app.shop.cart.Wagon has 2 o
 api/missing-facade-export app/shop/cart.py:5:1 hint app.shop.cart.Basket has 2 outside importers but is not exported by app.shop
 api/missing-facade-export app/shop/cart.py:9:1 hint app.shop.cart.Bag has 2 outside importers but is not exported by app.shop
 api/missing-required-module app/billing/__init__.py:None:None error contract "billing-api" on app.billing is missing public entry point app.billing.api
+complexity/unused-definition app/admin_copy.py:7:1 warning constant ADMIN has no observed use
+complexity/unused-definition app/billing/internal/helpers_copy.py:1:1 warning function helper has no observed use
+complexity/unused-definition app/billing/models/invoice.py:2:1 warning class Invoice has no observed use
+complexity/unused-definition app/billing/storage_copy.py:1:1 warning class Store has no observed use
+complexity/unused-definition app/features/teams/application/remove_copy.py:1:1 warning class RemoveTeam has no observed use
+complexity/unused-definition app/features/users/application/delete_user.py:1:1 warning class DeleteUser has no observed use
+complexity/unused-definition app/features/users/application/delete_user_copy.py:1:1 warning class DeleteUser has no observed use
+complexity/unused-definition app/features/users/application/update_user.py:2:1 warning class UpdateUser has no observed use
+complexity/unused-definition app/shop/cart_copy.py:13:1 warning class Trolley has no observed use
+complexity/unused-definition app/shop/cart_copy.py:17:1 warning class Wagon has no observed use
+complexity/unused-definition app/shop/cart_copy.py:1:1 warning class Cart has no observed use
+complexity/unused-definition app/shop/cart_copy.py:21:1 warning class _Secret has no observed use
+complexity/unused-definition app/shop/cart_copy.py:5:1 warning class Basket has no observed use
+complexity/unused-definition app/shop/cart_copy.py:9:1 warning class Bag has no observed use
 layout/definition-order app/billing/models/invoice.py:5:None error imports appear after later definition groups
 layout/definition-order app/features/teams/application/create.py:8:None error imports appear after later definition groups
 layout/definition-order app/features/users/application/update_user.py:5:None error imports appear after later definition groups
@@ -32,5 +46,3 @@ modeling/duplicate-class-name app/shop/cart_copy.py:1:1 warning Class Cart is al
 modeling/duplicate-class-name app/shop/cart_copy.py:5:1 warning Class Basket is also defined in app.shop.cart:5
 modeling/duplicate-class-name app/shop/cart_copy.py:9:1 warning Class Bag is also defined in app.shop.cart:9
 visibility/foreign-private-access app/admin_copy.py:4:62 warning production code accesses private module symbol app.shop.cart._Secret
-visibility/prefer-private-symbol app/admin_copy.py:7:1 warning ADMIN is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol app/billing/internal/helpers_copy.py:1:1 warning helper is public, but has no observed use outside its module

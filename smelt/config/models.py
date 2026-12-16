@@ -28,6 +28,7 @@ type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
 
+_POLICY_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 _DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 ALL_RULES = "ALL"
 _RULE_CODE = re.compile(r"^[A-Z]+[0-9]+$")
@@ -483,6 +484,23 @@ class _PackageTarget(_Model):
         return value
 
 
+class PublicSymbols(_Model):
+    """Names that callers outside the analyzed code use."""
+
+    names: list[str] = Field(
+        min_length=1,
+        description="Names relative to the package: module.symbol, module.Class.member, or a name the package initializer defines.",
+    )
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = (
+        Field(description="Who uses these names outside the analyzed code.")
+    )
+
+    @field_validator("names")
+    @classmethod
+    def _names(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(_check_dotted(values)))
+
+
 class PackageBoundary(_PackageTarget):
     """Public package entry points, required modules and facade thresholds."""
 
@@ -515,6 +533,10 @@ class PackageBoundary(_PackageTarget):
     test_access: Literal["public", "mirrored"] = Field(
         default="public",
         description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
+    )
+    public_symbols: list[PublicSymbols] = Field(
+        default_factory=list,
+        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
     @field_validator("required")
@@ -568,12 +590,28 @@ class LayerBinding:
 
 
 class ImporterPolicy(_Model):
+    dependencies: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        description="Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
+    )
     only: list[str] = Field(
         description="Exact importer modules or explicit subtrees ending in .**."
     )
     reason: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
     ) = None
+    indirect: Policy = Field(
+        default="deny",
+        description="allow: with import_graph.transitive, a layer that reaches these dependencies only through an allowed importer needs no third_party grant. Direct imports and paths that avoid every allowed importer stay checked.",
+    )
+
+    @field_validator("dependencies")
+    @classmethod
+    def _dependency_names(cls, values: list[str] | None) -> list[str] | None:
+        if values is None:
+            return None
+        return list(dict.fromkeys(_check_dotted(values)))
 
     @field_validator("only")
     @classmethod
@@ -685,7 +723,20 @@ class ArchitectureConfig(_Model):
     def _dependencies(
         cls, values: dict[str, ImporterPolicy]
     ) -> dict[str, ImporterPolicy]:
-        _check_dotted(list(values))
+        owners: dict[str, str] = {}
+        for name, policy in values.items():
+            if policy.dependencies is None:
+                _check_dotted([name])
+            elif not _POLICY_NAME.fullmatch(name):
+                raise ValueError(
+                    f'"{name}" must be a policy name of letters, digits, ".", "_" or "-"'
+                )
+            for dependency in policy.dependencies or [name]:
+                if dependency in owners:
+                    raise ValueError(
+                        f"{dependency} is governed by both importers.{owners[dependency]} and importers.{name}"
+                    )
+                owners[dependency] = name
         return values
 
     def optional_entries(self, extra: str) -> list[str]:
@@ -1639,6 +1690,7 @@ def _combine_packages(
             or boundary.public is not None
             or boundary.min_imports_to_bundle is not None
             or boundary.min_importers_to_export is not None
+            or boundary.public_symbols
         ):
             raise ValueError(f"architecture.packages.{name} has no package policy")
         if override is not None and not (override.style.configured() or override.rules):

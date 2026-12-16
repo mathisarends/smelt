@@ -810,6 +810,10 @@ def _contract_lines(briefing: Briefing) -> list[str]:
             lines.append(
                 f"  Export hint: from {contract['min_importers_to_export']} outside importers per name; count tests: {contract['count_tests']}"
             )
+        lines.extend(
+            f"  Public by design: {', '.join(entry['names'])}; reason: {entry['reason']}"
+            for entry in contract.get("public_symbols", ())
+        )
     lines.extend(
         f"Style {name}: {_policy_value(name, entry['value'])} {_source_label(entry)}"
         for name, entry in briefing.style.items()
@@ -855,6 +859,7 @@ def _describes_package_api(contract: dict[str, Any]) -> bool:
         or contract["public"] is not None
         or "min_imports_to_bundle" in contract
         or "min_importers_to_export" in contract
+        or "public_symbols" in contract
     )
 
 

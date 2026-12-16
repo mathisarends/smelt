@@ -2,6 +2,7 @@
 mod attribute_reflection;
 mod class_names;
 mod coverage;
+mod declared_public;
 mod deep_reexports;
 mod duplicate_functions;
 mod enum_values;
@@ -30,6 +31,7 @@ use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::test_syntax::{self, TestModule};
+use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
 use crate::checker::contracts::Contracts;
 use crate::checker::files::{FileIndex, SourceFile};
@@ -39,11 +41,12 @@ use crate::checker::rules::{reads_fact, shared_fact};
 use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
+pub use declared_public::stale as stale_public_symbols;
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 29] = [
+pub const STRUCTURE_RULES: [&str; 30] = [
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -51,6 +54,7 @@ pub const STRUCTURE_RULES: [&str; 29] = [
     "complexity/excess-attribute-depth",
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
+    "complexity/unused-definition",
     "frameworks/fastapi-canon-contract-in-router",
     "frameworks/forbidden-settings-default",
     "idioms/redundant-getattr",
@@ -76,8 +80,9 @@ pub const STRUCTURE_RULES: [&str; 29] = [
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 4] = [
+pub const TEST_READING_RULES: [&str; 5] = [
     "api/prefer-facade-import",
+    "complexity/unused-definition",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
     "visibility/prefer-private-symbol",
@@ -107,7 +112,8 @@ pub struct StructureContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const MEMBER_USAGE_RULES: [&str; 2] = [
+const MEMBER_USAGE_RULES: [&str; 3] = [
+    "complexity/unused-definition",
     "layout/misplaced-static-helper",
     "visibility/prefer-private-symbol",
 ];
@@ -126,7 +132,8 @@ impl<'a> StructureContext<'a> {
     fn member_usage(&self) -> &MemberUsageIndex<'a> {
         shared_fact(&self.member_usage, || {
             let namespaces = project_namespaces(self.sources, &self.files.packages);
-            MemberUsageIndex::new(self.sources, self.tests, namespaces)
+            let entry_points = entry_point_objects(self.files);
+            MemberUsageIndex::new(self.sources, self.tests, namespaces, &entry_points)
         })
     }
 
@@ -220,6 +227,10 @@ fn rule_findings<'r>(
                 findings
             }
             "layout/misplaced-static-helper" => members::check_static_helpers(context),
+            "complexity/unused-definition" => declared_public::undeclared(
+                members::check_unused_definitions(context),
+                context.contracts,
+            ),
             "layout/file-name-convention" => file_naming::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,
@@ -237,7 +248,7 @@ fn rule_findings<'r>(
                 findings.extend(members::check_internal_attributes(context));
                 findings.extend(members::check_test_only_functions(context));
                 findings.extend(members::check_test_only_attributes(context));
-                findings
+                declared_public::undeclared(findings, context.contracts)
             }
             "visibility/foreign-private-access" => private_access::check(context),
             "api/deep-reexport" => deep_reexports::check(context),
