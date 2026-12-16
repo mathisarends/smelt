@@ -7,6 +7,17 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `style.comments: forbid` enables
+  [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
+  reports every `#` comment in production and test modules. Exempt are comments
+  that carry a tool directive (with their reason), a shebang or encoding line, a
+  license block before the first statement, and a one-line comment with an issue
+  reference such as `#123` or a link. Smelt does not judge whether a comment is
+  relevant; an agent moves what a comment says into names, types, tests or
+  smelt.yml instead of justifying code in prose. `# smelt: ignore` does not
+  hide this rule's findings and is reported by `meta/unused-suppression`; put
+  exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
+
 - With `import_graph.transitive: true`, one forbidden import no longer buries
   itself under the findings of every module that reaches it. The text and
   concise reports list direct findings first and count the indirect findings of

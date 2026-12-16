@@ -22,6 +22,7 @@ mod domain_exceptions;
 mod durations;
 mod enum_styles;
 mod exports;
+mod forbidden_comments;
 pub(super) mod project;
 pub(crate) use exports::explicit_exports;
 mod frozen_collections;
@@ -58,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 113] = [
+pub const PORTED: [&str; 114] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -116,6 +117,7 @@ pub const PORTED: [&str; 113] = [
     "api/reexport-only-module",
     "layout/misplaced-module-logger",
     "layout/redundant-comment",
+    "layout/forbidden-comment",
     "layout/workspace-layout-convention",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
@@ -174,8 +176,15 @@ pub const PORTED: [&str; 113] = [
     "api/foreign-reexport",
 ];
 
+/// Rules that take exceptions only from scoped `ignore` entries: an inline suppression,
+/// itself a comment, would excuse the code where the reason belongs in the configuration.
+pub const CONFIG_ONLY_RULES: [&str; 1] = ["layout/forbidden-comment"];
+
 /// Source rules that also read test modules, because their finding is not about test quality.
-pub const TEST_SOURCE_RULES: [&str; 1] = ["meta/missing-tool-suppression-reason"];
+pub const TEST_SOURCE_RULES: [&str; 2] = [
+    "meta/missing-tool-suppression-reason",
+    "layout/forbidden-comment",
+];
 
 /// The fact in `cell`, built by `build` for the first rule that asks.
 ///
@@ -301,6 +310,7 @@ pub fn check(
         "api/reexport-only-module" => exports::check_reexports(&input),
         "layout/misplaced-module-logger" => headers::check_logger(&input),
         "layout/redundant-comment" => redundant_comments::check(&input),
+        "layout/forbidden-comment" => forbidden_comments::check(&input),
         "meta/missing-tool-suppression-reason" => tool_suppressions::check(&input),
         "modeling/prefer-str-enum-discriminator" => discriminators::check(&input),
         "modeling/str-enum-value-convention" => enum_styles::check(&input),

@@ -11,7 +11,7 @@ from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rule_migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
-from tests.helpers import MEMBER_ARCHITECTURES, write_project
+from tests.helpers import MEMBER_ARCHITECTURES, RULES_SINCE_V3, write_project
 
 
 def test_catalog_decision_covers_every_builtin_once() -> None:
@@ -22,7 +22,9 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
     )
     rules = build_rule_set().rules
     actual = [(code, name, v3_rule_name(name)) for code, name in V2_NAMES.items()]
-    assert {target for _, _, target in actual} == {rule.name for rule in rules}
+    assert {target for _, _, target in actual} == {
+        rule.name for rule in rules
+    } - RULES_SINCE_V3
     assert sorted(rows) == sorted(actual)
     targets = Counter(name for _, _, name in actual)
     assert len(targets) == 114

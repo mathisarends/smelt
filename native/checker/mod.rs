@@ -37,10 +37,10 @@ use patterns::{ModulePattern, PathPattern};
 use rayon::prelude::*;
 use regex::Regex;
 use rule_policy::{PolicyInputs, missing_rule_policies};
-use rules::TEST_SOURCE_RULES;
 use rules::dependencies::{self, GraphContext, IMPORT_RULES, TEST_IMPORT_RULES};
 use rules::structure::{self, STRUCTURE_RULES, StructureContext, TEST_READING_RULES};
 use rules::testing::{self, TEST_RULES, TestProject};
+use rules::{CONFIG_ONLY_RULES, TEST_SOURCE_RULES};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use settings::{CatalogRule, Settings};
@@ -1372,7 +1372,8 @@ fn settle(
         .collect();
     let mut usage = vec![0; suppressions.len()];
     found.retain(|violation| {
-        if violation.code == STRICT_COVERAGE {
+        if violation.code == STRICT_COVERAGE || CONFIG_ONLY_RULES.contains(&violation.code.as_str())
+        {
             return true;
         }
         match suppressions.iter().position(|item| item.matches(violation)) {

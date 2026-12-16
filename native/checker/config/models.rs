@@ -11,11 +11,12 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 17] = [
+pub const POLICY_FIELDS: [&str; 18] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
+    "comments",
     "future_annotations",
     "private_modules",
     "forbidden_class_affixes",
@@ -1033,6 +1034,7 @@ fn policy_fields() -> Vec<Field> {
             "module_docstrings",
             Ty::Lit(&["allow", "forbid", "require"]),
         ),
+        optional("comments", Ty::Lit(&["allow", "forbid"])),
         optional(
             "future_annotations",
             Ty::Lit(&["allow", "forbid", "when-needed"]),

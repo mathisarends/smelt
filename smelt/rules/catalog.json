@@ -933,6 +933,26 @@
     }
   },
   {
+    "target": "smelt.rules.structure.comments:ForbiddenComment",
+    "code": "layout/forbidden-comment",
+    "name": "layout/forbidden-comment",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A comment where the package's comments convention forbids it.",
+    "activation": {
+      "description": "style or a package override sets comments to forbid.",
+      "option": "comments",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.import_style:ImportStyle",
     "code": "layout/import-style-convention",
     "name": "layout/import-style-convention",

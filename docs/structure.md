@@ -40,6 +40,7 @@ Setting an option enables its rule:
 | `reexports` | api/reexport-convention | `all` |
 | `module_import_exemptions` | complexity/excess-module-imports | `[facades, composition_root]` |
 | `module_docstrings` | layout/module-docstring-convention | none |
+| `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -853,6 +854,45 @@ to place module-level `logging.getLogger(__name__)` assignments immediately afte
 imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
 for manual review so initialization dependencies can be preserved.
+
+## Comments
+
+`comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)
+report every `#` comment in analyzed production and test modules. The rule does
+not judge whether a comment is relevant. What a comment says belongs in code: a
+name or type for what a value means, a test named after the reason for a special
+case, a scoped `ignore` entry for an exception to a rule, an issue for open work.
+
+```yaml
+style:
+  comments: forbid
+overrides:
+  vendored:
+    match: app.vendor
+    style: {comments: allow}
+```
+
+Not reported:
+
+- a comment that carries a tool directive such as `noqa`, `type: ignore`,
+  `pyright:`, `fmt: off` or `smelt: ignore`, including the reason after it;
+- a shebang or encoding declaration on the first two lines and a license or
+  copyright block before the first statement;
+- a comment of one line with an issue reference such as `#123` or a link.
+
+Consecutive comment lines are one finding, and a block of several lines is
+reported even when it contains a reference: the linked page holds the
+explanation. An inline `# smelt: ignore` does not hide a finding of this rule,
+because the suppression would itself be a comment excusing the code;
+`meta/unused-suppression` reports it. Put a necessary exception in the project
+policy, where its reason is reviewed with the configuration:
+
+```yaml
+ignore:
+  - rule: layout/forbidden-comment
+    paths: [src/app/vendor/parser.py]
+    reason: The vendored parser keeps its upstream comments.
+```
 
 ## Definition order with execution dependencies
 
