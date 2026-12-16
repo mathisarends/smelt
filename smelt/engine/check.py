@@ -230,6 +230,12 @@ def _run_check(
         )
         for issue in loaded.warnings
     ]
+    diagnostics.extend(
+        ConfigurationDiagnostic(
+            warning["source"], warning["key"], warning["message"], Severity.WARNING
+        )
+        for warning in analyzed.configuration_warnings
+    )
     report = Report(
         violations=violations,
         modules=analyzed.modules,

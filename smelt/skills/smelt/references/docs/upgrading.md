@@ -38,7 +38,8 @@ that uses version 2; the migration also knows the rule names they had.
 3. Run `smelt config migrate` to preview the changes to your local files. Use
    `smelt config migrate --write` to apply a validated conversion. It also
    updates the release in the editor schema URL. Refresh a local copy with
-   `smelt config schema > .smelt.schema.json`.
+   `smelt config schema > .smelt.schema.json`. Anchors and `<<` merge keys
+   survive; the summary names each entry the command had to write out.
 
    You can upgrade a shared installed policy before or after this step. The
    command reads either version and leaves the package alone, but `smelt check`

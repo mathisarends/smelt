@@ -557,6 +557,65 @@ tests: {repeated_cleanup: {min_tests: 2}}
     assert path.read_bytes() == upgraded
 
 
+def test_v2_upgrade_keeps_merge_keys_of_package_policies(tmp_path: Path) -> None:
+    source = """version: 2
+project: {root_packages: [app]}
+style:
+  overrides:
+    base: &base
+      match: app
+      private_modules: forbid
+      rules: &rules {complexity/excess-comprehension-loops: error}
+    api: {<<: *base, match: app.api, imports: absolute}
+    jobs:
+      <<: *base
+      match: app.jobs
+      rules: {<<: *rules, IMP004: warning}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": source,
+            "app/__init__.py": "",
+            "app/api/__init__.py": "",
+            "app/jobs/__init__.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    text = path.read_text(encoding="utf-8")
+    assert text.count("<<:") == 4
+    overrides = load_config(path).config.overrides
+    assert overrides["jobs"].style.private_modules == "forbid"
+    assert set(overrides["jobs"].rules) == {
+        "complexity/excess-comprehension-steps",
+        "api/prefer-facade-import",
+    }
+    api = overrides["api"].style
+    assert api.private_modules == "forbid"
+    assert api.imports is not None
+    assert api.imports.style == "absolute"
+
+
+def test_migration_errors_name_the_file_they_come_from(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 2\nextends: base.yml\nproject: {root_packages: [app]}\n",
+            "base.yml": "suppressions: {require_reason: false}\n",
+            "app/__init__.py": "",
+        },
+    )
+
+    assert main(["--config", str(tmp_path / "smelt.yml"), "config", "migrate"]) == 2
+
+    assert "invalid configuration in base.yml" in capsys.readouterr().err
+
+
 def test_migration_never_expands_a_legacy_ignore_in_a_v3_file(tmp_path: Path) -> None:
     source = """version: 3
 project: {root_packages: [app]}

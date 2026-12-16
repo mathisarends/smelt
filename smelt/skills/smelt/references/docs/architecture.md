@@ -135,6 +135,13 @@ Type-only imports follow the graph setting. Indirect consumers can call
 the adapter even with transitive checking on. All other boundaries still
 apply to the adapter. Use `smelt context` to see the owners and reasons.
 
+A misspelled dependency would switch the policy off. After a complete check,
+a name that matches no analyzed import, first-party module, installed module
+or declared dependency is a configuration warning, with a close match when
+there is one. A name the project metadata or the environment knows stays
+silent, so a policy can keep out a dependency nobody imports yet.
+`--changed`, `--staged` and path-limited checks do not judge names.
+
 ### Keep optional extras out of startup
 
 ```yaml
@@ -150,7 +157,8 @@ Declare this policy at the project or workspace root to enable
 Distribution names do not reliably identify import roots. The check follows
 unconditional imports and re-exports from the listed modules, independently
 of the graph's transitive and type-only settings. It reports the first import
-on a shortest path to each optional dependency.
+on a shortest path to each optional dependency. Import names that match
+nothing are reported as for [importers](#restrict-direct-importers).
 
 Direct literal loader calls in expressions and assignments count. Conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.
