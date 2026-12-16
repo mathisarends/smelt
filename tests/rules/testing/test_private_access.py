@@ -210,3 +210,42 @@ def test_private_class_import_does_not_repeat_for_every_public_instance_operatio
         (1, "app.service._Service"),
         (7, "app.service._Service._inspect"),
     ]
+
+
+def test_a_workspace_test_keeps_its_own_private_names_but_not_its_packages(
+    tmp_path: Path,
+) -> None:
+    # The member directory shares its name with its package, so the test module's
+    # name starts with the source package foo.
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[project]\nname = "root"\nversion = "0"\n[tool.uv.workspace]\nmembers = ["foo"]\n',
+            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: ['.'], test_roots: [tests]}\nrules: {tests/private-access: error}\n",
+            "foo/pyproject.toml": '[project]\nname = "foo"\nversion = "0"\n',
+            "foo/foo/__init__.py": "",
+            "foo/foo/m.py": "def _helper():\n    return 1\n",
+            "foo/tests/__init__.py": "",
+            "foo/tests/area/__init__.py": "",
+            "foo/tests/area/test_n.py": """\
+                from foo.m import _helper
+
+
+                class _Fake:
+                    pass
+
+
+                def test_c() -> None:
+                    assert isinstance(_Fake(), _Fake)
+                    _Fake._registry = {}
+                    assert _Fake._registry == {}
+                    assert _helper() == 1
+                """,
+        },
+    )
+
+    found = violations(tmp_path, CheckOptions(select=("tests/private-access",)))
+
+    assert [
+        (finding.path, finding.line, finding.target_module) for finding in found
+    ] == [("foo/tests/area/test_n.py", 1, "foo.m._helper")]

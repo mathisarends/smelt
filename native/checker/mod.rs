@@ -675,9 +675,21 @@ fn check_files(
         .chain(&files.packages)
         .map(String::as_str)
         .collect();
+    let test_namespaces: HashSet<String> = all_tests
+        .iter()
+        .chain(&test_support)
+        .flat_map(|test| {
+            let parts: Vec<&str> = test.module.split('.').collect();
+            (1..=parts.len())
+                .map(|end| parts[..end].join("."))
+                .collect::<Vec<_>>()
+        })
+        .filter(|name| !known.contains(name.as_str()))
+        .collect();
     let test_project = TestProject {
         policy: &request.tests,
         known: &known,
+        test_namespaces: &test_namespaces,
         forbidden_mocks: &forbidden_mocks,
         mock_ban: test_rules
             .iter()
