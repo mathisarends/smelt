@@ -75,6 +75,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   **Compatibility:** in a uv workspace, a member without findings and without
   a baseline no longer gets an empty `.smelt/debt.json` or a `debt:` key. An
   existing member baseline is still updated when it becomes empty.
+- `smelt explain` and the header of `check --select <rule>` name the file whose
+  setting decides a rule, as `smelt context` does, instead of always naming
+  `smelt.yml`. A base from an installed package appears as
+  `pkg:house_policy/base.yml` instead of its path in the environment, also in
+  `smelt context`. A rule nobody configured shows `on (warning) by default` or
+  plain `off`, and a rule its declared policy enables shows `by its policy in
+  <file>`. `explain --format json` adds `status_origin`.
 - The text report no longer prints hashes or raw dictionaries. Evidence keys
   that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
   and appear only in JSON. Listed objects show the part a reader acts on:

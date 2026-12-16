@@ -921,3 +921,37 @@ def test_a_member_briefing_shows_the_member_architecture(
     )
 
     assert [layer.name for layer in briefing.layers] == layers
+
+
+def test_a_rule_from_an_installed_base_names_its_package_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site = write_project(
+        tmp_path / "site",
+        {"house_policy/base.yml": "rules: {modeling/prefer-error-name: error}\n"},
+    )
+    monkeypatch.syspath_prepend(str(site))
+    root = write_project(
+        tmp_path / "project",
+        {
+            "smelt.yml": (
+                "version: 3\nextends: [pkg:house_policy/base.yml]\n"
+                "project: {root_packages: [app]}\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    outcome = check(root)
+    ctx = outcome.context
+    briefing = build_briefing(
+        ctx,
+        resolve_target(ctx, "app/planned.py"),
+        outcome.report,
+        loaded=load_config(root / "smelt.yml"),
+    )
+
+    detail = briefing.to_json()["rule_details"]["modeling/prefer-error-name"]
+    assert detail["source"] == "pkg:house_policy/base.yml"
+    assert "(pkg:house_policy/base.yml: rules.modeling/prefer-error-name)" in (
+        render_briefing(briefing, ctx)
+    )

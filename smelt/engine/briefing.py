@@ -470,10 +470,10 @@ def _workspace_sources(
     config = loaded.config.members.get(member)
     architecture = None
     if member_file is not None and config is not None and config.governs_architecture:
-        architecture = _config_source(Path(member_file), root=loaded.root)
+        architecture = loaded.display_source(member_file)
     elif member == "." and loaded.config.architecture.has_layout:
         architecture = root_config
-    sources = [_config_source(path, root=loaded.root) for path in inputs]
+    sources = [loaded.display_source(path.as_posix()) for path in inputs]
     if module is not None:
         sources.extend(
             f"overrides ({contract.name})"
@@ -611,17 +611,8 @@ def _layer_assignment(
 def _policy_source(
     loaded: LoadedConfig, location: str, *, source: str | None = None
 ) -> str:
-    source = source or loaded.source_for(location)
-    return (
-        _config_source(Path(source), root=loaded.root) if source else loaded.path.name
-    )
-
-
-def _config_source(path: Path, *, root: Path) -> str:
-    return (
-        path.relative_to(root).as_posix()
-        if path.is_relative_to(root)
-        else path.as_posix()
+    return loaded.display_source(
+        source if source is not None else loaded.source_for(location)
     )
 
 

@@ -103,6 +103,10 @@ class LoadedConfig:
     member: str | None = None  # the workspace member whose config was selected
     rule_sources: tuple[str, ...] = ()
     project_rules: tuple[Rule, ...] = ()
+    # The pkg: name of each base read from an installed package, by its path.
+    package_labels: Mapping[str, str] = field(
+        default_factory=lambda: types.MappingProxyType({})
+    )
 
     @property
     def root(self) -> Path:
@@ -119,6 +123,22 @@ class LoadedConfig:
                 raw={"members": self.config.members}, origins=self.origins
             ),
         ).relative_to(self.root)
+
+    def display_source(self, source: str | None) -> str:
+        """A config file as a reader writes it: relative to the project, or as the
+        ``pkg:<package>/<file>`` reference of an installed base."""
+        if source is None:
+            return self.path.name
+        if (label := self.package_labels.get(Path(source).as_posix())) is not None:
+            return label
+        path = Path(source)
+        if not path.is_absolute():
+            return path.as_posix()
+        return (
+            path.relative_to(self.root).as_posix()
+            if path.is_relative_to(self.root)
+            else path.as_posix()
+        )
 
     def source_for(self, location: str) -> str | None:
         """The nearest explicitly declared key's file."""
@@ -319,6 +339,7 @@ def _load_selected(
         origins=composed.origins,
         member=member,
         rule_sources=tuple(composed.rule_sources),
+        package_labels=types.MappingProxyType(composed.labels()),
     )
 
 

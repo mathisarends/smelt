@@ -303,7 +303,7 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 
     out = capsys.readouterr().out
     assert out.startswith(
-        "modeling/prefer-error-name · error · off in smelt.yml\n"
+        "modeling/prefer-error-name · error · off\n"
         "Name exception classes with an Error suffix and their module errors\n"
         "  Smell:    An exception class ends in Exception"
     )

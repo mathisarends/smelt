@@ -128,6 +128,7 @@ class RuleSettings:
             *(scope.config for scope in architecture_scopes(self.config)[1:]),
         )
         self.source = loaded.path.name
+        self._loaded = loaded
         self.rules = rules
         self.codes = _rule_codes(rules)
         self._defaults = {
@@ -316,6 +317,26 @@ class RuleSettings:
             return RuleStatus("needs policy")
         return RuleStatus("off")
 
+    def status_origin(self, rule: RuleContract) -> str:
+        """Where the project-wide status of ``rule`` comes from, as `in <file>`,
+        `by its policy in <file>` or `by default`; empty when nobody configured it."""
+        value = rule.default_severity.value if self._default_enabled(rule) else None
+        winner = None
+        for layer in self._layers:
+            if (setting := layer.get(rule.code)) is not None:
+                updated = setting.apply(value)
+                if not setting.broad or setting.value == "off" or updated != value:
+                    winner = setting
+                value = updated
+        display = self._loaded.display_source
+        if winner is not None:
+            return f"in {display(winner.source)}"
+        if rule.code in self._implied:
+            return f"by its policy in {display(self._policy_source(rule))}"
+        if getattr(rule, "enabled_by_default", False):
+            return "by default"
+        return ""
+
     def has_package_activation(self, code: str) -> bool:
         """Whether a package contract or workspace member enables the rule locally."""
         return any(
@@ -425,6 +446,14 @@ class RuleSettings:
             for rule in self.rules.rules
             if rule.code not in named and not self._default_enabled(rule)
         }
+
+    def _policy_source(self, rule: RuleContract) -> str | None:
+        """The file declaring the policy that enables ``rule``."""
+        for pattern in rule.explain().config:
+            key = pattern.split("<", maxsplit=1)[0].rstrip(".")
+            if (source := self._loaded.source_for(key)) is not None:
+                return source
+        return None
 
     def _target_settings(
         self,
