@@ -27,6 +27,8 @@ type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
+type StrEnumValueStyle = Literal["auto", "explicit"]
+type TypeCheckingEdges = Literal["include", "ignore"]
 
 _POLICY_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 _DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -424,7 +426,7 @@ def _all_cycle_scopes() -> list[CycleScope]:
 class ImportsConfig(_Model):
     """Which imports the dependency rules look at."""
 
-    type_checking: Literal["include", "ignore"] = Field(
+    type_checking: TypeCheckingEdges = Field(
         default="include",
         description="Whether imports under `if TYPE_CHECKING:` count.",
     )
@@ -436,7 +438,7 @@ class ImportsConfig(_Model):
         default_factory=_all_cycle_scopes,
         description="Where architecture/import-cycle looks for cycles.",
     )
-    type_checking_cycles: Literal["include", "ignore"] = Field(
+    type_checking_cycles: TypeCheckingEdges = Field(
         default="include",
         description="include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
     )
@@ -1018,7 +1020,7 @@ class PackagePolicy(_Model):
         default=None,
         description="Namespace evidence for complexity/excess-attribute-depth about types Smelt cannot analyze, such as third-party SDK clients and typed descriptors. {} lifts an outer policy.",
     )
-    str_enum_values: Literal["auto", "explicit"] | None = Field(
+    str_enum_values: StrEnumValueStyle | None = Field(
         default=None,
         description="StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
     )
@@ -1149,7 +1151,7 @@ class PolicyDefaults:
     anonymous_dict_min_keys: int = 3
     max_private_definitions: int = 12
     max_uncovered_facade_callers: int = 2
-    str_enum_values: Literal["auto", "explicit"] = "explicit"
+    str_enum_values: StrEnumValueStyle = "explicit"
     forbidden_class_affixes: tuple[str, ...] = ("Base",)
     reexports: ReexportStyle = "all"
 

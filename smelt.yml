@@ -154,7 +154,7 @@ rules:
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
-  typing/duplicate-literal-type: hint
+  typing/duplicate-literal-type: warning
   typing/implicit-keyword-contract: warning
   typing/literal-duplicates-enum: hint
   typing/prefer-inline-type-parameters: error
@@ -208,7 +208,7 @@ rules:
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
-  tests/parameter-dependent-branch: hint
+  tests/parameter-dependent-branch: warning
   tests/private-access: error
   tests/string-patch-target: error
   tests/unbounded-wait: error
