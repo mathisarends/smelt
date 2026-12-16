@@ -65,6 +65,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
+- The guide and the repair text of `tests/missing-mirror-test` name `smelt debt`
+  instead of the removed `smelt adopt` and state that the rule needs
+  `tests.layout: mirror`.
 
 ## [0.25.0] - 2026-12-13
 

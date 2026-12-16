@@ -33,7 +33,7 @@ class MissingMirrorTest(Rule):
             "another test deliberately covers the module, mark the module with "
             "a reasoned YAML ignore entry, or turn the rule off for a "
             "package in its `rules`. In an existing project, record current gaps "
-            "with `smelt adopt` so changed checks report only new modules. "
+            "with `smelt debt` so checks report only new modules. "
             "Enable rules: "
             "{tests/missing-mirror-test: warning} or select tests/missing-mirror-test."
         ),
