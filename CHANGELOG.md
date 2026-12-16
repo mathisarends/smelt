@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
+  reports a test that replaces part of the production object it tests and then
+  calls it: a method of the class (`kind: method`, private clocks included) or a
+  chain through a private attribute (`kind: private_collaborator`), by attribute
+  assignment of a mock, lambda or function, `patch.object` or
+  `monkeypatch.setattr`/`delattr`. Receivers use the instance provenance of
+  `tests/private-access`. Mock receivers, test classes, spies that call the
+  original, non-callable values and classes the test only constructs are not
+  reported. Findings group by the replaced seam; inject that collaborator through
+  the constructor instead. Enable it with `rules: {tests/stubbed-subject: warning}`.
 - `tests/private-access` now knows more instances. It follows one call to an
   unambiguous same-file helper (its return annotation or a consistent known
   constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.

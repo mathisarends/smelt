@@ -74,6 +74,17 @@ pub enum Lookup {
     Dynamic,
 }
 
+/// What a name declared on a class and its project bases is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemberRole {
+    /// A function defined in a class body, other than a property.
+    Method,
+    /// Any other declared attribute, such as a field or a property.
+    Field,
+    /// Not declared in the project, or decided at runtime.
+    Unknown,
+}
+
 /// A value's project class types: as an instance, and as a collection's elements.
 #[derive(Clone, Default)]
 pub struct Value {
@@ -84,6 +95,8 @@ pub struct Value {
 struct ClassFacts<'a> {
     module: &'a str,
     names: HashSet<&'a str>,
+    /// Functions defined in the class body, other than properties.
+    methods: HashSet<&'a str>,
     /// Annotated attributes, `__init__` parameters assigned to the receiver and
     /// property return types.
     annotations: HashMap<&'a str, &'a Expr>,
@@ -231,6 +244,26 @@ impl<'a> ClassAttributes<'a> {
         match self.definition(&self.qualified(module, callee, &HashSet::new())?)? {
             Definition::Class(built) => Some(built),
             _ => None,
+        }
+    }
+
+    /// Whether `name` is a method or another attribute of `class` or its project bases.
+    pub fn member_role(&self, class: &str, name: &str) -> MemberRole {
+        let Some(Definition::Class(class)) = self.definition(class) else {
+            return MemberRole::Unknown;
+        };
+        match self.lookup(&class, name) {
+            Lookup::Declared(owner) => {
+                if self
+                    .class(&owner)
+                    .is_some_and(|facts| facts.methods.contains(name))
+                {
+                    MemberRole::Method
+                } else {
+                    MemberRole::Field
+                }
+            }
+            Lookup::Missing | Lookup::Dynamic => MemberRole::Unknown,
         }
     }
 
@@ -535,6 +568,7 @@ fn class_facts<'a>(
     let mut facts = ClassFacts {
         module,
         names: HashSet::new(),
+        methods: HashSet::new(),
         annotations: HashMap::new(),
         constructed: HashMap::new(),
         dynamic: bases.iter().any(|base| {
@@ -577,6 +611,9 @@ fn class_facts<'a>(
                 });
                 if property && let Some(returns) = &method.returns {
                     facts.annotations.insert(name, returns);
+                }
+                if !property {
+                    facts.methods.insert(name);
                 }
                 if name == "__init__" {
                     initializer_fields(method, &mut facts);

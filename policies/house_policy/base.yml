@@ -76,6 +76,7 @@ rules:
   tests/parameter-dependent-branch: hint
   tests/private-access: error
   tests/string-patch-target: error
+  tests/stubbed-subject: warning
   tests/unbounded-wait: error
   tests/vacuous-assertion: error
 

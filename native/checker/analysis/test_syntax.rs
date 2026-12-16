@@ -7,6 +7,7 @@ mod deadlines;
 mod helpers;
 mod outcomes;
 mod scopes;
+mod stubs;
 mod subprocesses;
 mod timing;
 mod visitor;
@@ -15,6 +16,7 @@ pub use awaits::call_only_async_mocks;
 pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
+pub use stubs::stubbed_subjects;
 pub use timing::unbounded_waits;
 
 use super::class_attributes::ClassAttributes;
@@ -157,6 +159,46 @@ pub struct AwaitedTask<'a> {
     pub provenance: &'static str,
 }
 
+/// Part of a production object or class that a test replaces.
+pub struct SubjectReplacement<'a> {
+    pub node: &'a Expr,
+    /// The production class of the receiver.
+    pub class: String,
+    /// The local name holding the instance, or `None` for the class itself.
+    pub receiver: Option<&'a str>,
+    /// The attributes from the receiver to the replaced name.
+    pub chain: Vec<&'a str>,
+    pub kind: StubKind,
+    /// `assignment`, `patch.object`, `monkeypatch.setattr` or `monkeypatch.delattr`.
+    pub via: &'static str,
+    pub provenance: &'static str,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StubKind {
+    /// A method of the receiver itself.
+    Method,
+    /// A chain whose first hop is a private attribute of the receiver.
+    PrivateCollaborator,
+}
+
+impl StubKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Method => "method",
+            Self::PrivateCollaborator => "private_collaborator",
+        }
+    }
+}
+
+/// A method call on a production object or class: `receiver.method(...)`.
+pub struct SubjectCall<'a> {
+    pub start: TextSize,
+    pub class: String,
+    pub receiver: Option<&'a str>,
+    pub method: &'a str,
+}
+
 pub struct InstanceAttribute<'a> {
     pub node: &'a Expr,
     pub qualified: String,
@@ -175,6 +217,8 @@ pub struct TestFunction<'a> {
     pub mock_observations: Vec<MockObservation<'a>>,
     pub child_assertions: Vec<&'a Expr>,
     pub helpers: Vec<HelperCall<'a>>,
+    pub replacements: Vec<SubjectReplacement<'a>>,
+    pub subject_calls: Vec<SubjectCall<'a>>,
     parents: HashMap<NodeKey, TreeNode<'a>>,
     call_names: HashMap<NodeKey, usize>,
 }
@@ -193,6 +237,8 @@ impl<'a> TestFunction<'a> {
             mock_observations: Vec::new(),
             child_assertions: Vec::new(),
             helpers: Vec::new(),
+            replacements: Vec::new(),
+            subject_calls: Vec::new(),
             parents: HashMap::new(),
             call_names: HashMap::new(),
         }
