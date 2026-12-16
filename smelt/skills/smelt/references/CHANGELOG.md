@@ -65,6 +65,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   import edge with its line, or the suggested import of an export.
   `complexity/excess-module-imports` lists each module once, by package. JSON
   fields and debt fingerprints are unchanged.
+- `smelt explain` and the header of `check --select <rule>` name the file whose
+  setting decides a rule, as `smelt context` does, instead of always naming
+  `smelt.yml`. A base from an installed package appears as
+  `pkg:house_policy/base.yml` instead of its path in the environment, also in
+  `smelt context`. A rule nobody configured shows `on (warning) by default` or
+  plain `off`, and a rule its declared policy enables shows `by its policy in
+  <file>`. `explain --format json` adds `status_origin`.
 
 ## [0.25.0] - 2026-12-13
 

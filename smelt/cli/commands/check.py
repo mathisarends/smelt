@@ -215,7 +215,7 @@ def _rule_brief(
     return RuleBrief(
         code=rule.code,
         name=rule.name,
-        status=f"{severity.value} · {state} in {settings.source}",
+        status=f"{severity.value} · {state} {settings.status_origin(rule)}".rstrip(),
         instruction=doc.canonical,
         smell=doc.smell or doc.summary,
         no_smell=doc.no_smell,
