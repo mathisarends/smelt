@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from smelt.config import load_config
-from tests.helpers import write_project
+from smelt.engine.check import CheckOptions, CheckOutcome, run_check
+from tests.helpers import FIXTURES, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -55,3 +58,9 @@ def load_rendered(root: Path, text: str) -> tuple[SmeltConfig, tuple[ConfigIssue
     write_project(root, {"smelt.yml": text})
     loaded = load_config(root / "smelt.yml")
     return loaded.config, loaded.warnings
+
+
+@pytest.fixture(scope="module")
+def outcome() -> CheckOutcome:
+    """A check of the gateway fixture, shared by the tests of one module."""
+    return run_check(load_config(FIXTURES / "gateway" / "smelt.yml"), CheckOptions())
