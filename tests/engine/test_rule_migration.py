@@ -14,7 +14,7 @@ from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
 from tests.helpers import MEMBER_ARCHITECTURES, write_project
 
 # Rules introduced after the v3 cutover have no previous name to migrate from.
-_ADDED_AFTER_V3 = {"complexity/unused-definition"}
+_ADDED_AFTER_V3 = {"complexity/unused-definition", "tests/echoed-expectation"}
 
 
 def test_catalog_decision_covers_every_builtin_once() -> None:

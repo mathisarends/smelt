@@ -1510,6 +1510,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.outcomes:EchoedExpectation",
+    "code": "tests/echoed-expectation",
+    "name": "tests/echoed-expectation",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Every outcome check in a test compares a result with a value the test configured itself.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.mocking:ExcessiveTestPatches",
     "code": "tests/excess-patches",
     "name": "tests/excess-patches",

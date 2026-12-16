@@ -89,6 +89,7 @@
 | [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit | hint |
 | [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy | hint |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
+| [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
