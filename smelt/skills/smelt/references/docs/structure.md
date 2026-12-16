@@ -868,7 +868,8 @@ for manual review so initialization dependencies can be preserved.
 report every `#` comment in analyzed production and test modules. The rule does
 not judge whether a comment is relevant. What a comment says belongs in code: a
 name or type for what a value means, a test named after the reason for a special
-case, a scoped `ignore` entry for an exception to a rule, an issue for open work.
+case, a scoped `ignore` entry for an exception to a rule, an issue for open work,
+and the commit message for why the code changed.
 
 ```yaml
 style:
@@ -879,20 +880,24 @@ overrides:
     style: {comments: allow}
 ```
 
-Not reported:
+Only comments with a fixed form, which leaves no room for prose, are not
+reported:
 
-- a comment that carries a tool directive such as `noqa`, `type: ignore`,
-  `pyright:`, `fmt: off` or `smelt: ignore`, including the reason after it;
-- a shebang or encoding declaration on the first two lines and a license or
-  copyright block before the first statement;
-- a comment of one line with an issue reference such as `#123` or a link.
+- a comment that starts with a tool directive in that tool's syntax, such as
+  `noqa: E501`, `type: ignore[attr-defined]`, `pylint: disable=...`,
+  `fmt: off` or `smelt: ignore[...]`. Text after a suppression is its reason;
+  text before a directive, after one that suppresses nothing (`fmt: skip`) or
+  after a prefix without the directive's syntax (`# type: str`) is reported;
+- a shebang or encoding declaration on the first two lines;
+- a license header before the first statement whose first line starts with
+  `Copyright`, `(c)`, `SPDX-` or `Licensed under`.
 
-Consecutive comment lines are one finding, and a block of several lines is
-reported even when it contains a reference: the linked page holds the
-explanation. An inline `# smelt: ignore` does not hide a finding of this rule,
-because the suppression would itself be a comment excusing the code;
-`meta/unused-suppression` reports it. Put a necessary exception in the project
-policy, where its reason is reviewed with the configuration:
+Links and issue references get no exception: a link would let any prose pass
+beside it. Consecutive comment lines are one finding. An inline
+`# smelt: ignore` does not hide a finding of this rule, because the suppression
+would itself be a comment excusing the code; `meta/unused-suppression` reports
+it. Put a necessary exception in the project policy, where its reason is
+reviewed with the configuration:
 
 ```yaml
 ignore:

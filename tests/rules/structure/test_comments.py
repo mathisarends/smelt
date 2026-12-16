@@ -194,6 +194,18 @@ def _forbidden(
         ("# ---- orders ----\nx = 1\n", (1, 1), "standalone"),
         ("# x = compute()\nx = 1\n", (1, 1), "standalone"),
         ("# TODO: support refunds\nx = 1\n", (1, 1), "standalone"),
+        ("# https://github.com/org/sdk/issues/412\nx = 1\n", (1, 1), "standalone"),
+        ("x = 1  # see #412\n", (1, 1), "trailing"),
+        (
+            "# Regression for https://github.com/org/app/issues/181.\nx = 1\n",
+            (1, 1),
+            "standalone",
+        ),
+        ("url = page + '#1'  # \"#1\" opens the first page\n", (1, 1), "trailing"),
+        ("x = []  # type: list[int]\n", (1, 1), "trailing"),
+        ("# mypy: because the stubs are wrong\nx = 1\n", (1, 1), "standalone"),
+        ("# pragma: the SDK is flaky\nx = 1\n", (1, 1), "standalone"),
+        ("# Handles license keys for the store.\nx = 1\n", (1, 1), "standalone"),
     ],
 )
 def test_comments_are_reported_under_comments_forbid(
@@ -210,7 +222,7 @@ def test_comments_are_reported_under_comments_forbid(
     )
     assert finding.expected is not None
     assert finding.expected["kind"] == kind
-    assert finding.expected["reference"] is False
+    assert finding.expected["directive"] is False
     assert finding.hint is not None
     assert "a test named after the reason" in finding.hint
 
@@ -218,44 +230,60 @@ def test_comments_are_reported_under_comments_forbid(
 @pytest.mark.parametrize(
     "source",
     [
-        "# https://github.com/org/sdk/issues/412\nx = 1\n",
-        "x = 1  # see #412\n",
+        "x = 1  # an old note  # noqa: E501\n",
+        "x = 1  # fmt: skip -- keeps the table aligned\n",
+        "import os  # isort: skip because the SDK patches os\n",
+        "def f():  # pragma: no cover -- defensive\n    return 1\n",
+        "x = f()  # ty: ignore[because the stub is wrong]\n",
+    ],
+)
+def test_text_beside_a_directive_is_reported_unless_it_is_a_suppression_reason(
+    tmp_path: Path, source: str
+) -> None:
+    _source(tmp_path, source, config=FORBID)
+
+    [finding] = [
+        v for v in violations(tmp_path) if v.code == "layout/forbidden-comment"
+    ]
+
+    assert (finding.line, finding.end_line) == (1, 1)
+    assert finding.expected is not None
+    assert finding.expected["directive"] is True
+    assert finding.hint is not None
+    assert finding.hint.startswith("Keep the tool directive alone")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
         "# noqa: E501\nx = 1\n",
         "x = []  # type: ignore[var-annotated] -- the stub is wrong\n",
         "x = 1  # pyright: ignore[reportGeneralTypeIssues]\n",
-        "x = 1  # an old note  # noqa: E501\n",
+        "x = 1  # noqa: E501 -- see https://example.com/a#b\n",
+        "x = 1  # pylint: disable=invalid-name -- the name mirrors the API\n",
+        "# ruff: noqa: E501\nx = 1\n",
+        "# pyright: strict\nx = 1\n",
+        "# pyright: reportPrivateUsage=false\nx = 1\n",
+        '# mypy: disable-error-code="attr-defined"\nx = 1\n',
+        "x = 1  # nosec B101\n",
+        "x = f()  # pyre-fixme[7]\n",
+        "x = f()  # ty: ignore[unresolved-reference]\n",
         "# fmt: off\nx = [1,2]\n# fmt: on\n",
         "import os  # isort: skip\n",
+        "def f():  # pragma: no cover\n    return 1\n",
         "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\nx = 1\n",
         "# Copyright 2026 Example\n# SPDX-License-Identifier: MIT\n\nx = 1\n",
+        "#!/usr/bin/env python\n\n# Licensed under the MIT License.\n"
+        "# See LICENSE for details.\nx = 1\n",
         '"""Orders."""\n\n\ndef f():\n    """Say it."""\n    return "# not a comment"\n',
     ],
 )
-def test_directives_headers_references_and_strings_are_not_reported(
+def test_directives_headers_and_strings_are_not_reported(
     tmp_path: Path, source: str
 ) -> None:
     _source(tmp_path, source, config=FORBID)
 
     assert _forbidden(violations(tmp_path)) == []
-
-
-def test_a_block_of_several_lines_is_reported_even_with_a_reference(
-    tmp_path: Path,
-) -> None:
-    _source(
-        tmp_path,
-        "# The SDK drops the first request after a reconnect.\n"
-        "# https://github.com/org/sdk/issues/412\nx = 1\n",
-        config=FORBID,
-    )
-
-    [finding] = violations(tmp_path)
-
-    assert (finding.line, finding.end_line) == (1, 2)
-    assert finding.expected is not None
-    assert (finding.expected["lines"], finding.expected["reference"]) == (2, True)
-    assert finding.hint is not None
-    assert finding.hint.startswith("Shorten the comment to one line")
 
 
 def test_a_license_block_is_exempt_only_before_the_first_statement(
@@ -346,6 +374,5 @@ def test_the_guide_asks_for_no_comments_under_the_policy(tmp_path: Path) -> None
 
     instructions = {entry.code: entry.instruction for entry in guide.entries}
     assert instructions["layout/forbidden-comment"] == (
-        "Write no comments; say it in names, types and tests, and keep only"
-        " one-line references to an issue or link"
+        "Write no comments; say it in names, types and tests"
     )

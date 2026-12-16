@@ -9,12 +9,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
-  reports every `#` comment in production and test modules. Exempt are comments
-  that carry a tool directive (with their reason), a shebang or encoding line, a
-  license block before the first statement, and a one-line comment with an issue
-  reference such as `#123` or a link. Smelt does not judge whether a comment is
-  relevant; an agent moves what a comment says into names, types, tests or
-  smelt.yml instead of justifying code in prose. `# smelt: ignore` does not
+  reports every `#` comment in production and test modules. Exempt are only
+  comments with a fixed form: one that starts with a tool directive in its
+  tool's syntax (a suppression with its reason), a shebang or encoding line, and
+  a license header before the first statement. Text before a directive or beside
+  one that suppresses nothing is reported, and links and issue references get no
+  exception. Smelt does not judge whether a comment is relevant; an agent moves
+  what a comment says into names, types, tests, smelt.yml, an issue or the
+  commit message instead of justifying code in prose. `# smelt: ignore` does not
   hide this rule's findings and is reported by `meta/unused-suppression`; put
   exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
 - visibility/foreign-private-access reports a private access through a
