@@ -61,6 +61,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   judge their imports. Projects can see new findings in these files.
   `check --show-coverage` lists them, and the coverage counts gain
   `test_support`.
+- The guide and the repair text of `tests/missing-mirror-test` name `smelt debt`
+  instead of the removed `smelt adopt` and state that the rule needs
+  `tests.layout: mirror`.
 - `smelt context` lists only the dependency policies that concern the target:
   the importer policies whose `only` list matches it, the optional extras that
   name it as an entry, and the entry points that load it at startup with the
