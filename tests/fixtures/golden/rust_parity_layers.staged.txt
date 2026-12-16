@@ -26,4 +26,4 @@ architecture/uncovered-source wired/a/providers_copy.py:None:None error wired/a/
 architecture/uncovered-source wired/b/sub/__init___copy.py:None:None error wired/b/sub/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/duplicate-function core/twin.py:1:1 warning Function repeated repeats repeated in core/twin_copy.py
 complexity/duplicate-function core/twin_copy.py:1:1 warning Function repeated repeats repeated in core/twin.py
-visibility/prefer-private-symbol core/twin_copy.py:1:1 warning repeated is public, but has no observed use outside its module
+complexity/unused-definition core/twin_copy.py:1:1 warning function repeated has no observed use

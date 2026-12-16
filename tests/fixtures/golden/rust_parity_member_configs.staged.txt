@@ -18,10 +18,10 @@ architecture/undeclared-member-dependency libs/tools/src/tools/__init___copy.py:
 complexity/excess-positional-parameters libs/core/src/core/features/one/legacy_copy.py:1:1 warning fix member=libs/core legacy accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters src/app/features/orders/domain/order_copy.py:1:1 warning fix member=. order accepts 3 positional parameters; style allows 2
 complexity/forbidden-nested-conditional src/app/features/orders/domain/order_copy.py:2:12 hint member=. This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+complexity/unused-definition libs/core/src/core/application/__init___copy.py:4:1 warning member=libs/core function go has no observed use
+complexity/unused-definition libs/core/src/core/features/one/legacy.py:1:1 warning member=libs/core function legacy has no observed use
+complexity/unused-definition libs/core/src/core/features/one/legacy_copy.py:1:1 warning member=libs/core function legacy has no observed use
+complexity/unused-definition libs/core/src/core/generated_copy.py:1:1 warning member=libs/core constant GENERATED has no observed use
+complexity/unused-definition src/app/features/orders/domain/order_copy.py:1:1 warning member=. function order has no observed use
 layout/redundant-module-name src/app/features/orders/domain/order_copy.py:None:None hint member=. module name "order_copy" repeats "order" from package "app.features.orders"
 tests/private-access libs/tools/tests/test_a_copy.py:1:21 warning member=libs/tools test accesses private production name tools.a._hidden
-visibility/prefer-private-symbol libs/core/src/core/application/__init___copy.py:4:1 warning member=libs/core go is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/core/src/core/features/one/legacy.py:1:1 warning member=libs/core legacy is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/core/src/core/features/one/legacy_copy.py:1:1 warning member=libs/core legacy is public, but has no observed use outside its module
-visibility/prefer-private-symbol libs/core/src/core/generated_copy.py:1:1 warning member=libs/core GENERATED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol src/app/features/orders/domain/order_copy.py:1:1 warning member=. order is public, but has no observed use outside its module

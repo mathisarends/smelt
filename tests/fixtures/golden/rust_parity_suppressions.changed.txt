@@ -6,6 +6,30 @@ complexity/excess-positional-parameters audit/cases_copy.py:20:1 warning fix par
 complexity/excess-positional-parameters audit/cases_copy.py:24:1 warning fix without_reason accepts 3 positional parameters; style allows 2
 complexity/excess-positional-parameters audit/cases_copy.py:28:1 warning fix bare accepts 3 positional parameters; style allows 2
 complexity/forbidden-nested-conditional audit/cases_copy.py:41:12 hint This conditional expression contains multiple decision branches; use explicit if/elif or match statements
+complexity/unused-definition audit/cases_copy.py:12:1 warning function used_prefix has no observed use
+complexity/unused-definition audit/cases_copy.py:16:1 warning function lower_case has no observed use
+complexity/unused-definition audit/cases_copy.py:20:1 warning function partly_unused has no observed use
+complexity/unused-definition audit/cases_copy.py:24:1 warning function without_reason has no observed use
+complexity/unused-definition audit/cases_copy.py:28:1 warning function bare has no observed use
+complexity/unused-definition audit/cases_copy.py:32:1 warning function spanning has no observed use
+complexity/unused-definition audit/cases_copy.py:40:1 warning function nested has no observed use
+complexity/unused-definition audit/cases_copy.py:44:1 warning constant UNUSED has no observed use
+complexity/unused-definition audit/cases_copy.py:45:1 warning constant BARE_UNUSED has no observed use
+complexity/unused-definition audit/cases_copy.py:46:1 warning constant EMPTY_REASON has no observed use
+complexity/unused-definition audit/cases_copy.py:47:1 warning constant INACTIVE has no observed use
+complexity/unused-definition audit/cases_copy.py:48:1 warning constant TEXT has no observed use
+complexity/unused-definition audit/cases_copy.py:4:1 warning function used_code has no observed use
+complexity/unused-definition audit/cases_copy.py:50:1 warning constant NÄME has no observed use
+complexity/unused-definition audit/cases_copy.py:51:1 warning constant MIXED has no observed use
+complexity/unused-definition audit/cases_copy.py:8:1 warning function used_name has no observed use
+complexity/unused-definition audit/unknown_copy.py:10:1 warning constant NAME_ONLY has no observed use
+complexity/unused-definition audit/unknown_copy.py:3:1 warning constant TYPO has no observed use
+complexity/unused-definition audit/unknown_copy.py:4:1 warning constant RETIRED has no observed use
+complexity/unused-definition audit/unknown_copy.py:5:1 warning constant MERGED has no observed use
+complexity/unused-definition audit/unknown_copy.py:6:1 warning constant LEGACY has no observed use
+complexity/unused-definition audit/unknown_copy.py:7:1 warning constant OLD_FAMILY has no observed use
+complexity/unused-definition audit/unknown_copy.py:8:1 warning constant HIDING has no observed use
+complexity/unused-definition audit/unknown_copy.py:9:1 warning constant NONSENSE has no observed use
 layout/definition-order audit/ignored.py:8:None error imports appear after later definition groups
 meta/missing-suppression-reason audit/cases_copy.py:24:44 error suppression without a reason
 meta/missing-suppression-reason audit/cases_copy.py:46:19 error suppression without a reason
@@ -29,27 +53,3 @@ meta/unused-suppression audit/unknown_copy.py:6:13 warning fix unknown suppressi
 meta/unused-suppression audit/unknown_copy.py:7:17 warning fix unknown suppression identifiers (SMT999)
 meta/unused-suppression audit/unknown_copy.py:8:13 warning fix unknown suppression identifiers (information-hiding)
 meta/unused-suppression audit/unknown_copy.py:9:15 warning invalid inline suppression
-visibility/prefer-private-symbol audit/cases_copy.py:12:1 warning used_prefix is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:16:1 warning lower_case is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:20:1 warning partly_unused is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:24:1 warning without_reason is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:28:1 warning bare is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:32:1 warning spanning is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:40:1 warning nested is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:44:1 warning UNUSED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:45:1 warning BARE_UNUSED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:46:1 warning EMPTY_REASON is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:47:1 warning INACTIVE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:48:1 warning TEXT is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:4:1 warning used_code is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/cases_copy.py:50:1 warning NÄME is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:51:1 warning MIXED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/cases_copy.py:8:1 warning used_name is public, but has no observed use outside its module
-visibility/prefer-private-symbol audit/unknown_copy.py:10:1 warning NAME_ONLY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:3:1 warning TYPO is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:4:1 warning RETIRED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:5:1 warning MERGED is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:6:1 warning LEGACY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:7:1 warning OLD_FAMILY is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:8:1 warning HIDING is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol audit/unknown_copy.py:9:1 warning NONSENSE is public, but has no observed use outside its module or public-signature evidence

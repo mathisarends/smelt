@@ -14,4 +14,4 @@ architecture/uncovered-source services/api/src/api/http.py:None:None error membe
 architecture/undeclared-member-dependency packages/core/src/core/model.py:4:26 error member=packages/core member packages/core imports services/api without a declared dependency on web-api
 architecture/undeclared-member-dependency packages/core/src/core/views.py:1:22 error member=packages/core member packages/core imports services/api without a declared dependency on web-api
 architecture/undeclared-member-dependency services/admin/src/admin/panel.py:1:22 error member=services/admin member services/admin imports services/api without a declared dependency on web-api
-visibility/prefer-private-symbol packages/core/src/acme/corepart.py:1:1 warning member=packages/core VALUE is public, but has no observed use outside its module or public-signature evidence
+complexity/unused-definition packages/core/src/acme/corepart.py:1:1 warning member=packages/core constant VALUE has no observed use

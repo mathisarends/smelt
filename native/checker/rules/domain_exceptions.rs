@@ -203,7 +203,7 @@ fn is_exempt(function: &StmtFunctionDef, bindings: &Names<'_>) -> bool {
     })
 }
 
-fn is_builtin_exception(name: &str) -> bool {
+pub(crate) fn is_builtin_exception(name: &str) -> bool {
     BUILTIN_EXCEPTIONS.binary_search(&name).is_ok()
 }
 

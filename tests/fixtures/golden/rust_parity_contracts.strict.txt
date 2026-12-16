@@ -49,10 +49,10 @@ architecture/uncovered-source app/shop/dynamic.py:None:None error app/shop/dynam
 architecture/uncovered-source app/shop/public.py:None:None error app/shop/public.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/typed.py:None:None error app/typed.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/web.py:None:None error app/web.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/billing/internal/helpers.py:1:1 warning function helper has no observed use
 layout/definition-order app/shop/__init__.py:3:None error fix definitions in module have 1 avoidable ordering inversion(s)
 layout/redundant-module-name app/features/users/application/delete_user.py:None:None hint module name "delete_user" repeats "user" from package "app.features.users"
 layout/redundant-module-name app/features/users/application/get_user.py:None:None hint module name "get_user" repeats "user" from package "app.features.users"
 layout/redundant-module-name app/features/users/application/update_user.py:None:None hint module name "update_user" repeats "user" from package "app.features.users"
 visibility/foreign-private-access app/admin.py:4:62 warning production code accesses private module symbol app.shop.cart._Secret
-visibility/prefer-private-symbol app/billing/internal/helpers.py:1:1 warning helper is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/orders/service.py:4:None warning app.orders.service.place is public; unused outside tests among analyzed modules

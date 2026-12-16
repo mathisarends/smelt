@@ -10,14 +10,14 @@ architecture/uncovered-source shop/ignored_caller.py:None:None error shop/ignore
 architecture/uncovered-source shop/legacy/tasks.py:None:None error shop/legacy/tasks.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/orders/order.py:None:None error shop/orders/order.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source shop/search.py:None:None error shop/search.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition shop/cart.py:7:1 warning function total has no observed use
+complexity/unused-definition shop/checkout.py:11:1 warning function pay has no observed use
+complexity/unused-definition shop/ignored_caller.py:4:1 warning function draft has no observed use
+complexity/unused-definition shop/legacy/tasks.py:1:1 warning function run has no observed use
+complexity/unused-definition shop/search.py:6:1 warning function find has no observed use
 layout/redundant-comment shop/legacy/__init__.py:1:1 hint docstring only repeats the name `legacy`
 meta/missing-rule-policy base.yml:5:3 warning rules.layout/import-style-convention enables layout/import-style-convention without style.imports
 meta/missing-rule-policy smelt.yml:25:7 warning overrides.legacy.rules.api/missing-facade-export enables api/missing-facade-export without architecture.packages.<name>.min_importers_to_export
 meta/uncovered-package-facade shop/catalog/__init__.py:1:1 hint shop.catalog does not re-export 2 names that 3 outside modules import from 1 implementation modules, so api/prefer-facade-import cannot apply
 meta/uncovered-package-facade shop/orders/__init__.py:1:1 hint shop.orders does not re-export 1 names that 2 outside modules import from 1 implementation modules, so api/prefer-facade-import cannot apply
 typing/prefer-unquoted-annotations shop/checkout.py:11:16 hint fix 1 quoted annotation(s); an annotations future import defers them
-visibility/prefer-private-symbol shop/cart.py:7:1 warning total is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/checkout.py:11:1 warning pay is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/ignored_caller.py:4:1 warning draft is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/legacy/tasks.py:1:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/search.py:6:1 warning find is public, but has no observed use outside its module

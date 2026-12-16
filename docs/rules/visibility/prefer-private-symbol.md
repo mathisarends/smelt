@@ -10,7 +10,7 @@ A public symbol has no observed production use beyond its visibility boundary.
 
 ## Why
 
-Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes test-only access from an absence of callers. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.
+Review module functions, ordinary instance methods, constants, type aliases and data attributes used only internally or from tests. The evidence distinguishes internal use from test-only access. Functions, methods, constants and aliases that nothing uses are left to complexity/unused-definition, which recommends deleting them. Explicit exports, public signatures, uncertain bindings and external attribute use can preserve the public API. The attribute boundary is configurable by class or module. Unscanned consumers, plugins and dynamic access can still require a public name. Check the usage scope before renaming.
 
 ## Bad
 

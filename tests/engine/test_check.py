@@ -417,7 +417,7 @@ class TestSuppressions:
         assert remaining.line == len(formatted.stdout.splitlines())
 
     def test_ruff_format_preserves_a_definition_exception(self, tmp_path: Path) -> None:
-        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate external API\n    return first_parameter\n"
+        source = "def public_function(first_parameter: int, second_parameter: int, third_parameter: int):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate external API\n    return first_parameter\n\n\nprint(public_function(1, 2, 3))\n"
         write_project(
             tmp_path,
             {
@@ -451,7 +451,7 @@ class TestSuppressions:
             {
                 "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, idioms/bundled-instance-assignment: warning}\n",
                 "app/__init__.py": "",
-                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate API\n        self.first = self.second = 0\n",
+                "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate API\n        self.first = self.second = 0\n    def run(self):\n        self.helper()\nWorker().run()\n",
             },
         )
         outcome = check(tmp_path)

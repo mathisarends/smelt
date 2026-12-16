@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  helpers:\n    match: app\n    rules:\n      visibility/prefer-private-symbol: warning\n      layout/misplaced-static-helper: hint\n"
+UNUSED_CONFIG = CONFIG + "      complexity/unused-definition: warning\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -27,7 +28,7 @@ def test_exported_class_keeps_public_api_but_still_reviews_private_static_helper
 ) -> None:
     root = _project(
         tmp_path,
-        "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\n    @staticmethod\n    def _prepare(value): return value.strip()\n",
+        "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\n    @staticmethod\n    def _prepare(value): return value.strip()\n    def run(self, value): return self._prepare(value)\n",
     )
     (root / "app/__init__.py").write_text(
         "from .browser import Browser\n", encoding="utf-8"
@@ -106,13 +107,17 @@ def test_internal_async_public_method_including_callback_reference(
 
 
 @pytest.mark.parametrize("signature", ["def emit(self)", "async def emit(this, /)"])
-def test_unused_public_instance_methods_are_reviewed(
+def test_unused_public_instance_methods_are_left_to_unused_definition(
     tmp_path: Path, signature: str
 ) -> None:
-    [finding] = violations(_project(tmp_path, f"class Browser:\n    {signature}: pass"))
-    assert finding.code == "visibility/prefer-private-symbol"
+    root = _project(
+        tmp_path, f"class Browser:\n    {signature}: pass\nBrowser()", UNUSED_CONFIG
+    )
+    [finding] = violations(root)
+    assert finding.code == "complexity/unused-definition"
     assert finding.expected is not None
-    assert finding.expected["observed_usage"] == "unused"
+    assert finding.expected["kind"] == "method"
+    assert finding.expected["definition"] == "Browser.emit"
 
 
 @pytest.mark.parametrize(
@@ -243,21 +248,21 @@ def test_generic_subclasses_preserve_base_method_visibility(tmp_path: Path) -> N
     assert violations(root) == []
 
 
-def test_local_public_module_helpers_and_unused_functions_are_reviewed(
+def test_local_public_module_helpers_are_reviewed_and_unused_ones_left_to_removal(
     tmp_path: Path,
 ) -> None:
     root = _project(
         tmp_path,
         "__all__ = ['run']\ndef normalize(value): return value.strip()\ndef unused(): pass\ndef run(value): return normalize(value)",
+        UNUSED_CONFIG,
     )
     found = violations(root)
     assert [(finding.code, finding.line) for finding in found] == [
         ("visibility/prefer-private-symbol", 2),
-        ("visibility/prefer-private-symbol", 3),
+        ("complexity/unused-definition", 3),
     ]
-    assert [
-        finding.expected["suggested_name"] for finding in found if finding.expected
-    ] == ["_normalize", "_unused"]
+    assert found[0].expected is not None
+    assert found[0].expected["suggested_name"] == "_normalize"
 
 
 @pytest.mark.parametrize(
@@ -367,6 +372,9 @@ class Query{base}:
         if sort == SortDirection.ASC:
             return column.asc()
         return column.desc()
+
+    def search(self, column: Any, q: str, sort: SortDirection):
+        return self._build_match_clause(column, q), self._created_at_sort(column, sort)
 """
     root = _project(tmp_path, source, "version: 3\nproject: {root_packages: [app]}\n")
 
@@ -418,7 +426,7 @@ def test_static_extraction_suggests_a_name_free_in_the_module_namespace(
 ) -> None:
     root = _project(
         tmp_path,
-        "def _normalize(value): return value\nclass Browser:\n    @staticmethod\n    def _normalize(value): return value.strip()",
+        "def _normalize(value): return value\nclass Browser:\n    @staticmethod\n    def _normalize(value): return value.strip()\n    def run(self): return self._normalize('a')\nBrowser().run()",
     )
     [finding] = violations(root)
     assert finding.code == "layout/misplaced-static-helper"
@@ -477,11 +485,11 @@ def test_closest_allow_overrides_apply_to_both_member_policies(tmp_path: Path) -
     [
         (
             "visibility/prefer-private-symbol",
-            "class Browser:\n    def emit(self): pass  # smelt: ignore[visibility/prefer-private-symbol] -- third-party callback contract",
+            "class Browser:\n    def emit(self): pass  # smelt: ignore[visibility/prefer-private-symbol] -- third-party callback contract\n    def run(self): self.emit()\nBrowser().run()",
         ),
         (
             "layout/misplaced-static-helper",
-            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()  # smelt: ignore[layout/misplaced-static-helper] -- intentional static API",
+            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()  # smelt: ignore[layout/misplaced-static-helper] -- intentional static API\n    def run(self): return self.normalize('a')\nBrowser().run()",
         ),
     ],
 )
@@ -600,7 +608,7 @@ def test_public_field_alias_is_retained_while_internal_constant_is_reviewed(
         item.expected["member"]
         for item in findings
         if item.expected and "member" in item.expected
-    ] == ["MIN_LENGTH", "valid"]
+    ] == ["MIN_LENGTH"]
 
 
 def test_package_override_and_reasoned_suppression_are_respected(
@@ -608,7 +616,7 @@ def test_package_override_and_reasoned_suppression_are_respected(
 ) -> None:
     root = _module_symbols_project(
         tmp_path,
-        "MIN_LENGTH = 8  # smelt: ignore[visibility/prefer-private-symbol] -- Supported external constant.\n",
+        "MIN_LENGTH = 8  # smelt: ignore[visibility/prefer-private-symbol] -- Supported external constant.\ndef _valid(value): return len(value) >= MIN_LENGTH\n",
         config=MODULE_SYMBOLS_CONFIG
         + "overrides:\n  legacy:\n    match: app.legacy\n    rules: {visibility/prefer-private-symbol: off}\n",
     )
@@ -937,7 +945,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
         },
     )
     outcome = check(root)
-    assert [item.path for item in outcome.report.violations] == ["app/consumer.py"]
+    assert outcome.report.violations == []
     assert outcome.report.suppressed == 1
     write_project(root, {"app/readiness.py": source})
     assert [v.severity for v in _attributes(root)] == [Severity.ERROR]
@@ -1723,6 +1731,266 @@ def test_shared_private_name_suggestion_avoids_an_existing_function(
     assert finding.expected["suggested_name"] == "_helper_internal"
 
 
+UNUSED_DEFINITION_CONFIG = (
+    "version: 3\nproject: {root_packages: [app]}\n"
+    "rules: {complexity/unused-definition: warning}\n"
+)
+UNUSED_DEFINITION_SOURCE = """from dataclasses import dataclass
+from enum import Enum
+from typing import Protocol
+
+LIMIT = 3
+_RETRIES = 2
+type Payload = dict[str, int]
+
+
+class Report:
+    def render(self):
+        return Report()
+
+
+@dataclass(frozen=True)
+class Record:
+    value: int
+
+
+class Color(Enum):
+    RED = 1
+
+
+class ExportError(Exception):
+    pass
+
+
+class Port(Protocol):
+    def send(self) -> None: ...
+
+
+class Service:
+    def run(self):
+        return self._emit()
+
+    def _emit(self):
+        return self._emit()
+
+    def legacy(self):
+        return 1
+
+    @staticmethod
+    def _unused_static():
+        return 2
+
+
+def _walk(depth):
+    return _walk(depth - 1) if depth else 0
+
+
+def start():
+    return Service().run()
+"""
+
+
+def _unused_project(
+    root: Path,
+    source: str = UNUSED_DEFINITION_SOURCE,
+    extra: dict[str, str] | None = None,
+) -> Path:
+    return write_project(
+        root,
+        {
+            "smelt.yml": UNUSED_DEFINITION_CONFIG,
+            "app/__init__.py": "",
+            "app/service.py": source,
+            "app/main.py": "from app.service import start\nstart()",
+            **(extra or {}),
+        },
+    )
+
+
+def _unused(root: Path, options: CheckOptions | None = None) -> list[str]:
+    return [
+        f"{(item.expected or {})['kind']} {(item.expected or {})['definition']}"
+        for item in violations(root, options)
+        if item.code == "complexity/unused-definition"
+    ]
+
+
+def test_unused_definitions_are_reported_for_deletion(tmp_path: Path) -> None:
+    found = violations(_unused_project(tmp_path))
+    assert [(item.code, item.line) for item in found] == [
+        ("complexity/unused-definition", line)
+        for line in (5, 6, 7, 10, 16, 20, 24, 28, 39, 43, 47)
+    ]
+    assert _unused(tmp_path) == [
+        "constant LIMIT",
+        "constant _RETRIES",
+        "type-alias Payload",
+        "class Report",
+        "class Record",
+        "class Color",
+        "class ExportError",
+        "class Port",
+        "method Service.legacy",
+        "staticmethod Service._unused_static",
+        "function _walk",
+    ]
+    report = found[3]
+    assert report.message == "class Report has no observed use"
+    assert report.severity == Severity.WARNING
+    assert report.expected is not None
+    assert report.expected["visibility"] == "public"
+    assert report.expected["automatic_removal"] is False
+    assert (
+        "external consumers and arbitrary dynamic access"
+        in report.expected["usage_scope"]["unassessed_consumers"]
+    )
+    assert report.hint is not None
+    assert report.hint.startswith("Delete it unless")
+    assert found[1].expected is not None
+    assert found[1].expected["visibility"] == "private"
+
+
+def test_unused_class_is_one_finding_and_private_methods_need_a_caller(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "class Report:\n    def render(self): return self._format()\n    def _format(self): return 1\n    def _dead(self): return 2\n"
+        "class Page:\n    def _dead(self): return 3\nPage()\ndef start(): pass\n",
+    )
+    assert _unused(root) == ["class Report", "method Page._dead"]
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"app/consumer.py": "from app.service import Report"},
+        {"app/consumer.py": "import app.service as service\nservice.Report()"},
+        {"app/consumer.py": "from app.service import *"},
+        {"tests/test_service.py": "from app.service import Report"},
+        {
+            "app/child.py": "from app.service import Report\nclass Child(Report): pass\nChild()"
+        },
+        {"app/registry.py": "RULES = ['app.service:Report']\nprint(RULES)"},
+        {"app/registry.py": "RULES = ['app.service.Report']\nprint(RULES)"},
+        {
+            "pyproject.toml": "[project]\nname = 'app'\n[project.scripts]\nreport = 'app.service:Report'\n"
+        },
+        {
+            "pyproject.toml": "[project]\nname = 'app'\n[project.entry-points.plugins]\nreport = 'app.service:Report'\n"
+        },
+    ],
+)
+def test_uses_outside_the_module_preserve_a_definition(
+    tmp_path: Path, files: dict[str, str]
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "class Report: pass\ndef start(): pass\n",
+        files,
+    )
+    assert _unused(root) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Report: pass\ndef build() -> 'Report': ...\nbuild()",
+        "class Report: pass\nHANDLERS = {'report': Report}\nprint(HANDLERS)",
+        "__all__ = ['Report']\nclass Report: pass",
+        "class Report: pass\nprint(globals()['Report'])",
+        "@register\nclass Report: pass",
+        "@register\ndef report(): pass",
+        "import pydantic\nclass Report(pydantic.BaseModel): pass",
+        "class Report(metaclass=Registry): pass",
+        "class Plugin:\n    def __init_subclass__(cls): REGISTRY.append(cls)\nclass Report(Plugin): pass\nREGISTRY = []\nprint(REGISTRY)",
+        "class Report:\n    def render(self, kind): return getattr(self, 'render_' + kind)()\n    def render_text(self): return 1\nReport().render('text')",
+        "class Report:\n    def __str__(self): return 'report'\nReport()",
+    ],
+)
+def test_registration_reflection_and_exports_preserve_a_definition(
+    tmp_path: Path, source: str
+) -> None:
+    assert _unused(_unused_project(tmp_path, source)) == []
+
+
+@pytest.mark.parametrize(
+    "reflection",
+    [
+        "class Proxy:\n    def __getattr__(self, name): return name\nprint(Proxy)",
+        "class Record:\n    def fields(self): return vars(self)\nRecord().fields()",
+        "def scope():\n    return locals()\nscope()",
+    ],
+)
+def test_reflection_inside_a_class_or_function_keeps_module_definitions_checked(
+    tmp_path: Path, reflection: str
+) -> None:
+    source = f"def start(): pass\ndef orphan(): pass\n{reflection}\n"
+    assert _unused(_unused_project(tmp_path, source)) == ["function orphan"]
+
+
+def test_public_package_initializer_names_count_as_package_interface(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "def start(): pass\n",
+        {
+            "app/__init__.py": "def public(): pass\nclass Public: pass\ndef _hidden(): pass\n"
+        },
+    )
+    assert _unused(root) == ["function _hidden"]
+
+
+def test_prefer_private_symbol_leaves_unused_symbols_to_this_rule(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "LIMIT = 3\ndef helper(): return LIMIT\ndef legacy(): pass\ndef start(): return helper()\n",
+    )
+    write_project(
+        root,
+        {
+            "smelt.yml": UNUSED_DEFINITION_CONFIG.replace(
+                "warning}", "warning, visibility/prefer-private-symbol: warning}"
+            )
+        },
+    )
+    assert [
+        (
+            item.code,
+            (item.expected or {}).get("member") or (item.expected or {}).get("name"),
+        )
+        for item in violations(root)
+    ] == [
+        ("visibility/prefer-private-symbol", "LIMIT"),
+        ("visibility/prefer-private-symbol", "helper"),
+        ("complexity/unused-definition", "legacy"),
+    ]
+
+
+def test_unused_definition_is_opt_in_selectable_and_suppressible(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(tmp_path, "def legacy(): pass\ndef start(): pass\n")
+    write_project(root, {"smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"})
+    assert _unused(root) == []
+    assert _unused(root, CheckOptions(select=("complexity/unused-definition",))) == [
+        "function legacy"
+    ]
+    write_project(
+        root,
+        {
+            "smelt.yml": UNUSED_DEFINITION_CONFIG,
+            "app/service.py": "def legacy(): pass  # smelt: ignore[complexity/unused-definition] -- loaded by the plugin host\ndef start(): pass\n",
+        },
+    )
+    outcome = check(root)
+    assert outcome.report.violations == []
+    assert outcome.report.suppressed == 1
+
+
 _TESTING = (
     "def light(name): return name\n"
     "def numeric(name): return name\n"
@@ -1730,6 +1998,7 @@ _TESTING = (
     "class Builder:\n"
     "    def build(self): return 1\n"
     "LIMIT = 3\n"
+    "print(LIMIT)\n"
 )
 
 
@@ -1774,6 +2043,30 @@ def test_declared_public_symbols_are_kept_and_the_rest_of_the_module_is_checked(
         "app.testing.helper is public; unused outside tests among analyzed modules",
     ]
     assert report.configuration_diagnostics == []
+
+
+def test_declared_public_symbols_count_as_use_for_unused_definition(
+    tmp_path: Path,
+) -> None:
+    root = _unused_project(
+        tmp_path,
+        "def start(): pass\n"
+        "def light(name): return name\n"
+        "def orphan(): pass\n"
+        "class Builder:\n"
+        "    def build(self): return 1\n",
+        {
+            "smelt.yml": UNUSED_DEFINITION_CONFIG + "architecture:\n"
+            "  packages:\n"
+            "    app:\n"
+            "      match: app\n"
+            "      public_symbols:\n"
+            "      - names: [service.light, service.Builder]\n"
+            "        reason: Other repositories build devices with these helpers.\n"
+        },
+    )
+
+    assert _unused(root) == ["function orphan"]
 
 
 def test_names_that_no_module_defines_are_reported_after_a_complete_check(

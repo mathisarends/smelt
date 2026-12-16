@@ -535,7 +535,7 @@ class PackageBoundary(_PackageTarget):
     )
     public_symbols: list[PublicSymbols] = Field(
         default_factory=list,
-        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol). Other rules still check them; a complete check warns about names no analyzed module defines.",
+        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
     @field_validator("required")
