@@ -60,13 +60,15 @@ class SharedImportsFeature(Rule):
             "every feature. If they depend on a feature, every feature transitively "
             "depends on that feature and the slices collapse. With "
             "architecture.import_graph.transitive, paths through arbitrary project helpers "
-            "and facades are checked and reported with a shortest import chain."
+            "and facades are checked and reported with a shortest import chain. The "
+            "features root's initializer may re-export its features."
         ),
         bad="# gateway/shared/money.py\nfrom gateway.features.billing.domain import Currency",
         good="# gateway/shared/money.py\nclass Currency: ...",
         fix="Move the needed concept into shared, or move the shared code into the feature.",
         canonical="Keep shared and central modules independent of feature modules",
         config=(
+            "architecture.features.root",
             "architecture.shared",
             "architecture.layers.<layer>.modules",
             "architecture.import_graph.transitive",
@@ -78,6 +80,8 @@ class SharedImportsFeature(Rule):
         info = target.info
         if info is None:
             return self.doc.canonical if ctx.model.has_features else None
-        if info.kind is ModuleKind.SHARED or info.central:
+        if info.kind is ModuleKind.SHARED or (
+            info.central and not ctx.model.is_features_root(info.name)
+        ):
             return "Import no feature module from this shared or central module"
         return None

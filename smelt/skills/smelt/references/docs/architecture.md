@@ -40,6 +40,12 @@ tests:
 - **Central packages** such as a platform or a workspace library belong in their
   layer's `modules` list. The layer rules then apply between them and the features (a feature's domain
   must not import `backend.platform`), and they must not import features.
+- **Features inside a layer**: a layer's `modules` may hold the features root, such as
+  plugins in `app.plugins` under the `plugins` layer. Each feature keeps that layer and
+  must not import another without `cross_feature.allow`. The root's initializer stays
+  central and may re-export its features. Set `features.include_modules: true` to make
+  direct child modules such as `app/plugins/skills.py` features too; by default only
+  child packages are. A binding inside a feature package still takes precedence.
 - **Wiring** modules (whole-segment `*` allowed) keep their feature and layer and may cross
   layer boundaries. Feature wiring may also cross feature boundaries. Composition roots,
   other wiring modules and their package facades may import declared wiring. Central or

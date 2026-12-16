@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- A layer's `modules` may now hold `features.root`, so plugins under one layer
+  are features that must not import each other without `cross_feature.allow`.
+  The features root's initializer stays central and may re-export its features
+  without `architecture/shared-imports-feature` findings.
+  `features.include_modules: true` also makes direct child modules features.
+  [Details](docs/architecture.md).
+  **Compatibility:** a layer binding on or above the features root no longer
+  turns the features into central modules of that layer; they are features in
+  it, so the feature rules apply to them. A binding inside a feature package
+  still wins, and one strictly inside the features root is still rejected.
 - `architecture.optional_import_entries` declares the entry points every
   optional extra must keep importable, so a new entry point is one edit instead
   of one per extra. `optional_imports.<extra>.entries` becomes optional and adds

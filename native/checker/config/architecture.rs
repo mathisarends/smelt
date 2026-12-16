@@ -141,6 +141,8 @@ impl Architecture {
 pub struct Features {
     pub root: Option<String>,
     pub pattern: Option<String>,
+    /// Direct child modules of the features package are features too.
+    pub include_modules: bool,
 }
 
 impl Features {
@@ -148,6 +150,7 @@ impl Features {
         section.is_object().then(|| Self {
             root: section["root"].as_str().map(str::to_owned),
             pattern: section["pattern"].as_str().map(str::to_owned),
+            include_modules: section["include_modules"] == true,
         })
     }
 }
