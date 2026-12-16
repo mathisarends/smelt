@@ -133,6 +133,11 @@ class ArchitectureModel:
     def has_features(self) -> bool:
         return self.config.architecture.features is not None
 
+    def is_features_root(self, module: str) -> bool:
+        """Whether ``module`` is the features root, which may re-export them."""
+        features = self.part_for(module).config.architecture.features
+        return features is not None and features.root == module
+
     def info(self, module: str) -> ModuleInfo | None:
         info = self.modules.get(module)
         if info is not None:
@@ -216,6 +221,9 @@ class _Classifier:
             key=lambda item: -len(item[0]),
         )
         self._features = arch.features
+        self._include_modules = (
+            arch.features is not None and arch.features.include_modules
+        )
         self._feature_prefix: list[str] | None = None
         if arch.features is not None and arch.features.root is not None:
             self._feature_prefix = arch.features.root.split(".")
@@ -234,9 +242,7 @@ class _Classifier:
         match = self._match_feature(module)
         if match is None:
             return None
-        _, rest = match
-        segments = module.split(".")
-        return ".".join(segments[: len(segments) - len(rest)])
+        return _feature_package(module, match[1])
 
     def _classify_in_scope(self, module: str) -> ModuleInfo:
         wiring = any(module_matches(pattern, module) for pattern in self._wiring)
@@ -244,14 +250,23 @@ class _Classifier:
             return ModuleInfo(module, ModuleKind.COMPOSITION_ROOT, wiring=wiring)
         if any(is_within(module, shared) for shared in self._shared):
             return ModuleInfo(module, ModuleKind.SHARED, wiring=wiring)
-        central = next(
-            (
-                self._central[prefix]
-                for prefix in module_prefixes(module)
-                if prefix in self._central
-            ),
-            None,
-        )
+        central = self._central_binding(module)
+        match = self._match_feature(module)
+        # A binding above the features keeps their layer; one inside a feature wins.
+        if match is not None and (
+            central is None
+            or not is_within(central.prefix, _feature_package(module, match[1]))
+        ):
+            feature, rest = match
+            binding = self._match_layer(module, rest) or central
+            return ModuleInfo(
+                module,
+                ModuleKind.FEATURE,
+                feature,
+                layer=binding.layer if binding else None,
+                wiring=wiring,
+                layer_binding=binding,
+            )
         if central is not None:
             return ModuleInfo(
                 module,
@@ -271,18 +286,16 @@ class _Classifier:
                 wiring=wiring,
                 layer_binding=binding,
             )
-        match = self._match_feature(module)
-        if match is None:
-            return ModuleInfo(module, ModuleKind.UNCLASSIFIED, wiring=wiring)
-        feature, rest = match
-        binding = self._match_layer(module, rest)
-        return ModuleInfo(
-            module,
-            ModuleKind.FEATURE,
-            feature,
-            layer=binding.layer if binding else None,
-            wiring=wiring,
-            layer_binding=binding,
+        return ModuleInfo(module, ModuleKind.UNCLASSIFIED, wiring=wiring)
+
+    def _central_binding(self, module: str) -> LayerBinding | None:
+        return next(
+            (
+                self._central[prefix]
+                for prefix in module_prefixes(module)
+                if prefix in self._central
+            ),
+            None,
         )
 
     def _root_layer(self, module: str) -> LayerBinding | None:
@@ -300,7 +313,8 @@ class _Classifier:
         index = len(prefix)
         if len(segments) <= index or segments[:index] != prefix:
             return None
-        if ".".join(segments[: index + 1]) not in self._packages:
+        direct_module = self._include_modules and len(segments) == index + 1
+        if ".".join(segments[: index + 1]) not in self._packages and not direct_module:
             return None
         return segments[index], segments[index + 1 :]
 
@@ -311,3 +325,9 @@ class _Classifier:
                 prefix = module.removesuffix(f".{suffix}") if suffix else module
                 return LayerBinding(prefix, name, f"layers.{name}.path")
         return None
+
+
+def _feature_package(module: str, rest: list[str]) -> str:
+    """The feature package of ``module``, whose segments below it are ``rest``."""
+    segments = module.split(".")
+    return ".".join(segments[: len(segments) - len(rest)])

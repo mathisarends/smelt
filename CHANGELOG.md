@@ -13,6 +13,31 @@ current configuration and complete rule contracts, see the [README](README.md),
   Markdown files it imports through `@path`, must fit a word budget. Enable it
   with `rules: {docs/excess-instruction-words: {max: 500}}`; the limit is
   project-wide. Staged and changed checks now read Markdown files from Git.
+- A layer's `modules` may now hold `features.root`, so plugins under one layer
+  are features that must not import each other without `cross_feature.allow`.
+  The features root's initializer stays central and may re-export its features
+  without `architecture/shared-imports-feature` findings.
+  `features.include_modules: true` also makes direct child modules features.
+  [Details](docs/architecture.md).
+  **Compatibility:** a layer binding on or above the features root no longer
+  turns the features into central modules of that layer; they are features in
+  it, so the feature rules apply to them. A binding inside a feature package
+  still wins, and one strictly inside the features root is still rejected.
+- `architecture.optional_import_entries` declares the entry points every
+  optional extra must keep importable, so a new entry point is one edit instead
+  of one per extra. `optional_imports.<extra>.entries` becomes optional and adds
+  to the shared entries; an extra needs at least one entry. `smelt context`
+  lists the effective entries per extra. Existing policies are unchanged.
+  [Details](docs/architecture.md#keep-optional-extras-out-of-startup).
+- `architecture.importers` can group dependencies and spare layers a grant per
+  owner. A named policy lists several import roots under `dependencies`;
+  findings name the matched dependency and the policy (`expected.policy`), and
+  a dependency belongs to one policy at most. `indirect: allow` lets a layer
+  that reaches the dependency only through an allowed importer omit it from
+  `third_party` under `import_graph.transitive: true`; direct imports and
+  paths that avoid every allowed importer stay reported. `smelt context` JSON
+  lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
+  their results. [Details](docs/architecture.md#restrict-direct-importers).
 - New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
   reports functions, methods, classes, constants and type aliases that no
   analyzed module, test or entry point uses, private ones included, and

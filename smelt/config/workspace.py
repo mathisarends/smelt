@@ -168,6 +168,7 @@ def member_raw_issues(raw: object) -> list[ConfigIssue]:
                 "is set once in the workspace root",
             )
             for key in (
+                "optional_import_entries",
                 "optional_imports",
                 "importers",
                 "import_graph",

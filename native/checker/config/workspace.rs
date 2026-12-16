@@ -88,6 +88,7 @@ pub fn member_raw_issues(raw: &Yaml) -> Vec<Issue> {
         .filter(|value| value.as_map().is_some())
     {
         for key in [
+            "optional_import_entries",
             "optional_imports",
             "importers",
             "import_graph",

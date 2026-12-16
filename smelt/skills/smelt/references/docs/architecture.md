@@ -40,6 +40,12 @@ tests:
 - **Central packages** such as a platform or a workspace library belong in their
   layer's `modules` list. The layer rules then apply between them and the features (a feature's domain
   must not import `backend.platform`), and they must not import features.
+- **Features inside a layer**: a layer's `modules` may hold the features root, such as
+  plugins in `app.plugins` under the `plugins` layer. Each feature keeps that layer and
+  must not import another without `cross_feature.allow`. The root's initializer stays
+  central and may re-export its features. Set `features.include_modules: true` to make
+  direct child modules such as `app/plugins/skills.py` features too; by default only
+  child packages are. A binding inside a feature package still takes precedence.
 - **Wiring** modules (whole-segment `*` allowed) keep their feature and layer and may cross
   layer boundaries. Feature wiring may also cross feature boundaries. Composition roots,
   other wiring modules and their package facades may import declared wiring. Central or
@@ -135,6 +141,42 @@ Type-only imports follow the graph setting. Indirect consumers can call
 the adapter even with transitive checking on. All other boundaries still
 apply to the adapter. Use `smelt context` to see the owners and reasons.
 
+When one integration owns several import roots, name the policy and list them
+under `dependencies` instead of repeating the policy per root. Findings name the
+matched dependency and the policy:
+
+```yaml
+architecture:
+  importers:
+    mcp-client:
+      dependencies: [fastmcp, mcp, jsonschema, httpx]
+      only: [app.plugins.mcp.**]
+      reason: The MCP plugin owns the client transport and protocol types.
+```
+
+A dependency belongs to one policy at most; the single-dependency form above
+stays valid.
+
+With `import_graph.transitive: true`, every layer that reaches an owner still
+needs the dependency in its `third_party` policy, because "this layer must not
+even load it" can matter for startup cost or optional extras. When ownership is
+the only concern, set `indirect: allow` on the importer policy:
+
+```yaml
+architecture:
+  importers:
+    yaml:
+      only: [app.skills.files]
+      indirect: allow  # default deny
+```
+
+A layer that reaches `yaml` only through an allowed importer then needs no
+grant. Direct imports stay checked by the importer's own layer and by
+architecture/forbidden-importer, and a path that avoids every allowed importer is
+still reported, with that path as its chain. architecture/eager-optional-import
+is unaffected. `smelt context` shows modules outside the owner that they may
+reach the dependency only through it.
+
 A misspelled dependency would switch the policy off. After a complete check,
 a name that matches no analyzed import, first-party module, installed module
 or declared dependency is a configuration warning, with a close match when
@@ -159,6 +201,20 @@ unconditional imports and re-exports from the listed modules, independently
 of the graph's transitive and type-only settings. It reports the first import
 on a shortest path to each optional dependency. Import names that match
 nothing are reported as for [importers](#restrict-direct-importers).
+
+When several extras protect the same public entry points, declare them once.
+Each extra adds its own entries, and `smelt context` lists the effective
+entries per extra:
+
+```yaml
+architecture:
+  optional_import_entries: [app, app.plugins, app.testing]
+  optional_imports:
+    models: {entries: [app.models.adapter], imports: [pydantic_ai]}
+    mcp: {imports: [fastmcp, mcp, jsonschema]}
+```
+
+An extra needs at least one entry, its own or a shared one.
 
 Direct literal loader calls in expressions and assignments count. Conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.

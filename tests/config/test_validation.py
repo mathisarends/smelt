@@ -277,6 +277,20 @@ class TestCentralModules:
         with pytest.raises(ConfigError, match="overlaps the features root"):
             parse_config(raw)
 
+    @pytest.mark.parametrize("module", ["gateway.features", "gateway"])
+    def test_a_layer_may_hold_the_features_root(self, module: str) -> None:
+        raw = {
+            **MINIMAL,
+            "architecture": {
+                "features": {"root": "gateway.features", "include_modules": True},
+                "layers": {"plugins": {"modules": [module]}},
+            },
+        }
+
+        config, _ = parse_config(raw)
+
+        assert config.architecture.features is not None
+
 
 @pytest.mark.parametrize(
     "policy",
