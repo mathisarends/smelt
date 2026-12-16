@@ -62,10 +62,10 @@ architecture/uncovered-source src/shop/orders/helpers.py:None:None error src/sho
 architecture/uncovered-source src/shop/orders/tests/test_orders.py:None:None error src/shop/orders/tests/test_orders.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source src/shop/orders/tests/test_orders_copy.py:None:None error src/shop/orders/tests/test_orders_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source src/shop/wiring_copy.py:None:None error src/shop/wiring_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition src/shop/checks/test_shop_copy.py:1:1 warning function test_shop has no observed use
+complexity/unused-definition src/shop/facades/function/__init___copy.py:1:1 warning function build has no observed use
+complexity/unused-definition src/shop/facades/other_name/__init___copy.py:1:1 warning constant VERSION has no observed use
+complexity/unused-definition src/shop/main_copy.py:1:1 warning function run has no observed use
+complexity/unused-definition src/shop/orders/tests/test_orders_copy.py:1:1 warning function test_orders has no observed use
+complexity/unused-definition src/shop/wiring_copy.py:1:1 warning function wire has no observed use
 layout/redundant-module-name src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" repeats "test" from package "shop.orders.tests"
-visibility/prefer-private-symbol src/shop/checks/test_shop_copy.py:1:1 warning test_shop is public, but has no observed use outside its module
-visibility/prefer-private-symbol src/shop/facades/function/__init___copy.py:1:1 warning build is public, but has no observed use outside its module
-visibility/prefer-private-symbol src/shop/facades/other_name/__init___copy.py:1:1 warning VERSION is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol src/shop/main_copy.py:1:1 warning run is public, but has no observed use outside its module
-visibility/prefer-private-symbol src/shop/orders/tests/test_orders_copy.py:1:1 warning test_orders is public, but has no observed use outside its module
-visibility/prefer-private-symbol src/shop/wiring_copy.py:1:1 warning wire is public, but has no observed use outside its module

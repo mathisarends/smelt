@@ -636,6 +636,24 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.members:UnusedDefinition",
+    "code": "complexity/unused-definition",
+    "name": "complexity/unused-definition",
+    "category": "complexity",
+    "default_severity": "warning",
+    "requires": [
+      "member_usage",
+      "model",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function, method, class, constant or type alias has no observed use.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
     "code": "frameworks/fastapi-canon-contract-in-router",
     "name": "frameworks/fastapi-canon-contract-in-router",

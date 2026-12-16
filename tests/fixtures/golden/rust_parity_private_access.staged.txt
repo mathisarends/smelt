@@ -9,6 +9,18 @@ architecture/uncovered-source app/pkg/__init___copy.py:None:None error app/pkg/_
 architecture/uncovered-source app/pkg/user.py:None:None error app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/service.py:None:None error app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/service_copy.py:None:None error app/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/_private_module_copy.py:1:1 warning constant VALUE has no observed use
+complexity/unused-definition app/pkg/__init___copy.py:4:1 warning class Local has no observed use
+complexity/unused-definition app/service.py:15:1 warning function public has no observed use
+complexity/unused-definition app/service.py:64:1 warning class Record has no observed use
+complexity/unused-definition app/service.py:70:1 warning class Frozen has no observed use
+complexity/unused-definition app/service.py:87:1 warning class Grandchild has no observed use
+complexity/unused-definition app/service.py:91:1 warning class Mixed has no observed use
+complexity/unused-definition app/service_copy.py:15:1 warning function public has no observed use
+complexity/unused-definition app/service_copy.py:64:1 warning class Record has no observed use
+complexity/unused-definition app/service_copy.py:70:1 warning class Frozen has no observed use
+complexity/unused-definition app/service_copy.py:87:1 warning class Grandchild has no observed use
+complexity/unused-definition app/service_copy.py:91:1 warning class Mixed has no observed use
 idioms/prefer-callable-instance app/service_copy.py:19:1 hint review Images.retain as __call__ with an operation-based class name
 layout/definition-order app/service_copy.py:20:None error fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
 layout/definition-order app/service_copy.py:44:None error fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
@@ -36,8 +48,5 @@ modeling/duplicate-class-name app/service_copy.py:91:1 warning Class Mixed is al
 modeling/duplicate-class-name app/service_copy.py:95:1 warning Class Twice is also defined in app.service:95, app.service:99
 modeling/duplicate-class-name app/service_copy.py:99:1 warning Class Twice is also defined in app.service:95, app.service:99
 typing/prefer-unquoted-annotations app/service_copy.py:30:22 hint fix 1 quoted annotation(s); an annotations future import defers them
-visibility/prefer-private-symbol app/_private_module_copy.py:1:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol app/service.py:15:1 warning public is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/service_copy.py:15:1 warning public is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/service_copy.py:74:1 warning decorate is public, but has no observed use outside its module
 visibility/redundant-private-delegate app/service_copy.py:23:5 hint retain only forwards to _retain

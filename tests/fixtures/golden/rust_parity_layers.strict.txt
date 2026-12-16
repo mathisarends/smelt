@@ -31,9 +31,9 @@ architecture/unknown-layer core/web/other/__init__.py:None:None error core conta
 architecture/unknown-layer plain/deep/__init__.py:None:None error plain contains package deep, which is not a declared layer (model, logic, kernel, web)
 architecture/unknown-layer wired/a/__init__.py:None:None error wired contains package a, which is not a declared layer (model, logic, kernel, web)
 architecture/unknown-layer wired/b/__init__.py:None:None error wired contains package b, which is not a declared layer (model, logic, kernel, web)
+complexity/unused-definition core/twin.py:1:1 warning function repeated has no observed use
+complexity/unused-definition extras/twin.py:1:1 warning function repeated has no observed use
 layout/file-name-convention compose.dev.yml:None:None error filename must use docker-compose: compose.dev.yml
 layout/file-name-convention compose.yaml:None:None error filename must use docker-compose: compose.yaml
 layout/module-name-convention core/unknown/piece.py:None:None error module name "piece" is not allowed (core.unknown.piece)
 modeling/redundant-str-enum-value extras/kind_use.py:3:9 hint consider Kind.ONE directly; StrEnum members are already strings
-visibility/prefer-private-symbol core/twin.py:1:1 warning repeated is public, but has no observed use outside its module
-visibility/prefer-private-symbol extras/twin.py:1:1 warning repeated is public, but has no observed use outside its module

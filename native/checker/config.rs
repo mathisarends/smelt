@@ -108,14 +108,7 @@ impl Request {
                         .flat_map(|(entry, consumers)| {
                             consumers.as_object().into_iter().flatten().map(
                                 move |(consumer, allowed)| {
-                                    let package_key = name.split_once(':').map_or_else(
-                                        || format!("architecture.packages.{name}"),
-                                        |(member, contract)| {
-                                            format!(
-                                                "members.{member}.architecture.packages.{contract}"
-                                            )
-                                        },
-                                    );
+                                    let package_key = package_key(name);
                                     SymbolPolicy {
                                         entry: entry.clone(),
                                         consumer: consumer.clone(),
@@ -130,6 +123,16 @@ impl Request {
                     min_importers_to_export: limit(&contract["min_importers_to_export"]),
                     count_tests: contract["count_tests"].as_bool().unwrap_or(false),
                     mirrored_test_access: contract["test_access"] == "mirrored",
+                    public_symbols: contract["public_symbols"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .enumerate()
+                        .map(|(index, entry)| PublicSymbols {
+                            names: string_list(entry.get("names")),
+                            key: format!("{}.public_symbols[{index}]", package_key(name)),
+                        })
+                        .collect(),
                     rules: rule_map(&contract["rules"])?,
                     policy: Policy::from_value(contract),
                 },
@@ -356,6 +359,22 @@ impl TestPolicy {
     }
 }
 
+/// The configuration key of a package contract, inside a workspace member if any.
+fn package_key(name: &str) -> String {
+    name.split_once(':').map_or_else(
+        || format!("architecture.packages.{name}"),
+        |(member, contract)| format!("members.{member}.architecture.packages.{contract}"),
+    )
+}
+
+/// `public_symbols`: names outside callers use that the analysis cannot see.
+pub struct PublicSymbols {
+    /// Relative to the package: `module.symbol`, `module.Class.member` or a name
+    /// the package initializer defines.
+    pub names: Vec<String>,
+    pub key: String,
+}
+
 pub struct SymbolPolicy {
     pub entry: String,
     pub consumer: String,
@@ -377,6 +396,7 @@ pub struct Contract {
     pub count_tests: bool,
     /// `test_access: mirrored`: tests mirroring a module count as inside the package.
     pub mirrored_test_access: bool,
+    pub public_symbols: Vec<PublicSymbols>,
     pub rules: RuleMap,
     pub policy: Policy,
 }

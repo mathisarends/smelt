@@ -6,5 +6,5 @@ architecture/forbidden-layer-dependency app/domain/base.py:1:8 error domain must
 architecture/forbidden-layer-dependency app/domain/events.py:1:8 error domain must not depend on presentation (indirectly)
 architecture/forbidden-layer-dependency app/presentation/views.py:1:8 error presentation must not depend on domain (indirectly)
 architecture/forbidden-layer-dependency app/presentation/views.py:1:8 error presentation must not depend on domain (indirectly)
-visibility/prefer-private-symbol app/application/handler.py:3:1 warning HANDLER is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol app/presentation/views.py:3:1 warning VIEW is public, but has no observed use outside its module or public-signature evidence
+complexity/unused-definition app/application/handler.py:3:1 warning constant HANDLER has no observed use
+complexity/unused-definition app/presentation/views.py:3:1 warning constant VIEW has no observed use

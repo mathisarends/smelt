@@ -11,6 +11,7 @@ architecture/uncovered-source app/orders/repository.py:None:None error app/order
 architecture/uncovered-source app/orders/service.py:None:None error app/orders/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/other/service.py:None:None error app/other/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/session/infrastructure/repository.py:None:None error app/session/infrastructure/repository.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/health/presentation/router.py:1:1 warning function route has no observed use
 tests/misplaced-test tests/app/billing/test_payment.py:None:None error test_payment.py belongs in tests/billing/
 tests/misplaced-test tests/billing/test_invoise.py:None:None error test_invoise.py has no source module at its mirrored path app/billing/invoise.py (did you mean "invoice.py"?)
 tests/misplaced-test tests/health/presentation/test_health_presentation_router.py:None:None error test_health_presentation_router.py should be named test_router.py
@@ -33,7 +34,6 @@ tests/missing-mirror-test app/other/service.py:1:None warning app.other.service 
 tests/missing-mirror-test app/session/infrastructure/repository.py:1:None warning app.session.infrastructure.repository has no test at its mirrored path tests/session/infrastructure/test_repository.py
 visibility/prefer-private-symbol app/billing/payment.py:1:None warning app.billing.payment.pay is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol app/billing/stripe/client.py:1:None warning app.billing.stripe.client.charge is public; unused outside tests among analyzed modules
-visibility/prefer-private-symbol app/health/presentation/router.py:1:1 warning route is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/memory.py:1:None warning app.memory.remember is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol app/orders/repository.py:1:None warning app.orders.repository.save is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol app/orders/service.py:1:None warning app.orders.service.place is public; unused outside tests among analyzed modules

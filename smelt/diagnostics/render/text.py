@@ -273,7 +273,6 @@ def _group_ordering(violations: list[Violation]) -> list[Violation]:
 
 
 _BOLD = "\x1b[1m"
-_DIM = "\x1b[2m"
 _GREEN = "\x1b[32m"
 _RED = "\x1b[31m"
 _YELLOW = "\x1b[33m"
