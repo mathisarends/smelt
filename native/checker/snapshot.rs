@@ -1,7 +1,7 @@
 //! A Git snapshot mounted in memory, so the core checks the staged index or a
 //! base revision like any other working tree without writing it to disk.
 //!
-//! Only the files the core reads (Python sources, YAML and TOML) carry their
+//! Only the files the core reads (Python sources, YAML, TOML and Markdown) carry their
 //! content; every other file is empty, so its directory still exists without
 //! the cost of large assets.
 use super::vfs::{Mount, Overlay};
@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The suffixes of files whose content the core reads.
-const READ_SUFFIXES: [&str; 5] = [".py", ".pyi", ".yml", ".yaml", ".toml"];
+const READ_SUFFIXES: [&str; 6] = [".py", ".pyi", ".yml", ".yaml", ".toml", ".md"];
 const SUBMODULE: u32 = 0o160000;
 /// The directory holding the repository's top level inside the mounted root.
 const TOP: &str = "repository";

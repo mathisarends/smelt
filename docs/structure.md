@@ -107,6 +107,7 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
 | [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) | 12 |
 | [tests/excess-patches](rules/tests/excess-patches.md) | required; project-wide only |
+| [docs/excess-instruction-words](rules/docs/excess-instruction-words.md) | required; project-wide only |
 
 ## Source conventions
 

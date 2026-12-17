@@ -38,6 +38,7 @@
 | [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
+| [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [frameworks/fastapi-canon-contract-in-router](frameworks/fastapi-canon-contract-in-router.md) | frameworks | explicit | warning |
 | [frameworks/forbidden-settings-default](frameworks/forbidden-settings-default.md) | frameworks | explicit | warning |
 | [frameworks/prefer-pydantic-model](frameworks/prefer-pydantic-model.md) | frameworks | explicit | hint |

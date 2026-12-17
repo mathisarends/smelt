@@ -654,6 +654,26 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.instructions:ExcessInstructionWords",
+    "code": "docs/excess-instruction-words",
+    "name": "docs/excess-instruction-words",
+    "category": "docs",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "An agent instruction file loads more words at session start than the budget allows.",
+    "activation": {
+      "description": "The docs/excess-instruction-words entry sets max, including zero.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
     "code": "frameworks/fastapi-canon-contract-in-router",
     "name": "frameworks/fastapi-canon-contract-in-router",

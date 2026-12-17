@@ -929,6 +929,12 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
             "overrides.api.rules.tests/excess-patches.max",
             "this limit applies to the whole project",
         ),
+        (
+            "rules: {docs/excess-instruction-words: {max: 500}}\noverrides:\n"
+            "    api: {match: app, rules: {docs/excess-instruction-words: {max: 1}}}",
+            "overrides.api.rules.docs/excess-instruction-words.max",
+            "this limit applies to the whole project",
+        ),
     ],
 )
 def test_a_max_is_validated_where_it_is_written(
