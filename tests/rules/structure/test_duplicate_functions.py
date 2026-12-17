@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pytest
+
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
@@ -19,10 +21,20 @@ HELPER = (
     "    # Never echo text that surrounds a secret.\n"
     "    return 'Text entered with a slip.'\n"
 )
+METHOD = (
+    "    async def _authorized(self, session_id: str) -> Session:\n"
+    "        session = await self._sessions.get(session_id)\n"
+    "        session.require_owner()\n"
+    "        return session\n"
+)
 
 
 def _helper(name: str = "_secret_entered", doc: str = "") -> str:
     return HELPER.replace("{name}", name).replace("{doc}", doc)
+
+
+def _class(name: str, method: str = METHOD) -> str:
+    return f"class {name}:\n{method}"
 
 
 def _project(tmp_path: Path, files: dict[str, str], *, config: str = CONFIG) -> Path:
@@ -127,20 +139,17 @@ def test_accepts_functions_that_differ(tmp_path: Path) -> None:
     assert _sites(root) == []
 
 
-def test_ignores_small_bodies_methods_nested_functions_and_tests(
+def test_ignores_small_bodies_nested_functions_and_tests(
     tmp_path: Path,
 ) -> None:
     small = "def name(node: object) -> str:\n    return str(node)\n"
-    method = "class Keys:\n" + "".join(
-        f"    {line}\n" for line in _helper().splitlines()
-    )
     nested = "def outer() -> None:\n" + "".join(
         f"    {line}\n" for line in _helper().splitlines()
     )
     root = _project(
         tmp_path,
         {
-            "app/tools/keyboard.py": small + "\n\n" + method,
+            "app/tools/keyboard.py": small,
             "app/tools/typing.py": small + "\n\n" + nested,
             "app/tools/mouse.py": _helper(),
             "tests/test_keys.py": _helper(),
@@ -188,3 +197,98 @@ def test_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
         ("complexity/duplicate-function", Severity.WARNING),
         ("complexity/duplicate-function", Severity.WARNING),
     ]
+
+
+def test_reports_methods_repeated_across_classes(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/tools/export.py": _class("Export"),
+            "app/tools/sessions.py": _class("Sessions"),
+        },
+    )
+
+    first, second = violations(root, SELECT)
+
+    assert (first.path, first.line, first.column) == ("app/tools/export.py", 2, 5)
+    assert first.message == (
+        "Method Export._authorized repeats Sessions._authorized"
+        " in app/tools/sessions.py"
+    )
+    assert first.hint == (
+        "Move the code into one function or collaborator under app.tools"
+        " and call it from every class."
+    )
+    assert first.expected is not None
+    assert first.expected["copies"] == [
+        {
+            "path": "app/tools/sessions.py",
+            "line": 2,
+            "function": "Sessions._authorized",
+        }
+    ]
+    assert (second.path, second.line) == ("app/tools/sessions.py", 2)
+
+
+def test_reports_methods_repeated_in_one_class(tmp_path: Path) -> None:
+    methods = METHOD + "\n" + METHOD.replace("_authorized", "_loaded")
+    root = _project(tmp_path, {"app/tools/sessions.py": _class("Sessions", methods)})
+
+    found = violations(root, SELECT)
+
+    assert [item.line for item in found] == [2, 7]
+    assert {item.hint for item in found} == {
+        "Keep one method on Sessions and call it from every caller."
+    }
+
+
+def test_reports_methods_of_nested_classes(tmp_path: Path) -> None:
+    nested = "".join(f"    {line}\n" for line in _class("Inner").splitlines())
+    root = _project(
+        tmp_path,
+        {"app/tools/sessions.py": _class("Sessions") + "\n" + _class("Outer", nested)},
+    )
+
+    assert _sites(root) == [
+        ("app/tools/sessions.py", 2, "Sessions._authorized"),
+        ("app/tools/sessions.py", 9, "Outer.Inner._authorized"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        pytest.param(METHOD.replace("_authorized", "__aenter__"), id="dunder"),
+        pytest.param(METHOD.replace("self._sessions", "super()"), id="super"),
+        pytest.param(
+            METHOD.replace("self._sessions", "__class__.sessions"), id="class-cell"
+        ),
+        pytest.param(
+            METHOD.replace("self._sessions", "self.__sessions"), id="mangled-name"
+        ),
+        pytest.param("    def name(self) -> str:\n        return 'x'\n", id="small"),
+    ],
+)
+def test_accepts_methods_tied_to_their_class(tmp_path: Path, method: str) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/tools/export.py": _class("Export", method),
+            "app/tools/sessions.py": _class("Sessions", method),
+        },
+    )
+
+    assert _sites(root) == []
+
+
+def test_compares_methods_only_with_methods(tmp_path: Path) -> None:
+    function = "".join(f"{line[4:]}\n" for line in METHOD.splitlines())
+    root = _project(
+        tmp_path,
+        {
+            "app/tools/export.py": function,
+            "app/tools/sessions.py": _class("Sessions"),
+        },
+    )
+
+    assert _sites(root) == []

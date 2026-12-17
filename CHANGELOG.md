@@ -40,6 +40,11 @@ Entries marked **Compatibility** can change findings under an existing policy.
   its annotated type when another method assigns it without an annotation
   (#458).
   **Compatibility:** projects that enable the rule can see new findings.
+- `complexity/duplicate-function` also compares methods with each other, across
+  classes and within one class. Dunder methods and methods that use `super()`,
+  `__class__` or a name-mangled attribute are skipped. Fingerprints of
+  module-level functions stay the same, so recorded debt still matches.
+  **Compatibility:** projects with this rule enabled can see new findings.
 
 ## [0.26.0] - 2026-12-17
 

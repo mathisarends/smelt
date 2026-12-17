@@ -57,6 +57,7 @@ complexity/duplicate-function shop/tools/dupes/two.py:11:1 warning Function nest
 complexity/duplicate-function shop/tools/dupes/two_copy.py:11:1 warning Function nested repeats nested in shop/tools/dupes/two.py
 complexity/duplicate-function shop/tools/shapes/many/copy_1_copy.py:1:1 warning Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
 complexity/duplicate-function shop/tools/shapes/many/copy_4_copy.py:1:1 warning Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
+complexity/duplicate-function shop/tools/shapes/one.py:79:5 warning Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one_copy.py
 complexity/duplicate-function shop/tools/shapes/one_copy.py:15:1 warning Function beta repeats beta in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/one_copy.py:31:1 warning Function elif_counts repeats elif_counts in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/one_copy.py:38:1 warning Function else_does_not_count repeats else_does_not_count in shop/tools/shapes/one.py
@@ -64,6 +65,7 @@ complexity/duplicate-function shop/tools/shapes/one_copy.py:46:1 warning Functio
 complexity/duplicate-function shop/tools/shapes/one_copy.py:52:1 warning Function generic repeats generic in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/one_copy.py:58:1 warning Function nested_blocks repeats nested_blocks in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/shapes/one_copy.py:5:1 warning Function alpha repeats alpha in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:79:5 warning Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one.py
 complexity/duplicate-function shop/tools/style/sibling.py:39:1 warning Function function repeats function in shop/tools/style/sibling_copy.py
 complexity/duplicate-function shop/tools/style/sibling_copy.py:39:1 warning Function function repeats function in shop/tools/style/sibling.py
 complexity/unused-definition shop/tools/dupes/one_copy.py:1:1 warning class Shared has no observed use

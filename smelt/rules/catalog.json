@@ -447,7 +447,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module-level function repeats another function's code.",
+    "summary": "A function or method repeats another one's code.",
     "activation": null
   },
   {
