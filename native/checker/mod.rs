@@ -950,6 +950,7 @@ fn check_files(
                         quality_exclude: &quality_exclude,
                         member_usage: OnceLock::new(),
                         test_modules: OnceLock::new(),
+                        definitions: OnceLock::new(),
                     };
                     structure::findings(structure_rules, &context, severity)
                 };

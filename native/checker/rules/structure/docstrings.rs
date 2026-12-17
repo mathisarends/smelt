@@ -1,17 +1,14 @@
 //! layout/forbidden-docstring: class and function docstrings and loose strings under a
 //! package's `docstrings` convention.
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::bindings::{import_bindings, qualified_name};
+use crate::checker::analysis::definitions::{MAX_HOPS, ModuleNames, ProjectImports};
 use crate::checker::analysis::edits::is_docstring;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
-use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
+use ruff_python_ast::{ExceptHandler, Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
-
-// Import chains and class hierarchies are short; a longer one is more likely a cycle.
-const MAX_HOPS: usize = 8;
 
 const DOCSTRING_HINT: &str = "Say it in the name, the types and a test named after the \
     behavior, then delete the docstring. A docstring a library reads at runtime, such as a \
@@ -83,13 +80,13 @@ fn check_file<'a>(
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
-        .map(|name| project.canonical(name))
+        .map(|name| project.imports.canonical(name))
         .collect();
     let tree = parsed.module();
     let mut walk = Walk {
         project,
         readers,
-        names: Names::new(tree, file),
+        names: ModuleNames::new(tree, file),
         interfaces: mode == "interfaces",
         found: Vec::new(),
     };
@@ -150,8 +147,7 @@ fn check_file<'a>(
 
 /// Imports and class bases across the project, for following names to their definitions.
 struct Project {
-    /// `module.local` to the absolute name the module imported it as.
-    imports: HashMap<String, String>,
+    imports: ProjectImports,
     /// A class's canonical name to the canonical names of its bases.
     bases: HashMap<String, Vec<String>>,
 }
@@ -161,44 +157,22 @@ impl Project {
         sources: &[(&SourceFile, &ParsedSource)],
         tests: &[(&SourceFile, &ParsedSource)],
     ) -> Self {
-        let mut imports = HashMap::new();
-        for (file, parsed) in sources {
-            for (local, target) in import_bindings(parsed.module(), &file.module, file.is_package) {
-                imports.insert(format!("{}.{local}", file.module), target);
-            }
-        }
-        let mut project = Self {
-            imports,
-            bases: HashMap::new(),
-        };
+        let imports = ProjectImports::new(sources);
         let mut bases = HashMap::new();
         for (file, parsed) in sources.iter().chain(tests) {
-            let names = Names::new(parsed.module(), file);
+            let names = ModuleNames::new(parsed.module(), file);
             for statement in &parsed.module().body {
                 if let Stmt::ClassDef(node) = statement {
                     let qualified = format!("{}.{}", file.module, node.name);
                     let found = class_bases(node, &names)
                         .into_iter()
-                        .map(|base| project.canonical(&base))
+                        .map(|base| imports.canonical(&base))
                         .collect();
                     bases.insert(qualified, found);
                 }
             }
         }
-        project.bases = bases;
-        project
-    }
-
-    /// Where a name is defined, following imports through the modules that pass it on.
-    fn canonical(&self, name: &str) -> String {
-        let mut current = name.to_owned();
-        for _ in 0..MAX_HOPS {
-            match self.imports.get(&current) {
-                Some(target) if *target != current => current.clone_from(target),
-                _ => break,
-            }
-        }
-        current
+        Self { imports, bases }
     }
 
     /// Whether a class named `name`, or a class it derives from, is a docstring reader.
@@ -213,48 +187,7 @@ impl Project {
     }
 }
 
-/// How a module names what it imports and defines at the top level.
-struct Names<'a> {
-    module: &'a str,
-    imported: HashMap<&'a str, String>,
-    defined: HashSet<&'a str>,
-}
-
-impl<'a> Names<'a> {
-    fn new(tree: &'a ModModule, file: &'a SourceFile) -> Self {
-        let defined = tree
-            .body
-            .iter()
-            .filter_map(|statement| match statement {
-                Stmt::ClassDef(node) => Some(node.name.as_str()),
-                Stmt::FunctionDef(node) => Some(node.name.as_str()),
-                _ => None,
-            })
-            .collect();
-        Self {
-            module: &file.module,
-            imported: import_bindings(tree, &file.module, file.is_package),
-            defined,
-        }
-    }
-
-    /// The absolute name an expression refers to, if it is a name or attribute chain.
-    fn qualify(&self, expression: &Expr) -> Option<String> {
-        let target = match expression {
-            Expr::Call(call) => call.func.as_ref(),
-            Expr::Subscript(item) => item.value.as_ref(),
-            other => other,
-        };
-        if let Expr::Name(node) = target
-            && self.defined.contains(node.id.as_str())
-        {
-            return Some(format!("{}.{}", self.module, node.id));
-        }
-        qualified_name(target, &self.imported)
-    }
-}
-
-fn class_bases(node: &StmtClassDef, names: &Names<'_>) -> Vec<String> {
+fn class_bases(node: &StmtClassDef, names: &ModuleNames<'_>) -> Vec<String> {
     node.bases()
         .iter()
         .filter_map(|base| names.qualify(base))
@@ -286,7 +219,7 @@ enum Contract {
 struct Walk<'a, 'p> {
     project: &'p Project,
     readers: HashSet<String>,
-    names: Names<'a>,
+    names: ModuleNames<'a>,
     interfaces: bool,
     found: Vec<(&'a Stmt, &'static str, Option<String>)>,
 }
@@ -329,7 +262,8 @@ impl<'a> Walk<'a, '_> {
                         self.names
                             .qualify(&decorator.expression)
                             .is_some_and(|name| {
-                                self.readers.contains(&self.project.canonical(&name))
+                                self.readers
+                                    .contains(&self.project.imports.canonical(&name))
                             })
                     });
                     self.definition(&node.body, node.name.as_str(), reader || member);
@@ -338,7 +272,7 @@ impl<'a> Walk<'a, '_> {
                 Stmt::ClassDef(node) => {
                     let reader = class_bases(node, &self.names).iter().any(|base| {
                         self.project
-                            .reads(&self.project.canonical(base), &self.readers, 0)
+                            .reads(&self.project.imports.canonical(base), &self.readers, 0)
                     });
                     let contract = self.contract(node);
                     self.definition(
@@ -381,7 +315,7 @@ impl<'a> Walk<'a, '_> {
         }
         let bases: Vec<String> = class_bases(node, &self.names)
             .iter()
-            .map(|base| self.project.canonical(base))
+            .map(|base| self.project.imports.canonical(base))
             .collect();
         if bases.iter().any(|base| PROTOCOLS.contains(&base.as_str())) {
             return Contract::Protocol;
@@ -416,7 +350,7 @@ impl<'a> Walk<'a, '_> {
     fn qualified(&self, expression: &Expr) -> Option<String> {
         self.names
             .qualify(expression)
-            .map(|name| self.project.canonical(&name))
+            .map(|name| self.project.imports.canonical(&name))
     }
 }
 

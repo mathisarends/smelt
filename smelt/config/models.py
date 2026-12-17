@@ -909,7 +909,9 @@ class MemberConfig(FrozenInputModel):
         style = self.style
         contracts = _combine_packages(packages, self.overrides, version=self.version)
         self._structure = MemberStructureConfig(
-            **style.model_dump(by_alias=True),
+            **style.model_dump(
+                by_alias=True
+            ),  # smelt: ignore[typing/implicit-keyword-contract] -- Copies every style option; a written-out list would silently drop a new one.
             contracts=contracts,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1005,7 +1007,9 @@ class SmeltConfig(FrozenInputModel):
         if parameters:
             object.__setattr__(self, "tests", self.tests.model_copy(update=parameters))
         self._structure = StructureConfig(
-            **style.model_dump(by_alias=True),
+            **style.model_dump(
+                by_alias=True
+            ),  # smelt: ignore[typing/implicit-keyword-contract] -- Copies every style option; a written-out list would silently drop a new one.
             contracts=_combine_packages(
                 architecture.packages, self.overrides, version=self.version
             ),

@@ -123,6 +123,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.tuples:AnonymousTupleType",
     "smelt.rules.structure.dict_returns:AnonymousDictType",
     "smelt.rules.structure.kwargs:ImplicitKeywordContract",
+    "smelt.rules.structure.untyped_fields:UntypedDictField",
+    "smelt.rules.structure.untyped_returns:UntypedDictReturn",
     "smelt.rules.structure.delegates:RedundantPrivateDelegate",
     "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
     "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
