@@ -2,7 +2,6 @@
 mod aliases;
 mod annotation_quotes;
 mod assignments;
-mod broad_excepts;
 mod call_arguments;
 mod call_order;
 mod call_receivers;
@@ -59,7 +58,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 118] = [
+pub const PORTED: [&str; 117] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -97,7 +96,6 @@ pub const PORTED: [&str; 118] = [
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
     "layout/missing-interface-docstring",
-    "idioms/missing-broad-except-reason",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
     "idioms/redundant-getattr",
@@ -303,7 +301,6 @@ pub fn check(
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
         "layout/missing-interface-docstring" => interface_docstrings::check(&input),
-        "idioms/missing-broad-except-reason" => broad_excepts::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),

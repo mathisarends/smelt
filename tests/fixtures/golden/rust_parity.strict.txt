@@ -1431,57 +1431,6 @@ idioms/loop-invariant-collection parity/loop_collections.py:840:20 hint Lookup s
 idioms/loop-invariant-collection parity/loop_collections.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/missing-broad-except-reason parity/broad_handlers.py:102:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:106:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:118:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:122:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:130:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:138:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:13:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:142:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:146:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:150:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:154:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:162:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:166:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:170:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:174:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:178:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:17:5 hint Handler for BaseException does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:186:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:190:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:197:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:201:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:205:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:21:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:221:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:229:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:233:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:237:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:241:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:245:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:249:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:253:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:257:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:25:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:265:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:280:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:287:9 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:293:9 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:315:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:342:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:349:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:354:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:360:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:37:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:56:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:69:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:74:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:94:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:98:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:9:5 hint Bare except does not say why it catches every failure
-idioms/missing-broad-except-reason parity/export_forms.py:31:1 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/ordering/basic.py:43:1 hint Handler for Exception does not say why it catches every failure
 idioms/prefer-callable-instance parity/broad_handlers.py:303:9 hint review Scoped.method as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/call_order.py:386:1 hint review Twice.helper as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/callables.py:100:1 hint review EmptyParentheses.run as __call__ with an operation-based class name
