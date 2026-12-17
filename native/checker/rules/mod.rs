@@ -28,7 +28,6 @@ mod frozen_collections;
 mod generic_syntax;
 mod headers;
 mod interface_docstrings;
-mod kwargs;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
@@ -59,7 +58,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 118] = [
+pub const PORTED: [&str; 120] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -103,6 +102,8 @@ pub const PORTED: [&str; 118] = [
     "idioms/redundant-getattr",
     "idioms/conditional-dict-unpacking",
     "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
+    "typing/untyped-dict-return",
     "api/excess-package-import-paths",
     "complexity/excess-module-imports",
     "layout/import-style-convention",
@@ -333,11 +334,6 @@ pub fn check(
         "modeling/anonymous-tuple-record" => tuples::check(&input),
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
-        "typing/implicit-keyword-contract" => {
-            let mut findings = kwargs::check(&input);
-            findings.extend(unpacking::implicit(&input));
-            findings
-        }
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),
         "complexity/excess-private-definitions" => private_definitions::check(&input),

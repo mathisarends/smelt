@@ -65,7 +65,9 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
             for package in names:
                 name = path if len(names) == 1 else f"{path}:{package}"
                 contract = PackageContract(
-                    match=package, reasons=member.structure.reasons, **options
+                    match=package,
+                    reasons=member.structure.reasons,
+                    **options,  # smelt: ignore[typing/implicit-keyword-contract] -- Passes only the options the member sets, so the others inherit.
                 )
                 contracts[name] = contract.with_style_location(f"{location}.style")
         inherited_style = config.structure.model_copy(update=options)

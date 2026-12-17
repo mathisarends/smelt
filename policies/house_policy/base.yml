@@ -88,6 +88,8 @@ rules:
   tests/vacuous-assertion: error
 
   # Precise, named types.
+  # Enable typing/untyped-dict-return and typing/untyped-dict-field in packages
+  # that own no wire format.
   modeling/anonymous-dict-return: warning
   modeling/anonymous-tuple-record: error
   typing/deprecated-async-contextmanager-return: error

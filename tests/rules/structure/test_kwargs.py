@@ -1,7 +1,79 @@
 from pathlib import Path
 
+import pytest
+
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
+
+_RULE = "typing/implicit-keyword-contract"
+_SELECTED = CheckOptions(select=(_RULE,))
+_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+_MODELS = """\
+    from dataclasses import dataclass
+    from typing import Any, NamedTuple, TypedDict, Unpack
+
+    from library import Remote
+    from pydantic import BaseModel, ConfigDict
+
+    class Options(TypedDict, total=False):
+        retries: int
+
+    class Text(BaseModel):
+        title: str
+
+    class Entry(Text):
+        evidence: str
+
+    class Loose(BaseModel):
+        model_config = ConfigDict(extra="allow")
+        title: str
+
+    class Wrapped(Remote):
+        title: str
+
+    class Kept(Remote, extra="allow"):
+        title: str
+
+    @dataclass(frozen=True)
+    class Point:
+        x: int
+
+    class Size(NamedTuple):
+        width: int
+
+    class Client:
+        def __init__(self, host: str) -> None:
+            self.host = host
+
+    def connect(host: str, retries: int = 1) -> None: ...
+    def typed(**options: Unpack[Options]) -> None: ...
+    def record(**attributes: Any) -> None: ...
+    def stamp() -> dict[str, Any]: ...
+    def options() -> Options: ...
+    """
+
+
+def _calls(root: Path, body: str) -> Path:
+    source = (
+        "import json\n"
+        "from dataclasses import asdict\n"
+        "from typing import Any\n"
+        "import library\n"
+        "from app import models\n"
+        "from app.models import (Client, Entry, Kept, Loose, Options, Point, Size, Text, Wrapped,\n"
+        "    connect, options, record, stamp, typed)\n"
+        f"def run(data, text: Text, named: Options, raw: dict[str, Any], call):\n"
+        f"    {body}\n"
+    )
+    return write_project(
+        root,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/models.py": _MODELS,
+            "app/calls.py": source,
+        },
+    )
 
 
 def test_open_signatures_include_consumers_that_also_forward_keywords(
@@ -75,7 +147,248 @@ def test_forwarders_typed_keywords_and_external_signatures_stay_quiet(
                 """,
         },
     )
-    assert (
-        violations(root, CheckOptions(select=("typing/implicit-keyword-contract",)))
-        == []
+    assert violations(root, _SELECTED) == []
+
+
+def test_a_copied_record_hides_the_fields_the_call_passes(tmp_path: Path) -> None:
+    root = _calls(tmp_path, 'return Entry(**text.model_dump(), evidence="run-1")')
+
+    found = violations(root, CheckOptions(select=(_RULE,), paths=("app/calls.py",)))
+
+    assert codes_at(found) == [(_RULE, "app/calls.py", 9)]
+    assert found[0].column == 18
+    assert found[0].message == (
+        "**text.model_dump() hides which declared parameters of Entry this call passes"
     )
+    assert found[0].expected == {
+        "callee": "Entry",
+        "argument": "text.model_dump()",
+        "record_dump": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "Point(**asdict(data))",
+        "Point(**vars(data))",
+        "Wrapped(**text.model_dump())",
+        "Text(**data)",
+        "Text(**raw)",
+        "Text(**json.loads(data))",
+        "Text(**{**raw, **data})",
+        "Text(**(raw or {}))",
+        "Size(**raw)",
+        "Client(**raw)",
+        "connect(**raw)",
+        "connect(**stamp())",
+        "typed(**raw)",
+        "models.connect(**raw)",
+        "models.Text(**raw)",
+    ],
+)
+def test_untyped_mappings_hide_what_a_declared_project_callee_receives(
+    tmp_path: Path, call: str
+) -> None:
+    root = _calls(tmp_path, call)
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/calls.py", 9)]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        # The callee decides at run time or outside the project what it accepts.
+        "call(**raw)",
+        "call.method(**raw)",
+        "library.connect(**raw)",
+        "'{title}'.format(**text.model_dump())",
+        "Wrapped(**raw)",
+        "record(**raw)",
+        "Loose(**raw)",
+        "Loose(**text.model_dump())",
+        "Kept(**text.model_dump())",
+        # A type checker compares a TypedDict with the callee.
+        "connect(**named)",
+        "connect(**options())",
+        "connect(**Options(retries=2))",
+        "connect(**(named or {}))",
+        # Literal keys are visible in the call.
+        "connect(**{'host': data})",
+        "Text.model_validate(raw)",
+        "Text(title=text.title)",
+    ],
+)
+def test_dynamic_callees_and_typed_mappings_stay_quiet(
+    tmp_path: Path, call: str
+) -> None:
+    root = _calls(tmp_path, call)
+
+    assert violations(root, _SELECTED) == []
+
+
+def test_methods_and_class_receivers_are_followed_to_their_definition(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/base.py": """\
+                class Base:
+                    def save(self, title: str) -> None: ...
+                    def change(self, **sections: int) -> None: ...
+                """,
+            "app/editor.py": """\
+                from dataclasses import dataclass
+                from typing import Any, Unpack
+
+                from .base import Base
+
+                @dataclass
+                class Editor(Base):
+                    title: str
+
+                    @classmethod
+                    def load(cls, data: dict[str, Any]) -> "Editor":
+                        return cls(**data)
+
+                    def rename(self, data: dict[str, Any]) -> None:
+                        self.save(**data)
+                        self.change(**data)
+                        self.unknown(**data)
+
+                def wrap(cls, data):
+                    return cls(**data)
+
+                def forward(**options: Any):
+                    return Editor(**options)
+                """,
+        },
+    )
+
+    found = violations(root, _SELECTED)
+
+    assert [(v.line, v.message) for v in found] == [
+        (12, "**data hides which declared parameters of Editor this call passes"),
+        (15, "**data hides which declared parameters of save this call passes"),
+        (23, "**options hides which declared parameters of Editor this call passes"),
+    ]
+
+
+def test_callees_that_accept_more_than_they_declare_stay_quiet(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+                import functools
+                from dataclasses import dataclass
+                from enum import Enum
+
+                import library
+
+                @library.command
+                def decorated(host: str) -> None: ...
+
+                class Meta(type):
+                    def __call__(cls, **fields): ...
+
+                class Built(metaclass=Meta):
+                    host: str
+
+                class Registered(library.Model, table=True):
+                    host: str
+
+                @library.record
+                class Recorded:
+                    host: str
+
+                class Parent:
+                    def __init__(self, host: str) -> None:
+                        self.host = host
+
+                class Child(Parent):
+                    def __init__(self, **options: object) -> None:
+                        super().__init__(**options)
+
+                class Handler:
+                    callback = None
+
+                    def run(self, raw):
+                        self.callback(**raw)
+                        self.run.retry(**raw)
+
+                def run(raw):
+                    decorated(**raw)
+                    Built(**raw)
+                    Registered(**raw)
+                    Recorded(**raw)
+                    Child(**raw)
+                    functools.partial(decorated, **raw)
+                    decorated.retry(**raw)
+                    {"key": decorated}["key"](**raw)
+                """,
+        },
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
+def test_a_local_name_is_not_the_project_callee(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+                def connect(host: str) -> None: ...
+
+                def parameter(connect, data):
+                    connect(**data)
+
+                def assigned(data):
+                    connect = choose()
+                    connect(**data)
+
+                def imported(data):
+                    from app.late import connect as late
+                    late(**data)
+                """,
+            "app/late.py": "def connect(host: str) -> None: ...\n",
+        },
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/__init__.py", 12)]
+
+
+def test_a_fixed_local_dictionary_is_reported_once_with_its_keys(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+                def connect(host: str, retries: int) -> None: ...
+
+                def once():
+                    options = {"host": "a", "retries": 3}
+                    connect(**options)
+
+                def twice():
+                    options = {"host": "a", "retries": 3}
+                    print(len(options))
+                    connect(**options)
+                """,
+        },
+    )
+
+    found = violations(root, _SELECTED)
+
+    assert [(v.line, v.message) for v in found] == [
+        (5, "**options hides fixed keyword arguments at its only call site"),
+        (10, "**options hides which declared parameters of connect this call passes"),
+    ]

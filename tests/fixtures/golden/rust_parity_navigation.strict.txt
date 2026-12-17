@@ -47,6 +47,7 @@ layout/definition-order app/client.py:52:None error fix definitions in module.Co
 modeling/mutable-field-in-frozen-dataclass app/models.py:38:5 warning Frozen dataclass Other.values contains mutable dict contents
 typing/prefer-unquoted-annotations app/client.py:26:70 hint fix 1 quoted annotation(s); an annotations future import defers them
 typing/prefer-unquoted-annotations app/models.py:26:13 hint fix 3 quoted annotation(s); the annotations future import already defers them
+typing/untyped-dict-field app/models.py:38:13 warning Other.values holds dict, which names no fields
 visibility/prefer-private-symbol app/client.py:19:5 warning Controller.model is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:21:5 warning Controller.loop is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/client.py:22:5 warning Controller.near is public, but has no observed access outside its class

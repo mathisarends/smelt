@@ -8,7 +8,7 @@ class ImplicitKeywordContract(Rule):
     code = name
     category = Category.TYPING
     default_severity = Severity.WARNING
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A definition or call site hides its keyword contract.",
         rationale=(
@@ -17,12 +17,30 @@ class ImplicitKeywordContract(Rule):
             "This opt-in rule recognizes unshadowed imports and aliases. It skips "
             "concrete value types, Unpack and ParamSpec annotations, dunder methods, "
             "stub bodies and decorators other than classmethod and staticmethod. "
-            "Simple wrappers that only forward the parameter with ** stay quiet. "
-            "Nested definitions are reviewed separately. At a call site, a single-use dictionary with fixed identifier keys unpacked immediately into one call hides its keyword arguments. Reused mappings, dynamic keys and forwarding stay valid. Conditional dictionary construction is a separate rule."
+            "The definition of a wrapper that only forwards the parameter with ** "
+            "stays quiet; its call is checked like any other. "
+            "Nested definitions are reviewed separately. At a call site, the rule "
+            "reports ** when the callee is a project function, method or class "
+            "whose parameters or fields are all declared and the type of the "
+            "unpacked value does not name its keys: Entry(**text.model_dump()), "
+            "Request(**json.loads(line)), connect(**options). The type checker "
+            "cannot compare such a mapping with the callee, so a renamed, missing "
+            "or superfluous field only fails at run time. Re-exports, inherited "
+            "methods and constructors, cls and self are followed to their "
+            "definition. The dump of a record is also reported where the project "
+            "class derives from a library class. A TypedDict, as the annotation of "
+            "the mapping or the result type of the function that builds it, names "
+            "the keys and stays quiet. So do callees that are only known at run "
+            "time or come from a library, callees with an open ** parameter of "
+            "their own, which the definition is reported for, and models with "
+            "extra='allow'. Whatever the callee, a single-use dictionary with "
+            "fixed identifier keys unpacked immediately into one call hides its "
+            "keyword arguments. Literals passed directly with ** belong to Ruff's "
+            "PIE804, and conditional dictionary construction is a separate rule."
         ),
         bad='def user_name(**fields: object):\n    return fields["name"]',
         good="def user_name(*, name: str) -> str:\n    return name",
-        fix="Use explicit keyword-only parameters or a named options model. Use Unpack with a TypedDict for an existing keyword contract. At a call, spell out fixed keyword arguments and preserve evaluation order. Review callers before changing a public signature.",
-        canonical="Declare accepted keywords explicitly and pass fixed arguments by name",
+        fix="Use explicit keyword-only parameters or a named options model. Use Unpack with a TypedDict for an existing keyword contract. At a call, spell out the keyword arguments and preserve evaluation order, validate raw data with model_validate, or give the callee the record itself instead of a copy of its fields. Where a copy must follow every field of a growing record, keep it with a reasoned exception: an explicit list would silently drop a new field that has a default. Review callers before changing a public signature.",
+        canonical="Declare accepted keywords explicitly and pass arguments by name instead of unpacking a mapping",
         config=("rules", "overrides"),
     )
