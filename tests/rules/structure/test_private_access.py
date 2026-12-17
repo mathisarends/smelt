@@ -724,3 +724,186 @@ def test_a_union_without_one_known_owner_stays_silent(
     root = _attribute_project(tmp_path, source, owner=_FAMILY)
 
     assert violations(root, SELECT) == []
+
+
+_LOOKUP_IMPORTS = (
+    "from collections.abc import Mapping, Sequence\n"
+    "from typing import Dict, List, Optional\n"
+    "from app.session import One, Other, Two\n"
+    "from elsewhere import Unknown\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("annotation", "lookup"),
+    [
+        ("dict[str, One]", "items['a']"),
+        ("dict[str, One | Two]", "items['a']"),
+        ("dict[str, One | Two]", "items.get('a')"),
+        ("dict[str, One | None]", "items.get('a', None)"),
+        ("Mapping[str, One]", "items['a']"),
+        ("Dict[str, 'One']", "items.get('a')"),
+        ("list[One]", "items[0]"),
+        ("List[One | Two]", "items[-1]"),
+        ("Sequence[One]", "items[0]"),
+        ("list[One]", "items[1:][0]"),
+        ("dict[str, list[One]]", "items['a'][0]"),
+        ("dict[str, One] | None", "items['a']"),
+        ("Optional[dict[str, One]]", "items['a']"),
+        ("'dict[str, One]'", "items['a']"),
+    ],
+)
+def test_a_lookup_in_a_typed_collection_reports_the_access(
+    tmp_path: Path, annotation: str, lookup: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"def stored(items: {annotation}) -> None:\n"
+        f"    item = {lookup}\n"
+        "    item._live = True\n"
+        f"def direct(items: {annotation}) -> bool:\n"
+        f"    return {lookup}._live\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    found = violations(root, SELECT)
+
+    assert [(v.line, (v.expected or {})["owner_class"]) for v in found] == [
+        (7, "app.session.Base"),
+        (9, "app.session.Base"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("annotation", "lookup"),
+    [
+        pytest.param("dict[str, One]", "items", id="the mapping itself"),
+        pytest.param("dict[One, str]", "items['a']", id="class is the key"),
+        pytest.param("dict[str, One | Other]", "items['a']", id="two owners"),
+        pytest.param("dict[str, One | Unknown]", "items['a']", id="unknown member"),
+        pytest.param("dict[str, type[One]]", "items['a']", id="class object"),
+        pytest.param("dict[str, One]", "items.get('a', make())", id="open default"),
+        pytest.param("dict[str, One]", "items.get(*key)", id="unpacked arguments"),
+        pytest.param("dict[str, One] | list[One]", "items[0]", id="two containers"),
+        pytest.param("list[One]", "items[1:]", id="slice"),
+        pytest.param("list[One]", "items.get(0)", id="get on a list"),
+        pytest.param("One", "items['a']", id="subscript on a class"),
+    ],
+)
+def test_a_lookup_without_one_known_owner_stays_silent(
+    tmp_path: Path, annotation: str, lookup: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"def direct(items: {annotation}) -> bool:\n    return {lookup}._live\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "def read(items: dict[str, One]) -> bool:\n"
+            "    items = make()\n"
+            "    return items['a']._live\n",
+            id="collection rebound",
+        ),
+        pytest.param(
+            "def read(items: dict[str, One]) -> bool:\n"
+            "    item = items['a']\n"
+            "    if not item:\n"
+            "        item = make()\n"
+            "    return item._live\n",
+            id="item rebound",
+        ),
+        pytest.param(
+            "dict = make()\n"
+            "def read(items: dict[str, One]) -> bool:\n"
+            "    return items['a']._live\n",
+            id="dict shadowed",
+        ),
+    ],
+)
+def test_a_lookup_through_a_rebound_name_stays_silent(
+    tmp_path: Path, body: str
+) -> None:
+    root = _attribute_project(tmp_path, _LOOKUP_IMPORTS + body, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []
+
+
+_DECLARE = (
+    "    def __init__(self) -> None:\n        self._items: dict[str, One | Two] = {}\n"
+)
+_REPLACE = "    def replace(self, items) -> None:\n        self._items = items\n"
+
+
+@pytest.mark.parametrize(
+    "members",
+    [
+        _DECLARE + _REPLACE,
+        _REPLACE + _DECLARE,
+        "    _items = None\n" + _DECLARE,
+        "    _items: dict[str, One | Two]\n" + _REPLACE,
+        "    def __init__(self, items: dict[str, One | Two]) -> None:\n"
+        "        self._items = items\n",
+        "    @property\n    def _items(self) -> dict[str, One | Two]:\n"
+        "        return make()\n",
+    ],
+)
+def test_a_lookup_in_a_field_uses_its_declared_type(
+    tmp_path: Path, members: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"class Registry:\n{members}"
+        "    def read(self, name: str) -> bool:\n"
+        "        item = self._items.get(name)\n"
+        "        return item._live\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.target_module == "app.session.Base._live"
+    assert (finding.expected or {})["receiver_type"] == (
+        "app.session.One | app.session.Two"
+    )
+
+
+@pytest.mark.parametrize(
+    "members",
+    [
+        pytest.param(
+            "    def __init__(self) -> None:\n        self._item = One()\n"
+            "    def replace(self, item) -> None:\n        self._item = item\n",
+            id="no declaration",
+        ),
+        pytest.param(
+            "    _item: One\n"
+            "    def __init__(self) -> None:\n        self._item: Two = make()\n",
+            id="two declarations",
+        ),
+        pytest.param(
+            "    _item: Unknown\n"
+            "    def __init__(self) -> None:\n        self._item = One()\n",
+            id="unknown declaration",
+        ),
+        pytest.param(
+            "    @property\n    def _item(self) -> One:\n        return make()\n"
+            "    _item = wrap(_item)\n",
+            id="property replaced",
+        ),
+    ],
+)
+def test_a_field_without_one_known_type_stays_silent(
+    tmp_path: Path, members: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"class Holder:\n{members}"
+        "    def read(self) -> bool:\n"
+        "        return self._item._live\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []

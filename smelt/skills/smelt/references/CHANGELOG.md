@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- visibility/foreign-private-access follows lookups in annotated collections:
+  `items[key]` on a `dict`, `Mapping`, `list` or `Sequence`, and
+  `mapping.get(key)` without a default other than `None`. Fields and property
+  return annotations now also carry unions and these collections, and a field
+  keeps its annotated type when another method assigns it without an
+  annotation. Loop targets are not inferred yet (#458).
+  **Compatibility:** projects that enable the rule can see new findings.
+
 ## [0.26.0] - 2026-12-17
 
 Version 3 files keep working; YAML version 4 is optional. Three removals need a

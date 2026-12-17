@@ -11,8 +11,8 @@ use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    ExceptHandler, Expr, ExprAttribute, ExprContext, Operator, Pattern, Stmt, StmtClassDef,
-    StmtFunctionDef,
+    ExceptHandler, Expr, ExprAttribute, ExprCall, ExprContext, Operator, Pattern, Stmt,
+    StmtClassDef, StmtFunctionDef,
 };
 use ruff_text_size::Ranged;
 use std::cell::RefCell;
@@ -29,6 +29,24 @@ const RECEIVER_DECORATORS: [&str; 3] = [
 ];
 
 const PROPERTIES: [&str; 2] = ["builtins.property", "functools.cached_property"];
+
+const MAPPINGS: [&str; 6] = [
+    "builtins.dict",
+    "collections.abc.Mapping",
+    "collections.abc.MutableMapping",
+    "typing.Dict",
+    "typing.Mapping",
+    "typing.MutableMapping",
+];
+
+const SEQUENCES: [&str; 6] = [
+    "builtins.list",
+    "collections.abc.MutableSequence",
+    "collections.abc.Sequence",
+    "typing.List",
+    "typing.MutableSequence",
+    "typing.Sequence",
+];
 
 pub struct PrivateAttributeAccess {
     pub attribute: String,
@@ -83,28 +101,60 @@ struct ModuleFacts<'a> {
     classes: HashMap<&'a str, Rc<ClassFacts<'a>>>,
 }
 
-#[derive(Clone)]
-struct Value {
-    name: String,
-    own_receiver: bool,
-    /// The project classes of a union annotation; empty for a single class.
-    alternatives: Vec<String>,
+/// What annotations and constructor calls say a name, field or expression holds.
+#[derive(Clone, PartialEq)]
+enum Shape {
+    /// A project class, or every project class of a union.
+    Instance(Vec<String>),
+    /// A mapping, with what its values hold.
+    Mapping(Box<Shape>),
+    /// A list or sequence, with what its elements hold.
+    Sequence(Box<Shape>),
 }
 
-impl Value {
-    fn named(name: String) -> Self {
-        Self {
-            name,
-            own_receiver: false,
-            alternatives: Vec::new(),
+impl Shape {
+    fn class(name: String) -> Self {
+        Self::Instance(vec![name])
+    }
+
+    /// The shape of `A | B`; unknown if a container meets anything but its equal.
+    fn union(self, other: Self) -> Option<Self> {
+        match (self, other) {
+            (Self::Instance(mut classes), Self::Instance(others)) => {
+                for name in others {
+                    if !classes.contains(&name) {
+                        classes.push(name);
+                    }
+                }
+                Some(Self::Instance(classes))
+            }
+            (left, right) if left == right => Some(left),
+            _ => None,
         }
     }
 
-    fn union(alternatives: Vec<String>) -> Self {
+    /// What subscripting a value of this shape with `index` gives.
+    fn item(self, index: &Expr) -> Option<Self> {
+        match self {
+            Self::Instance(_) => None,
+            Self::Mapping(value) => Some(*value),
+            Self::Sequence(_) if index.is_slice_expr() => Some(self),
+            Self::Sequence(element) => Some(*element),
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Value {
+    shape: Shape,
+    own_receiver: bool,
+}
+
+impl Value {
+    fn of(shape: Shape) -> Self {
         Self {
-            name: alternatives.join(" | "),
+            shape,
             own_receiver: false,
-            alternatives,
         }
     }
 }
@@ -112,7 +162,9 @@ impl Value {
 #[derive(Clone)]
 struct Member {
     owner: String,
-    type_name: Option<String>,
+    shape: Option<Shape>,
+    // an annotation gave the shape, not an assigned value or a definition
+    declared: bool,
 }
 
 type Members = Rc<RefCell<HashMap<String, Member>>>;
@@ -210,7 +262,9 @@ impl<'a> PrivateAttributeIndex<'a> {
                     continue;
                 }
                 let value = match statement {
-                    Stmt::AnnAssign(node) => self.annotated(module, &node.annotation),
+                    Stmt::AnnAssign(node) => {
+                        self.annotated(module, &node.annotation).map(Value::of)
+                    }
                     Stmt::Assign(node) => self.value(module, &node.value, &env, &blocked, 0),
                     _ => None,
                 };
@@ -243,7 +297,10 @@ impl<'a> PrivateAttributeIndex<'a> {
             if receiver.own_receiver {
                 continue;
             }
-            let Some(member) = self.receiver_member(&receiver, node.attr.as_str()) else {
+            let Shape::Instance(classes) = &receiver.shape else {
+                continue;
+            };
+            let Some(member) = self.shared_member(classes, node.attr.as_str()) else {
                 continue;
             };
             let operations = operations.get_or_insert_with(|| Operations::of(statement));
@@ -263,21 +320,18 @@ impl<'a> PrivateAttributeIndex<'a> {
                 end_column: end_column + 1,
                 owner_module,
                 owner_class: member.owner,
-                receiver_type: receiver.name,
+                receiver_type: classes.join(" | "),
                 operation: operations.of_node(node),
             });
         }
     }
 
-    /// The member a receiver reaches; every class of a union must reach the same
+    /// The member an instance of any of `classes` reaches; all must reach the same
     /// owner's member, or the access stays unknown.
-    fn receiver_member(&mut self, receiver: &Value, attribute: &str) -> Option<Member> {
-        if receiver.alternatives.is_empty() {
-            return self.member(&receiver.name, attribute, 0);
-        }
+    fn shared_member(&mut self, classes: &[String], attribute: &str) -> Option<Member> {
         let mut found: Option<Member> = None;
-        for alternative in &receiver.alternatives {
-            let member = self.member(alternative, attribute, 0)?;
+        for class in classes {
+            let member = self.member(class, attribute, 0)?;
             match &found {
                 Some(first) if first.owner != member.owner => return None,
                 Some(_) => {}
@@ -285,64 +339,6 @@ impl<'a> PrivateAttributeIndex<'a> {
             }
         }
         found
-    }
-
-    /// The value an annotation gives a name: one project class, or a union of them.
-    fn annotated(&mut self, module: &str, node: &Expr) -> Option<Value> {
-        if let Some(name) = self.annotation(module, node) {
-            return Some(Value::named(name));
-        }
-        let mut members = Vec::new();
-        self.union_members(module, node, &mut members)?;
-        let mut alternatives: Vec<String> = Vec::new();
-        for member in members {
-            if member.is_none_literal_expr() {
-                continue;
-            }
-            let name = self.annotation(module, member)?;
-            if !alternatives.contains(&name) {
-                alternatives.push(name);
-            }
-        }
-        match alternatives.len() {
-            0 => None,
-            1 => alternatives.pop().map(Value::named),
-            _ => Some(Value::union(alternatives)),
-        }
-    }
-
-    /// The members of `A | B` and `typing.Union[A, B]`, flattened; `None` if `node`
-    /// is no union.
-    fn union_members<'n>(
-        &mut self,
-        module: &str,
-        node: &'n Expr,
-        members: &mut Vec<&'n Expr>,
-    ) -> Option<()> {
-        match node {
-            Expr::BinOp(operation) if operation.op == Operator::BitOr => {
-                for side in [&operation.left, &operation.right] {
-                    if self.union_members(module, side, members).is_none() {
-                        members.push(side);
-                    }
-                }
-                Some(())
-            }
-            Expr::Subscript(subscript) => {
-                let facts = self.module_facts(module);
-                let empty = HashMap::new();
-                let bindings = facts.as_ref().map_or(&empty, |facts| &facts.bindings);
-                if qualified_name(&subscript.value, bindings).as_deref() != Some("typing.Union") {
-                    return None;
-                }
-                match subscript.slice.as_ref() {
-                    Expr::Tuple(tuple) => members.extend(tuple.elts.iter()),
-                    other => members.push(other),
-                }
-                Some(())
-            }
-            _ => None,
-        }
     }
 
     fn member(&mut self, name: &str, attribute: &str, depth: usize) -> Option<Member> {
@@ -357,7 +353,7 @@ impl<'a> PrivateAttributeIndex<'a> {
             return found;
         }
         // Do not guess a method resolution order across multiple or unknown bases.
-        let base = self.annotation(&module, owner.base?)?;
+        let base = self.class_named(&module, owner.base?)?;
         self.member(&base, attribute, depth + 1)
     }
 
@@ -384,16 +380,26 @@ impl<'a> PrivateAttributeIndex<'a> {
         if !names_in(candidate)
             .iter()
             .any(|name| blocked.contains(name))
-            && let Some(name) = self.annotation(module, candidate)
+            && let Some(name) = self.class_named(module, candidate)
         {
-            return Some(Value::named(name));
+            return Some(Value::of(Shape::class(name)));
         }
-        let Expr::Attribute(attribute) = node else {
-            return None;
+        let receiver = match node {
+            Expr::Attribute(attribute) => &attribute.value,
+            Expr::Subscript(subscript) => &subscript.value,
+            Expr::Call(call) => get_receiver(call)?,
+            _ => return None,
         };
-        let receiver = self.value(module, &attribute.value, env, blocked, depth + 1)?;
-        let member = self.member(&receiver.name, attribute.attr.as_str(), 0)?;
-        member.type_name.map(Value::named)
+        let receiver = self.value(module, receiver, env, blocked, depth + 1)?.shape;
+        let shape = match (node, receiver) {
+            (Expr::Attribute(attribute), Shape::Instance(classes)) => {
+                self.shared_member(&classes, attribute.attr.as_str())?.shape
+            }
+            (Expr::Subscript(subscript), container) => container.item(&subscript.slice),
+            (Expr::Call(_), Shape::Mapping(value)) => Some(*value),
+            _ => None,
+        };
+        shape.map(Value::of)
     }
 
     fn members(&mut self, name: &str, owner: &ClassFacts<'a>) -> Members {
@@ -409,17 +415,20 @@ impl<'a> PrivateAttributeIndex<'a> {
 
     fn resolve_members(&mut self, name: &str, owner: &ClassFacts<'a>, members: &Members) {
         let module = parent(name).to_owned();
-        let record = |attribute: &str, type_name: Option<String>| {
+        let record = |attribute: &str, declared: bool, shape: Option<Shape>| {
             let mut members = members.borrow_mut();
-            let type_name = match members.get(attribute) {
-                Some(previous) if previous.type_name != type_name => None,
-                _ => type_name,
+            let shape = match members.get(attribute) {
+                // Assignments must fit a declaration, so they cannot contradict it.
+                Some(previous) if previous.declared && !declared => return,
+                Some(previous) if previous.declared == declared && previous.shape != shape => None,
+                _ => shape,
             };
             members.insert(
                 attribute.to_owned(),
                 Member {
                     owner: name.to_owned(),
-                    type_name,
+                    shape,
+                    declared,
                 },
             );
         };
@@ -432,15 +441,15 @@ impl<'a> PrivateAttributeIndex<'a> {
                                 .is_some_and(|name| PROPERTIES.contains(&name))
                         }) =>
                     {
-                        self.annotation(&module, returns)
+                        self.annotated(&module, returns)
                     }
                     _ => None,
                 };
-                record(method.name, returned);
+                record(method.name, false, returned);
                 let mut parameters: Env<'_> = HashMap::new();
                 for &(argument, annotation) in &method.parameters {
-                    if let Some(name) = self.annotation(&module, annotation) {
-                        parameters.insert(argument, Value::named(name));
+                    if let Some(shape) = self.annotated(&module, annotation) {
+                        parameters.insert(argument, Value::of(shape));
                     }
                 }
                 let blocked: HashSet<&str> = method
@@ -450,61 +459,92 @@ impl<'a> PrivateAttributeIndex<'a> {
                     .chain(parameters.keys().copied())
                     .collect();
                 for field in &method.fields {
-                    let value_type = if let Some(annotation) = field.annotation {
-                        self.annotation(&module, annotation)
+                    let shape = if let Some(annotation) = field.annotation {
+                        self.annotated(&module, annotation)
                     } else if let Some(value) = field.value {
                         self.value(&module, value, &parameters, &blocked, 0)
-                            .map(|value| value.name)
+                            .map(|value| value.shape)
                     } else {
                         None
                     };
-                    record(field.attribute, value_type);
+                    record(field.attribute, field.annotation.is_some(), shape);
                 }
             } else if let Some(annotation) = statement.annotation {
-                let annotated = self.annotation(&module, annotation);
-                record(statement.names[0], annotated);
+                let shape = self.annotated(&module, annotation);
+                record(statement.names[0], true, shape);
             } else if let Some(value) = statement.value {
                 for target in &statement.names {
                     let value = self.value(&module, value, &HashMap::new(), &HashSet::new(), 0);
-                    record(target, value.map(|value| value.name));
+                    record(target, false, value.map(|value| value.shape));
                 }
             }
         }
     }
 
-    fn annotation(&mut self, module: &str, node: &Expr) -> Option<String> {
-        let facts = self.module_facts(module);
-        let empty = HashMap::new();
-        let bindings = facts.as_ref().map_or(&empty, |facts| &facts.bindings);
+    /// What an annotation says its name holds, in terms of project classes.
+    fn annotated(&mut self, module: &str, node: &Expr) -> Option<Shape> {
         match node {
             Expr::StringLiteral(literal) => {
                 let parsed = parse_eval(literal.value.to_str())?;
-                return self.annotation(module, parsed.expr());
-            }
-            Expr::Subscript(subscript)
-                if matches!(
-                    qualified_name(&subscript.value, bindings).as_deref(),
-                    Some("typing.Annotated" | "typing.Optional" | "typing.ClassVar")
-                ) =>
-            {
-                let argument = match subscript.slice.as_ref() {
-                    Expr::Tuple(tuple) => tuple.elts.first()?,
-                    other => other,
-                };
-                return self.annotation(module, argument);
+                self.annotated(module, parsed.expr())
             }
             Expr::BinOp(operation) if operation.op == Operator::BitOr => {
-                if operation.right.is_none_literal_expr() {
-                    return self.annotation(module, &operation.left);
-                }
-                if operation.left.is_none_literal_expr() {
-                    return self.annotation(module, &operation.right);
+                self.union(module, [&*operation.left, &*operation.right])
+            }
+            Expr::Subscript(subscript) => {
+                let arguments = match subscript.slice.as_ref() {
+                    Expr::Tuple(tuple) => tuple.elts.as_slice(),
+                    other => std::slice::from_ref(other),
+                };
+                let generic = self.qualified(module, &subscript.value)?;
+                match (generic.as_str(), arguments) {
+                    (
+                        "typing.Annotated" | "typing.Optional" | "typing.ClassVar",
+                        [argument, ..],
+                    ) => self.annotated(module, argument),
+                    ("typing.Union", members) => self.union(module, members),
+                    (name, [_, value]) if MAPPINGS.contains(&name) => {
+                        Some(Shape::Mapping(Box::new(self.annotated(module, value)?)))
+                    }
+                    (name, [element]) if SEQUENCES.contains(&name) => {
+                        Some(Shape::Sequence(Box::new(self.annotated(module, element)?)))
+                    }
+                    _ => None,
                 }
             }
-            _ => {}
+            _ => self.class_named(module, node).map(Shape::class),
         }
-        let name = qualified_name(node, bindings)?;
+    }
+
+    /// The shape all `members` of a union share; `None` members are ignored.
+    fn union<'n>(
+        &mut self,
+        module: &str,
+        members: impl IntoIterator<Item = &'n Expr>,
+    ) -> Option<Shape> {
+        let mut shape: Option<Shape> = None;
+        for member in members {
+            if member.is_none_literal_expr() {
+                continue;
+            }
+            let next = self.annotated(module, member)?;
+            shape = Some(match shape {
+                Some(known) => known.union(next)?,
+                None => next,
+            });
+        }
+        shape
+    }
+
+    /// The analyzed class a name or attribute chain refers to in `module`.
+    fn class_named(&mut self, module: &str, node: &Expr) -> Option<String> {
+        let name = self.qualified(module, node)?;
         self.class(&name).map(|(qualified, _)| qualified)
+    }
+
+    fn qualified(&mut self, module: &str, node: &Expr) -> Option<String> {
+        let facts = self.module_facts(module)?;
+        qualified_name(node, &facts.bindings)
     }
 
     /// The qualified name and facts of the class `name` resolves to.
@@ -568,8 +608,8 @@ impl<'a> PrivateAttributeIndex<'a> {
             let Some(annotation) = &argument.parameter.annotation else {
                 continue;
             };
-            if let Some(value) = self.annotated(module, annotation) {
-                parameters.insert(name, value);
+            if let Some(shape) = self.annotated(module, annotation) {
+                parameters.insert(name, Value::of(shape));
             }
         }
         let first = arguments.posonlyargs.iter().chain(&arguments.args).next();
@@ -588,9 +628,8 @@ impl<'a> PrivateAttributeIndex<'a> {
             parameters.insert(
                 first.parameter.name.as_str(),
                 Value {
-                    name: format!("{module}.{}", owner.name),
+                    shape: Shape::class(format!("{module}.{}", owner.name)),
                     own_receiver: true,
-                    alternatives: Vec::new(),
                 },
             );
         }
@@ -695,7 +734,7 @@ fn module_facts<'a>(
             bindings.insert(name.clone(), format!("{module}.{name}"));
         }
     }
-    for name in ["property", "classmethod", "staticmethod"] {
+    for name in ["property", "classmethod", "staticmethod", "dict", "list"] {
         if counts.get(name) == 0 {
             bindings.insert(name.to_owned(), format!("builtins.{name}"));
         }
@@ -860,6 +899,21 @@ fn method_facts<'a>(method: &'a StmtFunctionDef, bindings: &HashMap<String, Stri
         .filter(|name| writes.contains_key(name))
         .collect();
     facts
+}
+
+/// The mapping in `mapping.get(key)`. A default other than `None` can be anything,
+/// so it keeps the result unknown.
+fn get_receiver(call: &ExprCall) -> Option<&Expr> {
+    let Expr::Attribute(function) = call.func.as_ref() else {
+        return None;
+    };
+    let known = match call.arguments.args.as_ref() {
+        [key] => !key.is_starred_expr(),
+        [_, default] => default.is_none_literal_expr(),
+        _ => false,
+    };
+    (function.attr.as_str() == "get" && known && call.arguments.keywords.is_empty())
+        .then_some(&function.value)
 }
 
 fn is_private(name: &str) -> bool {
