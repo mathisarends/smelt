@@ -163,6 +163,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
     "smelt.rules.testing.outcomes:EchoedExpectation",
     "smelt.rules.testing.timing:UnboundedTestWait",
+    "smelt.rules.testing.timing:PollingLoop",
+    "smelt.rules.testing.timing:RealTimeWait",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
     "smelt.rules.testing.cases:ParameterDependentBranch",
     "smelt.rules.testing.cleanup:InlineTestCleanup",

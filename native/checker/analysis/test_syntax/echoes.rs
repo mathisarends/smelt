@@ -406,7 +406,7 @@ fn dotted(expression: &Expr) -> bool {
     }
 }
 
-fn is_zero(number: &Number) -> bool {
+pub fn is_zero(number: &Number) -> bool {
     match number {
         Number::Int(value) => value.as_u64() == Some(0),
         Number::Float(value) => *value == 0.0,

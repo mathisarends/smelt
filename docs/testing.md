@@ -60,6 +60,8 @@ rules:
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
+| [tests/polling-loop](rules/tests/polling-loop.md) | Loops that sleep until a state changes (warning) |
+| [tests/real-time-wait](rules/tests/real-time-wait.md) | Fixed sleeps in tests, fixtures and the helpers they run (warning) |
 | visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
 
 The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
@@ -131,8 +133,8 @@ deadline around the caller guards async waits, while synchronous subprocesses
 still need their own timeout. Arguments, arbitrary callbacks and transitive
 helper execution are not inferred.
 External runner deadlines and general task/fixture flow are not resolved.
-Bounded real-boundary polling and `asyncio.sleep(0)` are valid; positive sleeps
-are not prohibited. tests/independent-case-loop only suggests parametrization for narrow literal-loop
+This rule allows bounded real-boundary polling, `asyncio.sleep(0)` and positive
+sleeps. tests/independent-case-loop only suggests parametrization for narrow literal-loop
 candidates and avoids common stateful replay, handoff and transaction lifecycles.
 Review both heuristics in context before treating their findings as defects.
 
@@ -174,6 +176,17 @@ back an argument the test passed to a project constructor. Such a test stays
 green when the behaviour breaks. Delete it, or assert behaviour that transforms
 the input. A single independent check keeps a test, and mock interaction
 assertions neither keep nor report it.
+
+Enable `tests/polling-loop` to find loops that sleep until a state changes. Wait
+for the event itself, with a deadline around the wait. At a boundary without a
+signal, such as a browser or another process, keep the loop bounded and suppress
+the finding with that reason.
+
+Enable `tests/real-time-wait` to find fixed sleeps in tests and fixtures. Wait
+for an event, future or queue, or inject a clock; a shorter sleep only makes the
+test less reliable. `sleep(0)` and sleeps in fakes that simulate something slow
+are not reported. A polling loop is one `tests/polling-loop` finding, not also a
+real-time wait.
 
 Enable `tests/inline-cleanup` to review cleanup in a test's own
 `finally` block. Put shared resource setup and teardown in a yield fixture, or

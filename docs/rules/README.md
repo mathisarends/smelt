@@ -103,7 +103,9 @@
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
 | [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | explicit | hint |
+| [tests/polling-loop](tests/polling-loop.md) | tests | explicit | warning |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
+| [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
 | [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | explicit | warning |

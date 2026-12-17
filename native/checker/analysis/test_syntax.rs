@@ -8,6 +8,7 @@ mod echoes;
 mod helpers;
 mod outcomes;
 mod scopes;
+mod sleeps;
 mod stubs;
 mod subprocesses;
 mod timing;
@@ -18,6 +19,7 @@ pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
 pub use echoes::echoed_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
+pub use sleeps::real_sleeps;
 pub use stubs::stubbed_subjects;
 pub use timing::unbounded_waits;
 
@@ -28,7 +30,7 @@ use super::walk::{NodeKey, TreeNode, children, expression_key, nodes_below};
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use binding::{Binding, MONKEYPATCH, is_mock_call, is_patch_call};
-use helpers::{helper_executes, local_helpers};
+use helpers::{helper_executes, local_helpers, runs_directly};
 use rayon::prelude::*;
 use ruff_python_ast::{Expr, ExprCall, Stmt, StmtFunctionDef};
 use ruff_text_size::TextSize;
@@ -153,6 +155,14 @@ pub struct MockObservation<'a> {
 pub struct HelperCall<'a> {
     pub node: &'a Expr,
     pub line: usize,
+    /// The caller runs the helper itself, not under a wrapper such as `wait_for`.
+    pub runs_directly: bool,
+}
+
+/// A pytest fixture or a unittest and xunit setup or teardown function.
+pub struct FixtureFunction<'a> {
+    pub node: &'a StmtFunctionDef,
+    pub name: String,
 }
 
 pub struct AwaitedTask<'a> {
@@ -284,6 +294,7 @@ pub struct TestModule<'a> {
     pub attributes: Vec<(&'a Expr, String)>,
     pub calls: Vec<Arc<TestCall<'a>>>,
     pub tests: Vec<TestFunction<'a>>,
+    pub fixtures: Vec<FixtureFunction<'a>>,
     pub helpers: HashMap<usize, TestFunction<'a>>,
     pub instance_attributes: Vec<InstanceAttribute<'a>>,
     /// Attributes a patch call names as a string on a known object.
@@ -304,6 +315,7 @@ impl<'a> TestModule<'a> {
             attributes: Vec::new(),
             calls: Vec::new(),
             tests: Vec::new(),
+            fixtures: Vec::new(),
             helpers: HashMap::new(),
             instance_attributes: Vec::new(),
             patched_attributes: Vec::new(),
@@ -344,6 +356,7 @@ impl<'a> TestModule<'a> {
                     found.push(HelperCall {
                         node: call.node,
                         line,
+                        runs_directly: runs_directly(helper.node, call.node, test),
                     });
                 }
             }

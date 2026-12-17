@@ -71,6 +71,17 @@ before-and-after example.
   constant with a literal is not reported.
   **Compatibility:** projects with this rule enabled see more findings; record
   deliberate exceptions with a reason rather than as debt.
+- New opt-in [`tests/polling-loop`](docs/rules/tests/polling-loop.md) reports
+  loops in tests, fixtures and test helpers that sleep until a state changes,
+  such as `while not done: await asyncio.sleep(0.01)`. Wait for the event itself.
+  Loops with a fixed count and no conditional exit are not reported. Enable it
+  with `rules: {tests/polling-loop: warning}`.
+- New opt-in [`tests/real-time-wait`](docs/rules/tests/real-time-wait.md) reports
+  `time.sleep` and awaited asyncio, anyio and trio sleeps in tests, fixtures and
+  the same-file helpers they run. Wait for an event, future or queue, or inject a
+  clock; a shorter sleep is not a fix. `sleep(0)` and sleeps in fakes that
+  simulate something slow are not reported, and a polling loop is only reported
+  by `tests/polling-loop`. Enable it with `rules: {tests/real-time-wait: warning}`.
 - New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
   reports tests whose every outcome check compares a result with a value the
   test configured itself: a mock's `return_value` (`kind: mock_return`) or a
