@@ -14,7 +14,8 @@ from smelt import __version__
 from smelt.config.bases import package_file
 from smelt.config.errors import UPGRADE_GUIDE_URL, ConfigIssue
 
-_READ_VERSION = 3
+_READ_VERSION = 4
+_OLDEST_VERSION = 3
 _MIGRATE_COMMAND = "smelt config migrate"
 
 
@@ -34,7 +35,7 @@ def version_issues(
                 else Path(os.path.relpath(file, project.parent)).as_posix()
             )
             issues.append(ConfigIssue("extends", _newer(name, version, label)))
-        elif version < _READ_VERSION and label is not None:
+        elif version < _OLDEST_VERSION and label is not None:
             issues.append(
                 ConfigIssue("extends", _outdated(label, f"version {version}"))
             )

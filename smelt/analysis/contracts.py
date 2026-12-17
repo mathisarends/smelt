@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 from smelt.config.models import POLICY_DEFAULTS, POLICY_OPTIONS, PackageContract
 from smelt.config.patterns import module_matches
@@ -44,11 +44,24 @@ type PolicyOption = Literal[
 ]
 
 
+class OverridePriority(NamedTuple):
+    package_length: int
+    specificity: int
+    declaration_order: int
+
+
 @dataclass(frozen=True, slots=True)
 class ResolvedContract:
     name: str
     package: str
     spec: PackageContract
+
+    @property
+    def priority(self) -> OverridePriority:
+        """Closest package first, then more literal segments and later v4 entries."""
+        order = self.spec.override_order
+        specificity = -self.spec.match.count("*") if order else 0
+        return OverridePriority(len(self.package), specificity, order)
 
     @property
     def project_wide(self) -> bool:
@@ -185,7 +198,11 @@ class ContractIndex:
                 if getattr(contract.spec, policy) is not None
                 and is_within(module, contract.package)
             ),
-            key=lambda contract: (len(contract.package), contract.spec.style_override),
+            key=lambda contract: (
+                len(contract.package),
+                contract.spec.style_override,
+                contract.priority,
+            ),
             default=None,
         )
         if closest is None and getattr(self.project.spec, policy) is not None:

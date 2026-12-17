@@ -340,7 +340,7 @@ def test_native_check_leaves_a_missing_installed_base_to_python(
 @pytest.mark.parametrize(
     ("base", "expected"),
     [
-        ("version: 4\n", b"base.yml uses version 4, which smelt"),
+        ("version: 5\n", b"base.yml uses version 5, which smelt"),
         (
             "version: 2\nrules: {CPX003: error}\n",
             b"base.yml uses version 2, which smelt",
@@ -401,6 +401,48 @@ def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
     assert b"layout/workspace-layout-convention" in report
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     assert not fell_back
+
+
+def test_v4_checks_the_declared_imports_and_closest_rule(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+architecture:
+  layer_root: app
+  default_third_party: deny
+  layers:
+    domain: {may_depend_on: []}
+    application:
+      may_depend_on: [domain]
+      third_party: {allow: [pydantic]}
+    presentation:
+      may_depend_on: [application]
+      third_party: {default: allow, deny: [sqlalchemy]}
+overrides:
+  - match: [app.application, app.presentation]
+    rules: {complexity/excess-positional-parameters: {severity: error, max: 1}}
+  - match: app.presentation
+    rules: {complexity/excess-positional-parameters: {severity: error, max: 2}}
+  - match: app.*
+    rules: {complexity/excess-positional-parameters: off}
+""",
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+            "app/application/__init__.py": "import pydantic\nimport fastapi\ndef run(a, b): return a + b\n",
+            "app/presentation/__init__.py": "import fastapi\nimport sqlalchemy\ndef view(a, b): return a + b\n",
+        },
+    )
+    args = ("--format", "concise")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert code == 1
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert not fell_back
+    assert report.count(b"architecture/forbidden-layer-dependency") == 2
+    assert report.count(b"complexity/excess-positional-parameters") == 1
 
 
 @pytest.mark.parametrize("variant", COMPARISONS)

@@ -15,6 +15,67 @@ project environment:
 When the two do not match, `smelt check` names the package, its installed
 version and the format it uses.
 
+## Upgrade to YAML version 4
+
+Version 3 remains supported. `smelt config migrate --write` upgrades older
+files to version 3 and leaves versions 3 and 4 alone. To adopt version 4,
+upgrade Smelt in development and CI and refresh your editor schema. Review
+each composition of bases and project policy together. The effective version
+selects the syntax **after** mappings merge and lists replace. A workspace
+member inherits the root version unless it declares its own.
+
+For example, this version 3 project checks `app` and `app.models` without
+the models extra.
+
+```yaml
+version: 3
+project: {root_packages: [app]}
+architecture:
+  layers:
+    domain: {path: domain, third_party: deny}
+    api: {path: api, may_depend_on: [domain], third_party: {default: deny, allow: [fastapi]}}
+  optional_import_entries: [app]
+  optional_imports:
+    models: {entries: [app.models], imports: [pydantic_ai]}
+```
+
+The equivalent version 4 file keeps both entry points and the same permissions.
+
+```yaml
+version: 4
+project: {root_packages: [app]}
+architecture:
+  default_third_party: deny
+  layers:
+    domain:
+      root_path: domain
+      may_depend_on: []
+    api:
+      root_path: api
+      may_depend_on: [domain]
+      third_party: {allow: [fastapi]}
+  optional_imports:
+    default_entries: [app]
+    extras:
+      models: {add_entries: [app.models], imports: [pydantic_ai]}
+```
+
+- Use `feature_path` in a feature layout and `root_path` otherwise. Keep
+  existing `modules` alongside either path. For automatic assignment under
+  one package, see [layer placement](architecture.md#layer-placement-and-permissions).
+- Use `add_entries` to preserve the old union. An explicit `entries` list in
+  v4 replaces the defaults for that extra. Setting both is an error.
+- Keep each local `third_party.default` unless its value matches the shared
+  default. Check that layers with no local policy still have the intended access.
+- Named package and override maps, exclusion lists and cross-feature lists
+  remain valid. If multiple overrides set an option on the same package,
+  more literal segments win, then the later declaration. Review ties when
+  moving to v4.
+
+Compare `smelt context` for representative modules and run `smelt check`
+before and after the edit. Review changes in the reported import paths and
+optional entry points as well as the finding count.
+
 ## Upgrade to YAML version 3
 
 Smelt 0.25.0 reads only version 3 of `smelt.yml`. Convert the configuration in
