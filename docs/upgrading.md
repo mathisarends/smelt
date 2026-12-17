@@ -58,6 +58,29 @@ conventions under `style`. Set thresholds on the [rule itself](configuration.md#
 Declared policies activate their checks in scope. Use `rules` to select
 extra reviews, change severities or disable individual checks.
 
+## Remove project-defined rules
+
+The release after 0.25.0 no longer loads project-defined rules. Smelt runs only
+its built-in rules and executes no project code. A `smelt.yml` that still
+declares `plugins` is a configuration error, even with an empty list.
+
+1. Delete `plugins` from your `smelt.yml` and its local bases, and delete the
+   rule modules it lists. Coming from version 2, do this before
+   `smelt config migrate`, which otherwise stops at the key.
+2. Remove the names of those rules, such as `acme/domain-clock`, from `rules`,
+   `ignore`, `--select` and inline suppressions. Also remove a `project` family
+   entry from `rules`. Smelt reports names that are left over as unknown.
+3. Delete the entries of those rules from the debt file. `smelt debt` keeps
+   entries of rules it does not run.
+4. To keep banning a call or attribute, declare it in Ruff's
+   [`banned-api`](https://docs.astral.sh/ruff/settings/#lint_flake8-tidy-imports_banned-api)
+   and enable `TID251`. Exempt paths with `per-file-ignores`; Ruff does not know
+   Smelt's layers. To restrict who imports a package, use
+   [`architecture.importers`](architecture.md#restrict-direct-importers).
+
+Python code can no longer import `Rule`, `calls` or `references` from
+`smelt.rules`. Policies without `plugins` keep their findings and policy hash.
+
 ## Use full rule names
 
 The catalog now has 114 built-in rules. Use the same qualified name in YAML,
@@ -209,7 +232,7 @@ order before introducing a local variable.
    Assert the expected condition directly or check the outcome on every branch.
 4. Enable the [new rules](../CHANGELOG.md#0210---2026-11-28) individually if
    they fit your policy. Project plugins can also use
-   [reference matchers and module exclusions](project-rules.md#match-references-and-exclude-modules).
+   [reference matchers and module exclusions](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md#match-references-and-exclude-modules).
 
 ## 0.19.0 to 0.20.0
 
@@ -229,7 +252,7 @@ order before introducing a local variable.
 2. If you use [IDM002](rules/idioms/prefer-match-type-dispatch.md), review new findings for adjacent
    `isinstance` guards that end in `return` or `raise`. The JSON field
    `expected.form` distinguishes `guard` from `elif` findings.
-3. To add [project rules](project-rules.md), list trusted local Python modules
+3. To add [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md), list trusted local Python modules
    under `plugins` and enable their rules by name. Smelt runs these modules
    when it loads the policy, including in commit hooks and CI.
 

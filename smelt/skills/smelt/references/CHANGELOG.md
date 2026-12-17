@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
+  runs project code or exports `Rule`, `calls` and `references` from
+  `smelt.rules`; the empty `project` rule family went with them. A policy that
+  still declares `plugins` is a configuration error that names the key and every
+  rule entry left over. The editor schema now flags any rule name outside the
+  catalog. Policies without `plugins` keep their findings and policy hash.
+  [Upgrade steps and alternatives](docs/upgrading.md#remove-project-defined-rules).
 - `tests/private-access` now knows more instances. It follows one call to an
   unambiguous same-file helper (its return annotation or a consistent known
   constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
@@ -366,7 +373,7 @@ the MOD002 rename and the expanded TST007 check.
   fixture of the same registered name from an ancestor `conftest.py`.
 - Project rules can use `references.to(...)` for resolved value and attribute
   loads, and `.outside(...)` on either matcher to exclude named modules and
-  their descendants. See [project rules](docs/project-rules.md).
+  their descendants. See [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md).
 - [MOD002](docs/rules/modeling/forbidden-class-affix.md) is now `modeling/forbidden-class-affix`. Use
   `style.forbidden_class_affixes` to set prefixes and suffixes per package.
   The default still checks `Base`. Use `smelt config migrate --write` for YAML
@@ -430,7 +437,7 @@ changes to existing rules.
   once, with every location. Overrides, same-name methods, forwarding wrappers
   and DI providers or classmethod factories that mirror a constructor count as
   one family.
-- Define [project rules](docs/project-rules.md) with `Rule` and `calls.to(...)`,
+- Define [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md) with `Rule` and `calls.to(...)`,
   load their module with `plugins`, and select them by name under `rules`.
   Smelt runs each listed module as Python, so helpers, loops and dataclasses
   with deferred annotations can build rules.

@@ -96,7 +96,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         default_severity=rule.default_severity,
         enabled_by_default=default,
         summary=rule.explain().summary,
-        docs_url=docs_url(rule.code, rule.category),
+        docs_url=docs_url(rule.code),
         requires=tuple(requires),
         config=rule.explain().config,
         activation={"mode": mode, "description": description},
