@@ -1,6 +1,6 @@
 //! Package contracts resolved against the discovered inventory.
 use super::config::errors::ConfigError;
-use super::config::{Contract, Policy, Request};
+use super::config::{Contract, Policy, Request, override_priority};
 use super::files::FileIndex;
 use super::patterns::{ModulePattern, is_within};
 use serde_json::Value;
@@ -40,6 +40,11 @@ impl ResolvedContract<'_> {
                 ModulePattern::new(pattern).is_ok_and(|pattern| pattern.matches(module))
             })
         })
+    }
+
+    /// Version 4 orders equally close overrides by specificity, then declaration.
+    pub fn priority(&self) -> (usize, std::cmp::Reverse<usize>, u64) {
+        override_priority(self.package, &self.spec.pattern, self.spec.override_order)
     }
 
     fn wildcards(&self) -> usize {
@@ -165,9 +170,18 @@ impl<'a> Contracts<'a> {
             if !is_within(module, contract.package) {
                 continue;
             }
-            let rank = (contract.package.len(), contract.spec.style_override);
-            if closest.is_none_or(|(best, _)| rank > (best.package.len(), best.spec.style_override))
-            {
+            let rank = (
+                contract.package.len(),
+                contract.spec.style_override,
+                contract.priority(),
+            );
+            if closest.is_none_or(|(best, _)| {
+                rank > (
+                    best.package.len(),
+                    best.spec.style_override,
+                    best.priority(),
+                )
+            }) {
                 closest = Some((contract, value));
             }
         }
