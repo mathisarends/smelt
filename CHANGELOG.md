@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Enable [`frameworks/redundant-router-name`](docs/rules/frameworks/redundant-router-name.md)
+  to name a module's only FastAPI router `router` and let the module path say
+  which one it is, as in `changes.router`.
+
 ## [0.26.0] - 2026-12-17
 
 Version 3 files keep working; YAML version 4 is optional. Three removals need a
