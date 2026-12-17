@@ -23,7 +23,6 @@ mod durations;
 mod enum_styles;
 mod exports;
 mod forbidden_comments;
-pub(super) mod project;
 pub(crate) use domain_exceptions::is_builtin_exception;
 pub(crate) use exports::explicit_exports;
 mod frozen_collections;

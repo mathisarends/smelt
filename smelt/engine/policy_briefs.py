@@ -45,7 +45,7 @@ def rule_brief(
     path: str | None,
     style: dict[str, dict[str, Any]],
 ) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
-    rules = build_rule_set(loaded)
+    rules = build_rule_set()
     policy = RuleSettings(rules, loaded)
     severities: dict[str, str] = {}
     details: dict[str, dict[str, Any]] = {}

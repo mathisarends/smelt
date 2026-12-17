@@ -20,8 +20,8 @@ larger projects and inherited settings.
 | `ignore` | Exceptions with a reason and a module or path scope. Keep exceptions separate from source exclusions. |
 
 `version: 3` identifies the configuration format. The example needs no
-`extends`, `plugins` or `debt`. Projects that share a policy, load local
-rules or track accepted findings still need those capabilities.
+`extends` or `debt`. Projects that share a policy or track accepted findings
+still need those capabilities.
 
 ## Activation
 
@@ -84,7 +84,7 @@ The following records where the design placed each v2 setting. The
 | v2 surface | What v3 preserves |
 | --- | --- |
 | `extends`, workspace members, `style.overrides` | Apply bases in order, then root, owning member and closest applicable package. Preserve relative paths, member ownership, reasons for weaker member settings and the distinction between an omitted setting and an empty collection. Move `style.overrides` to `overrides`. |
-| `plugins` | Keep local rules addressable by qualified names. Check for namespace collisions with new built-in families such as `api`. |
+| `plugins` | Shipped in 0.25.0 and [removed afterwards](../upgrading.md#remove-project-defined-rules) together with project-defined rules. |
 | `project` | Keep `root_packages`, `source_roots`, `test_roots`, reasoned exclusions, `workspace`, `workspace_layout` and `python_version`. |
 | `architecture` | Keep `layers`, `features`, `cross_feature`, `shared`, `composition_root`, `wiring`, `members`, `importers`, `optional_imports`, `import_graph`, `packages` and `canonical_exports`. Preserve public entry points, per-consumer symbol permissions, facade thresholds and test access. |
 | `style.imports` | Accept the short spelling in the example. Retain a long form such as `imports: {style: relative, max_relative_level: 2}` for projects that allow two dots. |

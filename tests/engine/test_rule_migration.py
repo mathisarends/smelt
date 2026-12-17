@@ -265,28 +265,6 @@ ignore:
     )
 
 
-def test_new_api_family_reserves_its_namespace_without_absorbing_plugin_rules(
-    tmp_path: Path,
-) -> None:
-    write_project(
-        tmp_path,
-        {
-            "local.py": """
-        from smelt.rules import Rule, calls
-
-        rules = [Rule(name="api/prefer-facade-import", match=calls.to("time.time"), message="Clock", guide="Use clock().")]
-    """
-        },
-    )
-    result = _review(
-        tmp_path, "plugins: [local.py]\nrules: {api/prefer-facade-import: error}\n"
-    )
-    assert result.changes == ()
-    assert result.decisions == (
-        "plugins: move api/prefer-facade-import out of the new built-in api family",
-    )
-
-
 def test_same_severity_on_internal_and_external_dependencies_is_one_choice(
     tmp_path: Path,
 ) -> None:

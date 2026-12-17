@@ -925,10 +925,6 @@ class MemberConfig(FrozenInputModel):
 
 class SmeltConfig(FrozenInputModel):
     version: Literal[3]
-    plugins: list[str] = Field(
-        default_factory=list,
-        description="Local Python rule modules that Smelt runs, relative to the declaring policy.",
-    )
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)
     style: StyleConfig = Field(default_factory=StyleConfig)

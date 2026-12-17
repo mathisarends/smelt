@@ -1,13 +1,9 @@
 from dataclasses import replace
 
-import pytest
-
 from smelt.diagnostics.violation import (
-    Category,
     ImportLink,
     Severity,
     Violation,
-    docs_url,
 )
 
 FINDING = Violation(
@@ -53,16 +49,3 @@ def test_json_shows_the_import_chain_only_for_import_findings() -> None:
     assert replace(FINDING, import_chain=(link,)).to_json()["import_chain"] == [
         {"importer": "app.domain", "imported": "app.infra", "line": 2}
     ]
-
-
-@pytest.mark.parametrize(
-    ("category", "page"),
-    [
-        (Category.LAYOUT, "docs/rules/layout/role-file.md"),
-        (Category.PROJECT, "docs/project-rules.md"),
-    ],
-)
-def test_project_rules_share_one_documentation_page(
-    category: Category, page: str
-) -> None:
-    assert docs_url("layout/role-file", category).endswith(f"/{page}")

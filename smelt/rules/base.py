@@ -145,7 +145,7 @@ class Rule:
             expected=expected,
             hint=hint,
             edge=edge,
-            docs_url=docs_url(self.code, self.category),
+            docs_url=docs_url(self.code),
             category=self.category,
             fix=fix,
         )

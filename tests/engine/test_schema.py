@@ -28,13 +28,13 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         | {"ALL"}
     )
     assert settings["additionalProperties"] is False
+    assert "patternProperties" not in settings
     for rule in build_rule_set().rules:
         entry = settings["properties"][rule.name]
         assert entry["$ref"] == "#/$defs/RuleSetting"
         assert rule.code in entry["title"]
         assert rule.explain().bad in entry["markdownDescription"]
         assert rule.explain().good in entry["markdownDescription"]
-        assert f"^{rule.name}$" not in settings["patternProperties"]
     assert schema["$defs"]["StyleOverride"]["properties"]["rules"] == {
         "$ref": "#/$defs/SourceRuleSettings"
     }

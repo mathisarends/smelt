@@ -44,6 +44,16 @@ class TestUnknownKeys:
             )
         ]
 
+    @pytest.mark.parametrize("modules", [[], ["tools/rules.py"]])
+    def test_removed_project_rules_say_what_to_delete(self, modules: list[str]) -> None:
+        [(path, message)] = _issues({"plugins": modules})
+
+        assert path == "plugins"
+        assert message.startswith(
+            "plugins was removed together with project-defined rules"
+        )
+        assert message.endswith(UPGRADE_GUIDE_URL)
+
     def test_a_retired_limit_points_to_its_rule_entry(self) -> None:
         [(path, message)] = _issues({"style": {"max_positional_parameters": 3}})
 

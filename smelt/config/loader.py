@@ -18,7 +18,6 @@ from smelt.config.errors import (
     ConfigIssue,
 )
 from smelt.config.models import RuleSetting, SmeltConfig
-from smelt.config.project_rules import Rule, load_project_rules
 from smelt.config.source import SourceStore
 from smelt.config.validation import partial_layer_issues, validate_semantics
 from smelt.config.validation_issues import issues_from_validation
@@ -88,7 +87,6 @@ class LoadedConfig:
     )
     member: str | None = None  # the workspace member whose config was selected
     rule_sources: tuple[str, ...] = ()
-    project_rules: tuple[Rule, ...] = ()
     # The pkg: name of each base read from an installed package, by its path.
     package_labels: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
@@ -316,11 +314,7 @@ def _load_selected(
             ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
             for issue in warnings
         )
-    plugin_owner = Path(composed.source_for("plugins") or path)
     return LoadedConfig(
-        project_rules=load_project_rules(
-            config.plugins, plugin_owner, root=path.parent, store=view
-        ),
         config=config,
         path=path,
         warnings=(*warnings, *misplaced),
