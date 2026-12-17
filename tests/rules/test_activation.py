@@ -449,15 +449,3 @@ def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
             }
         }
     ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}
-
-
-def test_the_mirror_layout_is_required_but_does_not_enable_mirror_reviews() -> None:
-    rules = build_rule_set()
-    rule = rules.lookup("tests/missing-mirror-test")
-    assert rule is not None
-    without = RuleSettings(rules, _loaded({}))
-    mirrored = RuleSettings(rules, _loaded({"tests": {"layout": "mirror"}}))
-
-    assert without.status(rule) == RuleStatus("needs policy")
-    assert mirrored.status(rule) == RuleStatus("off")
-    assert "tests/missing-mirror-test" not in _checked({"tests": {"layout": "mirror"}})

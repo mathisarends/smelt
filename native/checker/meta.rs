@@ -1,7 +1,7 @@
 //! meta/unused-suppression and meta/missing-suppression-reason: inline suppressions that are unused, unknown or unexplained.
 use super::analysis::edits::fix;
 use super::config::errors::did_you_mean;
-use super::renames::{replacement, retired_hint, safe_replacement};
+use super::renames::{removal, replacement, retired_hint, safe_replacement};
 use super::rules::CONFIG_ONLY_RULES;
 use super::settings::CatalogRule;
 use super::source::SourceText;
@@ -124,6 +124,11 @@ impl SuppressionAudit<'_> {
             return format!("Use the full rule name {replacement}.");
         }
         // `smelt config migrate` leaves source comments alone, so name the repair here.
+        if let Some(reason) = removal(name) {
+            return format!(
+                "{name} was removed because {reason}; `smelt check --fix` deletes it from the comment."
+            );
+        }
         if let Some(target) = safe_replacement(name) {
             return format!("{name} is now {target}; `smelt check --fix` updates the comment.");
         }
@@ -246,6 +251,10 @@ fn violation(
 
 /// Never turn a list or ambiguous legacy identifier into a broader exception.
 fn unknown_fix(text: &SourceText, suppression: &Suppression) -> Option<Value> {
+    if removal(&suppression.selector).is_some() {
+        let edit = directive_edit(text, suppression, None)?;
+        return Some(fix("safe", "Remove the removed rule name", vec![edit]));
+    }
     if let Some(replacement) = safe_replacement(&suppression.selector) {
         let edit = directive_edit(text, suppression, Some(replacement))?;
         return Some(fix("safe", "Replace the retired rule name", vec![edit]));

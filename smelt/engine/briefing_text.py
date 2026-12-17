@@ -90,13 +90,13 @@ def _contract_lines(briefing: Briefing) -> list[str]:
             f"Type dispatch: {policy['style']} from {policy['min_branches']} branches {_source_label(briefing.style['type_dispatch'])}"
         )
     if briefing.test_policy:
-        policy = briefing.test_policy
+        tests = briefing.test_policy
         if (
-            policy.get("forbidden_mock_paths")
-            or policy.get("max_patches_per_test") is not None
+            tests.get("forbidden_mock_paths")
+            or tests.get("max_patches_per_test") is not None
         ):
             lines.append(
-                f"Test quality: path/patch policies; mocks forbidden in {policy['forbidden_mock_paths']}; maximum patches {policy['max_patches_per_test']}; excluded {policy['quality_exclude']}"
+                f"Test quality: path/patch policies; mocks forbidden in {tests['forbidden_mock_paths']}; maximum patches {tests['max_patches_per_test']}; excluded {tests['quality_exclude']}"
             )
     if briefing.ordering_policy:
         policy = briefing.ordering_policy

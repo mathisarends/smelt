@@ -11,7 +11,7 @@ from smelt.config.source import SourceStore
 from smelt.engine.changes import read_blobs
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Mapping
 
     from smelt.engine.changes import GitIndex
 
@@ -20,7 +20,7 @@ class GitSourceStore(SourceStore):
     def __init__(
         self,
         repository: Path,
-        blobs: dict[str, str],
+        blobs: Mapping[str, str],
         *,
         yaml_paths: tuple[str, ...] | None = None,
     ) -> None:

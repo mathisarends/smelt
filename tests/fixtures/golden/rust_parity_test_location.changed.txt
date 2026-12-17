@@ -16,10 +16,3 @@ tests/misplaced-test tests/billing/test_invoise_copy.py:None:None error test_inv
 tests/misplaced-test tests/health/presentation/test_health_presentation_router_copy.py:None:None error test_health_presentation_router_copy.py has no source module at its mirrored path app/health/presentation/health_presentation_router_copy.py
 tests/misplaced-test tests/test_orders_copy.py:None:None error test_orders_copy.py has no source module at its mirrored path app/orders_copy.py
 tests/misplaced-test tests/test_session_infrastructure_repository_copy.py:None:None error test_session_infrastructure_repository_copy.py has no source module at its mirrored path app/session_infrastructure_repository_copy.py
-tests/missing-mirror-test app/billing/payment.py:1:None warning app.billing.payment has no test at its mirrored path tests/billing/test_payment.py
-tests/missing-mirror-test app/health/presentation/router.py:1:None warning app.health.presentation.router has no test at its mirrored path tests/health/presentation/test_router.py
-tests/missing-mirror-test app/memory_copy.py:1:None warning app.memory_copy has no test at its mirrored path tests/test_memory_copy.py
-tests/missing-mirror-test app/orders/repository.py:1:None warning app.orders.repository has no test at its mirrored path tests/orders/test_repository.py
-tests/missing-mirror-test app/orders/service_copy.py:1:None warning app.orders.service_copy has no test at its mirrored path tests/orders/test_service_copy.py
-tests/missing-mirror-test app/other/service.py:1:None warning app.other.service has no test at its mirrored path tests/other/test_service.py
-tests/missing-mirror-test app/session/infrastructure/repository.py:1:None warning app.session.infrastructure.repository has no test at its mirrored path tests/session/infrastructure/test_repository.py

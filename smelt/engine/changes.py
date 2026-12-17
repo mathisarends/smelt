@@ -2,8 +2,10 @@ import hashlib
 import io
 import os
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from smelt.analysis.errors import AnalysisError
@@ -95,7 +97,7 @@ class Comparison:
 class GitIndex:
     repository: Path
     identity: str
-    blobs: dict[str, str]
+    blobs: Mapping[str, str]
     yaml_paths: tuple[str, ...] | None = field(default=None, compare=False, repr=False)
 
 
@@ -120,7 +122,7 @@ def capture_index(repository: Path) -> GitIndex:
     return GitIndex(
         repository,
         hashlib.sha256(records).hexdigest(),
-        blobs,
+        MappingProxyType(blobs),
         native_git.yaml_inventory(repository, records),
     )
 

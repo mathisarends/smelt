@@ -21,6 +21,8 @@ RULES_SINCE_V3 = frozenset(
         "tests/echoed-expectation",
     }
 )
+# Rules the v3 catalog decision lists that were removed later.
+RULES_REMOVED_SINCE_V3 = frozenset({"tests/missing-mirror-test"})
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

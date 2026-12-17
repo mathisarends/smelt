@@ -10,7 +10,7 @@ from smelt.analysis.errors import (
     InvalidOptionError as InvalidOptionError,  # noqa: PLC0414 - preserve the public engine exception import
 )
 from smelt.analysis.files import FileIndex
-from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
+from smelt.config.errors import ConfigError, did_you_mean
 from smelt.config.workspace import debt_scope_for_path, debt_scopes
 from smelt.diagnostics.debt import Debt, DebtEntry
 from smelt.diagnostics.report import ConfigurationDiagnostic, Report
@@ -151,7 +151,8 @@ def _run_check(
     if "coverage" not in ctx.__dict__:
         ctx.coverage = CoverageIndex.from_report(analyzed.coverage)
     ctx.startup_loads = tuple(result.startup_loads)
-    _validate_ownership(result.ownership_issues, loaded)
+    if result.ownership_issues:
+        raise ConfigError(result.ownership_issues, loaded.path.name)
     if issues := missing_paths(ctx):
         raise ConfigError(issues, loaded.path.name)
     settings = RuleSettings(rules, loaded)
@@ -168,7 +169,7 @@ def _run_check(
     debt = _match_debt(
         ctx, RuleSettings(rules, loaded), violations, active=active, options=options
     )
-    violations = debt.violations
+    violations = list(debt.violations)
     comparison = compared[1] if compared else None
     if baseline is not None:
         _read_quoted_sources(ctx, violations)
@@ -225,7 +226,7 @@ def _run_check(
         rules,
         active,
         unfiltered,
-        debt.resolved,
+        list(debt.resolved),
     )
 
 
@@ -233,9 +234,9 @@ def _run_check(
 class _DebtMatch:
     """The findings no debt entry records, with what the debt files matched."""
 
-    violations: list[Violation]
+    violations: tuple[Violation, ...]
     in_debt: int
-    resolved: list[DebtEntry]
+    resolved: tuple[DebtEntry, ...]
 
 
 def _match_debt(
@@ -281,7 +282,7 @@ def _match_debt(
                     scope_resolved, debt_scope.path, severity_of["meta/resolved-debt"]
                 )
             )
-    return _DebtMatch(violations, in_debt, resolved)
+    return _DebtMatch(tuple(violations), in_debt, tuple(resolved))
 
 
 def _read_quoted_sources(ctx: AnalysisContext, violations: list[Violation]) -> None:
@@ -321,16 +322,6 @@ def _analysis_context(
     if context is not None and context.config == loaded.config:
         return context
     return AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-
-
-def _validate_ownership(issues: list[list[str]], loaded: LoadedConfig) -> None:
-    """Reject the `architecture.canonical_exports` the core could not verify."""
-    if issues:
-        errors = [
-            ConfigIssue(f"architecture.canonical_exports.{symbol}", message)
-            for symbol, message in issues
-        ]
-        raise ConfigError(errors, loaded.path.name)
 
 
 def _comparison(ctx: AnalysisContext, options: CheckOptions) -> tuple[Path, Comparison]:
