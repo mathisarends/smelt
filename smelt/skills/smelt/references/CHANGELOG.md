@@ -31,6 +31,15 @@ Entries marked **Compatibility** can change findings under an existing policy.
 - New opt-in [`frameworks/redundant-router-name`](docs/rules/frameworks/redundant-router-name.md)
   reports a module's only FastAPI router when it is not named `router`. The
   module path already says which router it is, as in `changes.router`.
+- visibility/foreign-private-access follows lookups and loops in annotated
+  collections: `items[key]` on a `dict`, `Mapping`, `list`, `Sequence` or
+  `tuple[X, ...]`, `mapping.get(key)` without a default other than `None`, and
+  `for` targets over those sequences, a `set`, an `Iterable`,
+  `mapping.values()` or `mapping.items()`. Fields and property return
+  annotations now also carry unions and these collections, and a field keeps
+  its annotated type when another method assigns it without an annotation
+  (#458).
+  **Compatibility:** projects that enable the rule can see new findings.
 
 ## [0.26.0] - 2026-12-17
 
