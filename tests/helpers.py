@@ -17,6 +17,7 @@ RULES_SINCE_V3 = frozenset(
     {
         "complexity/unused-definition",
         "docs/excess-instruction-words",
+        "frameworks/missing-route-contract",
         "frameworks/redundant-router-name",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",

@@ -262,6 +262,7 @@ POLICIES = {
 # imports none of these top-level packages gives it nothing to review.
 FRAMEWORK_IMPORTS = {
     "frameworks/fastapi-canon-contract-in-router": frozenset({"fastapi_canon"}),
+    "frameworks/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
     "frameworks/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
     "frameworks/redundant-dishka-provider": frozenset({"dishka"}),
     "frameworks/prefer-pydantic-model": frozenset({"pydantic"}),

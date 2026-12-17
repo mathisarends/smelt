@@ -9,7 +9,7 @@ use ruff_python_ast::{Decorator, Expr, ModModule, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::json;
 
-const CONSTRUCTORS: [&str; 4] = [
+pub(super) const CONSTRUCTORS: [&str; 4] = [
     "fastapi.APIRouter",
     "fastapi.routing.APIRouter",
     "fastapi_canon.APIRouter",

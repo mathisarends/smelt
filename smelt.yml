@@ -192,6 +192,7 @@ rules:
   # Check framework contracts when their imports are present.
   frameworks/fastapi-canon-contract-in-router: warning
   frameworks/forbidden-settings-default: warning
+  frameworks/missing-route-contract: error
   frameworks/prefer-secret-type: warning
   frameworks/redundant-dishka-provider: warning
   frameworks/redundant-router-name: error
