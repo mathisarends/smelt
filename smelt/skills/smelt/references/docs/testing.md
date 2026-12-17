@@ -58,6 +58,7 @@ rules:
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
+| [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
 | visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
 
 The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
@@ -155,6 +156,13 @@ mocks, or `tests/fixture-shadowing` to review shadowing fixtures.
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
 prepare input and conditional expressions are not reported.
+
+Enable `tests/echoed-expectation` to find tests that prove nothing: every
+outcome check compares a result with a configured mock return value, or reads
+back an argument the test passed to a project constructor. Such a test stays
+green when the behaviour breaks. Delete it, or assert behaviour that transforms
+the input. A single independent check keeps a test, and mock interaction
+assertions neither keep nor report it.
 
 Enable `tests/inline-cleanup` to review cleanup in a test's own
 `finally` block. Put shared resource setup and teardown in a yield fixture, or
