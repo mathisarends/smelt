@@ -28,6 +28,15 @@ Entries marked **Compatibility** can change findings under an existing policy.
   reports the same types in the fields of dataclasses, attrs classes, Pydantic
   models, `NamedTuple`, `TypedDict` and `msgspec.Struct`. Give the content a
   record of its own, or declare JSON with foreign keys as `dict[str, JsonValue]`.
+- visibility/foreign-private-access follows lookups and loops in annotated
+  collections: `items[key]` on a `dict`, `Mapping`, `list`, `Sequence` or
+  `tuple[X, ...]`, `mapping.get(key)` without a default other than `None`, and
+  `for` targets over those sequences, a `set`, an `Iterable`,
+  `mapping.values()` or `mapping.items()`. Fields and property return
+  annotations now also carry unions and these collections, and a field keeps
+  its annotated type when another method assigns it without an annotation
+  (#458).
+  **Compatibility:** projects that enable the rule can see new findings.
 
 ## [0.26.0] - 2026-12-17
 
