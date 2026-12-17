@@ -127,7 +127,8 @@ def _policy(smelt: Path) -> tuple[int, str]:
     """Use one workload across the catalog and configuration format transitions."""
     output = subprocess.check_output([str(smelt), "config", "schema"])  # noqa: S603
     schema = json.loads(output)
-    version = schema["properties"]["version"]["const"]
+    # The workload uses version 3 syntax, which newer schemas accept beside their own.
+    version = schema["properties"]["version"].get("const", 3)
     rules = schema["$defs"]["RuleSettings"]["properties"]
     policy = _CONFIG
     if "layout/module-name-convention" not in rules:
