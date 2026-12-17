@@ -388,11 +388,14 @@ mod tests {
         fs::create_dir_all(&package).unwrap();
         fs::write(package.join("core.py"), "").unwrap();
         let names = |directory: &PathBuf| -> Vec<PathBuf> {
-            read_dir(directory)
+            let mut paths: Vec<PathBuf> = read_dir(directory)
                 .unwrap()
                 .into_iter()
                 .map(|entry| entry.path)
-                .collect()
+                .collect();
+            // Real listings keep the order of the filesystem.
+            paths.sort();
+            paths
         };
 
         let outer = ListingCache::enable();
