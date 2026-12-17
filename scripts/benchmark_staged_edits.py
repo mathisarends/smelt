@@ -104,12 +104,17 @@ def main() -> None:
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--candidate", default="HEAD")
     parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument(
+        "--installations",
+        type=Path,
+        help="keep the built revisions here, and reuse the ones already present",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")
     with tempfile.TemporaryDirectory(prefix="smelt-hook-edits-") as temporary:
-        samples = benchmark(args, Path(temporary))
+        samples = benchmark(args, args.installations or Path(temporary))
     args.output.write_text(json.dumps(samples, indent=2) + "\n", encoding="utf-8")
     summary = [
         "## Staged edit latency",

@@ -48,7 +48,9 @@ def isolated_env(repo: Path) -> dict[str, str]:
         **os.environ,
         "UV_CACHE_DIR": command(repo, ["uv", "cache", "dir"]),
         "UV_PYTHON_INSTALL_DIR": command(repo, ["uv", "python", "dir"]),
-        "PREK_HOME": command(repo, ["uv", "run", "--frozen", "prek", "cache", "dir"]),
+        # Asking prek installs this checkout first, which compiles its native client.
+        "PREK_HOME": os.environ.get("PREK_HOME")
+        or command(repo, ["uv", "run", "--frozen", "prek", "cache", "dir"]),
     }
     env.pop("UV_PROJECT_ENVIRONMENT", None)
     env.pop("VIRTUAL_ENV", None)
@@ -58,10 +60,18 @@ def isolated_env(repo: Path) -> dict[str, str]:
 def install(
     repo: Path, revisions: dict[str, str], *, parent: Path, env: dict[str, str]
 ) -> dict[str, Path]:
-    """A synced clone of `repo` at each named revision, below `parent`."""
+    """A synced clone of `repo` at each named revision, below `parent`.
+
+    Clones an earlier benchmark left there are reused.
+    """
     roots = {name: parent / name for name in revisions}
     for name, revision in revisions.items():
         sha = command(repo, ["git", "rev-parse", "--verify", f"{revision}^{{commit}}"])
+        if roots[name].exists():
+            installed = command(roots[name], ["git", "rev-parse", "HEAD"])
+            if installed != sha:
+                raise ValueError(f"{roots[name]} holds {installed}, expected {sha}")
+            continue
         git(
             repo,
             "clone",
