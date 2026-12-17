@@ -208,8 +208,7 @@ rules:
   tests/independent-case-loop: warning
   tests/inline-cleanup: warning
   tests/missing-await-assertion: warning
-  # CLI and integration tests also exercise modules through their callers.
-  tests/missing-mirror-test: hint
+  tests/missing-mirror-test: warning
   tests/missing-mock-spec: warning
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error

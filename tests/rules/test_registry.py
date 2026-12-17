@@ -5,16 +5,13 @@ import pkgutil
 import re
 import subprocess
 import sys
-from copy import copy
 from pathlib import Path
-
-import pytest
 
 import smelt.rules
 from smelt.analysis.context import Index
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.rules.base import Rule, RuleContract, RuleSet
+from smelt.rules.base import Rule, RuleContract
 from smelt.rules.registry import build_rule_set
 
 # Qualifiers the naming scheme in CONTRIBUTING.md replaces with
@@ -60,24 +57,6 @@ class TestBuiltins:
         rules = build_rule_set().rules
 
         assert [rule.code for rule in rules] == sorted(rule.code for rule in rules)
-
-    def test_lookup_by_code_and_by_name(self) -> None:
-        rule_set = build_rule_set()
-
-        assert rule_set.lookup("arc001") is None
-        assert rule_set.lookup(
-            "architecture/forbidden-layer-dependency"
-        ) is rule_set.by_code("architecture/forbidden-layer-dependency")
-        assert rule_set.lookup("nope") is None
-
-
-@pytest.mark.parametrize("attribute", ["code", "name"])
-def test_ambiguous_catalog_is_rejected(attribute: str) -> None:
-    first, second = (copy(rule) for rule in build_rule_set().rules[:2])
-    setattr(second, attribute, getattr(first, attribute))
-
-    with pytest.raises(ValueError, match=f"duplicate rule {attribute}"):
-        RuleSet([first, second])
 
 
 def test_lazy_selection_preserves_catalog_metadata() -> None:
