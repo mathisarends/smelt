@@ -1,0 +1,4 @@
+{
+  "TST012": "a test file at the mirrored path does not show that the module is tested",
+  "tests/missing-mirror-test": "a test file at the mirrored path does not show that the module is tested"
+}

@@ -13,7 +13,7 @@ from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.engine.rule_selection import rule_meta
 from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set, catalog_metadata
-from smelt.rules.renames import migration_catalog
+from smelt.rules.renames import migration_catalog, removal_catalog
 
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract
@@ -71,7 +71,6 @@ _SKILL_GUIDES = (
     "docs/architecture.md",
     "docs/cli.md",
     "docs/configuration.md",
-    "docs/project-rules.md",
     "docs/integrations.md",
     "docs/rule-selection.md",
     "docs/structure.md",
@@ -96,6 +95,7 @@ def _generated_files() -> dict[str, str]:
     files["smelt/rules/migrations.json"] = (
         json.dumps(migration_catalog(), indent=2) + "\n"
     )
+    files["smelt/rules/removals.json"] = json.dumps(removal_catalog(), indent=2) + "\n"
     files["smelt/rules/catalog.json"] = json.dumps(catalog_metadata(), indent=2) + "\n"
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
     for rule in rules:
@@ -157,7 +157,7 @@ def _rule_page(rule: RuleContract) -> str:
         doc.summary,
         "",
         f"- **Category:** {meta.category.value}",
-        f"- **Activation:** {meta.activation['mode']} — {meta.activation['description']}",
+        f"- **Activation:** {meta.activation.mode} — {meta.activation.description}",
         f"- **Severity when active:** {meta.default_severity.value}",
         f"- **Automatic fix:** {_FIX_AVAILABILITY[meta.fix]}",
         f"- **Guide:** {doc.canonical}",
@@ -215,7 +215,7 @@ def _rule_index(rules: list[RuleContract]) -> str:
         meta = rule_meta(rule)
         lines.append(
             f"| [{rule.name}]({rule.name}.md) | "
-            f"{meta.category.value} | {meta.activation['mode']} | {meta.default_severity.value} |"
+            f"{meta.category.value} | {meta.activation.mode} | {meta.default_severity.value} |"
         )
     lines += ["", "`smelt rules` prints the same catalog in the terminal."]
     return "\n".join(lines) + "\n"

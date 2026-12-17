@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from smelt.analysis.errors import InvalidOptionError
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.report import RuleMeta
+from smelt.diagnostics.report import RuleActivation, RuleMeta
 from smelt.diagnostics.violation import Severity, docs_url
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.renames import retired_hint
@@ -85,9 +85,6 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
     else:
         mode = "explicit"
         description = "Enable by rule setting or --select."
-        if (requirement := getattr(rule, "requirement", None)) is not None:
-            policy = requirement.description[0].lower() + requirement.description[1:]
-            description += f" It finds nothing unless {policy}"
     requires = sorted(index.value for index in rule.requires)
     return RuleMeta(
         code=rule.code,
@@ -96,10 +93,10 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         default_severity=rule.default_severity,
         enabled_by_default=default,
         summary=rule.explain().summary,
-        docs_url=docs_url(rule.code, rule.category),
+        docs_url=docs_url(rule.code),
         requires=tuple(requires),
         config=rule.explain().config,
-        activation={"mode": mode, "description": description},
+        activation=RuleActivation(mode, description),
         scope=getattr(rule, "scope", "source"),
         fix=getattr(rule, "fix_availability", FixAvailability.NONE),
     )

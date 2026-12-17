@@ -154,13 +154,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         console.print(json.dumps(entries, indent=2))
         return EXIT_OK
     if counts is not None and settings is not None:
-        # A declared requirement makes its rule the next step to take.
-        declared = {
-            rule.code: description
-            for rule in selected
-            if (description := settings.declared_requirement(rule)) is not None
-        }
-        _print_queue(console, metas, counts, declared=declared)
+        _print_queue(console, metas, counts)
         return EXIT_OK
     width = max((len(meta.name) for meta in metas), default=0)
     console.print(f"  {'rule':<{width}} {'status':<12} severity")
@@ -184,7 +178,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     loaded = load_project_config(args.config, cwd)
     try:
-        settings = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
+        settings = RuleSettings(build_rule_set(lazy=True), loaded)
         if loaded.config.members or args.sources:
             settings.validate_packages(
                 AnalysisContext(loaded.root, loaded.config, store=loaded.source)
@@ -255,12 +249,9 @@ def _project_settings(
         return None
     try:
         loaded = load_project_config(config, cwd)
-        return RuleSettings(build_rule_set(loaded), loaded)
-    except (ConfigError, CliError) as exc:
-        if required or (
-            isinstance(exc, ConfigError)
-            and any(issue.path == "plugins" for issue in exc.issues)
-        ):
+        return RuleSettings(build_rule_set(), loaded)
+    except (ConfigError, CliError):
+        if required:
             raise
         return None
 
@@ -306,13 +297,7 @@ def _imported_roots(files: FileIndex) -> set[str]:
     return roots
 
 
-def _print_queue(
-    console: Console,
-    metas: list[RuleMeta],
-    counts: _Counts,
-    *,
-    declared: dict[str, str],
-) -> None:
+def _print_queue(console: Console, metas: list[RuleMeta], counts: _Counts) -> None:
     """Undecided rules, the cheapest to enable first."""
     findings = counts.findings
     ready = sorted(
@@ -330,13 +315,6 @@ def _print_queue(
             f"  {findings[meta.code]:>8}  {meta.name:<{width}} "
             f"{meta.default_severity.value}"
         )
-    for meta in ready:
-        if (requirement := declared.get(meta.code)) is not None:
-            policy = requirement[0].lower() + requirement[1:].rstrip(".")
-            console.print(
-                f"\nnext step: {policy}, so {meta.name} can run "
-                f"({findings[meta.code]} findings)."
-            )
     unused = [meta for meta in metas if meta.code in counts.unused]
     if unused:
         console.print(

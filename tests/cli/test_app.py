@@ -10,7 +10,6 @@ import pytest
 import yaml
 
 from smelt.cli import main
-from smelt.cli.commands import discover
 from smelt.config import load_config
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from tests.helpers import (
@@ -1521,7 +1520,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 118
+        assert len(set(codes)) == len(codes) == 117
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))
 
@@ -1623,146 +1622,6 @@ class TestInfoCommands:
             "cycles": ["features", "layers", "siblings"],
             "type_checking_cycles": "include",
         }
-
-
-class TestDiscoveryCommands:
-    def test_context_for_planned_file_and_dotted_module(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        clean_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        monkeypatch.chdir(clean_project)
-
-        code, out, err = _run(
-            capsys, "context", "app/domain/new_entity.py", "--format", "json"
-        )
-
-        data = json.loads(out)
-        assert (code, err) == (0, "")
-        assert (data["module"], data["layer"], data["planned"]) == (
-            "app.domain.new_entity",
-            "domain",
-            True,
-        )
-        code, out, err = _run(
-            capsys, "context", "app.application.service", "--format", "json"
-        )
-        assert (code, err) == (0, "")
-        assert json.loads(out)["module"] == "app.application.service"
-
-    def test_context_guide_skips_analysis(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        clean_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        def unexpected_check(*args: object, **kwargs: object) -> None:
-            pytest.fail("context --guide ran a check")
-
-        monkeypatch.setattr(discover, "run_check", unexpected_check)
-        monkeypatch.chdir(clean_project)
-
-        code, out, err = _run(
-            capsys, "context", "app/domain/new_entity.py", "--guide", "--format", "json"
-        )
-
-        data = json.loads(out)
-        assert (code, err) == (0, "")
-        assert (data["target"]["module"], data["layer"]) == (
-            "app.domain.new_entity",
-            "domain",
-        )
-        assert {
-            "rule": "architecture/forbidden-layer-dependency",
-            "family": "architecture",
-            "severity": "error",
-            "applies_to": "source",
-            "instruction": "From layer domain, import no other layer",
-        } in data["rules"]
-
-    def test_context_reports_the_current_layer_violations(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        clean_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        module = clean_project / "app/domain/order.py"
-        module.write_text("from app.application import service\n", encoding="utf-8")
-        monkeypatch.chdir(clean_project)
-        code, report, err = _run(capsys, "check", "--format", "json")
-        assert (code, err) == (1, "")
-        assert "architecture/forbidden-layer-dependency" in {
-            v["rule"] for v in json.loads(report)["violations"]
-        }
-
-        code, output, err = _run(
-            capsys, "context", "app.domain.order", "--format", "json"
-        )
-        assert (code, err) == (0, "")
-        assert (
-            "architecture/forbidden-layer-dependency"
-            in json.loads(output)["violations"]["rules"]
-        )
-
-        module.write_text("", encoding="utf-8")
-        code, output, err = _run(
-            capsys, "context", "app.domain.order", "--format", "json"
-        )
-        assert (code, err) == (0, "")
-        assert (
-            "architecture/forbidden-layer-dependency"
-            not in json.loads(output)["violations"]["rules"]
-        )
-
-    def test_context_survives_unrelated_syntax_error(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        clean_project: Path,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        (clean_project / "app/application/broken.py").write_text(
-            "def broken(:\n", encoding="utf-8"
-        )
-        monkeypatch.chdir(clean_project)
-
-        code, out, err = _run(capsys, "context", "app.domain", "--format", "json")
-
-        data = json.loads(out)
-        assert (code, err) == (0, "")
-        assert data["layer"] == "domain"
-        assert data["violations"] is None
-        assert "broken.py" in data["analysis_error"]
-        assert (
-            "Current violations: unavailable"
-            in _run(capsys, "context", "app.domain")[1]
-        )
-
-    def test_context_for_feature(self, capsys: pytest.CaptureFixture[str]) -> None:
-        code, out, _ = _run(
-            capsys, "--config", str(GATEWAY / "smelt.yml"), "context", "voice"
-        )
-
-        assert code == 0
-        assert out.startswith("Feature: voice   (gateway.features.voice)\n")
-
-    def test_context_path_relative_to_cwd(
-        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.chdir(GATEWAY / "src" / "gateway")
-
-        code, out, _ = _run(capsys, "context", "shared", "--format", "json")
-
-        assert code == 0
-        assert json.loads(out)["module"] == "gateway.shared"
-
-    def test_context_unknown_target(self, capsys: pytest.CaptureFixture[str]) -> None:
-        code, _, err = _run(
-            capsys, "--config", str(GATEWAY / "smelt.yml"), "context", "voic"
-        )
-
-        assert code == 2
-        assert 'did you mean "voice"?' in err
 
 
 class TestDebtCommand:

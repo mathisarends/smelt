@@ -11,7 +11,12 @@ from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rule_migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
-from tests.helpers import MEMBER_ARCHITECTURES, RULES_SINCE_V3, write_project
+from tests.helpers import (
+    MEMBER_ARCHITECTURES,
+    RULES_REMOVED_SINCE_V3,
+    RULES_SINCE_V3,
+    write_project,
+)
 
 
 def test_catalog_decision_covers_every_builtin_once() -> None:
@@ -22,7 +27,7 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
     )
     rules = build_rule_set().rules
     actual = [(code, name, v3_rule_name(name)) for code, name in V2_NAMES.items()]
-    assert {target for _, _, target in actual} == {
+    assert {target for _, _, target in actual} - RULES_REMOVED_SINCE_V3 == {
         rule.name for rule in rules
     } - RULES_SINCE_V3
     assert sorted(rows) == sorted(actual)
@@ -257,28 +262,6 @@ ignore:
         "smelt.yml rules: modeling/forbidden-base-class-affix -> modeling/forbidden-class-affix",
         "ignore[0].rule: complexity/complex-comprehension -> complexity/excess-comprehension-steps",
         "ignore[1].rule: private-module-import -> api/forbidden-module-import",
-    )
-
-
-def test_new_api_family_reserves_its_namespace_without_absorbing_plugin_rules(
-    tmp_path: Path,
-) -> None:
-    write_project(
-        tmp_path,
-        {
-            "local.py": """
-        from smelt.rules import Rule, calls
-
-        rules = [Rule(name="api/prefer-facade-import", match=calls.to("time.time"), message="Clock", guide="Use clock().")]
-    """
-        },
-    )
-    result = _review(
-        tmp_path, "plugins: [local.py]\nrules: {api/prefer-facade-import: error}\n"
-    )
-    assert result.changes == ()
-    assert result.decisions == (
-        "plugins: move api/prefer-facade-import out of the new built-in api family",
     )
 
 

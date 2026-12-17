@@ -23,7 +23,6 @@ mod durations;
 mod enum_styles;
 mod exports;
 mod forbidden_comments;
-pub(super) mod project;
 pub(crate) use domain_exceptions::is_builtin_exception;
 pub(crate) use exports::explicit_exports;
 mod frozen_collections;
@@ -60,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 117] = [
+pub const PORTED: [&str; 116] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -150,7 +149,6 @@ pub const PORTED: [&str; 117] = [
     "tests/independent-case-loop",
     "tests/missing-await-assertion",
     "tests/nondeterministic-data",
-    "tests/missing-mirror-test",
     "tests/missing-skip-reason",
     "tests/duplicate-test-double",
     "tests/missing-mock-spec",

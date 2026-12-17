@@ -12,8 +12,6 @@ const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 
 #[derive(Deserialize)]
 pub struct CatalogRule {
-    #[serde(skip)]
-    pub declaration: Option<super::rules::project::Declaration>,
     pub code: String,
     pub name: String,
     pub category: String,
@@ -239,7 +237,7 @@ impl<'a> Settings<'a> {
     pub fn active(&self, select: &[String]) -> Vec<&'a CatalogRule> {
         self.catalog
             .iter()
-            .filter(|rule| rule.declaration.is_some() || PORTED.contains(&rule.code.as_str()))
+            .filter(|rule| PORTED.contains(&rule.code.as_str()))
             .filter(|rule| self.is_active(rule, select))
             .collect()
     }

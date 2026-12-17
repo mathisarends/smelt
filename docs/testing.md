@@ -323,17 +323,8 @@ workspace each test root mirrors the package of its own member. Deliberately mir
 tests go in `tests.mirror_exclude` (e.g. `["tests/e2e/**"]`); `tests.mirror_suffixes: true`
 also allows `test_invoice_<topic>.py`.
 
-tests/misplaced-test checks the tests that exist. To also review modules that have none, enable
-`tests/missing-mirror-test`. It needs `tests.layout: mirror`, which does not enable it: enabled
-without the layout, it checks nothing and `meta/missing-rule-policy` warns. With the layout,
-`smelt rules --unconfigured --counts` names the rule as the next step. It reports a module that defines a function or
-method with a real body and has no test at its mirrored path (or, with
-`mirror_suffixes`, no topic test). Packages, `__main__.py` and modules declaring only
-data, constants, protocols or abstract stubs are skipped. Mark a module that other
-tests cover deliberately with a reasoned YAML `ignore` entry for that path.
-In an existing project, enable the rule and run `smelt debt` to record the current gaps.
-From then on, checks report only modules added without a test, and `smelt debt --prune`
-drops an entry once its test exists.
+tests/misplaced-test checks where existing tests live. It does not ask for a test per module:
+a file at the mirrored path says nothing about what it checks.
 
 Mirroring repeats file names: `auth/presentation/test_router.py` and
 `user/presentation/test_router.py`. pytest's default import mode only tells them apart
