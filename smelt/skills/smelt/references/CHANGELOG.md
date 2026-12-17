@@ -24,6 +24,10 @@ Entries marked **Compatibility** can change findings under an existing policy.
   `dict` as their result, also inside another type or behind a project alias.
   Enable it for the packages that should return named records, for example
   `overrides: {reports: {match: app.reports, rules: {typing/untyped-dict-return: warning}}}`.
+- New opt-in [`typing/untyped-dict-field`](docs/rules/typing/untyped-dict-field.md)
+  reports the same types in the fields of dataclasses, attrs classes, Pydantic
+  models, `NamedTuple`, `TypedDict` and `msgspec.Struct`. Give the content a
+  record of its own, or declare JSON with foreign keys as `dict[str, JsonValue]`.
 
 ## [0.26.0] - 2026-12-17
 

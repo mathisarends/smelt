@@ -1997,6 +1997,23 @@
     }
   },
   {
+    "target": "smelt.rules.structure.untyped_fields:UntypedDictField",
+    "code": "typing/untyped-dict-field",
+    "name": "typing/untyped-dict-field",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A record declares a dictionary without field types as one of its fields.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.untyped_returns:UntypedDictReturn",
     "code": "typing/untyped-dict-return",
     "name": "typing/untyped-dict-return",

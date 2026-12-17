@@ -341,7 +341,9 @@ rules:
 overrides:
   reports:
     match: app.reports
-    rules: {typing/untyped-dict-return: warning}
+    rules:
+      typing/untyped-dict-return: warning
+      typing/untyped-dict-field: warning
 ```
 
 [visibility/redundant-private-delegate](rules/visibility/redundant-private-delegate.md) reviews methods that only forward unchanged arguments
@@ -377,6 +379,12 @@ a bare `dict`, also inside a list or union and behind a project alias. JSON and
 schema code returns such dictionaries by nature, so enable the rule in the
 `overrides` of packages that should work with named records. Parameters are not
 reported.
+
+[typing/untyped-dict-field](rules/typing/untyped-dict-field.md) reports the same
+types in the fields of dataclasses, Pydantic models and other records, so that a
+dictionary does not move from a result into a field. Declare JSON whose keys
+someone else decides, such as the arguments of a tool call, as
+`dict[str, JsonValue]`.
 
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.

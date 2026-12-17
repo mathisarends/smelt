@@ -1,33 +1,10 @@
 //! What project functions, methods and classes say about the keywords they accept.
 use crate::checker::analysis::definitions::{Definition, Definitions, MAX_HOPS};
+use crate::checker::analysis::records::{
+    MODELS, RECORD_DECORATORS, RECORDS, TYPED_DICTS, derives_from,
+};
 use ruff_python_ast::{Expr, Keyword, Parameter, Stmt, StmtClassDef, StmtFunctionDef};
 
-/// Bases whose constructor takes the annotated fields of a class and can validate raw data.
-const MODELS: [&str; 7] = [
-    "pydantic.BaseModel",
-    "pydantic.main.BaseModel",
-    "pydantic.v1.BaseModel",
-    "pydantic.BaseSettings",
-    "pydantic.v1.BaseSettings",
-    "pydantic_settings.BaseSettings",
-    "sqlmodel.SQLModel",
-];
-/// Other bases whose constructor takes the annotated fields.
-const RECORDS: [&str; 3] = [
-    "typing.NamedTuple",
-    "typing_extensions.NamedTuple",
-    "msgspec.Struct",
-];
-const RECORD_DECORATORS: [&str; 8] = [
-    "dataclasses.dataclass",
-    "pydantic.dataclasses.dataclass",
-    "attrs.define",
-    "attrs.frozen",
-    "attrs.mutable",
-    "attr.s",
-    "attr.define",
-    "attr.frozen",
-];
 /// Bases without a constructor of their own.
 const NEUTRAL_BASES: [&str; 5] = [
     "builtins.object",
@@ -54,7 +31,6 @@ const TRANSPARENT: [&str; 14] = [
     "warnings.deprecated",
 ];
 const OVERLOADS: [&str; 2] = ["typing.overload", "typing_extensions.overload"];
-const TYPED_DICTS: [&str; 2] = ["typing.TypedDict", "typing_extensions.TypedDict"];
 const UNPACKS: [&str; 2] = ["typing.Unpack", "typing_extensions.Unpack"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -123,21 +99,7 @@ impl<'a> Contracts<'a, '_> {
     }
 
     pub fn is_typed_dict(&self, module: usize, class: &StmtClassDef) -> bool {
-        self.derives_typed_dict(module, class, 0)
-    }
-
-    fn derives_typed_dict(&self, module: usize, class: &StmtClassDef, depth: usize) -> bool {
-        depth <= MAX_HOPS
-            && class.bases().iter().any(|base| {
-                let Some(name) = self.definitions.qualified(module, base) else {
-                    return false;
-                };
-                TYPED_DICTS.contains(&name.as_str())
-                    || self.definitions.get(&name).is_some_and(|located| {
-                        matches!(located.definition, Definition::Class(node)
-                            if self.derives_typed_dict(located.module, node, depth + 1))
-                    })
-            })
+        derives_from(self.definitions, module, class, &TYPED_DICTS)
     }
 
     fn inherited_method(
