@@ -1,4 +1,5 @@
 import re
+from copy import deepcopy
 from typing import Any
 
 from smelt.config.models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
@@ -80,11 +81,134 @@ def config_json_schema() -> dict[str, Any]:
         schema["$defs"]["ThirdPartyPolicy"] = {
             "anyOf": [{"enum": ["allow", "deny"], "type": "string"}, policy],
         }
+    _describe_versions(schema)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_ID,
         **schema,
         "title": "smelt.yml",
+    }
+
+
+def _describe_versions(schema: dict[str, Any]) -> None:
+    """Constrain versioned files and allow either syntax in an unversioned base."""
+    definitions = schema["$defs"]
+    for model in (
+        "ProjectConfig",
+        "ArchitectureConfig",
+        "LayerConfig",
+        "CrossFeatureConfig",
+        "OptionalImports",
+    ):
+        definitions[model + "V4"] = deepcopy(definitions[model])
+    exclude = definitions["ProjectConfigV4"]["properties"]["exclude"]
+    exclude.update(
+        type=["array", "object"],
+        additionalProperties={"type": "string", "minLength": 1},
+    )
+    _describe_architecture(definitions)
+    properties = schema["properties"]
+    current = {
+        "project": {"$ref": "#/$defs/ProjectConfigV4"},
+        "architecture": {"$ref": "#/$defs/ArchitectureConfigV4"},
+        "overrides": _targets_schema(definitions, "StyleOverride"),
+    }
+    previous = {key: properties[key] for key in current}
+    for key, option in current.items():
+        properties[key] = {"anyOf": [previous[key], option]}
+    schema["allOf"] = [
+        {
+            "if": {
+                "required": ["version"],
+                "properties": {"version": {"const": version}},
+            },
+            "then": {"properties": fields},
+        }
+        for version, fields in ((3, previous), (4, current))
+    ]
+
+
+def _describe_architecture(definitions: dict[str, Any]) -> None:
+    arch = definitions["ArchitectureConfigV4"]["properties"]
+    arch["layer_root"] = {
+        "type": "string",
+        "description": "Place layers without a path or modules under this package by layer name.",
+    }
+    arch["default_third_party"] = {
+        "enum": ["allow", "deny"],
+        "default": "allow",
+        "description": "Default for external imports in each layer. A local third_party.default replaces it.",
+    }
+    arch["layers"]["additionalProperties"] = {"$ref": "#/$defs/LayerConfigV4"}
+    layer = definitions["LayerConfigV4"]["properties"]
+    del layer["path"]
+    layer["feature_path"] = {
+        "type": "string",
+        "description": "Dotted path within each feature.",
+    }
+    layer["root_path"] = {
+        "type": "string",
+        "description": "Dotted path within each root package when there are no features.",
+    }
+    definitions["LayerConfigV4"]["not"] = {"required": ["feature_path", "root_path"]}
+    arch["cross_feature"] = {"$ref": "#/$defs/CrossFeatureConfigV4"}
+    allow = definitions["CrossFeatureConfigV4"]["properties"]["allow"]
+    allow.update(
+        type=["array", "object"],
+        additionalProperties={
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string"},
+        },
+    )
+    arch["packages"] = _targets_schema(definitions, "PackageBoundary")
+    extra = definitions["OptionalImportsV4"]
+    extra["not"] = {"required": ["entries", "add_entries"]}
+    extra["properties"]["entries"]["description"] = (
+        "Replace the shared entry modules for this extra."
+    )
+    extra["properties"]["add_entries"] = {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Check these modules in addition to default_entries.",
+    }
+    defaults = arch.pop("optional_import_entries")
+    defaults["description"] = (
+        "Modules checked for each extra unless entries replaces them."
+    )
+    arch["optional_imports"] = {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "default_entries": defaults,
+            "extras": {
+                "type": "object",
+                "additionalProperties": {"$ref": "#/$defs/OptionalImportsV4"},
+            },
+        },
+    }
+
+
+def _targets_schema(definitions: dict[str, Any], name: str) -> dict[str, Any]:
+    model = definitions[name]
+    fields = model["properties"]
+    definitions[name + "V4"] = {
+        **model,
+        "required": ["match"],
+        "properties": {
+            **fields,
+            "match": {
+                "anyOf": [
+                    fields["match"],
+                    {"type": "array", "items": fields["match"], "minItems": 1},
+                ]
+            },
+        },
+    }
+    return {
+        "type": ["array", "object"],
+        "items": {"$ref": f"#/$defs/{name}V4"},
+        "additionalProperties": {"$ref": f"#/$defs/{name}"},
     }
 
 

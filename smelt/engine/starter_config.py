@@ -26,7 +26,7 @@ def render_config(
         modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
         "# rule details: `smelt explain <rule>`.",
-        "version: 3",
+        "version: 4",
     ]
     out.extend(
         [
@@ -35,7 +35,8 @@ def render_config(
             f"  source_roots: {_list(inferred.source_roots)}",
             f"  # root_packages: {_list(inferred.root_packages)}  # discovered from source_roots",
             f"  test_roots: {_list(inferred.test_roots)}",
-            '  # exclude: ["**/migrations/**"]',
+            "  # exclude:",
+            '  #   "**/migrations/**": Generated database migrations.',
         ]
     )
     out.extend(
@@ -154,15 +155,15 @@ def _architecture(inferred: InferredConfig) -> list[str]:
         for package in inferred.unclassified_roots
     )
     out.append("")
+    placement = "feature_path" if inferred.has_features else "root_path"
     if inferred.layers:
-        out.append("  layers:")
+        out.extend(["  default_third_party: allow", "  layers:"])
         for layer in inferred.layers:
             out.extend(
                 [
                     f"    {layer.name}:",
-                    f"      path: {layer.path}",
+                    f"      {placement}: {layer.path}",
                     f"      may_depend_on: {_list(layer.may_depend_on)}",
-                    "      third_party: allow  # review which frameworks this layer may use",
                 ]
             )
             modules = _layer_modules(inferred.modules, layer.name)
@@ -177,10 +178,10 @@ def _architecture(inferred: InferredConfig) -> list[str]:
             [
                 "  # layers:",
                 "  #   domain:",
-                "  #     path: domain",
+                f"  #     {placement}: domain",
                 "  #     may_depend_on: []",
                 "  #   application:",
-                "  #     path: application",
+                f"  #     {placement}: application",
                 "  #     may_depend_on: [domain]",
             ]
         )
@@ -208,11 +209,10 @@ def _allow_lines(inferred: InferredConfig) -> list[str]:
     )
     names = inferred.features or ["orders", "billing"]
     if layer is None or len(names) < 2:  # noqa: PLR2004 -- The example edge requires two distinct features.
-        return ["    allow: []"]
+        return ["    allow: {}"]
     return [
-        "    allow: []  # declare each feature relationship explicitly, e.g.:",
-        f"    #   - from: {names[1]}.{layer}",
-        f"    #     to: {names[0]}.{layer}",
+        "    allow: {}  # declare each feature relationship explicitly, e.g.:",
+        f"    #   {names[1]}.{layer}: [{names[0]}.{layer}]",
     ]
 
 
