@@ -11,14 +11,22 @@ from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
     DOCS_DIR,
     SCHEMA_FILE,
-    _generated_files,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
     check_generated_files,
     write_generated_files,
 )
-from smelt.engine.check import rule_meta
+from smelt.engine.rule_selection import rule_meta
 from smelt.rules.registry import build_rule_set
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _inventory(root: Path, directory: str, pattern: str) -> set[str]:
+    """Files under ``root / directory`` matching ``pattern``, relative to ``root``."""
+    return {
+        path.relative_to(root).as_posix()
+        for path in (root / directory).rglob(pattern)
+        if path.is_file()
+    }
 
 
 class TestReleaseMetadata:
@@ -111,23 +119,16 @@ class TestGeneratedFiles:
         assert not extra.exists()
         assert not retired.exists()
 
-    def test_skill_reference_inventory_is_current(self) -> None:
-        references = ROOT / "smelt/skills/smelt/references"
-        found = {
-            path.relative_to(ROOT).as_posix()
-            for path in references.rglob("*")
-            if path.is_file()
-        }
-        expected = {
-            name
-            for name in _generated_files()
-            if name.startswith("smelt/skills/smelt/references/")
-        }
+    def test_skill_reference_inventory_is_current(self, tmp_path: Path) -> None:
+        write_generated_files(tmp_path)
+        references = "smelt/skills/smelt/references"
 
-        assert found == expected
+        found = _inventory(ROOT, references, "*")
+
+        assert found == _inventory(tmp_path, references, "*")
         assert all(Path(name).suffix == ".md" for name in found)
-        assert not (references / "docs/agent-workflow.md").exists()
-        assert not (references / "docs/review.md").exists()
+        assert not (ROOT / references / "docs/agent-workflow.md").exists()
+        assert not (ROOT / references / "docs/review.md").exists()
 
     def test_generator_cli_checks_without_writing_and_can_repair_drift(
         self, tmp_path: Path
@@ -176,14 +177,12 @@ class TestGeneratedFiles:
         )
         assert "](docs/configuration.md)" in readme
 
-    def test_no_leftover_pages(self) -> None:
-        written = {name for name in _generated_files() if name.startswith(DOCS_DIR)}
-        found = {
-            path.relative_to(ROOT).as_posix()
-            for path in (ROOT / DOCS_DIR).rglob("*.md")
-        }
+    def test_no_leftover_pages(self, tmp_path: Path) -> None:
+        write_generated_files(tmp_path)
 
-        assert found == written
+        assert _inventory(ROOT, DOCS_DIR, "*.md") == _inventory(
+            tmp_path, DOCS_DIR, "*.md"
+        )
 
     def test_regeneration_removes_obsolete_skill_references(
         self, tmp_path: Path

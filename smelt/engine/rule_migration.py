@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import io
-import re
-import tokenize
 from collections import Counter, defaultdict
 from copy import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.analysis.context import AnalysisContext
-from smelt.analysis.errors import AnalysisError
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import outdated_violations
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.diagnostics.violation import Category
+from smelt.engine.exception_sites import exception_sites
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
@@ -273,7 +270,7 @@ def _review_exceptions(
 ) -> RuleReview:
     changes: list[str] = []
     decisions: list[str] = []
-    for exception in _exceptions(ctx):
+    for exception in exception_sites(ctx):
         selector = exception.selector
         location = exception.location
         if exception.problem:
@@ -330,63 +327,3 @@ def _policies(loaded: LoadedConfig) -> Iterator[str]:
                 "review, then remove the file and its debt setting. After the migration, "
                 "`smelt debt` records a new baseline"
             )
-
-
-_DIRECTIVE = re.compile(
-    r"#\s*smelt:\s*(ignore-file|ignore-next|ignore)\b(?:\[([^\]]*)\])?(?:\s*--\s*(.*))?"
-)
-
-
-@dataclass(frozen=True, slots=True)
-class _ExceptionSite:
-    location: str
-    selector: str
-    reason: str
-    inline: bool = False
-    problem: str = ""
-
-
-def _exceptions(ctx: AnalysisContext) -> Iterator[_ExceptionSite]:
-    members = ctx.config.members
-    # The loader appends each member's entries to those of the root.
-    own = len(ctx.config.ignore) - sum(len(m.ignore) for m in members.values())
-    declared = {"": ctx.config.ignore[:own]} | {
-        f"members.{path}.": member.ignore for path, member in members.items()
-    }
-    for owner, entries in declared.items():
-        for index, entry in enumerate(entries):
-            location = f"{owner}ignore[{index}].rule"
-            yield _ExceptionSite(location, entry.rule, entry.reason)
-    for path in sorted(ctx.files.all_python_paths()):
-        source = ctx.files.read_text(path)
-        if "smelt:" not in source:
-            continue
-        try:
-            for token in tokenize.generate_tokens(io.StringIO(source).readline):
-                if token.type != tokenize.COMMENT:
-                    continue
-                match = _DIRECTIVE.search(token.string)
-                if match is not None:
-                    location = f"{path}:{token.start[0]}"
-                    yield from _inline_exceptions(location, match)
-        except (tokenize.TokenError, SyntaxError) as error:
-            raise AnalysisError(
-                f"cannot inspect inline exceptions in {path}: {error}"
-            ) from error
-
-
-def _inline_exceptions(location: str, match: re.Match[str]) -> Iterator[_ExceptionSite]:
-    kind, selectors, reason = match.groups("")
-    names = [name.strip() for name in selectors.split(",") if name.strip()]
-    problem = ""
-    if kind == "ignore-file":
-        problem = "move the file exception to a reasoned YAML ignore entry"
-    elif len(names) != 1:
-        problem = (
-            "name one full rule and give a reason, or use a scoped YAML ignore entry"
-        )
-    elif not reason.strip():
-        problem = "add a reason after --"
-    yield _ExceptionSite(
-        location, selectors.strip(), reason.strip(), inline=True, problem=problem
-    )

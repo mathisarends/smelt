@@ -4,19 +4,16 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from pydantic import ValidationError
 
+from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.errors import ConfigIssue, did_you_mean
-from smelt.config.models import CrossFeatureAllowance, SmeltConfig
+from smelt.config.models import SmeltConfig
 from smelt.config.patterns import module_prefixes
 from smelt.config.workspace import architecture_scopes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from smelt.config.models import (
-        ArchitectureConfig,
-        LayerBinding,
-        LayerConfig,
-    )
+    from smelt.config.architecture import ArchitectureConfig, LayerBinding, LayerConfig
 
 
 class SemanticIssues(NamedTuple):
