@@ -5,8 +5,16 @@ architecture/uncovered-source app/client_copy.py:None:None error app/client_copy
 architecture/uncovered-source app/models.py:None:None error app/models.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/plain/__init__.py:None:None error app/plain/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/plain/__init___copy.py:None:None error app/plain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/duplicate-function app/client.py:142:5 warning Method Controller.walrus repeats Controller.walrus in app/client_copy.py
+complexity/duplicate-function app/client.py:147:5 warning Method Controller.except_bind repeats Controller.except_bind in app/client_copy.py
+complexity/duplicate-function app/client.py:154:5 warning Method Controller.match_bind repeats Controller.match_bind in app/client_copy.py
 complexity/duplicate-function app/client.py:170:1 warning Function factory repeats factory in app/client_copy.py
+complexity/duplicate-function app/client.py:64:5 warning Method Controller.use repeats Controller.use in app/client_copy.py
+complexity/duplicate-function app/client_copy.py:142:5 warning Method Controller.walrus repeats Controller.walrus in app/client.py
+complexity/duplicate-function app/client_copy.py:147:5 warning Method Controller.except_bind repeats Controller.except_bind in app/client.py
+complexity/duplicate-function app/client_copy.py:154:5 warning Method Controller.match_bind repeats Controller.match_bind in app/client.py
 complexity/duplicate-function app/client_copy.py:170:1 warning Function factory repeats factory in app/client.py
+complexity/duplicate-function app/client_copy.py:64:5 warning Method Controller.use repeats Controller.use in app/client.py
 complexity/excess-attribute-depth app/client_copy.py:100:9 hint review method call through self.generic.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client_copy.py:101:9 hint review method call through self.twice.path; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client_copy.py:104:9 hint review method call through self.counter.real; it traverses 2 instance attributes

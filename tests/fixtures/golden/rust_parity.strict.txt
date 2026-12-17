@@ -429,6 +429,17 @@ complexity/duplicate-function parity/call_kinds/aggregates/__init__.py:1:1 warni
 complexity/duplicate-function parity/call_kinds/awaits/__init__.py:1:1 warning Function run repeats run in parity/call_kinds/aggregates/__init__.py and 1 more
 complexity/duplicate-function parity/call_kinds/comprehensions/__init__.py:1:1 warning Function run repeats run in parity/call_kinds/aggregates/__init__.py and 1 more
 complexity/duplicate-function parity/legacy/__init__.py:10:1 warning Function chain repeats chain in parity/shadowed_builtins.py and 2 more
+complexity/duplicate-function parity/loop_collections.py:104:5 warning Method Unpacked.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:118:5 warning Method CustomAccess.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:132:5 warning Method CustomNew.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:143:5 warning Method Parametrized.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:155:5 warning Method TwoDecorators.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:174:5 warning Method OddBody.field_access repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:197:5 warning Method Plain.instance_field repeats OddBody.field_access in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:54:5 warning Method Aliased.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:71:5 warning Method Thawed.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:82:5 warning Method Undeclared.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:93:5 warning Method WithBase.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
 complexity/duplicate-function parity/loop_shadowed/rebound_tuple.py:4:1 warning Function check repeats check in parity/loop_shadowed/wildcard.py
 complexity/duplicate-function parity/loop_shadowed/wildcard.py:4:1 warning Function check repeats check in parity/loop_shadowed/rebound_tuple.py
 complexity/duplicate-function parity/shadowed_builtins.py:8:1 warning Function chain repeats chain in parity/legacy/__init__.py and 2 more
