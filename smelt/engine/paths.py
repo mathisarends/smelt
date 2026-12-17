@@ -100,7 +100,8 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
     policies: dict[tuple[str, str], object] = {}
     issues: list[ConfigIssue] = []
     for contract in ctx.contracts.resolved:
-        if not contract.spec.style_override:
+        # V4 resolves each option by specificity and declaration order.
+        if not contract.spec.style_override or contract.spec.override_order:
             continue
         for key in POLICY_OPTIONS:
             label = _POLICY_LABELS.get(key, f"{key} settings")

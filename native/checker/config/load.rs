@@ -132,7 +132,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         }
         misplaced = misplaced_configs(&root, &composed.files);
     }
-    let parsed = parse_config(&composed.raw_value(), Some(&name), &root);
+    let parsed = parse_config(composed.raw_value(), Some(&name), &root);
     let (mut config, warnings) = match parsed {
         Ok(parsed) => parsed,
         Err(error) if composed.composite() => return Err(with_origins(error, &composed)),
@@ -274,7 +274,7 @@ fn outdated_versions(raw: &Yaml) -> Vec<Issue> {
 
 /// Validate a raw config; `root` lets omitted root_packages be discovered.
 fn parse_config(
-    raw: &Yaml,
+    mut raw: Yaml,
     source: Option<&str>,
     root: &Path,
 ) -> Result<(Value, Vec<Issue>), ConfigError> {
@@ -289,20 +289,21 @@ fn parse_config(
     if raw.get("version").is_none() {
         return Err(fail(vec![Issue::new(
             "version",
-            "`version: 3` is required",
+            "`version: 4` or `version: 3` is required",
         )]));
     }
-    let outdated = outdated_versions(raw);
+    let outdated = outdated_versions(&raw);
     if !outdated.is_empty() {
         return Err(fail(outdated));
     }
+    super::policy_format::expand(&mut raw).map_err(|issue| fail(vec![issue]))?;
     let mut validator = Validator::default();
-    let validated = validator.model(&SMELT, raw);
+    let validated = validator.model(&SMELT, &raw);
     let Some(mut config) = validated.filter(|_| validator.issues.is_empty()) else {
         let mut issues = validator.issues;
         let mut reported: BTreeSet<String> =
             issues.iter().map(|issue| issue.path.clone()).collect();
-        for issue in partial_layer_issues(raw) {
+        for issue in partial_layer_issues(&raw) {
             if reported.insert(issue.path.clone()) {
                 issues.push(Issue {
                     semantic: true,
@@ -413,6 +414,7 @@ fn dump_structure(structure: &Value) -> Value {
             if let Some(entries) = contract.as_object_mut() {
                 entries.shift_remove("__style_location__");
                 entries.shift_remove("__style_override__");
+                entries.shift_remove("__override_order__");
             }
             inline_reasons(contract);
         }

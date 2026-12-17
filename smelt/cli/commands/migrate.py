@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 
 _REVIEW_VERSION = 2
-_CURRENT_VERSION = 3
+_SUPPORTED_VERSIONS = (3, 4)
 
 
 class _InstalledBases(SourceStore):
@@ -87,7 +87,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         )
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
-    if version == _CURRENT_VERSION:
+    if version in _SUPPORTED_VERSIONS:
         loaded = load_config(path)
         rules = build_rule_set(lazy=True)
         policy = RuleSettings(rules, loaded)

@@ -60,12 +60,12 @@ def test_an_installed_base_of_an_earlier_version_names_its_package(
 def test_an_installed_base_newer_than_this_release_asks_for_a_newer_smelt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = _installed_policy(tmp_path, monkeypatch, "version: 4\n")
+    config = _installed_policy(tmp_path, monkeypatch, "version: 5\n")
 
     [issue] = _issues(config)
 
     assert issue.startswith(
-        "extends: pkg:house_policy/base.yml from house-policy 1.2.0 uses version 4, "
+        "extends: pkg:house_policy/base.yml from house-policy 1.2.0 uses version 5, "
         f"which smelt {__version__} cannot read; upgrade smelt-cli together with "
         "the package"
     )

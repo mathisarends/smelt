@@ -119,6 +119,13 @@
       ],
       "type": "string"
     },
+    "ConfigVersion": {
+      "enum": [
+        3,
+        4
+      ],
+      "type": "integer"
+    },
     "CrossFeatureAllowance": {
       "additionalProperties": false,
       "properties": {
@@ -3272,6 +3279,502 @@
     "_PolicyReason": {
       "minLength": 1,
       "type": "string"
+    },
+    "ProjectConfigV4": {
+      "additionalProperties": false,
+      "description": "Which packages and tests smelt reads.",
+      "properties": {
+        "root_packages": {
+          "description": "Top-level packages to check; discovered from source_roots when omitted.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Root Packages",
+          "type": "array"
+        },
+        "source_roots": {
+          "description": "Directories that contain the root packages, e.g. [src].",
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Roots",
+          "type": "array"
+        },
+        "test_roots": {
+          "description": "Directories with the tests; with layout: mirror they must exist.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Test Roots",
+          "type": "array"
+        },
+        "exclude": {
+          "description": "Path globs or {path, reason} entries smelt skips entirely. architecture/uncovered-source requires a reason for every exclusion.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/SourceExclusion"
+              }
+            ]
+          },
+          "title": "Exclude",
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "workspace": {
+          "anyOf": [
+            {
+              "const": "uv",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "uv: read members from tool.uv.workspace in pyproject.toml. source_roots and test_roots then apply inside every member, root packages are discovered per member, and a member's own smelt.yml refines this policy for its files.",
+          "title": "Workspace"
+        },
+        "workspace_layout": {
+          "anyOf": [
+            {
+              "enum": [
+                "flat",
+                "src"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Canonical uv workspace package layout (layout/workspace-layout-convention). Use flat for member/member or src for member/src/member.",
+          "title": "Workspace Layout"
+        },
+        "python_version": {
+          "anyOf": [
+            {
+              "pattern": "^3\\.[0-9]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit minimum supported Python version for version-aware conventions, e.g. 3.14. Overrides per-project requires-python metadata; never inferred from the running interpreter or .python-version.",
+          "title": "Python Version"
+        }
+      },
+      "title": "ProjectConfig",
+      "type": "object"
+    },
+    "ArchitectureConfigV4": {
+      "additionalProperties": false,
+      "description": "Features, layers and the modules around them.",
+      "properties": {
+        "features": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FeaturesConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the features (vertical slices) live."
+        },
+        "shared": {
+          "description": "Modules every feature may import; they must not import features.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared",
+          "type": "array"
+        },
+        "composition_root": {
+          "description": "Modules that wire everything; nothing may import them.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Composition Root",
+          "type": "array"
+        },
+        "wiring": {
+          "description": "Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Wiring",
+          "type": "array"
+        },
+        "layers": {
+          "additionalProperties": {
+            "$ref": "#/$defs/LayerConfigV4"
+          },
+          "description": "The layers and what each may import.",
+          "title": "Layers",
+          "type": "object"
+        },
+        "cross_feature": {
+          "$ref": "#/$defs/CrossFeatureConfigV4"
+        },
+        "optional_imports": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "default_entries": {
+              "description": "Modules checked for each extra unless entries replaces them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Optional Import Entries",
+              "type": "array"
+            },
+            "extras": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/OptionalImportsV4"
+              }
+            }
+          }
+        },
+        "importers": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ImporterPolicy"
+          },
+          "description": "Dependencies and their permitted direct importers (architecture/forbidden-importer).",
+          "title": "Importers",
+          "type": "object"
+        },
+        "import_graph": {
+          "$ref": "#/$defs/ImportsConfig",
+          "description": "Which imports count in the architecture graph."
+        },
+        "members": {
+          "additionalProperties": {
+            "$ref": "#/$defs/MemberBoundaryConfig"
+          },
+          "description": "Root-only uv workspace boundaries: source member path glob -> {may_depend_on: [target member globs]}. Unmatched source members are unrestricted; '.' names the root project. architecture/member-boundary checks direct imports.",
+          "title": "Members",
+          "type": "object"
+        },
+        "packages": {
+          "type": [
+            "array",
+            "object"
+          ],
+          "items": {
+            "$ref": "#/$defs/PackageBoundaryV4"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/PackageBoundary"
+          }
+        },
+        "canonical_exports": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Definition or alias to its canonical public export.",
+          "title": "Canonical Exports",
+          "type": "object"
+        },
+        "layer_root": {
+          "type": "string",
+          "description": "Place layers without a path or modules under this package by layer name."
+        },
+        "default_third_party": {
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "default": "allow",
+          "description": "Default for external imports in each layer. A local third_party.default replaces it."
+        }
+      },
+      "title": "ArchitectureConfig",
+      "type": "object"
+    },
+    "LayerConfigV4": {
+      "additionalProperties": false,
+      "properties": {
+        "modules": {
+          "description": "Qualified module names or package prefixes outside the feature grid assigned to this layer.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Modules",
+          "type": "array"
+        },
+        "may_depend_on": {
+          "description": "Layers this layer may import.",
+          "items": {
+            "type": "string"
+          },
+          "title": "May Depend On",
+          "type": "array"
+        },
+        "third_party": {
+          "$ref": "#/$defs/ThirdPartyPolicy",
+          "description": "Which third-party packages the layer may import (architecture/forbidden-layer-dependency)."
+        },
+        "feature_path": {
+          "type": "string",
+          "description": "Dotted path within each feature."
+        },
+        "root_path": {
+          "type": "string",
+          "description": "Dotted path within each root package when there are no features."
+        }
+      },
+      "title": "LayerConfig",
+      "type": "object",
+      "not": {
+        "required": [
+          "feature_path",
+          "root_path"
+        ]
+      }
+    },
+    "CrossFeatureConfigV4": {
+      "additionalProperties": false,
+      "description": "Imports between features.",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/Policy",
+          "default": "deny",
+          "description": "Whether features may import each other at all."
+        },
+        "allow": {
+          "description": "Allowed imports: \"layer -> layer\" for all features, or {from: feature.layer, to: feature.layer}.",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/CrossFeatureAllowance"
+              }
+            ]
+          },
+          "title": "Allow",
+          "type": [
+            "array",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "title": "CrossFeatureConfig",
+      "type": "object"
+    },
+    "OptionalImportsV4": {
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "description": "Replace the shared entry modules for this extra.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Entries",
+          "type": "array"
+        },
+        "imports": {
+          "description": "Explicit Python import roots supplied by the extra.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Imports",
+          "type": "array"
+        },
+        "add_entries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Check these modules in addition to default_entries."
+        }
+      },
+      "title": "OptionalImports",
+      "type": "object",
+      "not": {
+        "required": [
+          "entries",
+          "add_entries"
+        ]
+      }
+    },
+    "PackageBoundaryV4": {
+      "additionalProperties": false,
+      "description": "Public package entry points, required modules and facade thresholds.",
+      "properties": {
+        "match": {
+          "anyOf": [
+            {
+              "description": "Dotted package pattern; a whole-segment * matches one package segment.",
+              "title": "Match",
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "description": "Dotted package pattern; a whole-segment * matches one package segment.",
+                "title": "Match",
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "required": {
+          "description": "Relative dotted modules or packages that must exist in every matching package (api/missing-required-module).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "public": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
+          "title": "Public"
+        },
+        "symbols": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
+          "title": "Symbols",
+          "type": "object"
+        },
+        "min_imports_to_bundle": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (api/excess-package-import-paths, hint). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
+          "title": "Min Imports To Bundle"
+        },
+        "min_importers_to_export": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Review a missing facade export when this many distinct outside modules import a public implementation name (api/missing-facade-export, hint). Counts runtime source imports by default; no automatic API changes.",
+          "title": "Min Importers To Export"
+        },
+        "count_tests": {
+          "default": false,
+          "description": "Include discovered test files in min_importers_to_export counts. Requires min_importers_to_export; TYPE_CHECKING-only imports never count.",
+          "title": "Count Tests",
+          "type": "boolean"
+        },
+        "test_access": {
+          "default": "public",
+          "description": "How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
+          "enum": [
+            "public",
+            "mirrored"
+          ],
+          "title": "Test Access",
+          "type": "string"
+        },
+        "public_symbols": {
+          "description": "Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
+          "items": {
+            "$ref": "#/$defs/PublicSymbols"
+          },
+          "title": "Public Symbols",
+          "type": "array"
+        }
+      },
+      "title": "PackageBoundary",
+      "type": "object",
+      "required": [
+        "match"
+      ]
+    },
+    "StyleOverrideV4": {
+      "additionalProperties": false,
+      "description": "Conventions and rule severity choices for matching packages.",
+      "properties": {
+        "match": {
+          "anyOf": [
+            {
+              "description": "Dotted package pattern; a whole-segment * matches one package segment.",
+              "title": "Match",
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "description": "Dotted package pattern; a whole-segment * matches one package segment.",
+                "title": "Match",
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ]
+        },
+        "style": {
+          "$ref": "#/$defs/MemberStyleConfig"
+        },
+        "rules": {
+          "$ref": "#/$defs/SourceRuleSettings"
+        }
+      },
+      "title": "StyleOverride",
+      "type": "object",
+      "required": [
+        "match"
+      ]
     },
     "BroadRuleSetting": {
       "anyOf": [
@@ -6782,15 +7285,27 @@
   "additionalProperties": false,
   "properties": {
     "version": {
-      "const": 3,
-      "title": "Version",
-      "type": "integer"
+      "$ref": "#/$defs/ConfigVersion"
     },
     "project": {
-      "$ref": "#/$defs/ProjectConfig"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectConfig"
+        },
+        {
+          "$ref": "#/$defs/ProjectConfigV4"
+        }
+      ]
     },
     "architecture": {
-      "$ref": "#/$defs/ArchitectureConfig"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArchitectureConfig"
+        },
+        {
+          "$ref": "#/$defs/ArchitectureConfigV4"
+        }
+      ]
     },
     "style": {
       "anyOf": [
@@ -6803,11 +7318,27 @@
       ]
     },
     "overrides": {
-      "additionalProperties": {
-        "$ref": "#/$defs/StyleOverride"
-      },
-      "title": "Overrides",
-      "type": "object"
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/StyleOverride"
+          },
+          "title": "Overrides",
+          "type": "object"
+        },
+        {
+          "type": [
+            "array",
+            "object"
+          ],
+          "items": {
+            "$ref": "#/$defs/StyleOverrideV4"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/StyleOverride"
+          }
+        }
+      ]
     },
     "tests": {
       "$ref": "#/$defs/TestsConfig"
@@ -6857,5 +7388,70 @@
   },
   "title": "smelt.yml",
   "type": "object",
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "const": 3
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "project": {
+            "$ref": "#/$defs/ProjectConfig"
+          },
+          "architecture": {
+            "$ref": "#/$defs/ArchitectureConfig"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/$defs/StyleOverride"
+            },
+            "title": "Overrides",
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "const": 4
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "project": {
+            "$ref": "#/$defs/ProjectConfigV4"
+          },
+          "architecture": {
+            "$ref": "#/$defs/ArchitectureConfigV4"
+          },
+          "overrides": {
+            "type": [
+              "array",
+              "object"
+            ],
+            "items": {
+              "$ref": "#/$defs/StyleOverrideV4"
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/StyleOverride"
+            }
+          }
+        }
+      }
+    }
+  ],
   "$comment": "Generated by Smelt. Refresh with `smelt config schema`; not used by the checker."
 }

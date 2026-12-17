@@ -18,6 +18,7 @@ from smelt.config.errors import (
     ConfigIssue,
 )
 from smelt.config.models import RuleSetting, SmeltConfig
+from smelt.config.policy_format import expand_policy
 from smelt.config.source import SourceStore
 from smelt.config.validation import partial_layer_issues, validate_semantics
 from smelt.config.validation_issues import issues_from_validation
@@ -200,9 +201,12 @@ def parse_config(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     if "version" not in raw:
-        raise ConfigError([ConfigIssue("version", "`version: 3` is required")], source)
+        raise ConfigError(
+            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
+        )
     if outdated := _outdated_versions(raw):
         raise ConfigError(outdated, source)
+    raw = expand_policy(raw, source)
     try:
         config = SmeltConfig.model_validate(raw)
     except ValidationError as exc:
