@@ -416,6 +416,11 @@ def main() -> None:
         metavar="NAME=PATH",
         help="time this installed smelt executable instead of building revisions",
     )
+    parser.add_argument(
+        "--installations",
+        type=Path,
+        help="keep the built revisions here, and reuse the ones already present",
+    )
     parser.add_argument("--modules", type=int, default=1000)
     parser.add_argument(
         "--enforce",
@@ -440,7 +445,7 @@ def main() -> None:
             self_roots = install(
                 repo,
                 {"base": args.base, "candidate": args.candidate},
-                parent=parent,
+                parent=args.installations or parent,
                 env=isolated_env(repo),
             )
             smelts = {name: executable(root) for name, root in self_roots.items()}
