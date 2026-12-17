@@ -28,7 +28,12 @@ from smelt.engine.policy_document import (
     write_migration,
 )
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import replacement_selectors, v2_rule_name, v2_rule_names
+from smelt.rules.renames import (
+    removal_reason,
+    replacement_selectors,
+    v2_rule_name,
+    v2_rule_names,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -58,11 +63,13 @@ def migrate_policy(
     original = OriginalPolicy(text, before, expand_merge_keys(root))
     notes: list[str] = []
     if review:
+        _drop_removed_rules(root, notes)
         _v3_layout(root, notes, review=True)
         _split_merged_rules(root)
         return write_migration(yaml, root, original, notes=notes)
     _structure(root)
     _coverage(root, notes)
+    _drop_removed_rules(root, notes)
     catalog = build_rule_set(lazy=True)
     _rules(root.get("rules"), catalog, notes)
     style = root.get("style")
@@ -132,6 +139,25 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
     return write_migration(yaml, root, original, notes=notes)
+
+
+def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
+    """Delete the settings and exceptions of rules that no longer exist."""
+    rules = root.get("rules")
+    for name in list(rules) if isinstance(rules, dict) else ():
+        if isinstance(name, str) and (reason := removal_reason(name)):
+            del rules[name]
+            notes.append(
+                f"Removed rules.{name}: the rule was removed because {reason}."
+            )
+    ignore = root.get("ignore")
+    for entry in list(ignore) if isinstance(ignore, list) else ():
+        name = entry.get("rule") if isinstance(entry, dict) else None
+        if isinstance(name, str) and (reason := removal_reason(name)):
+            ignore.remove(entry)
+            notes.append(
+                f"Removed the ignore entry for {name}: the rule was removed because {reason}."
+            )
 
 
 def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:

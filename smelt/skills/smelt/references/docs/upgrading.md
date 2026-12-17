@@ -1,5 +1,14 @@
 # Upgrading Smelt
 
+## Unreleased
+
+`tests/missing-mirror-test` was removed without a replacement. Delete it from
+`rules` and `ignore`; until then the configuration is rejected. Run
+`smelt check --select meta/unused-suppression --fix` to delete it from inline
+exceptions. Entries in a debt file no longer have any effect; delete them by
+hand. `smelt config migrate` drops the rule from a version 2 file. Keep
+`tests.layout: mirror` to check where existing tests live.
+
 ## Upgrade with a policy package
 
 Smelt reads a `pkg:<package>/<file>` base from the environment that runs it.

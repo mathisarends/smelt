@@ -85,9 +85,6 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
     else:
         mode = "explicit"
         description = "Enable by rule setting or --select."
-        if (requirement := getattr(rule, "requirement", None)) is not None:
-            policy = requirement.description[0].lower() + requirement.description[1:]
-            description += f" It finds nothing unless {policy}"
     requires = sorted(index.value for index in rule.requires)
     return RuleMeta(
         code=rule.code,

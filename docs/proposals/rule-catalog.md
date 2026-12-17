@@ -294,7 +294,7 @@ What behavior do tests check, and how independent and repeatable are their scena
 | Previous code | Previous name | Agreed name |
 | --- | --- | --- |
 | [TST001](../rules/tests/misplaced-test.md) | `tests/misplaced-test` | `tests/misplaced-test` |
-| [TST012](../rules/tests/missing-mirror-test.md) | `tests/missing-mirror-test` | `tests/missing-mirror-test` |
+| [TST012](../upgrading.md) | `tests/missing-mirror-test` | `tests/missing-mirror-test` |
 | [TST002](../rules/tests/private-access.md) | `tests/private-access` | `tests/private-access` |
 | [TST003](../rules/tests/forbidden-mock.md) | `tests/forbidden-mock` | `tests/forbidden-mock` |
 | [TST004](../rules/tests/string-patch-target.md) | `tests/string-patch-target` | `tests/string-patch-target` |

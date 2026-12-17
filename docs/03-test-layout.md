@@ -8,9 +8,6 @@ reviewers keep asking for.
 ```yaml
 tests:
   layout: mirror
-
-rules:
-  tests/missing-mirror-test: warning
 ```
 
 | Source | Test |
@@ -18,8 +15,8 @@ rules:
 | `src/shop/application/checkout.py` | `tests/application/test_checkout.py` |
 | `src/shop/domain/orders.py` | `tests/domain/test_orders.py` |
 
-The layout activates `tests/misplaced-test` for existing tests. The additional
-rule asks whether a module with behavior has a corresponding test file.
+The layout activates `tests/misplaced-test`, which checks where the existing
+tests live. It does not ask for a test per module.
 
 Change the pattern with `tests.mirror`, for example
 `"{root}/{path}/test_{module}.py"` to keep the root package. See

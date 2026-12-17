@@ -209,7 +209,6 @@ rules:
   tests/independent-case-loop: warning
   tests/inline-cleanup: warning
   tests/missing-await-assertion: warning
-  tests/missing-mirror-test: warning
   tests/missing-mock-spec: warning
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error

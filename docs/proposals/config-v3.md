@@ -40,9 +40,8 @@ layers. Only `third_party: {default: deny}` adds the external restriction.
 Both conditions report `architecture/forbidden-layer-dependency`. An empty
 allowlist has meaning. So do `public: []` and `max: 0`.
 
-`tests.layout: mirror` governs **where existing tests live**.
-`tests/missing-mirror-test` separately asks **whether a corresponding test file
-exists** for a module with behavior. Neither check measures behavior coverage.
+`tests.layout: mirror` governs **where existing tests live**. It does not
+measure behavior coverage.
 `frameworks/prefer-pydantic-model` applies only inside `billing.adapters.http`.
 
 A rule has **one severity per effective scope**. A package that adjusts only

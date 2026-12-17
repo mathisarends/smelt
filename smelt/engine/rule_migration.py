@@ -20,6 +20,7 @@ from smelt.rules.project import ProjectRule
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     migration_catalog,
+    removed_rule,
     v2_rule_name,
     v2_rule_names,
     v3_rule_name,
@@ -85,7 +86,7 @@ class _ReviewRuleSet(RuleSet):
         return selectors | {
             v3_rule_name(name): selectors[name]
             for name in V2_NAMES.values()
-            if v3_rule_name(name) not in _MERGED
+            if v3_rule_name(name) not in _MERGED and name in selectors
         }
 
     def lookup(self, code_or_name: str) -> RuleContract | None:
@@ -162,6 +163,8 @@ def _review_catalog(loaded: LoadedConfig) -> RuleSet:
     current = {rule.name: rule for rule in build_rule_set(lazy=True).rules}
     rules: list[RuleContract] = []
     for code, name in V2_NAMES.items():
+        if removed_rule(name):
+            continue
         rule = copy(current[v3_rule_name(name)])
         rule.name = name
         if v3_rule_name(name) in _MERGED or v3_rule_name(name).startswith("api/"):
@@ -278,6 +281,8 @@ def _review_exceptions(
             continue
         if selector in _MERGED:
             continue  # The new name already accepts every merged finding.
+        if removed_rule(selector):
+            continue  # After the migration, `smelt check --fix` deletes it.
         rule = rules.lookup(selector)
         if rule is None:
             if exception.inline:

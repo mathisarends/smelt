@@ -148,6 +148,13 @@ _CURRENT_RENAMES = {
     "modeling/forbidden-base-class-affix": "modeling/forbidden-class-affix",
 }
 
+# Removed since v3; the reason completes "removed because ...".
+_REMOVED_RULES = {
+    "tests/missing-mirror-test": (
+        "a test file at the mirrored path does not show that the module is tested"
+    ),
+}
+
 _INFORMATION_HIDING = "information-hiding"
 _INFORMATION_HIDING_TARGET = "visibility/prefer-private-symbol"
 
@@ -164,25 +171,46 @@ _MERGED_CODES: dict[str, str] = {
 
 def migration_catalog() -> dict[str, str]:
     """The native checker shares the exact same migration hints."""
-    retired = {
+    return {
+        key: replacement_selectors(key)[0]
+        for key in sorted(_retired_selectors())
+        if replacement_selectors(key)
+    }
+
+
+def removal_catalog() -> dict[str, str]:
+    """Every selector of a removed rule with the reason; the native checker reads it."""
+    return {
+        key: _REMOVED_RULES[name]
+        for key in sorted(_retired_selectors())
+        if (name := removed_rule(key))
+    }
+
+
+def _retired_selectors() -> set[str]:
+    return {
         *V2_NAMES,
         *LEGACY_CODES,
         *_MERGED_CODES,
         *_RENAMED_RULES,
         *_CURRENT_RENAMES,
         *_V3_TARGETS,
+        *_REMOVED_RULES,
         _INFORMATION_HIDING,
     }
-    return {
-        key: replacement_selectors(key)[0]
-        for key in sorted(retired)
-        if replacement_selectors(key)
-    }
+
+
+def removal_reason(key: str) -> str | None:
+    """Why the rule a selector names was removed, if it was."""
+    name = removed_rule(key)
+    return _REMOVED_RULES[name] if name else None
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
     """An obsolete selector never selects anything on its own."""
     del codes
+    if removal := _removal_hint(key):
+        return removal
     if replacements := replacement_selectors(key):
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
     if key.lower().removesuffix("/") == "imports" or re.fullmatch(
@@ -194,19 +222,33 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
     return ""
 
 
-def v2_rule_names(name: str) -> tuple[str, ...]:
-    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
-    if name.lower() == _INFORMATION_HIDING:
-        name = _INFORMATION_HIDING_TARGET
-    return tuple(old for old, new in _V3_TARGETS.items() if new == name)
-
-
 def replacement_selectors(key: str) -> tuple[str, ...]:
     """Resolve obsolete selectors only while migrating a configuration."""
     if key.lower() == _INFORMATION_HIDING:
         return (_INFORMATION_HIDING_TARGET,)
     target = v3_rule_name(v2_rule_name(key))
-    return (target,) if target != key else ()
+    return (target,) if target not in (key, removed_rule(key)) else ()
+
+
+def removed_rule(key: str) -> str | None:
+    """The removed rule a current or obsolete selector names."""
+    name = v3_rule_name(v2_rule_name(key))
+    return name if name in _REMOVED_RULES else None
+
+
+def _removal_hint(key: str) -> str:
+    """Why a selector of a removed rule selects nothing, and how to drop it."""
+    reason = removal_reason(key)
+    if reason is None:
+        return ""
+    return f"; removed because {reason}. Delete the selector (see {UPGRADE_GUIDE_URL})"
+
+
+def v2_rule_names(name: str) -> tuple[str, ...]:
+    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
+    if name.lower() == _INFORMATION_HIDING:
+        name = _INFORMATION_HIDING_TARGET
+    return tuple(old for old, new in _V3_TARGETS.items() if new == name)
 
 
 def v2_rule_name(key: str) -> str:

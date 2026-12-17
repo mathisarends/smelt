@@ -8,7 +8,6 @@ from smelt.analysis.errors import InvalidOptionError
 from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
-from smelt.diagnostics.report import RuleActivation
 from smelt.diagnostics.violation import Severity
 from smelt.engine.rule_selection import active_rules, rule_meta, selected_codes
 from smelt.rules.activation import PolicyActivation
@@ -130,13 +129,3 @@ class TestRuleMeta:
                 assert isinstance(activation, PolicyActivation)
                 assert activation.description.strip()
                 assert not rule_meta(rule).enabled_by_default
-
-    def test_an_explicit_rule_names_the_policy_it_needs(self) -> None:
-        rule = RULES.lookup("tests/missing-mirror-test")
-        assert rule is not None
-
-        assert rule_meta(rule).activation == RuleActivation(
-            "explicit",
-            "Enable by rule setting or --select. "
-            "It finds nothing unless tests.layout is mirror.",
-        )
