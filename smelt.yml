@@ -145,7 +145,8 @@ rules:
   complexity/duplicate-function: warning
   complexity/duplicate-parameter-group: hint
   complexity/excess-attribute-depth: warning
-  complexity/excess-comprehension-steps: hint
+  # Flattening one nested loop reads fine as a comprehension.
+  complexity/excess-comprehension-steps: {severity: hint, max: 2}
   complexity/excess-constructor-decisions: warning
   complexity/excess-constructor-parameters: warning
   complexity/excess-module-imports: warning
@@ -174,7 +175,7 @@ rules:
   modeling/duplicate-class-name: warning
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
-  modeling/mutable-field-in-frozen-dataclass: hint
+  modeling/mutable-field-in-frozen-dataclass: warning
   modeling/parallel-record-fields: hint
   modeling/prefer-error-name: error
   modeling/prefer-project-base-class: error
@@ -208,8 +209,6 @@ rules:
   tests/independent-case-loop: warning
   tests/inline-cleanup: warning
   tests/missing-await-assertion: warning
-  # CLI and integration tests also exercise modules through their callers.
-  tests/missing-mirror-test: hint
   tests/missing-mock-spec: warning
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error

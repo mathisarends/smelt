@@ -113,13 +113,13 @@ class TestRuleMeta:
         defaults = {
             rule.code
             for rule in RULES.rules
-            if rule_meta(rule).activation["mode"] == "default"
+            if rule_meta(rule).activation.mode == "default"
         }
 
         assert defaults == set(_active({}))
 
     def test_catalog_exposes_every_rule_activation_decision(self) -> None:
-        modes = {rule.code: rule_meta(rule).activation["mode"] for rule in RULES.rules}
+        modes = {rule.code: rule_meta(rule).activation.mode for rule in RULES.rules}
 
         assert set(modes.values()) == {"default", "policy", "explicit"}
         for rule in RULES.rules:
@@ -129,13 +129,3 @@ class TestRuleMeta:
                 assert isinstance(activation, PolicyActivation)
                 assert activation.description.strip()
                 assert not rule_meta(rule).enabled_by_default
-
-    def test_an_explicit_rule_names_the_policy_it_needs(self) -> None:
-        rule = RULES.lookup("tests/missing-mirror-test")
-        assert rule is not None
-
-        assert rule_meta(rule).activation == {
-            "mode": "explicit",
-            "description": "Enable by rule setting or --select. "
-            "It finds nothing unless tests.layout is mirror.",
-        }

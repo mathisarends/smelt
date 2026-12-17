@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.coverage import is_governed
@@ -21,6 +22,8 @@ from smelt.model import ModuleKind, is_within
 from smelt.rules.testing.location import mirror_path
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.analysis.context import AnalysisContext
     from smelt.config.architecture import ThirdPartyPolicy
     from smelt.diagnostics.report import Report
@@ -56,7 +59,7 @@ class LayerBrief:
         }
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Briefing:
     target: Target
     package: str | None
@@ -70,36 +73,36 @@ class Briefing:
     wiring: tuple[str, ...]
     central: bool
     tests: tuple[str, ...]
-    is_wiring: bool = False
-    boundary_policy: str = ""
-    transitive: bool = False
-    type_checking: str = "include"
-    cycles: tuple[str, ...] = ()
-    type_checking_cycles: str = "include"
-    import_policies: ImportPolicies = field(default_factory=ImportPolicies)
-    canonical_exports: dict[str, str] = field(default_factory=dict)
-    file_naming: dict[str, str] = field(default_factory=dict)
+    is_wiring: bool
+    boundary_policy: str
+    transitive: bool
+    type_checking: str
+    cycles: tuple[str, ...]
+    type_checking_cycles: str
+    import_policies: ImportPolicies
+    canonical_exports: Mapping[str, str]
+    file_naming: Mapping[str, str]
     # cross_feature as fields: default and allow entries, None feature = every feature
-    cross_feature_policy: dict[str, Any] | None = None
-    policy_hash: str = ""
-    analysis_error: str | None = None
-    violations: dict[str, int] = field(default_factory=dict)
-    violation_codes: tuple[str, ...] = ()
-    coverage: dict[str, Any] = field(default_factory=dict)
-    contracts: list[dict[str, Any]] = field(default_factory=list)
-    import_style: dict[str, Any] | None = None
-    header_policy: dict[str, Any] = field(default_factory=dict)
-    naming_policy: dict[str, Any] = field(default_factory=dict)
-    ordering_policy: dict[str, Any] | None = None
-    python_target: dict[str, Any] = field(default_factory=dict)
-    test_policy: dict[str, Any] = field(default_factory=dict)
-    type_dispatch_policy: dict[str, Any] | None = None
-    rules: dict[str, str] = field(default_factory=dict)
-    rule_details: dict[str, dict[str, Any]] = field(default_factory=dict)
-    style: dict[str, dict[str, Any]] = field(default_factory=dict)
-    configuration_warnings: tuple[str, ...] = ()
-    workspace_policy: WorkspacePolicy | None = None
-    layer_assignment: dict[str, str | bool] | None = None
+    cross_feature_policy: dict[str, Any] | None
+    policy_hash: str
+    analysis_error: str | None
+    violations: Mapping[str, int]
+    violation_codes: tuple[str, ...]
+    coverage: Mapping[str, Any]
+    contracts: tuple[dict[str, Any], ...]
+    import_style: dict[str, Any] | None
+    header_policy: Mapping[str, Any]
+    naming_policy: Mapping[str, Any]
+    ordering_policy: dict[str, Any] | None
+    python_target: Mapping[str, Any]
+    test_policy: Mapping[str, Any]
+    type_dispatch_policy: dict[str, Any] | None
+    rules: Mapping[str, str]
+    rule_details: Mapping[str, dict[str, Any]]
+    style: Mapping[str, dict[str, Any]]
+    configuration_warnings: tuple[str, ...]
+    workspace_policy: WorkspacePolicy | None
+    layer_assignment: dict[str, str | bool] | None
 
     @property
     def feature_planned(self) -> bool:
@@ -125,20 +128,20 @@ class Briefing:
             "is_wiring": self.is_wiring,
             "planned": self.target.planned,
             "boundary_policy": self.boundary_policy,
-            "coverage": self.coverage,
-            "contracts": self.contracts,
-            "canonical_exports": self.canonical_exports,
-            "file_naming": self.file_naming,
+            "coverage": dict(self.coverage),
+            "contracts": list(self.contracts),
+            "canonical_exports": dict(self.canonical_exports),
+            "file_naming": dict(self.file_naming),
             "import_style": self.import_style,
-            "header_policy": self.header_policy,
-            "naming_policy": self.naming_policy,
+            "header_policy": dict(self.header_policy),
+            "naming_policy": dict(self.naming_policy),
             "ordering_policy": self.ordering_policy,
-            "python_target": self.python_target,
-            "test_policy": self.test_policy,
+            "python_target": dict(self.python_target),
+            "test_policy": dict(self.test_policy),
             "type_dispatch_policy": self.type_dispatch_policy,
-            "rules": self.rules,
-            "rule_details": self.rule_details,
-            "style": self.style,
+            "rules": dict(self.rules),
+            "rule_details": dict(self.rule_details),
+            "style": dict(self.style),
             "configuration_warnings": list(self.configuration_warnings),
             "member": self.workspace_policy.member if self.workspace_policy else None,
             "architecture_source": self.workspace_policy.architecture
@@ -308,8 +311,12 @@ def build_briefing(
             source=lambda key: policy_source(policy_file, key),
             startup_loads=ctx.startup_loads,
         ),
-        canonical_exports=dict(ctx.config.structure.canonical_exports),
-        file_naming=ctx.config.structure.file_naming.model_dump(exclude_none=True),
+        canonical_exports=MappingProxyType(
+            dict(ctx.config.structure.canonical_exports)
+        ),
+        file_naming=MappingProxyType(
+            ctx.config.structure.file_naming.model_dump(exclude_none=True)
+        ),
         cross_feature_policy={
             "default": arch.cross_feature.default,
             "allow": arch.cross_feature.entries(),
@@ -318,31 +325,41 @@ def build_briefing(
         else None,
         policy_hash=policy_hash(ctx.config),
         analysis_error=analysis_error,
-        violations={
-            "errors": sum(v.severity is Severity.ERROR for v in scoped),
-            "warnings": sum(v.severity is Severity.WARNING for v in scoped),
-            "hints": sum(v.severity is Severity.HINT for v in scoped),
-        },
+        violations=MappingProxyType(
+            {
+                "errors": sum(v.severity is Severity.ERROR for v in scoped),
+                "warnings": sum(v.severity is Severity.WARNING for v in scoped),
+                "hints": sum(v.severity is Severity.HINT for v in scoped),
+            }
+        ),
         violation_codes=tuple(sorted(violation_codes)),
-        coverage=coverage,
-        contracts=ctx.contracts.describe(target.module or package),
+        coverage=MappingProxyType(coverage),
+        contracts=tuple(ctx.contracts.describe(target.module or package)),
         import_style=ctx.contracts.style_brief(target.module or package),
-        header_policy=ctx.contracts.header_brief(target.module or package),
-        naming_policy=ctx.contracts.naming_brief(target.module or package),
+        header_policy=MappingProxyType(
+            ctx.contracts.header_brief(target.module or package)
+        ),
+        naming_policy=MappingProxyType(
+            ctx.contracts.naming_brief(target.module or package)
+        ),
         ordering_policy=ctx.contracts.ordering_brief(target.module or package),
-        test_policy={
-            **ctx.config.tests.model_dump(mode="json"),
-            "max_patches_per_test": ctx.config.max_patches_per_test,
-        },
+        test_policy=MappingProxyType(
+            {
+                **ctx.config.tests.model_dump(mode="json"),
+                "max_patches_per_test": ctx.config.max_patches_per_test,
+            }
+        ),
         type_dispatch_policy=ctx.contracts.dispatch_brief(target.module or package),
-        rules=rules,
-        rule_details=rule_details,
-        style=style,
+        rules=MappingProxyType(rules),
+        rule_details=MappingProxyType(rule_details),
+        style=MappingProxyType(style),
         configuration_warnings=tuple(str(issue) for issue in policy_file.warnings),
         workspace_policy=workspace_policy,
-        python_target=ctx.python_targets.for_path(
-            ctx.root / target_path if target_path else None
-        ).to_json(),
+        python_target=MappingProxyType(
+            ctx.python_targets.for_path(
+                ctx.root / target_path if target_path else None
+            ).to_json()
+        ),
     )
 
 

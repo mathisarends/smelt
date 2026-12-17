@@ -6,12 +6,13 @@ import pytest
 
 from smelt.config import ConfigError
 from smelt.config.errors import UPGRADE_GUIDE_URL
-from smelt.rules.renames import retired_hint
+from smelt.rules.renames import migration_catalog, removal_reason, retired_hint
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+REMOVED = "a test file at the mirrored path does not show that the module is tested"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -48,8 +49,32 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "key",
+    [
+        "tests/missing-mirror-test",
+        "TST012",
+        "tst012",
+    ],
+)
+def test_a_removed_rule_has_no_replacement(key: str) -> None:
+    assert retired_hint(key, CODES) == (
+        f"; removed because {REMOVED}. Delete the selector (see {UPGRADE_GUIDE_URL})"
+    )
+    assert key not in migration_catalog()
+    assert removal_reason(key) == REMOVED
+
+
+@pytest.mark.parametrize(
     ("setting", "message"),
     [
+        (
+            "rules: {tests/missing-mirror-test: warning}",
+            f'unknown rule "tests/missing-mirror-test"; removed because {REMOVED}',
+        ),
+        (
+            "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",
+            f'unknown rule "TST012"; removed because {REMOVED}',
+        ),
         (
             "rules: {private-symbol-import: warning}",
             'unknown rule "private-symbol-import"; renamed to '

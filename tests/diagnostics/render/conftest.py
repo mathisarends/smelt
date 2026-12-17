@@ -1,6 +1,6 @@
 import pytest
 
-from smelt.diagnostics.report import Report, RuleMeta
+from smelt.diagnostics.report import Report, RuleActivation, RuleMeta
 from smelt.diagnostics.violation import (
     Category,
     ImportLink,
@@ -72,6 +72,7 @@ RULES = [
         enabled_by_default=True,
         summary="A module imports a layer it may not depend on.",
         docs_url="https://example.test/rules/architecture/forbidden-layer-dependency",
+        activation=RuleActivation("default", "Enabled by default."),
     ),
     RuleMeta(
         code="layout/role-file",
@@ -81,6 +82,7 @@ RULES = [
         enabled_by_default=True,
         summary="A class with a role lives in another module.",
         docs_url="https://example.test/rules/layout/role-file",
+        activation=RuleActivation("default", "Enabled by default."),
     ),
 ]
 

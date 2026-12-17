@@ -225,3 +225,24 @@ def test_fix_renames_a_retired_name_in_test_support(tmp_path: Path) -> None:
     )
     report = check(tmp_path).report
     assert (report.violations, report.suppressed) == ([], 1)
+
+
+def test_fix_deletes_the_name_of_a_removed_rule(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        "class Port:  # smelt: ignore[tests/missing-mirror-test] -- legacy\n    pass\n",
+    )
+
+    [finding] = violations(tmp_path)
+    assert (finding.code, finding.hint) == (
+        "meta/unused-suppression",
+        "tests/missing-mirror-test was removed because a test file at the mirrored"
+        " path does not show that the module is tested; `smelt check --fix` deletes"
+        " it from the comment.",
+    )
+
+    apply_fixes(check(tmp_path), lambda: check(tmp_path))
+
+    assert (tmp_path / "app/api.py").read_text(encoding="utf-8") == (
+        "class Port:\n    pass\n"
+    )

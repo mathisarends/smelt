@@ -61,7 +61,6 @@ rules:
   typing/implicit-keyword-contract: warning
   idioms/conditional-dict-unpacking: warning
 
-  tests/missing-mirror-test: warning
   tests/missing-outcome-check: warning
   tests/unbounded-wait: error
 
@@ -77,6 +76,6 @@ overrides:
       frameworks/prefer-pydantic-model: warning
 
 ignore:
-  - rule: tests/missing-mirror-test
+  - rule: typing/implicit-keyword-contract
     paths: [src/billing/adapters/stripe.py]
-    reason: tests/adapters/test_payments.py covers the Stripe adapter as part of the payment flow.
+    reason: The adapter forwards the options of the Stripe client, which that library documents.

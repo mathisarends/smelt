@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.activation import POLICIES, REQUIREMENTS
+from smelt.rules.activation import POLICIES
 from smelt.rules.base import RuleSet
 
 if TYPE_CHECKING:
@@ -169,7 +169,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.randomness:NondeterministicTestData",
     "smelt.rules.testing.skips:MissingSkipReason",
     "smelt.rules.testing.fixtures:DuplicateFixtureName",
-    "smelt.rules.testing.untested:MissingMirrorTest",
     "smelt.rules.meta:UnusedAllowance",
     "smelt.rules.meta:UnusedSuppression",
     "smelt.rules.meta:SuppressionWithoutReason",
@@ -195,7 +194,6 @@ class _LazyRule:
         self.scope = str(metadata["scope"])
         self.enabled_by_default = bool(metadata["enabled_by_default"])
         self.activation = POLICIES.get(self.code)
-        self.requirement = REQUIREMENTS.get(self.code)
         self.architecture_scoped = bool(metadata["architecture_scoped"])
         self.fix_availability = FixAvailability(metadata["fix_availability"])
         self._target = str(metadata["target"])

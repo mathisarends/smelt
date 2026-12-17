@@ -81,6 +81,15 @@ declares `plugins` is a configuration error, even with an empty list.
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
 
+## Remove tests/missing-mirror-test
+
+The release after 0.25.0 removes `tests/missing-mirror-test` without a
+replacement. Delete it from `rules` and `ignore`; until then the configuration
+is rejected. `smelt config migrate` drops it from a version 2 file. Run
+`smelt check --select meta/unused-suppression --fix` to delete it from inline
+exceptions, and delete its entries from the debt file. Keep
+`tests.layout: mirror` to check where existing tests live.
+
 ## Use full rule names
 
 The catalog now has 114 built-in rules. Use the same qualified name in YAML,

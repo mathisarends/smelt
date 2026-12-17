@@ -165,11 +165,9 @@ class TestPackageBoundary:
 
 
 class TestImporterPolicy:
-    def test_subtree_selectors_end_in_a_double_star(self) -> None:
-        policy = ImporterPolicy(only=["app.cli", "app.migrations.**"])
-
-        assert policy.only == ["app.cli", "app.migrations.**"]
-
-    def test_selectors_are_dotted_names(self) -> None:
-        with pytest.raises(ValidationError):
-            ImporterPolicy(only=["app/cli"])
+    @pytest.mark.parametrize("selector", ["app/cli", "app.**.cli", "app.*"])
+    def test_only_a_trailing_double_star_extends_a_dotted_name(
+        self, selector: str
+    ) -> None:
+        with pytest.raises(ValidationError, match="is not a dotted module name"):
+            ImporterPolicy(only=[selector])

@@ -5,6 +5,7 @@ import os
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis import native
@@ -43,29 +44,89 @@ class PackageDir:
     source_root: str
 
 
+class _SourceReader:
+    """Reads project files through the store, each path and text only once."""
+
+    def __init__(self, root: Path, store: SourceStore) -> None:
+        self._root = root
+        self._store = store
+        self._texts: dict[str, str] = {}
+        self._lines: dict[str, list[str]] = {}
+        # The SHA-256 of texts another reader checked, by path.
+        self._observed: dict[str, str] = {}
+        self._relative_paths: dict[Path, str] = {}
+        self._resolved_paths: dict[Path, Path] = {}
+
+    def line(self, path: str, number: int) -> str:
+        if path not in self._lines:
+            self._lines[path] = self.read_text(path).splitlines()
+        lines = self._lines[path]
+        return lines[number - 1] if 0 < number <= len(lines) else ""
+
+    def relative(self, path: Path) -> str:
+        cached = self._relative_paths.get(path)
+        if cached is not None:
+            return cached
+        absolute = self.resolve(path)
+        try:
+            relative = absolute.relative_to(self._root).as_posix()
+        except ValueError:
+            try:
+                relative_path = Path(os.path.relpath(absolute, self._root))
+                relative = relative_path.as_posix()
+            except ValueError:  # different Windows drives
+                relative = absolute.as_posix()
+        self._relative_paths[path] = relative
+        return relative
+
+    def resolve(self, path: Path) -> Path:
+        resolved = self._resolved_paths.get(path)
+        if resolved is None:
+            resolved = self._store.resolve(path)
+            self._resolved_paths[path] = resolved
+        return resolved
+
+    def read_text(self, path: str) -> str:
+        cached = self._texts.get(path)
+        if cached is None:
+            # Python accepts a UTF-8 BOM, commonly written by Windows editors.
+            try:
+                cached = self._store.read_text(self._root / path, encoding="utf-8-sig")
+            except (OSError, UnicodeError) as exc:
+                raise AnalysisError(f"cannot read source {path}: {exc}") from exc
+            expected = self._observed.get(path)
+            if expected and hashlib.sha256(cached.encode()).hexdigest() != expected:
+                msg = "source changed since the check; run the check again"
+                raise AnalysisError(msg)
+            self._texts[path] = cached
+        return cached
+
+    def observe(self, digests: Mapping[str, str]) -> None:
+        self._observed.update(digests)
+
+
+def _no_files() -> Mapping[str, Any]:
+    return MappingProxyType({})
+
+
 @dataclass(frozen=True)
 class FileIndex:
     root: Path
     config: SmeltConfig
-    sources: dict[str, SourceFile] = field(default_factory=dict)
-    packages: dict[str, PackageDir] = field(default_factory=dict)
-    tests: dict[str, TestFile] = field(default_factory=dict)
+    sources: Mapping[str, SourceFile] = field(default_factory=_no_files)
+    packages: Mapping[str, PackageDir] = field(default_factory=_no_files)
+    tests: Mapping[str, TestFile] = field(default_factory=_no_files)
     # The other Python files below the test roots, such as shared fakes.
-    test_support: dict[str, TestFile] = field(default_factory=dict)
-    missing_root_packages: list[str] = field(default_factory=list)
+    test_support: Mapping[str, TestFile] = field(default_factory=_no_files)
+    missing_root_packages: tuple[str, ...] = ()
     # YAML files by name alone, listed when a file naming policy reads them.
     yaml_paths: tuple[str, ...] = ()
     store: SourceStore = field(default_factory=SourceStore, repr=False)
-    _text_cache: dict[str, str] = field(default_factory=dict, repr=False)
-    _line_cache: dict[str, list[str]] = field(default_factory=dict, repr=False)
-    # The SHA-256 of texts another reader checked, by path.
-    _observed: dict[str, str] = field(default_factory=dict, repr=False)
-    _relative_paths: dict[Path, str] = field(default_factory=dict, repr=False)
-    _resolved_paths: dict[Path, Path] = field(default_factory=dict, repr=False)
-    _test_root_paths: dict[str, bool] = field(default_factory=dict, repr=False)
+    _reader: _SourceReader = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "root", self.store.resolve(self.root))
+        object.__setattr__(self, "_reader", _SourceReader(self.root, self.store))
 
     @classmethod
     def discover(
@@ -128,37 +189,20 @@ class FileIndex:
         return cls(
             root=base,
             config=config,
-            sources=sources,
-            packages=packages,
-            tests=tests,
-            test_support=test_support,
-            missing_root_packages=list(inventory["missing_root_packages"]),
+            sources=MappingProxyType(sources),
+            packages=MappingProxyType(packages),
+            tests=MappingProxyType(tests),
+            test_support=MappingProxyType(test_support),
+            missing_root_packages=tuple(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             store=store,
         )
 
     def relative(self, path: Path) -> str:
-        cached = self._relative_paths.get(path)
-        if cached is not None:
-            return cached
-        absolute = self.resolve_path(path)
-        try:
-            relative = absolute.relative_to(self.root).as_posix()
-        except ValueError:
-            try:
-                relative_path = Path(os.path.relpath(absolute, self.root))
-                relative = relative_path.as_posix()
-            except ValueError:  # different Windows drives
-                relative = absolute.as_posix()
-        self._relative_paths[path] = relative
-        return relative
+        return self._reader.relative(path)
 
     def resolve_path(self, path: Path) -> Path:
-        resolved = self._resolved_paths.get(path)
-        if resolved is None:
-            resolved = self.store.resolve(path)
-            self._resolved_paths[path] = resolved
-        return resolved
+        return self._reader.resolve(path)
 
     @cached_property
     def by_path(self) -> dict[str, SourceFile]:
@@ -169,7 +213,9 @@ class FileIndex:
 
     def is_test_path(self, path: str) -> bool:
         """Recognize tests even when a test root overlaps a source package."""
-        return path in self.tests or self._under_test_root(path)
+        return path in self.tests or any(
+            Path(path).is_relative_to(root) for root in self.config.project.test_roots
+        )
 
     def path_for_module(self, module: str) -> str | None:
         source = self.sources.get(module)
@@ -179,38 +225,14 @@ class FileIndex:
         return package.path if package else None
 
     def read_text(self, path: str) -> str:
-        cached = self._text_cache.get(path)
-        if cached is None:
-            # Python accepts a UTF-8 BOM, commonly written by Windows editors.
-            try:
-                cached = self.store.read_text(self.root / path, encoding="utf-8-sig")
-            except (OSError, UnicodeError) as exc:
-                raise AnalysisError(f"cannot read source {path}: {exc}") from exc
-            expected = self._observed.get(path)
-            if expected and hashlib.sha256(cached.encode()).hexdigest() != expected:
-                msg = "source changed since the check; run the check again"
-                raise AnalysisError(msg)
-            self._text_cache[path] = cached
-        return cached
+        return self._reader.read_text(path)
 
     def observe(self, digests: Mapping[str, str]) -> None:
         """Record the texts another reader checked, so a later read rejects edits since."""
-        self._observed.update(digests)
-
-    def lines(self, path: str) -> list[str]:
-        if path not in self._line_cache:
-            self._line_cache[path] = self.read_text(path).splitlines()
-        return self._line_cache[path]
+        self._reader.observe(digests)
 
     def line(self, path: str, number: int) -> str:
-        lines = self.lines(path)
-        return lines[number - 1] if 0 < number <= len(lines) else ""
-
-    def sha256(self, path: str) -> str:
-        return hashlib.sha256(self.read_text(path).encode()).hexdigest()
-
-    def size(self, path: str) -> int:
-        return len(self.read_text(path).encode())
+        return self._reader.line(path, number)
 
     def all_python_paths(self) -> Iterator[str]:
         yield from (source.path for source in self.sources.values())
@@ -219,14 +241,3 @@ class FileIndex:
     def all_check_paths(self) -> Iterator[str]:
         yield from self.all_python_paths()
         yield from self.yaml_paths
-
-    def _under_test_root(self, path: str) -> bool:
-        # Import-policy rules ask once per import and contract.
-        under = self._test_root_paths.get(path)
-        if under is None:
-            under = any(
-                Path(path).is_relative_to(root)
-                for root in self.config.project.test_roots
-            )
-            self._test_root_paths[path] = under
-        return under
