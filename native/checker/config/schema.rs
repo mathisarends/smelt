@@ -356,7 +356,10 @@ impl Validator {
                 if matches!(input, Yaml::Int(3)) || matches!(input, Yaml::Float(v) if *v == 3.0) {
                     return Some(Value::from(3));
                 }
-                self.error(format!("Input should be 3, got {}", input.repr()));
+                if matches!(input, Yaml::Int(4) | Yaml::Float(4.0)) {
+                    return Some(Value::from(4));
+                }
+                self.error(format!("Input should be 3 or 4, got {}", input.repr()));
                 None
             }
             Ty::List(item) => self.sequence(item, input),

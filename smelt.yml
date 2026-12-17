@@ -1,50 +1,43 @@
 # yaml-language-server: $schema=smelt.schema.json
 # Run `uv run smelt check` from the repository root.
-version: 3
+version: 4
 
 project:
   root_packages: [smelt]
   source_roots: ["."]
   test_roots: [tests]
   exclude:
-    - path: "tests/fixtures/**"
-      reason: Deliberately violating example projects, checked by the test suite.
-    - path: "scripts/**"
-      reason: Maintainer schema and documentation generator, checked by Ruff and test_docs.
+    "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
+    "scripts/**": Maintainer schema and documentation generator, checked by Ruff and test_docs.
 
 architecture:
   # The documentation generator can use shared code without owning a layer.
   shared: [smelt.docs]
   composition_root: [smelt.__main__]
 
+  layer_root: smelt
+  default_third_party: allow
   layers:
     config:
-      path: config
       third_party: {default: deny, allow: [pydantic, pydantic_core, yaml]}
       may_depend_on: []
 
     model:
-      path: model
       may_depend_on: [config]
 
     analysis:
-      path: analysis
       may_depend_on: [config, model]
 
     diagnostics:
-      path: diagnostics
       may_depend_on: [config]
 
     rules:
-      path: rules
       may_depend_on: [analysis, config, diagnostics, model]
 
     engine:
-      path: engine
       may_depend_on: [analysis, config, diagnostics, model, rules]
 
     cli:
-      path: cli
       may_depend_on: [analysis, config, diagnostics, engine, model, rules]
 
   importers:
@@ -62,8 +55,7 @@ architecture:
     transitive: true
 
   packages:
-    model-api:
-      match: smelt.model
+    - match: smelt.model
       required: [architecture]
       public: ['.']
       symbols:
@@ -90,20 +82,17 @@ style:
   dataclass_options: [slots]
 
 overrides:
-  config-inputs:
-    match: smelt.config
+  - match: smelt.config
     rules:
       frameworks/prefer-pydantic-model: hint
 
-  analysis-errors:
-    match: smelt.analysis
+  - match: smelt.analysis
     style:
       errors: {base: smelt.analysis.errors.AnalysisError}
     rules:
       modeling/prefer-domain-exception: warning
 
-  type-dispatch:
-    match: smelt.rules.structure
+  - match: smelt.rules.structure
     style:
       type_dispatch: {style: match, min_branches: 3}
 

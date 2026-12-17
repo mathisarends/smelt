@@ -157,6 +157,9 @@ class RuleSettings:
         seen: dict[tuple[str, str], tuple[str, bool]] = {}
         issues: list[ConfigIssue] = []
         for contract in ctx.contracts.resolved:
+            if contract.spec.override_order:
+                # V4 applies the matching settings in priority order below.
+                continue
             for code, setting in self._packages[contract.name].items():
                 value = (setting.value, setting.broad and setting.value != "off")
                 previous = seen.setdefault((contract.package, code), value)
@@ -500,7 +503,7 @@ class RuleSettings:
                     if module == contract.package
                     or module.startswith(contract.package + ".")
                 ),
-                key=lambda contract: len(contract.package),
+                key=lambda contract: contract.priority,
             )
             for contract in candidates:
                 # A cap in the override still applies to the rule its policy enables.

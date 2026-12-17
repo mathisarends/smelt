@@ -132,12 +132,13 @@ pub fn missing_paths(
     }
     unmatched_member_globs(config, root)?;
     let contracts = config["__structure__"]["contracts"].as_object();
-    // Two overrides of one package may set conflicting policies.
+    // Unordered overrides can conflict. V4 resolves each option by priority.
     let mut overridden: HashSet<&str> = HashSet::new();
     for contract in resolved {
         let spec = &contracts.and_then(|contracts| contracts.get(&contract.name));
-        if spec.is_some_and(|spec| spec["__style_override__"] == true)
-            && !overridden.insert(contract.package.as_str())
+        if spec.is_some_and(|spec| {
+            spec["__style_override__"] == true && spec.get("__override_order__").is_none()
+        }) && !overridden.insert(contract.package.as_str())
         {
             return Err(());
         }

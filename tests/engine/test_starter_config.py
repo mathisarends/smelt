@@ -43,10 +43,12 @@ class TestRenderConfig:
 
         rendered = render_config(inferred)
 
-        assert "third_party: allow" in rendered
+        assert "version: 4" in rendered
+        assert "feature_path: domain" in rendered
+        assert "default_third_party: allow" in rendered
         assert "third_party: {default: deny" in rendered
         assert "transitive: false  # direct imports only" in rendered
-        assert "    allow: []" in rendered
+        assert "    allow: {}" in rendered
         assert "pair applies to ALL features" not in rendered
 
     def test_rendered_config_is_valid(self, tmp_path: Path) -> None:
@@ -87,15 +89,13 @@ class TestRenderConfig:
         assert inferred is not None
 
         rendered = render_config(inferred)
-        uncommented = (
-            rendered.replace("allow: []  #", "allow:  #")
-            .replace("    #   - from", "      - from")
-            .replace("    #     to", "        to")
+        uncommented = rendered.replace("allow: {}  #", "allow:  #").replace(
+            "    #   orders.", "      orders."
         )
         config, _ = load_rendered(tmp_path, uncommented)
 
         [allowance] = config.architecture.cross_feature.allow
-        assert "    #   - from: orders.application\n" in rendered
+        assert "    #   orders.application: [cart.application]\n" in rendered
         assert isinstance(allowance, CrossFeatureAllowance)
         assert allowance.components() == (
             "orders",

@@ -27,6 +27,7 @@ from smelt.config.architecture import (
 from smelt.config.input_model import FrozenInputModel
 from smelt.config.patterns import DOTTED_NAME, check_dotted
 
+type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
 type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
@@ -36,6 +37,7 @@ type Permission = Literal["allow", "forbid"]
 type StrEnumValueStyle = Literal["auto", "explicit"]
 
 ALL_RULES = "ALL"
+_ORDERED_VERSION = 4
 _RULE_CODE = re.compile(r"^[A-Z]+[0-9]+$")
 _RULE_NAME = re.compile(
     r"^[a-z][a-z0-9]*(-[a-z0-9]+)*(/([a-z][a-z0-9]*(-[a-z0-9]+)*)?)?$"
@@ -635,6 +637,7 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
     rules: dict[str, RuleSetting] = Field(default_factory=dict)
     _style_location: str | None = PrivateAttr(default=None)
     _style_override: bool = PrivateAttr(default=False)
+    _override_order: int = PrivateAttr(default=0)
 
     @property
     def style_location(self) -> str | None:
@@ -646,10 +649,19 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
         """Whether the style comes from an explicit package override."""
         return self._style_override
 
-    def with_style_location(self, location: str, *, override: bool = False) -> Self:
+    @property
+    def override_order(self) -> int:
+        """One-based declaration order in v4, zero for unordered policies."""
+        return self._override_order
+
+    def with_style_location(
+        self, location: str, *, override: bool = False, order: int | None = None
+    ) -> Self:
         policy = self.model_copy()
         policy._style_location = location
         policy._style_override = override
+        if order is not None:
+            policy._override_order = order
         return policy
 
 
@@ -837,7 +849,7 @@ class MemberStructureConfig(_ReasonedStyle, RuleLimits):
 class MemberConfig(FrozenInputModel):
     """A workspace member's own smelt.yml, refining the root policy for its files."""
 
-    version: Literal[3] | None = None
+    version: ConfigVersion | None = None
     project: MemberProjectConfig = Field(default_factory=MemberProjectConfig)
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
     overrides: dict[str, StyleOverride] = Field(default_factory=dict)
@@ -875,7 +887,7 @@ class MemberConfig(FrozenInputModel):
     def _compile_policy(self) -> Self:
         packages = self.architecture.packages if self.architecture else {}
         style = self.style
-        contracts = _combine_packages(packages, self.overrides)
+        contracts = _combine_packages(packages, self.overrides, version=self.version)
         self._structure = MemberStructureConfig(
             **style.model_dump(by_alias=True),
             contracts=contracts,
@@ -925,7 +937,7 @@ class MemberConfig(FrozenInputModel):
 
 
 class SmeltConfig(FrozenInputModel):
-    version: Literal[3]
+    version: ConfigVersion
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)
     style: StyleConfig = Field(default_factory=StyleConfig)
@@ -974,7 +986,9 @@ class SmeltConfig(FrozenInputModel):
             object.__setattr__(self, "tests", self.tests.model_copy(update=parameters))
         self._structure = StructureConfig(
             **style.model_dump(by_alias=True),
-            contracts=_combine_packages(architecture.packages, self.overrides),
+            contracts=_combine_packages(
+                architecture.packages, self.overrides, version=self.version
+            ),
             canonical_exports=architecture.canonical_exports,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1071,7 +1085,14 @@ class SmeltConfig(FrozenInputModel):
 def _combine_packages(
     boundaries: Mapping[str, PackageBoundary],
     overrides: Mapping[str, StyleOverride],
+    *,
+    version: ConfigVersion | None,
 ) -> dict[str, PackageContract]:
+    positions = (
+        {name: index for index, name in enumerate(overrides, 1)}
+        if version == _ORDERED_VERSION
+        else {}
+    )
     contracts = {}
     for name in dict.fromkeys((*boundaries, *overrides)):
         if not name.strip():
@@ -1110,7 +1131,9 @@ def _combine_packages(
         if override:
             contract = _with_limits(contract, override.rules)
         contracts[name] = (
-            contract.with_style_location(f"overrides.{name}", override=True)
+            contract.with_style_location(
+                f"overrides.{name}", override=True, order=positions.get(name)
+            )
             if override
             else contract
         )

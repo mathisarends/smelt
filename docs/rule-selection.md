@@ -163,8 +163,10 @@ rule with a required policy reports nothing where that policy is missing.
 Project `rules.<name>: off` disables that rule even under explicit selection.
 Package overrides use the same rule names, and the closest package entry wins;
 they can disable a global rule, change severity or enable it locally. CLI ignores
-apply across the run. Duplicate rule entries and conflicting settings for
-the same concrete package are config errors.
+apply across the run. Duplicate keys in a single rules map are errors.
+Version 3 rejects conflicting overrides for the same concrete package.
+In version 4, the pattern with more literal segments wins for each rule,
+then the later declaration. See [package overrides](configuration.md#version-4).
 
 `architecture/uncovered-source` is a guard. Enable it with
 `rules: {architecture/uncovered-source: error}` in the root config, or for one

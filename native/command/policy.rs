@@ -6,6 +6,7 @@
 use super::finding::Severity;
 use super::validate::Inventory;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared};
+use crate::checker::config::override_priority;
 use crate::checker::patterns::ModulePattern;
 use serde::Deserialize;
 use serde_json::Value;
@@ -616,6 +617,12 @@ impl<'a> Policy<'a> {
     ) -> Result<(), ()> {
         let mut seen: HashMap<(&str, &str), (&str, bool)> = HashMap::new();
         for contract in resolved {
+            if self.config["__structure__"]["contracts"][&contract.name]
+                .get("__override_order__")
+                .is_some()
+            {
+                continue;
+            }
             let Some(settings) = self.package(&contract.name) else {
                 continue;
             };
@@ -823,7 +830,14 @@ impl<'a> Policy<'a> {
                             .is_some_and(|rest| rest.starts_with('.'))
                 })
                 .collect();
-            candidates.sort_by_key(|contract| contract.package.len());
+            candidates.sort_by_key(|contract| {
+                let spec = &self.config["__structure__"]["contracts"][&contract.name];
+                override_priority(
+                    &contract.package,
+                    spec["match"].as_str().unwrap_or_default(),
+                    spec["__override_order__"].as_u64().unwrap_or_default(),
+                )
+            });
             packages.extend(candidates.iter().filter_map(|contract| {
                 self.packages
                     .iter()
