@@ -11,12 +11,10 @@ from smelt.analysis.context import AnalysisContext
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import outdated_violations
 from smelt.diagnostics.legacy_codes import V2_NAMES
-from smelt.diagnostics.violation import Category
 from smelt.engine.exception_sites import exception_sites
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
-from smelt.rules.project import ProjectRule
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     migration_catalog,
@@ -109,7 +107,7 @@ class _ReviewRuleSet(RuleSet):
 
 
 def review_rules(loaded: LoadedConfig) -> RuleReview:
-    rules = _review_catalog(loaded)
+    rules = _review_catalog()
     ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
     # Merged names can enable a former rule without its policy. The comparison
     # leaves that rule out, and the converted file is validated in full.
@@ -117,9 +115,8 @@ def review_rules(loaded: LoadedConfig) -> RuleReview:
     settings.validate_packages(ctx)
 
     groups: dict[str, list[RuleContract]] = defaultdict(list)
-    for builtin in rules.rules:
-        if builtin.category != Category.PROJECT:
-            groups[v3_rule_name(builtin.name)].append(builtin)
+    for former in rules.rules:
+        groups[v3_rule_name(former.name)].append(former)
 
     changes: list[str] = []
     decisions: list[str] = []
@@ -157,7 +154,7 @@ def review_rules(loaded: LoadedConfig) -> RuleReview:
     return RuleReview(tuple(changes), tuple(decisions))
 
 
-def _review_catalog(loaded: LoadedConfig) -> RuleSet:
+def _review_catalog() -> RuleSet:
     """Reconstruct v2 selection and activation without shipping its detectors."""
     current = {rule.name: rule for rule in build_rule_set(lazy=True).rules}
     rules: list[RuleContract] = []
@@ -169,7 +166,6 @@ def _review_catalog(loaded: LoadedConfig) -> RuleSet:
         if code in _V2_POLICY:
             rule.__dict__["activation"] = _V2_POLICY[code]
         rules.append(rule)
-    rules.extend(ProjectRule(declaration) for declaration in loaded.project_rules)
     return _ReviewRuleSet(rules)
 
 
@@ -290,7 +286,7 @@ def _review_exceptions(
                 )
             continue
         target = v3_rule_name(rule.name)
-        if rule.category != Category.PROJECT and len(groups.get(target, [])) > 1:
+        if len(groups.get(target, [])) > 1:
             decisions.append(
                 f"{location}: {selector} would also suppress other findings under {target}; "
                 f"write {target} to accept that scope or remove the exception ({exception.reason})"
@@ -316,9 +312,6 @@ def _changed_selection(selector: str, rules: RuleSet) -> bool:
 
 def _policies(loaded: LoadedConfig) -> Iterator[str]:
     config = loaded.config
-    for declaration in loaded.project_rules:
-        if declaration.name.startswith("api/"):
-            yield f"plugins: move {declaration.name} out of the new built-in api family"
     for scope in debt_scopes(config):
         # An empty baseline has nothing to review; the migration converts it.
         if outdated_violations(loaded.root / scope.path, store=loaded.source):
