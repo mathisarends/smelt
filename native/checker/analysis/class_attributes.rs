@@ -7,10 +7,11 @@
 use super::bindings::{BindingCounts, Coverage, qualified_name};
 use super::namespace::{Namespace, resolve_export};
 use super::nodes::{parse_eval, subscript_parts};
+use super::walk::{TreeNode, nodes_below};
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
-use ruff_python_ast::{Expr, Operator, Stmt, StmtClassDef, StmtFunctionDef};
+use ruff_python_ast::{Expr, ExprContext, Operator, Stmt, StmtClassDef, StmtFunctionDef};
 use std::collections::{HashMap, HashSet};
 
 // Alias and inheritance chains are short; a longer one is more likely a cycle.
@@ -73,6 +74,17 @@ pub enum Lookup {
     Dynamic,
 }
 
+/// What a name declared on a class and its project bases is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MemberRole {
+    /// A function defined in a class body, other than a property.
+    Method,
+    /// Any other declared attribute, such as a field or a property.
+    Field,
+    /// Not declared in the project, or decided at runtime.
+    Unknown,
+}
+
 /// A value's project class types: as an instance, and as a collection's elements.
 #[derive(Clone, Default)]
 pub struct Value {
@@ -83,9 +95,14 @@ pub struct Value {
 struct ClassFacts<'a> {
     module: &'a str,
     names: HashSet<&'a str>,
+    /// Functions defined in the class body, other than properties.
+    methods: HashSet<&'a str>,
     /// Annotated attributes, `__init__` parameters assigned to the receiver and
     /// property return types.
     annotations: HashMap<&'a str, &'a Expr>,
+    /// The callee of the only assignment `__init__` makes to an attribute, when
+    /// that assignment calls it: `self.tabs = Tabs()`.
+    constructed: HashMap<&'a str, &'a Expr>,
     bases: Vec<&'a Expr>,
     dynamic: bool,
 }
@@ -210,6 +227,46 @@ impl<'a> ClassAttributes<'a> {
         found
     }
 
+    /// The one project class an attribute holds on an instance of `class`: its
+    /// declared type, or the class `__init__` calls in its only assignment.
+    pub fn attribute_class(&self, class: &str, attribute: &str) -> Option<String> {
+        let Definition::Class(class) = self.definition(class)? else {
+            return None;
+        };
+        if let Some((module, annotation)) = self.attribute_annotation(&class, attribute, 0) {
+            let [only]: [String; 1] = self
+                .classes(module, annotation, &HashSet::new(), 0)?
+                .try_into()
+                .ok()?;
+            return Some(only);
+        }
+        let (module, callee) = self.constructed_attribute(&class, attribute, 0)?;
+        match self.definition(&self.qualified(module, callee, &HashSet::new())?)? {
+            Definition::Class(built) => Some(built),
+            _ => None,
+        }
+    }
+
+    /// Whether `name` is a method or another attribute of `class` or its project bases.
+    pub fn member_role(&self, class: &str, name: &str) -> MemberRole {
+        let Some(Definition::Class(class)) = self.definition(class) else {
+            return MemberRole::Unknown;
+        };
+        match self.lookup(&class, name) {
+            Lookup::Declared(owner) => {
+                if self
+                    .class(&owner)
+                    .is_some_and(|facts| facts.methods.contains(name))
+                {
+                    MemberRole::Method
+                } else {
+                    MemberRole::Field
+                }
+            }
+            Lookup::Missing | Lookup::Dynamic => MemberRole::Unknown,
+        }
+    }
+
     /// Whether `class` or one of its project bases declares `attribute`.
     pub fn lookup(&self, class: &str, attribute: &str) -> Lookup {
         self.lookup_at(class, attribute, 0)
@@ -261,6 +318,25 @@ impl<'a> ClassAttributes<'a> {
                 .try_into()
                 .ok()?;
             self.attribute_annotation(&base, attribute, depth + 1)
+        })
+    }
+
+    fn constructed_attribute(
+        &self,
+        class: &str,
+        attribute: &str,
+        depth: usize,
+    ) -> Option<(&'a str, &'a Expr)> {
+        let facts = self.class(class).filter(|_| depth < MAX_DEPTH)?;
+        if let Some(&callee) = facts.constructed.get(attribute) {
+            return Some((facts.module, callee));
+        }
+        facts.bases.iter().find_map(|base| {
+            let [base]: [String; 1] = self
+                .classes(facts.module, base, &HashSet::new(), 0)?
+                .try_into()
+                .ok()?;
+            self.constructed_attribute(&base, attribute, depth + 1)
         })
     }
 
@@ -492,7 +568,9 @@ fn class_facts<'a>(
     let mut facts = ClassFacts {
         module,
         names: HashSet::new(),
+        methods: HashSet::new(),
         annotations: HashMap::new(),
+        constructed: HashMap::new(),
         dynamic: bases.iter().any(|base| {
             qualified_name(base, bindings).is_some_and(|name| TYPED_DICTS.contains(&name.as_str()))
         }),
@@ -534,6 +612,9 @@ fn class_facts<'a>(
                 if property && let Some(returns) = &method.returns {
                     facts.annotations.insert(name, returns);
                 }
+                if !property {
+                    facts.methods.insert(name);
+                }
                 if name == "__init__" {
                     initializer_fields(method, &mut facts);
                 }
@@ -570,6 +651,19 @@ fn initializer_fields<'a>(method: &'a StmtFunctionDef, facts: &mut ClassFacts<'a
         })
         .collect();
     let written = BindingCounts::of_statements(&method.body);
+    let mut assigned: HashMap<&str, usize> = HashMap::new();
+    for node in method
+        .body
+        .iter()
+        .flat_map(|statement| nodes_below(TreeNode::Statement(statement)))
+    {
+        if let TreeNode::Expression(Expr::Attribute(target)) = node
+            && target.ctx == ExprContext::Store
+            && matches!(target.value.as_ref(), Expr::Name(name) if name.id.as_str() == receiver)
+        {
+            *assigned.entry(target.attr.as_str()).or_default() += 1;
+        }
+    }
     for statement in &method.body {
         let (targets, annotation, value): (&[Expr], _, _) = match statement {
             Stmt::Assign(node) => (&node.targets, None, node.value.as_ref()),
@@ -602,6 +696,10 @@ fn initializer_fields<'a>(method: &'a StmtFunctionDef, facts: &mut ClassFacts<'a
             };
             if let Some(annotation) = annotation.or(parameter) {
                 facts.annotations.entry(attribute).or_insert(annotation);
+            } else if let Expr::Call(call) = value
+                && assigned.get(attribute) == Some(&1)
+            {
+                facts.constructed.insert(attribute, &call.func);
             }
         }
     }

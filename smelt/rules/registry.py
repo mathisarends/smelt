@@ -159,6 +159,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.mocking:ExcessiveTestPatches",
     "smelt.rules.testing.mocking:DuplicateTestDouble",
     "smelt.rules.testing.mocking:MissingMockSpec",
+    "smelt.rules.testing.mocking:StubbedSubject",
     "smelt.rules.testing.outcomes:TestWithoutOutcomeCheck",
     "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
     "smelt.rules.testing.outcomes:EchoedExpectation",

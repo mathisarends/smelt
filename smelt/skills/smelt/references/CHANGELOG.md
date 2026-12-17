@@ -57,6 +57,28 @@ before-and-after example.
   inline exceptions. `tests.layout: mirror` and
   [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
   [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
+- New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
+  reports a test that replaces part of the production object it tests and then
+  calls it: a method of the class (`kind: method`, private clocks included) or a
+  chain through a private attribute (`kind: private_collaborator`), by attribute
+  assignment of a mock, lambda or function, `patch.object` or
+  `monkeypatch.setattr`/`delattr`. Receivers use the instance provenance of
+  `tests/private-access`. Mock receivers, test classes, spies that call the
+  original, non-callable values and classes the test only constructs are not
+  reported. Findings group by the replaced seam; inject that collaborator through
+  the constructor instead. Enable it with `rules: {tests/stubbed-subject: warning}`.
+- `tests/private-access` now knows more instances. It follows one call to an
+  unambiguous same-file helper (its return annotation or a consistent known
+  constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
+  It types a public attribute one hop deep from its class annotation or the only
+  constructor call `__init__` assigns, so `browser.tabs._attach()` is reported.
+  Private names in `monkeypatch.setattr`/`delattr(obj, "_name", ...)`,
+  `patch.object(obj, "_name")` and `mocker.patch.object(obj, "_name")` on
+  production modules, classes and known instances are reported as access
+  `patch`, with a hint to inject the collaborator instead. Replacing a private
+  constant with a literal is not reported.
+  **Compatibility:** projects with this rule enabled see more findings; record
+  deliberate exceptions with a reason rather than as debt.
 - New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
   reports tests whose every outcome check compares a result with a value the
   test configured itself: a mock's `return_value` (`kind: mock_return`) or a
@@ -66,6 +88,13 @@ before-and-after example.
   independent check keeps a test. Several values configured for one callable,
   replaced clocks and positive validation tests named for acceptance are not
   reported. Enable it with `rules: {tests/echoed-expectation: warning}`.
+- `tests/missing-mock-spec` follows mocks that fixtures return or yield, in the
+  same file and in `conftest.py`, to the tests that use them; the finding stays
+  on the construction. It also reports a `SimpleNamespace` that holds a mock or
+  lambda, directly or nested, when it is passed to a production constructor or
+  function, directly or through a local name. `patch` without `autospec` stays
+  out: a string target's kind is unknown and the patch rules report those lines.
+  **Compatibility:** projects with this rule enabled see more findings.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only

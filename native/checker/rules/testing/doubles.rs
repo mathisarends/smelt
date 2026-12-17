@@ -1,5 +1,5 @@
 //! Reviews for dispersed port doubles and unspecced object mocks.
-use super::Report;
+use super::{Report, TestProject, is_production};
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::analysis::namespace::{Namespace, namespace_of, resolve_dotted};
 use crate::checker::analysis::workspace::member_for_path;
@@ -155,7 +155,31 @@ fn base_name(base: &Expr, bindings: &HashMap<String, String>) -> Option<String> 
     }
 }
 
-pub(super) fn missing_mock_specs(report: &Report<'_, '_>) -> Vec<Violation> {
+pub(super) fn missing_mock_specs(
+    report: &Report<'_, '_>,
+    project: &TestProject<'_>,
+) -> Vec<Violation> {
+    let module = report.module;
+    let mut found = unspecced_mocks(report);
+    let mut seen = HashSet::new();
+    for double in &module.namespace_doubles {
+        let parts: Vec<&str> = double.callee.split('.').collect();
+        if !is_production(&parts, project) || !seen.insert(double.node.start()) {
+            continue;
+        }
+        found.push(report.at_place(
+            "SimpleNamespace stands in for an object without a spec".to_owned(),
+            double.node.start(),
+            json!({"constructor": "types.SimpleNamespace", "passed_to": double.callee}),
+            "Pass a fake of the collaborator's type, or a mock created with create_autospec or a spec, instead of a SimpleNamespace holding mocks.",
+        ));
+    }
+    found.sort_by_key(|violation| (violation.line, violation.column));
+    found
+}
+
+/// Unspecced mock constructions that some test or fixture uses as an object.
+fn unspecced_mocks(report: &Report<'_, '_>) -> Vec<Violation> {
     let module = report.module;
     module.calls.iter().filter_map(|call| {
         let name = call.qualified.rsplit('.').next()?;
@@ -177,7 +201,7 @@ pub(super) fn missing_mock_specs(report: &Report<'_, '_>) -> Vec<Violation> {
         }
         let (line, column) = module.parsed.text.position(usize::from(node.start()));
         let origin = format!("{}:{line}:{column}", module.path);
-        module.mock_object_uses.contains(&origin).then(|| report.at_place(
+        module.project_mock_uses.contains(&origin).then(|| report.at_place(
             format!("{name} stands in for an object without a spec"),
             node.start(),
             json!({"constructor": call.qualified}),

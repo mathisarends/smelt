@@ -208,6 +208,7 @@ rules:
   tests/parameter-dependent-branch: warning
   tests/private-access: error
   tests/string-patch-target: error
+  tests/stubbed-subject: warning
   tests/unbounded-wait: error
   tests/vacuous-assertion: error
 

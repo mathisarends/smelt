@@ -19,6 +19,7 @@ RULES_SINCE_V3 = frozenset(
         "docs/excess-instruction-words",
         "layout/forbidden-comment",
         "tests/echoed-expectation",
+        "tests/stubbed-subject",
     }
 )
 # Rules the v3 catalog decision lists that were removed later.
