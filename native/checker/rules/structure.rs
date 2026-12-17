@@ -23,7 +23,6 @@ mod private_access;
 mod required_modules;
 mod settings_defaults;
 mod test_location;
-mod untested;
 mod workspace_layout;
 
 use crate::checker::analysis::architecture::ArchitectureModel;
@@ -46,7 +45,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 30] = [
+pub const STRUCTURE_RULES: [&str; 29] = [
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -70,7 +69,6 @@ pub const STRUCTURE_RULES: [&str; 30] = [
     "modeling/duplicate-class-name",
     "modeling/prefer-error-name",
     "tests/misplaced-test",
-    "tests/missing-mirror-test",
     "typing/duplicate-literal-type",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
@@ -239,7 +237,6 @@ fn rule_findings<'r>(
             "modeling/duplicate-class-name" => class_names::check(context),
             "modeling/prefer-error-name" => error_names::check(context),
             "tests/misplaced-test" => test_location::check(context),
-            "tests/missing-mirror-test" => untested::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),
             "typing/literal-duplicates-enum" => literal_types::check_enum_duplicates(context),
             "visibility/prefer-private-symbol" => {

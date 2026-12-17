@@ -14,6 +14,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   rule entry left over. The editor schema now flags any rule name outside the
   catalog. Policies without `plugins` keep their findings and policy hash.
   [Upgrade steps and alternatives](docs/upgrading.md#remove-project-defined-rules).
+- **Breaking:** `tests/missing-mirror-test` (formerly TST012) was removed. It
+  reported modules without a test file at their mirrored path, and a file there
+  does not show that the module is tested: the quickest fix was a test that
+  proves nothing. A configuration that still names the rule fails and says why;
+  delete it from `rules` and `ignore`. `smelt check --fix` deletes it from
+  inline exceptions. `tests.layout: mirror` and
+  [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
+  [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
 - `tests/private-access` now knows more instances. It follows one call to an
   unambiguous same-file helper (its return annotation or a consistent known
   constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
@@ -159,9 +167,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   judge their imports. Projects can see new findings in these files.
   `check --show-coverage` lists them, and the coverage counts gain
   `test_support`.
-- The guide and the repair text of `tests/missing-mirror-test` name `smelt debt`
-  instead of the removed `smelt adopt` and state that the rule needs
-  `tests.layout: mirror`.
 - `smelt context` lists only the dependency policies that concern the target:
   the importer policies whose `only` list matches it, the optional extras that
   name it as an entry, and the entry points that load it at startup with the
@@ -200,14 +205,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   overrides or their `rules`. Anchors survive the conversion; a nested `style`
   gets its own anchor when an entry overrides one inherited setting. Errors
   name the configuration file they come from.
-- `tests/missing-mirror-test` names its requirement `tests.layout: mirror`.
-  `smelt explain` shows it under `Requires`, and without the layout
-  `smelt rules --unconfigured` lists the rule as `needs policy` instead of a
-  ready rule with 0 findings. With the layout, `--counts` names it as the next
-  step with its number of findings. Declaring the layout still does not enable
-  the rule. **Compatibility:** after a complete check,
-  `meta/missing-rule-policy` warns when a configuration enables the rule
-  without the layout, where it checked nothing before.
 - `smelt rules --unconfigured --counts` no longer recommends a framework
   rule as ready when no source module imports the library it reviews
   (`fastapi_canon`, `dishka`, `pydantic` or `pydantic_settings`). Those rules
@@ -649,7 +646,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
 - Changed and staged checks refresh IMP004 findings and their historical
   comparison when a listed dependency changes in the Python environment.
 
-- [TST012](docs/rules/tests/missing-mirror-test.md) can report a source module with behaviour that
+- TST012 can report a source module with behaviour that
   has no test at its mirrored path under `tests.layout: mirror`. Enable
   `tests/missing-mirror-test` in `rules`.
 

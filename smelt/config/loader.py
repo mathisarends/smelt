@@ -81,7 +81,10 @@ class LoadedConfig:
     warnings: tuple[ConfigIssue, ...] = ()
     source: SourceStore | None = None
     inputs: tuple[Path, ...] = ()
-    origins: dict[str, str] = field(default_factory=dict)
+    # The file that declares each key, by the key's location.
+    origins: Mapping[str, str] = field(
+        default_factory=lambda: types.MappingProxyType({})
+    )
     member: str | None = None  # the workspace member whose config was selected
     rule_sources: tuple[str, ...] = ()
     # The pkg: name of each base read from an installed package, by its path.
@@ -101,7 +104,7 @@ class LoadedConfig:
         return _with_origins(
             error,
             ConfigComposition(
-                raw={"members": self.config.members}, origins=self.origins
+                raw={"members": self.config.members}, origins=dict(self.origins)
             ),
             self.package_labels,
         ).relative_to(self.root)
@@ -124,7 +127,7 @@ class LoadedConfig:
 
     def source_for(self, location: str) -> str | None:
         """The nearest explicitly declared key's file."""
-        composition = ConfigComposition(origins=self.origins)
+        composition = ConfigComposition(origins=dict(self.origins))
         return composition.source_for(location)
 
 
@@ -317,7 +320,7 @@ def _load_selected(
         warnings=(*warnings, *misplaced),
         source=store,
         inputs=tuple(composed.files),
-        origins=composed.origins,
+        origins=types.MappingProxyType(composed.origins),
         member=member,
         rule_sources=tuple(composed.rule_sources),
         package_labels=types.MappingProxyType(labels),
