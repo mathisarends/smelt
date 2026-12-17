@@ -178,6 +178,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.mocking:StubbedSubject",
     "smelt.rules.testing.outcomes:TestWithoutOutcomeCheck",
     "smelt.rules.testing.outcomes:TestOnlyChecksPossiblyEmptyData",
+    "smelt.rules.testing.outcomes:EchoedExpectation",
     "smelt.rules.testing.timing:UnboundedTestWait",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
     "smelt.rules.testing.cases:ParameterDependentBranch",

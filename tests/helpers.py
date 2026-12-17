@@ -17,6 +17,7 @@ RULES_SINCE_V3 = frozenset(
     {
         "complexity/unused-definition",
         "layout/forbidden-comment",
+        "tests/echoed-expectation",
         "tests/stubbed-subject",
     }
 )

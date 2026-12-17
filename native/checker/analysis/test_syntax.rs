@@ -4,6 +4,7 @@ mod binding;
 mod cases;
 mod cleanup;
 mod deadlines;
+mod echoes;
 mod helpers;
 mod outcomes;
 mod scopes;
@@ -15,6 +16,7 @@ mod visitor;
 pub use awaits::call_only_async_mocks;
 pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
+pub use echoes::echoed_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use stubs::stubbed_subjects;
 pub use timing::unbounded_waits;
@@ -219,6 +221,8 @@ pub struct TestFunction<'a> {
     pub helpers: Vec<HelperCall<'a>>,
     pub replacements: Vec<SubjectReplacement<'a>>,
     pub subject_calls: Vec<SubjectCall<'a>>,
+    /// Calls whose result the test binds as an instance of a project class.
+    pub constructions: HashSet<NodeKey>,
     parents: HashMap<NodeKey, TreeNode<'a>>,
     call_names: HashMap<NodeKey, usize>,
 }
@@ -239,6 +243,7 @@ impl<'a> TestFunction<'a> {
             helpers: Vec::new(),
             replacements: Vec::new(),
             subject_calls: Vec::new(),
+            constructions: HashSet::new(),
             parents: HashMap::new(),
             call_names: HashMap::new(),
         }
