@@ -9,10 +9,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [0.26.0] - 2026-12-17
 
-Version 3 files keep working; YAML version 4 is optional. Two removals need a
+Version 3 files keep working; YAML version 4 is optional. Three removals need a
 change before you raise your pins:
-[project-defined rules](docs/upgrading.md#remove-project-defined-rules) and
-[`tests/missing-mirror-test`](docs/upgrading.md#remove-testsmissing-mirror-test).
+[project-defined rules](docs/upgrading.md#remove-project-defined-rules),
+[`tests/missing-mirror-test`](docs/upgrading.md#remove-testsmissing-mirror-test) and
+[`idioms/missing-broad-except-reason`](docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
 Entries marked **Compatibility** can change findings under an existing policy.
 
 ### Breaking changes in YAML version 4
@@ -42,6 +43,10 @@ before-and-after example.
 
 ### Other changes
 
+- The [optional house policy](policies/README.md) now forbids comments and module
+  docstrings and keeps other docstrings only on interfaces (`comments: forbid`,
+  `docstrings: interfaces`, `module_docstrings: forbid`). Projects that extend it
+  see new errors when they raise its version.
 - New opt-in
   [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md),
   the first rule of the new `docs` family: each `AGENTS.md` and `CLAUDE.md`,
@@ -64,6 +69,13 @@ before-and-after example.
   inline exceptions. `tests.layout: mirror` and
   [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
   [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
+- **Breaking:** `idioms/missing-broad-except-reason` (formerly IDM006) was removed.
+  It accepted any comment, so a handler that swallows every error passed with a
+  sentence of justification. Use Ruff's `BLE001`, which asks for the traceback or
+  a new raise. A configuration that still names the rule fails and says why;
+  delete it from `rules` and `ignore`. `smelt check --fix` deletes it from inline
+  exceptions.
+  [Upgrade notes](docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
 - New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
   reports a test that replaces part of the production object it tests and then
   calls it: a method of the class (`kind: method`, private clocks included) or a
@@ -1437,7 +1449,7 @@ No baseline rewrite is required. See the
   with private attributes. Mutations through other objects and tests are
   ignored. Enable it with `rules: {stateful-dataclass: hint}`; no automatic
   rewrite. Implements [#133](https://github.com/mathisarends/smelt/issues/133).
-- Optional review [SMT350](docs/rules/idioms/missing-broad-except-reason.md) `missing-broad-except-reason`
+- Optional review [SMT350](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/rules/idioms/missing-broad-except-reason.md) `missing-broad-except-reason`
   reports `except Exception`, `except BaseException`, tuples containing them
   and bare `except:` handlers without a comment explaining why they catch
   everything. Comments on the `except` line, directly above it or before or on

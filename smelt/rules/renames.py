@@ -150,6 +150,9 @@ _CURRENT_RENAMES = {
 
 # Removed since v3; the reason completes "removed because ...".
 _REMOVED_RULES = {
+    "idioms/missing-broad-except-reason": (
+        "a comment does not make a swallowed error visible"
+    ),
     "tests/missing-mirror-test": (
         "a test file at the mirrored path does not show that the module is tested"
     ),

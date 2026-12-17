@@ -152,6 +152,19 @@ is rejected. `smelt config migrate` drops it from a version 2 file. Run
 exceptions, and delete its entries from the debt file. Keep
 `tests.layout: mirror` to check where existing tests live.
 
+## Remove idioms/missing-broad-except-reason
+
+Smelt 0.26.0 removes `idioms/missing-broad-except-reason`. Delete it
+from `rules` and `ignore`; until then the configuration is rejected.
+`smelt config migrate` drops it from a version 2 file. Run
+`smelt check --select meta/unused-suppression --fix` to delete it from inline
+exceptions, and delete its entries from the debt file.
+
+Enable Ruff's [`BLE001`](https://docs.astral.sh/ruff/rules/blind-except/)
+instead. It accepts a handler that raises again or logs the traceback, not one
+that only has a comment. Catch the exceptions the code can handle, or log with
+`logger.exception`.
+
 ## Use full rule names
 
 The catalog now has 114 built-in rules. Use the same qualified name in YAML,
@@ -332,7 +345,7 @@ order before introducing a local variable.
 1. Update your [hook and CI pins](integrations.md) to 0.18.0 and refresh the
    bundled agent reference with `smelt skill install --force`.
 2. If you already run [TST011](rules/tests/nondeterministic-data.md), review new findings for
-   wall-clock reads in tests. Projects running [IDM006](rules/idioms/missing-broad-except-reason.md) may
+   wall-clock reads in tests. Projects running IDM006 may
    need to explain broad exception handlers where a linter directive was the
    only preceding comment.
 3. Existing policies, debt files and report integrations can be used as-is.
@@ -1004,7 +1017,7 @@ new rules require explicit selection or package policy. See the
    | --- | --- | --- |
    | [SMT348](rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
    | [SMT349](rules/modeling/dataclass-field-mutation.md) | `rules: {stateful-dataclass: hint}` | Dataclasses that mutate their fields after construction |
-   | [SMT350](rules/idioms/missing-broad-except-reason.md) | `rules: {missing-broad-except-reason: hint}` | Broad exception handlers without an explanatory comment |
+   | [SMT350](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/rules/idioms/missing-broad-except-reason.md) | `rules: {missing-broad-except-reason: hint}` | Broad exception handlers without an explanatory comment |
    | [SMT351](rules/modeling/missing-dataclass-option.md) | `structure.contracts.<name>: {match: app, dataclass_options: [slots]}` | Dataclasses missing required `frozen`, `slots` or `kw_only` options |
    | [SMT352](rules/complexity/duplicate-function.md) | `rules: {duplicate-function: warning}` | Matching module-level function implementations within a root package |
    | [SMT353](rules/modeling/prefer-project-base-class.md) | `structure.contracts.<name>: {match: app, bases: {pydantic.BaseModel: app.core.Options}}` | Direct inheritance from an outside base with a project replacement |
