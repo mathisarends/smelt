@@ -49,7 +49,12 @@ architecture:
 
   importers:
     ruamel.yaml:
-      only: [smelt.engine.migration, smelt.engine.merge_keys]
+      only:
+        - smelt.engine.layer_migration
+        - smelt.engine.limit_migration
+        - smelt.engine.merge_keys
+        - smelt.engine.migration
+        - smelt.engine.policy_document
       reason: Keep round-trip YAML editing in configuration migration.
 
   import_graph:
@@ -140,13 +145,14 @@ rules:
   complexity/duplicate-function: warning
   complexity/duplicate-parameter-group: hint
   complexity/excess-attribute-depth: warning
-  complexity/excess-comprehension-steps: hint
-  complexity/excess-constructor-decisions: hint
-  complexity/excess-constructor-parameters: hint
-  complexity/excess-module-imports: hint
+  # Flattening one nested loop reads fine as a comprehension.
+  complexity/excess-comprehension-steps: {severity: hint, max: 2}
+  complexity/excess-constructor-decisions: warning
+  complexity/excess-constructor-parameters: warning
+  complexity/excess-module-imports: warning
   complexity/excess-positional-parameters: {severity: warning, max: 3}
-  # Review cohesion before splitting parsers, renderers or model modules.
-  complexity/excess-private-definitions: hint
+  # Split a module when its private helpers serve more than one concern.
+  complexity/excess-private-definitions: warning
   complexity/forbidden-nested-conditional: warning
   complexity/inline-call-argument: warning
   complexity/inline-constructor-receiver: warning
@@ -154,9 +160,9 @@ rules:
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
-  typing/duplicate-literal-type: hint
+  typing/duplicate-literal-type: warning
   typing/implicit-keyword-contract: warning
-  typing/literal-duplicates-enum: hint
+  typing/literal-duplicates-enum: warning
   typing/prefer-inline-type-parameters: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
@@ -169,7 +175,7 @@ rules:
   modeling/duplicate-class-name: warning
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
-  modeling/mutable-field-in-frozen-dataclass: hint
+  modeling/mutable-field-in-frozen-dataclass: warning
   modeling/parallel-record-fields: hint
   modeling/prefer-error-name: error
   modeling/prefer-project-base-class: error
@@ -197,20 +203,20 @@ rules:
 
   # Keep tests deterministic and check observable behavior.
   tests/duplicate-test-double: hint
+  tests/echoed-expectation: warning
   tests/excess-patches: {severity: error, max: 2}
-  tests/fixture-shadowing: hint
+  tests/fixture-shadowing: warning
   tests/independent-case-loop: warning
-  tests/inline-cleanup: hint
+  tests/inline-cleanup: warning
   tests/missing-await-assertion: warning
-  # CLI and integration tests also exercise modules through their callers.
-  tests/missing-mirror-test: hint
-  tests/missing-mock-spec: hint
+  tests/missing-mock-spec: warning
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
-  tests/parameter-dependent-branch: hint
+  tests/parameter-dependent-branch: warning
   tests/private-access: error
   tests/string-patch-target: error
+  tests/stubbed-subject: warning
   tests/unbounded-wait: error
   tests/vacuous-assertion: error
 
@@ -221,6 +227,3 @@ ignore:
   - rule: layout/file-name-convention
     paths: [.pre-commit-hooks.yaml]
     reason: pre-commit discovers published hooks by this exact manifest filename.
-  - rule: api/foreign-reexport
-    paths: [smelt/rules/__init__.py]
-    reason: smelt.rules is the published plugin API for Rule, calls and references defined in smelt.config.

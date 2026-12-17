@@ -407,14 +407,9 @@
       "description": "Which imports the dependency rules look at.",
       "properties": {
         "type_checking": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "Whether imports under `if TYPE_CHECKING:` count.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking",
-          "type": "string"
+          "description": "Whether imports under `if TYPE_CHECKING:` count."
         },
         "transitive": {
           "default": false,
@@ -431,14 +426,9 @@
           "type": "array"
         },
         "type_checking_cycles": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking Cycles",
-          "type": "string"
+          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes."
         }
       },
       "title": "ImportsConfig",
@@ -742,19 +732,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -769,19 +754,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -870,19 +850,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -897,19 +872,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -1259,19 +1229,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -1286,19 +1251,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -1771,6 +1731,13 @@
       "title": "PackageBoundary",
       "type": "object"
     },
+    "Permission": {
+      "enum": [
+        "allow",
+        "forbid"
+      ],
+      "type": "string"
+    },
     "Policy": {
       "enum": [
         "allow",
@@ -2095,6 +2062,13 @@
       "title": "SourceExclusion",
       "type": "object"
     },
+    "StrEnumValueStyle": {
+      "enum": [
+        "auto",
+        "explicit"
+      ],
+      "type": "string"
+    },
     "StyleConfig": {
       "additionalProperties": false,
       "description": "Project conventions and source-rule settings for matching packages.",
@@ -2337,19 +2311,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -2364,19 +2333,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -2465,19 +2429,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -2492,19 +2451,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -2854,19 +2808,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -2881,19 +2830,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -3294,6 +3238,13 @@
           "type": "object"
         }
       ]
+    },
+    "TypeCheckingEdges": {
+      "enum": [
+        "include",
+        "ignore"
+      ],
+      "type": "string"
     },
     "TypeDispatchConfig": {
       "additionalProperties": false,
@@ -4400,8 +4351,8 @@
             "min_keys": false
           },
           "title": "meta/missing-rule-policy: An explicitly enabled rule is missing the policy it needs in its scope.",
-          "description": "An explicitly enabled rule is missing the policy it needs in its scope. An explicitly enabled rule can appear to enforce a convention even when its required policy does not reach the setting's scope. A rule named without any matching policy is a configuration error; this warning covers the narrower case. On full checks, it reports effective rule settings with no applicable public, min_imports_to_bundle, min_importers_to_export or import style policy for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively, and tests/missing-mirror-test without tests.layout: mirror, which declaring the layout does not enable. It uses the declared policy and setting scope, independent of the number of source findings. Public and bundling contracts can govern callers across the project. An explicit public: [] is a policy. Changed, staged, and path-scoped checks skip this warning. CLI selection alone does not count as a setting. Repair: Configure the named policy for the intended scope. Remove the explicit rule setting or set it to off where the convention should not apply.",
-          "markdownDescription": "**meta/missing-rule-policy**\n\nAn explicitly enabled rule is missing the policy it needs in its scope.\n\nAn explicitly enabled rule can appear to enforce a convention even when its required policy does not reach the setting's scope. A rule named without any matching policy is a configuration error; this warning covers the narrower case. On full checks, it reports effective rule settings with no applicable public, min_imports_to_bundle, min_importers_to_export or import style policy for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively, and tests/missing-mirror-test without tests.layout: mirror, which declaring the layout does not enable. It uses the declared policy and setting scope, independent of the number of source findings. Public and bundling contracts can govern callers across the project. An explicit public: [] is a policy. Changed, staged, and path-scoped checks skip this warning. CLI selection alone does not count as a setting.\n\n**Problem**\n```yaml\nstyle:\n  overrides:\n    api: {match: app.api, imports: {style: absolute}}\n    jobs: {match: app.jobs, rules: {layout/import-style-convention: error}}\n```\n\n**Preferred**\n```yaml\nstyle:\n  overrides:\n    api: {match: app.api, imports: {style: absolute}}\n    jobs:\n      match: app.jobs\n      imports: {style: relative}\n      rules: {layout/import-style-convention: error}\n```\n\nConfigure the named policy for the intended scope. Remove the explicit rule setting or set it to off where the convention should not apply.\n\nRun `smelt explain meta/missing-rule-policy` for details.",
+          "description": "An explicitly enabled rule is missing the policy it needs in its scope. An explicitly enabled rule can appear to enforce a convention even when its required policy does not reach the setting's scope. A rule named without any matching policy is a configuration error; this warning covers the narrower case. On full checks, it reports effective rule settings with no applicable public, min_imports_to_bundle, min_importers_to_export or import style policy for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively. It uses the declared policy and setting scope, independent of the number of source findings. Public and bundling contracts can govern callers across the project. An explicit public: [] is a policy. Changed, staged, and path-scoped checks skip this warning. CLI selection alone does not count as a setting. Repair: Configure the named policy for the intended scope. Remove the explicit rule setting or set it to off where the convention should not apply.",
+          "markdownDescription": "**meta/missing-rule-policy**\n\nAn explicitly enabled rule is missing the policy it needs in its scope.\n\nAn explicitly enabled rule can appear to enforce a convention even when its required policy does not reach the setting's scope. A rule named without any matching policy is a configuration error; this warning covers the narrower case. On full checks, it reports effective rule settings with no applicable public, min_imports_to_bundle, min_importers_to_export or import style policy for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively. It uses the declared policy and setting scope, independent of the number of source findings. Public and bundling contracts can govern callers across the project. An explicit public: [] is a policy. Changed, staged, and path-scoped checks skip this warning. CLI selection alone does not count as a setting.\n\n**Problem**\n```yaml\nstyle:\n  overrides:\n    api: {match: app.api, imports: {style: absolute}}\n    jobs: {match: app.jobs, rules: {layout/import-style-convention: error}}\n```\n\n**Preferred**\n```yaml\nstyle:\n  overrides:\n    api: {match: app.api, imports: {style: absolute}}\n    jobs:\n      match: app.jobs\n      imports: {style: relative}\n      rules: {layout/import-style-convention: error}\n```\n\nConfigure the named policy for the intended scope. Remove the explicit rule setting or set it to off where the convention should not apply.\n\nRun `smelt explain meta/missing-rule-policy` for details.",
           "examples": [
             "warning"
           ]
@@ -4755,6 +4706,22 @@
             "hint"
           ]
         },
+        "tests/echoed-expectation": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "tests/echoed-expectation: Every outcome check in a test compares a result with a value the test configured itself.",
+          "description": "Every outcome check in a test compares a result with a value the test configured itself. A test that expects exactly what it configured stays green when the behaviour breaks; only broken wiring turns it red. Two forms are recognized. kind mock_return compares a result with <mock>.return_value, or with the same name or literal the test configured as a return value: an assignment to return_value, or return_value= in a recognized Mock, AsyncMock, MagicMock, create_autospec or patch call, including decorators and pytest-mock. kind constructor_argument reads back a keyword argument from a project class the test constructed, x = Cls(k=v) followed by assert x.k == v, when nothing between the two uses x. Only == and is comparisons, unittest assertEqual and assertIs count. A test is reported only when every recognized outcome check is such an echo or a mock interaction assertion; one independent check keeps it. None, booleans, zero and empty literals are too common to count as echoes, and values that differ, such as normalised or derived ones, are never echoes. A callable configured with several values lets the test check which one the subject picks, so none of them counts; neither does the return value of a replaced clock, such as now, time or monotonic, which the subject stamps. Tests named for acceptance, with accept, allow, valid, permit or tolerate in the name, are positive validation tests: constructing the object is their check, so their constructor arguments are not echoes. Defaults copied from the source, positional constructor arguments, fixtures and helpers that configure return values are not inferred. Repair: Delete the test if a public test already covers the behaviour. Otherwise assert behaviour that transforms the input, such as a derived value, a state change at the boundary or a raised error.",
+          "markdownDescription": "**tests/echoed-expectation**\n\nEvery outcome check in a test compares a result with a value the test configured itself.\n\nA test that expects exactly what it configured stays green when the behaviour breaks; only broken wiring turns it red. Two forms are recognized. kind mock_return compares a result with <mock>.return_value, or with the same name or literal the test configured as a return value: an assignment to return_value, or return_value= in a recognized Mock, AsyncMock, MagicMock, create_autospec or patch call, including decorators and pytest-mock. kind constructor_argument reads back a keyword argument from a project class the test constructed, x = Cls(k=v) followed by assert x.k == v, when nothing between the two uses x. Only == and is comparisons, unittest assertEqual and assertIs count. A test is reported only when every recognized outcome check is such an echo or a mock interaction assertion; one independent check keeps it. None, booleans, zero and empty literals are too common to count as echoes, and values that differ, such as normalised or derived ones, are never echoes. A callable configured with several values lets the test check which one the subject picks, so none of them counts; neither does the return value of a replaced clock, such as now, time or monotonic, which the subject stamps. Tests named for acceptance, with accept, allow, valid, permit or tolerate in the name, are positive validation tests: constructing the object is their check, so their constructor arguments are not echoes. Defaults copied from the source, positional constructor arguments, fixtures and helpers that configure return values are not inferred.\n\n**Problem**\n```python\nasync def test_create_page():\n    client = AsyncMock(spec=Client)\n    client.create_page.return_value = page\n    result = await Pages(client).create(title='Plan')\n    assert result is page\n```\n\n**Preferred**\n```python\nasync def test_create_page():\n    client = FakeClient()\n    await Pages(client).create(title='Plan')\n    assert client.pages == [Page(title='Plan', slug='plan')]\n```\n\nDelete the test if a public test already covers the behaviour. Otherwise assert behaviour that transforms the input, such as a derived value, a state change at the boundary or a raised error.\n\nRun `smelt explain tests/echoed-expectation` for details.",
+          "examples": [
+            "warning"
+          ]
+        },
         "tests/excess-patches": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -4865,22 +4832,6 @@
             "warning"
           ]
         },
-        "tests/missing-mirror-test": {
-          "$ref": "#/$defs/RuleSetting",
-          "properties": {
-            "max": false,
-            "reason_pattern": false,
-            "min_modules": false,
-            "repeated_cleanup": false,
-            "min_keys": false
-          },
-          "title": "tests/missing-mirror-test: A source module with behaviour has no test at its mirrored path.",
-          "description": "A source module with behaviour has no test at its mirrored path. With `layout: mirror`, the mirrored path is where readers and agents look for the tests of a module. tests/misplaced-test keeps existing tests in place, but a module added without a test goes unnoticed. This opt-in review reports modules that define at least one function or method with a real body and have no test file at the path tests.mirror gives them, or, with tests.mirror_suffixes, no topic test next to it. Packages (`__init__.py`), `__main__.py` and modules that only declare data, constants, protocols or abstract stubs are not reported, nor are the modules architecture.wiring and architecture.composition_root declare: the tests that start the application exercise them. A module may still be covered by behaviour, integration or package tests elsewhere; the rule does not follow imports or measure coverage. Repair: Add the mirrored test file with tests of the module's behaviour. When another test deliberately covers the module, mark the module with a reasoned YAML ignore entry, or turn the rule off for a package in its `rules`. In an existing project, record current gaps with `smelt debt` so checks report only new modules. Enable rules: {tests/missing-mirror-test: warning} or select tests/missing-mirror-test.",
-          "markdownDescription": "**tests/missing-mirror-test**\n\nA source module with behaviour has no test at its mirrored path.\n\nWith `layout: mirror`, the mirrored path is where readers and agents look for the tests of a module. tests/misplaced-test keeps existing tests in place, but a module added without a test goes unnoticed. This opt-in review reports modules that define at least one function or method with a real body and have no test file at the path tests.mirror gives them, or, with tests.mirror_suffixes, no topic test next to it. Packages (`__init__.py`), `__main__.py` and modules that only declare data, constants, protocols or abstract stubs are not reported, nor are the modules architecture.wiring and architecture.composition_root declare: the tests that start the application exercise them. A module may still be covered by behaviour, integration or package tests elsewhere; the rule does not follow imports or measure coverage.\n\n**Problem**\n```python\napp/billing/invoice.py         # def total(...) ...\ntests/billing/                 # no test_invoice.py\n```\n\n**Preferred**\n```python\napp/billing/invoice.py\ntests/billing/test_invoice.py\n```\n\nAdd the mirrored test file with tests of the module's behaviour. When another test deliberately covers the module, mark the module with a reasoned YAML ignore entry, or turn the rule off for a package in its `rules`. In an existing project, record current gaps with `smelt debt` so checks report only new modules. Enable rules: {tests/missing-mirror-test: warning} or select tests/missing-mirror-test.\n\nRun `smelt explain tests/missing-mirror-test` for details.",
-          "examples": [
-            "warning"
-          ]
-        },
         "tests/missing-mock-spec": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -4970,8 +4921,8 @@
             "min_keys": false
           },
           "title": "tests/private-access: A test imports or reads a private production name through a known module or instance.",
-          "description": "A test imports or reads a private production name through a known module or instance. Testing an observable public contract lets internal helpers change without rewriting tests. This opt-in convention checks imports, module-qualified accesses and direct instance reads/calls into analyzed production modules. Instance provenance comes from known production constructors (including analyzed facade re-exports), explicit annotations, and fixture returns/yields with an annotation or consistent known constructor/alias shape. Fixed tuple fixtures preserve known component types when unpacked. Unknown factories, conflicting outputs, reflection, local fakes and dunder names are excluded. Instance assignments are excluded so intentional immutability probes remain valid. A deliberate public re-export remains public. No general type inference or fixture execution is performed. Repair: Exercise the supported behavior that uses the helper. Keep a reasoned exception for a deliberate implementation/protocol test; do not expose internals solely to silence a warning. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.",
-          "markdownDescription": "**tests/private-access**\n\nA test imports or reads a private production name through a known module or instance.\n\nTesting an observable public contract lets internal helpers change without rewriting tests. This opt-in convention checks imports, module-qualified accesses and direct instance reads/calls into analyzed production modules. Instance provenance comes from known production constructors (including analyzed facade re-exports), explicit annotations, and fixture returns/yields with an annotation or consistent known constructor/alias shape. Fixed tuple fixtures preserve known component types when unpacked. Unknown factories, conflicting outputs, reflection, local fakes and dunder names are excluded. Instance assignments are excluded so intentional immutability probes remain valid. A deliberate public re-export remains public. No general type inference or fixture execution is performed.\n\n**Problem**\n```python\nfrom app.service import _normalize\ndef test_normalize():\n    assert _normalize('A') == 'a'\n```\n\n**Preferred**\n```python\nfrom app.service import normalize\ndef test_normalize():\n    assert normalize('A') == 'a'\n```\n\nExercise the supported behavior that uses the helper. Keep a reasoned exception for a deliberate implementation/protocol test; do not expose internals solely to silence a warning. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.\n\nRun `smelt explain tests/private-access` for details.",
+          "description": "A test imports or reads a private production name through a known module or instance. Testing an observable public contract lets internal helpers change without rewriting tests. This opt-in convention checks imports, module-qualified accesses and direct instance reads/calls into analyzed production modules. Instance provenance comes from known production constructors (including analyzed facade re-exports), Cls.__new__(Cls) and object.__new__(Cls), explicit annotations, and fixture returns/yields with an annotation or consistent known constructor/alias shape. One call to an unambiguous, undecorated helper in the same test file is followed the same way: its return annotation, or one known instance shape every return statement shares. Fixed tuple fixtures and helper results preserve known component types when unpacked. A public attribute of a known instance is typed one hop deep, from its annotation on the class or from the only constructor call __init__ assigns to it (self.tabs = Tabs()), so instance.tabs._attach() is reported; the attributes of that attribute are not typed again. monkeypatch.setattr/delattr(obj, '_name', ...), patch.object(obj, '_name') and mocker.patch.object(obj, '_name') are reported as access 'patch' when obj is a production module, class or known instance; replacing a private UPPER_CASE constant with a literal, such as a shorter timeout, is not. Unknown factories, conflicting outputs, builtin getattr/setattr reflection, local fakes and dunder names are excluded. Instance assignments are excluded so intentional immutability probes remain valid. A deliberate public re-export remains public. No general type inference or fixture execution is performed. Repair: Exercise the supported behavior that uses the helper. A patched private collaborator, such as _connect or _create_client, is a seam: inject it through the constructor or a parameter and pass a fake. Keep a reasoned exception for a deliberate implementation/protocol test; do not expose internals solely to silence a warning. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.",
+          "markdownDescription": "**tests/private-access**\n\nA test imports or reads a private production name through a known module or instance.\n\nTesting an observable public contract lets internal helpers change without rewriting tests. This opt-in convention checks imports, module-qualified accesses and direct instance reads/calls into analyzed production modules. Instance provenance comes from known production constructors (including analyzed facade re-exports), Cls.__new__(Cls) and object.__new__(Cls), explicit annotations, and fixture returns/yields with an annotation or consistent known constructor/alias shape. One call to an unambiguous, undecorated helper in the same test file is followed the same way: its return annotation, or one known instance shape every return statement shares. Fixed tuple fixtures and helper results preserve known component types when unpacked. A public attribute of a known instance is typed one hop deep, from its annotation on the class or from the only constructor call __init__ assigns to it (self.tabs = Tabs()), so instance.tabs._attach() is reported; the attributes of that attribute are not typed again. monkeypatch.setattr/delattr(obj, '_name', ...), patch.object(obj, '_name') and mocker.patch.object(obj, '_name') are reported as access 'patch' when obj is a production module, class or known instance; replacing a private UPPER_CASE constant with a literal, such as a shorter timeout, is not. Unknown factories, conflicting outputs, builtin getattr/setattr reflection, local fakes and dunder names are excluded. Instance assignments are excluded so intentional immutability probes remain valid. A deliberate public re-export remains public. No general type inference or fixture execution is performed.\n\n**Problem**\n```python\nfrom app.service import _normalize\ndef test_normalize():\n    assert _normalize('A') == 'a'\n```\n\n**Preferred**\n```python\nfrom app.service import normalize\ndef test_normalize():\n    assert normalize('A') == 'a'\n```\n\nExercise the supported behavior that uses the helper. A patched private collaborator, such as _connect or _create_client, is a seam: inject it through the constructor or a parameter and pass a fake. Keep a reasoned exception for a deliberate implementation/protocol test; do not expose internals solely to silence a warning. In multiline imports, place the exception on the affected imported name so formatting preserves its scope.\n\nRun `smelt explain tests/private-access` for details.",
           "examples": [
             "error"
           ]
@@ -4990,6 +4941,22 @@
           "markdownDescription": "**tests/string-patch-target**\n\nA recognized patch call or decorator uses a literal string target.\n\nString patch targets encode import paths that refactoring tools may not update. This opt-in convention checks unittest.mock and standard pytest-mock patch, patch.dict and patch.multiple literal targets, plus the dotted-target forms of pytest.MonkeyPatch setattr/delattr. Object/attribute forms are distinguished by their argument shape. It does not claim that object-based patching removes implementation coupling; variables and dynamically computed targets are outside this syntax check.\n\n**Problem**\n```python\nfrom unittest.mock import patch\n@patch(\"app.service.Repository\")\ndef test_run(repository): ...\n```\n\n**Preferred**\n```python\ndef test_run():\n    repository = InMemoryRepository()\n    run(repository)\n    assert repository.saved == [42]\n```\n\nPrefer an injected collaborator/fake. For deliberate boundary patching, use object-based patching where appropriate and patch the name looked up by the caller. No automatic rewrite is performed.\n\nRun `smelt explain tests/string-patch-target` for details.",
           "examples": [
             "error"
+          ]
+        },
+        "tests/stubbed-subject": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "tests/stubbed-subject: A test replaces a method or a private collaborator of the production object it exercises.",
+          "description": "A test replaces a method or a private collaborator of the production object it exercises. A test that stubs parts of the object it tests checks its own stubs, and it breaks when the object is restructured even if its behaviour stays the same. A replacement is an attribute assignment of a mock, lambda or test function, patch.object and mocker.patch.object, or monkeypatch.setattr and monkeypatch.delattr. Its receiver is a local name holding an instance of a project class, with the instance provenance of tests/private-access (constructors, __new__, annotations, fixtures and same-file helpers), or the project class itself. kind method replaces a method the class or its project bases define, public or private, including a private clock such as _now. kind private_collaborator replaces a chain whose first hop is a private attribute, such as pages._client.create_page, or a private field itself. The test must call another method on the same receiver afterwards, or on any instance of a replaced class; only constructing the class does not count, because the class may be an input to the code under test. Mock receivers, classes defined in tests and non-callable replacements such as a shorter timeout are not reported; a private collaborator may also be replaced by an instance of a test class. Spies are not reported either: a mock with wraps=, a side_effect that is the original, mocker.spy, and a function or lambda that calls the original it replaces observe the object rather than replace it. Public attributes that are not methods, attributes of unknown or runtime-decided classes, replacements in fixtures and helpers, unittest self attributes and module-level functions are not inferred. Repair: Inject the collaborator through the constructor, as a fake or a mock with a spec, and assert the observable result. A replaced method of the subject usually hides a collaborator, such as a clock or a transport: extract it and inject it.",
+          "markdownDescription": "**tests/stubbed-subject**\n\nA test replaces a method or a private collaborator of the production object it exercises.\n\nA test that stubs parts of the object it tests checks its own stubs, and it breaks when the object is restructured even if its behaviour stays the same. A replacement is an attribute assignment of a mock, lambda or test function, patch.object and mocker.patch.object, or monkeypatch.setattr and monkeypatch.delattr. Its receiver is a local name holding an instance of a project class, with the instance provenance of tests/private-access (constructors, __new__, annotations, fixtures and same-file helpers), or the project class itself. kind method replaces a method the class or its project bases define, public or private, including a private clock such as _now. kind private_collaborator replaces a chain whose first hop is a private attribute, such as pages._client.create_page, or a private field itself. The test must call another method on the same receiver afterwards, or on any instance of a replaced class; only constructing the class does not count, because the class may be an input to the code under test. Mock receivers, classes defined in tests and non-callable replacements such as a shorter timeout are not reported; a private collaborator may also be replaced by an instance of a test class. Spies are not reported either: a mock with wraps=, a side_effect that is the original, mocker.spy, and a function or lambda that calls the original it replaces observe the object rather than replace it. Public attributes that are not methods, attributes of unknown or runtime-decided classes, replacements in fixtures and helpers, unittest self attributes and module-level functions are not inferred.\n\n**Problem**\n```python\nasync def test_create_page():\n    pages = Pages(client=Client(token='t'))\n    pages._client.create_page = AsyncMock(return_value=page)\n    await pages.create(title='Plan')\n    pages._client.create_page.assert_awaited_once_with(title='Plan')\n```\n\n**Preferred**\n```python\nasync def test_create_page():\n    client = FakeClient()\n    await Pages(client=client).create(title='Plan')\n    assert client.pages == [Page(title='Plan')]\n```\n\nInject the collaborator through the constructor, as a fake or a mock with a spec, and assert the observable result. A replaced method of the subject usually hides a collaborator, such as a clock or a transport: extract it and inject it.\n\nRun `smelt explain tests/stubbed-subject` for details.",
+          "examples": [
+            "warning"
           ]
         },
         "tests/unbounded-wait": {
@@ -5275,7 +5242,7 @@
         "tests": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "tests: every rule in the tests family",
-          "description": "tests: every rule in the tests family. Members: tests/duplicate-test-double, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion. Disable or cap active rules; individual entries take precedence.",
+          "description": "tests: every rule in the tests family. Members: tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5288,33 +5255,13 @@
             "off"
           ]
         },
-        "project": {
-          "$ref": "#/$defs/BroadRuleSetting",
-          "title": "project: every rule in the project family",
-          "description": "project: every rule in the project family. Disable or cap active rules; individual entries take precedence.",
-          "examples": [
-            "off"
-          ]
-        },
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
-        }
-      },
-      "patternProperties": {
-        "^(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|frameworks|tests|meta|project)/)[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
-          "$ref": "#/$defs/RuleSetting",
-          "properties": {
-            "max": false,
-            "reason_pattern": false,
-            "min_modules": false,
-            "repeated_cleanup": false,
-            "min_keys": false
-          }
         }
       },
       "additionalProperties": false
@@ -6829,18 +6776,6 @@
           ]
         }
       },
-      "patternProperties": {
-        "^(?!(?:architecture|api|layout|visibility|modeling|typing|complexity|idioms|frameworks|tests|meta|project)/)[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
-          "$ref": "#/$defs/RuleSetting",
-          "properties": {
-            "max": false,
-            "reason_pattern": false,
-            "min_modules": false,
-            "repeated_cleanup": false,
-            "min_keys": false
-          }
-        }
-      },
       "additionalProperties": false
     }
   },
@@ -6850,14 +6785,6 @@
       "const": 3,
       "title": "Version",
       "type": "integer"
-    },
-    "plugins": {
-      "description": "Local Python rule modules that Smelt runs, relative to the declaring policy.",
-      "items": {
-        "type": "string"
-      },
-      "title": "Plugins",
-      "type": "array"
     },
     "project": {
       "$ref": "#/$defs/ProjectConfig"

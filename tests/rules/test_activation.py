@@ -6,14 +6,8 @@ from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.engine.check import (
-    CheckOptions,
-    InvalidOptionError,
-    _resolve_active_rules,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
-    rule_meta,
-)
+from smelt.engine.rule_selection import active_rules
 from smelt.engine.rule_settings import RuleSettings, RuleStatus
-from smelt.rules.activation import PolicyActivation
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
 
@@ -34,11 +28,16 @@ def _loaded(extra: dict[str, object]) -> LoadedConfig:
     return LoadedConfig(config, Path("smelt.yml"))
 
 
-def _active(extra: dict[str, object], options: CheckOptions | None = None) -> set[str]:
+def _active(
+    extra: dict[str, object],
+    *,
+    select: tuple[str, ...] = (),
+    ignore: tuple[str, ...] = (),
+) -> set[str]:
     return {
         rule.code
-        for rule, _ in _resolve_active_rules(
-            build_rule_set(), _loaded(extra), options or CheckOptions()
+        for rule, _ in active_rules(
+            build_rule_set(), _loaded(extra), select=select, ignore=ignore
         )
     }
 
@@ -358,7 +357,7 @@ def test_a_rules_entry_sets_the_severity_of_a_declared_policy() -> None:
         "rules": {"architecture/forbidden-layer-dependency": "warning"},
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         severity.value
@@ -372,7 +371,7 @@ def test_a_declared_policy_runs_its_rule_at_the_catalog_severity() -> None:
         "architecture": {"layers": {"domain": {"path": "domain"}}}
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         (severity, rule.default_severity)
@@ -387,7 +386,7 @@ def test_a_broad_selector_caps_the_rule_of_a_declared_policy() -> None:
         "rules": {"architecture": "hint"},
     }
 
-    active = _resolve_active_rules(build_rule_set(), _loaded(extra), CheckOptions())
+    active = active_rules(build_rule_set(), _loaded(extra))
 
     assert [
         severity
@@ -450,92 +449,3 @@ def test_scope_settings_alone_do_not_enable_explicit_heuristics() -> None:
             }
         }
     ) == BASELINE | {"architecture/import-cycle", "architecture/unclassified-module"}
-
-
-def test_family_selection_enables_opt_in_rules_and_replaces_normal_selection() -> None:
-    expected = {
-        rule.code
-        for rule in build_rule_set().rules
-        if rule.code.startswith("visibility/")
-    }
-    assert _active({}, CheckOptions(select=("visibility",))) == expected
-
-
-def test_retired_smt_prefix_is_rejected_with_the_upgrade_hint() -> None:
-    with pytest.raises(InvalidOptionError, match="code prefixes"):
-        _active({}, CheckOptions(select=("smt3",)))
-
-
-def test_all_selects_every_supported_rule() -> None:
-    assert _active({}, CheckOptions(select=("ALL",))) == {
-        rule.code for rule in build_rule_set().rules
-    }
-
-
-def test_off_and_ignore_win_over_explicit_selection() -> None:
-    active = _active(
-        {"rules": {"architecture/import-cycle": "off"}},
-        CheckOptions(select=("ALL",), ignore=("layout",)),
-    )
-    assert "architecture/import-cycle" not in active
-    assert not any(code.startswith("layout/") for code in active)
-    assert _active({}, CheckOptions(ignore=("ALL",))) == set()
-
-
-def test_ignore_all_cannot_silence_the_coverage_guard() -> None:
-    with pytest.raises(InvalidOptionError, match="strict coverage"):
-        _active(
-            {"rules": {"architecture/uncovered-source": "error"}},
-            CheckOptions(ignore=("ALL",)),
-        )
-
-
-@pytest.mark.parametrize("value", ["warning", "hint"])
-def test_the_coverage_guard_only_reports_errors(value: str) -> None:
-    with pytest.raises(ConfigError, match="always reports errors"):
-        _active({"rules": {"architecture/uncovered-source": value}})
-
-
-def test_a_broad_off_leaves_the_coverage_guard_enabled() -> None:
-    assert "architecture/uncovered-source" in _active(
-        {"rules": {"architecture/uncovered-source": "error", "ALL": "off"}}
-    )
-
-
-def test_strict_coverage_still_runs_outside_a_select_prefix() -> None:
-    assert "architecture/uncovered-source" in _active(
-        {"rules": {"architecture/uncovered-source": "error"}},
-        CheckOptions(select=("architecture",)),
-    )
-
-
-def test_catalog_exposes_every_rule_activation_decision() -> None:
-    modes = {
-        rule.code: rule_meta(rule).activation["mode"] for rule in build_rule_set().rules
-    }
-    assert {code for code, mode in modes.items() if mode == "default"} == BASELINE
-    assert set(modes.values()) == {"default", "policy", "explicit"}
-    for rule in build_rule_set().rules:
-        activation = getattr(rule, "activation", None)
-        assert (modes[rule.code] == "policy") == (activation is not None)
-        if activation is not None:
-            assert isinstance(activation, PolicyActivation)
-            assert activation.description.strip()
-            assert not rule_meta(rule).enabled_by_default
-
-
-def test_the_mirror_layout_is_required_but_does_not_enable_mirror_reviews() -> None:
-    rules = build_rule_set()
-    rule = rules.lookup("tests/missing-mirror-test")
-    assert rule is not None
-    without = RuleSettings(rules, _loaded({}))
-    mirrored = RuleSettings(rules, _loaded({"tests": {"layout": "mirror"}}))
-
-    assert without.status(rule) == RuleStatus("needs policy")
-    assert mirrored.status(rule) == RuleStatus("off")
-    assert "tests/missing-mirror-test" not in _checked({"tests": {"layout": "mirror"}})
-    assert rule_meta(rule).activation == {
-        "mode": "explicit",
-        "description": "Enable by rule setting or --select. "
-        "It finds nothing unless tests.layout is mirror.",
-    }

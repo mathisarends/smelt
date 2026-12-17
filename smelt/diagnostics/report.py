@@ -25,6 +25,17 @@ class ConfigurationDiagnostic:
 
 
 @dataclass(frozen=True, slots=True)
+class RuleActivation:
+    """How a rule becomes active: by default, through a policy or by name."""
+
+    mode: str
+    description: str
+
+    def to_json(self) -> dict[str, str]:
+        return {"mode": self.mode, "description": self.description}
+
+
+@dataclass(frozen=True, slots=True)
 class RuleMeta:
     code: str
     name: str
@@ -33,9 +44,9 @@ class RuleMeta:
     enabled_by_default: bool
     summary: str
     docs_url: str
+    activation: RuleActivation
     requires: tuple[str, ...] = ()
     config: tuple[str, ...] = ()
-    activation: dict[str, str] = field(default_factory=dict)
     scope: str = "source"
     fix: FixAvailability = FixAvailability.NONE
 
@@ -49,7 +60,7 @@ class RuleMeta:
             "docs_url": self.docs_url,
             "requires": list(self.requires),
             "config": list(self.config),
-            "activation": self.activation,
+            "activation": self.activation.to_json(),
             "scope": self.scope,
             "fix": self.fix.value,
         }

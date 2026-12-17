@@ -11,7 +11,7 @@ from smelt.config.source import SourceStore
 from smelt.engine.changes import read_blobs
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Mapping
 
     from smelt.engine.changes import GitIndex
 
@@ -20,7 +20,7 @@ class GitSourceStore(SourceStore):
     def __init__(
         self,
         repository: Path,
-        blobs: dict[str, str],
+        blobs: Mapping[str, str],
         *,
         yaml_paths: tuple[str, ...] | None = None,
     ) -> None:
@@ -28,14 +28,9 @@ class GitSourceStore(SourceStore):
         self.blobs = blobs
         self._yaml_paths = yaml_paths
         self._contents: dict[str, bytes] = {}
-        self._children: dict[Path, set[Path]] = {repository: set()}
         self._objects = {repository / path: oid for path, oid in blobs.items()}
         self._files = set(self._objects)
-        for file_path in self._files:
-            path = file_path
-            while path != repository:
-                self._children.setdefault(path.parent, set()).add(path)
-                path = path.parent
+        self._children = _directory_children(repository, self._files)
 
     @classmethod
     def from_index(cls, index: GitIndex) -> GitSourceStore:
@@ -116,3 +111,16 @@ class GitSourceStore(SourceStore):
         if oid not in self._contents:
             self.prefetch([path])
         return self._contents[oid]
+
+
+def _directory_children(
+    repository: Path, files: Iterable[Path]
+) -> dict[Path, set[Path]]:
+    """The entries of each directory that contains a captured file."""
+    children: dict[Path, set[Path]] = {repository: set()}
+    for file_path in files:
+        path = file_path
+        while path != repository:
+            children.setdefault(path.parent, set()).add(path)
+            path = path.parent
+    return children

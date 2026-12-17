@@ -64,6 +64,7 @@ rules:
   modeling/str-enum-value-convention: error
 
   # Deterministic tests with observable outcomes.
+  tests/echoed-expectation: warning
   tests/fixture-shadowing: hint
   tests/excess-patches: {severity: error, max: 3}
   tests/independent-case-loop: warning
@@ -76,6 +77,7 @@ rules:
   tests/parameter-dependent-branch: hint
   tests/private-access: error
   tests/string-patch-target: error
+  tests/stubbed-subject: warning
   tests/unbounded-wait: error
   tests/vacuous-assertion: error
 

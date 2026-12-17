@@ -865,3 +865,45 @@ def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
         "IMP004", "api/prefer-facade-import"
     )
     assert path.read_bytes() == expected.replace("\n", "\r\n").encode()
+
+
+def test_migrate_deletes_a_removed_rule(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """version: 2
+project: {root_packages: [app]}
+rules:
+  TST012: warning  # review modules without tests
+  CPX001: warning
+ignore:
+  - {rule: TST012, paths: [app/ports.py], reason: Covered elsewhere.}
+  - {rule: CPX001, paths: [app/ports.py], reason: Generated client.}
+"""
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": source,
+            "app/__init__.py": "",
+            "app/ports.py": "PORT = 1  # smelt: ignore[TST012] -- Covered elsewhere.\n",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main([*args, "--review-v3"]) == 0
+    capsys.readouterr()
+    assert main([*args, "--write"]) == 0
+
+    migrated = yaml.safe_load(path.read_text(encoding="utf-8"))
+    kept = "complexity/excess-attribute-depth"
+    assert migrated["rules"] == {kept: "warning"}
+    assert [entry["rule"] for entry in migrated["ignore"]] == [kept]
+    removed = [
+        line.split(":", maxsplit=1)[0]
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("Removed")
+    ]
+    assert removed == [
+        "Removed rules.TST012",
+        "Removed the ignore entry for TST012",
+    ]

@@ -7,6 +7,52 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
+  runs project code or exports `Rule`, `calls` and `references` from
+  `smelt.rules`; the empty `project` rule family went with them. A policy that
+  still declares `plugins` is a configuration error that names the key and every
+  rule entry left over. The editor schema now flags any rule name outside the
+  catalog. Policies without `plugins` keep their findings and policy hash.
+  [Upgrade steps and alternatives](docs/upgrading.md#remove-project-defined-rules).
+- **Breaking:** `tests/missing-mirror-test` (formerly TST012) was removed. It
+  reported modules without a test file at their mirrored path, and a file there
+  does not show that the module is tested: the quickest fix was a test that
+  proves nothing. A configuration that still names the rule fails and says why;
+  delete it from `rules` and `ignore`. `smelt check --fix` deletes it from
+  inline exceptions. `tests.layout: mirror` and
+  [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
+  [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
+- New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
+  reports a test that replaces part of the production object it tests and then
+  calls it: a method of the class (`kind: method`, private clocks included) or a
+  chain through a private attribute (`kind: private_collaborator`), by attribute
+  assignment of a mock, lambda or function, `patch.object` or
+  `monkeypatch.setattr`/`delattr`. Receivers use the instance provenance of
+  `tests/private-access`. Mock receivers, test classes, spies that call the
+  original, non-callable values and classes the test only constructs are not
+  reported. Findings group by the replaced seam; inject that collaborator through
+  the constructor instead. Enable it with `rules: {tests/stubbed-subject: warning}`.
+- `tests/private-access` now knows more instances. It follows one call to an
+  unambiguous same-file helper (its return annotation or a consistent known
+  constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
+  It types a public attribute one hop deep from its class annotation or the only
+  constructor call `__init__` assigns, so `browser.tabs._attach()` is reported.
+  Private names in `monkeypatch.setattr`/`delattr(obj, "_name", ...)`,
+  `patch.object(obj, "_name")` and `mocker.patch.object(obj, "_name")` on
+  production modules, classes and known instances are reported as access
+  `patch`, with a hint to inject the collaborator instead. Replacing a private
+  constant with a literal is not reported.
+  **Compatibility:** projects with this rule enabled see more findings; record
+  deliberate exceptions with a reason rather than as debt.
+- New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
+  reports tests whose every outcome check compares a result with a value the
+  test configured itself: a mock's `return_value` (`kind: mock_return`) or a
+  keyword argument read back from a project class the test constructed
+  (`kind: constructor_argument`). Such a test stays green when the behaviour
+  breaks; delete it, or assert behaviour that transforms the input. One
+  independent check keeps a test. Several values configured for one callable,
+  replaced clocks and positive validation tests named for acceptance are not
+  reported. Enable it with `rules: {tests/echoed-expectation: warning}`.
 - `tests/missing-mock-spec` follows mocks that fixtures return or yield, in the
   same file and in `conftest.py`, to the tests that use them; the finding stays
   on the construction. It also reports a `SimpleNamespace` that holds a mock or
@@ -138,9 +184,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   judge their imports. Projects can see new findings in these files.
   `check --show-coverage` lists them, and the coverage counts gain
   `test_support`.
-- The guide and the repair text of `tests/missing-mirror-test` name `smelt debt`
-  instead of the removed `smelt adopt` and state that the rule needs
-  `tests.layout: mirror`.
 - `smelt context` lists only the dependency policies that concern the target:
   the importer policies whose `only` list matches it, the optional extras that
   name it as an entry, and the entry points that load it at startup with the
@@ -179,14 +222,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   overrides or their `rules`. Anchors survive the conversion; a nested `style`
   gets its own anchor when an entry overrides one inherited setting. Errors
   name the configuration file they come from.
-- `tests/missing-mirror-test` names its requirement `tests.layout: mirror`.
-  `smelt explain` shows it under `Requires`, and without the layout
-  `smelt rules --unconfigured` lists the rule as `needs policy` instead of a
-  ready rule with 0 findings. With the layout, `--counts` names it as the next
-  step with its number of findings. Declaring the layout still does not enable
-  the rule. **Compatibility:** after a complete check,
-  `meta/missing-rule-policy` warns when a configuration enables the rule
-  without the layout, where it checked nothing before.
 - `smelt rules --unconfigured --counts` no longer recommends a framework
   rule as ready when no source module imports the library it reviews
   (`fastapi_canon`, `dishka`, `pydantic` or `pydantic_settings`). Those rules
@@ -352,7 +387,7 @@ the MOD002 rename and the expanded TST007 check.
   fixture of the same registered name from an ancestor `conftest.py`.
 - Project rules can use `references.to(...)` for resolved value and attribute
   loads, and `.outside(...)` on either matcher to exclude named modules and
-  their descendants. See [project rules](docs/project-rules.md).
+  their descendants. See [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md).
 - [MOD002](docs/rules/modeling/forbidden-class-affix.md) is now `modeling/forbidden-class-affix`. Use
   `style.forbidden_class_affixes` to set prefixes and suffixes per package.
   The default still checks `Base`. Use `smelt config migrate --write` for YAML
@@ -416,7 +451,7 @@ changes to existing rules.
   once, with every location. Overrides, same-name methods, forwarding wrappers
   and DI providers or classmethod factories that mirror a constructor count as
   one family.
-- Define [project rules](docs/project-rules.md) with `Rule` and `calls.to(...)`,
+- Define [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md) with `Rule` and `calls.to(...)`,
   load their module with `plugins`, and select them by name under `rules`.
   Smelt runs each listed module as Python, so helpers, loops and dataclasses
   with deferred annotations can build rules.
@@ -628,7 +663,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
 - Changed and staged checks refresh IMP004 findings and their historical
   comparison when a listed dependency changes in the Python environment.
 
-- [TST012](docs/rules/tests/missing-mirror-test.md) can report a source module with behaviour that
+- TST012 can report a source module with behaviour that
   has no test at its mirrored path under `tests.layout: mirror`. Enable
   `tests/missing-mirror-test` in `rules`.
 

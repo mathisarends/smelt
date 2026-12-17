@@ -90,6 +90,7 @@
 | [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit | hint |
 | [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy | hint |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
+| [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
@@ -97,7 +98,6 @@
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
 | [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |
-| [tests/missing-mirror-test](tests/missing-mirror-test.md) | tests | explicit | warning |
 | [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit | hint |
 | [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
@@ -105,6 +105,7 @@
 | [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | explicit | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
+| [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | explicit | warning |
 | [tests/vacuous-assertion](tests/vacuous-assertion.md) | tests | explicit | warning |
 | [typing/deprecated-async-contextmanager-return](typing/deprecated-async-contextmanager-return.md) | typing | explicit | warning |

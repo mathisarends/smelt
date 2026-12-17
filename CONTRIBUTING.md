@@ -223,8 +223,10 @@ for example a policy error and a heuristic hint, so severities stay meaningful.
 
 Check the catalog with `uv run smelt rules --format json` before choosing a name.
 Never repurpose a published name. Add retired selectors to `smelt/rules/renames.py`
-and document their replacements in `docs/upgrading.md`. The generator also
-publishes the migration mapping used by the native checker.
+and document their replacements in `docs/upgrading.md`. A rule that goes away
+without a replacement belongs in `_REMOVED_RULES` there, with the reason users
+read in the configuration error. The generator also publishes both mappings for
+the native checker.
 
 1. Implement the decision in the core next to the closest concept and dispatch
    its code from the family's `rules` module. `rules/structure/naming.rs` is a

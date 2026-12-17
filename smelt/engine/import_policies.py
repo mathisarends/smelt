@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from smelt.analysis.context import AnalysisContext
-    from smelt.config.models import ArchitectureConfig
+    from smelt.config.architecture import ArchitectureConfig
 
 
 # Startup entry points named in text; JSON lists every one.

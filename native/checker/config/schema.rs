@@ -597,6 +597,9 @@ fn retired_message(path: &[String]) -> Option<String> {
             "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
         ),
         ["structure"] => Some("structure was replaced by style and architecture.packages"),
+        ["plugins"] => Some(
+            "plugins was removed together with project-defined rules; delete the key, the rule modules it lists and every rules, ignore and suppression entry naming their rules",
+        ),
         ["bundle_imports_at"] => Some("bundle_imports_at was renamed to min_imports_to_bundle"),
         ["export_at"] => Some("export_at was renamed to min_importers_to_export"),
         ["module_import_exempt"] => {
