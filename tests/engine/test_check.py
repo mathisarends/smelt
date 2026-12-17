@@ -719,17 +719,23 @@ class TestSuppressions:
         assert found.message == "unused suppression (architecture/unclassified-module)"
 
 
+_RETIRED_PREFIX = (
+    "code prefixes and the imports family were removed. Use full rule names."
+)
+_FULL_NAME = "Use one full rule name from 'smelt rules'."
+
+
 @pytest.mark.parametrize(
-    ("identifier", "reported"),
+    ("identifier", "hint"),
     [
-        ("XYZ999", "XYZ999"),
-        ("arcx", "arcx"),
-        ("ARC0010", "ARC0010"),
-        ("tests/no-such-finding", "tests/no-such-finding"),
+        ("XYZ999", f"XYZ999; {_RETIRED_PREFIX}"),
+        ("arcx", _FULL_NAME),
+        ("ARC0010", f"ARC0010; {_RETIRED_PREFIX}"),
+        ("tests/no-such-finding", _FULL_NAME),
     ],
 )
 def test_unknown_suppression_identifiers_are_diagnosed_in_narrowed_checks(
-    tmp_path: Path, identifier: str, reported: str
+    tmp_path: Path, identifier: str, hint: str
 ) -> None:
     root = _layered(tmp_path, f"import os  # smelt: ignore[{identifier}] -- reviewed\n")
     [finding] = violations(
@@ -742,15 +748,9 @@ def test_unknown_suppression_identifiers_are_diagnosed_in_narrowed_checks(
         ),
     )
     assert finding.code == "meta/unused-suppression"
-    assert finding.expected == {"unknown_identifiers": [reported]}
+    assert finding.expected == {"unknown_identifiers": [identifier]}
     assert finding.line == 1
-    if identifier in {"XYZ999", "ARC0010"}:
-        assert (
-            finding.hint
-            == f"{identifier}; code prefixes and the imports family were removed. Use full rule names."
-        )
-    else:
-        assert finding.hint == "Use one full rule name from 'smelt rules'."
+    assert finding.hint == hint
 
 
 def test_retired_rule_name_in_a_suppression_names_its_replacement(

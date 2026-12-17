@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -9,14 +8,36 @@ import pytest
 
 from smelt.engine.evaluation import (
     EvaluationOptions,
-    _compare_reports,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
-    _run_process,  # smelt: ignore[tests/private-access] -- Exercise the private analysis primitive and its safety boundaries directly.
     evaluate,
 )
 from tests.helpers import write_project
 
 
-def test_comparison_retains_multiplicity_and_changed_evidence() -> None:
+def _fake_smelt(root: Path, body: str) -> Path:
+    """A package whose ``smelt.cli.main`` runs ``body`` instead of an analysis."""
+    write_project(
+        root,
+        {"smelt/__init__.py": "", "smelt/cli.py": f"def main(args):\n{body}"},
+    )
+    return root
+
+
+def _printing(report: dict[str, Any]) -> str:
+    return f"    print({json.dumps(json.dumps(report))})\n    return 1\n"
+
+
+def _policy(root: Path) -> Path:
+    write_project(
+        root,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+            "app/__init__.py": "",
+        },
+    )
+    return root / "smelt.yml"
+
+
+def test_comparison_retains_multiplicity_and_changed_evidence(tmp_path: Path) -> None:
     original: dict[str, Any] = {
         "rule": "tests/string-patch-target",
         "path": "tests/test_run.py",
@@ -24,28 +45,45 @@ def test_comparison_retains_multiplicity_and_changed_evidence() -> None:
         "expected": {"operation": "unittest.mock.patch"},
     }
     revised = {**original, "expected": {**original["expected"], "provenance": "import"}}
-    result = _compare_reports(
-        {"violations": [original, original]}, {"violations": [revised]}
+    before = {"status": "failed", "violations": [original, original]}
+    after = {"status": "failed", "violations": [revised]}
+
+    result = evaluate(
+        EvaluationOptions(
+            config=_policy(tmp_path),
+            baseline=_fake_smelt(tmp_path / "baseline", _printing(before)),
+            candidate=_fake_smelt(tmp_path / "candidate", _printing(after)),
+            reports=tmp_path / "reports",
+        )
     )
-    assert result["before"] == {"tests/string-patch-target": 2}
-    assert result["after"] == {"tests/string-patch-target": 1}
-    assert result["removed"] == [original]
-    assert result["added"] == []
-    assert result["updated"] == [{"before": original, "after": revised}]
+
+    comparison = result["comparison"]
+    assert comparison["before"] == {"tests/string-patch-target": 2}
+    assert comparison["after"] == {"tests/string-patch-target": 1}
+    assert comparison["removed"] == [original]
+    assert comparison["added"] == []
+    assert comparison["updated"] == [{"before": original, "after": revised}]
 
 
 def test_execution_deadline_is_independent_of_the_child_clock(tmp_path: Path) -> None:
-    result = _run_process(
-        [
-            sys.executable,
-            "-c",
-            "import time; time.monotonic = lambda: 0; time.sleep(20)",
-        ],
-        tmp_path,
-        0.05,
+    sleeping = "    import time\n    time.monotonic = lambda: 0\n    time.sleep(20)\n"
+
+    result = evaluate(
+        EvaluationOptions(
+            config=_policy(tmp_path),
+            baseline=_fake_smelt(tmp_path / "baseline", sleeping),
+            candidate=_fake_smelt(
+                tmp_path / "candidate",
+                _printing({"status": "passed", "violations": []}),
+            ),
+            reports=tmp_path / "reports",
+            timeout_seconds=0.5,
+        )
     )
-    assert result["error"] == "process-timeout"
-    assert result["exit"] is None
+
+    assert result["analysis"]["baseline"]["error"] == "process-timeout"
+    assert result["analysis"]["baseline"]["exit"] is None
+    assert result["status"] == "error"
 
 
 @pytest.mark.parametrize(
