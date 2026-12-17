@@ -110,4 +110,4 @@ Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.25.0/do
 [contributing](https://github.com/mathisarends/smelt/blob/v0.25.0/CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
-tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/vision.md).
+tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.25.0/VISION.md).
