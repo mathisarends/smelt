@@ -1,23 +1,24 @@
 //! The flow-sensitive walk of one test module.
 use super::binding::{
-    Binding, Kind, MONKEYPATCH, annotation_target, fixture_binding, is_mock_constructor,
-    is_patch_call,
+    Binding, Kind, MONKEYPATCH, annotation_target, fixture_binding, is_mock_call,
+    is_mock_constructor, is_patch_call,
 };
 use super::scopes::{expression_bindings, local_names, stored_names};
 use super::subprocesses::checked_python_assertions;
 use super::{
     AwaitedTask, Fixtures, HelperReturns, InstanceAttribute, MockObservation, ObservationKind,
-    SpecView, TestCall, TestFunction, TestModule, dotted_module, nonempty_literal,
+    SpecView, StubKind, SubjectCall, SubjectReplacement, TestCall, TestFunction, TestModule,
+    dotted_module, nonempty_literal,
 };
-use crate::checker::analysis::class_attributes::ClassAttributes;
+use crate::checker::analysis::class_attributes::{ClassAttributes, MemberRole};
 use crate::checker::analysis::namespace::resolve_relative;
 use crate::checker::analysis::nodes::is_constant;
 use crate::checker::analysis::repr::int_repr;
 use crate::checker::analysis::unparse::unparse;
-use crate::checker::analysis::walk::{TreeNode, children, expression_key};
+use crate::checker::analysis::walk::{TreeNode, children, expression_key, nodes_below};
 use ruff_python_ast::{
-    Comprehension, ElifElseClause, ExceptHandler, Expr, ExprAttribute, ExprCall, ExprContext,
-    Number, Parameters, Stmt, StmtClassDef, StmtFunctionDef, UnaryOp,
+    Arguments, Comprehension, ElifElseClause, ExceptHandler, Expr, ExprAttribute, ExprCall,
+    ExprContext, Number, Parameters, Stmt, StmtClassDef, StmtFunctionDef, UnaryOp,
 };
 use ruff_text_size::Ranged;
 use std::cmp::Ordering;
@@ -460,6 +461,307 @@ impl<'a, 's> TestVisitor<'a, 's> {
         })
     }
 
+    /// The test that receives subject evidence; helpers and fixtures are not followed.
+    fn current_test(&mut self) -> Option<&mut TestFunction<'a>> {
+        match self.test? {
+            Slot::Test(index) => self.result.tests.get_mut(index),
+            Slot::Helper(_) => None,
+        }
+    }
+
+    /// The production class, receiver name, attribute chain and provenance an
+    /// attribute chain starts from: `tab.layout_changed`, `pages._client.create_page`.
+    fn subject_root(
+        &self,
+        node: &'a Expr,
+    ) -> Option<(String, Option<&'a str>, Vec<&'a str>, &'static str)> {
+        let mut chain = Vec::new();
+        let mut root = node;
+        while let Expr::Attribute(attribute) = root {
+            chain.push(attribute.attr.as_str());
+            root = &attribute.value;
+        }
+        chain.reverse();
+        let Expr::Name(name) = root else {
+            return None;
+        };
+        let binding = self.binding(root)?;
+        if !self.constructors.contains(&binding.qualified) {
+            return None;
+        }
+        let receiver = match binding.kind {
+            Kind::Instance => Some(name.id.as_str()),
+            Kind::Symbol => None,
+            _ => return None,
+        };
+        Some((
+            binding.qualified.clone(),
+            receiver,
+            chain,
+            binding.provenance,
+        ))
+    }
+
+    /// Whether replacing `chain` on an instance of `class` stubs the subject.
+    fn stub_kind(&self, class: &str, chain: &[&str]) -> Option<StubKind> {
+        let members = self.members?;
+        match chain {
+            [] => None,
+            [name] => match members.member_role(class, name) {
+                MemberRole::Method => Some(StubKind::Method),
+                MemberRole::Field if is_private_name(name) => Some(StubKind::PrivateCollaborator),
+                _ => None,
+            },
+            [first, ..] => (is_private_name(first)
+                && members.member_role(class, first) != MemberRole::Method)
+                .then_some(StubKind::PrivateCollaborator),
+        }
+    }
+
+    /// A replacement that stands in for behaviour: a mock, lambda or function.
+    /// A private collaborator may also be replaced by an instance of a test class.
+    /// A replacement that calls the original `name` observes rather than replaces.
+    fn replaces_behaviour(&self, value: &'a Expr, collaborator: bool, name: &str) -> bool {
+        match value {
+            Expr::Lambda(_) => !self.calls_original(TreeNode::Expression(value), name),
+            Expr::Call(call) => {
+                if self.passes_through(&call.arguments, name) {
+                    return false;
+                }
+                let Some(callee) = self.qualified(&call.func) else {
+                    return collaborator && self.local_class(&call.func);
+                };
+                (is_mock_call(&callee) && !callee.ends_with(".spy") && !callee.ends_with(".patch"))
+                    || (collaborator
+                        && (self.local_class(&call.func)
+                            || (self.specs.contains(&callee)
+                                && !self.constructors.contains(&callee))))
+            }
+            Expr::Name(item) => match self.local_function(item.id.as_str()) {
+                Some(function) => !self.calls_original(TreeNode::Statement(function), name),
+                None => self
+                    .binding(value)
+                    .is_some_and(|binding| matches!(binding.kind, Kind::Mock | Kind::Helper)),
+            },
+            _ => self
+                .binding(value)
+                .is_some_and(|binding| binding.kind == Kind::Mock),
+        }
+    }
+
+    /// `wraps=` or a `side_effect` that is the original: the mock calls through.
+    fn passes_through(&self, arguments: &Arguments, name: &str) -> bool {
+        let originals = self.originals(name);
+        arguments.keywords.iter().any(|keyword| {
+            match keyword.arg.as_ref().map(|arg| arg.as_str()) {
+                Some("wraps") => true,
+                Some("side_effect") => is_original(&keyword.value, name, &originals),
+                _ => false,
+            }
+        })
+    }
+
+    /// Local names the current test binds to an attribute `name`: `build = Catalog._build`.
+    fn originals(&self, name: &str) -> HashSet<&'a str> {
+        let Some(statement) = self.current_statement() else {
+            return HashSet::new();
+        };
+        nodes_below(TreeNode::Statement(statement))
+            .into_iter()
+            .filter_map(|node| match node {
+                TreeNode::Statement(Stmt::Assign(assignment))
+                    if matches!(assignment.value.as_ref(),
+                        Expr::Attribute(attribute) if attribute.attr.as_str() == name) =>
+                {
+                    match assignment.targets.as_slice() {
+                        [Expr::Name(target)] => Some(target.id.as_str()),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Whether a replacement's body calls the original it replaces.
+    fn calls_original(&self, body: TreeNode<'a>, name: &str) -> bool {
+        let originals = self.originals(name);
+        nodes_below(body).into_iter().any(|node| {
+            matches!(node, TreeNode::Expression(Expr::Call(call))
+                if is_original(&call.func, name, &originals))
+        })
+    }
+
+    /// The function named `name` that the current test defines.
+    fn local_function(&self, name: &str) -> Option<&'a Stmt> {
+        let statement = self.current_statement()?;
+        nodes_below(TreeNode::Statement(statement))
+            .into_iter()
+            .find_map(|node| match node {
+                TreeNode::Statement(found @ Stmt::FunctionDef(function))
+                    if function.name.as_str() == name =>
+                {
+                    Some(found)
+                }
+                _ => None,
+            })
+    }
+
+    /// Whether `callee` names a class the current test defines.
+    fn local_class(&self, callee: &Expr) -> bool {
+        let Expr::Name(name) = callee else {
+            return false;
+        };
+        self.current_statement().is_some_and(|statement| {
+            nodes_below(TreeNode::Statement(statement))
+                .into_iter()
+                .any(|node| {
+                    matches!(node, TreeNode::Statement(Stmt::ClassDef(class))
+                    if class.name.as_str() == name.id.as_str())
+                })
+        })
+    }
+
+    fn current_statement(&self) -> Option<&'a Stmt> {
+        match self.test? {
+            Slot::Test(index) => self.result.tests.get(index).map(|test| test.statement),
+            Slot::Helper(_) => None,
+        }
+    }
+
+    /// `subject.method = Mock()` and `subject._collaborator.call = lambda: ...`.
+    fn record_assigned_stub(&mut self, target: &'a Expr, value: &'a Expr) {
+        if !target.is_attribute_expr() || self.current_statement().is_none() {
+            return;
+        }
+        let Some((class, receiver, chain, provenance)) = self.subject_root(target) else {
+            return;
+        };
+        let Some(kind) = self.stub_kind(&class, &chain) else {
+            return;
+        };
+        let collaborator = kind == StubKind::PrivateCollaborator && chain.len() == 1;
+        if !self.replaces_behaviour(value, collaborator, chain[chain.len() - 1]) {
+            return;
+        }
+        if let Some(test) = self.current_test() {
+            test.replacements.push(SubjectReplacement {
+                node: target,
+                class,
+                receiver,
+                chain,
+                kind,
+                via: "assignment",
+                provenance,
+            });
+        }
+    }
+
+    /// `patch.object(subject, "method")` and `monkeypatch.setattr/delattr(subject, "name", ...)`.
+    fn record_patched_stub(&mut self, expression: &'a Expr, node: &'a ExprCall, qualified: &str) {
+        if self.current_statement().is_none() {
+            return;
+        }
+        let via = match qualified.strip_prefix(MONKEYPATCH) {
+            Some(".setattr") => "monkeypatch.setattr",
+            Some(".delattr") => "monkeypatch.delattr",
+            _ if is_patch_call(qualified) && qualified.ends_with(".object") => "patch.object",
+            _ => return,
+        };
+        let arguments = &node.arguments;
+        let keyword = |name: &str| {
+            arguments
+                .keywords
+                .iter()
+                .find(|item| item.arg.as_ref().is_some_and(|arg| arg.as_str() == name))
+                .map(|item| &item.value)
+        };
+        let (name_keyword, value_keyword) = if via == "patch.object" {
+            ("attribute", "new")
+        } else {
+            ("name", "value")
+        };
+        let Some(Expr::StringLiteral(named)) =
+            arguments.args.get(1).or_else(|| keyword(name_keyword))
+        else {
+            return;
+        };
+        let Some(owner) = arguments.args.first().or_else(|| keyword("target")) else {
+            return;
+        };
+        let Some((class, receiver, mut chain, provenance)) = self.subject_root(owner) else {
+            return;
+        };
+        let name = named.value.to_str();
+        chain.push(name);
+        let Some(kind) = self.stub_kind(&class, &chain) else {
+            return;
+        };
+        let collaborator = kind == StubKind::PrivateCollaborator && chain.len() == 1;
+        let replacement = arguments.args.get(2).or_else(|| keyword(value_keyword));
+        let replaces = match via {
+            "monkeypatch.delattr" => kind == StubKind::Method,
+            "monkeypatch.setattr" => {
+                replacement.is_some_and(|value| self.replaces_behaviour(value, collaborator, name))
+            }
+            // Without `new`, patch.object installs a MagicMock; `wraps` calls through.
+            _ => {
+                !self.passes_through(arguments, name)
+                    && replacement
+                        .is_none_or(|value| self.replaces_behaviour(value, collaborator, name))
+            }
+        };
+        if !replaces {
+            return;
+        }
+        if let Some(test) = self.current_test() {
+            test.replacements.push(SubjectReplacement {
+                node: expression,
+                class,
+                receiver,
+                chain,
+                kind,
+                via,
+                provenance,
+            });
+        }
+    }
+
+    /// `subject.method(...)`, `Subject.method(...)` and `subject(...)`.
+    fn record_subject_call(&mut self, node: &'a ExprCall) {
+        if self.current_statement().is_none() {
+            return;
+        }
+        let (receiver, method) = match node.func.as_ref() {
+            Expr::Attribute(attribute) => (attribute.value.as_ref(), attribute.attr.as_str()),
+            callee @ Expr::Name(_) => (callee, ""),
+            _ => return,
+        };
+        let Some(binding) = self.binding(receiver) else {
+            return;
+        };
+        if !self.constructors.contains(&binding.qualified) {
+            return;
+        }
+        let (receiver, method) = match (binding.kind, receiver, method) {
+            (Kind::Instance, Expr::Name(name), "") => (Some(name.id.as_str()), "__call__"),
+            (Kind::Instance, Expr::Name(name), method) => (Some(name.id.as_str()), method),
+            (Kind::Instance, _, method) if !method.is_empty() => (None, method),
+            // Constructing a class is not a call on it: the class may be an input.
+            (Kind::Symbol, _, method) if !method.is_empty() => (None, method),
+            _ => return,
+        };
+        let call = SubjectCall {
+            start: node.start(),
+            class: binding.qualified.clone(),
+            receiver,
+            method,
+        };
+        if let Some(test) = self.current_test() {
+            test.subject_calls.push(call);
+        }
+    }
+
     fn visit(&mut self, node: TreeNode<'a>) {
         match node {
             TreeNode::Statement(statement) => self.visit_statement(statement),
@@ -561,6 +863,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
                 }
                 for target in &node.targets {
                     self.visit_expression(target);
+                    self.record_assigned_stub(target, &node.value);
                     self.forget_mock_spec(target);
                     self.bind_target(target, binding.clone());
                     if matches!(target, Expr::Subscript(_) | Expr::Attribute(_)) {
@@ -1232,10 +1535,12 @@ impl<'a, 's> TestVisitor<'a, 's> {
     }
 
     fn visit_call(&mut self, expression: &'a Expr, node: &'a ExprCall) {
+        self.record_subject_call(node);
         if let Some(binding) = self.binding(&node.func) {
             if let Some(patched) = self.patched_attribute(node, &binding.qualified) {
                 self.result.patched_attributes.push(patched);
             }
+            self.record_patched_stub(expression, node, &binding.qualified);
             let call = Arc::new(TestCall {
                 node: expression,
                 qualified: binding.qualified.clone(),
@@ -1384,6 +1689,20 @@ impl<'a, 's> TestVisitor<'a, 's> {
             _ => None,
         }
     }
+}
+
+/// `subject.name`, or a local name bound to such an attribute.
+fn is_original(value: &Expr, name: &str, originals: &HashSet<&str>) -> bool {
+    match value {
+        Expr::Attribute(attribute) => attribute.attr.as_str() == name,
+        Expr::Name(item) => originals.contains(item.id.as_str()),
+        _ => false,
+    }
+}
+
+/// A single leading underscore, not a dunder name.
+fn is_private_name(name: &str) -> bool {
+    name.starts_with('_') && !(name.starts_with("__") && name.ends_with("__"))
 }
 
 fn statements(body: &[Stmt]) -> Vec<TreeNode<'_>> {

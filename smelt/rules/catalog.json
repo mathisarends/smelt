@@ -1787,6 +1787,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.mocking:StubbedSubject",
+    "code": "tests/stubbed-subject",
+    "name": "tests/stubbed-subject",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test replaces a method or a private collaborator of the production object it exercises.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.timing:UnboundedTestWait",
     "code": "tests/unbounded-wait",
     "name": "tests/unbounded-wait",

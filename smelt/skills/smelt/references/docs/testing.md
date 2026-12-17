@@ -55,6 +55,7 @@ rules:
 | tests/missing-await-assertion | Call-only assertions on known async mocks without corresponding await evidence (warning) |
 | [tests/duplicate-test-double](rules/tests/duplicate-test-double.md) | Explicit doubles of the same project port across test modules in one workspace member (hint) |
 | [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes (hint) |
+| [tests/stubbed-subject](rules/tests/stubbed-subject.md) | A test replaces a method or private collaborator of the production object it then exercises (warning) |
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
@@ -152,6 +153,16 @@ Enable `tests/duplicate-test-double` to review repeated port doubles.
 `rules.tests/duplicate-test-double.min_modules` sets the threshold, which defaults
 to three. Enable `tests/missing-mock-spec` to review unspecced collaborator
 mocks, or `tests/fixture-shadowing` to review shadowing fixtures.
+
+Enable `tests/stubbed-subject` to find tests that replace part of the object they
+test: a method of a project class (`kind: method`, private clocks such as `_now`
+included) or a chain through a private attribute (`kind: private_collaborator`),
+by attribute assignment, `patch.object` or `monkeypatch.setattr`/`delattr`. The
+test must call another method on the same receiver afterwards. Receivers come
+from the instance provenance of tests/private-access. Mock receivers, test
+classes, spies that call the original and non-callable values are not reported.
+Findings group by `seam`, the replaced method or private attribute: inject that
+collaborator through the constructor and assert the observable result.
 
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only

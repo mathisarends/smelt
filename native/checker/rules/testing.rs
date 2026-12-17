@@ -5,9 +5,9 @@ mod skips;
 
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
-    TestModule, call_only_async_mocks, echoed_expectations, helper_outcome_review,
-    independent_case_loops, inline_cleanups, parameter_branches, repeated_cleanup, unbounded_waits,
-    vacuous_outcomes,
+    StubKind, TestModule, call_only_async_mocks, echoed_expectations, helper_outcome_review,
+    independent_case_loops, inline_cleanups, parameter_branches, repeated_cleanup,
+    stubbed_subjects, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::config::TestPolicy;
@@ -21,7 +21,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 17] = [
+pub const TEST_RULES: [&str; 18] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -35,6 +35,7 @@ pub const TEST_RULES: [&str; 17] = [
     "tests/missing-skip-reason",
     "tests/duplicate-test-double",
     "tests/missing-mock-spec",
+    "tests/stubbed-subject",
     "tests/fixture-shadowing",
     "tests/parameter-dependent-branch",
     "tests/inline-cleanup",
@@ -180,6 +181,7 @@ pub fn check(
         "tests/nondeterministic-data" => nondeterministic(&report),
         "tests/missing-skip-reason" => untracked_skips(&report, project),
         "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report),
+        "tests/stubbed-subject" => stubbed(&report),
         "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),
         "tests/inline-cleanup" => match project.policy.repeated_cleanup_min_tests {
             Some(minimum) => repeated_cleanups(&report, minimum),
@@ -187,6 +189,49 @@ pub fn check(
         },
         _ => Vec::new(),
     }
+}
+
+/// Replacements of the production object or class a test then exercises.
+fn stubbed(report: &Report<'_, '_>) -> Vec<Violation> {
+    let module = report.module;
+    let mut found = Vec::new();
+    for test in &module.tests {
+        for replacement in stubbed_subjects(test) {
+            let target = format!("{}.{}", replacement.class, replacement.chain.join("."));
+            let seam = format!("{}.{}", replacement.class, replacement.chain[0]);
+            let (message, hint) = match replacement.kind {
+                StubKind::Method => (
+                    format!("{} replaces {target} on the object it tests", test.name),
+                    "Move this behaviour behind a collaborator the constructor takes, pass a fake or a mock with a spec, and assert the observable result.",
+                ),
+                StubKind::PrivateCollaborator => (
+                    format!(
+                        "{} stubs the private collaborator {target} of the object it tests",
+                        test.name
+                    ),
+                    "Inject this collaborator through the constructor as a fake or a mock with a spec, and assert the observable result.",
+                ),
+            };
+            let (line, column) = module.place(replacement.node.start());
+            found.push(report.violation(TestFinding {
+                message,
+                line,
+                column: Some(column),
+                target_module: Some(target.clone()),
+                expected: json!({
+                    "test": test.name,
+                    "kind": replacement.kind.label(),
+                    "target": target,
+                    "seam": seam,
+                    "receiver": replacement.receiver.unwrap_or("class"),
+                    "via": replacement.via,
+                    "provenance": replacement.provenance,
+                }),
+                hint: hint.to_owned(),
+            }));
+        }
+    }
+    found
 }
 
 fn is_private(name: &str) -> bool {
