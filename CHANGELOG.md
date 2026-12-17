@@ -66,6 +66,21 @@ before-and-after example.
   delete it from `rules` and `ignore`. `smelt check --fix` deletes it from inline
   exceptions.
   [Upgrade notes](docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
+- `typing/implicit-keyword-contract` now reports `**` at a call whenever the
+  callee is a project function, method or class that declares all its parameters
+  and the type of the mapping does not name its keys, for example
+  `Entry(**text.model_dump())`, `Request(**json.loads(line))` or
+  `connect(**options)`. Pass the fields by keyword, validate raw data with
+  `model_validate` or type the mapping as a `TypedDict`. Library callees,
+  callables chosen at run time, callees with an open `**kwargs` and models with
+  `extra="allow"` are not reported.
+  **Compatibility:** projects with this rule enabled, also through the house
+  policy, see more findings.
+- New opt-in [`typing/untyped-dict-return`](docs/rules/typing/untyped-dict-return.md)
+  reports functions that declare `dict[str, Any]`, `dict[str, object]` or a bare
+  `dict` as their result, also inside another type or behind a project alias.
+  Enable it for the packages that should return named records, for example
+  `overrides: {reports: {match: app.reports, rules: {typing/untyped-dict-return: warning}}}`.
 - New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
   reports a test that replaces part of the production object it tests and then
   calls it: a method of the class (`kind: method`, private clocks included) or a

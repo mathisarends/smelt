@@ -1918,6 +1918,7 @@
     "category": "typing",
     "default_severity": "warning",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
@@ -1994,6 +1995,23 @@
       "option": "future_annotations",
       "required": true
     }
+  },
+  {
+    "target": "smelt.rules.structure.untyped_returns:UntypedDictReturn",
+    "code": "typing/untyped-dict-return",
+    "name": "typing/untyped-dict-return",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function declares a dictionary without field types as its result.",
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.private_access:ForeignPrivateAccess",

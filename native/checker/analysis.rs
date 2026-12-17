@@ -5,6 +5,7 @@ pub mod bindings;
 pub mod class_attributes;
 pub mod comments;
 pub mod coverage;
+pub mod definitions;
 pub mod dictionaries;
 pub mod dump;
 pub mod edits;
