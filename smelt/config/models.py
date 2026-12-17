@@ -32,6 +32,7 @@ type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
+type Permission = Literal["allow", "forbid"]
 type StrEnumValueStyle = Literal["auto", "explicit"]
 
 ALL_RULES = "ALL"
@@ -386,7 +387,7 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
-    comments: Literal["allow", "forbid"] | None = Field(
+    comments: Permission | None = Field(
         default=None,
         description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
     )
@@ -394,7 +395,7 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
     )
-    private_modules: Literal["allow", "forbid"] | None = Field(
+    private_modules: Permission | None = Field(
         default=None,
         description="Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
     )

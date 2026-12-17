@@ -732,19 +732,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -759,19 +754,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -860,19 +850,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -887,19 +872,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -1751,6 +1731,13 @@
       "title": "PackageBoundary",
       "type": "object"
     },
+    "Permission": {
+      "enum": [
+        "allow",
+        "forbid"
+      ],
+      "type": "string"
+    },
     "Policy": {
       "enum": [
         "allow",
@@ -2324,19 +2311,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -2351,19 +2333,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -2452,19 +2429,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -2479,19 +2451,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
