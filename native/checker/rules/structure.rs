@@ -328,6 +328,6 @@ fn violation(rule: &CatalogRule, finding: StructureFinding) -> Violation {
     }
 }
 
-fn last_segment(name: &str) -> &str {
+pub(super) fn last_segment(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }

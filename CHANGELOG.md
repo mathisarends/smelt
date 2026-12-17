@@ -28,6 +28,9 @@ Entries marked **Compatibility** can change findings under an existing policy.
   reports the same types in the fields of dataclasses, attrs classes, Pydantic
   models, `NamedTuple`, `TypedDict` and `msgspec.Struct`. Give the content a
   record of its own, or declare JSON with foreign keys as `dict[str, JsonValue]`.
+- New opt-in [`frameworks/redundant-router-name`](docs/rules/frameworks/redundant-router-name.md)
+  reports a module's only FastAPI router when it is not named `router`. The
+  module path already says which router it is, as in `changes.router`.
 - visibility/foreign-private-access follows lookups and loops in annotated
   collections: `items[key]` on a `dict`, `Mapping`, `list`, `Sequence` or
   `tuple[X, ...]`, `mapping.get(key)` without a default other than `None`, and

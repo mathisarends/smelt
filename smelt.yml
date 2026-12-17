@@ -194,6 +194,7 @@ rules:
   frameworks/forbidden-settings-default: warning
   frameworks/prefer-secret-type: warning
   frameworks/redundant-dishka-provider: warning
+  frameworks/redundant-router-name: error
 
   # Keep tests deterministic and check observable behavior.
   tests/duplicate-test-double: hint

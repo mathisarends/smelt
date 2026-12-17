@@ -754,6 +754,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.router_names:RedundantRouterName",
+    "code": "frameworks/redundant-router-name",
+    "name": "frameworks/redundant-router-name",
+    "category": "frameworks",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module's only FastAPI router has a name other than router.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
     "code": "idioms/bundled-instance-assignment",
     "name": "idioms/bundled-instance-assignment",

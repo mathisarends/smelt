@@ -44,6 +44,7 @@
 | [frameworks/prefer-pydantic-model](frameworks/prefer-pydantic-model.md) | frameworks | explicit | hint |
 | [frameworks/prefer-secret-type](frameworks/prefer-secret-type.md) | frameworks | explicit | warning |
 | [frameworks/redundant-dishka-provider](frameworks/redundant-dishka-provider.md) | frameworks | explicit | hint |
+| [frameworks/redundant-router-name](frameworks/redundant-router-name.md) | frameworks | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
 | [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |
