@@ -26,6 +26,7 @@ mod private_access;
 mod required_modules;
 mod settings_defaults;
 mod test_location;
+mod untyped_fields;
 mod untyped_returns;
 mod words;
 mod workspace_layout;
@@ -51,7 +52,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 33] = [
+pub const STRUCTURE_RULES: [&str; 34] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -78,6 +79,7 @@ pub const STRUCTURE_RULES: [&str; 33] = [
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
@@ -130,8 +132,9 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 2] = [
+const DEFINITION_RULES: [&str; 3] = [
     "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
     "typing/untyped-dict-return",
 ];
 
@@ -267,6 +270,7 @@ fn rule_findings<'r>(
             "modeling/prefer-error-name" => error_names::check(context),
             "tests/misplaced-test" => test_location::check(context),
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
+            "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),
             "typing/literal-duplicates-enum" => literal_types::check_enum_duplicates(context),

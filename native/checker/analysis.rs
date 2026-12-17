@@ -22,6 +22,7 @@ pub mod ordering;
 mod printable;
 pub mod private_attributes;
 pub mod python_target;
+pub mod records;
 pub mod repr;
 pub mod similarity;
 pub mod stdlib;

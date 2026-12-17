@@ -69,7 +69,8 @@ installed skill records the CLI version that installed it.
   keyword-only parameters, update all callers, including tests and callbacks.
   These rules have no automatic rewrite.
 - modeling/anonymous-dict-return reviews fixed-field dictionary returns, including local records.
-  typing/untyped-dict-return reviews declared `dict[str, Any]` results in selected packages.
+  typing/untyped-dict-return and typing/untyped-dict-field review declared `dict[str, Any]`
+  results and record fields in selected packages.
   Use dataclasses for internal values and Pydantic for validated inputs.
   frameworks/prefer-pydantic-model reviews TypedDict declarations in selected packages. Preserve required
   mapping contracts. typing/implicit-keyword-contract reviews open keyword signatures and `**` into project

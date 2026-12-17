@@ -2489,6 +2489,7 @@ typing/redundant-future-annotations parity/future_policy/needed/variadic.py:1:1 
 typing/redundant-future-annotations parity/future_policy/old/plain.py:1:1 hint no static postponement need found; review the annotations future import
 typing/redundant-future-annotations parity/future_policy/unions/__init__.py:1:1 hint no static postponement need found; review the annotations future import
 typing/redundant-future-annotations parity/future_policy/unions/nested.py:1:1 hint no static postponement need found; review the annotations future import
+typing/untyped-dict-field parity/stateful.py:81:14 warning ExplicitlyMutable.ordered holds OrderedDict, which names no fields
 visibility/prefer-private-symbol parity/async_contexts/dotted_import.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/broad_handlers.py:6:1 warning run is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:16:1 warning async_helper is public, but has no observed use outside its module
