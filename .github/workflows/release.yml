@@ -12,6 +12,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Full validation
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/full.yml
+    with:
+      # The wheels below are the packages to validate.
+      skip-packages: true
+
   build:
     name: Validate and build distributions
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
@@ -54,7 +64,7 @@ jobs:
       - name: Check generated catalog, rule docs and skill references for drift
         run: uv run --frozen python scripts/generate.py --check
       - run: uv run --frozen prek run --all-files --show-diff-on-failure
-      - run: uv run --frozen pytest -n auto
+      - run: cargo test --release --locked
       - run: uv run --frozen smelt check --strict-coverage --fail-on warning
       - run: uv build --no-sources --sdist
       - name: Install and smoke-test the source distribution
@@ -67,7 +77,7 @@ jobs:
 
   wheels:
     name: Wheel (${{ matrix.target }})
-    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -121,7 +131,9 @@ jobs:
           python-version: "3.12"
       - name: Install and smoke-test the release wheel outside the checkout
         if: matrix.smoke
-        run: uv run --no-project --python 3.12 python scripts/smoke_distribution.py dist
+        run: |
+          uv run --no-project --python 3.12 python scripts/smoke_distribution.py dist
+          uv run --no-project --python 3.15 python scripts/smoke_distribution.py dist
       - name: Install and smoke-test the musllinux wheel on Alpine
         if: matrix.alpine
         run: |
@@ -136,7 +148,7 @@ jobs:
 
   publish:
     name: Publish distributions to PyPI
-    needs: [build, wheels]
+    needs: [validate, build, wheels]
     runs-on: ubuntu-latest
     environment:
       name: pypi
