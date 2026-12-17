@@ -727,7 +727,7 @@ def test_a_union_without_one_known_owner_stays_silent(
 
 
 _LOOKUP_IMPORTS = (
-    "from collections.abc import Mapping, Sequence\n"
+    "from collections.abc import AsyncIterable, Iterable, Mapping, Sequence\n"
     "from typing import Dict, List, Optional\n"
     "from app.session import One, Other, Two\n"
     "from elsewhere import Unknown\n"
@@ -746,6 +746,7 @@ _LOOKUP_IMPORTS = (
         ("list[One]", "items[0]"),
         ("List[One | Two]", "items[-1]"),
         ("Sequence[One]", "items[0]"),
+        ("tuple[One, ...]", "items[0]"),
         ("list[One]", "items[1:][0]"),
         ("dict[str, list[One]]", "items['a'][0]"),
         ("dict[str, One] | None", "items['a']"),
@@ -787,6 +788,8 @@ def test_a_lookup_in_a_typed_collection_reports_the_access(
         pytest.param("list[One]", "items[1:]", id="slice"),
         pytest.param("list[One]", "items.get(0)", id="get on a list"),
         pytest.param("One", "items['a']", id="subscript on a class"),
+        pytest.param("set[One]", "items[0]", id="subscript on a set"),
+        pytest.param("dict[str, One]", "items.values()", id="all values"),
     ],
 )
 def test_a_lookup_without_one_known_owner_stays_silent(
@@ -907,3 +910,119 @@ def test_a_field_without_one_known_type_stays_silent(
     root = _attribute_project(tmp_path, source, owner=_FAMILY)
 
     assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    ("annotation", "loop"),
+    [
+        ("list[One]", "for item in items"),
+        ("list[One | Two]", "for item in items"),
+        ("list[One | None]", "for item in items"),
+        ("list[One]", "for item in items[1:]"),
+        ("tuple[One, ...]", "for item in items"),
+        ("set[One]", "for item in items"),
+        ("Sequence[One]", "for item in items"),
+        ("Iterable[One]", "for item in items"),
+        ("dict[str, One]", "for item in items.values()"),
+        ("dict[str, One]", "for name, item in items.items()"),
+        ("dict[str, list[One]]", "for item in items['a']"),
+    ],
+)
+def test_a_loop_over_a_typed_collection_reports_the_access(
+    tmp_path: Path, annotation: str, loop: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"def visit(items: {annotation}) -> None:\n"
+        f"    {loop}:\n"
+        "        if ready():\n"
+        "            item._live = True\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.line == 8
+    assert finding.target_module == "app.session.Base._live"
+
+
+@pytest.mark.parametrize(
+    ("annotation", "loop"),
+    [
+        pytest.param("list[One | Other]", "for item in items", id="two owners"),
+        pytest.param("list[One | Unknown]", "for item in items", id="unknown member"),
+        pytest.param("tuple[One, Two]", "for item in items", id="fixed tuple"),
+        pytest.param("dict[str, One]", "for item in items", id="keys"),
+        pytest.param("dict[str, One]", "for item in items.items()", id="whole pair"),
+        pytest.param("dict[str, One]", "for item, _ in items.items()", id="pair key"),
+        pytest.param("list[One]", "for _, item in items", id="unpacked element"),
+        pytest.param("One", "for item in items", id="iterated class"),
+        pytest.param("list[One]", "for item in wrap(items)", id="unknown call"),
+    ],
+)
+def test_a_loop_without_one_known_element_stays_silent(
+    tmp_path: Path, annotation: str, loop: str
+) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"def visit(items: {annotation}) -> None:\n"
+        f"    {loop}:\n"
+        "        item._live = True\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []
+
+
+def test_an_async_loop_stays_silent(tmp_path: Path) -> None:
+    source = _LOOKUP_IMPORTS + (
+        "async def visit(items: AsyncIterable[One], more: Iterable[One]) -> None:\n"
+        "    async for item in items:\n"
+        "        item._live = True\n"
+        "    async for other in more:\n"
+        "        other._live = True\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    assert violations(root, SELECT) == []
+
+
+def test_a_loop_target_is_known_only_inside_its_own_body(tmp_path: Path) -> None:
+    source = _LOOKUP_IMPORTS + (
+        "def visit(ones: list[One], groups: list[list[Two]], others) -> None:\n"
+        "    for item in ones:\n"
+        "        item._live = True\n"  # reported: the name is reused, not rebound here
+        "    for item in others:\n"
+        "        item._live = True\n"
+        "    for group in groups:\n"
+        "        for item in group:\n"
+        "            item._live = True\n"  # reported: element of the outer element
+        "    item._live = True\n"
+        "    for item in ones:\n"
+        "        item._live = True\n"
+        "        item = make()\n"
+        "    for item in ones:\n"
+        "        item._live = True\n"
+        "        for item in others:\n"
+        "            item._live = True\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    found = violations(root, SELECT)
+
+    assert [(v.line, (v.expected or {})["receiver_type"]) for v in found] == [
+        (7, "app.session.One"),
+        (12, "app.session.Two"),
+    ]
+
+
+def test_a_loop_over_a_field_uses_its_declared_type(tmp_path: Path) -> None:
+    source = _LOOKUP_IMPORTS + (
+        f"class Registry:\n{_DECLARE}{_REPLACE}"
+        "    def stop(self) -> None:\n"
+        "        for item in self._items.values():\n"
+        "            item._live = False\n"
+    )
+    root = _attribute_project(tmp_path, source, owner=_FAMILY)
+
+    [finding] = violations(root, SELECT)
+
+    assert finding.target_module == "app.session.Base._live"

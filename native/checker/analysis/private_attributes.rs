@@ -12,9 +12,9 @@ use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
     ExceptHandler, Expr, ExprAttribute, ExprCall, ExprContext, Operator, Pattern, Stmt,
-    StmtClassDef, StmtFunctionDef,
+    StmtClassDef, StmtFor, StmtFunctionDef,
 };
-use ruff_text_size::Ranged;
+use ruff_text_size::{Ranged, TextRange, TextSize};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -29,6 +29,17 @@ const RECEIVER_DECORATORS: [&str; 3] = [
 ];
 
 const PROPERTIES: [&str; 2] = ["builtins.property", "functools.cached_property"];
+
+const BUILTINS: [&str; 8] = [
+    "classmethod",
+    "dict",
+    "frozenset",
+    "list",
+    "property",
+    "set",
+    "staticmethod",
+    "tuple",
+];
 
 const MAPPINGS: [&str; 6] = [
     "builtins.dict",
@@ -46,6 +57,21 @@ const SEQUENCES: [&str; 6] = [
     "typing.List",
     "typing.MutableSequence",
     "typing.Sequence",
+];
+
+const ITERABLES: [&str; 12] = [
+    "builtins.frozenset",
+    "builtins.set",
+    "collections.abc.Collection",
+    "collections.abc.Iterable",
+    "collections.abc.MutableSet",
+    "collections.abc.Set",
+    "typing.AbstractSet",
+    "typing.Collection",
+    "typing.FrozenSet",
+    "typing.Iterable",
+    "typing.MutableSet",
+    "typing.Set",
 ];
 
 pub struct PrivateAttributeAccess {
@@ -108,8 +134,12 @@ enum Shape {
     Instance(Vec<String>),
     /// A mapping, with what its values hold.
     Mapping(Box<Shape>),
-    /// A list or sequence, with what its elements hold.
+    /// A list, sequence or `tuple[X, ...]`, with what its elements hold.
     Sequence(Box<Shape>),
+    /// A set, an iterable or `mapping.values()`, with what its elements hold.
+    Iterable(Box<Shape>),
+    /// `mapping.items()`, with what the values hold.
+    Pairs(Box<Shape>),
 }
 
 impl Shape {
@@ -136,10 +166,23 @@ impl Shape {
     /// What subscripting a value of this shape with `index` gives.
     fn item(self, index: &Expr) -> Option<Self> {
         match self {
-            Self::Instance(_) => None,
             Self::Mapping(value) => Some(*value),
             Self::Sequence(_) if index.is_slice_expr() => Some(self),
             Self::Sequence(element) => Some(*element),
+            Self::Instance(_) | Self::Iterable(_) | Self::Pairs(_) => None,
+        }
+    }
+
+    /// The part of a loop `target` with a known shape when iterating over this one.
+    /// Iterating over a mapping gives its keys, which have none.
+    fn iterated(self, target: &Expr) -> Option<(&Expr, Self)> {
+        match (self, target) {
+            (Self::Sequence(element) | Self::Iterable(element), target) => Some((target, *element)),
+            (Self::Pairs(value), Expr::Tuple(pair)) => match pair.elts.as_slice() {
+                [_, target] => Some((target, *value)),
+                _ => None,
+            },
+            _ => None,
         }
     }
 }
@@ -165,6 +208,12 @@ struct Member {
     shape: Option<Shape>,
     // an annotation gave the shape, not an assigned value or a definition
     declared: bool,
+}
+
+/// A loop body and what names hold in it.
+struct LoopBody<'a> {
+    range: TextRange,
+    env: Env<'a>,
 }
 
 type Members = Rc<RefCell<HashMap<String, Member>>>;
@@ -284,13 +333,16 @@ impl<'a> PrivateAttributeIndex<'a> {
     ) {
         let module = scan.module;
         let mut operations: Option<Operations> = None;
-        for node in statement_nodes(statement) {
+        let nodes = statement_nodes(statement);
+        let loops = self.loop_bodies(module, &nodes, env, blocked);
+        for node in nodes {
             let TreeNode::Expression(Expr::Attribute(node)) = node else {
                 continue;
             };
             if !is_private(node.attr.as_str()) {
                 continue;
             }
+            let env = env_at(&loops, node.start()).unwrap_or(env);
             let Some(receiver) = self.value(module, &node.value, env, blocked, 0) else {
                 continue;
             };
@@ -324,6 +376,55 @@ impl<'a> PrivateAttributeIndex<'a> {
                 operation: operations.of_node(node),
             });
         }
+    }
+
+    /// The loops among `nodes` that bind a name of known shape, outer loops first.
+    fn loop_bodies(
+        &mut self,
+        module: &str,
+        nodes: &[TreeNode<'a>],
+        env: &Env<'a>,
+        blocked: &HashSet<&str>,
+    ) -> Vec<LoopBody<'a>> {
+        let mut loops: Vec<LoopBody<'a>> = Vec::new();
+        // A node precedes the nodes inside it, so enclosing loops are already known.
+        for node in nodes {
+            let TreeNode::Statement(statement @ Stmt::For(node)) = *node else {
+                continue;
+            };
+            let outer = env_at(&loops, node.start()).unwrap_or(env);
+            let Some((name, value)) = self.loop_target(module, node, outer, blocked) else {
+                continue;
+            };
+            if writes(&statement_nodes(statement)).get(name) != Some(&1) {
+                continue;
+            }
+            let mut env = outer.clone();
+            env.insert(name, value);
+            if let (Some(first), Some(last)) = (node.body.first(), node.body.last()) {
+                let range = TextRange::new(first.start(), last.end());
+                loops.push(LoopBody { range, env });
+            }
+        }
+        loops
+    }
+
+    fn loop_target(
+        &mut self,
+        module: &str,
+        node: &'a StmtFor,
+        env: &Env<'a>,
+        blocked: &HashSet<&str>,
+    ) -> Option<(&'a str, Value)> {
+        if node.is_async {
+            return None;
+        }
+        let iterated = self.value(module, &node.iter, env, blocked, 0)?.shape;
+        let (target, shape) = iterated.iterated(&node.target)?;
+        let Expr::Name(name) = target else {
+            return None;
+        };
+        Some((name.id.as_str(), Value::of(shape)))
     }
 
     /// The member an instance of any of `classes` reaches; all must reach the same
@@ -387,7 +488,7 @@ impl<'a> PrivateAttributeIndex<'a> {
         let receiver = match node {
             Expr::Attribute(attribute) => &attribute.value,
             Expr::Subscript(subscript) => &subscript.value,
-            Expr::Call(call) => get_receiver(call)?,
+            Expr::Call(call) => &mapping_method(call)?.value,
             _ => return None,
         };
         let receiver = self.value(module, receiver, env, blocked, depth + 1)?.shape;
@@ -396,7 +497,13 @@ impl<'a> PrivateAttributeIndex<'a> {
                 self.shared_member(&classes, attribute.attr.as_str())?.shape
             }
             (Expr::Subscript(subscript), container) => container.item(&subscript.slice),
-            (Expr::Call(_), Shape::Mapping(value)) => Some(*value),
+            (Expr::Call(call), Shape::Mapping(value)) => {
+                Some(match mapping_method(call)?.attr.as_str() {
+                    "values" => Shape::Iterable(value),
+                    "items" => Shape::Pairs(value),
+                    _ => *value,
+                })
+            }
             _ => None,
         };
         shape.map(Value::of)
@@ -508,6 +615,14 @@ impl<'a> PrivateAttributeIndex<'a> {
                     }
                     (name, [element]) if SEQUENCES.contains(&name) => {
                         Some(Shape::Sequence(Box::new(self.annotated(module, element)?)))
+                    }
+                    ("builtins.tuple" | "typing.Tuple", [element, rest])
+                        if rest.is_ellipsis_literal_expr() =>
+                    {
+                        Some(Shape::Sequence(Box::new(self.annotated(module, element)?)))
+                    }
+                    (name, [element]) if ITERABLES.contains(&name) => {
+                        Some(Shape::Iterable(Box::new(self.annotated(module, element)?)))
                     }
                     _ => None,
                 }
@@ -734,7 +849,7 @@ fn module_facts<'a>(
             bindings.insert(name.clone(), format!("{module}.{name}"));
         }
     }
-    for name in ["property", "classmethod", "staticmethod", "dict", "list"] {
+    for name in BUILTINS {
         if counts.get(name) == 0 {
             bindings.insert(name.to_owned(), format!("builtins.{name}"));
         }
@@ -901,19 +1016,28 @@ fn method_facts<'a>(method: &'a StmtFunctionDef, bindings: &HashMap<String, Stri
     facts
 }
 
-/// The mapping in `mapping.get(key)`. A default other than `None` can be anything,
-/// so it keeps the result unknown.
-fn get_receiver(call: &ExprCall) -> Option<&Expr> {
-    let Expr::Attribute(function) = call.func.as_ref() else {
+/// What names hold at `offset` if it is inside a loop body; the innermost one counts.
+fn env_at<'l, 'a>(loops: &'l [LoopBody<'a>], offset: TextSize) -> Option<&'l Env<'a>> {
+    let body = loops
+        .iter()
+        .rev()
+        .find(|body| body.range.contains(offset))?;
+    Some(&body.env)
+}
+
+/// The method of `mapping.get(key)`, `mapping.values()` or `mapping.items()`. A `get`
+/// default other than `None` can be anything, so it keeps the result unknown.
+fn mapping_method(call: &ExprCall) -> Option<&ExprAttribute> {
+    let Expr::Attribute(method) = call.func.as_ref() else {
         return None;
     };
-    let known = match call.arguments.args.as_ref() {
-        [key] => !key.is_starred_expr(),
-        [_, default] => default.is_none_literal_expr(),
+    let known = match (method.attr.as_str(), call.arguments.args.as_ref()) {
+        ("get", [key]) => !key.is_starred_expr(),
+        ("get", [_, default]) => default.is_none_literal_expr(),
+        ("values" | "items", []) => true,
         _ => false,
     };
-    (function.attr.as_str() == "get" && known && call.arguments.keywords.is_empty())
-        .then_some(&function.value)
+    (known && call.arguments.keywords.is_empty()).then_some(method)
 }
 
 fn is_private(name: &str) -> bool {
