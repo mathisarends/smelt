@@ -1,5 +1,5 @@
 //! docs/excess-instruction-words: an agent instruction file that loads more words than the budget.
-use super::{StructureContext, StructureFinding};
+use super::{StructureContext, StructureFinding, words};
 use crate::checker::files::relative_path;
 use crate::checker::vfs;
 use serde_json::{Map, Value, json};
@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 
 /// How many nested `@` imports Claude Code follows from an instruction file.
 const IMPORT_DEPTH: usize = 4;
+/// How many more words a file over the budget may gain before it is a new finding.
+const STEP: usize = 50;
 
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let Some(maximum) = context.max_instruction_words else {
@@ -20,14 +22,13 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .iter()
         .filter_map(|path| {
             let loaded = loaded_files(root, path);
-            let total: usize = loaded.iter().map(|(_, words)| words).sum();
-            (u64::try_from(total).unwrap_or(u64::MAX) > maximum)
-                .then(|| finding(path, &loaded, total, maximum))
+            let total = loaded.iter().map(|(_, words)| words).sum();
+            (total > maximum).then(|| finding(path, &loaded, total, maximum))
         })
         .collect()
 }
 
-fn finding(path: &str, loaded: &[(String, usize)], total: usize, maximum: u64) -> StructureFinding {
+fn finding(path: &str, loaded: &[(String, u64)], total: u64, maximum: u64) -> StructureFinding {
     let message = if let [_] = loaded {
         format!("{path} loads {total} words at session start; the budget is {maximum}")
     } else {
@@ -51,6 +52,7 @@ fn finding(path: &str, loaded: &[(String, usize)], total: usize, maximum: u64) -
             "max_instruction_words": maximum,
             "words": total,
             "files": files,
+            "word_edges": words::overrun(total, maximum, STEP),
         }),
         hint: "Delete what a check, the code or `smelt context` already says, turn a repeated \
                correction into a check, and keep the instructions that need judgment."
@@ -61,7 +63,7 @@ fn finding(path: &str, loaded: &[(String, usize)], total: usize, maximum: u64) -
 
 /// The files an agent loads for the instruction file `path`, each with its word
 /// count: the file itself, then the Markdown files it imports, depth first.
-fn loaded_files(root: &Path, path: &str) -> Vec<(String, usize)> {
+fn loaded_files(root: &Path, path: &str) -> Vec<(String, u64)> {
     let mut loaded = Vec::new();
     let mut seen = HashSet::new();
     visit(root, &root.join(path), 0, &mut seen, &mut loaded);
@@ -73,7 +75,7 @@ fn visit(
     file: &Path,
     depth: usize,
     seen: &mut HashSet<PathBuf>,
-    loaded: &mut Vec<(String, usize)>,
+    loaded: &mut Vec<(String, u64)>,
 ) {
     let Ok(real) = vfs::canonicalize(file) else {
         return;
@@ -84,7 +86,7 @@ fn visit(
     let Ok(text) = vfs::read_to_string(file) else {
         return;
     };
-    loaded.push((relative_path(root, file), text.split_whitespace().count()));
+    loaded.push((relative_path(root, file), words::count(&text)));
     if depth == IMPORT_DEPTH {
         return;
     }

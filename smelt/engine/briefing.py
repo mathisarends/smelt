@@ -316,9 +316,7 @@ def build_briefing(
         }
         if model.has_features
         else None,
-        policy_hash=policy_hash(
-            ctx.config, project_rules=loaded.project_rules if loaded else ()
-        ),
+        policy_hash=policy_hash(ctx.config),
         analysis_error=analysis_error,
         violations={
             "errors": sum(v.severity is Severity.ERROR for v in scoped),

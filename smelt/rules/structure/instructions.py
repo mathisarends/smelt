@@ -20,7 +20,9 @@ class ExcessInstructionWords(Rule):
             "below the project root together with the Markdown files it imports "
             "with @path, up to four levels deep, as Claude Code loads them. Imports "
             "inside code spans and code blocks are not followed. Each file is "
-            "measured on its own: a CLAUDE.md that imports AGENTS.md counts both."
+            "measured on its own: a CLAUDE.md that imports AGENTS.md counts both. "
+            "Debt and changed checks accept the current size of a file over the "
+            "budget and report it again for every 50 words it gains."
         ),
         bad="# rules: {docs/excess-instruction-words: {max: 500}}\n# AGENTS.md: 2,268 words that restate the policy and the history of past changes",
         good="# AGENTS.md: 300 words that point to `smelt context --guide` and keep the instructions that need judgment",

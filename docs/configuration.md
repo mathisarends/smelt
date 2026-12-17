@@ -9,7 +9,6 @@ discovery picks `smelt.yml`.
 | `version` | Required after composition | Optional | Optional | The effective root uses `version: 3`. |
 | `extends` | Local files, installed package files | Local files, installed package files | Unavailable | Bases apply first, in the listed order. A local path is relative to the file declaring it. |
 | `project` | Roots, package selection, workspace, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
-| `plugins` | Local rule files | Optional list | Inherited | The list replaces its base. Paths are relative to the declaring configuration. See [project rules](project-rules.md). |
 | `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member needs a reason to lower inherited severity. |
 | `style` | Shared source conventions | Optional defaults | Member conventions | A member inherits root values option by option. Changing an inherited value requires a reason. |
 | `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
@@ -176,7 +175,6 @@ importing the package, so the package needs no code and none of it runs.
   path below it without `..`.
 - A package base can extend files beside it with a relative path, and other
   packages with `pkg:`.
-- A package base cannot declare `plugins`; project rules stay in the project.
 - `smelt config migrate --write` rewrites the project's own files only. Migrate
   the policy package in its repository, through a project that extends the base
   by its relative path.

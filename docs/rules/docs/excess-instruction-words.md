@@ -13,7 +13,7 @@ An agent instruction file loads more words at session start than the budget allo
 
 ## Why
 
-Coding agents load AGENTS.md and CLAUDE.md into every session, so each line costs context and competes with the task. Agents append to these files and rarely delete. The rule counts every AGENTS.md and CLAUDE.md below the project root together with the Markdown files it imports with @path, up to four levels deep, as Claude Code loads them. Imports inside code spans and code blocks are not followed. Each file is measured on its own: a CLAUDE.md that imports AGENTS.md counts both.
+Coding agents load AGENTS.md and CLAUDE.md into every session, so each line costs context and competes with the task. Agents append to these files and rarely delete. The rule counts every AGENTS.md and CLAUDE.md below the project root together with the Markdown files it imports with @path, up to four levels deep, as Claude Code loads them. Imports inside code spans and code blocks are not followed. Each file is measured on its own: a CLAUDE.md that imports AGENTS.md counts both. Debt and changed checks accept the current size of a file over the budget and report it again for every 50 words it gains.
 
 ## Bad
 

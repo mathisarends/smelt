@@ -25,6 +25,7 @@ mod required_modules;
 mod settings_defaults;
 mod test_location;
 mod untested;
+mod words;
 mod workspace_layout;
 
 use crate::checker::analysis::architecture::ArchitectureModel;

@@ -64,6 +64,9 @@ so a `CLAUDE.md` that imports `AGENTS.md` carries both. Keep the instructions
 that need judgment and leave everything the policy enforces to
 `smelt context --guide`.
 
+A file that is already over the budget can go into debt. Debt and `--changed`
+accept its current size only: each further 50 words are a new finding.
+
 ## Keep a deliberate public API
 
 visibility/prefer-private-symbol means no external use was observed in the analyzed code. It does not prove

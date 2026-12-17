@@ -89,7 +89,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     version = raw_config(root_path).get("version")
     if version == _CURRENT_VERSION:
         loaded = load_config(path)
-        rules = build_rule_set(loaded, lazy=True)
+        rules = build_rule_set(lazy=True)
         policy = RuleSettings(rules, loaded)
         policy.validate_packages(
             AnalysisContext(loaded.root, loaded.config, store=loaded.source)
@@ -108,7 +108,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     files = _migrate_files(path)
     bases = _InstalledBases(review=False)
     loaded = load_config(path, store=_preview(files, bases))
-    rules = build_rule_set(loaded, lazy=True)
+    rules = build_rule_set(lazy=True)
     # A broad selector can depend on an implicit activation we have yet to name.
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))

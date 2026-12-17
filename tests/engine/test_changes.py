@@ -64,6 +64,32 @@ def test_changed_checks_find_new_deep_test_imports(
     assert [(v.code, v.path) for v in found] == [(code, "tests/test_api.py")] * count
 
 
+def test_changed_instruction_budget_reports_growth_of_a_file_over_the_budget(
+    tmp_path: Path,
+) -> None:
+    code = "docs/excess-instruction-words"
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            f"rules: {{{code}: {{max: 100}}}}\n",
+            "app/__init__.py": "",
+            "AGENTS.md": "word " * 160,
+        },
+    )
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", ".")
+    _git(root, "commit", "-qm", "instructions over the budget")
+    options = CheckOptions(changed=True, select=(code,))
+
+    found = {}
+    for words in (140, 160, 200, 201):
+        write_project(root, {"AGENTS.md": "word " * words})
+        found[words] = [v.path for v in violations(root, options)]
+
+    assert found == {140: [], 160: [], 200: [], 201: ["AGENTS.md"]}
+
+
 def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(
     tmp_path: Path,
 ) -> None:

@@ -79,6 +79,7 @@ def test_imported_markdown_counts_toward_the_importing_file(tmp_path: Path) -> N
         "max_instruction_words": 8,
         "words": 14,
         "files": {"CLAUDE.md": 8, "AGENTS.md": 3, "docs/agents.md": 3},
+        "word_edges": [0],
     }
 
 

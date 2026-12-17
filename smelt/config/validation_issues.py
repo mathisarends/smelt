@@ -134,6 +134,9 @@ _RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
     ): "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layers.<layer>.modules",
     ("structure",): "structure was replaced by style and architecture.packages",
     (
+        "plugins",
+    ): "plugins was removed together with project-defined rules; delete the key, the rule modules it lists and every rules, ignore and suppression entry naming their rules",
+    (
         "architecture",
         "imports",
     ): "architecture.imports was renamed to architecture.import_graph",
