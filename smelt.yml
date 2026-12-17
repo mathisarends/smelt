@@ -148,7 +148,7 @@ rules:
   complexity/unused-definition: warning
 
   # Keep the instructions coding agents load short.
-  docs/excess-instruction-words: {severity: warning, max: 500}
+  docs/excess-instruction-words: {max: 500}
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
