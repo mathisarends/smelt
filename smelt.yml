@@ -193,6 +193,7 @@ rules:
   # Keep tests deterministic and check observable behavior.
   tests/duplicate-test-double: hint
   tests/echoed-expectation: warning
+  tests/elapsed-time-assertion: warning
   tests/excess-patches: {severity: error, max: 2}
   tests/fixture-shadowing: warning
   tests/independent-case-loop: warning

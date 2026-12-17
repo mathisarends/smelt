@@ -156,7 +156,7 @@ fn scope_bindings<'a>(
 }
 
 /// Nodes of one scope: a nested definition is seen, but not entered.
-fn scope_nodes(body: &[Stmt]) -> Vec<TreeNode<'_>> {
+pub fn scope_nodes(body: &[Stmt]) -> Vec<TreeNode<'_>> {
     let mut pending: Vec<TreeNode<'_>> = body.iter().map(TreeNode::Statement).collect();
     let mut found = Vec::new();
     while let Some(node) = pending.pop() {

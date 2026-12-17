@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 const ASYNC_SLEEPS: [&str; 3] = ["asyncio.sleep", "anyio.sleep", "trio.sleep"];
 const BLOCKING_SLEEP: &str = "time.sleep";
 /// Calls that read a clock which advances by itself.
-const CLOCKS: [&str; 14] = [
+pub const CLOCKS: [&str; 14] = [
     "time.time",
     "time.time_ns",
     "time.monotonic",
@@ -94,7 +94,7 @@ pub fn real_sleeps<'a>(module: &TestModule<'a>) -> Vec<RealSleep<'a>> {
 }
 
 /// Whether a test asks for a clock that jumps over sleeps.
-fn has_virtual_clock(node: &StmtFunctionDef) -> bool {
+pub fn has_virtual_clock(node: &StmtFunctionDef) -> bool {
     node.parameters
         .iter_non_variadic_params()
         .any(|item| VIRTUAL_CLOCKS.contains(&item.parameter.name.as_str()))

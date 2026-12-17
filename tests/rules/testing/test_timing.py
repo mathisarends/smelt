@@ -623,3 +623,204 @@ def test_a_polling_loop_is_not_also_a_real_time_wait(
         ("tests/polling-loop", 3),
         ("tests/real-time-wait", 6),
     ]
+
+
+@pytest.mark.parametrize(
+    ("source", "line", "expected"),
+    [
+        pytest.param(
+            """
+            from time import perf_counter
+            def test_job(job):
+                start = perf_counter()
+                job.run()
+                assert perf_counter() - start < 1
+            """,
+            5,
+            {
+                "function": "test_job",
+                "scope": "test",
+                "clock": "time.perf_counter",
+                "assertion": "perf_counter() - start < 1",
+            },
+            id="difference-in-the-assertion",
+        ),
+        pytest.param(
+            """
+            import time
+            def test_job(job):
+                start = time.monotonic()
+                job.run()
+                end = time.monotonic()
+                elapsed_ms = round((end - start) * 1000)
+                assert 100 <= elapsed_ms < 400, elapsed_ms
+            """,
+            7,
+            {"clock": "time.monotonic"},
+            id="named-duration",
+        ),
+        pytest.param(
+            """
+            import asyncio
+            async def test_job(job):
+                loop = asyncio.get_running_loop()
+                start = loop.time()
+                await job.run()
+                assert loop.time() - start >= 0.15
+            """,
+            6,
+            {"clock": "asyncio.AbstractEventLoop.time"},
+            id="event-loop-clock",
+        ),
+        pytest.param(
+            """
+            import time
+            import unittest
+            class JobTest(unittest.TestCase):
+                def test_job(self):
+                    start = time.time()
+                    self.assertLess(time.time() - start, 1)
+            """,
+            6,
+            {"function": "JobTest.test_job", "clock": "time.time"},
+            id="unittest-assertion",
+        ),
+        pytest.param(
+            """
+            from datetime import datetime
+            def test_job(job):
+                start = datetime.now()
+                job.run()
+                assert (datetime.now() - start).total_seconds() < 1
+            """,
+            5,
+            {"clock": "datetime.datetime.now"},
+            id="datetime",
+        ),
+        pytest.param(
+            """
+            from time import monotonic
+            async def measure(job):
+                started = monotonic()
+                await job.run()
+                return monotonic() - started
+            async def test_job(job):
+                assert await measure(job) < 0.3
+            """,
+            7,
+            {"function": "test_job", "clock": "time.monotonic"},
+            id="measuring-helper",
+        ),
+        pytest.param(
+            """
+            import asyncio
+            from time import monotonic
+            def test_job(job):
+                async def scenario():
+                    started = monotonic()
+                    await job.run()
+                    assert monotonic() - started < 0.3
+                asyncio.run(scenario())
+            """,
+            7,
+            {"function": "scenario", "scope": "helper"},
+            id="scenario-the-test-runs",
+        ),
+    ],
+)
+def test_assertions_on_measured_run_time_are_reported(
+    tmp_path: Path, source: str, line: int, expected: dict[str, str]
+) -> None:
+    [finding] = timing_findings(tmp_path, source, ("tests/elapsed-time-assertion",))
+
+    assert (finding.code, finding.line) == ("tests/elapsed-time-assertion", line)
+    assert finding.severity.value == "warning"
+    assert finding.expected is not None
+    assert {key: finding.expected[key] for key in expected} == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param(
+            """
+            from time import monotonic
+            def test_job(job):
+                deadline = monotonic() + 5
+                job.run()
+                assert monotonic() < deadline
+                assert deadline - monotonic() > 0
+            """,
+            id="deadline",
+        ),
+        pytest.param(
+            """
+            from time import monotonic
+            def test_job(job):
+                before = monotonic()
+                job.run()
+                assert before <= job.started_at <= monotonic()
+                assert monotonic() - job.started_at < 5
+            """,
+            id="recorded-timestamp",
+        ),
+        pytest.param(
+            """
+            def test_job(clock, job):
+                start = clock.now()
+                job.run()
+                assert clock.now() - start == 5
+                assert job.elapsed == 5
+            """,
+            id="injected-clock",
+        ),
+        pytest.param(
+            """
+            from time import perf_counter
+            def test_job(job, start):
+                start = perf_counter()
+                start = job.started_at
+                assert perf_counter() - start < 1
+            """,
+            id="rebound-start",
+        ),
+        pytest.param(
+            """
+            import time
+            from unittest.mock import patch
+            def test_job(job):
+                with patch("time.perf_counter", side_effect=[0.0, 1.0]):
+                    start = time.perf_counter()
+                    assert time.perf_counter() - start == 1.0
+            """,
+            id="replaced-clock",
+        ),
+        pytest.param(
+            """
+            import time
+            from freezegun import freeze_time
+            @freeze_time("2026-01-01")
+            def test_job(job):
+                start = time.time()
+                job.run()
+                assert time.time() - start == 0
+            """,
+            id="frozen-clock",
+        ),
+        pytest.param(
+            """
+            from time import perf_counter
+            def test_job(job):
+                start = perf_counter()
+                job.run()
+                print(perf_counter() - start)
+                assert job.calls == 1
+            """,
+            id="measured-but-not-asserted",
+        ),
+    ],
+)
+def test_deadlines_and_controlled_clocks_are_not_elapsed_time(
+    tmp_path: Path, source: str
+) -> None:
+    assert timing_findings(tmp_path, source, ("tests/elapsed-time-assertion",)) == []

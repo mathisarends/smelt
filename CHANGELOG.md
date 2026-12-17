@@ -82,6 +82,13 @@ before-and-after example.
   clock; a shorter sleep is not a fix. `sleep(0)` and sleeps in fakes that
   simulate something slow are not reported, and a polling loop is only reported
   by `tests/polling-loop`. Enable it with `rules: {tests/real-time-wait: warning}`.
+- New opt-in
+  [`tests/elapsed-time-assertion`](docs/rules/tests/elapsed-time-assertion.md)
+  reports assertions on measured run time, such as
+  `assert perf_counter() - start < 1`. Assert events or call counts, and keep
+  benchmarks in their own suite. Deadlines such as `assert monotonic() < deadline`
+  and replaced or frozen clocks are not reported. Enable it with
+  `rules: {tests/elapsed-time-assertion: warning}`.
 - New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
   reports tests whose every outcome check compares a result with a value the
   test configured itself: a mock's `return_value` (`kind: mock_return`) or a

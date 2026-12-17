@@ -117,3 +117,45 @@ class RealTimeWait(Rule):
         subject="{function}",
         config=("rules", "tests.quality_exclude"),
     )
+
+
+class ElapsedTimeAssertion(Rule):
+    scope = "test"
+    name = "tests/elapsed-time-assertion"
+    code = name
+    category = Category.TESTS
+    default_severity = Severity.WARNING
+    requires = frozenset({Index.TESTS})
+    doc = RuleDoc(
+        summary="A test asserts how long the code took.",
+        rationale=(
+            "Run time depends on the machine and its load, so an upper limit fails at random and a lower limit makes every run wait. "
+            "The review recognizes assert comparisons and unittest comparison assertions on the difference of two clock readings: time.time, monotonic, perf_counter and process_time with their _ns variants, "
+            "timeit.default_timer, the asyncio loop's time, anyio and trio current_time, and datetime.now or utcnow. "
+            "The readings and the difference can have names, be converted with arithmetic, round, int, float, abs or total_seconds, or come from a same-file helper that returns the time it measured. "
+            "Comparing a reading with a deadline, such as assert monotonic() < deadline, is allowed, and so is comparing it with a timestamp the code recorded. "
+            "Tests that patch or freeze the clock, or use trio's autojump_clock or mock_clock, are not reported. "
+            "Timer objects, durations the code reports about itself, readings kept in containers and helpers in other files are not inferred."
+        ),
+        bad=(
+            "async def test_loads_pages_in_parallel():\n"
+            "    start = perf_counter()\n"
+            "    await load(['a', 'b', 'c'])\n"
+            "    assert perf_counter() - start < 0.2"
+        ),
+        good=(
+            "async def test_loads_pages_in_parallel():\n"
+            "    client = FakeClient(release_after=3)\n"
+            "    async with asyncio.timeout(1):\n"
+            "        await load(['a', 'b', 'c'], client)\n"
+            "    assert client.most_open_requests == 3"
+        ),
+        fix="Assert what makes the code fast or slow: the number of calls, the order of events, or that work overlaps. Inject a clock to check a delay. Move real speed measurements to a separate benchmark suite. A wider limit is not a fix.",
+        canonical="Assert events or call counts, not how long the code took",
+        smell="The limit stands for a behaviour the test could check directly, such as caching, concurrency or an early return.",
+        no_smell="A benchmark measures time on purpose; keep it in a separate suite that tests.quality_exclude lists, or give its suppression that reason.",
+        repair="Assert the events or the number of calls that make the code fast; measure speed in a separate benchmark suite.",
+        group_by=("clock",),
+        subject="{function}",
+        config=("rules", "tests.quality_exclude"),
+    )
