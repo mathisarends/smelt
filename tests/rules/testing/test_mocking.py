@@ -510,3 +510,87 @@ def test_stubbed_subject_excludes_doubles_values_and_spies(
     )
 
     assert violations(root, CheckOptions(select=("tests/stubbed-subject",))) == []
+
+
+def test_missing_mock_spec_follows_fixture_mocks_to_their_construction(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "app/__init__.py": "",
+            "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\n\n\n@pytest.fixture\ndef gateway():\n    return AsyncMock()\n",
+            "tests/test_sync.py": """\
+                import pytest
+                from unittest.mock import Mock
+
+
+                @pytest.fixture
+                def clock():
+                    clock = Mock()
+                    yield clock
+
+
+                @pytest.fixture
+                def passed():
+                    return Mock()
+
+
+                def test_sync(gateway, clock, passed) -> None:
+                    gateway.fetch.return_value = []
+                    clock.now.return_value = 1.0
+                    run(passed)
+                """,
+        },
+    )
+
+    found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
+
+    assert [(item.path, item.line) for item in found] == [
+        ("tests/conftest.py", 7),
+        ("tests/test_sync.py", 7),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "flagged"),
+    [
+        (
+            "    Tab(SimpleNamespace(page=SimpleNamespace(bring_to_front=AsyncMock())))\n",
+            True,
+        ),
+        (
+            "    cdp = SimpleNamespace(send=lambda message: None)\n    open_tab(cdp)\n",
+            True,
+        ),
+        ("    page = AsyncMock()\n    Tab(SimpleNamespace(page=page))\n", True),
+        ("    Tab(SimpleNamespace(page='about:blank', width=800))\n", False),
+        ("    make_tab(SimpleNamespace(page=AsyncMock()))\n", False),
+        (
+            "    cdp = SimpleNamespace(send=AsyncMock())\n    cdp = object()\n    open_tab(cdp)\n",
+            False,
+        ),
+    ],
+)
+def test_missing_mock_spec_reports_namespace_stand_ins_passed_to_production(
+    tmp_path: Path, body: str, flagged: bool
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "app/__init__.py": "",
+            "app/tabs.py": "class Tab:\n    def __init__(self, cdp: object) -> None:\n        self.cdp = cdp\n\n\ndef open_tab(cdp: object) -> Tab:\n    return Tab(cdp)\n",
+            "tests/test_tabs.py": "from types import SimpleNamespace\nfrom unittest.mock import AsyncMock\n\nfrom app.tabs import Tab, open_tab\n\n\n"
+            f"def make_tab(cdp: object) -> object:\n    return cdp\n\n\ndef test_case() -> None:\n{body}",
+        },
+    )
+
+    found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
+
+    assert bool(found) is flagged
+    if found:
+        assert found[0].expected is not None
+        assert found[0].expected["constructor"] == "types.SimpleNamespace"
+        assert found[0].expected["passed_to"].startswith("app.tabs.")
