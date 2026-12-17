@@ -110,4 +110,4 @@ Reference: [configuration](docs/configuration.md), [rule catalog](docs/rules/REA
 [contributing](CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
-tests, a type checker and Ruff. See [scope and limits](docs/vision.md).
+tests, a type checker and Ruff. See [scope and limits](VISION.md).
