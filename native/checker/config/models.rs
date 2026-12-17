@@ -155,7 +155,7 @@ fn regex(pattern: &str) -> Regex {
 
 static DOTTED: LazyLock<Regex> =
     LazyLock::new(|| regex(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$"));
-static DOTTED_LINE: LazyLock<Regex> =
+pub(super) static DOTTED_LINE: LazyLock<Regex> =
     LazyLock::new(|| regex(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*\n?$"));
 static RULE_CODE: LazyLock<Regex> = LazyLock::new(|| regex(r"^[A-Z]+[0-9]+\n?$"));
 static RULE_NAME: LazyLock<Regex> =
@@ -1540,7 +1540,11 @@ fn member_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(&packages, &overrides)?),
+        Value::Object(combine_packages(
+            &packages,
+            &overrides,
+            out.get("version") == Some(&json!(4)),
+        )?),
     );
     let rules = out
         .get("rules")
@@ -1597,7 +1601,11 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(&packages, &overrides)?),
+        Value::Object(combine_packages(
+            &packages,
+            &overrides,
+            out.get("version") == Some(&json!(4)),
+        )?),
     );
     structure.insert(
         "canonical_exports".to_owned(),
@@ -1648,7 +1656,12 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(smelt_after)
 });
 
-fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
+fn combine_packages(boundaries: &Out, overrides: &Out, ordered: bool) -> Result<Out, String> {
+    let positions: BTreeMap<_, _> = overrides
+        .keys()
+        .enumerate()
+        .map(|(i, name)| (name, i + 1))
+        .collect();
     let mut names: Vec<&String> = boundaries.keys().collect();
     names.extend(
         overrides
@@ -1723,6 +1736,9 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
                 "__style_location__".to_owned(),
                 Value::String(format!("overrides.{name}")),
             );
+            if ordered {
+                contract.insert("__override_order__".to_owned(), json!(positions[name]));
+            }
             contract.insert("__style_override__".to_owned(), Value::Bool(true));
         } else {
             contract.insert("__style_override__".to_owned(), Value::Bool(false));

@@ -222,7 +222,7 @@ impl<'a> Settings<'a> {
                 .iter()
                 .filter(|contract| is_within(module, contract.package))
                 .collect();
-            candidates.sort_by_key(|contract| contract.package.len());
+            candidates.sort_by_key(|contract| contract.priority());
             // A cap in the override still applies to the rule its policy enables.
             settings.extend(candidates.into_iter().flat_map(|contract| {
                 [&self.implied_packages, &self.packages]

@@ -7,6 +7,33 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Breaking changes in YAML version 4
+
+`smelt init` now writes `version: 4`. Upgrade the checker and editor schema
+before adopting the new format. Existing version 3 files still work. The
+[upgrade guide](docs/upgrading.md#upgrade-to-yaml-version-4) includes a
+before-and-after example.
+
+- Replace `architecture.layers.<name>.path` with `feature_path` inside
+  features or `root_path` under each root package. For packages named after
+  their layers, set `architecture.layer_root` once. Explicit `modules` stay
+  fully qualified. Every `may_depend_on` list keeps its original meaning.
+- Move `architecture.optional_import_entries` to
+  `architecture.optional_imports.default_entries` and nest extras under
+  `optional_imports.extras`. Rename each extra's old `entries` to `add_entries`
+  to keep checking the shared entry points. In v4, `entries` **replaces** them.
+- In v4, equally close overrides resolve each setting by the number of literal
+  match segments, then by declaration order. The later entry wins a tie.
+  Lists of package policies and overrides accept a single `match` or several
+  targets. When using `extends`, a list replaces the entire inherited list.
+- `architecture.default_third_party` sets the default for the file's layers.
+  Use `allow` to grant imports under a deny default and `deny` to block imports
+  under an allow default. Omitting the default still permits third-party imports.
+  `cross_feature.allow` also accepts a map from source to targets, and
+  `project.exclude` accepts a map from glob to reason.
+
+### Other changes
+
 - **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
   runs project code or exports `Rule`, `calls` and `references` from
   `smelt.rules`; the empty `project` rule family went with them. A policy that
