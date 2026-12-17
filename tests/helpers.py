@@ -18,6 +18,7 @@ RULES_SINCE_V3 = frozenset(
         "complexity/unused-definition",
         "layout/forbidden-comment",
         "tests/echoed-expectation",
+        "tests/elapsed-time-assertion",
         "tests/polling-loop",
         "tests/real-time-wait",
         "tests/stubbed-subject",

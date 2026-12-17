@@ -22,7 +22,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 20] = [
+pub const TEST_RULES: [&str; 21] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -43,6 +43,7 @@ pub const TEST_RULES: [&str; 20] = [
     "tests/echoed-expectation",
     "tests/polling-loop",
     "tests/real-time-wait",
+    "tests/elapsed-time-assertion",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -181,6 +182,7 @@ pub fn check(
         "tests/unbounded-wait" => unbounded(&report, project),
         "tests/polling-loop" => timing::polling_loops(&report),
         "tests/real-time-wait" => timing::real_time_waits(&report),
+        "tests/elapsed-time-assertion" => timing::elapsed_time_assertions(&report),
         "tests/independent-case-loop" => case_loops(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),

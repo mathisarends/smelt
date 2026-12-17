@@ -59,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 118] = [
+pub const PORTED: [&str; 119] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -159,6 +159,7 @@ pub const PORTED: [&str; 118] = [
     "tests/echoed-expectation",
     "tests/polling-loop",
     "tests/real-time-wait",
+    "tests/elapsed-time-assertion",
     "typing/forbidden-future-annotations",
     "typing/redundant-future-annotations",
     "idioms/fallback-on-falsy-value",

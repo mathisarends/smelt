@@ -62,6 +62,7 @@ rules:
 | [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
 | [tests/polling-loop](rules/tests/polling-loop.md) | Loops that sleep until a state changes (warning) |
 | [tests/real-time-wait](rules/tests/real-time-wait.md) | Fixed sleeps in tests, fixtures and the helpers they run (warning) |
+| [tests/elapsed-time-assertion](rules/tests/elapsed-time-assertion.md) | Assertions on measured run time (warning) |
 | visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
 
 The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
@@ -187,6 +188,10 @@ for an event, future or queue, or inject a clock; a shorter sleep only makes the
 test less reliable. `sleep(0)` and sleeps in fakes that simulate something slow
 are not reported. A polling loop is one `tests/polling-loop` finding, not also a
 real-time wait.
+
+Enable `tests/elapsed-time-assertion` to find assertions on measured run time.
+Assert the events or the number of calls instead, and keep benchmarks in their
+own suite. Deadlines such as `assert monotonic() < deadline` are not reported.
 
 Enable `tests/inline-cleanup` to review cleanup in a test's own
 `finally` block. Put shared resource setup and teardown in a yield fixture, or
