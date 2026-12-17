@@ -131,7 +131,7 @@ for partial commits. Unsupported inputs, other Git environment overrides or a
 failed reader fall back to Git. `--base` resolution still uses Git.
 `SMELT_NATIVE_GIT=0` disables the native reader for diagnosis.
 
-The PR hook-latency job compares the complete pre-commit chain of a revision
+The CI latency job compares the complete pre-commit chain of a revision
 with its base; see [CONTRIBUTING.md](../CONTRIBUTING.md) to reproduce it.
 Earlier measurements of the cached Python engine remain in
 [docs/benchmarks](benchmarks/).

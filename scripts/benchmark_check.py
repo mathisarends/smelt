@@ -127,7 +127,11 @@ def _policy(smelt: Path) -> tuple[int, str]:
     """Use one workload across the catalog and configuration format transitions."""
     output = subprocess.check_output([str(smelt), "config", "schema"])  # noqa: S603
     schema = json.loads(output)
-    version = schema["properties"]["version"]["const"]
+    # The corpus is written in the oldest format the checker still reads.
+    if reference := schema["properties"]["version"].get("$ref"):
+        version = min(schema["$defs"][reference.rsplit("/", 1)[-1]]["enum"])
+    else:
+        version = schema["properties"]["version"]["const"]
     rules = schema["$defs"]["RuleSettings"]["properties"]
     policy = _CONFIG
     if "layout/module-name-convention" not in rules:
@@ -416,6 +420,11 @@ def main() -> None:
         metavar="NAME=PATH",
         help="time this installed smelt executable instead of building revisions",
     )
+    parser.add_argument(
+        "--installations",
+        type=Path,
+        help="keep the built revisions here, and reuse the ones already present",
+    )
     parser.add_argument("--modules", type=int, default=1000)
     parser.add_argument(
         "--enforce",
@@ -440,7 +449,7 @@ def main() -> None:
             self_roots = install(
                 repo,
                 {"base": args.base, "candidate": args.candidate},
-                parent=parent,
+                parent=args.installations or parent,
                 env=isolated_env(repo),
             )
             smelts = {name: executable(root) for name, root in self_roots.items()}
