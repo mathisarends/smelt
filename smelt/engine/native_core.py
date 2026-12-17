@@ -8,7 +8,8 @@ index and a base revision, which it writes to a temporary directory.
 from __future__ import annotations
 
 import sys
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from pydantic import TypeAdapter
@@ -39,15 +40,15 @@ _VIOLATIONS = TypeAdapter(list[Violation])
 class NativeAnalysis:
     analysis: Analysis
     # The findings the base revision already had, when the run compares with one.
-    baseline: Debt | None = None
+    baseline: Debt | None
     # The SHA-256 of each text a fixable finding was found in, by path.
-    digests: dict[str, str] = field(default_factory=dict)
+    digests: Mapping[str, str]
     # The sources, packages and tests the core discovered.
-    files: dict[str, Any] = field(default_factory=dict)
+    files: Mapping[str, Any]
     # Each failed `architecture.canonical_exports` declaration, with why.
-    ownership_issues: list[list[str]] = field(default_factory=list)
+    ownership_issues: tuple[ConfigIssue, ...]
     # The first-party modules each optional-import entry loads at startup.
-    startup_loads: tuple[Mapping[str, Any], ...] = ()
+    startup_loads: tuple[Mapping[str, Any], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,13 +103,12 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     staged = loaded.source if isinstance(loaded.source, GitSourceStore) else None
     request = {
         "config": str(loaded.path),
-        "project_rules": [asdict(rule) for rule in loaded.project_rules],
         "select": list(run.select),
         "ignore": list(run.ignore),
         "strict_coverage": run.strict_coverage,
         "configuration_findings": run.configuration_findings,
         "index": (
-            {"repository": str(staged.repository), "blobs": staged.blobs}
+            {"repository": str(staged.repository), "blobs": dict(staged.blobs)}
             if staged
             else None
         ),
@@ -147,12 +147,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         _VIOLATIONS.validate_python(data["violations"]),
         data["suppressed"],
         data["ignored"],
-        effective_coverage(
-            loaded.config,
-            facts,
-            include_inventory=True,
-            project_rules=loaded.project_rules,
-        ),
+        effective_coverage(loaded.config, facts, include_inventory=True),
         data["modules"],
         data["paths"],
         data.get("configuration_warnings", []),
@@ -160,9 +155,12 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     return NativeAnalysis(
         analysis,
         _known(data["baseline"]),
-        digests=data["digests"],
-        files=data["files"],
-        ownership_issues=data["ownership_issues"],
+        digests=MappingProxyType(data["digests"]),
+        files=MappingProxyType(data["files"]),
+        ownership_issues=tuple(
+            ConfigIssue(f"architecture.canonical_exports.{symbol}", message)
+            for symbol, message in data["ownership_issues"]
+        ),
         startup_loads=startup_loads,
     )
 

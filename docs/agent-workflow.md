@@ -81,8 +81,9 @@ architecture:
 
 Names are relative to the matched package: `module.symbol`, `module.Class.member`,
 or a name the package initializer defines. A declared name only counts as public
-evidence for visibility/prefer-private-symbol; the module's other symbols and every
-other rule are still checked. `smelt context` lists the declarations with their
+evidence for visibility/prefer-private-symbol and as use for
+complexity/unused-definition; the module's other symbols and every other rule
+are still checked. `smelt context` lists the declarations with their
 reason, and a complete check warns about a name that no analyzed module defines.
 
 By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.
@@ -112,7 +113,7 @@ for partial commits. Unsupported inputs, other Git environment overrides or a
 failed reader fall back to Git. `--base` resolution still uses Git.
 `SMELT_NATIVE_GIT=0` disables the native reader for diagnosis.
 
-The PR hook-latency job compares the complete pre-commit chain of a revision
+The CI latency job compares the complete pre-commit chain of a revision
 with its base; see [CONTRIBUTING.md](../CONTRIBUTING.md) to reproduce it.
 Earlier measurements of the cached Python engine remain in
 [docs/benchmarks](benchmarks/).

@@ -126,9 +126,9 @@ def test_member_init_preserves_root_and_other_members(
     assert all(
         (root / path).read_bytes() == content for path, content in before.items()
     )
-    architecture = (
-        load_config(root / "smelt.yml").config.members["services/api"].architecture
-    )
+    member = load_config(root / "smelt.yml").config.members["services/api"]
+    assert member.version == 4
+    architecture = member.architecture
     assert architecture is not None
     assert "application" in architecture.layers
 

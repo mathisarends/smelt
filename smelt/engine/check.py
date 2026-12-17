@@ -10,33 +10,30 @@ from smelt.analysis.errors import (
     InvalidOptionError as InvalidOptionError,  # noqa: PLC0414 - preserve the public engine exception import
 )
 from smelt.analysis.files import FileIndex
-from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
+from smelt.config.errors import ConfigError, did_you_mean
 from smelt.config.workspace import debt_scope_for_path, debt_scopes
 from smelt.diagnostics.debt import Debt, DebtEntry
-from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.report import ConfigurationDiagnostic, Report, RuleMeta
+from smelt.diagnostics.report import ConfigurationDiagnostic, Report
 from smelt.diagnostics.violation import (
     Category,
     Severity,
     Violation,
-    docs_url,
 )
 from smelt.engine import native_core
 from smelt.engine.changes import Comparison, resolve_comparison
 from smelt.engine.paths import missing_paths, project_metadata
+from smelt.engine.rule_selection import active_rules, rule_meta, selected_codes
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.meta import (
     ResolvedDebt,
 )
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import retired_hint
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from smelt.config.loader import LoadedConfig
     from smelt.config.source import SourceStore
-    from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract, RuleSet
 
 # The test-quality rules, which `smelt evaluate` selects by default.
@@ -83,38 +80,6 @@ class CheckOutcome:
     # every violation after ignores and suppressions, before debt and scoping
     unfiltered: list[Violation] = field(default_factory=list)
     resolved_debt: list[DebtEntry] = field(default_factory=list)
-
-
-def rule_meta(rule: RuleContract) -> RuleMeta:
-    default = bool(getattr(rule, "enabled_by_default", False))
-    activation = getattr(rule, "activation", None)
-    if default:
-        mode = "default"
-        description = "Enabled by default."
-    elif activation:
-        mode = "policy"
-        description = _policy_description(activation)
-    else:
-        mode = "explicit"
-        description = "Enable by rule setting or --select."
-        if (requirement := getattr(rule, "requirement", None)) is not None:
-            policy = requirement.description[0].lower() + requirement.description[1:]
-            description += f" It finds nothing unless {policy}"
-    requires = sorted(index.value for index in rule.requires)
-    return RuleMeta(
-        code=rule.code,
-        name=rule.name,
-        category=rule.category,
-        default_severity=rule.default_severity,
-        enabled_by_default=default,
-        summary=rule.explain().summary,
-        docs_url=docs_url(rule.code, rule.category),
-        requires=tuple(requires),
-        config=rule.explain().config,
-        activation={"mode": mode, "description": description},
-        scope=getattr(rule, "scope", "source"),
-        fix=getattr(rule, "fix_availability", FixAvailability.NONE),
-    )
 
 
 def run_check(
@@ -173,9 +138,8 @@ def _run_check(
     if options.strict_coverage and not config.strict_coverage:
         config = config.with_strict_coverage()
         loaded = replace(loaded, config=config)
-    # Resolve built-in and project rule selectors against the same snapshot.
-    rules = build_rule_set(loaded, lazy=True)
-    active = _resolve_active_rules(rules, loaded, options)
+    rules = build_rule_set(lazy=True)
+    active = active_rules(rules, loaded, select=options.select, ignore=options.ignore)
     ctx = _analysis_context(loaded, context)
     compared = _comparison(ctx, options) if options.changed else None
     result = _native_analysis(rules, loaded, options, compared=compared)
@@ -187,7 +151,8 @@ def _run_check(
     if "coverage" not in ctx.__dict__:
         ctx.coverage = CoverageIndex.from_report(analyzed.coverage)
     ctx.startup_loads = tuple(result.startup_loads)
-    _validate_ownership(result.ownership_issues, loaded)
+    if result.ownership_issues:
+        raise ConfigError(result.ownership_issues, loaded.path.name)
     if issues := missing_paths(ctx):
         raise ConfigError(issues, loaded.path.name)
     settings = RuleSettings(rules, loaded)
@@ -204,7 +169,7 @@ def _run_check(
     debt = _match_debt(
         ctx, RuleSettings(rules, loaded), violations, active=active, options=options
     )
-    violations = debt.violations
+    violations = list(debt.violations)
     comparison = compared[1] if compared else None
     if baseline is not None:
         _read_quoted_sources(ctx, violations)
@@ -261,7 +226,7 @@ def _run_check(
         rules,
         active,
         unfiltered,
-        debt.resolved,
+        list(debt.resolved),
     )
 
 
@@ -269,9 +234,9 @@ def _run_check(
 class _DebtMatch:
     """The findings no debt entry records, with what the debt files matched."""
 
-    violations: list[Violation]
+    violations: tuple[Violation, ...]
     in_debt: int
-    resolved: list[DebtEntry]
+    resolved: tuple[DebtEntry, ...]
 
 
 def _match_debt(
@@ -317,7 +282,7 @@ def _match_debt(
                     scope_resolved, debt_scope.path, severity_of["meta/resolved-debt"]
                 )
             )
-    return _DebtMatch(violations, in_debt, resolved)
+    return _DebtMatch(tuple(violations), in_debt, tuple(resolved))
 
 
 def _read_quoted_sources(ctx: AnalysisContext, violations: list[Violation]) -> None:
@@ -338,8 +303,8 @@ def _native_analysis(
 ) -> native_core.NativeAnalysis:
     revision = compared[1].revision if compared else None
     run = native_core.NativeRun(
-        select=_codes(rules, options.select),
-        ignore=_codes(rules, options.ignore),
+        select=selected_codes(rules, options.select),
+        ignore=selected_codes(rules, options.ignore),
         strict_coverage=options.strict_coverage,
         configuration_findings=not (options.paths or options.changed or options.staged),
         baseline=(
@@ -351,27 +316,12 @@ def _native_analysis(
     return native_core.analyze(loaded, run)
 
 
-def _codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:
-    """The rule names that selectors already validated by `_resolve_active_rules` name."""
-    return tuple(code for prefix in prefixes for code in rules.matching_codes(prefix))
-
-
 def _analysis_context(
     loaded: LoadedConfig, context: AnalysisContext | None
 ) -> AnalysisContext:
     if context is not None and context.config == loaded.config:
         return context
     return AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-
-
-def _validate_ownership(issues: list[list[str]], loaded: LoadedConfig) -> None:
-    """Reject the `architecture.canonical_exports` the core could not verify."""
-    if issues:
-        errors = [
-            ConfigIssue(f"architecture.canonical_exports.{symbol}", message)
-            for symbol, message in issues
-        ]
-        raise ConfigError(errors, loaded.path.name)
 
 
 def _comparison(ctx: AnalysisContext, options: CheckOptions) -> tuple[Path, Comparison]:
@@ -387,72 +337,6 @@ def _comparison(ctx: AnalysisContext, options: CheckOptions) -> tuple[Path, Comp
     if options.staged:
         comparison = replace(comparison, staged=True)
     return repository, comparison
-
-
-def _resolve_active_rules(
-    rules: RuleSet, loaded: LoadedConfig, options: CheckOptions
-) -> list[tuple[RuleContract, Severity]]:
-    policy = RuleSettings(rules, loaded)
-    known = {rule.code for rule in rules.rules}
-    normalized: dict[str, tuple[str, ...]] = {}
-    for key in ("select", "ignore"):
-        selectors: list[str] = []
-        for prefix in getattr(options, key):
-            matches = rules.matching_codes(prefix)
-            if not matches:
-                msg = (
-                    f'unknown rule selector "{prefix}" for --{key}{retired_hint(prefix, {}) or did_you_mean(prefix, sorted(known))}; '
-                    "`smelt rules` lists valid names"
-                )
-                raise InvalidOptionError(msg, option=f"--{key}", value=prefix)
-            selectors.extend(matches)
-        normalized[key] = tuple(selectors)
-    options = replace(options, select=normalized["select"], ignore=normalized["ignore"])
-
-    active: list[tuple[RuleContract, Severity]] = []
-    for rule in rules.rules:
-        setting = policy.global_value(rule)
-        if rule.code == _COVERAGE and loaded.config.strict_coverage:
-            _validate_strict_coverage(loaded, options, setting)
-            active.append((rule, Severity.ERROR))
-            continue
-        explicitly_selected = rule.code in options.select
-        package_enabled = policy.has_package_activation(rule.code)
-        if setting == "off" and not package_enabled:
-            continue
-        if setting is not None and setting != "off":
-            severity = Severity(setting)
-        elif explicitly_selected or package_enabled:
-            severity = rule.default_severity
-        else:
-            continue
-        if options.select and not explicitly_selected:
-            continue
-        if rule.code in options.ignore:
-            continue
-        active.append((rule, severity))
-    return active
-
-
-def _validate_strict_coverage(
-    loaded: LoadedConfig, options: CheckOptions, setting: str | None
-) -> None:
-    if setting is not None and setting != "error":
-        raise ConfigError(
-            [
-                ConfigIssue(
-                    f"rules.{_COVERAGE}",
-                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
-                )
-            ],
-            loaded.path.name,
-        )
-    if _COVERAGE in options.ignore:
-        raise InvalidOptionError(
-            "--ignore cannot disable strict coverage; use reasoned project.exclude entries instead",
-            option="--ignore",
-            value=",".join(options.ignore),
-        )
 
 
 def _resolved_violations(
@@ -498,13 +382,3 @@ def _under_any(path: str | None, scopes: tuple[str, ...]) -> bool:
         if path == normalized or path.startswith(f"{normalized}/"):
             return True
     return False
-
-
-def _policy_description(activation: PolicyActivation) -> str:
-    policy = activation.description[0].lower() + activation.description[1:]
-    if activation.required:
-        return f"Enabled when {policy}"
-    return (
-        f"Enabled when {policy} "
-        "Enable by rule setting or --select to check the built-in default."
-    )

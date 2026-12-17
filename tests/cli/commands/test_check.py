@@ -58,222 +58,6 @@ COMPARISONS = {
 }
 _FALLBACK = b"smelt trace: the Python CLI checks:"
 
-_CLOCK_PLUGIN = """from smelt.rules import Rule, calls
-
-clock = Rule(name="acme/domain-clock",
-             match=calls.to("datetime.datetime.now").in_layer("domain"),
-             message="Direct clock read", guide="Use acme.clock.now().")
-rules = [clock]
-"""
-
-
-@pytest.fixture
-def clock_project(tmp_path: Path) -> Path:
-    return write_project(
-        tmp_path,
-        {
-            "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
-                "extends: policy/base.yml\n"
-                "architecture: {layers: {domain: {path: domain}, infra: {path: infra}}}\n"
-                "rules: {acme/domain-clock: warning}\n"
-            ),
-            "policy/base.yml": "plugins: [rules.py]\n",
-            "policy/rules.py": _CLOCK_PLUGIN,
-            "app/__init__.py": "",
-            "app/domain/__init__.py": "",
-            "app/infra/__init__.py": "",
-            "app/domain/service.py": (
-                "from datetime import datetime as DT\n"
-                "now = DT.now()\n"
-                "known = DT.now()  # smelt: ignore[acme/domain-clock] -- explicit exception\n"
-            ),
-            "app/domain/other.py": "from datetime import datetime as DT\ndef other(DT): return DT.now()\n",
-            "app/infra/service.py": "from datetime import datetime as DT\nnow = DT.now()\n",
-        },
-    )
-
-
-def test_project_calls_report_the_alias_and_respect_layer_shadowing_and_ignore(
-    clock_project: Path,
-) -> None:
-    args = ("--select", "acme/domain-clock", "--format", "json", "--fail-on", "warning")
-    code, output, _ = _check(clock_project, args, native=True)
-    assert (code, output) == _check(clock_project, args, native=False)[:2]
-    assert code == 1, output
-    report = json.loads(output)
-    assert report["scope"]["rules"] == ["acme/domain-clock"]
-    assert [
-        (v["rule"], v["path"], v["line"], v["severity"]) for v in report["violations"]
-    ] == [("acme/domain-clock", "app/domain/service.py", 2, "warning")]
-
-
-def test_project_calls_resolve_module_and_class_imports(clock_project: Path) -> None:
-    sources = {
-        "module.py": "import datetime\nnow = datetime.datetime.now()\n",
-        "alias.py": "import datetime as dt\nnow = dt.datetime.now()\n",
-        "name.py": "from datetime import datetime\nnow = datetime.now()\n",
-        "other.py": "from datetime import date\ntoday = date.today()\n",
-    }
-    for name, source in sources.items():
-        (clock_project / "app/domain" / name).write_text(source, encoding="utf-8")
-    (clock_project / "app/domain/service.py").write_text("", encoding="utf-8")
-
-    _, output, _ = _check(
-        clock_project,
-        ("--select", "acme/domain-clock", "--format", "json"),
-        native=True,
-    )
-
-    assert sorted((v["path"], v["line"]) for v in json.loads(output)["violations"]) == [
-        ("app/domain/alias.py", 2),
-        ("app/domain/module.py", 2),
-        ("app/domain/name.py", 2),
-    ]
-
-
-def test_project_matchers_share_resolution_and_exclude_package_descendants(
-    tmp_path: Path,
-) -> None:
-    root = write_project(
-        tmp_path,
-        {
-            "smelt.yml": """
-                version: 3
-                project: {root_packages: [app]}
-                plugins: [rules.py]
-                architecture: {layers: {domain: {path: domain}}}
-                rules: {acme/environment: warning, acme/getenv: warning}
-                """,
-            "rules.py": """
-                from smelt.rules import Rule, calls, references
-
-                rules = [
-                    Rule(name="acme/environment",
-                         match=references.to("os.environ").in_layer("domain").outside("app.domain.settings"),
-                         message="Direct environment read", guide="Use settings."),
-                    Rule(name="acme/getenv",
-                         match=calls.to("os.getenv").outside("app.domain.settings").in_layer("domain"),
-                         message="Direct getenv call", guide="Use settings."),
-                ]
-                """,
-            "app/__init__.py": "",
-            "app/domain/__init__.py": "",
-            "app/domain/settings_extra.py": (
-                "from os import environ as env, getenv\n"
-                "env['HOME']\n'HOME' in env\nenv.get('HOME')\npass_on(env)\ngetenv('HOME')\n"
-            ),
-            "app/domain/settings/__init__.py": "from os import environ\nvalue = environ\n",
-            "app/domain/settings/loader.py": "import os\nos.environ.get('HOME')\nos.getenv('HOME')\n",
-            "app/domain/shadow.py": "from os import environ as env\ndef f(env): return env.get('HOME')\n",
-            "app/other.py": "from os import environ\nvalue = environ\n",
-            "tests/test_env.py": "from os import environ\ndef test_env(): assert 'HOME' in environ\n",
-        },
-    )
-    _, output, _ = _check(root, ("--format", "json"), native=True)
-    findings = json.loads(output)["violations"]
-    assert {item["path"] for item in findings} == {"app/domain/settings_extra.py"}
-    assert [item["line"] for item in findings] == [2, 3, 4, 5, 6]
-    assert [item["expected"] for item in findings] == [
-        {"reference": "os.environ"},
-        {"reference": "os.environ"},
-        {"reference": "os.environ"},
-        {"reference": "os.environ"},
-        {"call": "os.getenv"},
-    ]
-
-
-def test_staged_project_rule_and_source_come_from_the_index(
-    clock_project: Path,
-) -> None:
-    source = clock_project / "app/domain/service.py"
-    contents = source.read_bytes()
-    source.write_bytes(b"")
-    _git(clock_project, "init", "-q")
-    _git(clock_project, "add", "-A")
-    _git(clock_project, "commit", "-qm", "base")
-    source.write_bytes(contents)
-    _git(clock_project, "add", "app/domain/service.py")
-    (clock_project / "policy/rules.py").write_text("rules = []\n", encoding="utf-8")
-    source.write_bytes(b"")
-    code, output, _ = _check(
-        clock_project,
-        ("--staged", "--format", "json", "--fail-on", "warning"),
-        native=True,
-    )
-    assert code == 1, output
-    assert [v["rule"] for v in json.loads(output)["violations"]] == [
-        "acme/domain-clock"
-    ]
-
-
-def test_exported_rules_need_individual_activation(clock_project: Path) -> None:
-    plugin = clock_project / "policy/rules.py"
-    second = (
-        'other = Rule(name="team/clock", match=calls.to("datetime.datetime.now").in_layer("domain"), '
-        'message="Direct read", guide="Use the clock.")\n'
-        "rules = [clock, other]"
-    )
-    plugin.write_text(
-        _CLOCK_PLUGIN.replace("rules = [clock]", second), encoding="utf-8"
-    )
-    _, output, _ = _check(clock_project, ("--format", "json"), native=True)
-    assert "team/clock" not in json.loads(output)["scope"]["rules"]
-    _, selected, _ = _check(
-        clock_project, ("--select", "team/clock", "--format", "json"), native=True
-    )
-    report = json.loads(selected)
-    assert report["scope"]["rules"] == ["team/clock"]
-    assert [entry["line"] for entry in report["violations"]] == [2, 3]
-
-
-def test_project_rule_discovery_and_scoped_guide(
-    clock_project: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    config = str(clock_project / "smelt.yml")
-    assert (
-        main(["--config", config, "explain", "acme/domain-clock", "--format", "json"])
-        == 0
-    )
-    assert json.loads(capsys.readouterr().out)["canonical"] == "Use acme.clock.now()."
-    assert main(["--config", config, "explain", "acme/domain-clock"]) == 0
-    explained = capsys.readouterr().out
-    assert "How to fix:\n  Use acme.clock.now()." in explained
-    assert "Why:" not in explained
-    assert "Good:" not in explained
-    assert main(["--config", config, "rules", "--format", "json"]) == 0
-    assert "acme/domain-clock" in {
-        r["name"] for r in json.loads(capsys.readouterr().out)
-    }
-    assert main(["--config", config, "context", "app/domain/future.py", "--guide"]) == 0
-    assert "Use acme.clock.now()." in capsys.readouterr().out
-    assert main(["--config", config, "context", "app/infra/future.py", "--guide"]) == 0
-    assert "Use acme.clock.now()." not in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    ("contents", "error"),
-    [
-        ("rules = [missing]", "rules.py: line 1: NameError"),
-        (_CLOCK_PLUGIN.replace("[clock]", "[clock, clock]"), "duplicate rule"),
-        ("raise RuntimeError('failed')", "rules.py: line 1: RuntimeError: failed"),
-        (
-            _CLOCK_PLUGIN.replace("acme/domain-clock", "architecture/domain-clock"),
-            "reserved rule namespace: architecture/domain-clock",
-        ),
-    ],
-)
-def test_invalid_project_rule_is_a_config_error(
-    clock_project: Path,
-    contents: str,
-    error: str,
-    *,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    (clock_project / "policy/rules.py").write_text(contents, encoding="utf-8")
-    assert main(["--config", str(clock_project / "smelt.yml"), "check"]) == 2
-    assert error in capsys.readouterr().err
-
 
 @pytest.fixture
 def exceptions_project(tmp_path: Path) -> Path:
@@ -556,7 +340,7 @@ def test_native_check_leaves_a_missing_installed_base_to_python(
 @pytest.mark.parametrize(
     ("base", "expected"),
     [
-        ("version: 4\n", b"base.yml uses version 4, which smelt"),
+        ("version: 5\n", b"base.yml uses version 5, which smelt"),
         (
             "version: 2\nrules: {CPX003: error}\n",
             b"base.yml uses version 2, which smelt",
@@ -617,6 +401,48 @@ def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:
     assert b"layout/workspace-layout-convention" in report
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     assert not fell_back
+
+
+def test_v4_checks_the_declared_imports_and_closest_rule(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+architecture:
+  layer_root: app
+  default_third_party: deny
+  layers:
+    domain: {may_depend_on: []}
+    application:
+      may_depend_on: [domain]
+      third_party: {allow: [pydantic]}
+    presentation:
+      may_depend_on: [application]
+      third_party: {default: allow, deny: [sqlalchemy]}
+overrides:
+  - match: [app.application, app.presentation]
+    rules: {complexity/excess-positional-parameters: {severity: error, max: 1}}
+  - match: app.presentation
+    rules: {complexity/excess-positional-parameters: {severity: error, max: 2}}
+  - match: app.*
+    rules: {complexity/excess-positional-parameters: off}
+""",
+            "app/__init__.py": "",
+            "app/domain/__init__.py": "",
+            "app/application/__init__.py": "import pydantic\nimport fastapi\ndef run(a, b): return a + b\n",
+            "app/presentation/__init__.py": "import fastapi\nimport sqlalchemy\ndef view(a, b): return a + b\n",
+        },
+    )
+    args = ("--format", "concise")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert code == 1
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert not fell_back
+    assert report.count(b"architecture/forbidden-layer-dependency") == 2
+    assert report.count(b"complexity/excess-positional-parameters") == 1
 
 
 @pytest.mark.parametrize("variant", COMPARISONS)

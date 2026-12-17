@@ -4,9 +4,11 @@ mod binding;
 mod cases;
 mod cleanup;
 mod deadlines;
+mod echoes;
 mod helpers;
 mod outcomes;
 mod scopes;
+mod stubs;
 mod subprocesses;
 mod timing;
 mod visitor;
@@ -14,9 +16,12 @@ mod visitor;
 pub use awaits::call_only_async_mocks;
 pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
+pub use echoes::echoed_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
+pub use stubs::stubbed_subjects;
 pub use timing::unbounded_waits;
 
+use super::class_attributes::ClassAttributes;
 use super::namespace::{Namespace, namespace_of, resolve_dotted};
 use super::unparse::unparse;
 use super::walk::{NodeKey, TreeNode, children, expression_key, nodes_below};
@@ -32,6 +37,8 @@ use std::sync::Arc;
 use visitor::{TestVisitor, is_mock_assertion};
 
 type Fixtures = HashMap<String, Arc<Binding>>;
+/// What each same-file helper returns, by the line of its definition.
+type HelperReturns = HashMap<usize, Arc<Binding>>;
 type AsyncSpecs = HashMap<String, BTreeSet<String>>;
 
 /// The project's async method specs with those of the analyzed file on top.
@@ -154,6 +161,52 @@ pub struct AwaitedTask<'a> {
     pub provenance: &'static str,
 }
 
+/// A `SimpleNamespace` holding a mock or lambda, passed to a call.
+pub struct NamespaceDouble<'a> {
+    pub node: &'a Expr,
+    pub callee: String,
+}
+
+/// Part of a production object or class that a test replaces.
+pub struct SubjectReplacement<'a> {
+    pub node: &'a Expr,
+    /// The production class of the receiver.
+    pub class: String,
+    /// The local name holding the instance, or `None` for the class itself.
+    pub receiver: Option<&'a str>,
+    /// The attributes from the receiver to the replaced name.
+    pub chain: Vec<&'a str>,
+    pub kind: StubKind,
+    /// `assignment`, `patch.object`, `monkeypatch.setattr` or `monkeypatch.delattr`.
+    pub via: &'static str,
+    pub provenance: &'static str,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StubKind {
+    /// A method of the receiver itself.
+    Method,
+    /// A chain whose first hop is a private attribute of the receiver.
+    PrivateCollaborator,
+}
+
+impl StubKind {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Method => "method",
+            Self::PrivateCollaborator => "private_collaborator",
+        }
+    }
+}
+
+/// A method call on a production object or class: `receiver.method(...)`.
+pub struct SubjectCall<'a> {
+    pub start: TextSize,
+    pub class: String,
+    pub receiver: Option<&'a str>,
+    pub method: &'a str,
+}
+
 pub struct InstanceAttribute<'a> {
     pub node: &'a Expr,
     pub qualified: String,
@@ -172,6 +225,10 @@ pub struct TestFunction<'a> {
     pub mock_observations: Vec<MockObservation<'a>>,
     pub child_assertions: Vec<&'a Expr>,
     pub helpers: Vec<HelperCall<'a>>,
+    pub replacements: Vec<SubjectReplacement<'a>>,
+    pub subject_calls: Vec<SubjectCall<'a>>,
+    /// Calls whose result the test binds as an instance of a project class.
+    pub constructions: HashSet<NodeKey>,
     parents: HashMap<NodeKey, TreeNode<'a>>,
     call_names: HashMap<NodeKey, usize>,
 }
@@ -190,6 +247,9 @@ impl<'a> TestFunction<'a> {
             mock_observations: Vec::new(),
             child_assertions: Vec::new(),
             helpers: Vec::new(),
+            replacements: Vec::new(),
+            subject_calls: Vec::new(),
+            constructions: HashSet::new(),
             parents: HashMap::new(),
             call_names: HashMap::new(),
         }
@@ -226,7 +286,13 @@ pub struct TestModule<'a> {
     pub tests: Vec<TestFunction<'a>>,
     pub helpers: HashMap<usize, TestFunction<'a>>,
     pub instance_attributes: Vec<InstanceAttribute<'a>>,
+    /// Attributes a patch call names as a string on a known object.
+    pub patched_attributes: Vec<InstanceAttribute<'a>>,
     pub mock_object_uses: HashSet<String>,
+    /// The mock uses of every analyzed test module, so a construction in a
+    /// conftest fixture is judged by the tests that use it.
+    pub project_mock_uses: Arc<HashSet<String>>,
+    pub namespace_doubles: Vec<NamespaceDouble<'a>>,
 }
 
 impl<'a> TestModule<'a> {
@@ -240,7 +306,10 @@ impl<'a> TestModule<'a> {
             tests: Vec::new(),
             helpers: HashMap::new(),
             instance_attributes: Vec::new(),
+            patched_attributes: Vec::new(),
             mock_object_uses: HashSet::new(),
+            project_mock_uses: Arc::default(),
+            namespace_doubles: Vec::new(),
         }
     }
 
@@ -369,22 +438,37 @@ fn class_async_methods(parsed: &ParsedSource, module: &str) -> AsyncSpecs {
     specs
 }
 
+/// The project facts every test module is read against.
+#[derive(Clone, Copy)]
+struct Project<'s> {
+    constructors: &'s HashSet<String>,
+    members: &'s ClassAttributes<'s>,
+}
+
+/// The fixtures a module declares and what its helpers return.
 fn declared_fixtures<'a>(
     source: (&'a SourceFile, &'a ParsedSource),
-    constructors: &HashSet<String>,
-    inherited: &Fixtures,
+    project: Project<'_>,
+    (inherited, helpers): (&Fixtures, &HashMap<usize, &'a StmtFunctionDef>),
     specs: SpecView<'_>,
-) -> Fixtures {
-    let helpers = HashMap::new();
+) -> (Fixtures, HelperReturns) {
     let module = TestModule::new(source.0.path.as_str(), source.1);
-    let mut visitor = TestVisitor::new(module, (constructors, inherited), specs, &helpers, true);
+    let returns = HelperReturns::new();
+    let mut visitor = TestVisitor::new(
+        module,
+        (project.constructors, inherited),
+        specs,
+        helpers,
+        true,
+    )
+    .with_project(project.members, &returns);
     visitor.visit_module();
-    visitor.defined_fixtures
+    (visitor.defined_fixtures, visitor.defined_helpers)
 }
 
 fn analyze_module<'a>(
     source: (&'a SourceFile, &'a ParsedSource),
-    constructors: &HashSet<String>,
+    project: Project<'_>,
     fixtures: &Fixtures,
     shared: &AsyncSpecs,
 ) -> TestModule<'a> {
@@ -396,9 +480,17 @@ fn analyze_module<'a>(
     };
     let definitions = local_helpers(parsed);
     let mut merged = fixtures.clone();
-    merged.extend(declared_fixtures(source, constructors, fixtures, specs));
+    let (declared, returns) = declared_fixtures(source, project, (fixtures, &definitions), specs);
+    merged.extend(declared);
     let module = TestModule::new(file.path.as_str(), parsed);
-    let mut visitor = TestVisitor::new(module, (constructors, &merged), specs, &definitions, false);
+    let mut visitor = TestVisitor::new(
+        module,
+        (project.constructors, &merged),
+        specs,
+        &definitions,
+        false,
+    )
+    .with_project(project.members, &returns);
     visitor.bind_module_helpers();
     visitor.visit_module();
     let mut result = visitor.result;
@@ -417,8 +509,10 @@ pub fn analyze<'a>(
     }
     let mut constructors: HashSet<String> = source_specs.keys().cloned().collect();
     let mut async_specs = source_specs.clone();
-    if !source_specs.is_empty() {
-        let namespaces: HashMap<&str, Namespace> = sources
+    let namespaces: HashMap<&str, Namespace> = if source_specs.is_empty() {
+        HashMap::new()
+    } else {
+        sources
             .iter()
             .map(|(source, parsed)| {
                 let namespace = namespace_of(
@@ -429,21 +523,24 @@ pub fn analyze<'a>(
                 );
                 (source.module.as_str(), namespace)
             })
-            .collect();
-        for (module, namespace) in &namespaces {
-            for name in namespace.imported.keys() {
-                let alias = format!("{module}.{name}");
-                if let Some((target_module, Some(target_name))) =
-                    resolve_dotted(&alias, &namespaces)
-                    && let Some(methods) =
-                        source_specs.get(&format!("{target_module}.{target_name}"))
-                {
-                    constructors.insert(alias.clone());
-                    async_specs.insert(alias, methods.clone());
-                }
+            .collect()
+    };
+    for (module, namespace) in &namespaces {
+        for name in namespace.imported.keys() {
+            let alias = format!("{module}.{name}");
+            if let Some((target_module, Some(target_name))) = resolve_dotted(&alias, &namespaces)
+                && let Some(methods) = source_specs.get(&format!("{target_module}.{target_name}"))
+            {
+                constructors.insert(alias.clone());
+                async_specs.insert(alias, methods.clone());
             }
         }
     }
+    let members = ClassAttributes::new(&namespaces, sources);
+    let project = Project {
+        constructors: &constructors,
+        members: &members,
+    };
     let mut conftests: Vec<&(&SourceFile, &ParsedSource)> = tests
         .iter()
         .filter(|(file, _)| file.path.ends_with("conftest.py"))
@@ -462,7 +559,12 @@ pub fn analyze<'a>(
             shared: &async_specs,
             own: None,
         };
-        let declared = declared_fixtures((file, parsed), &constructors, &inherited, specs);
+        let (declared, _) = declared_fixtures(
+            (file, parsed),
+            project,
+            (&inherited, &HashMap::new()),
+            specs,
+        );
         let scope = file
             .path
             .strip_suffix("conftest.py")
@@ -471,7 +573,7 @@ pub fn analyze<'a>(
         scopes.push((scope, declared));
     }
     scopes.sort_by_key(|(scope, _)| scope.len());
-    tests
+    let mut modules: Vec<TestModule<'a>> = tests
         .par_iter()
         .map(|(file, parsed)| {
             let mut fixtures = Fixtures::new();
@@ -480,7 +582,17 @@ pub fn analyze<'a>(
                     fixtures.extend(bindings.iter().map(|(k, v)| (k.clone(), Arc::clone(v))));
                 }
             }
-            analyze_module((file, parsed), &constructors, &fixtures, &async_specs)
+            analyze_module((file, parsed), project, &fixtures, &async_specs)
         })
-        .collect()
+        .collect();
+    let uses: Arc<HashSet<String>> = Arc::new(
+        modules
+            .iter()
+            .flat_map(|module| module.mock_object_uses.iter().cloned())
+            .collect(),
+    );
+    for module in &mut modules {
+        module.project_mock_uses = Arc::clone(&uses);
+    }
+    modules
 }

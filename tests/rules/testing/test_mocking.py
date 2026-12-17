@@ -335,3 +335,262 @@ def test_unrelated_monkeypatch_and_environment_setup_are_not_mocks(
         "rules: {tests/excess-patches: {severity: error, max: 0}}\n",
     )
     assert violations(root) == []
+
+
+SUBJECT_SOURCE = """\
+class Client:
+    def __init__(self, token: str) -> None:
+        self.token = token
+
+    async def create_page(self, title: str) -> str:
+        return title
+
+
+class Pages:
+    def __init__(self, client: Client) -> None:
+        self._client = client
+        self._retries = 3
+
+    async def create(self, title: str) -> str:
+        return await self._client.create_page(title=title)
+
+
+class Tab:
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def layout_changed(self) -> None:
+        pass
+
+    def handle(self, event: str) -> None:
+        self.layout_changed()
+
+    def _now(self) -> float:
+        return 0.0
+"""
+
+
+def _subject_project(tmp_path: Path, tests: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/stubbed-subject: warning}\n",
+            "app/__init__.py": "",
+            "app/tabs.py": SUBJECT_SOURCE,
+            "tests/test_tabs.py": tests,
+        },
+    )
+
+
+def test_stubbed_subject_reports_methods_and_private_collaborators(
+    tmp_path: Path,
+) -> None:
+    root = _subject_project(
+        tmp_path,
+        """\
+        import pytest
+        from unittest.mock import AsyncMock, Mock, patch
+
+        from app.tabs import Client, Pages, Tab
+
+
+        class FakeClient:
+            async def create_page(self, title: str) -> str:
+                return title
+
+
+        @pytest.fixture
+        def tab() -> Tab:
+            return Tab("t1")
+
+
+        def test_assigned_method() -> None:
+            tab = Tab("t1")
+            tab.layout_changed = Mock()
+            tab.handle("resize")
+            tab.layout_changed.assert_called_once()
+
+
+        async def test_collaborator_method() -> None:
+            pages = Pages(client=Client(token="t"))
+            pages._client.create_page = AsyncMock(return_value="page")
+            await pages.create(title="Plan")
+            pages._client.create_page.assert_awaited_once_with(title="Plan")
+
+
+        async def test_collaborator_fake() -> None:
+            pages = Pages(client=Client(token="t"))
+            pages._client = FakeClient()
+            assert await pages.create(title="Plan") == "Plan"
+
+
+        def test_patched_clock(tab: Tab, monkeypatch) -> None:
+            monkeypatch.setattr(tab, "_now", lambda: 1.0)
+            tab.handle("resize")
+
+
+        def test_patched_class() -> None:
+            with patch.object(Tab, "layout_changed") as changed:
+                Tab("t1").handle("resize")
+            changed.assert_called_once()
+        """,
+    )
+
+    found = violations(root, CheckOptions(select=("tests/stubbed-subject",)))
+
+    assert [
+        (
+            item.line,
+            item.expected["test"],
+            item.expected["kind"],
+            item.expected["via"],
+            item.expected["receiver"],
+            item.expected["provenance"],
+        )
+        for item in found
+        if item.expected is not None
+    ] == [
+        (19, "test_assigned_method", "method", "assignment", "tab", "constructor"),
+        (
+            26,
+            "test_collaborator_method",
+            "private_collaborator",
+            "assignment",
+            "pages",
+            "constructor",
+        ),
+        (
+            33,
+            "test_collaborator_fake",
+            "private_collaborator",
+            "assignment",
+            "pages",
+            "constructor",
+        ),
+        (
+            38,
+            "test_patched_clock",
+            "method",
+            "monkeypatch.setattr",
+            "tab",
+            "fixture-return",
+        ),
+        (43, "test_patched_class", "method", "patch.object", "class", "import"),
+    ]
+    assert found[1].target_module == "app.tabs.Pages._client.create_page"
+    assert found[1].expected is not None
+    assert found[1].expected["seam"] == "app.tabs.Pages._client"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # The test never exercises the subject after replacing part of it.
+        "    tab = Tab('t1')\n    tab.layout_changed = Mock()\n    tab.layout_changed()\n",
+        # Mock receivers and classes defined in tests are doubles, not subjects.
+        "    tab = Mock(spec=Tab)\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
+        "    class LocalTab(Tab): ...\n    tab = LocalTab('t1')\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
+        # Non-callable values and public data attributes are configuration.
+        "    pages = Pages(Client('t'))\n    monkeypatch.setattr(pages, '_retries', 0)\n    pages.create('Plan')\n",
+        "    tab = Tab('t1')\n    tab.name = Mock()\n    tab.handle('resize')\n",
+        # A replacement that calls the original observes rather than replaces.
+        "    tab = Tab('t1')\n    tab.layout_changed = Mock(wraps=tab.layout_changed)\n    tab.handle('resize')\n",
+        "    tab = Tab('t1')\n    original = tab.layout_changed\n    def spy():\n        original()\n    tab.layout_changed = spy\n    tab.handle('resize')\n",
+        # Constructing a class is not a call on it: the class may be an input.
+        "    monkeypatch.setattr(Tab, 'layout_changed', lambda self: None)\n    render(Tab('t1'))\n",
+    ],
+)
+def test_stubbed_subject_excludes_doubles_values_and_spies(
+    tmp_path: Path, body: str
+) -> None:
+    root = _subject_project(
+        tmp_path,
+        "from unittest.mock import Mock\n\nfrom app.tabs import Client, Pages, Tab\n\n\n"
+        f"def test_case(monkeypatch) -> None:\n{body}",
+    )
+
+    assert violations(root, CheckOptions(select=("tests/stubbed-subject",))) == []
+
+
+def test_missing_mock_spec_follows_fixture_mocks_to_their_construction(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "app/__init__.py": "",
+            "tests/conftest.py": "import pytest\nfrom unittest.mock import AsyncMock\n\n\n@pytest.fixture\ndef gateway():\n    return AsyncMock()\n",
+            "tests/test_sync.py": """\
+                import pytest
+                from unittest.mock import Mock
+
+
+                @pytest.fixture
+                def clock():
+                    clock = Mock()
+                    yield clock
+
+
+                @pytest.fixture
+                def passed():
+                    return Mock()
+
+
+                def test_sync(gateway, clock, passed) -> None:
+                    gateway.fetch.return_value = []
+                    clock.now.return_value = 1.0
+                    run(passed)
+                """,
+        },
+    )
+
+    found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
+
+    assert [(item.path, item.line) for item in found] == [
+        ("tests/conftest.py", 7),
+        ("tests/test_sync.py", 7),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "flagged"),
+    [
+        (
+            "    Tab(SimpleNamespace(page=SimpleNamespace(bring_to_front=AsyncMock())))\n",
+            True,
+        ),
+        (
+            "    cdp = SimpleNamespace(send=lambda message: None)\n    open_tab(cdp)\n",
+            True,
+        ),
+        ("    page = AsyncMock()\n    Tab(SimpleNamespace(page=page))\n", True),
+        ("    Tab(SimpleNamespace(page='about:blank', width=800))\n", False),
+        ("    make_tab(SimpleNamespace(page=AsyncMock()))\n", False),
+        (
+            "    cdp = SimpleNamespace(send=AsyncMock())\n    cdp = object()\n    open_tab(cdp)\n",
+            False,
+        ),
+    ],
+)
+def test_missing_mock_spec_reports_namespace_stand_ins_passed_to_production(
+    tmp_path: Path, body: str, flagged: bool
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-mock-spec: hint}\n",
+            "app/__init__.py": "",
+            "app/tabs.py": "class Tab:\n    def __init__(self, cdp: object) -> None:\n        self.cdp = cdp\n\n\ndef open_tab(cdp: object) -> Tab:\n    return Tab(cdp)\n",
+            "tests/test_tabs.py": "from types import SimpleNamespace\nfrom unittest.mock import AsyncMock\n\nfrom app.tabs import Tab, open_tab\n\n\n"
+            f"def make_tab(cdp: object) -> object:\n    return cdp\n\n\ndef test_case() -> None:\n{body}",
+        },
+    )
+
+    found = violations(root, CheckOptions(select=("tests/missing-mock-spec",)))
+
+    assert bool(found) is flagged
+    if found:
+        assert found[0].expected is not None
+        assert found[0].expected["constructor"] == "types.SimpleNamespace"
+        assert found[0].expected["passed_to"].startswith("app.tabs.")

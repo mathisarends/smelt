@@ -7,13 +7,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis import native
 from smelt.analysis.errors import AnalysisError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
 # Re-export chains are short; a longer one is more likely a cycle than a design.
@@ -26,10 +27,10 @@ class Namespace:
 
     module: str
     # local name -> the absolute name it was imported as
-    imported: dict[str, str]
+    imported: Mapping[str, str]
     defined: frozenset[str]
     # defined name -> dotted names its value refers to: ``("chat", "feature")``
-    references: dict[str, tuple[tuple[str, ...], ...]]
+    references: Mapping[str, tuple[tuple[str, ...], ...]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,9 +112,9 @@ def _module_symbols(module: str, found: dict[str, Any]) -> ModuleSymbols:
     }
     namespace = Namespace(
         module,
-        found["imported"],
+        MappingProxyType(found["imported"]),
         frozenset(found["defined"]),
-        references,
+        MappingProxyType(references),
     )
     imports = tuple(
         ImportStatement(

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.errors import ConfigIssue, did_you_mean
-from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS, CrossFeatureAllowance
+from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches, path_matches
 
 if TYPE_CHECKING:
@@ -100,7 +101,8 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
     policies: dict[tuple[str, str], object] = {}
     issues: list[ConfigIssue] = []
     for contract in ctx.contracts.resolved:
-        if not contract.spec.style_override:
+        # V4 resolves each option by specificity and declaration order.
+        if not contract.spec.style_override or contract.spec.override_order:
             continue
         for key in POLICY_OPTIONS:
             label = _POLICY_LABELS.get(key, f"{key} settings")
@@ -188,6 +190,14 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                 ConfigIssue(
                     f"{location}.features.{key}",
                     f'package "{package}" does not exist{did_you_mean(package, packages)}',
+                )
+            )
+    for index, entry in enumerate(arch.optional_import_entries):
+        if entry not in known:
+            issues.append(
+                ConfigIssue(
+                    f"{location}.optional_import_entries[{index}]",
+                    f'module "{entry}" does not exist{did_you_mean(entry, known)}',
                 )
             )
     for extra, policy in arch.optional_imports.items():

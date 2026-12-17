@@ -7,19 +7,99 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Breaking changes in YAML version 4
+
+`smelt init` now writes `version: 4`. Upgrade the checker and editor schema
+before adopting the new format. Existing version 3 files still work. The
+[upgrade guide](docs/upgrading.md#upgrade-to-yaml-version-4) includes a
+before-and-after example.
+
+- Replace `architecture.layers.<name>.path` with `feature_path` inside
+  features or `root_path` under each root package. For packages named after
+  their layers, set `architecture.layer_root` once. Explicit `modules` stay
+  fully qualified. Every `may_depend_on` list keeps its original meaning.
+- Move `architecture.optional_import_entries` to
+  `architecture.optional_imports.default_entries` and nest extras under
+  `optional_imports.extras`. Rename each extra's old `entries` to `add_entries`
+  to keep checking the shared entry points. In v4, `entries` **replaces** them.
+- In v4, equally close overrides resolve each setting by the number of literal
+  match segments, then by declaration order. The later entry wins a tie.
+  Lists of package policies and overrides accept a single `match` or several
+  targets. When using `extends`, a list replaces the entire inherited list.
+- `architecture.default_third_party` sets the default for the file's layers.
+  Use `allow` to grant imports under a deny default and `deny` to block imports
+  under an allow default. Omitting the default still permits third-party imports.
+  `cross_feature.allow` also accepts a map from source to targets, and
+  `project.exclude` accepts a map from glob to reason.
+
+### Other changes
+
+- **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
+  runs project code or exports `Rule`, `calls` and `references` from
+  `smelt.rules`; the empty `project` rule family went with them. A policy that
+  still declares `plugins` is a configuration error that names the key and every
+  rule entry left over. The editor schema now flags any rule name outside the
+  catalog. Policies without `plugins` keep their findings and policy hash.
+  [Upgrade steps and alternatives](docs/upgrading.md#remove-project-defined-rules).
+- **Breaking:** `tests/missing-mirror-test` (formerly TST012) was removed. It
+  reported modules without a test file at their mirrored path, and a file there
+  does not show that the module is tested: the quickest fix was a test that
+  proves nothing. A configuration that still names the rule fails and says why;
+  delete it from `rules` and `ignore`. `smelt check --fix` deletes it from
+  inline exceptions. `tests.layout: mirror` and
+  [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
+  [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
+- New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
+  reports a test that replaces part of the production object it tests and then
+  calls it: a method of the class (`kind: method`, private clocks included) or a
+  chain through a private attribute (`kind: private_collaborator`), by attribute
+  assignment of a mock, lambda or function, `patch.object` or
+  `monkeypatch.setattr`/`delattr`. Receivers use the instance provenance of
+  `tests/private-access`. Mock receivers, test classes, spies that call the
+  original, non-callable values and classes the test only constructs are not
+  reported. Findings group by the replaced seam; inject that collaborator through
+  the constructor instead. Enable it with `rules: {tests/stubbed-subject: warning}`.
+- `tests/private-access` now knows more instances. It follows one call to an
+  unambiguous same-file helper (its return annotation or a consistent known
+  constructor, tuples included) and `Cls.__new__(Cls)`/`object.__new__(Cls)`.
+  It types a public attribute one hop deep from its class annotation or the only
+  constructor call `__init__` assigns, so `browser.tabs._attach()` is reported.
+  Private names in `monkeypatch.setattr`/`delattr(obj, "_name", ...)`,
+  `patch.object(obj, "_name")` and `mocker.patch.object(obj, "_name")` on
+  production modules, classes and known instances are reported as access
+  `patch`, with a hint to inject the collaborator instead. Replacing a private
+  constant with a literal is not reported.
+  **Compatibility:** projects with this rule enabled see more findings; record
+  deliberate exceptions with a reason rather than as debt.
+- New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
+  reports tests whose every outcome check compares a result with a value the
+  test configured itself: a mock's `return_value` (`kind: mock_return`) or a
+  keyword argument read back from a project class the test constructed
+  (`kind: constructor_argument`). Such a test stays green when the behaviour
+  breaks; delete it, or assert behaviour that transforms the input. One
+  independent check keeps a test. Several values configured for one callable,
+  replaced clocks and positive validation tests named for acceptance are not
+  reported. Enable it with `rules: {tests/echoed-expectation: warning}`.
+- `tests/missing-mock-spec` follows mocks that fixtures return or yield, in the
+  same file and in `conftest.py`, to the tests that use them; the finding stays
+  on the construction. It also reports a `SimpleNamespace` that holds a mock or
+  lambda, directly or nested, when it is passed to a production constructor or
+  function, directly or through a local name. `patch` without `autospec` stays
+  out: a string target's kind is unknown and the patch rules report those lines.
+  **Compatibility:** projects with this rule enabled see more findings.
 - `style.docstrings` enables
   [layout/forbidden-docstring](docs/rules/layout/forbidden-docstring.md) for
-  class and function docstrings in production and test modules. `forbid`
-  reports every one of them and every string statement outside a docstring
-  position, including attribute docstrings. `api` keeps docstrings on classes
-  and functions a package initializer exports and on their public methods,
-  and the contracts of interfaces: a `Protocol` with all its members and the
-  abstract methods of an abstract class, exported or not. Implementations do
-  not repeat the contract. `style.docstring_readers` lists decorators and base classes that read
-  docstrings at runtime, such as tool decorators or `pydantic.BaseModel`;
-  their definitions keep their docstrings. `docstrings: allow` exempts a
-  package.
-
+  class and function docstrings in production and test modules. `interfaces`
+  keeps only the contracts of interfaces: a `Protocol` with all its members and
+  an abstract class with its abstract methods. It reports the docstrings of
+  implementations and every other class and function, and every string
+  statement outside a docstring position, including attribute docstrings.
+  `forbid` reports the interfaces too; together with
+  `layout/missing-interface-docstring`, which requires their docstrings, it is a
+  configuration error. `style.docstring_readers` lists decorators and base
+  classes that read docstrings at runtime, such as tool decorators or
+  `pydantic.BaseModel`; their definitions keep their docstrings.
+  `docstrings: allow` exempts a package.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only
@@ -32,6 +112,49 @@ current configuration and complete rule contracts, see the [README](README.md),
   commit message instead of justifying code in prose. `# smelt: ignore` does not
   hide this rule's findings and is reported by `meta/unused-suppression`; put
   exceptions in scoped `ignore` entries. `comments: allow` exempts a package.
+- A layer's `modules` may now hold `features.root`, so plugins under one layer
+  are features that must not import each other without `cross_feature.allow`.
+  The features root's initializer stays central and may re-export its features
+  without `architecture/shared-imports-feature` findings.
+  `features.include_modules: true` also makes direct child modules features.
+  [Details](docs/architecture.md).
+  **Compatibility:** a layer binding on or above the features root no longer
+  turns the features into central modules of that layer; they are features in
+  it, so the feature rules apply to them. A binding inside a feature package
+  still wins, and one strictly inside the features root is still rejected.
+- `architecture.optional_import_entries` declares the entry points every
+  optional extra must keep importable, so a new entry point is one edit instead
+  of one per extra. `optional_imports.<extra>.entries` becomes optional and adds
+  to the shared entries; an extra needs at least one entry. `smelt context`
+  lists the effective entries per extra. Existing policies are unchanged.
+  [Details](docs/architecture.md#keep-optional-extras-out-of-startup).
+- `architecture.importers` can group dependencies and spare layers a grant per
+  owner. A named policy lists several import roots under `dependencies`;
+  findings name the matched dependency and the policy (`expected.policy`), and
+  a dependency belongs to one policy at most. `indirect: allow` lets a layer
+  that reaches the dependency only through an allowed importer omit it from
+  `third_party` under `import_graph.transitive: true`; direct imports and
+  paths that avoid every allowed importer stay reported. `smelt context` JSON
+  lists `importers.<name>.dependencies` and `indirect`. Existing policies keep
+  their results. [Details](docs/architecture.md#restrict-direct-importers).
+- New opt-in [`complexity/unused-definition`](docs/rules/complexity/unused-definition.md)
+  reports functions, methods, classes, constants and type aliases that no
+  analyzed module, test or entry point uses, private ones included, and
+  recommends deleting them. An unused class is one finding for the class and its
+  methods. Recursion and a class's references to itself do not count as use;
+  quoted annotations, import strings such as `app.plugins:Plugin` and the
+  targets of `[project.scripts]` and `[project.entry-points]` do. Decorated
+  functions, classes with a metaclass, a registering decorator, a third-party
+  ancestor or an `__init_subclass__` ancestor, and modules or classes that
+  reach names through `globals()` or `getattr` with a computed name are not
+  reported, nor are names a package contract declares in `public_symbols`. Enable it with `rules: {complexity/unused-definition: warning}`.
+  [Details](docs/rule-selection.md#dead-code).
+  **Compatibility:** `visibility/prefer-private-symbol` no longer reports public
+  functions, methods, constants and type aliases that nothing uses, and
+  `layout/misplaced-static-helper` no longer reports static helpers nothing
+  calls; enable `complexity/unused-definition` to keep finding them. Debt
+  recorded for those findings becomes `meta/resolved-debt`. Entry-point targets
+  and import strings now also count as use for `visibility/prefer-private-symbol`.
 - visibility/foreign-private-access reports a private access through a
   parameter or variable annotated with a union, such as `item: One | Two` or
   `typing.Union[One, Two]`, when every member is a project class whose
@@ -101,9 +224,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   judge their imports. Projects can see new findings in these files.
   `check --show-coverage` lists them, and the coverage counts gain
   `test_support`.
-- The guide and the repair text of `tests/missing-mirror-test` name `smelt debt`
-  instead of the removed `smelt adopt` and state that the rule needs
-  `tests.layout: mirror`.
 - `smelt context` lists only the dependency policies that concern the target:
   the importer policies whose `only` list matches it, the optional extras that
   name it as an entry, and the entry points that load it at startup with the
@@ -142,14 +262,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   overrides or their `rules`. Anchors survive the conversion; a nested `style`
   gets its own anchor when an entry overrides one inherited setting. Errors
   name the configuration file they come from.
-- `tests/missing-mirror-test` names its requirement `tests.layout: mirror`.
-  `smelt explain` shows it under `Requires`, and without the layout
-  `smelt rules --unconfigured` lists the rule as `needs policy` instead of a
-  ready rule with 0 findings. With the layout, `--counts` names it as the next
-  step with its number of findings. Declaring the layout still does not enable
-  the rule. **Compatibility:** after a complete check,
-  `meta/missing-rule-policy` warns when a configuration enables the rule
-  without the layout, where it checked nothing before.
 - `smelt rules --unconfigured --counts` no longer recommends a framework
   rule as ready when no source module imports the library it reviews
   (`fastapi_canon`, `dishka`, `pydantic` or `pydantic_settings`). Those rules
@@ -315,7 +427,7 @@ the MOD002 rename and the expanded TST007 check.
   fixture of the same registered name from an ancestor `conftest.py`.
 - Project rules can use `references.to(...)` for resolved value and attribute
   loads, and `.outside(...)` on either matcher to exclude named modules and
-  their descendants. See [project rules](docs/project-rules.md).
+  their descendants. See [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md).
 - [MOD002](docs/rules/modeling/forbidden-class-affix.md) is now `modeling/forbidden-class-affix`. Use
   `style.forbidden_class_affixes` to set prefixes and suffixes per package.
   The default still checks `Base`. Use `smelt config migrate --write` for YAML
@@ -379,7 +491,7 @@ changes to existing rules.
   once, with every location. Overrides, same-name methods, forwarding wrappers
   and DI providers or classmethod factories that mirror a constructor count as
   one family.
-- Define [project rules](docs/project-rules.md) with `Rule` and `calls.to(...)`,
+- Define [project rules](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/project-rules.md) with `Rule` and `calls.to(...)`,
   load their module with `plugins`, and select them by name under `rules`.
   Smelt runs each listed module as Python, so helpers, loops and dataclasses
   with deferred annotations can build rules.
@@ -591,7 +703,7 @@ the JSON fix report, third-party import suggestions and facade suppressions.
 - Changed and staged checks refresh IMP004 findings and their historical
   comparison when a listed dependency changes in the Python environment.
 
-- [TST012](docs/rules/tests/missing-mirror-test.md) can report a source module with behaviour that
+- TST012 can report a source module with behaviour that
   has no test at its mirrored path under `tests.layout: mirror`. Enable
   `tests/missing-mirror-test` in `rules`.
 

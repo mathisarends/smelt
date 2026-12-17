@@ -59,7 +59,8 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-Upgrading to 0.25.0? It needs YAML version 3. See the [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/upgrading.md#upgrade-to-yaml-version-3).
+`smelt init` writes [YAML version 4](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/upgrading.md#upgrade-to-yaml-version-4).
+Version 3 files still work. For older files, see the [version 3 migration](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/upgrading.md#upgrade-to-yaml-version-3).
 
 | You want to… | Command |
 | --- | --- |
@@ -109,4 +110,4 @@ Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.25.0/do
 [contributing](https://github.com/mathisarends/smelt/blob/v0.25.0/CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
-tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/vision.md).
+tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.25.0/VISION.md).

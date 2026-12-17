@@ -19,23 +19,20 @@ class ForbiddenDocstring(Rule):
             "and the paraphrase drifts from the code. When docstrings are "
             "restricted, the same prose moves into attribute docstrings: strings "
             "after a field that Python discards. The rule does not judge whether "
-            "a docstring is useful. docstrings: forbid reports every class and "
+            "a docstring is useful. docstrings: interfaces keeps the contract an "
+            "interface states for its implementations, because whoever implements "
+            "or calls it has no code to read: the docstrings of a class deriving "
+            "from typing.Protocol and of all its members, including attribute "
+            "docstrings and dunder methods such as __call__, and of an abstract "
+            "class, one deriving from abc.ABC, using abc.ABCMeta or declaring an "
+            "abstractmethod, and its abstract methods. Every other class and "
             "function docstring and every string statement outside a docstring "
-            "position, in analyzed production modules and test modules. "
-            "docstrings: api keeps docstrings on what a library documents for its "
-            "users: a class or function a package initializer exports, through "
-            "__all__ or its public imports and followed through the modules that "
-            "pass it on, the public methods and nested classes of such a class, "
-            "the attribute docstrings in its body and the attribute docstring of "
-            "an exported module-level name. api also keeps the contract an "
-            "interface states for its implementations, exported or not: the "
-            "docstrings of a class deriving from typing.Protocol and of all its "
-            "members, including attribute docstrings and dunder methods such as "
-            "__call__, and of an abstract class, one deriving from abc.ABC, using "
-            "abc.ABCMeta or declaring an abstractmethod, and its abstract methods. "
-            "The concrete methods of an abstract class and the classes and methods "
-            "that implement an interface are reported, so the contract is written "
-            "once. Test modules never belong to the API. A docstring that code reads at runtime stays when "
+            "position is reported, in analyzed production modules and test "
+            "modules. That includes the concrete methods of an abstract class and "
+            "the classes and methods that implement an interface, so the contract "
+            "is written once. docstrings: forbid reports the interfaces too; where "
+            "layout/missing-interface-docstring is on, it is a configuration "
+            "error. A docstring that code reads at runtime stays when "
             "style.docstring_readers lists the decorator of the function or a "
             "base class of the class, directly or through a project class, for "
             "example harnessed.tool for tool descriptions or pydantic.BaseModel "
@@ -55,10 +52,10 @@ class ForbiddenDocstring(Rule):
             "types that carry the meaning of values and a test named after the "
             "behavior, then delete the docstring. List decorators and base classes "
             "that read docstrings at runtime in style.docstring_readers. No source "
-            "is rewritten. Set style.docstrings to forbid or api, or the option in "
-            "a package override, to enable the rule."
+            "is rewritten. Set style.docstrings to interfaces or forbid, or the "
+            "option in a package override, to enable the rule."
         ),
-        canonical="Write no class or function docstrings; say it in names, types and tests",
+        canonical="Write docstrings only on interfaces: Protocols and abstract methods",
         config=("style.docstrings", "style.docstring_readers", "overrides"),
         smell=(
             "A docstring paraphrases the name and signature it sits on and drifts "
@@ -66,10 +63,10 @@ class ForbiddenDocstring(Rule):
             "discards."
         ),
         no_smell=(
-            "A docstring that code reads at runtime stays by listing its "
-            "decorator or base class in style.docstring_readers; under "
-            "docstrings: api the exported API and the contracts of Protocols and "
-            "abstract methods keep their documentation."
+            "Under docstrings: interfaces the contracts of Protocols and abstract "
+            "methods keep their docstrings. A docstring that code reads at runtime "
+            "stays by listing its decorator or base class in "
+            "style.docstring_readers."
         ),
         repair=(
             "Move what the docstring says into names, types and tests and delete "
@@ -82,11 +79,14 @@ class ForbiddenDocstring(Rule):
         contract = ctx.contracts.policy_for(target.module, "docstrings")
         mode = contract.spec.docstrings if contract else None
         if mode == "forbid":
-            return self.doc.canonical
-        if mode == "api":
             return (
-                "Write docstrings only on exported classes and functions, their"
-                " public methods and interface contracts (Protocols, abstract"
-                " methods); say the rest in names, types and tests"
+                "Write no class or function docstrings; say it in names, types and"
+                " tests"
+            )
+        if mode == "interfaces":
+            return (
+                "Write docstrings only on Protocols with their members and on"
+                " abstract classes with their abstract methods; say the rest in"
+                " names, types and tests"
             )
         return None

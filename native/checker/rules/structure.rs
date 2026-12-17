@@ -24,7 +24,6 @@ mod private_access;
 mod required_modules;
 mod settings_defaults;
 mod test_location;
-mod untested;
 mod workspace_layout;
 
 use crate::checker::analysis::architecture::ArchitectureModel;
@@ -32,6 +31,7 @@ use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::test_syntax::{self, TestModule};
+use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
 use crate::checker::contracts::Contracts;
 use crate::checker::files::{FileIndex, SourceFile};
@@ -54,6 +54,7 @@ pub const STRUCTURE_RULES: [&str; 30] = [
     "complexity/excess-attribute-depth",
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
+    "complexity/unused-definition",
     "frameworks/fastapi-canon-contract-in-router",
     "frameworks/forbidden-settings-default",
     "idioms/redundant-getattr",
@@ -69,7 +70,6 @@ pub const STRUCTURE_RULES: [&str; 30] = [
     "modeling/duplicate-class-name",
     "modeling/prefer-error-name",
     "tests/misplaced-test",
-    "tests/missing-mirror-test",
     "typing/duplicate-literal-type",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
@@ -80,8 +80,9 @@ pub const STRUCTURE_RULES: [&str; 30] = [
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 5] = [
+pub const TEST_READING_RULES: [&str; 6] = [
     "api/prefer-facade-import",
+    "complexity/unused-definition",
     "layout/forbidden-docstring",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
@@ -112,7 +113,8 @@ pub struct StructureContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const MEMBER_USAGE_RULES: [&str; 2] = [
+const MEMBER_USAGE_RULES: [&str; 3] = [
+    "complexity/unused-definition",
     "layout/misplaced-static-helper",
     "visibility/prefer-private-symbol",
 ];
@@ -131,7 +133,8 @@ impl<'a> StructureContext<'a> {
     fn member_usage(&self) -> &MemberUsageIndex<'a> {
         shared_fact(&self.member_usage, || {
             let namespaces = project_namespaces(self.sources, &self.files.packages);
-            MemberUsageIndex::new(self.sources, self.tests, namespaces)
+            let entry_points = entry_point_objects(self.files);
+            MemberUsageIndex::new(self.sources, self.tests, namespaces, &entry_points)
         })
     }
 
@@ -225,6 +228,10 @@ fn rule_findings<'r>(
                 findings
             }
             "layout/misplaced-static-helper" => members::check_static_helpers(context),
+            "complexity/unused-definition" => declared_public::undeclared(
+                members::check_unused_definitions(context),
+                context.contracts,
+            ),
             "layout/file-name-convention" => file_naming::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,
@@ -233,7 +240,6 @@ fn rule_findings<'r>(
             "modeling/duplicate-class-name" => class_names::check(context),
             "modeling/prefer-error-name" => error_names::check(context),
             "tests/misplaced-test" => test_location::check(context),
-            "tests/missing-mirror-test" => untested::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),
             "typing/literal-duplicates-enum" => literal_types::check_enum_duplicates(context),
             "visibility/prefer-private-symbol" => {

@@ -13,7 +13,17 @@ if TYPE_CHECKING:
 
 FIXTURES = Path(__file__).parent / "fixtures"
 # Rules without a v2 predecessor, which the v3 catalog decision cannot list.
-RULES_SINCE_V3 = frozenset({"layout/forbidden-comment", "layout/forbidden-docstring"})
+RULES_SINCE_V3 = frozenset(
+    {
+        "complexity/unused-definition",
+        "layout/forbidden-comment",
+        "layout/forbidden-docstring",
+        "tests/echoed-expectation",
+        "tests/stubbed-subject",
+    }
+)
+# Rules the v3 catalog decision lists that were removed later.
+RULES_REMOVED_SINCE_V3 = frozenset({"tests/missing-mirror-test"})
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

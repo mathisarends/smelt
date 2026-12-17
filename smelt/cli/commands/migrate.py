@@ -16,14 +16,14 @@ from smelt.config.schema import update_schema_url
 from smelt.config.source import SourceStore
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import Debt, outdated_violations
+from smelt.engine.layer_migration import LayerModuleMigration
 from smelt.engine.migration import (
-    LayerModuleMigration,
-    Migration,
     RuleEnablement,
     enable_rules,
     migrate_policy,
     project_limit_rules,
 )
+from smelt.engine.policy_document import Migration
 from smelt.engine.rule_migration import review_rules
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 
 _REVIEW_VERSION = 2
-_CURRENT_VERSION = 3
+_SUPPORTED_VERSIONS = (3, 4)
 
 
 class _InstalledBases(SourceStore):
@@ -87,9 +87,9 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         )
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
-    if version == _CURRENT_VERSION:
+    if version in _SUPPORTED_VERSIONS:
         loaded = load_config(path)
-        rules = build_rule_set(loaded, lazy=True)
+        rules = build_rule_set(lazy=True)
         policy = RuleSettings(rules, loaded)
         policy.validate_packages(
             AnalysisContext(loaded.root, loaded.config, store=loaded.source)
@@ -108,7 +108,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     files = _migrate_files(path)
     bases = _InstalledBases(review=False)
     loaded = load_config(path, store=_preview(files, bases))
-    rules = build_rule_set(loaded, lazy=True)
+    rules = build_rule_set(lazy=True)
     # A broad selector can depend on an implicit activation we have yet to name.
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))

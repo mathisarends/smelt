@@ -33,11 +33,37 @@ complexity/excess-attribute-depth app/client_copy.py:92:9 hint review method cal
 complexity/excess-attribute-depth app/client_copy.py:98:9 hint review method call through self.made.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/client_copy.py:99:9 hint review method call through self.built.client; it traverses 2 instance attributes
 complexity/excess-attribute-depth app/plain/__init___copy.py:8:9 hint review method call through self.sdk.api; it traverses 2 instance attributes
+complexity/unused-definition app/client.py:128:5 warning staticmethod Controller.static has no observed use
+complexity/unused-definition app/client.py:131:5 warning method Controller.rebinds has no observed use
+complexity/unused-definition app/client.py:135:5 warning method Controller.rebinds_import has no observed use
+complexity/unused-definition app/client.py:142:5 warning method Controller.walrus has no observed use
+complexity/unused-definition app/client.py:147:5 warning method Controller.except_bind has no observed use
+complexity/unused-definition app/client.py:154:5 warning method Controller.match_bind has no observed use
+complexity/unused-definition app/client.py:160:5 warning method Controller.other_receiver has no observed use
+complexity/unused-definition app/client.py:163:5 warning method Controller.asynchronous has no observed use
+complexity/unused-definition app/client.py:183:5 warning method Shadowed.use has no observed use
+complexity/unused-definition app/client.py:188:5 warning method Annotated.setup has no observed use
+complexity/unused-definition app/client.py:191:5 warning method Annotated.use has no observed use
+complexity/unused-definition app/client.py:52:5 warning method Controller.reset has no observed use
+complexity/unused-definition app/client.py:64:5 warning method Controller.use has no observed use
+complexity/unused-definition app/client_copy.py:128:5 warning staticmethod Controller.static has no observed use
+complexity/unused-definition app/client_copy.py:131:5 warning method Controller.rebinds has no observed use
+complexity/unused-definition app/client_copy.py:135:5 warning method Controller.rebinds_import has no observed use
+complexity/unused-definition app/client_copy.py:142:5 warning method Controller.walrus has no observed use
+complexity/unused-definition app/client_copy.py:147:5 warning method Controller.except_bind has no observed use
+complexity/unused-definition app/client_copy.py:154:5 warning method Controller.match_bind has no observed use
+complexity/unused-definition app/client_copy.py:160:5 warning method Controller.other_receiver has no observed use
+complexity/unused-definition app/client_copy.py:163:5 warning method Controller.asynchronous has no observed use
+complexity/unused-definition app/client_copy.py:183:5 warning method Shadowed.use has no observed use
+complexity/unused-definition app/client_copy.py:188:5 warning method Annotated.setup has no observed use
+complexity/unused-definition app/client_copy.py:191:5 warning method Annotated.use has no observed use
+complexity/unused-definition app/client_copy.py:52:5 warning method Controller.reset has no observed use
+complexity/unused-definition app/client_copy.py:64:5 warning method Controller.use has no observed use
+complexity/unused-definition app/plain/__init___copy.py:7:5 warning method Plain.use has no observed use
 idioms/prefer-callable-instance app/client_copy.py:171:5 hint review Local.go as __call__ with an operation-based class name
 idioms/prefer-callable-instance app/client_copy.py:178:1 hint review Shadowed.use as __call__ with an operation-based class name
 layout/definition-order app/client_copy.py:52:None error fix definitions in module.Controller#0 have 7 avoidable ordering inversion(s)
 layout/definition-order app/models.py:98:None error imports appear after later definition groups
-layout/misplaced-static-helper app/client_copy.py:128:5 hint Controller.static is an internal static helper; prefer a private module function
 modeling/duplicate-class-name app/client.py:178:1 warning Class Shadowed is also defined in app.client_copy:178
 modeling/duplicate-class-name app/client.py:17:1 warning Class Controller is also defined in app.client_copy:17
 modeling/duplicate-class-name app/client.py:187:1 warning Class Annotated is also defined in app.client_copy:187
@@ -47,16 +73,3 @@ modeling/duplicate-class-name app/client_copy.py:187:1 warning Class Annotated i
 modeling/duplicate-class-name app/plain/__init__.py:4:1 warning Class Plain is also defined in app.plain.__init___copy:4
 modeling/duplicate-class-name app/plain/__init___copy.py:4:1 warning Class Plain is also defined in app.plain:4
 typing/prefer-unquoted-annotations app/client_copy.py:26:70 hint fix 1 quoted annotation(s); an annotations future import defers them
-visibility/prefer-private-symbol app/client_copy.py:131:5 warning Controller.rebinds is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:135:5 warning Controller.rebinds_import is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:142:5 warning Controller.walrus is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:147:5 warning Controller.except_bind is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:154:5 warning Controller.match_bind is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:160:5 warning Controller.other_receiver is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:163:5 warning Controller.asynchronous is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:183:5 warning Shadowed.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:188:5 warning Annotated.setup is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:191:5 warning Annotated.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:52:5 warning Controller.reset is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/client_copy.py:64:5 warning Controller.use is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/plain/__init___copy.py:7:5 warning Plain.use is public, but has no observed use outside its class

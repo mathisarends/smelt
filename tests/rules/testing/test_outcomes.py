@@ -415,3 +415,232 @@ def test_codegen_review_is_backed_by_an_executed_empty_output_probe(
     assert executed.returncode == int(complete_comparison and empty_output), (
         executed.stdout + executed.stderr
     )
+
+
+ECHO_SOURCE = """\
+class Client:
+    def create_page(self, title): ...
+
+
+class Pages:
+    def __init__(self, client):
+        self.client = client
+
+    def create(self, title):
+        return self.client.create_page(title=title)
+
+
+class User:
+    def __init__(self, name, email=""):
+        self.name = name.strip()
+        self.email = email
+
+
+class Account:
+    def __init__(self, balance):
+        self.balance = balance
+
+    def withdraw(self, amount):
+        self.balance -= amount
+
+
+def load(): ...
+
+
+def read():
+    return load()
+"""
+
+
+@pytest.mark.parametrize(
+    ("body", "kind", "interactions"),
+    [
+        (
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = 'page-1'\n"
+            "assert Pages(client).create(title='Plan') == 'page-1'",
+            "mock_return",
+            0,
+        ),
+        (
+            "page = object()\n"
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = page\n"
+            "result = Pages(client).create(title='Plan')\n"
+            "assert result is page\n"
+            "client.create_page.assert_called_once_with(title='Plan')",
+            "mock_return",
+            1,
+        ),
+        (
+            "client = Mock(spec=Client)\n"
+            "result = Pages(client).create(title='Plan')\n"
+            "assert result is client.create_page.return_value\n"
+            "assert client.create_page.call_count == 1",
+            "mock_return",
+            1,
+        ),
+        (
+            "client = Mock(spec=Client, create_page=Mock(return_value=('page', 1)))\n"
+            "assert Pages(client).create(title='Plan') == ('page', 1)",
+            "mock_return",
+            0,
+        ),
+        (
+            "user = User(name='Ada', email='ada@example.com')\n"
+            "assert user.name == 'Ada'\n"
+            "assert 'ada@example.com' == user.email",
+            "constructor_argument",
+            0,
+        ),
+    ],
+)
+def test_echoed_expectations_are_reported_by_kind(
+    tmp_path: Path, body: str, kind: str, interactions: int
+) -> None:
+    source = (
+        "from unittest.mock import Mock\n"
+        "from app.pages import Account, Client, Pages, User\n\n\n"
+        "def test_echo():\n" + "".join(f"    {line}\n" for line in body.splitlines())
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "app/__init__.py": "",
+            "app/pages.py": ECHO_SOURCE,
+            "tests/test_pages.py": source,
+        },
+    )
+
+    [finding] = violations(tmp_path, CheckOptions(select=("tests/echoed-expectation",)))
+
+    assert (finding.line, finding.message) == (
+        5,
+        "test_echo only checks values it configured itself",
+    )
+    assert finding.expected is not None
+    assert finding.expected["kind"] == kind
+    assert finding.expected["interaction_assertions"] == interactions
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # One independent check keeps the test.
+        "client = Mock(spec=Client)\n"
+        "client.create_page.return_value = 'page-1'\n"
+        "assert Pages(client).create(title='Plan') == 'page-1'\n"
+        "assert len(Pages(client).create(title='Plan')) == 6",
+        "user = User(name=' Ada ')\nassert user.name == 'Ada'",
+        "user = Mock(name='Ada')\nassert user.name == 'Ada'",
+        "account = Account(balance=100)\naccount.withdraw(0)\nassert account.balance == 100",
+        "client = Mock(spec=Client)\n"
+        "client.create_page.return_value = None\n"
+        "assert Pages(client).create(title='Plan') is None",
+        "client = Mock(spec=Client)\n"
+        "client.create_page.return_value = 'page-1'\n"
+        "with pytest.raises(TypeError):\n"
+        "    Pages(client).create()\n"
+        "assert Pages(client).create(title='Plan') == 'page-1'",
+        "client = Mock(spec=Client)\n"
+        "Pages(client).create(title='Plan')\n"
+        "client.create_page.assert_called_once_with(title='Plan')",
+        # The subject picks one of several values configured for one callable.
+        "client = Mock(spec=Client)\n"
+        "client.create_page.return_value = 'first'\n"
+        "first = Pages(client).create(title='Plan')\n"
+        "client.create_page.return_value = 'second'\n"
+        "assert first == 'first'",
+        # A replaced clock stamps the value it returns.
+        "clock = Mock()\n"
+        "clock.now.return_value = 1.5\n"
+        "assert Pages(clock).client.now() == 1.5",
+        "class Fake:\n"
+        "    def __init__(self, name):\n"
+        "        self.name = name\n"
+        "fake = Fake(name='Ada')\n"
+        "assert fake.name == 'Ada'",
+    ],
+)
+def test_independent_or_transformed_outcomes_are_not_echoes(
+    tmp_path: Path, body: str
+) -> None:
+    source = (
+        "from unittest.mock import Mock\n\nimport pytest\n\n"
+        "from app.pages import Account, Client, Pages, User\n\n\n"
+        "def test_echo():\n" + "".join(f"    {line}\n" for line in body.splitlines())
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "app/__init__.py": "",
+            "app/pages.py": ECHO_SOURCE,
+            "tests/test_pages.py": source,
+        },
+    )
+
+    assert (
+        violations(tmp_path, CheckOptions(select=("tests/echoed-expectation",))) == []
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from unittest.mock import patch\n\nfrom app.pages import read\n\n\n"
+        "@patch('app.pages.load', return_value='settings')\n"
+        "def test_read(load):\n"
+        "    assert read() == 'settings'\n",
+        "import unittest\n\nfrom app.pages import User\n\n\n"
+        "class UserTest(unittest.TestCase):\n"
+        "    def test_name(self):\n"
+        "        user = User(name='Ada')\n"
+        "        self.assertEqual(user.name, 'Ada')\n",
+    ],
+)
+def test_patch_decorators_and_unittest_assertions_can_echo(
+    tmp_path: Path, source: str
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "app/__init__.py": "",
+            "app/pages.py": ECHO_SOURCE,
+            "tests/test_pages.py": source,
+        },
+    )
+
+    [finding] = violations(tmp_path, CheckOptions(select=("tests/echoed-expectation",)))
+
+    assert finding.expected is not None
+    assert [echo["value"] for echo in finding.expected["echoes"]] == [
+        "'settings'" if "patch" in source else "'Ada'"
+    ]
+
+
+def test_positive_validation_tests_keep_their_constructor_echo(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/echoed-expectation: warning}\n",
+            "app/__init__.py": "",
+            "app/pages.py": ECHO_SOURCE,
+            "tests/test_pages.py": "from app.pages import User\n\n\n"
+            "def test_accepts_a_unicode_name():\n"
+            "    user = User(name='Zoë')\n"
+            "    assert user.name == 'Zoë'\n"
+            "\n\n"
+            "def test_keeps_the_name():\n"
+            "    user = User(name='Zoë')\n"
+            "    assert user.name == 'Zoë'\n",
+        },
+    )
+
+    found = violations(tmp_path, CheckOptions(select=("tests/echoed-expectation",)))
+
+    assert [finding.expected["test"] for finding in found if finding.expected] == [
+        "test_keeps_the_name"
+    ]

@@ -1,30 +1,33 @@
 from __future__ import annotations
 
-import textwrap
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.coverage import is_governed
 from smelt.config.errors import did_you_mean
 from smelt.config.loader import LoadedConfig
-from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Severity
 from smelt.engine.coverage import policy_hash
 from smelt.engine.import_policies import ImportPolicies, import_policies
-from smelt.engine.rule_settings import RuleSettings
+from smelt.engine.policy_briefs import (
+    layer_assignment,
+    policy_source,
+    rule_brief,
+    style_brief,
+)
 from smelt.model import ModuleKind, is_within
-from smelt.rules.registry import build_rule_set
 from smelt.rules.testing.location import mirror_path
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.analysis.context import AnalysisContext
-    from smelt.analysis.contracts import PolicyOption
-    from smelt.config.models import ThirdPartyPolicy
+    from smelt.config.architecture import ThirdPartyPolicy
     from smelt.diagnostics.report import Report
     from smelt.model import ArchitectureModel, ModuleInfo
-    from smelt.rules.base import RuleContract
 
 
 class TargetError(ValueError):
@@ -56,7 +59,7 @@ class LayerBrief:
         }
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Briefing:
     target: Target
     package: str | None
@@ -70,36 +73,36 @@ class Briefing:
     wiring: tuple[str, ...]
     central: bool
     tests: tuple[str, ...]
-    is_wiring: bool = False
-    boundary_policy: str = ""
-    transitive: bool = False
-    type_checking: str = "include"
-    cycles: tuple[str, ...] = ()
-    type_checking_cycles: str = "include"
-    import_policies: ImportPolicies = field(default_factory=ImportPolicies)
-    canonical_exports: dict[str, str] = field(default_factory=dict)
-    file_naming: dict[str, str] = field(default_factory=dict)
+    is_wiring: bool
+    boundary_policy: str
+    transitive: bool
+    type_checking: str
+    cycles: tuple[str, ...]
+    type_checking_cycles: str
+    import_policies: ImportPolicies
+    canonical_exports: Mapping[str, str]
+    file_naming: Mapping[str, str]
     # cross_feature as fields: default and allow entries, None feature = every feature
-    cross_feature_policy: dict[str, Any] | None = None
-    policy_hash: str = ""
-    analysis_error: str | None = None
-    violations: dict[str, int] = field(default_factory=dict)
-    violation_codes: tuple[str, ...] = ()
-    coverage: dict[str, Any] = field(default_factory=dict)
-    contracts: list[dict[str, Any]] = field(default_factory=list)
-    import_style: dict[str, Any] | None = None
-    header_policy: dict[str, Any] = field(default_factory=dict)
-    naming_policy: dict[str, Any] = field(default_factory=dict)
-    ordering_policy: dict[str, Any] | None = None
-    python_target: dict[str, Any] = field(default_factory=dict)
-    test_policy: dict[str, Any] = field(default_factory=dict)
-    type_dispatch_policy: dict[str, Any] | None = None
-    rules: dict[str, str] = field(default_factory=dict)
-    rule_details: dict[str, dict[str, Any]] = field(default_factory=dict)
-    style: dict[str, dict[str, Any]] = field(default_factory=dict)
-    configuration_warnings: tuple[str, ...] = ()
-    workspace_policy: _WorkspacePolicy | None = None
-    layer_assignment: dict[str, str | bool] | None = None
+    cross_feature_policy: dict[str, Any] | None
+    policy_hash: str
+    analysis_error: str | None
+    violations: Mapping[str, int]
+    violation_codes: tuple[str, ...]
+    coverage: Mapping[str, Any]
+    contracts: tuple[dict[str, Any], ...]
+    import_style: dict[str, Any] | None
+    header_policy: Mapping[str, Any]
+    naming_policy: Mapping[str, Any]
+    ordering_policy: dict[str, Any] | None
+    python_target: Mapping[str, Any]
+    test_policy: Mapping[str, Any]
+    type_dispatch_policy: dict[str, Any] | None
+    rules: Mapping[str, str]
+    rule_details: Mapping[str, dict[str, Any]]
+    style: Mapping[str, dict[str, Any]]
+    configuration_warnings: tuple[str, ...]
+    workspace_policy: WorkspacePolicy | None
+    layer_assignment: dict[str, str | bool] | None
 
     @property
     def feature_planned(self) -> bool:
@@ -125,20 +128,20 @@ class Briefing:
             "is_wiring": self.is_wiring,
             "planned": self.target.planned,
             "boundary_policy": self.boundary_policy,
-            "coverage": self.coverage,
-            "contracts": self.contracts,
-            "canonical_exports": self.canonical_exports,
-            "file_naming": self.file_naming,
+            "coverage": dict(self.coverage),
+            "contracts": list(self.contracts),
+            "canonical_exports": dict(self.canonical_exports),
+            "file_naming": dict(self.file_naming),
             "import_style": self.import_style,
-            "header_policy": self.header_policy,
-            "naming_policy": self.naming_policy,
+            "header_policy": dict(self.header_policy),
+            "naming_policy": dict(self.naming_policy),
             "ordering_policy": self.ordering_policy,
-            "python_target": self.python_target,
-            "test_policy": self.test_policy,
+            "python_target": dict(self.python_target),
+            "test_policy": dict(self.test_policy),
             "type_dispatch_policy": self.type_dispatch_policy,
-            "rules": self.rules,
-            "rule_details": self.rule_details,
-            "style": self.style,
+            "rules": dict(self.rules),
+            "rule_details": dict(self.rule_details),
+            "style": dict(self.style),
             "configuration_warnings": list(self.configuration_warnings),
             "member": self.workspace_policy.member if self.workspace_policy else None,
             "architecture_source": self.workspace_policy.architecture
@@ -272,8 +275,8 @@ def build_briefing(
     workspace_policy = _workspace_sources(
         ctx, target_path, loaded=loaded, module=module
     )
-    style = _style_brief(ctx, module, policy_file)
-    rules, rule_details = _rule_brief(
+    style = style_brief(ctx, module, policy_file)
+    rules, rule_details = rule_brief(
         ctx, policy_file, module=module, path=target_path, style=style
     )
     if info and (info.central or info.kind is ModuleKind.SHARED):
@@ -286,7 +289,7 @@ def build_briefing(
         package=package,
         module_kind=info.kind if info else None,
         layer=info.layer if info else None,
-        layer_assignment=_layer_assignment(info, policy_file, architecture_key),
+        layer_assignment=layer_assignment(info, policy_file, architecture_key),
         features=tuple(sorted(model.features)),
         layers=layers,
         cross_feature=cross_feature,
@@ -305,108 +308,59 @@ def build_briefing(
             ctx,
             module,
             policy_file.config.architecture,
-            source=lambda key: _policy_source(policy_file, key),
+            source=lambda key: policy_source(policy_file, key),
             startup_loads=ctx.startup_loads,
         ),
-        canonical_exports=dict(ctx.config.structure.canonical_exports),
-        file_naming=ctx.config.structure.file_naming.model_dump(exclude_none=True),
+        canonical_exports=MappingProxyType(
+            dict(ctx.config.structure.canonical_exports)
+        ),
+        file_naming=MappingProxyType(
+            ctx.config.structure.file_naming.model_dump(exclude_none=True)
+        ),
         cross_feature_policy={
             "default": arch.cross_feature.default,
             "allow": arch.cross_feature.entries(),
         }
         if model.has_features
         else None,
-        policy_hash=policy_hash(
-            ctx.config, project_rules=loaded.project_rules if loaded else ()
-        ),
+        policy_hash=policy_hash(ctx.config),
         analysis_error=analysis_error,
-        violations={
-            "errors": sum(v.severity is Severity.ERROR for v in scoped),
-            "warnings": sum(v.severity is Severity.WARNING for v in scoped),
-            "hints": sum(v.severity is Severity.HINT for v in scoped),
-        },
+        violations=MappingProxyType(
+            {
+                "errors": sum(v.severity is Severity.ERROR for v in scoped),
+                "warnings": sum(v.severity is Severity.WARNING for v in scoped),
+                "hints": sum(v.severity is Severity.HINT for v in scoped),
+            }
+        ),
         violation_codes=tuple(sorted(violation_codes)),
-        coverage=coverage,
-        contracts=ctx.contracts.describe(target.module or package),
+        coverage=MappingProxyType(coverage),
+        contracts=tuple(ctx.contracts.describe(target.module or package)),
         import_style=ctx.contracts.style_brief(target.module or package),
-        header_policy=ctx.contracts.header_brief(target.module or package),
-        naming_policy=ctx.contracts.naming_brief(target.module or package),
+        header_policy=MappingProxyType(
+            ctx.contracts.header_brief(target.module or package)
+        ),
+        naming_policy=MappingProxyType(
+            ctx.contracts.naming_brief(target.module or package)
+        ),
         ordering_policy=ctx.contracts.ordering_brief(target.module or package),
-        test_policy={
-            **ctx.config.tests.model_dump(mode="json"),
-            "max_patches_per_test": ctx.config.max_patches_per_test,
-        },
+        test_policy=MappingProxyType(
+            {
+                **ctx.config.tests.model_dump(mode="json"),
+                "max_patches_per_test": ctx.config.max_patches_per_test,
+            }
+        ),
         type_dispatch_policy=ctx.contracts.dispatch_brief(target.module or package),
-        rules=rules,
-        rule_details=rule_details,
-        style=style,
+        rules=MappingProxyType(rules),
+        rule_details=MappingProxyType(rule_details),
+        style=MappingProxyType(style),
         configuration_warnings=tuple(str(issue) for issue in policy_file.warnings),
         workspace_policy=workspace_policy,
-        python_target=ctx.python_targets.for_path(
-            ctx.root / target_path if target_path else None
-        ).to_json(),
+        python_target=MappingProxyType(
+            ctx.python_targets.for_path(
+                ctx.root / target_path if target_path else None
+            ).to_json()
+        ),
     )
-
-
-def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
-    lines = _header(briefing, ctx)
-    lines.extend(
-        f"Configuration warning: {warning}"
-        for warning in briefing.configuration_warnings
-    )
-    lines.append("")
-    lines.append(
-        textwrap.fill(
-            briefing.boundary_policy,
-            width=88,
-            initial_indent="Policy: ",
-            subsequent_indent="        ",
-        )
-    )
-    coverage = briefing.coverage
-    if (assignment := briefing.layer_assignment) is not None:
-        lines.append(
-            f"Layer assignment: {assignment['source']} {assignment['key']} "
-            f"(matches {assignment['prefix']})"
-        )
-    lines.append(
-        textwrap.fill(
-            f"Coverage: {coverage.get('mode', 'configured')}; "
-            + (
-                f"{coverage['status']}. {coverage.get('reason', '')}"
-                if "status" in coverage
-                else f"{'complete' if coverage.get('complete') else 'incomplete'} policy assignment for {coverage.get('files', 0)} source files."
-            ),
-            width=88,
-        )
-    )
-    lines.append(
-        "Imports: direct and transitive dependencies checked (layers, features, shared, composition roots, third-party)"
-        if briefing.transitive
-        else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
-    )
-    lines.extend(briefing.import_policies.lines())
-    lines.extend(_contract_lines(briefing))
-    if briefing.type_checking_cycles != "include":
-        lines.append(f"Type-checking cycle edges: {briefing.type_checking_cycles}")
-    lines.append("")
-    if briefing.module_kind is ModuleKind.UNCLASSIFIED:
-        lines.extend((*_wrap_tests(briefing.tests), "", _violation_line(briefing)))
-        return "\n".join(lines) + "\n"
-    if briefing.layers:
-        lines.extend(_layer_lines(briefing))
-    if briefing.cross_feature is not None:
-        lines.append(f"Cross-feature:    {briefing.cross_feature}")
-    if briefing.shared:
-        lines.append(
-            f"Shared:           {', '.join(briefing.shared)} (must not import features)"
-        )
-    if briefing.composition_root:
-        lines.append(f"Composition root: {', '.join(briefing.composition_root)}")
-    if briefing.wiring:
-        lines.append(f"Wiring:           {', '.join(briefing.wiring)}")
-    lines.extend(("", *_wrap_tests(briefing.tests), "", _violation_line(briefing)))
-    return "\n".join(lines) + "\n"
 
 
 def governing_view(ctx: AnalysisContext, target: Target) -> tuple[AnalysisContext, str]:
@@ -438,7 +392,7 @@ def target_info(model: ArchitectureModel, target: Target) -> ModuleInfo | None:
 
 
 @dataclass(frozen=True, slots=True)
-class _WorkspacePolicy:
+class WorkspacePolicy:
     member: str
     architecture: str | None
     rules: tuple[str, ...]
@@ -450,7 +404,7 @@ def _workspace_sources(
     *,
     loaded: LoadedConfig | None,
     module: str | None,
-) -> _WorkspacePolicy | None:
+) -> WorkspacePolicy | None:
     if loaded is None:
         return None
     if path is None and module is not None and module in ctx.files.packages:
@@ -482,138 +436,7 @@ def _workspace_sources(
             )
             if contract.spec.rules and is_within(module, contract.package)
         )
-    return _WorkspacePolicy(member, architecture, tuple(sources))
-
-
-def _style_brief(
-    ctx: AnalysisContext, module: str | None, loaded: LoadedConfig
-) -> dict[str, dict[str, Any]]:
-    settings: dict[str, dict[str, Any]] = {}
-    for name in POLICY_OPTIONS:
-        contract = ctx.contracts.policy_for(module or "", cast("PolicyOption", name))
-        if contract is None:
-            continue
-        spec = contract.spec
-        location = _option_location(spec.style_location or "style", name)
-        value = spec.model_dump(mode="json", include={name}, by_alias=True)[name]
-        reason = spec.reasons.get(name)
-        settings[name] = {
-            "value": value["value"] if reason is not None else value,
-            "key": location,
-            "source": _policy_source(loaded, location),
-            "reason": reason,
-        }
-    return settings
-
-
-def _option_location(style: str, option: str) -> str:
-    """The key that sets ``option`` for a style location: the option or a rule's max."""
-    if option not in LIMIT_RULES:
-        return f"{style}.{option}"
-    entry = f"rules.{LIMIT_RULES[option]}.max"
-    if style == "style":
-        return entry
-    if style.startswith("members.") and style.endswith(".style"):
-        return f"{style.removesuffix('.style')}.{entry}"
-    return f"{style}.{entry}"
-
-
-def _rule_brief(
-    ctx: AnalysisContext,
-    loaded: LoadedConfig,
-    *,
-    module: str | None,
-    path: str | None,
-    style: dict[str, dict[str, Any]],
-) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
-    rules = build_rule_set(loaded)
-    policy = RuleSettings(rules, loaded)
-    severities: dict[str, str] = {}
-    details: dict[str, dict[str, Any]] = {}
-    for rule in rules.rules:
-        decision = policy.decision(rule, ctx, module, path=path)
-        severity = decision.severity.value if decision.severity else "off"
-        severities[rule.name] = severity
-        if decision.severity is None and decision.location is None:
-            continue
-        entry: dict[str, Any] = {
-            "severity": severity,
-            "scope": getattr(rule, "scope", "source"),
-            "family": rule.category.value,
-        }
-        if decision.location:
-            entry.update(
-                key=decision.location,
-                source=_policy_source(
-                    loaded, decision.location, source=decision.source
-                ),
-                reason=decision.reason,
-                activation="rules",
-            )
-        else:
-            entry.update(
-                _activation_brief(
-                    rule,
-                    loaded,
-                    style=style,
-                    member=ctx.workspace.member_for_path(path),
-                )
-            )
-        details[rule.name] = entry
-    return severities, details
-
-
-def _activation_brief(
-    rule: RuleContract,
-    loaded: LoadedConfig,
-    *,
-    style: dict[str, dict[str, Any]],
-    member: str | None,
-) -> dict[str, Any]:
-    activation = getattr(rule, "activation", None)
-    if getattr(rule, "enabled_by_default", False) or activation is None:
-        return {"activation": "baseline"}
-    if (option := style.get(activation.option)) is not None:
-        return {
-            "activation": "policy",
-            "key": option["key"],
-            "source": option["source"],
-            "reason": option["reason"],
-        }
-    for pattern in rule.explain().config:
-        key = pattern.split("<", maxsplit=1)[0].rstrip(".")
-        if member and member != "." and getattr(rule, "architecture_scoped", False):
-            key = f"members.{member}.{key}"
-        if key in loaded.origins:
-            return {
-                "activation": "policy",
-                "key": key,
-                "source": _policy_source(loaded, key),
-            }
-    return {"activation": "policy", "description": activation.description}
-
-
-def _layer_assignment(
-    info: ModuleInfo | None, loaded: LoadedConfig, architecture_key: str
-) -> dict[str, str | bool] | None:
-    if info is None or info.layer_binding is None:
-        return None
-    binding = info.layer_binding
-    key = f"{architecture_key}.{binding.key}"
-    return {
-        "key": key,
-        "source": _policy_source(loaded, key),
-        "prefix": binding.prefix,
-        "inherited": binding.prefix != info.name,
-    }
-
-
-def _policy_source(
-    loaded: LoadedConfig, location: str, *, source: str | None = None
-) -> str:
-    return loaded.display_source(
-        source if source is not None else loaded.source_for(location)
-    )
+    return WorkspacePolicy(member, architecture, tuple(sources))
 
 
 def _coverage_brief(
@@ -747,242 +570,3 @@ def _tests(ctx: AnalysisContext, target: Target) -> tuple[str, ...]:
         if path:
             return (f"mirror at {path}",)
     return (f"mirror the source tree ({tests.mirror})",)
-
-
-def _contract_lines(briefing: Briefing) -> list[str]:
-    lines = _rule_lines(briefing)
-    lines.extend(
-        f"File naming: {key}: {value}"
-        for key, value in sorted(briefing.file_naming.items())
-    )
-    lines.extend(
-        f"Canonical export: {symbol} -> {export}"
-        for symbol, export in sorted(briefing.canonical_exports.items())
-    )
-    if briefing.type_dispatch_policy:
-        policy = briefing.type_dispatch_policy
-        lines.append(
-            f"Type dispatch: {policy['style']} from {policy['min_branches']} branches {_source_label(briefing.style['type_dispatch'])}"
-        )
-    if briefing.test_policy:
-        policy = briefing.test_policy
-        if (
-            policy.get("forbidden_mock_paths")
-            or policy.get("max_patches_per_test") is not None
-        ):
-            lines.append(
-                f"Test quality: path/patch policies; mocks forbidden in {policy['forbidden_mock_paths']}; maximum patches {policy['max_patches_per_test']}; excluded {policy['quality_exclude']}"
-            )
-    if briefing.ordering_policy:
-        policy = briefing.ordering_policy
-        lines.append(
-            f"Definition ordering options {_source_label(briefing.style['ordering'])}; module: {', '.join(policy['module'])}; class: {', '.join(policy['class'])}"
-        )
-    minimum = briefing.python_target.get("minimum")
-    if minimum:
-        lines.append(f"Minimum Python: {minimum} ({briefing.python_target['source']})")
-    for contract in briefing.contracts:
-        if not _describes_package_api(contract):
-            continue
-        required = ", ".join(contract["required"]) or "none"
-        public = contract["public"]
-        entry_points = (
-            "unrestricted"
-            if public is None
-            else ", ".join(public) or "none (private package)"
-        )
-        lines.append(f"Package API {contract['name']} ({contract['package']}):")
-        lines.append(f"  Required: {required}")
-        lines.append(f"  Public: {entry_points}")
-        if contract["target_public"] is not None:
-            visibility = "public" if contract["target_public"] else "private"
-            lines.append(
-                f"  Target: {visibility} to callers outside {contract['package']}"
-            )
-        missing = sorted(set(contract["missing"] + contract["missing_public"]))
-        if missing:
-            lines.append(f"  Missing: {', '.join(missing)}")
-        if "min_imports_to_bundle" in contract:
-            lines.append(
-                f"  Bundling hint: from {contract['min_imports_to_bundle']} distinct modules per outside caller"
-            )
-        if "min_importers_to_export" in contract:
-            lines.append(
-                f"  Export hint: from {contract['min_importers_to_export']} outside importers per name; count tests: {contract['count_tests']}"
-            )
-        lines.extend(
-            f"  Public by design: {', '.join(entry['names'])}; reason: {entry['reason']}"
-            for entry in contract.get("public_symbols", ())
-        )
-    lines.extend(
-        f"Style {name}: {_policy_value(name, entry['value'])} {_source_label(entry)}"
-        for name, entry in briefing.style.items()
-        if name not in {"imports", "ordering", "type_dispatch"}
-    )
-
-    if briefing.import_style:
-        style = briefing.import_style
-        lines.append(
-            f"Import style: {style['style']}, maximum relative level {style['max_relative_level']} {_source_label(briefing.style['imports'])}"
-        )
-    return lines
-
-
-def _rule_lines(briefing: Briefing) -> list[str]:
-    return [
-        f"Rule: {name}: {detail['severity']} {_source_label(detail)}".rstrip()
-        for name, detail in briefing.rule_details.items()
-        if (detail["severity"] != "off" or detail.get("reason"))
-        and (
-            briefing.target.kind == "project"
-            or (detail["scope"] != "test" and detail["family"] != Category.META)
-        )
-    ]
-
-
-def _source_label(entry: dict[str, Any]) -> str:
-    source = entry.get("source")
-    key = entry.get("key")
-    reason = entry.get("reason")
-    description = entry.get("description")
-    origin = ""
-    if source:
-        origin = f"({source}: {key})"
-    elif description:
-        origin = f"({description})"
-    return f"{origin}; reason: {reason}" if reason else origin
-
-
-def _describes_package_api(contract: dict[str, Any]) -> bool:
-    return bool(
-        contract["required"]
-        or contract["public"] is not None
-        or "min_imports_to_bundle" in contract
-        or "min_importers_to_export" in contract
-        or "public_symbols" in contract
-    )
-
-
-def _policy_value(key: str, value: object) -> str:
-    if key == "module_import_exemptions" and isinstance(value, list):
-        return ", ".join(str(item) for item in value) or "none"
-    if key == "errors" and isinstance(value, dict):
-        return _error_policy(value)
-    # Option lists such as dataclass_options read as the keywords they require.
-    if isinstance(value, list):
-        return ", ".join(f"{item}=True" for item in value) or "none"
-    if isinstance(value, dict):
-        pairs = (f"{outside} -> {project}" for outside, project in value.items())
-        return ", ".join(pairs) or "none"
-    return str(value)
-
-
-def _error_policy(policy: dict[str, Any]) -> str:
-    if policy["base"] is None:
-        return "none"
-    allowed = ", ".join(policy["allow"])
-    return f"raise {policy['base']}" + (f"; allow {allowed}" if allowed else "")
-
-
-def _header(briefing: Briefing, ctx: AnalysisContext) -> list[str]:
-    target = briefing.target
-    lines: list[str] = []
-    match target.kind:
-        case "feature":
-            lines.append(f"Feature: {target.feature}   ({briefing.package})")
-        case "project":
-            roots = ", ".join(ctx.config.project.root_packages)
-            lines.append(f"Project: {roots}")
-            if briefing.features:
-                lines.append(f"Features: {', '.join(briefing.features)}")
-        case _:
-            planned = " [planned]" if target.planned else ""
-            lines.append(f"Module: {target.module}   ({target.path}){planned}")
-            lines.append(_placement(briefing))
-    if (policy := briefing.workspace_policy) is not None:
-        lines.append(f"Member: {policy.member}")
-        source = policy.architecture
-        label = "root" if policy.member == "." else "member"
-        architecture = f"{source} ({label})" if source else "no local layout declared"
-        lines.append(f"Architecture: {architecture}")
-        lines.append(f"Rules: {' < '.join(policy.rules)}")
-    return lines
-
-
-def _placement(briefing: Briefing) -> str:
-    feature = briefing.target.feature
-    if briefing.feature_planned:
-        feature = f"{feature} (planned)"
-    match briefing.module_kind:
-        case ModuleKind.SHARED:
-            return "Kind: shared (importable by all features, must not import features)"
-        case ModuleKind.COMPOSITION_ROOT:
-            return "Kind: composition root (wires concrete implementations)"
-        case ModuleKind.FEATURE if briefing.central:
-            return (
-                f"Kind: central module in layer {briefing.layer} "
-                "(outside the features, must not import them)"
-            )
-        case ModuleKind.FEATURE if briefing.layer is not None:
-            where = f"feature {feature}, " if feature else ""
-            return f"Kind: {where}layer {briefing.layer}"
-        case ModuleKind.FEATURE:
-            return f"Kind: feature {feature}, outside any layer"
-        case _:
-            return "Kind: unclassified (outside features, layers, shared and composition root)"
-
-
-def _layer_lines(briefing: Briefing) -> list[str]:
-    name_width = max(len(layer.name) for layer in briefing.layers) + 2
-    deps = {
-        layer.name: " → " + (", ".join(layer.may_depend_on) or "(nothing)")
-        for layer in briefing.layers
-    }
-    dep_width = max(len(text) for text in deps.values()) + 2
-    exempt = briefing.is_wiring or briefing.module_kind is ModuleKind.COMPOSITION_ROOT
-    lines = [
-        "Layers (project defaults; this module may cross layer boundaries):"
-        if exempt
-        else "Layers:"
-    ]
-    for layer in briefing.layers:
-        marker = "*" if layer.name == briefing.layer else " "
-        row = f" {marker}{layer.name:<{name_width - 2}}{deps[layer.name]}"
-        if layer.third_party is not None:
-            row = f"{row:<{name_width + dep_width}}third-party: {layer.third_party}"
-        lines.append(row.rstrip())
-    return lines
-
-
-def _wrap_tests(parts: tuple[str, ...], width: int = 88) -> list[str]:
-    prefix = "Tests: "
-    lines: list[str] = []
-    current = prefix
-    for index, part in enumerate(parts):
-        text = part + ("," if index < len(parts) - 1 else "")
-        candidate = text if current.strip() in ("", "Tests:") else f" {text}"
-        if current != prefix and len(current) + len(candidate) > width:
-            lines.append(current)
-            current = " " * len(prefix) + text
-        else:
-            current += text if current == prefix else candidate
-    lines.append(current)
-    return lines
-
-
-def _violation_line(briefing: Briefing) -> str:
-    if briefing.analysis_error:
-        return f"Current violations: unavailable ({briefing.analysis_error})"
-    counts = briefing.violations
-    parts = [
-        f"{count} {label if count == 1 else label + 's'}"
-        for label, count in (
-            ("error", counts.get("errors", 0)),
-            ("warning", counts.get("warnings", 0)),
-            ("hint", counts.get("hints", 0)),
-        )
-        if count
-    ]
-    if not parts:
-        return "Current violations: none"
-    return f"Current violations: {', '.join(parts)} ({', '.join(briefing.violation_codes)})"

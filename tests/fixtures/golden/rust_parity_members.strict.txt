@@ -18,6 +18,31 @@ architecture/uncovered-source app/starred.py:None:None error app/starred.py is u
 architecture/uncovered-source app/static_shadow.py:None:None error app/static_shadow.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/user.py:None:None error app/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/inline-constructor-receiver app/helpers.py:188:1 hint Name the Browser instance before calling .external()
+complexity/unused-definition app/all_exports.py:9:1 warning function unlisted has no observed use
+complexity/unused-definition app/constants.py:11:1 warning constant _PRIVATE has no observed use
+complexity/unused-definition app/constants.py:19:6 warning type alias _Hidden has no observed use
+complexity/unused-definition app/constants.py:22:1 warning function public has no observed use
+complexity/unused-definition app/constants.py:26:1 warning function _valid has no observed use
+complexity/unused-definition app/constants.py:30:1 warning class Model has no observed use
+complexity/unused-definition app/exported_constants.py:4:1 warning constant LOCAL has no observed use
+complexity/unused-definition app/helpers.py:101:5 warning staticmethod Browser.needs_class has no observed use
+complexity/unused-definition app/helpers.py:105:5 warning staticmethod Browser.needs_limit has no observed use
+complexity/unused-definition app/helpers.py:125:5 warning method Browser._internal has no observed use
+complexity/unused-definition app/helpers.py:128:5 warning method Browser.uses_reflection has no observed use
+complexity/unused-definition app/helpers.py:134:5 warning method Browser.collide has no observed use
+complexity/unused-definition app/helpers.py:140:5 warning method Browser.nested has no observed use
+complexity/unused-definition app/helpers.py:153:1 warning class Derived has no observed use
+complexity/unused-definition app/helpers.py:158:1 warning class Slotted has no observed use
+complexity/unused-definition app/helpers.py:175:5 warning method Plain.read has no observed use
+complexity/unused-definition app/helpers.py:184:1 warning function reads_plain has no observed use
+complexity/unused-definition app/helpers.py:46:1 warning function _private has no observed use
+complexity/unused-definition app/helpers.py:74:5 warning method Browser.run has no observed use
+complexity/unused-definition app/helpers.py:82:5 warning method Browser.unused_method has no observed use
+complexity/unused-definition app/helpers.py:85:5 warning method Browser.fetch has no observed use
+complexity/unused-definition app/helpers.py:93:5 warning staticmethod Browser.__dunder_static has no observed use
+complexity/unused-definition app/modular/record.py:10:1 warning function describe has no observed use
+complexity/unused-definition app/static_shadow.py:5:1 warning class Holder has no observed use
+complexity/unused-definition app/user.py:6:1 warning function use has no observed use
 idioms/prefer-callable-instance app/helpers.py:148:1 hint review Base.hook as __call__ with an operation-based class name
 idioms/prefer-callable-instance app/helpers.py:165:1 hint review Exported.exported_method as __call__ with an operation-based class name
 idioms/redundant-getattr app/helpers.py:129:16 hint `self` is `Browser`, which declares `reflected`; read `self.reflected` directly
@@ -34,21 +59,13 @@ layout/misplaced-static-helper app/helpers.py:89:5 hint Browser.normalize is an 
 layout/misplaced-static-helper app/helpers.py:97:5 hint Browser.aliased is an internal static helper; prefer a private module function
 modeling/forbidden-class-affix app/helpers.py:148:1 error class "Base" uses the forbidden Base prefix
 typing/prefer-unquoted-annotations app/constants.py:22:51 hint fix 1 quoted annotation(s); an annotations future import defers them
-visibility/prefer-private-symbol app/all_exports.py:9:1 warning unlisted is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/constants.py:22:1 warning public is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/constants.py:35:9 warning Model.extra is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/constants.py:4:1 warning MIN_LENGTH is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol app/constants.py:5:1 warning MAX_LENGTH is public, but has no observed use outside its module or public-signature evidence
-visibility/prefer-private-symbol app/exported_constants.py:4:1 warning LOCAL is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol app/helpers.py:108:5 warning Browser.limit_alias is public, but has no observed access outside its class
-visibility/prefer-private-symbol app/helpers.py:128:5 warning Browser.uses_reflection is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/helpers.py:131:5 warning Browser.reflected is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/helpers.py:134:5 warning Browser.collide is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/helpers.py:13:1 warning caller is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/helpers.py:140:5 warning Browser.nested is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/helpers.py:172:9 warning Plain.internal_value is public, but has no observed access outside its class
-visibility/prefer-private-symbol app/helpers.py:175:5 warning Plain.read is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/helpers.py:184:1 warning reads_plain is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/helpers.py:25:None warning app.helpers.tested_only is public; unused outside tests among analyzed modules
 visibility/prefer-private-symbol app/helpers.py:29:None warning app.helpers.tested_and_internal is public; among analyzed modules, only tests access it outside its defining module
 visibility/prefer-private-symbol app/helpers.py:33:1 warning async_internal is public, but has no observed use outside its module
@@ -57,12 +74,6 @@ visibility/prefer-private-symbol app/helpers.py:5:None warning app.helpers.unuse
 visibility/prefer-private-symbol app/helpers.py:60:5 warning Browser.names is public, but has no observed access outside its class
 visibility/prefer-private-symbol app/helpers.py:69:9 warning Browser.tested is public; among analyzed modules, only tests read it outside its defining class
 visibility/prefer-private-symbol app/helpers.py:71:5 warning Browser.emit is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/helpers.py:74:5 warning Browser.run is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/helpers.py:82:5 warning Browser.unused_method is public, but has no observed use outside its class
-visibility/prefer-private-symbol app/helpers.py:85:5 warning Browser.fetch is public, but has no observed use outside its class
 visibility/prefer-private-symbol app/helpers.py:9:1 warning internal_only is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/modular/record.py:10:1 warning describe is public, but has no observed use outside its module
 visibility/prefer-private-symbol app/modular/record.py:6:9 warning Record.name is public, but has no observed access outside its module
 visibility/prefer-private-symbol app/modular/record.py:7:9 warning Record.size is public; among analyzed modules, only tests read it outside its defining module
-visibility/prefer-private-symbol app/reflective.py:5:1 warning lookup is public, but has no observed use outside its module
-visibility/prefer-private-symbol app/user.py:6:1 warning use is public, but has no observed use outside its module

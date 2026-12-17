@@ -1,6 +1,6 @@
 //! Package contracts resolved against the discovered inventory.
 use super::config::errors::ConfigError;
-use super::config::{Contract, Policy, Request};
+use super::config::{Contract, Policy, Request, override_priority};
 use super::files::FileIndex;
 use super::patterns::{ModulePattern, is_within};
 use serde_json::Value;
@@ -42,6 +42,11 @@ impl ResolvedContract<'_> {
         })
     }
 
+    /// Version 4 orders equally close overrides by specificity, then declaration.
+    pub fn priority(&self) -> (usize, std::cmp::Reverse<usize>, u64) {
+        override_priority(self.package, &self.spec.pattern, self.spec.override_order)
+    }
+
     fn wildcards(&self) -> usize {
         self.spec
             .pattern
@@ -78,6 +83,8 @@ impl FacadePolicy {
 pub struct PolicyOrigin<'a> {
     pub contract: &'a str,
     pub label: String,
+    /// The configuration section that sets the option.
+    pub location: &'a str,
     pub value: &'a Value,
 }
 
@@ -165,9 +172,18 @@ impl<'a> Contracts<'a> {
             if !is_within(module, contract.package) {
                 continue;
             }
-            let rank = (contract.package.len(), contract.spec.style_override);
-            if closest.is_none_or(|(best, _)| rank > (best.package.len(), best.spec.style_override))
-            {
+            let rank = (
+                contract.package.len(),
+                contract.spec.style_override,
+                contract.priority(),
+            );
+            if closest.is_none_or(|(best, _)| {
+                rank > (
+                    best.package.len(),
+                    best.spec.style_override,
+                    best.priority(),
+                )
+            }) {
                 closest = Some((contract, value));
             }
         }
@@ -175,12 +191,18 @@ impl<'a> Contracts<'a> {
             return Some(PolicyOrigin {
                 contract: contract.name,
                 label: format!("contract \"{}\"", contract.name),
+                location: contract
+                    .spec
+                    .style_location
+                    .as_deref()
+                    .unwrap_or(contract.name),
                 value,
             });
         }
         self.project.option(option).map(|value| PolicyOrigin {
             contract: PROJECT_POLICY,
             label: PROJECT_POLICY.to_owned(),
+            location: PROJECT_POLICY,
             value,
         })
     }

@@ -2,29 +2,26 @@ from __future__ import annotations
 
 import re
 import types
-import typing
 from collections.abc import Hashable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from smelt.config.base_versions import collapse_installed, version_issues
 from smelt.config.composition import ConfigComposition, add_member, compose_config
 from smelt.config.discovery import packages_in
 from smelt.config.errors import (
-    UPGRADE_GUIDE_URL,
     ConfigError,
     ConfigIssue,
-    did_you_mean,
-    format_loc,
 )
-from smelt.config.models import LIMIT_RULES, RuleSetting, SmeltConfig
-from smelt.config.project_rules import Rule, load_project_rules
+from smelt.config.models import RuleSetting, SmeltConfig
+from smelt.config.policy_format import expand_policy
 from smelt.config.source import SourceStore
 from smelt.config.validation import partial_layer_issues, validate_semantics
+from smelt.config.validation_issues import issues_from_validation
 from smelt.config.workspace import (
     expand_workspace,
     member_config_files,
@@ -32,25 +29,10 @@ from smelt.config.workspace import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Iterator, Mapping
 
 CONFIG_FILENAME = "smelt.yml"
 CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
-
-_REMOVED_SWITCHES = {
-    "member_visibility": "visibility/prefer-private-symbol",
-    "static_methods": "layout/misplaced-static-helper",
-    "instance_assignments": "idioms/bundled-instance-assignment",
-    "forbid_private_imports": "tests/private-access",
-    "forbid_string_patch_targets": "tests/string-patch-target",
-    "require_assertions": "tests/missing-outcome-check",
-    "require_non_vacuous_assertions": "tests/vacuous-assertion",
-    "review_test_deadlines": "tests/unbounded-wait",
-    "review_case_loops": "tests/independent-case-loop",
-    "review_async_mock_assertions": "tests/missing-await-assertion",
-    "review_test_only_public_functions": "visibility/prefer-private-symbol",
-    "review_test_only_public_attributes": "visibility/prefer-private-symbol",
-}
 
 
 class _StrictBoolLoader(yaml.SafeLoader):
@@ -100,10 +82,12 @@ class LoadedConfig:
     warnings: tuple[ConfigIssue, ...] = ()
     source: SourceStore | None = None
     inputs: tuple[Path, ...] = ()
-    origins: dict[str, str] = field(default_factory=dict)
+    # The file that declares each key, by the key's location.
+    origins: Mapping[str, str] = field(
+        default_factory=lambda: types.MappingProxyType({})
+    )
     member: str | None = None  # the workspace member whose config was selected
     rule_sources: tuple[str, ...] = ()
-    project_rules: tuple[Rule, ...] = ()
     # The pkg: name of each base read from an installed package, by its path.
     package_labels: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
@@ -121,7 +105,7 @@ class LoadedConfig:
         return _with_origins(
             error,
             ConfigComposition(
-                raw={"members": self.config.members}, origins=self.origins
+                raw={"members": self.config.members}, origins=dict(self.origins)
             ),
             self.package_labels,
         ).relative_to(self.root)
@@ -144,7 +128,7 @@ class LoadedConfig:
 
     def source_for(self, location: str) -> str | None:
         """The nearest explicitly declared key's file."""
-        composition = ConfigComposition(origins=self.origins)
+        composition = ConfigComposition(origins=dict(self.origins))
         return composition.source_for(location)
 
 
@@ -217,13 +201,16 @@ def parse_config(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     if "version" not in raw:
-        raise ConfigError([ConfigIssue("version", "`version: 3` is required")], source)
+        raise ConfigError(
+            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
+        )
     if outdated := _outdated_versions(raw):
         raise ConfigError(outdated, source)
+    raw = expand_policy(raw, source)
     try:
         config = SmeltConfig.model_validate(raw)
     except ValidationError as exc:
-        issues = _issues_from_validation(exc)
+        issues = issues_from_validation(exc)
         reported = {issue.path for issue in issues}
         for issue in partial_layer_issues(raw):
             if issue.path not in reported:
@@ -323,7 +310,7 @@ def _load_selected(
             try:
                 layers.append(adapter.validate_python(raw))
             except ValidationError as exc:
-                issues = _issues_from_validation(exc, prefix=("rules",))
+                issues = issues_from_validation(exc, prefix=("rules",))
                 raise ConfigError(issues, source) from exc
         config = config.with_rule_layers(layers)
     if composed.composite:
@@ -331,17 +318,13 @@ def _load_selected(
             ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
             for issue in warnings
         )
-    plugin_owner = Path(composed.source_for("plugins") or path)
     return LoadedConfig(
-        project_rules=load_project_rules(
-            config.plugins, plugin_owner, root=path.parent, store=view
-        ),
         config=config,
         path=path,
         warnings=(*warnings, *misplaced),
         source=store,
         inputs=tuple(composed.files),
-        origins=composed.origins,
+        origins=types.MappingProxyType(composed.origins),
         member=member,
         rule_sources=tuple(composed.rule_sources),
         package_labels=types.MappingProxyType(labels),
@@ -508,167 +491,3 @@ def _with_root_packages(
     return config.model_copy(
         update={"project": project.model_copy(update={"root_packages": found})}
     )
-
-
-def _issues_from_validation(
-    exc: ValidationError, *, prefix: tuple[str, ...] = ()
-) -> list[ConfigIssue]:
-    issues: list[ConfigIssue] = []
-    allowance_prefix = ("architecture", "cross_feature", "allow")
-    branch_index = len(allowance_prefix) + 1
-    exclusion_prefix = ("project", "exclude")
-    exclusion_branch_index = len(exclusion_prefix) + 1
-    for error in exc.errors():
-        loc = _rule_setting_location((*prefix, *error["loc"]), value=error.get("input"))
-        if loc is None:
-            continue
-        # Expose YAML keys, not the internal branches of the allowance union.
-        if loc[: len(allowance_prefix)] == allowance_prefix and len(loc) > branch_index:
-            branch = str(loc[branch_index])
-            if branch == "str" and isinstance(error.get("input"), dict):
-                continue
-            if (
-                len(loc) == branch_index + 1
-                and branch.startswith("function-after")
-                and isinstance(error.get("input"), str)
-            ):
-                continue
-            loc = (*loc[:branch_index], *loc[branch_index + 1 :])
-        elif (
-            loc[: len(exclusion_prefix)] == exclusion_prefix
-            and len(loc) > exclusion_branch_index
-        ):
-            branch = str(loc[exclusion_branch_index])
-            if branch == "str" and isinstance(error.get("input"), dict):
-                continue
-            if (
-                len(loc) == exclusion_branch_index + 1
-                and branch == "SourceExclusion"
-                and isinstance(error.get("input"), str)
-            ):
-                continue
-            loc = (*loc[:exclusion_branch_index], *loc[exclusion_branch_index + 1 :])
-        message = str(error["msg"]).removeprefix("Value error, ")
-        if error["type"] == "extra_forbidden":
-            key = str(loc[-1])
-            known = _known_fields(SmeltConfig, loc[:-1])
-            message = _unknown_key_message(key, known, loc)
-        elif error["type"] == "missing":
-            message = "required key is missing"
-        elif error["type"] == "literal_error":
-            message = f"{message}, got {error.get('input')!r}"
-        issues.append(ConfigIssue(format_loc(loc), message))
-    return issues
-
-
-def _rule_setting_location(
-    loc: tuple[str | int, ...], *, value: object
-) -> tuple[str | int, ...] | None:
-    """Show the supplied severity/object branch at the actual YAML key."""
-    for index, branch in enumerate(loc):
-        if index < 2 or loc[index - 2] != "rules":  # noqa: PLR2004 - map key and union branch follow rules
-            continue
-        if branch == "RuleOverride" or (
-            str(branch).startswith("function-after[")
-            and str(branch).endswith(", RuleOverride]")
-        ):
-            if len(loc) == index + 1 and not isinstance(value, dict):
-                return None
-            return (*loc[:index], *loc[index + 1 :])
-        if str(branch).startswith("literal["):
-            if isinstance(value, dict):
-                return None
-            return (*loc[:index], *loc[index + 1 :])
-    return loc
-
-
-def _unknown_key_message(key: str, known: list[str], loc: tuple[str | int, ...]) -> str:
-    path = tuple(str(item) for item in loc[-2:])
-    if retired := _RETIRED_POLICY_KEYS.get(path) or _RETIRED_POLICY_KEYS.get((key,)):
-        return f"{retired}; see {UPGRADE_GUIDE_URL}"
-    message = f'unknown key "{key}"{did_you_mean(key, known)}'
-    if key in _REMOVED_SWITCHES:
-        return (
-            message
-            + f"; this switch was removed: configure rules.{_REMOVED_SWITCHES[key]} with error, warning, hint or off instead"
-        )
-    if key == "enabled" and "ordering" in loc:
-        return message + "; enable or disable rules.layout/definition-order instead"
-    if key == "preset":
-        return message + "; list rules individually or extend a local base file"
-    return message
-
-
-_RETIRED_POLICY_KEYS: dict[tuple[str, ...], str] = {
-    (
-        "architecture",
-        "modules",
-    ): "architecture.modules was removed; run smelt config migrate to move the assignments to architecture.layers.<layer>.modules",
-    ("structure",): "structure was replaced by style and architecture.packages",
-    (
-        "architecture",
-        "imports",
-    ): "architecture.imports was renamed to architecture.import_graph",
-    (
-        "style",
-        "contracts",
-    ): "use overrides for conventions and architecture.packages for package APIs",
-    (
-        "style",
-        "canonical_exports",
-    ): "canonical_exports moved to architecture.canonical_exports",
-    ("bundle_imports_at",): "bundle_imports_at was renamed to min_imports_to_bundle",
-    ("export_at",): "export_at was renamed to min_importers_to_export",
-    (
-        "module_import_exempt",
-    ): "module_import_exempt was renamed to module_import_exemptions",
-    (
-        "call_argument_kinds",
-    ): "call_argument_kinds was removed. Set rules.complexity/inline-call-argument in this scope to review awaited results, comprehensions and generator reductions together",
-    ("unmirrored",): "unmirrored was renamed to mirror_exclude",
-    ("forbid_mocks_in",): "forbid_mocks_in was renamed to forbidden_mock_paths",
-    (
-        "project",
-        "coverage",
-    ): "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
-    **{
-        (option,): f"{option} moved into the rule entry; write "
-        f"rules: {{{name}: {{severity: ..., max: ...}}}} in the same scope "
-        "(smelt config migrate does this)"
-        for option, name in LIMIT_RULES.items()
-    },
-}
-
-
-def _known_fields(model: type[BaseModel], loc: Sequence[str | int]) -> list[str]:
-    current: Any = model
-    for item in loc:
-        current = _step(current, item)
-        if current is None:
-            return []
-    if isinstance(current, type) and issubclass(current, BaseModel):
-        return [field.alias or name for name, field in current.model_fields.items()]
-    return []
-
-
-def _step(annotation: Any, item: str | int) -> Any:
-    annotation = _unwrap_optional(annotation)
-    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-        field = annotation.model_fields.get(str(item))
-        return field.annotation if field else None
-    origin = typing.get_origin(annotation)
-    args = typing.get_args(annotation)
-    if origin is list and args:
-        return args[0]
-    if origin is dict and len(args) == 2:  # noqa: PLR2004 -- A parameterized dict has a key type and a value type.
-        return args[1]
-    return None
-
-
-def _unwrap_optional(annotation: Any) -> Any:
-    origin = typing.get_origin(annotation)
-    if origin is types.UnionType or origin is typing.Union:
-        args = [arg for arg in typing.get_args(annotation) if arg is not type(None)]
-        if len(args) == 1:
-            return args[0]
-    return annotation

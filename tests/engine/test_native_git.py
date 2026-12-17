@@ -41,7 +41,11 @@ def service(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
             monkeypatch.delenv(name)
     monkeypatch.setenv("SMELT_NATIVE_CLIENT", str(executable))
     monkeypatch.delenv("SMELT_NATIVE_GIT", raising=False)
-    monkeypatch.setattr(native_git, "_failed", False)
+    monkeypatch.setattr(
+        native_git,
+        "_failed",  # smelt: ignore[tests/private-access] -- Reset the process-wide failure latch an earlier test may have set.
+        False,
+    )
     with native_git.check_scope(enabled=True):
         yield
     native_git.close()
@@ -231,7 +235,9 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     )
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("")
-    (tmp_path / "app/api.py").write_text("class Api:\n    def emit(self): pass\n")
+    (tmp_path / "app/api.py").write_text(
+        "class Api:\n    def emit(self): pass\n    def run(self): return self.emit()\n"
+    )
     (tmp_path / "app/caller.py").write_text("from .api import Api\nApi().emit()\n")
     git(tmp_path, "init", "-q", "-b", "main")
     git(tmp_path, "add", ".")

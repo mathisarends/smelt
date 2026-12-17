@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config.loader import LoadedConfig
     from smelt.config.models import RuleSetting
-    from smelt.rules.activation import PolicyRequirement
     from smelt.rules.base import RuleContract, RuleSet
 
 _STRICT_COVERAGE = "architecture/uncovered-source"
@@ -96,11 +95,7 @@ def rule_usage(rule: RuleContract) -> RuleUsage:
         enable = f"on by default; turn it off with rules: {{{rule.name}: off}}"
     options.extend(key for key in rule.explain().config if key != "rules")
     activation = getattr(rule, "activation", None)
-    requirement = getattr(rule, "requirement", None)
-    if activation and activation.required:
-        requires = activation.description
-    else:
-        requires = requirement.description if requirement else None
+    requires = activation.description if activation and activation.required else None
     return RuleUsage(enable, tuple(options), requires)
 
 
@@ -109,9 +104,7 @@ def catalog_status(rule: RuleContract) -> RuleStatus:
     if getattr(rule, "enabled_by_default", False):
         return RuleStatus("on", rule.default_severity.value)
     activation = getattr(rule, "activation", None)
-    needs = (activation is not None and activation.required) or getattr(
-        rule, "requirement", None
-    ) is not None
+    needs = activation is not None and activation.required
     return RuleStatus("needs policy" if needs else "off")
 
 
@@ -140,157 +133,29 @@ class RuleSettings:
         self._defaults = {
             rule.code: rule.default_severity.value for rule in rules.rules
         }
-        project_rules = {
-            rule.code
-            for rule in rules.rules
-            if getattr(rule, "scope", "source") != "source"
-        }
-        # A later layer replaces what an earlier one set: the level wins over specificity.
-        self._layers: list[dict[str, _Setting]] = []
+        self._project_rules = _project_rule_codes(rules)
         self.selector_rules: dict[str, list[str]] = {}
         # Selector mistakes are reported together, so a migration needs one pass.
         pending: list[ConfigIssue] = []
-        for index, layer in enumerate(loaded.config.rule_layers):
-            source = (
-                loaded.rule_sources[index] if index < len(loaded.rule_sources) else None
-            )
-            entries = self._entries(
-                layer,
-                "rules",
-                excluded=self._strict_guard(),
-                source=source,
-                pending=pending,
-            )
-            self._layers.append(entries)
-        self._packages = {
-            name: self._entries(
-                contract.rules,
-                f"{contract.style_location or f'overrides.{name}'}.rules",
-                excluded=frozenset(project_rules),
-                pending=pending,
-            )
-            for name, contract in self.config.structure.contracts.items()
-        }
-        # Workspace members refine the root by path, so their tests are covered too.
-        self._members = {
-            path: self._entries(
-                member.rules,
-                f"members.{path}.rules",
-                excluded=self._strict_guard(),
-                pending=pending,
-            )
-            for path, member in loaded.config.members.items()
-        }
+        self._layers: list[dict[str, _Setting]] = []
+        self._add_root_layers(pending)
+        self._packages = self._package_entries(pending)
+        self._members = self._member_entries(pending)
         # A declared policy enables its rule wherever no entry decides it.
         self._enablements = self._declared_enablements()
-        self._implied = frozenset(
-            rule.code
-            for rule, locations in self._enablements
-            if locations == (_ROOT_RULES,)
-        )
+        self._implied = _root_enablements(self._enablements)
         self._implied_packages = self._package_enablements()
-        pending.extend(
-            ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
-            for location, settings in (
-                *(
-                    (f"overrides.{name}.rules", contract.rules)
-                    for name, contract in self.config.overrides.items()
-                ),
-                *(
-                    (f"members.{path}.rules", member.rules)
-                    for path, member in loaded.config.members.items()
-                ),
-            )
-            for key, value in settings.items()
-            if self.codes.get(key) in _ROOT_LIMITS
-            and isinstance(value, RuleOverride)
-            and value.max is not None
-        )
-        if validate:
-            self._validate_root_broad(loaded, pending)
-        pending.extend(
-            ConfigIssue(
-                f"ignore[{index}].rule",
-                f'unknown rule "{entry.rule}"{self._suggestion(entry.rule)}',
-            )
-            for index, entry in enumerate(loaded.config.ignore)
-            if not rules.matching_codes(entry.rule)
-        )
-        if pending:
-            raise ConfigError(pending, self.source)
         self._member_paths = sorted(self._members, key=len, reverse=True)
-        self._base_loaded = (
-            replace(loaded, config=base)
-            if (base := self.config.workspace_base) is not None
-            else None
-        )
-        self._validate_member_overrides()
-        if validate:
-            # The workspace base alone misses member policies; the full settings check them.
-            self._validate_policies()
-        lowered = [
-            path
-            for path, settings in self._members.items()
-            if self._strict_guard()
-            and (setting := settings.get(_STRICT_COVERAGE)) is not None
-            and setting.value != "error"
-        ]
-        if lowered:
-            issues = [
-                ConfigIssue(
-                    f"members.{path}.rules.{_STRICT_COVERAGE}",
-                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
-                )
-                for path in lowered
-            ]
-            raise ConfigError(issues, self.source)
-        member_guards = [
-            setting.location
-            for settings in self._members.values()
-            if (setting := settings.get(_STRICT_COVERAGE)) is not None
-            and setting.enables
-            and not self._strict_guard()
-        ]
-        if member_guards:
-            issues = [
-                ConfigIssue(
-                    location,
-                    "architecture/uncovered-source covers the whole workspace; enable it in the root rules",
-                )
-                for location in member_guards
-            ]
-            raise ConfigError(issues, self.source)
-        guards = [
-            layer[_STRICT_COVERAGE]
-            for layer in self._layers
-            if _STRICT_COVERAGE in layer
-        ]
-        if self._strict_guard() and guards[-1].value != "error":
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        guards[-1].location,
-                        "architecture/uncovered-source is a guard and always reports errors; use error or off",
-                    )
-                ],
-                self.source,
-            )
-        for name, settings in self._packages.items():
-            if project_rules & settings.keys():
-                raise ConfigError(
-                    [
-                        ConfigIssue(
-                            f"overrides.{name}.rules",
-                            "test-file and project rules must be configured at project level; use ignore.paths for individual test files",
-                        )
-                    ],
-                    self.source,
-                )
+        self._base_loaded = _workspace_base(loaded)
+        self._validate_settings(pending, validate=validate)
 
     def validate_packages(self, ctx: AnalysisContext) -> None:
         seen: dict[tuple[str, str], tuple[str, bool]] = {}
         issues: list[ConfigIssue] = []
         for contract in ctx.contracts.resolved:
+            if contract.spec.override_order:
+                # V4 applies the matching settings in priority order below.
+                continue
             for code, setting in self._packages[contract.name].items():
                 value = (setting.value, setting.broad and setting.value != "off")
                 previous = seen.setdefault((contract.package, code), value)
@@ -321,16 +186,7 @@ class RuleSettings:
             and not activation.matches(self.config)
         ):
             return RuleStatus("needs policy")
-        if value is None and not self._meets_requirement(rule):
-            return RuleStatus("needs policy")
         return RuleStatus("off")
-
-    def declared_requirement(self, rule: RuleContract) -> str | None:
-        """What ``rule`` needs, once the configuration declares it."""
-        requirement: PolicyRequirement | None = getattr(rule, "requirement", None)
-        if requirement is None or not self._meets_requirement(rule):
-            return None
-        return requirement.description
 
     def status_origin(self, rule: RuleContract) -> str:
         """Where the project-wide status of ``rule`` comes from, as `in <file>`,
@@ -462,12 +318,155 @@ class RuleSettings:
             if rule.code not in named and not self._default_enabled(rule)
         }
 
-    def _meets_requirement(self, rule: RuleContract) -> bool:
-        """Whether the project or a member architecture declares what ``rule`` needs."""
-        requirement = getattr(rule, "requirement", None)
-        return requirement is None or any(
-            requirement.matches(policy) for policy in self._policies
-        )
+    def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
+        """A later layer replaces what an earlier one set: the level wins over specificity."""
+        loaded = self._loaded
+        for index, layer in enumerate(loaded.config.rule_layers):
+            source = (
+                loaded.rule_sources[index] if index < len(loaded.rule_sources) else None
+            )
+            entries = self._entries(
+                layer,
+                "rules",
+                excluded=self._strict_guard(),
+                source=source,
+                pending=pending,
+            )
+            self._layers.append(entries)
+
+    def _package_entries(
+        self, pending: list[ConfigIssue]
+    ) -> dict[str, dict[str, _Setting]]:
+        return {
+            name: self._entries(
+                contract.rules,
+                f"{contract.style_location or f'overrides.{name}'}.rules",
+                excluded=self._project_rules,
+                pending=pending,
+            )
+            for name, contract in self.config.structure.contracts.items()
+        }
+
+    def _member_entries(
+        self, pending: list[ConfigIssue]
+    ) -> dict[str, dict[str, _Setting]]:
+        """Workspace members refine the root by path, so their tests are covered too."""
+        return {
+            path: self._entries(
+                member.rules,
+                f"members.{path}.rules",
+                excluded=self._strict_guard(),
+                pending=pending,
+            )
+            for path, member in self.config.members.items()
+        }
+
+    def _validate_settings(self, pending: list[ConfigIssue], *, validate: bool) -> None:
+        pending.extend(self._scoped_root_limit_issues())
+        if validate:
+            self._validate_root_broad(self._loaded, pending)
+        pending.extend(self._unknown_ignore_issues())
+        if pending:
+            raise ConfigError(pending, self.source)
+        self._validate_member_overrides()
+        if validate:
+            # The workspace base alone misses member policies; the full settings check them.
+            self._validate_policies()
+        self._validate_strict_coverage()
+        self._validate_project_rule_scopes()
+
+    def _scoped_root_limit_issues(self) -> list[ConfigIssue]:
+        """Project-wide limits that an override or member tries to refine."""
+        return [
+            ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
+            for location, settings in (
+                *(
+                    (f"overrides.{name}.rules", contract.rules)
+                    for name, contract in self.config.overrides.items()
+                ),
+                *(
+                    (f"members.{path}.rules", member.rules)
+                    for path, member in self.config.members.items()
+                ),
+            )
+            for key, value in settings.items()
+            if self.codes.get(key) in _ROOT_LIMITS
+            and isinstance(value, RuleOverride)
+            and value.max is not None
+        ]
+
+    def _unknown_ignore_issues(self) -> list[ConfigIssue]:
+        return [
+            ConfigIssue(
+                f"ignore[{index}].rule",
+                f'unknown rule "{entry.rule}"{self._suggestion(entry.rule)}',
+            )
+            for index, entry in enumerate(self.config.ignore)
+            if not self.rules.matching_codes(entry.rule)
+        ]
+
+    def _validate_strict_coverage(self) -> None:
+        """Strict coverage is a root guard that always reports errors."""
+        lowered = [
+            path
+            for path, settings in self._members.items()
+            if self._strict_guard()
+            and (setting := settings.get(_STRICT_COVERAGE)) is not None
+            and setting.value != "error"
+        ]
+        if lowered:
+            issues = [
+                ConfigIssue(
+                    f"members.{path}.rules.{_STRICT_COVERAGE}",
+                    "strict coverage must remain an error; use reasoned project.exclude entries instead",
+                )
+                for path in lowered
+            ]
+            raise ConfigError(issues, self.source)
+        member_guards = [
+            setting.location
+            for settings in self._members.values()
+            if (setting := settings.get(_STRICT_COVERAGE)) is not None
+            and setting.enables
+            and not self._strict_guard()
+        ]
+        if member_guards:
+            issues = [
+                ConfigIssue(
+                    location,
+                    "architecture/uncovered-source covers the whole workspace; enable it in the root rules",
+                )
+                for location in member_guards
+            ]
+            raise ConfigError(issues, self.source)
+        guards = [
+            layer[_STRICT_COVERAGE]
+            for layer in self._layers
+            if _STRICT_COVERAGE in layer
+        ]
+        if self._strict_guard() and guards[-1].value != "error":
+            raise ConfigError(
+                [
+                    ConfigIssue(
+                        guards[-1].location,
+                        "architecture/uncovered-source is a guard and always reports errors; use error or off",
+                    )
+                ],
+                self.source,
+            )
+
+    def _validate_project_rule_scopes(self) -> None:
+        for name, settings in self._packages.items():
+            if self._project_rules & settings.keys():
+                raise ConfigError(
+                    [
+                        ConfigIssue(
+                            f"overrides.{name}.rules",
+                            "test-file and project rules must be configured at project level; use ignore.paths for individual test files",
+                        )
+                    ],
+                    self.source,
+                )
 
     def _policy_source(self, rule: RuleContract) -> str | None:
         """The file declaring the policy that enables ``rule``."""
@@ -500,7 +499,7 @@ class RuleSettings:
                     if module == contract.package
                     or module.startswith(contract.package + ".")
                 ),
-                key=lambda contract: len(contract.package),
+                key=lambda contract: contract.priority,
             )
             for contract in candidates:
                 # A cap in the override still applies to the rule its policy enables.
@@ -1019,6 +1018,28 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
 
 def _rule_codes(rules: RuleSet) -> dict[str, str]:
     return rules.selectors()
+
+
+def _project_rule_codes(rules: RuleSet) -> frozenset[str]:
+    """Rules that check test files or the whole project, not one package."""
+    return frozenset(
+        rule.code
+        for rule in rules.rules
+        if getattr(rule, "scope", "source") != "source"
+    )
+
+
+def _root_enablements(
+    enablements: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]],
+) -> frozenset[str]:
+    return frozenset(
+        rule.code for rule, locations in enablements if locations == (_ROOT_RULES,)
+    )
+
+
+def _workspace_base(loaded: LoadedConfig) -> LoadedConfig | None:
+    base = loaded.config.workspace_base
+    return replace(loaded, config=base) if base is not None else None
 
 
 def _suggestion(key: str, codes: dict[str, str]) -> str:

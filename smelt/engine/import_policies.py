@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from smelt.analysis.context import AnalysisContext
-    from smelt.config.models import ArchitectureConfig
+    from smelt.config.architecture import ArchitectureConfig
 
 
 # Startup entry points named in text; JSON lists every one.
@@ -56,10 +56,12 @@ class ImportPolicies:
                 for item in self._symbols
             ],
             "importers": {
-                policy.dependency: {
+                policy.name: {
+                    "dependencies": list(policy.dependencies),
                     "source": policy.source,
                     "reason": policy.reason,
                     "only": list(policy.only),
+                    "indirect": policy.indirect,
                 }
                 for policy in self._importers
             },
@@ -82,13 +84,26 @@ class ImportPolicies:
         for policy in importers:
             allowed = ", ".join(policy.only) or "(none)"
             lines.append(
-                f"Direct importers of {policy.dependency} ({policy.source}): {allowed}"
+                f"Direct importers of {', '.join(policy.dependencies)} ({policy.origin}): {allowed}"
             )
             if policy.reason:
                 lines.append(f"  {policy.reason}")
+        # Elsewhere, an owner that may be reached indirectly changes what the layer needs.
+        reached = [
+            policy
+            for policy in self._importers
+            if policy.indirect == "allow" and policy not in importers
+        ]
+        lines.extend(
+            f"Reach {', '.join(policy.dependencies)} only through {', '.join(policy.only)} ({policy.origin}); this layer needs no third_party grant for that"
+            for policy in reached
+        )
         concerned = [extra for extra in self._extras if self._concerns(extra)]
         others = [
-            _plural(len(self._importers) - len(importers), "dependency owner"),
+            _plural(
+                len(self._importers) - len(importers) - len(reached),
+                "dependency owner",
+            ),
             _plural(len(self._extras) - len(concerned), "optional extra"),
         ]
         unrelated = [count for count in others if not count.startswith("0 ")]
@@ -146,15 +161,19 @@ def import_policies(
     """
     return ImportPolicies(
         tuple(
-            _OptionalExtra(extra, tuple(policy.entries), tuple(policy.imports))
+            _OptionalExtra(
+                extra, tuple(root.optional_entries(extra)), tuple(policy.imports)
+            )
             for extra, policy in root.optional_imports.items()
         ),
         _symbol_access(ctx, module, source),
         tuple(
             _Importers(
                 name,
+                tuple(policy.dependencies or (name,)),
                 tuple(policy.only),
                 policy.reason,
+                indirect=policy.indirect,
                 source=source(f"architecture.importers.{name}.only"),
             )
             for name, policy in root.importers.items()
@@ -170,10 +189,19 @@ def import_policies(
 
 @dataclass(frozen=True, slots=True)
 class _Importers:
-    dependency: str
+    name: str
+    dependencies: tuple[str, ...]
     only: tuple[str, ...]
     reason: str | None
+    indirect: str
     source: str
+
+    @property
+    def origin(self) -> str:
+        """The declaring file, with the policy name when it groups dependencies."""
+        if self.dependencies == (self.name,):
+            return self.source
+        return f"importers.{self.name}, {self.source}"
 
 
 @dataclass(frozen=True, slots=True)

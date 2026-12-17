@@ -1,4 +1,6 @@
-//! Public members whose observed use stays inside their module, class or tests.
+//! Public members whose observed use stays inside their module, class or tests, and
+//! definitions nothing uses.
+use super::module_symbols::module_symbols;
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::architecture::ModuleKind;
 use crate::checker::analysis::members::{AttributeMember, Member, MemberKind, MemberUsageIndex};
@@ -43,6 +45,8 @@ fn qualified(member: &Member<'_>) -> String {
 }
 
 /// visibility/prefer-private-symbol: a public function or method used only inside its module or class.
+///
+/// complexity/unused-definition reports those nothing uses.
 pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
     let scope = MemberUsageIndex::usage_scope(context.project);
@@ -56,6 +60,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
         if node.name.starts_with('_')
             || member.kind == MemberKind::StaticMethod
             || member.external_use
+            || member.unused()
         {
             continue;
         }
@@ -78,7 +83,7 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
                 "member": node.name,
                 "suggested_name": suggested,
                 "usage_scope": scope,
-                "observed_usage": if member.internal_references.is_empty() { "unused" } else { "internal-only" },
+                "observed_usage": "internal-only",
                 "internal_references": member.internal_references,
                 "automatic_rename": false,
             }),
@@ -92,6 +97,117 @@ pub fn check_internal_members(context: &StructureContext<'_>) -> Vec<StructureFi
     found
 }
 
+/// complexity/unused-definition: a function, method, class, constant or alias nothing uses.
+///
+/// An unused class is one finding; its methods are not reported on their own.
+pub fn check_unused_definitions(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let usage = context.member_usage();
+    let scope = MemberUsageIndex::usage_scope(context.project);
+    let mut found = Vec::new();
+    for class in usage.unused_classes() {
+        let module = class.source.module.as_str();
+        if is_composition_root(context, module) {
+            continue;
+        }
+        let name = &class.node.name;
+        found.push(unused_finding(
+            UnusedDefinition {
+                kind: "class",
+                class: None,
+                name,
+                module,
+                path: &class.source.path,
+                position: (class.node.line, class.node.column),
+            },
+            &scope,
+        ));
+    }
+    for member in usage.members() {
+        let module = member.source.module.as_str();
+        let name = &member.node.name;
+        if is_composition_root(context, module)
+            || !member.unused()
+            || member.hidden_use
+            || is_special(name)
+            || usage.in_unused_class(member)
+        {
+            continue;
+        }
+        found.push(unused_finding(
+            UnusedDefinition {
+                kind: member.kind.as_str(),
+                class: member.owner.as_ref().map(|owner| owner.name.as_str()),
+                name,
+                module,
+                path: &member.source.path,
+                position: (member.node.line, member.node.column),
+            },
+            &scope,
+        ));
+    }
+    for symbol in module_symbols(context) {
+        if !symbol.references.is_empty() {
+            continue;
+        }
+        found.push(unused_finding(
+            UnusedDefinition {
+                kind: symbol.kind,
+                class: None,
+                name: symbol.name,
+                module: &symbol.source.module,
+                path: &symbol.source.path,
+                position: (symbol.line, symbol.column),
+            },
+            &scope,
+        ));
+    }
+    found
+}
+
+struct UnusedDefinition<'d> {
+    kind: &'d str,
+    class: Option<&'d str>,
+    name: &'d str,
+    module: &'d str,
+    path: &'d str,
+    position: (usize, usize),
+}
+
+fn unused_finding(definition: UnusedDefinition<'_>, scope: &serde_json::Value) -> StructureFinding {
+    let UnusedDefinition {
+        kind,
+        class,
+        name,
+        module,
+        path,
+        position,
+    } = definition;
+    let qualified = class.map_or_else(|| name.to_owned(), |class| format!("{class}.{name}"));
+    let label = kind.replace('-', " ");
+    StructureFinding {
+        message: format!("{label} {qualified} has no observed use"),
+        path: path.to_owned(),
+        position: Some(position),
+        source_module: Some(module.to_owned()),
+        target_module: Some(format!("{module}.{qualified}")),
+        expected: json!({
+            "kind": kind,
+            "definition": qualified,
+            "class": class,
+            "name": name,
+            "visibility": if name.starts_with('_') { "private" } else { "public" },
+            "usage_scope": scope,
+            "automatic_removal": false,
+        }),
+        hint: "Delete it unless something Smelt cannot see uses it, such as a framework, a plugin host, reflection or an outside consumer; then keep it with `# smelt: ignore[complexity/unused-definition] -- <who uses it>` on the definition.".to_owned(),
+        ..StructureFinding::default()
+    }
+}
+
+fn is_special(name: &str) -> bool {
+    name.len() > 4 && name.starts_with("__") && name.ends_with("__")
+}
+
 /// layout/misplaced-static-helper: an internal static method that could be a private module function.
 pub fn check_static_helpers(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let usage = context.member_usage();
@@ -102,6 +218,7 @@ pub fn check_static_helpers(context: &StructureContext<'_>) -> Vec<StructureFind
             || member.external_use
             || member.class_dependencies
             || member.node.name.starts_with("__")
+            || member.unused()
         {
             continue;
         }

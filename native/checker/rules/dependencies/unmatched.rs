@@ -36,12 +36,22 @@ pub fn unmatched(
     let mut names = Vec::new();
     if importers {
         for policy in &request.architecture.importers {
-            let key = format!("architecture.importers.{}", policy.dependency);
-            names.push(PolicyName {
-                source_key: format!("{key}.only"),
-                key,
-                dependency: &policy.dependency,
-            });
+            let key = format!("architecture.importers.{}", policy.name);
+            if policy.dependencies == [policy.name.as_str()] {
+                names.push(PolicyName {
+                    source_key: format!("{key}.only"),
+                    key,
+                    dependency: &policy.name,
+                });
+                continue;
+            }
+            for (index, dependency) in policy.dependencies.iter().enumerate() {
+                names.push(PolicyName {
+                    key: format!("{key}.dependencies[{index}]"),
+                    source_key: format!("{key}.dependencies"),
+                    dependency,
+                });
+            }
         }
     }
     if optional {

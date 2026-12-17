@@ -6,6 +6,7 @@ pub mod errors;
 pub mod load;
 pub mod models;
 pub(crate) mod paths;
+mod policy_format;
 pub mod schema;
 mod semantics;
 pub(crate) mod workspace;
@@ -28,7 +29,6 @@ pub struct Request {
     /// The file that declared each explicitly set key, for composed configs.
     pub origins: BTreeMap<String, String>,
     pub select: Vec<String>,
-    pub project_rules: Vec<super::rules::project::Declaration>,
     pub strict_coverage: bool,
     pub project: Project,
     pub architecture: Architecture,
@@ -94,6 +94,7 @@ impl Request {
                 name.clone(),
                 Contract {
                     pattern: contract["match"].as_str().unwrap_or_default().to_owned(),
+                    override_order: contract["__override_order__"].as_u64().unwrap_or_default(),
                     style_override: contract["__style_override__"] == Value::Bool(true),
                     style_location: contract["__style_location__"].as_str().map(str::to_owned),
                     required: string_list(contract.get("required")),
@@ -170,7 +171,6 @@ impl Request {
         Ok(Self {
             root,
             config_path: loaded.path.clone(),
-            project_rules: Vec::new(),
             origins: loaded.origins.clone(),
             rule_sources: loaded.rule_sources.clone(),
             max_uncovered_facade_callers,
@@ -382,10 +382,25 @@ pub struct SymbolPolicy {
     pub key: String,
 }
 
+/// At equal package depth, v4 prefers more literal segments, then the later entry.
+pub fn override_priority(
+    package: &str,
+    pattern: &str,
+    order: u64,
+) -> (usize, std::cmp::Reverse<usize>, u64) {
+    let wildcards = if order > 0 {
+        pattern.matches('*').count()
+    } else {
+        0
+    };
+    (package.len(), std::cmp::Reverse(wildcards), order)
+}
+
 pub struct Contract {
     pub symbols: Vec<SymbolPolicy>,
     pub pattern: String,
     pub style_override: bool,
+    pub override_order: u64,
     /// Where the style part of the contract is configured, if not `overrides.<name>`.
     pub style_location: Option<String>,
     pub required: Vec<String>,

@@ -189,7 +189,6 @@
   "TST009": "tests/independent-case-loop",
   "TST010": "tests/missing-await-assertion",
   "TST011": "tests/nondeterministic-data",
-  "TST012": "tests/missing-mirror-test",
   "TST013": "tests/missing-skip-reason",
   "TST014": "tests/duplicate-test-double",
   "TST015": "tests/missing-mock-spec",

@@ -7,6 +7,7 @@ use super::schema::{
 use super::yaml::{Yaml, str_repr};
 use regex::Regex;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
@@ -156,7 +157,7 @@ fn regex(pattern: &str) -> Regex {
 
 static DOTTED: LazyLock<Regex> =
     LazyLock::new(|| regex(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$"));
-static DOTTED_LINE: LazyLock<Regex> =
+pub(super) static DOTTED_LINE: LazyLock<Regex> =
     LazyLock::new(|| regex(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*\n?$"));
 static RULE_CODE: LazyLock<Regex> = LazyLock::new(|| regex(r"^[A-Z]+[0-9]+\n?$"));
 static RULE_NAME: LazyLock<Regex> =
@@ -418,7 +419,11 @@ fn features_after(out: &mut Out) -> Result<(), String> {
 static FEATURES: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "FeaturesConfig",
-        vec![optional("root", Ty::Str), optional("pattern", Ty::Str)],
+        vec![
+            optional("root", Ty::Str),
+            optional("pattern", Ty::Str),
+            with_default("include_modules", Ty::Bool, json!(false)),
+        ],
     )
     .after(features_after)
 });
@@ -744,35 +749,89 @@ fn importer_selectors(value: &mut Value) -> Result<(), String> {
     )
 }
 
+static POLICY_NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$").expect("the policy name pattern is valid")
+});
+
 fn dependency_names(value: &mut Value) -> Result<(), String> {
-    check_dotted(
-        value
-            .as_object()
-            .into_iter()
-            .flat_map(|map| map.keys().map(String::as_str)),
-    )
+    let mut owners: BTreeMap<String, String> = BTreeMap::new();
+    for (name, policy) in value.as_object().into_iter().flatten() {
+        let listed = policy["dependencies"].as_array();
+        if listed.is_none() {
+            check_dotted([name.as_str()])?;
+        } else if !POLICY_NAME.is_match(name) {
+            return Err(format!(
+                "\"{name}\" must be a policy name of letters, digits, \".\", \"_\" or \"-\""
+            ));
+        }
+        let dependencies: Vec<&str> = match listed {
+            Some(items) => items.iter().filter_map(Value::as_str).collect(),
+            None => vec![name.as_str()],
+        };
+        for dependency in dependencies {
+            if let Some(owner) = owners.get(dependency) {
+                return Err(format!(
+                    "{dependency} is governed by both importers.{owner} and importers.{name}"
+                ));
+            }
+            owners.insert(dependency.to_owned(), name.clone());
+        }
+    }
+    Ok(())
+}
+
+fn unique_dotted(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    required_modules(value)
 }
 
 static IMPORTER_POLICY: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "ImporterPolicy",
         vec![
+            optional(
+                "dependencies",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), unique_dotted),
+            ),
             required("only", checked(list(Ty::Str), importer_selectors)),
             optional("reason", Ty::TrimmedReason),
+            with_default("indirect", Ty::Lit(&["allow", "deny"]), json!("deny")),
         ],
     )
 });
 
 static OPTIONAL_IMPORTS: LazyLock<ModelDef> = LazyLock::new(|| {
-    let modules = || checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules);
     ModelDef::new(
         "OptionalImports",
         vec![
-            required("entries", modules()),
-            required("imports", modules()),
+            with_default(
+                "entries",
+                checked(list(Ty::Str), required_modules),
+                json!([]),
+            ),
+            required(
+                "imports",
+                checked(Ty::NonEmptyList(Box::new(Ty::Str)), required_modules),
+            ),
         ],
     )
 });
+
+fn extras_have_entries(out: &mut Out) -> Result<(), String> {
+    if !strings(&out["optional_import_entries"]).is_empty() {
+        return Ok(());
+    }
+    for (extra, policy) in out["optional_imports"].as_object().into_iter().flatten() {
+        if strings(&policy["entries"]).is_empty() {
+            return Err(format!(
+                "optional_imports.{extra} needs entries or optional_import_entries"
+            ));
+        }
+    }
+    Ok(())
+}
 
 pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
@@ -794,6 +853,11 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
                 json!({}),
             ),
             with_default(
+                "optional_import_entries",
+                checked(list(Ty::Str), required_modules),
+                json!([]),
+            ),
+            with_default(
                 "optional_imports",
                 dict(Ty::Model(&OPTIONAL_IMPORTS)),
                 json!({}),
@@ -812,6 +876,7 @@ pub static ARCHITECTURE: LazyLock<ModelDef> = LazyLock::new(|| {
             ),
         ],
     )
+    .after(extras_have_entries)
     .tracked()
 });
 
@@ -1072,7 +1137,7 @@ fn policy_fields() -> Vec<Field> {
             Ty::Lit(&["allow", "forbid", "require"]),
         ),
         optional("comments", Ty::Lit(&["allow", "forbid"])),
-        optional("docstrings", Ty::Lit(&["allow", "api", "forbid"])),
+        optional("docstrings", Ty::Lit(&["allow", "interfaces", "forbid"])),
         with_default(
             "docstring_readers",
             checked(opt(list(Ty::Str)), docstring_readers),
@@ -1500,7 +1565,11 @@ fn member_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(&packages, &overrides)?),
+        Value::Object(combine_packages(
+            &packages,
+            &overrides,
+            out.get("version") == Some(&json!(4)),
+        )?),
     );
     let rules = out
         .get("rules")
@@ -1557,7 +1626,11 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(&packages, &overrides)?),
+        Value::Object(combine_packages(
+            &packages,
+            &overrides,
+            out.get("version") == Some(&json!(4)),
+        )?),
     );
     structure.insert(
         "canonical_exports".to_owned(),
@@ -1590,7 +1663,6 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
         "SmeltConfig",
         vec![
             required("version", Ty::Version),
-            with_default("plugins", list(Ty::Str), json!([])),
             Field {
                 key: "project",
                 ty: Ty::Model(&PROJECT),
@@ -1609,7 +1681,12 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(smelt_after)
 });
 
-fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
+fn combine_packages(boundaries: &Out, overrides: &Out, ordered: bool) -> Result<Out, String> {
+    let positions: BTreeMap<_, _> = overrides
+        .keys()
+        .enumerate()
+        .map(|(i, name)| (name, i + 1))
+        .collect();
     let mut names: Vec<&String> = boundaries.keys().collect();
     names.extend(
         overrides
@@ -1684,6 +1761,9 @@ fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
                 "__style_location__".to_owned(),
                 Value::String(format!("overrides.{name}")),
             );
+            if ordered {
+                contract.insert("__override_order__".to_owned(), json!(positions[name]));
+            }
             contract.insert("__style_override__".to_owned(), Value::Bool(true));
         } else {
             contract.insert("__style_override__".to_owned(), Value::Bool(false));

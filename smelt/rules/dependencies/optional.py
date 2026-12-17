@@ -17,7 +17,10 @@ class EagerOptionalImport(Rule):
         good="# app/audio.py\ndef play(data):\n    import sounddevice\n    sounddevice.play(data)",
         fix="Load the SDK inside the optional operation or move the eager re-export out of the protected entry point.",
         canonical="Keep optional dependencies out of the startup imports of protected entry points",
-        config=("architecture.optional_imports",),
+        config=(
+            "architecture.optional_imports",
+            "architecture.optional_import_entries",
+        ),
         smell="A core entry module needs an extra even before the optional operation runs.",
         no_smell="If the dependency is mandatory, update the packaging metadata and the entry point policy together.",
         repair="Defer the import and smoke-test the entry point without the extra installed.",

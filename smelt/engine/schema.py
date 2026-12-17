@@ -19,9 +19,7 @@ def config_json_schema() -> dict[str, Any]:
     schema = model_json_schema()
     schema["$comment"] = SCHEMA_COMMENT
     properties: dict[str, Any] = {}
-    codes: dict[str, Any] = {}
     source_properties: dict[str, Any] = {}
-    source_codes: dict[str, Any] = {}
     parameters = dict.fromkeys(LIMIT_RULES.values(), "max")
     for field, name in RULE_PARAMETERS.items():
         parameters[name] = field
@@ -44,15 +42,6 @@ def config_json_schema() -> dict[str, Any]:
         properties[rule.name] = definition
         if getattr(rule, "scope", "source") == "source":
             source_properties[rule.name] = definition
-    custom_name = (
-        r"^(?!(?:"
-        + "|".join(family.value for family in Category)
-        + r")/)[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
-    )
-    codes[custom_name] = source_codes[custom_name] = {
-        "$ref": "#/$defs/RuleSetting",
-        "properties": _exclude_parameters(),
-    }
     for family in Category:
         members = [rule for rule in rules if rule.category == family]
         source_members = [
@@ -90,7 +79,6 @@ def config_json_schema() -> dict[str, Any]:
         "type": "object",
         "description": "Enable individual checks by name. Families and ALL can disable or cap active rules.",
         "properties": properties,
-        "patternProperties": codes,
         "additionalProperties": False,
     }
     schema["$defs"]["RuleSettings"] = rule_settings
@@ -98,12 +86,12 @@ def config_json_schema() -> dict[str, Any]:
         **rule_settings,
         "description": "Enable source rules by name. ALL and families disable or cap active source rules. Configure test-file and project rules at project level.",
         "properties": source_properties,
-        "patternProperties": source_codes,
     }
     schema["properties"]["rules"] = {"$ref": "#/$defs/RuleSettings"}
-    schema["$defs"]["StyleOverride"]["properties"]["rules"] = {
-        "$ref": "#/$defs/SourceRuleSettings"
-    }
+    for name in ("StyleOverride", "StyleOverrideV4"):
+        schema["$defs"][name]["properties"]["rules"] = {
+            "$ref": "#/$defs/SourceRuleSettings"
+        }
     return schema
 
 
@@ -113,14 +101,12 @@ def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
 
 
 def _selection(title: str, members: Sequence[RuleContract]) -> dict[str, Any]:
-    # The project family has no built-in members; its rules come from plugins.
     names = ", ".join(rule.name for rule in members)
-    listed = f" Members: {names}." if names else ""
     return {
         "$ref": "#/$defs/BroadRuleSetting",
         "title": title,
         "description": (
-            f"{title}.{listed} "
+            f"{title}. Members: {names}. "
             "Disable or cap active rules; individual entries take precedence."
         ),
         "examples": ["off"],

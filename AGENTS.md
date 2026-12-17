@@ -1,5 +1,9 @@
 # Working on Smelt
 
+Check every proposal against the vision:
+
+@VISION.md
+
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for architecture, rule naming, testing
 and release requirements. Use the bundled
 [Smelt skill](smelt/skills/smelt/SKILL.md) for checker commands and policy repairs.

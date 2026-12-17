@@ -354,7 +354,10 @@ impl Validator {
                 if matches!(input, Yaml::Int(3)) || matches!(input, Yaml::Float(v) if *v == 3.0) {
                     return Some(Value::from(3));
                 }
-                self.error(format!("Input should be 3, got {}", input.repr()));
+                if matches!(input, Yaml::Int(4) | Yaml::Float(4.0)) {
+                    return Some(Value::from(4));
+                }
+                self.error(format!("Input should be 3 or 4, got {}", input.repr()));
                 None
             }
             Ty::List(item) => self.sequence(item, input),
@@ -597,6 +600,9 @@ fn retired_message(path: &[String]) -> Option<String> {
             "project.coverage was replaced by the rule; set rules.architecture/uncovered-source to error (smelt config migrate does this)",
         ),
         ["structure"] => Some("structure was replaced by style and architecture.packages"),
+        ["plugins"] => Some(
+            "plugins was removed together with project-defined rules; delete the key, the rule modules it lists and every rules, ignore and suppression entry naming their rules",
+        ),
         ["bundle_imports_at"] => Some("bundle_imports_at was renamed to min_imports_to_bundle"),
         ["export_at"] => Some("export_at was renamed to min_importers_to_export"),
         ["module_import_exempt"] => {

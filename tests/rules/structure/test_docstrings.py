@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 FORBID = CONFIG + "style: {docstrings: forbid}\n"
-API = CONFIG + "style: {docstrings: api}\n"
+INTERFACES = CONFIG + "style: {docstrings: interfaces}\n"
 
 
 def _project(root: Path, files: dict[str, str], *, config: str = FORBID) -> None:
@@ -90,88 +90,38 @@ def test_test_modules_are_checked_too(tmp_path: Path) -> None:
             "app/orders.py": "x = 1\n",
             "tests/test_orders.py": 'def test_pay():\n    """Paying works."""\n',
         },
-        config=API,
+        config=INTERFACES,
     )
 
     assert _found(tmp_path) == [("tests/test_orders.py", 2, "docstring", "test_pay")]
 
 
-API_SOURCES = {
-    "app/__init__.py": "from .orders import LIMIT, Order\n",
-    "app/orders.py": (
-        "LIMIT = 5\n"
-        '"""The most open orders per customer."""\n'
-        "RETRIES = 3\n"
-        '"""How often to retry."""\n\n'
-        "class Order:\n"
-        '    """An order."""\n'
-        "    total: int = 0\n"
-        '    """The total in cents."""\n\n'
-        "    def pay(self):\n"
-        '        """Pay it."""\n\n'
-        "    def _audit(self):\n"
-        '        """Audit it."""\n\n'
-        "class Ledger:\n"
-        '    """Internal."""\n'
-    ),
-}
-
-
-def test_api_keeps_docstrings_on_exported_definitions(tmp_path: Path) -> None:
-    write_project(tmp_path, {"smelt.yml": API, **API_SOURCES})
-
-    assert _found(tmp_path) == [
-        ("app/orders.py", 4, "attribute", None),
-        ("app/orders.py", 15, "docstring", "_audit"),
-        ("app/orders.py", 18, "docstring", "Ledger"),
-    ]
-    assert {v.message for v in violations(tmp_path)} == {
-        "style keeps attribute docstrings only on the exported API and Protocols",
-        "style keeps docstrings only on the exported API and interfaces",
-    }
-
-
-@pytest.mark.parametrize(
-    ("initializer", "reported"),
-    [
-        ("from .orders import Order\n__all__ = ['Order']\n", []),
-        ("from .api import Order\n", []),
-        (
-            "from . import orders\nOrder = orders.Order\n__all__ = ['Order']\n",
-            [("app/orders.py", 2, "docstring", "Order")],
-        ),
-    ],
-)
-def test_api_follows_exports_through_imports_but_not_assignments(
-    tmp_path: Path, initializer: str, reported: list[tuple[str, int, str, str]]
-) -> None:
-    write_project(
+def test_interfaces_reports_an_exported_definition(tmp_path: Path) -> None:
+    _project(
         tmp_path,
         {
-            "smelt.yml": API,
-            "app/__init__.py": initializer,
-            "app/api.py": "from .orders import Order\n",
-            "app/orders.py": 'class Order:\n    """An order."""\n',
-        },
-    )
-
-    assert _found(tmp_path) == reported
-
-
-def test_names_left_out_of_all_are_not_exported(tmp_path: Path) -> None:
-    write_project(
-        tmp_path,
-        {
-            "smelt.yml": API,
-            "app/__init__.py": "from .orders import Order, Ledger\n__all__ = ['Order']\n",
+            "app/__init__.py": "from .orders import Order\n__all__ = ['Order']\n",
             "app/orders.py": (
-                'class Order:\n    """An order."""\n\n'
-                'class Ledger:\n    """Internal."""\n'
+                "class Order:\n"
+                '    """An order."""\n'
+                "    total: int = 0\n"
+                '    """The total in cents."""\n\n'
+                "    def pay(self):\n"
+                '        """Pay it."""\n'
             ),
         },
+        config=INTERFACES,
     )
 
-    assert _found(tmp_path) == [("app/orders.py", 5, "docstring", "Ledger")]
+    assert _found(tmp_path) == [
+        ("app/orders.py", 2, "docstring", "Order"),
+        ("app/orders.py", 4, "attribute", None),
+        ("app/orders.py", 7, "docstring", "pay"),
+    ]
+    assert {v.message for v in violations(tmp_path)} == {
+        "style keeps attribute docstrings only on Protocols",
+        "style keeps docstrings only on interfaces",
+    }
 
 
 PROTOCOL = (
@@ -202,12 +152,13 @@ PROTOCOL = (
         ("import typing_extensions", "typing_extensions.Protocol"),
     ],
 )
-def test_api_keeps_the_contract_of_a_protocol_but_not_its_implementation(
+def test_interfaces_keeps_the_contract_of_a_protocol_but_not_its_implementation(
     tmp_path: Path, imports: str, base: str
 ) -> None:
     source = PROTOCOL.format(imports=imports, base=base)
     write_project(
-        tmp_path, {"smelt.yml": API, "app/__init__.py": "", "app/ports.py": source}
+        tmp_path,
+        {"smelt.yml": INTERFACES, "app/__init__.py": "", "app/ports.py": source},
     )
 
     assert _found(tmp_path) == [
@@ -246,12 +197,13 @@ ABSTRACT = (
         ("Base", "@abstractmethod"),
     ],
 )
-def test_api_keeps_abstract_methods_but_not_concrete_ones_or_implementations(
+def test_interfaces_keeps_abstract_methods_but_not_concrete_ones_or_implementations(
     tmp_path: Path, header: str, decorator: str
 ) -> None:
     source = ABSTRACT.format(header=header, decorator=decorator)
     write_project(
-        tmp_path, {"smelt.yml": API, "app/__init__.py": "", "app/ports.py": source}
+        tmp_path,
+        {"smelt.yml": INTERFACES, "app/__init__.py": "", "app/ports.py": source},
     )
 
     assert _found(tmp_path) == [
@@ -261,17 +213,85 @@ def test_api_keeps_abstract_methods_but_not_concrete_ones_or_implementations(
     ]
 
 
-def test_interfaces_keep_docstrings_only_under_api_in_production_modules(
+PORT = (
+    "from typing import Protocol\n\n"
+    "class Sink(Protocol):\n"
+    '    """Receives events."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event."""\n'
+)
+
+
+def test_forbid_reports_interfaces_too(tmp_path: Path) -> None:
+    _project(tmp_path, {"app/ports.py": PORT}, config=FORBID)
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 4, "docstring", "Sink"),
+        ("app/ports.py", 6, "docstring", "emit"),
+    ]
+
+
+def test_an_interface_in_a_test_module_keeps_its_contract(tmp_path: Path) -> None:
+    _project(tmp_path, {"tests/test_ports.py": PORT}, config=INTERFACES)
+
+    assert _found(tmp_path) == []
+
+
+REQUIRED = "rules: {layout/missing-interface-docstring: warning}\n"
+
+
+def test_interfaces_agrees_with_the_rule_that_requires_interface_docstrings(
     tmp_path: Path,
 ) -> None:
-    protocol = 'from typing import Protocol\n\nclass Sink(Protocol):\n    """Receives events."""\n'
-    _project(tmp_path, {"app/ports.py": protocol}, config=FORBID)
+    undocumented = PORT.replace('        """Deliver one event."""', "        ...")
+    _project(tmp_path, {"app/ports.py": undocumented}, config=INTERFACES + REQUIRED)
+    assert [v.code for v in violations(tmp_path)] == [
+        "layout/missing-interface-docstring"
+    ]
 
-    assert _found(tmp_path) == [("app/ports.py", 4, "docstring", "Sink")]
+    write_project(tmp_path, {"app/ports.py": PORT})
 
-    write_project(tmp_path, {"smelt.yml": API, "tests/test_ports.py": protocol})
+    assert violations(tmp_path) == []
 
-    assert _found(tmp_path) == [("tests/test_ports.py", 4, "docstring", "Sink")]
+
+LEGACY = "overrides:\n  legacy: {match: app.legacy, %s}\n"
+
+
+@pytest.mark.parametrize(
+    ("config", "location"),
+    [
+        (FORBID + REQUIRED, r"style\.docstrings"),
+        (
+            CONFIG + REQUIRED + LEGACY % "style: {docstrings: forbid}",
+            r"overrides\.legacy\.docstrings",
+        ),
+        (
+            FORBID + LEGACY % "rules: {layout/missing-interface-docstring: hint}",
+            r"style\.docstrings",
+        ),
+    ],
+)
+def test_forbid_contradicts_the_rule_that_requires_interface_docstrings(
+    tmp_path: Path, config: str, location: str
+) -> None:
+    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=config)
+
+    with pytest.raises(
+        ConfigError,
+        match=f"{location}.*forbid contradicts layout/missing-interface-docstring",
+    ):
+        check(tmp_path)
+
+
+def test_forbid_and_the_interface_rule_may_govern_separate_packages(
+    tmp_path: Path,
+) -> None:
+    off = LEGACY % (
+        "style: {docstrings: forbid}, rules: {layout/missing-interface-docstring: off}"
+    )
+    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=CONFIG + REQUIRED + off)
+
+    assert violations(tmp_path) == []
 
 
 READERS = FORBID.replace(
@@ -358,10 +378,10 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
             "Write no class or function docstrings; say it in names, types and tests",
         ),
         (
-            "api",
-            "Write docstrings only on exported classes and functions, their public"
-            " methods and interface contracts (Protocols, abstract methods); say the"
-            " rest in names, types and tests",
+            "interfaces",
+            "Write docstrings only on Protocols with their members and on abstract"
+            " classes with their abstract methods; say the rest in names, types and"
+            " tests",
         ),
     ],
 )

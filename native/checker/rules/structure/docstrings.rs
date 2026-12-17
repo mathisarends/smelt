@@ -4,22 +4,21 @@ use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{import_bindings, qualified_name};
 use crate::checker::analysis::edits::is_docstring;
 use crate::checker::files::SourceFile;
-use crate::checker::rules::exports::static_export_declarations;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{ExceptHandler, Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
-// Re-export chains and class hierarchies are short; a longer one is more likely a cycle.
+// Import chains and class hierarchies are short; a longer one is more likely a cycle.
 const MAX_HOPS: usize = 8;
 
 const DOCSTRING_HINT: &str = "Say it in the name, the types and a test named after the \
     behavior, then delete the docstring. A docstring a library reads at runtime, such as a \
     tool description, stays when style.docstring_readers lists its decorator or base class.";
-const API_HINT: &str = "Only definitions a package initializer exports, their public methods \
-    and the contracts of interfaces keep docstrings: a Protocol with its members and the \
-    abstract methods of an abstract class. An implementation does not repeat the contract.";
+const INTERFACES_HINT: &str = "Only interfaces keep docstrings: a Protocol with its members \
+    and an abstract class with its abstract methods. An implementation does not repeat the \
+    contract.";
 
 /// Bases that make a class a Protocol, whose members are all part of its contract.
 const PROTOCOLS: [&str; 2] = ["typing.Protocol", "typing_extensions.Protocol"];
@@ -52,7 +51,9 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             context
                 .contracts
                 .policy_for(&file.module, "docstrings")
-                .is_some_and(|policy| matches!(policy.value.as_str(), Some("api" | "forbid")))
+                .is_some_and(|policy| {
+                    matches!(policy.value.as_str(), Some("interfaces" | "forbid"))
+                })
         })
         .collect();
     if governed.is_empty() {
@@ -86,11 +87,10 @@ fn check_file<'a>(
         .collect();
     let tree = parsed.module();
     let mut walk = Walk {
-        module: &file.module,
         project,
         readers,
         names: Names::new(tree, file),
-        api: mode == "api" && !test,
+        interfaces: mode == "interfaces",
         found: Vec::new(),
     };
     walk.body(&tree.body, Scope::Module, true);
@@ -100,9 +100,9 @@ fn check_file<'a>(
             let (line, column) = parsed.text.position(usize::from(statement.start()));
             let (end_line, end_column) = parsed.text.position(usize::from(statement.end()));
             let (message, hint) = match kind {
-                "attribute" if mode == "api" => (
+                "attribute" if mode == "interfaces" => (
                     format!(
-                        "{} keeps attribute docstrings only on the exported API and Protocols",
+                        "{} keeps attribute docstrings only on Protocols",
                         policy.label
                     ),
                     ATTRIBUTE_HINT.to_owned(),
@@ -118,12 +118,9 @@ fn check_file<'a>(
                     ),
                     STRING_HINT.to_owned(),
                 ),
-                _ if mode == "api" => (
-                    format!(
-                        "{} keeps docstrings only on the exported API and interfaces",
-                        policy.label
-                    ),
-                    format!("{API_HINT} {DOCSTRING_HINT}"),
+                _ if mode == "interfaces" => (
+                    format!("{} keeps docstrings only on interfaces", policy.label),
+                    format!("{INTERFACES_HINT} {DOCSTRING_HINT}"),
                 ),
                 _ => (
                     format!("{} forbids docstrings", policy.label),
@@ -155,8 +152,6 @@ fn check_file<'a>(
 struct Project {
     /// `module.local` to the absolute name the module imported it as.
     imports: HashMap<String, String>,
-    /// The canonical names of definitions a package initializer exports.
-    exported: HashSet<String>,
     /// A class's canonical name to the canonical names of its bases.
     bases: HashMap<String, Vec<String>>,
 }
@@ -174,15 +169,8 @@ impl Project {
         }
         let mut project = Self {
             imports,
-            exported: HashSet::new(),
             bases: HashMap::new(),
         };
-        let mut exported = HashSet::new();
-        for (file, parsed) in sources.iter().filter(|(file, _)| file.is_package) {
-            for name in public_names(parsed.module(), file) {
-                exported.insert(project.canonical(&format!("{}.{name}", file.module)));
-            }
-        }
         let mut bases = HashMap::new();
         for (file, parsed) in sources.iter().chain(tests) {
             let names = Names::new(parsed.module(), file);
@@ -197,7 +185,6 @@ impl Project {
                 }
             }
         }
-        project.exported = exported;
         project.bases = bases;
         project
     }
@@ -224,26 +211,6 @@ impl Project {
                         .any(|base| self.reads(base, readers, depth + 1))
                 }))
     }
-}
-
-/// The names a package initializer exports: `__all__`, or else its public bindings.
-fn public_names(tree: &ModModule, file: &SourceFile) -> Vec<String> {
-    if let Some((exports, declarations)) = static_export_declarations(tree)
-        && declarations > 0
-    {
-        return exports.into_iter().map(str::to_owned).collect();
-    }
-    let mut names: Vec<String> = import_bindings(tree, &file.module, true)
-        .into_keys()
-        .map(str::to_owned)
-        .collect();
-    names.extend(tree.body.iter().filter_map(|statement| match statement {
-        Stmt::ClassDef(node) => Some(node.name.to_string()),
-        Stmt::FunctionDef(node) => Some(node.name.to_string()),
-        _ => None,
-    }));
-    names.retain(|name| !name.starts_with('_'));
-    names
 }
 
 /// How a module names what it imports and defines at the top level.
@@ -297,17 +264,16 @@ fn class_bases(node: &StmtClassDef, names: &Names<'_>) -> Vec<String> {
 #[derive(Clone, Copy)]
 enum Scope {
     Module,
-    /// `api`: the class belongs to the exported API; `keeps`: its attribute docstrings stay;
-    /// `contract`: what the class declares for its implementations.
+    /// `keeps`: its attribute docstrings stay; `contract`: what the class declares for
+    /// its implementations.
     Class {
-        api: bool,
         keeps: bool,
         contract: Contract,
     },
     Function,
 }
 
-/// What a class declares for its implementations to fulfil, which `api` documents.
+/// What a class declares for its implementations to fulfil.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contract {
     None,
@@ -318,11 +284,10 @@ enum Contract {
 }
 
 struct Walk<'a, 'p> {
-    module: &'a str,
     project: &'p Project,
     readers: HashSet<String>,
     names: Names<'a>,
-    api: bool,
+    interfaces: bool,
     found: Vec<(&'a Stmt, &'static str, Option<String>)>,
 }
 
@@ -340,12 +305,7 @@ impl<'a> Walk<'a, '_> {
                         body[index - 1],
                         Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::TypeAlias(_)
                     );
-                let kept = attribute
-                    && match scope {
-                        Scope::Class { keeps, .. } => keeps,
-                        Scope::Module => self.exports_assignment(&body[index - 1]),
-                        Scope::Function => false,
-                    };
+                let kept = attribute && matches!(scope, Scope::Class { keeps: true, .. });
                 if !kept {
                     let kind = if attribute { "attribute" } else { "string" };
                     self.found.push((statement, kind, None));
@@ -354,7 +314,6 @@ impl<'a> Walk<'a, '_> {
             }
             match statement {
                 Stmt::FunctionDef(node) => {
-                    let api = self.is_api(node.name.as_str(), scope);
                     let member = match scope {
                         Scope::Class {
                             contract: Contract::Protocol,
@@ -373,11 +332,10 @@ impl<'a> Walk<'a, '_> {
                                 self.readers.contains(&self.project.canonical(&name))
                             })
                     });
-                    self.definition(&node.body, node.name.as_str(), api || reader || member);
+                    self.definition(&node.body, node.name.as_str(), reader || member);
                     self.body(&node.body, Scope::Function, true);
                 }
                 Stmt::ClassDef(node) => {
-                    let api = self.is_api(node.name.as_str(), scope);
                     let reader = class_bases(node, &self.names).iter().any(|base| {
                         self.project
                             .reads(&self.project.canonical(base), &self.readers, 0)
@@ -386,13 +344,12 @@ impl<'a> Walk<'a, '_> {
                     self.definition(
                         &node.body,
                         node.name.as_str(),
-                        api || reader || contract != Contract::None,
+                        reader || contract != Contract::None,
                     );
                     self.body(
                         &node.body,
                         Scope::Class {
-                            api,
-                            keeps: api || reader || contract == Contract::Protocol,
+                            keeps: reader || contract == Contract::Protocol,
                             contract,
                         },
                         true,
@@ -416,21 +373,10 @@ impl<'a> Walk<'a, '_> {
         }
     }
 
-    /// Whether a module-level assignment binds a name the exported API includes.
-    fn exports_assignment(&self, statement: &Stmt) -> bool {
-        let target = match statement {
-            Stmt::Assign(node) if node.targets.len() == 1 => &node.targets[0],
-            Stmt::AnnAssign(node) => node.target.as_ref(),
-            Stmt::TypeAlias(node) => node.name.as_ref(),
-            _ => return false,
-        };
-        matches!(target, Expr::Name(name) if self.is_api(name.id.as_str(), Scope::Module))
-    }
-
-    /// Under `api`, the contract a class declares for its implementations. A class that
+    /// Under `interfaces`, the contract a class declares for its implementations. A class that
     /// derives from an interface without declaring its own is an implementation.
     fn contract(&self, node: &StmtClassDef) -> Contract {
-        if !self.api {
+        if !self.interfaces {
             return Contract::None;
         }
         let bases: Vec<String> = class_bases(node, &self.names)
@@ -471,18 +417,6 @@ impl<'a> Walk<'a, '_> {
         self.names
             .qualify(expression)
             .map(|name| self.project.canonical(&name))
-    }
-
-    fn is_api(&self, name: &str, scope: Scope) -> bool {
-        self.api
-            && match scope {
-                Scope::Module => self
-                    .project
-                    .exported
-                    .contains(&format!("{}.{name}", self.module)),
-                Scope::Class { api, .. } => api && !name.starts_with('_'),
-                Scope::Function => false,
-            }
     }
 }
 

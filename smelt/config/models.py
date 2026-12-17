@@ -3,7 +3,7 @@ import posixpath
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal, NamedTuple, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     ConfigDict,
@@ -19,27 +19,29 @@ from pydantic import (
 )
 from pydantic_core import SchemaError
 
-from smelt.config.input_model import InputModel
+from smelt.config.architecture import (
+    ArchitectureConfig,
+    PackageBoundary,
+    PackageTarget,
+)
+from smelt.config.input_model import FrozenInputModel
+from smelt.config.patterns import DOTTED_NAME, check_dotted
 
-type Policy = Literal["allow", "deny"]
+type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
 type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
+type Permission = Literal["allow", "forbid"]
+type StrEnumValueStyle = Literal["auto", "explicit"]
 
-_DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 ALL_RULES = "ALL"
+_ORDERED_VERSION = 4
 _RULE_CODE = re.compile(r"^[A-Z]+[0-9]+$")
 _RULE_NAME = re.compile(
     r"^[a-z][a-z0-9]*(-[a-z0-9]+)*(/([a-z][a-z0-9]*(-[a-z0-9]+)*)?)?$"
 )
-_LAYER_PAIR = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*->\s*([A-Za-z_][\w.]*)\s*$")
-_FEATURE_LAYER = re.compile(r"^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$")
-
-
-class _Model(InputModel):
-    model_config = ConfigDict(frozen=True)
 
 
 def _check_pattern(value: str) -> None:
@@ -52,7 +54,7 @@ def _check_pattern(value: str) -> None:
         raise ValueError(msg) from None
 
 
-class RepeatedCleanup(_Model):
+class RepeatedCleanup(FrozenInputModel):
     min_tests: int = Field(
         default=3,
         ge=2,
@@ -60,7 +62,7 @@ class RepeatedCleanup(_Model):
     )
 
 
-class RuleOverride(_Model):
+class RuleOverride(FrozenInputModel):
     """Severity, rule parameters and the reason for an exception."""
 
     severity: RuleSeverity | None = Field(
@@ -131,15 +133,7 @@ type _PolicyReason = Annotated[
 ]
 
 
-def _check_dotted(values: list[str]) -> list[str]:
-    for value in values:
-        if not _DOTTED_NAME.match(value):
-            msg = f'"{value}" is not a dotted module name'
-            raise ValueError(msg)
-    return values
-
-
-class SourceExclusion(_Model):
+class SourceExclusion(FrozenInputModel):
     path: str = Field(
         description="Project-relative glob of source files deliberately excluded from analysis."
     )
@@ -155,7 +149,7 @@ class SourceExclusion(_Model):
         return value.strip()
 
 
-class ProjectConfig(_Model):
+class ProjectConfig(FrozenInputModel):
     """Which packages and tests smelt reads."""
 
     root_packages: Annotated[
@@ -207,543 +201,14 @@ class ProjectConfig(_Model):
     @field_validator("root_packages")
     @classmethod
     def _root_packages_are_top_level(cls, values: list[str]) -> list[str]:
-        for value in _check_dotted(values):
+        for value in check_dotted(values):
             if "." in value:
                 msg = f'"{value}" must be a top-level package name'
                 raise ValueError(msg)
         return values
 
 
-class FeaturesConfig(_Model):
-    root: str | None = Field(
-        default=None,
-        description="Package whose direct child packages are the features.",
-    )
-    pattern: str | None = Field(
-        default=None,
-        description='Dotted pattern ending in {feature}, e.g. "app.{feature}".',
-    )
-
-    @model_validator(mode="after")
-    def _exactly_one(self) -> Self:
-        if (self.root is None) == (self.pattern is None):
-            msg = "set exactly one of `root` or `pattern`"
-            raise ValueError(msg)
-        if self.root is not None:
-            _check_dotted([self.root])
-        if self.pattern is not None:
-            segments = self.pattern.split(".")
-            if segments.count("{feature}") != 1 or segments[-1] != "{feature}":
-                msg = (
-                    f'pattern "{self.pattern}" must end with a "{{feature}}" segment, '
-                    'e.g. "gateway.{feature}"'
-                )
-                raise ValueError(msg)
-            if len(segments) < 2:  # noqa: PLR2004 -- The feature placeholder needs a parent package.
-                msg = "pattern needs a package before {feature}"
-                raise ValueError(msg)
-            _check_dotted(segments[:-1])
-        return self
-
-
-class ThirdPartyPolicy(_Model):
-    default: Policy = "allow"
-    allow: list[str] = Field(default_factory=list)
-    deny: list[str] = Field(default_factory=list)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _expand_short_form(cls, data: object) -> object:
-        if data in ("allow", "deny"):
-            return {"default": data}
-        return data
-
-    @model_validator(mode="after")
-    def _entries_match_default(self) -> Self:
-        if self.default == "allow" and self.allow:
-            msg = "`allow` is only valid with `default: deny`"
-            raise ValueError(msg)
-        if self.default == "deny" and self.deny:
-            msg = "`deny` is only valid with `default: allow`"
-            raise ValueError(msg)
-        _check_dotted([*self.allow, *self.deny])
-        return self
-
-
-class LayerConfig(_Model):
-    path: str | None = Field(
-        default=None,
-        description="Dotted layer path relative to a feature or root package.",
-    )
-    modules: list[str] = Field(
-        default_factory=list,
-        description="Qualified module names or package prefixes outside the feature grid assigned to this layer.",
-    )
-    may_depend_on: list[str] = Field(
-        default_factory=list, description="Layers this layer may import."
-    )
-    third_party: ThirdPartyPolicy = Field(
-        default_factory=ThirdPartyPolicy,
-        description="Which third-party packages the layer may import (architecture/forbidden-layer-dependency).",
-    )
-
-    @field_validator("path")
-    @classmethod
-    def _path_is_dotted(cls, value: str | None) -> str | None:
-        if value is not None:
-            _check_dotted([value])
-        return value
-
-    @field_validator("modules")
-    @classmethod
-    def _modules_are_dotted(cls, values: list[str]) -> list[str]:
-        return _check_dotted(values)
-
-    @model_validator(mode="after")
-    def _has_placement(self) -> Self:
-        if self.path is None and not self.modules:
-            raise ValueError("a layer requires path or modules")
-        return self
-
-
-class FeatureLayerEdge(NamedTuple):
-    """The features and layers on both sides of a cross-feature import."""
-
-    source_feature: str
-    source_layer: str
-    target_feature: str
-    target_layer: str
-
-
-class CrossFeatureAllowance(_Model):
-    source: str = Field(alias="from")
-    target: str = Field(alias="to")
-
-    @model_validator(mode="after")
-    def _feature_layers(self) -> Self:
-        for value in (self.source, self.target):
-            if not _FEATURE_LAYER.fullmatch(value):
-                msg = f'"{value}" must look like "feature.layer"'
-                raise ValueError(msg)
-        return self
-
-    def components(self) -> FeatureLayerEdge:
-        source_feature, source_layer = self.source.split(".")
-        target_feature, target_layer = self.target.split(".")
-        return FeatureLayerEdge(
-            source_feature, source_layer, target_feature, target_layer
-        )
-
-
-class CrossFeatureConfig(_Model):
-    """Imports between features."""
-
-    default: Policy = Field(
-        default="deny", description="Whether features may import each other at all."
-    )
-    allow: list[str | CrossFeatureAllowance] = Field(
-        default_factory=list,
-        description='Allowed imports: "layer -> layer" for all features, or {from: feature.layer, to: feature.layer}.',
-    )
-
-    @field_validator("allow")
-    @classmethod
-    def _pairs_are_well_formed(
-        cls, values: list[str | CrossFeatureAllowance]
-    ) -> list[str | CrossFeatureAllowance]:
-        for value in values:
-            if isinstance(value, str) and not _LAYER_PAIR.match(value):
-                msg = f'"{value}" must look like "layer -> layer"'
-                raise ValueError(msg)
-        return values
-
-    def pairs(self) -> frozenset[tuple[str, str]]:
-        result: set[tuple[str, str]] = set()
-        for value in self.allow:
-            if not isinstance(value, str):
-                continue
-            match = _LAYER_PAIR.match(value)
-            if match:
-                result.add((match.group(1), match.group(2)))
-        return frozenset(result)
-
-    def allows(
-        self,
-        source_feature: str,
-        source_layer: str,
-        target_feature: str,
-        *,
-        target_layer: str,
-    ) -> bool:
-        if (source_layer, target_layer) in self.pairs():
-            return True
-        edge = FeatureLayerEdge(
-            source_feature, source_layer, target_feature, target_layer
-        )
-        return any(
-            isinstance(value, CrossFeatureAllowance) and value.components() == edge
-            for value in self.allow
-        )
-
-    def labels(self) -> list[str]:
-        return [
-            value if isinstance(value, str) else f"{value.source} -> {value.target}"
-            for value in self.allow
-        ]
-
-    def entries(self) -> list[dict[str, str | None]]:
-        """Each allowance as fields; a ``None`` feature stands for every feature."""
-        found: list[dict[str, str | None]] = []
-        for value in self.allow:
-            if isinstance(value, CrossFeatureAllowance):
-                found.append(value.components()._asdict())
-            elif match := _LAYER_PAIR.match(value):
-                found.append(
-                    {
-                        "source_feature": None,
-                        "source_layer": match.group(1),
-                        "target_feature": None,
-                        "target_layer": match.group(2),
-                    }
-                )
-        return found
-
-
-type CycleScope = Literal["features", "layers", "siblings", "modules"]
-
-
-def _all_cycle_scopes() -> list[CycleScope]:
-    return ["features", "layers", "siblings"]
-
-
-class ImportsConfig(_Model):
-    """Which imports the dependency rules look at."""
-
-    type_checking: Literal["include", "ignore"] = Field(
-        default="include",
-        description="Whether imports under `if TYPE_CHECKING:` count.",
-    )
-    transitive: bool = Field(
-        default=False,
-        description="Also check indirect layer, feature, shared, composition-root and third-party dependencies through all reachable project modules. Reports a shortest import chain; external packages are leaves.",
-    )
-    cycles: list[CycleScope] = Field(
-        default_factory=_all_cycle_scopes,
-        description="Where architecture/import-cycle looks for cycles.",
-    )
-    type_checking_cycles: Literal["include", "ignore"] = Field(
-        default="include",
-        description="include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
-    )
-
-
-def _member_pattern(value: str) -> str:
-    pattern = value.strip().replace("\\", "/")
-    if (
-        not pattern
-        or pattern.startswith("/")
-        or re.match(r"^[A-Za-z]:", pattern)
-        or ".." in pattern.split("/")
-    ):
-        raise ValueError(
-            "member globs must be nonempty workspace-relative paths without '..'"
-        )
-    return posixpath.normpath(pattern)
-
-
-class MemberBoundaryConfig(_Model):
-    """Allowed target members for each matching source member."""
-
-    may_depend_on: list[str] = Field(
-        default_factory=list,
-        description="Workspace-relative member globs this member may import; [] forbids imports of other members. Overlapping source entries combine their allowances.",
-    )
-
-    @field_validator("may_depend_on")
-    @classmethod
-    def _member_globs(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(_member_pattern(value) for value in values))
-
-
-class _PackageTarget(_Model):
-    match: str = Field(
-        description="Dotted package pattern; a whole-segment * matches one package segment."
-    )
-
-    @field_validator("match")
-    @classmethod
-    def _package_pattern(cls, value: str) -> str:
-        if any(
-            segment != "*" and not _DOTTED_NAME.fullmatch(segment)
-            for segment in value.split(".")
-        ):
-            raise ValueError(
-                "must be a dotted package pattern with whole-segment * wildcards"
-            )
-        return value
-
-
-class PublicSymbols(_Model):
-    """Names that callers outside the analyzed code use."""
-
-    names: list[str] = Field(
-        min_length=1,
-        description="Names relative to the package: module.symbol, module.Class.member, or a name the package initializer defines.",
-    )
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = (
-        Field(description="Who uses these names outside the analyzed code.")
-    )
-
-    @field_validator("names")
-    @classmethod
-    def _names(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(_check_dotted(values)))
-
-
-class PackageBoundary(_PackageTarget):
-    """Public package entry points, required modules and facade thresholds."""
-
-    required: list[str] = Field(
-        default_factory=list,
-        description="Relative dotted modules or packages that must exist in every matching package (api/missing-required-module).",
-    )
-    public: list[str] | None = Field(
-        default=None,
-        description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
-    )
-    symbols: dict[str, dict[str, list[str]]] = Field(
-        default_factory=dict,
-        description="Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
-    )
-    min_imports_to_bundle: int | None = Field(
-        default=None,
-        ge=2,
-        description="Suggest a package facade when one outside source module imports this many distinct paths within the package, counting a mixed facade/implementation import too (api/excess-package-import-paths, hint). Includes proposed exports and runtime cycle evidence; no automatic rewrite.",
-    )
-    min_importers_to_export: int | None = Field(
-        default=None,
-        ge=2,
-        description="Review a missing facade export when this many distinct outside modules import a public implementation name (api/missing-facade-export, hint). Counts runtime source imports by default; no automatic API changes.",
-    )
-    count_tests: bool = Field(
-        default=False,
-        description="Include discovered test files in min_importers_to_export counts. Requires min_importers_to_export; TYPE_CHECKING-only imports never count.",
-    )
-    test_access: Literal["public", "mirrored"] = Field(
-        default="public",
-        description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
-    )
-    public_symbols: list[PublicSymbols] = Field(
-        default_factory=list,
-        description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol). Other rules still check them; a complete check warns about names no analyzed module defines.",
-    )
-
-    @field_validator("required")
-    @classmethod
-    def _required_modules(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(_check_dotted(values)))
-
-    @field_validator("public")
-    @classmethod
-    def _public_modules(cls, values: list[str] | None) -> list[str] | None:
-        if values is None:
-            return None
-        for value in values:
-            if value == ".":
-                continue
-            if any(
-                segment not in ("*", "**") and not _DOTTED_NAME.fullmatch(segment)
-                for segment in value.split(".")
-            ):
-                raise ValueError(
-                    "public entries must be relative dotted module patterns or '.'"
-                )
-        return list(dict.fromkeys(values))
-
-    @model_validator(mode="after")
-    def _symbol_contracts(self) -> Self:
-        for entry, consumers in self.symbols.items():
-            if entry not in (self.public or ()) or "*" in entry:
-                raise ValueError("symbols requires an exact entry in public")
-            module_names = [name.removesuffix(".**") for name in consumers]
-            _check_dotted(module_names)
-            for names in consumers.values():
-                if any(
-                    "." in name or not _DOTTED_NAME.fullmatch(name) for name in names
-                ):
-                    raise ValueError("symbols requires simple exported names")
-        return self
-
-    @model_validator(mode="after")
-    def _has_export_threshold(self) -> Self:
-        if self.count_tests and self.min_importers_to_export is None:
-            raise ValueError("count_tests requires min_importers_to_export")
-        return self
-
-
-@dataclass(frozen=True, slots=True)
-class LayerBinding:
-    prefix: str
-    layer: str
-    key: str
-
-
-class ImporterPolicy(_Model):
-    only: list[str] = Field(
-        description="Exact importer modules or explicit subtrees ending in .**."
-    )
-    reason: (
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
-    ) = None
-
-    @field_validator("only")
-    @classmethod
-    def _selectors(cls, values: list[str]) -> list[str]:
-        module_names = [value.removesuffix(".**") for value in values]
-        _check_dotted(module_names)
-        return values
-
-
-class OptionalImports(_Model):
-    entries: list[str] = Field(
-        min_length=1, description="Local modules to keep importable without this extra."
-    )
-    imports: list[str] = Field(
-        min_length=1, description="Explicit Python import roots supplied by the extra."
-    )
-
-    @field_validator("entries", "imports")
-    @classmethod
-    def _modules(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(_check_dotted(values)))
-
-
-class ArchitectureConfig(_Model):
-    """Features, layers and the modules around them."""
-
-    features: FeaturesConfig | None = Field(
-        default=None, description="Where the features (vertical slices) live."
-    )
-    shared: list[str] = Field(
-        default_factory=list,
-        description="Modules every feature may import; they must not import features.",
-    )
-    composition_root: list[str] = Field(
-        default_factory=list,
-        description="Modules that wire everything; nothing may import them.",
-    )
-    wiring: list[str] = Field(
-        default_factory=list,
-        description="Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
-    )
-    layers: dict[str, LayerConfig] = Field(
-        default_factory=dict, description="The layers and what each may import."
-    )
-    cross_feature: CrossFeatureConfig = Field(
-        default_factory=CrossFeatureConfig, description="Imports between features."
-    )
-    optional_imports: dict[str, OptionalImports] = Field(
-        default_factory=dict,
-        description="Optional extras and the entry modules that must not load them eagerly (architecture/eager-optional-import).",
-    )
-    importers: dict[str, ImporterPolicy] = Field(
-        default_factory=dict,
-        description="Dependencies and their permitted direct importers (architecture/forbidden-importer).",
-    )
-    import_graph: ImportsConfig = Field(
-        default_factory=ImportsConfig,
-        description="Which imports count in the architecture graph.",
-    )
-    members: dict[str, MemberBoundaryConfig] = Field(
-        default_factory=dict,
-        description="Root-only uv workspace boundaries: source member path glob -> {may_depend_on: [target member globs]}. Unmatched source members are unrestricted; '.' names the root project. architecture/member-boundary checks direct imports.",
-    )
-
-    packages: dict[str, PackageBoundary] = Field(
-        default_factory=dict,
-        description="Public interfaces and required modules for matching packages.",
-    )
-    canonical_exports: dict[str, str] = Field(
-        default_factory=dict,
-        description="Definition or alias to its canonical public export.",
-    )
-
-    @property
-    def has_layout(self) -> bool:
-        """Whether the file declares local architecture."""
-        return bool(
-            self.model_fields_set
-            - {
-                "packages",
-                "canonical_exports",
-                "optional_imports",
-                "importers",
-                "import_graph",
-                "members",
-            }
-        )
-
-    @property
-    def has_module_bindings(self) -> bool:
-        return any(layer.modules for layer in self.layers.values())
-
-    def module_bindings(self) -> list[LayerBinding]:
-        """The explicit bindings and their keys relative to the architecture."""
-        return [
-            LayerBinding(prefix, layer, f"layers.{layer}.modules[{index}]")
-            for layer, spec in self.layers.items()
-            for index, prefix in enumerate(spec.modules)
-        ]
-
-    @field_validator("importers")
-    @classmethod
-    def _dependencies(
-        cls, values: dict[str, ImporterPolicy]
-    ) -> dict[str, ImporterPolicy]:
-        _check_dotted(list(values))
-        return values
-
-    @field_validator("canonical_exports")
-    @classmethod
-    def _canonical_names(cls, values: dict[str, str]) -> dict[str, str]:
-        names = [*values, *values.values()]
-        _check_dotted(names)
-        if any("." not in name for name in names):
-            raise ValueError("canonical exports require qualified module.symbol names")
-        return values
-
-    @field_validator("members")
-    @classmethod
-    def _member_patterns(
-        cls, values: dict[str, MemberBoundaryConfig]
-    ) -> dict[str, MemberBoundaryConfig]:
-        result: dict[str, MemberBoundaryConfig] = {}
-        for key, policy in values.items():
-            pattern = _member_pattern(key)
-            if pattern in result:
-                raise ValueError(f'duplicate member glob "{pattern}"')
-            result[pattern] = policy
-        return result
-
-    @field_validator("shared", "composition_root")
-    @classmethod
-    def _modules_are_dotted(cls, values: list[str]) -> list[str]:
-        return _check_dotted(values)
-
-    @field_validator("wiring")
-    @classmethod
-    def _wiring_patterns(cls, values: list[str]) -> list[str]:
-        for value in values:
-            if any(
-                segment != "*" and not _DOTTED_NAME.fullmatch(segment)
-                for segment in value.split(".")
-            ):
-                msg = f'"{value}" must be a dotted module pattern with whole-segment * wildcards'
-                raise ValueError(msg)
-        return values
-
-
-class ImportStyleConfig(_Model):
+class ImportStyleConfig(FrozenInputModel):
     @model_validator(mode="before")
     @classmethod
     def _shorthand(cls, raw: object) -> object:
@@ -795,7 +260,7 @@ def _class_order() -> list[ClassOrderSlot]:
     return ["class-attributes", "init", "dunders", "public", "private"]
 
 
-class OrderingConfig(_Model):
+class OrderingConfig(FrozenInputModel):
     module: list[ModuleOrderSlot] = Field(default_factory=_module_order)
     class_order: list[ClassOrderSlot] = Field(
         default_factory=_class_order, alias="class"
@@ -839,7 +304,7 @@ class OrderingConfig(_Model):
         return values
 
 
-class NavigationConfig(_Model):
+class NavigationConfig(FrozenInputModel):
     namespace_types: list[str] = Field(
         default_factory=list,
         description="Qualified classes whose instances complexity/excess-attribute-depth treats as namespaces, together with every attribute reached through them, e.g. an SDK client that groups domain APIs: [sdk.Client].",
@@ -859,7 +324,7 @@ class NavigationConfig(_Model):
         return values
 
 
-class TypeDispatchConfig(_Model):
+class TypeDispatchConfig(FrozenInputModel):
     style: Literal["allow", "match"] = "match"
     min_branches: int = Field(
         default=3,
@@ -868,7 +333,7 @@ class TypeDispatchConfig(_Model):
     )
 
 
-class ErrorPolicy(_Model):
+class ErrorPolicy(FrozenInputModel):
     base: str | None = Field(
         default=None,
         description="Fully qualified project exception that production code raises instead of builtin exceptions (modeling/prefer-domain-exception), e.g. app.errors.AppError. Omitted: {} lifts an outer policy.",
@@ -881,9 +346,7 @@ class ErrorPolicy(_Model):
     @field_validator("base")
     @classmethod
     def _base(cls, value: str | None) -> str | None:
-        if value is not None and (
-            "." not in value or not _DOTTED_NAME.fullmatch(value)
-        ):
+        if value is not None and ("." not in value or not DOTTED_NAME.fullmatch(value)):
             raise ValueError(
                 f"errors.base must be a fully qualified class name: {value!r}"
             )
@@ -902,7 +365,7 @@ class ErrorPolicy(_Model):
         return list(dict.fromkeys(values))
 
 
-class PackagePolicy(_Model):
+class PackagePolicy(FrozenInputModel):
     """Source conventions set for the whole project or for matching packages.
 
     Each option is defined once. style sets the project-wide value and the
@@ -926,23 +389,23 @@ class PackagePolicy(_Model):
         default=None,
         description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
-    comments: Literal["allow", "forbid"] | None = Field(
+    comments: Permission | None = Field(
         default=None,
         description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
     )
-    docstrings: Literal["allow", "api", "forbid"] | None = Field(
+    docstrings: Literal["allow", "interfaces", "forbid"] | None = Field(
         default=None,
-        description="Docstring convention for classes and functions (layout/forbidden-docstring): forbid reports every class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; api keeps docstrings on definitions a package initializer exports and on their public methods, and on interfaces: a Protocol with its members and the abstract methods of an abstract class; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
+        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too and conflicts with layout/missing-interface-docstring; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
     )
     docstring_readers: list[str] | None = Field(
         default=None,
-        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: api and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
     )
     future_annotations: Literal["allow", "forbid", "when-needed"] | None = Field(
         default=None,
         description="allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
     )
-    private_modules: Literal["allow", "forbid"] | None = Field(
+    private_modules: Permission | None = Field(
         default=None,
         description="Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
     )
@@ -970,7 +433,7 @@ class PackagePolicy(_Model):
         default=None,
         description="Namespace evidence for complexity/excess-attribute-depth about types Smelt cannot analyze, such as third-party SDK clients and typed descriptors. {} lifts an outer policy.",
     )
-    str_enum_values: Literal["auto", "explicit"] | None = Field(
+    str_enum_values: StrEnumValueStyle | None = Field(
         default=None,
         description="StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
     )
@@ -1007,7 +470,7 @@ class PackagePolicy(_Model):
             if (
                 value.startswith("_")
                 or "." in value
-                or not _DOTTED_NAME.fullmatch(value)
+                or not DOTTED_NAME.fullmatch(value)
             ):
                 raise ValueError(f"expected a class-name affix, got {value!r}")
         return list(dict.fromkeys(values))
@@ -1023,7 +486,7 @@ class PackagePolicy(_Model):
         if values is None:
             return None
         for name in values:
-            if "." in name or not _DOTTED_NAME.fullmatch(name):
+            if "." in name or not DOTTED_NAME.fullmatch(name):
                 raise ValueError(
                     f"third_party_reexports entries must be top-level import names: {name!r}"
                 )
@@ -1035,7 +498,7 @@ class PackagePolicy(_Model):
         if values is None:
             return None
         for name in values:
-            if "." not in name or not _DOTTED_NAME.fullmatch(name):
+            if "." not in name or not DOTTED_NAME.fullmatch(name):
                 raise ValueError(
                     f"docstring_readers entries must be qualified names: {name!r}"
                 )
@@ -1049,7 +512,7 @@ class PackagePolicy(_Model):
         for outside, project in values.items():
             for name in (outside, project):
                 if "." not in name or not all(
-                    _DOTTED_NAME.fullmatch(segment) for segment in name.split(".")
+                    DOTTED_NAME.fullmatch(segment) for segment in name.split(".")
                 ):
                     raise ValueError(
                         f"bases entries must be fully qualified class names: {name!r}"
@@ -1065,7 +528,7 @@ class PackagePolicy(_Model):
         )
 
 
-class RuleLimits(_Model):
+class RuleLimits(FrozenInputModel):
     """Limits from rule entries, compiled into the policy of their scope."""
 
     anonymous_dict_min_keys: int | None = Field(
@@ -1113,7 +576,7 @@ class PolicyDefaults:
     anonymous_dict_min_keys: int = 3
     max_private_definitions: int = 12
     max_uncovered_facade_callers: int = 2
-    str_enum_values: Literal["auto", "explicit"] = "explicit"
+    str_enum_values: StrEnumValueStyle = "explicit"
     forbidden_class_affixes: tuple[str, ...] = ("Base",)
     reexports: ReexportStyle = "all"
 
@@ -1121,7 +584,7 @@ class PolicyDefaults:
 POLICY_DEFAULTS = PolicyDefaults()
 
 
-class _ReasonedStyleValue(_Model):
+class _ReasonedStyleValue(FrozenInputModel):
     value: Any
     reason: _PolicyReason
 
@@ -1175,7 +638,7 @@ class MemberStyleConfig(_ReasonedStyle):
     """Conventions for a package or workspace member."""
 
 
-class StyleOverride(_PackageTarget):
+class StyleOverride(PackageTarget):
     """Conventions and rule severity choices for matching packages."""
 
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
@@ -1193,6 +656,7 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
     rules: dict[str, RuleSetting] = Field(default_factory=dict)
     _style_location: str | None = PrivateAttr(default=None)
     _style_override: bool = PrivateAttr(default=False)
+    _override_order: int = PrivateAttr(default=0)
 
     @property
     def style_location(self) -> str | None:
@@ -1204,14 +668,23 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
         """Whether the style comes from an explicit package override."""
         return self._style_override
 
-    def with_style_location(self, location: str, *, override: bool = False) -> Self:
+    @property
+    def override_order(self) -> int:
+        """One-based declaration order in v4, zero for unordered policies."""
+        return self._override_order
+
+    def with_style_location(
+        self, location: str, *, override: bool = False, order: int | None = None
+    ) -> Self:
         policy = self.model_copy()
         policy._style_location = location
         policy._style_override = override
+        if order is not None:
+            policy._override_order = order
         return policy
 
 
-class FileNamingConfig(_Model):
+class FileNamingConfig(FrozenInputModel):
     """Canonical spellings for project configuration filenames."""
 
     yaml_extension: Literal["yaml", "yml"] | None = Field(
@@ -1255,7 +728,7 @@ RULE_PARAMETERS = {field: rule for rule, field in TEST_PARAMETERS.values()} | {
 }
 
 
-class TestsConfig(_Model):
+class TestsConfig(FrozenInputModel):
     """Test discovery and shared context, with compiled rule parameters."""
 
     @model_validator(mode="before")
@@ -1334,7 +807,7 @@ class TestsConfig(_Model):
     @field_validator("assertion_helpers", "timeout_helpers")
     @classmethod
     def _assertion_helpers(cls, values: list[str]) -> list[str]:
-        return _check_dotted(values)
+        return check_dotted(values)
 
     @field_validator("mirror")
     @classmethod
@@ -1360,7 +833,7 @@ class TestsConfig(_Model):
         return value
 
 
-class IgnoreEntry(_Model):
+class IgnoreEntry(FrozenInputModel):
     rule: str = Field(
         description="Rule name, family or ALL to ignore within the specified scope."
     )
@@ -1379,7 +852,7 @@ class IgnoreEntry(_Model):
         return self
 
 
-class MemberProjectConfig(_Model):
+class MemberProjectConfig(FrozenInputModel):
     """Exclusions of one workspace member; its roots come from the workspace root."""
 
     exclude: list[str | SourceExclusion] = Field(
@@ -1392,10 +865,10 @@ class MemberStructureConfig(_ReasonedStyle, RuleLimits):
     contracts: dict[str, PackageContract] = Field(default_factory=dict)
 
 
-class MemberConfig(_Model):
+class MemberConfig(FrozenInputModel):
     """A workspace member's own smelt.yml, refining the root policy for its files."""
 
-    version: Literal[3] | None = None
+    version: ConfigVersion | None = None
     project: MemberProjectConfig = Field(default_factory=MemberProjectConfig)
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
     overrides: dict[str, StyleOverride] = Field(default_factory=dict)
@@ -1433,7 +906,7 @@ class MemberConfig(_Model):
     def _compile_policy(self) -> Self:
         packages = self.architecture.packages if self.architecture else {}
         style = self.style
-        contracts = _combine_packages(packages, self.overrides)
+        contracts = _combine_packages(packages, self.overrides, version=self.version)
         self._structure = MemberStructureConfig(
             **style.model_dump(by_alias=True),
             contracts=contracts,
@@ -1482,12 +955,8 @@ class MemberConfig(_Model):
         return _check_rule_keys(values)
 
 
-class SmeltConfig(_Model):
-    version: Literal[3]
-    plugins: list[str] = Field(
-        default_factory=list,
-        description="Local Python rule modules that Smelt runs, relative to the declaring policy.",
-    )
+class SmeltConfig(FrozenInputModel):
+    version: ConfigVersion
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)
     style: StyleConfig = Field(default_factory=StyleConfig)
@@ -1536,7 +1005,9 @@ class SmeltConfig(_Model):
             object.__setattr__(self, "tests", self.tests.model_copy(update=parameters))
         self._structure = StructureConfig(
             **style.model_dump(by_alias=True),
-            contracts=_combine_packages(architecture.packages, self.overrides),
+            contracts=_combine_packages(
+                architecture.packages, self.overrides, version=self.version
+            ),
             canonical_exports=architecture.canonical_exports,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1628,7 +1099,14 @@ class SmeltConfig(_Model):
 def _combine_packages(
     boundaries: Mapping[str, PackageBoundary],
     overrides: Mapping[str, StyleOverride],
+    *,
+    version: ConfigVersion | None,
 ) -> dict[str, PackageContract]:
+    positions = (
+        {name: index for index, name in enumerate(overrides, 1)}
+        if version == _ORDERED_VERSION
+        else {}
+    )
     contracts = {}
     for name in dict.fromkeys((*boundaries, *overrides)):
         if not name.strip():
@@ -1667,7 +1145,9 @@ def _combine_packages(
         if override:
             contract = _with_limits(contract, override.rules)
         contracts[name] = (
-            contract.with_style_location(f"overrides.{name}", override=True)
+            contract.with_style_location(
+                f"overrides.{name}", override=True, order=positions.get(name)
+            )
             if override
             else contract
         )

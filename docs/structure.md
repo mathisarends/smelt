@@ -915,30 +915,26 @@ docstrings keep their own `module_docstrings` convention.
 
 ```yaml
 style:
-  docstrings: forbid
+  docstrings: interfaces
   docstring_readers: [harnessed.tool, pydantic.BaseModel]
 overrides:
-  public-api:
+  published-client:
     match: app.client
-    style: {docstrings: api}
+    style: {docstrings: allow}
 ```
 
-- `forbid` reports every class and function docstring in analyzed production
-  and test modules, and every string statement outside a docstring position.
-  This includes attribute docstrings, the strings after a field that Python
-  discards.
-- `api` keeps docstrings on what a library documents for its users: a class or
-  function a package initializer exports through `__all__` or its public
-  imports, followed through the modules that pass it on, the public methods and
-  nested classes of such a class, its attribute docstrings, and the attribute
-  docstring of an exported module-level name. A name a package initializer
-  binds by assignment is not followed. `api` also keeps the contract an
-  interface states for its implementations, exported or not: a class deriving
-  from `typing.Protocol` with all its members, and an abstract class (deriving
-  from `abc.ABC`, using `abc.ABCMeta` or declaring an `abstractmethod`) with its
-  abstract methods. Concrete methods of an abstract class and the classes that
-  implement an interface are reported, so the contract is written once. Test
-  modules never belong to the API.
+- `interfaces` keeps the contract an interface states for its implementations:
+  a class deriving from `typing.Protocol` with all its members, and an abstract
+  class (deriving from `abc.ABC`, using `abc.ABCMeta` or declaring an
+  `abstractmethod`) with its abstract methods. It reports every other class and
+  function docstring in analyzed production and test modules, including the
+  concrete methods of an abstract class and the classes that implement an
+  interface, so the contract is written once. It also reports every string
+  statement outside a docstring position, such as attribute docstrings, the
+  strings after a field that Python discards; a Protocol keeps those too.
+- `forbid` reports the docstrings of interfaces as well. Where
+  [layout/missing-interface-docstring](rules/layout/missing-interface-docstring.md)
+  is on, `forbid` is a configuration error: no code satisfies both.
 - `allow` exempts a more specific package.
 
 `docstring_readers` lists qualified decorators and base classes that read a
@@ -1080,10 +1076,12 @@ overrides:
 ```
 
 [visibility/prefer-private-symbol](rules/visibility/prefer-private-symbol.md) reviews public module functions and ordinary instance
-methods with no observed use outside their defining module or class, including
-unused definitions. For example, `emit` called or passed as `self.emit` only
-inside `Browser` gets a private-name suggestion such as `_emit`. The JSON lists
-internal reference lines and distinguishes unused members from internal helpers.
+methods whose observed use stays inside their defining module or class. For
+example, `emit` called or passed as `self.emit` only inside `Browser` gets a
+private-name suggestion such as `_emit`. The JSON lists internal reference lines.
+Members that nothing uses, apart from recursion, are left to
+[complexity/unused-definition](rules/complexity/unused-definition.md), which
+recommends deleting them and also covers private functions and unused classes.
 Existing private-name collisions get a distinct suggested name. Explicit module
 exports, decorated members and inherited/subclassed classes are preserved.
 Test-only public functions use the same rule and report the observed test callers.

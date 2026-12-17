@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext, Index
     from smelt.model import ModuleInfo
-    from smelt.rules.activation import PolicyActivation, PolicyRequirement
+    from smelt.rules.activation import PolicyActivation
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,8 +90,6 @@ class Rule:
     requires: frozenset[Index] = frozenset()
     enabled_by_default: ClassVar[bool] = False
     activation: ClassVar[PolicyActivation | None] = None
-    requirement: ClassVar[PolicyRequirement | None] = None
-    """A policy the rule needs to find anything, which does not enable it."""
     scope: ClassVar[str] = "source"
     fix_availability: ClassVar[FixAvailability] = FixAvailability.NONE
     """Whether findings carry a machine-readable Fix; published in the catalog."""
@@ -147,7 +145,7 @@ class Rule:
             expected=expected,
             hint=hint,
             edge=edge,
-            docs_url=docs_url(self.code, self.category),
+            docs_url=docs_url(self.code),
             category=self.category,
             fix=fix,
         )
@@ -158,15 +156,7 @@ class RuleSet:
     rules: list[RuleContract] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        codes: set[str] = set()
-        names: set[str] = set()
-        for rule in self.rules:
-            if rule.code in codes:
-                raise ValueError(f"duplicate rule code: {rule.code}")
-            if rule.name in names:
-                raise ValueError(f"duplicate rule name: {rule.name}")
-            codes.add(rule.code)
-            names.add(rule.name)
+        _reject_duplicate_rules(self.rules)
 
     def selectors(self) -> dict[str, str]:
         return {rule.name: rule.code for rule in self.rules}
@@ -196,3 +186,15 @@ class RuleSet:
         if rule := self.lookup(wanted.lower()):
             return (rule.code,)
         return tuple(rule.code for rule in self.rules if wanted.upper() == "ALL")
+
+
+def _reject_duplicate_rules(rules: Iterable[RuleContract]) -> None:
+    codes: set[str] = set()
+    names: set[str] = set()
+    for rule in rules:
+        if rule.code in codes:
+            raise ValueError(f"duplicate rule code: {rule.code}")
+        if rule.name in names:
+            raise ValueError(f"duplicate rule name: {rule.name}")
+        codes.add(rule.code)
+        names.add(rule.name)

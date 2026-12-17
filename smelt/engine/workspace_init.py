@@ -15,10 +15,10 @@ from smelt.analysis.workspace import workspace_members
 from smelt.config.errors import ConfigError
 from smelt.config.loader import CONFIG_FILENAMES, parse_config
 from smelt.config.patterns import path_matches
-from smelt.engine.inference import (
+from smelt.engine.inference import infer_config
+from smelt.engine.inferred_config import InferredConfig
+from smelt.engine.starter_config import (
     LOCAL_SCHEMA,
-    InferredConfig,
-    infer_config,
     maintainability_rules,
     modeline,
     render_config,
@@ -91,8 +91,7 @@ def workspace_drafts(
         data = yaml.safe_load(render_config(inferred))
         architecture = data.get("architecture", {})
         architecture.pop("import_graph", None)
-        for layer in architecture.get("layers", {}).values():
-            layer.pop("third_party", None)
+        architecture.pop("default_third_party", None)
         if inferred.layer_gaps:
             for key in ("layers", "features", "modules", "cross_feature"):
                 architecture.pop(key, None)
@@ -103,9 +102,11 @@ def workspace_drafts(
         member_schema = (
             posixpath.relpath(schema, path) if schema == LOCAL_SCHEMA else schema
         )
+        # A newly initialized member may belong to a workspace still on v3.
+        local = {"version": data["version"]} if selected is not None else {}
         policy = (
             "# This file defines the internal architecture for this member. Review the inferred boundaries.\n"
-            + yaml.safe_dump({"architecture": architecture}, sort_keys=False)
+            + yaml.safe_dump({**local, "architecture": architecture}, sort_keys=False)
             if architecture
             else "# No member architecture was inferred. Declare local layers here when needed.\n{}\n"
         )

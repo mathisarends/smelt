@@ -212,7 +212,7 @@ _SINGLE: dict[str, Any] = {
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
         "comments": "allow",
-        "docstrings": "api",
+        "docstrings": "interfaces",
         "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
         "future_annotations": "forbid",
         "private_modules": "allow",
@@ -469,7 +469,64 @@ def _sampled(
     yield from all_cases
 
 
+def _format_cases() -> Iterator[Case]:
+    project = "version: 4\nproject: {root_packages: [app], exclude: {'build/**': Generated.}}\n"
+    yield Case(
+        "v4 policy",
+        "smelt.yml",
+        project
+        + """\
+architecture:
+  features: {root: app.features}
+  layer_root: app
+  default_third_party: deny
+  layers:
+    core: {may_depend_on: []}
+    domain: {feature_path: domain, third_party: {allow: [pydantic]}}
+    api:
+      feature_path: presentation
+      modules: [app.platform]
+      may_depend_on: [domain]
+      third_party: {default: allow, deny: [sqlalchemy]}
+  cross_feature:
+    allow: {orders.api: [billing.domain, catalog.domain]}
+  optional_imports:
+    default_entries: [app]
+    extras:
+      skills: {imports: [yaml], add_entries: [app.skills]}
+      tests: {imports: [pytest], entries: [app.testing]}
+  packages:
+    - match: [app.core, app.platform]
+      required: [models]
+    - match: app.core
+      public: ['.']
+overrides:
+  - match: [app.core, app.platform]
+    style: {reexports: all, future_annotations: when-needed}
+    rules: {layout/definition-order: error}
+  - match: app.platform
+    style: {reexports: alias}
+    rules: {layout/definition-order: warning}
+""",
+    )
+    for fields in (
+        "layers: {core: {root_path: core}}",
+        "layers: {core: {feature_path: core}}",
+        "layers: {core: {path: core}}",
+        "default_third_party: none",
+        "layer_root: app/invalid",
+        "cross_feature: {allow: {a.api: []}}",
+        "packages: [{match: []}]",
+        "optional_import_entries: [app]",
+        "optional_imports: {extras: {x: {entries: [app], add_entries: [app.cli]}}}",
+    ):
+        yield Case(
+            f"v4 {fields}", "smelt.yml", project + "architecture:\n  " + fields + "\n"
+        )
+
+
 def _single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    yield from _format_cases()
     yield Case("valid single project", "smelt.yml", _dump(_SINGLE))
     minimal = {"version": 3, "project": {"root_packages": ["app"]}}
     yield Case("minimal project", "smelt.yml", _dump(minimal))
@@ -500,6 +557,16 @@ def _single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 
 
 def _workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    root = _WORKSPACE_ROOT | {"version": 4}
+    yield Case("v4 workspace", "smelt.yml", _dump(root))
+    member = _WORKSPACE_MEMBER | {
+        "version": 4,
+        "architecture": {
+            "layer_root": "a",
+            "layers": {"domain": {}, "app": {"may_depend_on": ["domain"]}},
+        },
+    }
+    yield Case("v4 member", "packages/a/smelt.yml", _dump(member))
     yield Case("valid workspace", "smelt.yml", _dump(_WORKSPACE_ROOT))
     yield Case("selected member", "packages/a/smelt.yml", _dump(_WORKSPACE_MEMBER))
     root_cases = (

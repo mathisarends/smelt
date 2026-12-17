@@ -328,7 +328,9 @@ static POLICIES: [(&str, Activation); 39] = [
     ),
     (
         "layout/forbidden-docstring",
-        option("docstrings", |value| value == "api" || value == "forbid"),
+        option("docstrings", |value| {
+            value == "interfaces" || value == "forbid"
+        }),
     ),
     (
         "typing/forbidden-future-annotations",

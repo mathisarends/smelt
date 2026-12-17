@@ -636,6 +636,24 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.members:UnusedDefinition",
+    "code": "complexity/unused-definition",
+    "name": "complexity/unused-definition",
+    "category": "complexity",
+    "default_severity": "warning",
+    "requires": [
+      "member_usage",
+      "model",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function, method, class, constant or type alias has no observed use.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
     "code": "frameworks/fastapi-canon-contract-in-router",
     "name": "frameworks/fastapi-canon-contract-in-router",
@@ -968,7 +986,7 @@
     "fix_availability": "none",
     "summary": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
     "activation": {
-      "description": "style or a package override sets docstrings to api or forbid.",
+      "description": "style or a package override sets docstrings to interfaces or forbid.",
       "option": "docstrings",
       "required": true
     }
@@ -1533,6 +1551,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.outcomes:EchoedExpectation",
+    "code": "tests/echoed-expectation",
+    "name": "tests/echoed-expectation",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Every outcome check in a test compares a result with a value the test configured itself.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.mocking:ExcessiveTestPatches",
     "code": "tests/excess-patches",
     "name": "tests/excess-patches",
@@ -1662,23 +1696,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.untested:MissingMirrorTest",
-    "code": "tests/missing-mirror-test",
-    "name": "tests/missing-mirror-test",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "files",
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A source module with behaviour has no test at its mirrored path.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.testing.mocking:MissingMockSpec",
     "code": "tests/missing-mock-spec",
     "name": "tests/missing-mock-spec",
@@ -1788,6 +1805,22 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A recognized patch call or decorator uses a literal string target.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.mocking:StubbedSubject",
+    "code": "tests/stubbed-subject",
+    "name": "tests/stubbed-subject",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test replaces a method or a private collaborator of the production object it exercises.",
     "activation": null
   },
   {

@@ -1,6 +1,8 @@
-//! meta/missing-rule-policy: explicitly enabled rules missing the policy they enforce.
+//! meta/missing-rule-policy: explicitly enabled rules missing the policy they enforce,
+//! and the policies that contradict an enabled rule.
 use super::config::Request;
 use super::config::compose::source_for;
+use super::config::errors::ConfigError;
 use super::config::paths::read_text;
 use super::config::yaml::key_position;
 use super::contracts::Contracts;
@@ -13,7 +15,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// The policy each rule enforces; enabling it without the policy checks nothing.
-const REQUIRED: [(&str, &str); 5] = [
+const REQUIRED: [(&str, &str); 4] = [
     (
         "api/forbidden-module-import",
         "architecture.packages.<name>.public",
@@ -27,9 +29,44 @@ const REQUIRED: [(&str, &str); 5] = [
         "architecture.packages.<name>.min_importers_to_export",
     ),
     ("layout/import-style-convention", "style.imports"),
-    // Declaring the layout does not enable the rule, so nothing else reports its absence.
-    ("tests/missing-mirror-test", "tests.layout: mirror"),
 ];
+
+/// The rule that requires the interface docstrings `docstrings: forbid` reports.
+pub const INTERFACE_DOCSTRING: &str = "layout/missing-interface-docstring";
+
+/// Refuse `docstrings: forbid` in a module where the rule requiring interface docstrings
+/// is on: no code there satisfies both.
+pub fn refuse_docstring_conflict(
+    rule: &CatalogRule,
+    settings: &Settings<'_>,
+    contracts: &Contracts<'_>,
+    files: &FileIndex,
+) -> Result<(), ConfigError> {
+    for source in files.sources.values() {
+        let Some(policy) = contracts
+            .policy_for(&source.module, "docstrings")
+            .filter(|policy| policy.value == "forbid")
+        else {
+            continue;
+        };
+        if settings
+            .severity(rule, contracts, &source.module, &source.path, false)
+            .is_none()
+        {
+            continue;
+        }
+        return Err(ConfigError::one(
+            &format!("{}.docstrings", policy.location),
+            format!(
+                "forbid contradicts {INTERFACE_DOCSTRING}, which requires the docstrings of \
+                 interfaces in {}; set docstrings: interfaces or turn the rule off there",
+                source.module
+            ),
+            "smelt configuration",
+        ));
+    }
+    Ok(())
+}
 
 /// What meta/missing-rule-policy reads from the run.
 pub struct PolicyInputs<'a> {
@@ -121,13 +158,6 @@ fn violation(
 /// The modules where the rule finds the policy it enforces.
 fn covered_modules<'a>(inputs: &PolicyInputs<'a>, code: &str, option: &str) -> HashSet<&'a str> {
     let modules = inputs.files.sources.keys().map(String::as_str);
-    if code == "tests/missing-mirror-test" {
-        return if inputs.request.tests.layout == "mirror" {
-            modules.collect()
-        } else {
-            HashSet::new()
-        };
-    }
     if code == "layout/import-style-convention" {
         return modules
             .filter(|module| inputs.contracts.policy_for(module, "imports").is_some())
