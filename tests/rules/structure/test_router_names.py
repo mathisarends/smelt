@@ -162,6 +162,6 @@ def test_the_rule_is_off_until_the_policy_names_it(tmp_path: Path) -> None:
     root = _project(tmp_path, SOURCE)
     assert violations(root) == []
 
-    _project(tmp_path, SOURCE, config=CONFIG + f"rules: {{{RULE}: error}}\n")
+    _project(tmp_path, SOURCE, config=CONFIG + f"rules: {{{RULE}: on}}\n")
 
     assert [(v.code, v.severity.value) for v in violations(root)] == [(RULE, "error")]

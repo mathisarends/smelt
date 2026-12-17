@@ -758,7 +758,7 @@
     "code": "frameworks/redundant-router-name",
     "name": "frameworks/redundant-router-name",
     "category": "frameworks",
-    "default_severity": "warning",
+    "default_severity": "error",
     "requires": [
       "syntax"
     ],
