@@ -834,22 +834,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
-    "code": "idioms/missing-broad-except-reason",
-    "name": "idioms/missing-broad-except-reason",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A broad exception handler does not say why it catches everything.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.callables:PreferCallableInstance",
     "code": "idioms/prefer-callable-instance",
     "name": "idioms/prefer-callable-instance",

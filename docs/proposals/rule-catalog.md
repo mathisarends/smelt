@@ -269,7 +269,7 @@ Which local Python expression or statement makes the behavior clearer?
 | [IDM008](../rules/idioms/loop-invariant-collection.md) | `idioms/loop-invariant-collection` | `idioms/loop-invariant-collection` |
 | [IDM002](../rules/idioms/prefer-match-type-dispatch.md) | `idioms/prefer-match-type-dispatch` | `idioms/prefer-match-type-dispatch` |
 | [IDM003](../rules/idioms/prefer-callable-instance.md) | `idioms/prefer-callable-instance` | `idioms/prefer-callable-instance` |
-| [IDM006](../rules/idioms/missing-broad-except-reason.md) | `idioms/missing-broad-except-reason` | `idioms/missing-broad-except-reason` |
+| [IDM006](../upgrading.md) | `idioms/missing-broad-except-reason` | `idioms/missing-broad-except-reason` |
 | [IDM004](../rules/idioms/redundant-name-alias.md) | `idioms/redundant-name-alias` | `idioms/redundant-name-alias` |
 | [IDM007](../rules/idioms/duplicate-narrowing-assert.md) | `idioms/duplicate-narrowing-assert` | `idioms/duplicate-narrowing-assert` |
 | [IDM009](../rules/idioms/redundant-getattr.md) | `idioms/redundant-getattr` | `idioms/redundant-getattr` |

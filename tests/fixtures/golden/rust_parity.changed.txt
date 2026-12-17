@@ -412,7 +412,6 @@ idioms/loop-invariant-collection parity/loop_collections_copy.py:840:20 hint Loo
 idioms/loop-invariant-collection parity/loop_collections_copy.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/missing-broad-except-reason parity/ordering/basic_copy.py:43:1 hint Handler for Exception does not say why it catches every failure
 idioms/prefer-callable-instance parity/loop_collections_copy.py:210:5 hint review Nested.method as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/ordering/comments_copy.py:13:1 hint review Holder.public as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/receivers_copy.py:24:1 hint review Rebound.run as __call__ with an operation-based class name

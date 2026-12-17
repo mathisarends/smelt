@@ -126,7 +126,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.delegates:RedundantPrivateDelegate",
     "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
     "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
-    "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
     "smelt.rules.structure.dataclass_options:MissingDataclassOption",
     "smelt.rules.structure.duplicate_class_names:DuplicateClassName",
     "smelt.rules.structure.narrowing_asserts:DuplicateNarrowingAssert",

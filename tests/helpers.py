@@ -24,7 +24,9 @@ RULES_SINCE_V3 = frozenset(
     }
 )
 # Rules the v3 catalog decision lists that were removed later.
-RULES_REMOVED_SINCE_V3 = frozenset({"tests/missing-mirror-test"})
+RULES_REMOVED_SINCE_V3 = frozenset(
+    {"idioms/missing-broad-except-reason", "tests/missing-mirror-test"}
+)
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

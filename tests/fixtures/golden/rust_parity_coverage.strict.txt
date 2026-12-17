@@ -50,7 +50,6 @@ complexity/unused-definition src/shop/orders/tests/test_orders.py:1:1 warning fu
 complexity/unused-definition src/shop/platform/auth.py:1:1 warning constant X has no observed use
 complexity/unused-definition src/shop/shared/money.py:1:1 warning constant X has no observed use
 complexity/unused-definition src/shop/wiring.py:1:1 warning function wire has no observed use
-idioms/missing-broad-except-reason src/shop/facades/bare_except/__init__.py:3:1 hint Bare except does not say why it catches every failure
 layout/redundant-comment src/shop/__init__.py:1:1 hint docstring only repeats the name `shop`
 layout/redundant-module-name src/shop/checks/test_shop.py:None:None hint module name "test_shop" repeats "shop" from package "shop"
 layout/redundant-module-name src/shop/orders/tests/test_orders.py:None:None hint module name "test_orders" repeats "test" from package "shop.orders.tests"
