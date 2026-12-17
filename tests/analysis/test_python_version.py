@@ -5,9 +5,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.analysis.context import AnalysisContext
-from smelt.analysis.python_version import (
-    _minimum_from_requires_python,  # smelt: ignore[tests/private-access] -- Unit-test this parser boundary.
-)
 from smelt.config import load_config
 from tests.helpers import write_project
 
@@ -30,9 +27,14 @@ if TYPE_CHECKING:
     ],
 )
 def test_validated_lower_bounds(
-    spec: str, minimum: tuple[int, int] | None, deferred: bool
+    tmp_path: Path, spec: str, minimum: tuple[int, int] | None, *, deferred: bool
 ) -> None:
-    target = _minimum_from_requires_python(spec, "pyproject.toml")
+    ctx = _context(tmp_path)
+    write_project(
+        tmp_path, {"pyproject.toml": f'[project]\nrequires-python = "{spec}"\n'}
+    )
+
+    target = ctx.python_targets.for_path(tmp_path / "app/main.py")
 
     assert target.minimum == minimum
     assert target.deferred_annotations is deferred

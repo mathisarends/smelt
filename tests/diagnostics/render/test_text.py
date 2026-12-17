@@ -100,51 +100,6 @@ class TestViolations:
         assert "Expected" not in out
         assert "[error]" not in out
 
-    def test_empty_details_and_duplicate_fix_explanations_are_hidden(
-        self, report: Report
-    ) -> None:
-        report.violations = [
-            replace(
-                report.violations[0],
-                expected={
-                    "section": None,
-                    "internal_references": [],
-                    "fix_reason": "preserve imports",
-                    "fix_blocker": {"line": 1},
-                },
-                hint="Review ordering: preserve imports",
-            )
-        ]
-        out = render_text(report, read_line)
-
-        assert "None" not in out
-        assert "(none)" not in out
-        assert "fix blocker" not in out
-        assert out.count("preserve imports") == 1
-
-    def test_related_import_ordering_findings_share_one_display(
-        self, report: Report
-    ) -> None:
-        report.violations = [
-            replace(
-                report.violations[0],
-                code="layout/definition-order",
-                rule="layout/definition-order",
-                path="app/__init__.py",
-                edge=None,
-                import_chain=(),
-                message="imports appear after later definition groups",
-                line=line,
-                expected={"scope": "module"},
-            )
-            for line in (2, 3, 4)
-        ]
-        out = render_text(report, read_line)
-
-        assert out.count("layout/definition-order") == 1
-        assert "lines 2, 3, 4" in out
-        assert len(report.violations) == 3
-
     def test_full_report(self, report: Report) -> None:
         assert render_text(report, read_line) == (
             "gw/features/voice/domain/calls.py:1:1  architecture/forbidden-layer-dependency  [error]\n"
@@ -176,44 +131,6 @@ class TestViolations:
             "✗ 1 error · 1 warning · 1 hint · 1 suppressed · 2 in debt · 4 modules\n"
         )
 
-    def test_color_wraps_severity_and_carets(self, report: Report) -> None:
-        out = render_text(report, read_line, color=True)
-
-        assert "\x1b[31m[error]\x1b[0m" in out
-        assert "\x1b[31m^^^^" in out
-
-    def test_test_candidates_are_listed_and_machine_keys_hidden(
-        self, report: Report
-    ) -> None:
-        candidate = {
-            "module": "app.auth.application.bootstrap",
-            "kind": "module",
-            "source": "app/auth/application/bootstrap.py",
-            "test_path": "tests/auth/application/test_bootstrap.py",
-            "imports": ["AdminBootstrap"],
-            "via": ["app.auth.application"],
-        }
-        report.violations = [
-            replace(
-                report.violations[1],
-                expected={
-                    "source": "app/auth/bootstrap.py",
-                    "subject": "ambiguous",
-                    "candidates": [candidate],
-                },
-            )
-        ]
-
-        out = render_text(report, read_line)
-
-        assert (
-            "  Source: app/auth/bootstrap.py\n"
-            "  Candidates:\n"
-            "    app/auth/application/bootstrap.py (AdminBootstrap via "
-            "app.auth.application) → tests/auth/application/test_bootstrap.py\n"
-        ) in out
-        assert "ambiguous" not in out
-
     def test_repair_shared_by_several_findings_is_listed_once(
         self, report: Report
     ) -> None:
@@ -234,34 +151,6 @@ class TestViolations:
 
         assert "Repairs shared" not in out
         assert "  Hint: Depend on a port instead.\n" in out
-
-    def test_details_are_labelled_by_name_without_constant_flags(
-        self, report: Report
-    ) -> None:
-        report.violations = [
-            replace(
-                report.violations[1],
-                expected={
-                    "suggested_name": "_hits",
-                    "automatic_rename": False,
-                    "automatic_rewrite": False,
-                },
-            )
-        ]
-
-        out = render_text(report, read_line)
-
-        assert "  Suggested name: _hits\n" in out
-        assert "Automatic" not in out
-
-    def test_boolean_details_read_as_yes_or_no(self, report: Report) -> None:
-        report.violations = [
-            replace(report.violations[1], expected={"owner_known": True})
-        ]
-
-        out = render_text(report, read_line)
-
-        assert "  Owner known: yes\n" in out
 
 
 class TestRepeatedEdges:

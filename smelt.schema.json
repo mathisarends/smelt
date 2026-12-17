@@ -407,14 +407,9 @@
       "description": "Which imports the dependency rules look at.",
       "properties": {
         "type_checking": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "Whether imports under `if TYPE_CHECKING:` count.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking",
-          "type": "string"
+          "description": "Whether imports under `if TYPE_CHECKING:` count."
         },
         "transitive": {
           "default": false,
@@ -431,14 +426,9 @@
           "type": "array"
         },
         "type_checking_cycles": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking Cycles",
-          "type": "string"
+          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes."
         }
       },
       "title": "ImportsConfig",
@@ -742,19 +732,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -769,19 +754,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -870,19 +850,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -897,19 +872,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -1259,19 +1229,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -1286,19 +1251,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -1771,6 +1731,13 @@
       "title": "PackageBoundary",
       "type": "object"
     },
+    "Permission": {
+      "enum": [
+        "allow",
+        "forbid"
+      ],
+      "type": "string"
+    },
     "Policy": {
       "enum": [
         "allow",
@@ -2095,6 +2062,13 @@
       "title": "SourceExclusion",
       "type": "object"
     },
+    "StrEnumValueStyle": {
+      "enum": [
+        "auto",
+        "explicit"
+      ],
+      "type": "string"
+    },
     "StyleConfig": {
       "additionalProperties": false,
       "description": "Project conventions and source-rule settings for matching packages.",
@@ -2337,19 +2311,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-              "title": "Comments"
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
             },
             {
               "type": "object",
@@ -2364,19 +2333,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
-                      "title": "Comments"
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
                     },
                     {
                       "not": {
@@ -2465,19 +2429,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -2492,19 +2451,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -2854,19 +2808,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -2881,19 +2830,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -3294,6 +3238,13 @@
           "type": "object"
         }
       ]
+    },
+    "TypeCheckingEdges": {
+      "enum": [
+        "include",
+        "ignore"
+      ],
+      "type": "string"
     },
     "TypeDispatchConfig": {
       "additionalProperties": false,

@@ -10,10 +10,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from smelt.cli.commands.adopt import debt, init
     from smelt.cli.commands.check import check
+    from smelt.cli.commands.debt import debt
     from smelt.cli.commands.discover import context
     from smelt.cli.commands.info import config_schema, config_show, explain, rules
+    from smelt.cli.commands.init import init
     from smelt.cli.commands.migrate import config_migrate
     from smelt.cli.commands.skill import skill_install
     from smelt.cli.support import Console
@@ -60,9 +61,9 @@ _MODULES = {
     "config_schema": "info",
     "config_show": "info",
     "context": "discover",
-    "debt": "adopt",
+    "debt": "debt",
     "explain": "info",
-    "init": "adopt",
+    "init": "init",
     "rules": "info",
     "skill_install": "skill",
 }
