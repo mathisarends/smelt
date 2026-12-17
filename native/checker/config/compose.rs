@@ -215,7 +215,7 @@ fn visit(
     // The Python CLI names the release or package to upgrade.
     if let Some(referring) = &referring
         && let Some(Yaml::Int(version)) = raw.get("version")
-        && (*version > READ_VERSION || (installed && *version < READ_VERSION))
+        && (*version > READ_VERSION || (installed && *version < 3))
     {
         return Err(ConfigError::one(
             "extends",
@@ -262,7 +262,7 @@ fn visit(
 }
 
 /// The configuration format this release reads.
-const READ_VERSION: i128 = 3;
+const READ_VERSION: i128 = 4;
 const BASE_FORMS: &str = "each base must be a local relative file path or pkg:<package>/<file> for a file of an installed package; list several bases to apply them in order";
 
 /// The bases a file extends, in the order they apply.

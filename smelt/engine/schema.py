@@ -88,9 +88,10 @@ def config_json_schema() -> dict[str, Any]:
         "properties": source_properties,
     }
     schema["properties"]["rules"] = {"$ref": "#/$defs/RuleSettings"}
-    schema["$defs"]["StyleOverride"]["properties"]["rules"] = {
-        "$ref": "#/$defs/SourceRuleSettings"
-    }
+    for name in ("StyleOverride", "StyleOverrideV4"):
+        schema["$defs"][name]["properties"]["rules"] = {
+            "$ref": "#/$defs/SourceRuleSettings"
+        }
     return schema
 
 
