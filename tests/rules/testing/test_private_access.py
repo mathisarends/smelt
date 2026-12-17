@@ -249,3 +249,136 @@ def test_a_workspace_test_keeps_its_own_private_names_but_not_its_packages(
     assert [
         (finding.path, finding.line, finding.target_module) for finding in found
     ] == [("foo/tests/area/test_n.py", 1, "foo.m._helper")]
+
+
+BROWSER_SOURCE = """\
+class Tabs:
+    def __init__(self) -> None:
+        self._attached: dict[str, object] = {}
+
+    def _attach(self, target: str) -> object:
+        return self._attached.setdefault(target, object())
+
+
+class Browser:
+    def __init__(self) -> None:
+        self.tabs = Tabs()
+        self._closed = False
+
+    def close(self) -> None:
+        self._closed = True
+"""
+
+
+def test_instances_from_helpers_new_public_attributes_and_patch_names(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/private-access: error}\n",
+            "app/__init__.py": "",
+            "app/browser.py": BROWSER_SOURCE,
+            "tests/test_browser.py": """\
+                import pytest
+
+                from app.browser import Browser
+
+
+                def _browser() -> tuple[Browser, int]:
+                    return Browser(), 1
+
+
+                def _plain():
+                    return Browser()
+
+
+                def test_tuple_helper() -> None:
+                    b, _ = _browser()
+                    b.close()
+                    assert b._closed
+
+
+                def test_plain_helper() -> None:
+                    b = _plain()
+                    assert b._closed
+
+
+                def test_new() -> None:
+                    b = Browser.__new__(Browser)
+                    b._closed = True
+                    assert b._closed
+
+
+                def test_object_new() -> None:
+                    b = object.__new__(Browser)
+                    assert b._closed
+
+
+                def test_public_chain() -> None:
+                    b = Browser()
+                    assert b.tabs._attach("page") is b.tabs._attach("page")
+
+
+                def test_setattr_string(monkeypatch) -> None:
+                    b = Browser()
+                    monkeypatch.setattr(b, "_closed", True)
+                    monkeypatch.delattr(Browser, "_closed")
+                """,
+        },
+    )
+
+    found = violations(tmp_path, CheckOptions(select=("tests/private-access",)))
+
+    assert [
+        (
+            finding.line,
+            finding.target_module,
+            finding.expected and finding.expected["access"],
+            finding.expected and finding.expected["provenance"],
+        )
+        for finding in found
+    ] == [
+        (17, "app.browser.Browser._closed", "instance", "helper-return"),
+        (22, "app.browser.Browser._closed", "instance", "helper-inferred"),
+        (28, "app.browser.Browser._closed", "instance", "new"),
+        (33, "app.browser.Browser._closed", "instance", "new"),
+        (38, "app.browser.Tabs._attach", "instance", "attribute"),
+        (38, "app.browser.Tabs._attach", "instance", "attribute"),
+        (43, "app.browser.Browser._closed", "patch", "constructor"),
+        (44, "app.browser.Browser._closed", "patch", "import"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # A helper with several return shapes or a decorator is not followed.
+        "def _either(flag):\n    if flag:\n        return Browser()\n    return object()\n"
+        "def test_run():\n    _either(True)._closed",
+        "import functools\n@functools.cache\ndef _cached():\n    return Browser()\n"
+        "def test_run():\n    _cached()._closed",
+        # A typed attribute's own attributes are not typed again.
+        "def test_run():\n    Browser().tabs.inner._secret",
+        # A private constant replaced with a literal swaps a value, not behaviour.
+        "import app.browser\ndef test_run(monkeypatch):\n    monkeypatch.setattr(app.browser, '_TIMEOUT', 0.01)",
+        # Builtin reflection and unknown receivers stay out.
+        "def test_run():\n    setattr(Browser(), '_closed', True)",
+        "def test_run(monkeypatch, thing):\n    monkeypatch.setattr(thing, '_closed', True)",
+        "def test_run():\n    Browser.__new__(object)._closed",
+    ],
+)
+def test_ambiguous_helpers_deep_chains_and_constant_patches_are_excluded(
+    tmp_path: Path, body: str
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/private-access: error}\n",
+            "app/__init__.py": "",
+            "app/browser.py": BROWSER_SOURCE + "\n_TIMEOUT = 5.0\n",
+            "tests/test_browser.py": "from app.browser import Browser\n" + body + "\n",
+        },
+    )
+
+    assert violations(tmp_path, CheckOptions(select=("tests/private-access",))) == []

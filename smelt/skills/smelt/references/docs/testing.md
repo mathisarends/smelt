@@ -44,7 +44,7 @@ rules:
 
 | Rule | Checks |
 | --- | --- |
-| tests/private-access | Private production imports, module access and direct known/typed instance reads |
+| tests/private-access | Private production imports, module access, known/typed instance reads (also through same-file helpers, `__new__` and one public attribute) and private names in `monkeypatch.setattr`/`patch.object` |
 | tests/forbidden-mock | Recognized mocking operations in the configured test paths, including conftest fixtures |
 | tests/string-patch-target | Literal string targets of patch, patch.dict, patch.multiple and MonkeyPatch setattr/delattr |
 | tests/excess-patches | Recognized patch calls exceeding the per-test limit, including decorators, patch.object and MonkeyPatch attribute replacement |

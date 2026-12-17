@@ -6,9 +6,10 @@ use super::binding::{
 use super::scopes::{expression_bindings, local_names, stored_names};
 use super::subprocesses::checked_python_assertions;
 use super::{
-    AwaitedTask, Fixtures, InstanceAttribute, MockObservation, ObservationKind, SpecView, TestCall,
-    TestFunction, TestModule, dotted_module, nonempty_literal,
+    AwaitedTask, Fixtures, HelperReturns, InstanceAttribute, MockObservation, ObservationKind,
+    SpecView, TestCall, TestFunction, TestModule, dotted_module, nonempty_literal,
 };
+use crate::checker::analysis::class_attributes::ClassAttributes;
 use crate::checker::analysis::namespace::resolve_relative;
 use crate::checker::analysis::nodes::is_constant;
 use crate::checker::analysis::repr::int_repr;
@@ -118,7 +119,11 @@ pub struct TestVisitor<'a, 's> {
     fixtures: &'s Fixtures,
     specs: SpecView<'s>,
     helpers: &'s HashMap<usize, &'a StmtFunctionDef>,
+    members: Option<&'s ClassAttributes<'s>>,
+    helper_returns: Option<&'s HelperReturns>,
     pub defined_fixtures: Fixtures,
+    /// What each helper returns, recorded while only fixtures are collected.
+    pub defined_helpers: HelperReturns,
     outputs: Option<Vec<Option<Arc<Binding>>>>,
     yielded: bool,
     test: Option<Slot>,
@@ -148,7 +153,10 @@ impl<'a, 's> TestVisitor<'a, 's> {
             fixtures,
             specs,
             helpers,
+            members: None,
+            helper_returns: None,
             defined_fixtures: Fixtures::new(),
+            defined_helpers: HelperReturns::new(),
             outputs: None,
             yielded: false,
             test: None,
@@ -157,6 +165,17 @@ impl<'a, 's> TestVisitor<'a, 's> {
             unittest: false,
             fixtures_only,
         }
+    }
+
+    /// Read attribute types from the project's classes and helper results from `returns`.
+    pub fn with_project(
+        mut self,
+        members: &'s ClassAttributes<'s>,
+        returns: &'s HelperReturns,
+    ) -> Self {
+        self.members = Some(members);
+        self.helper_returns = Some(returns);
+        self
     }
 
     pub fn bind_module_helpers(&mut self) {
@@ -219,6 +238,17 @@ impl<'a, 's> TestVisitor<'a, 's> {
             return None;
         }
         let attr = node.attr.as_str();
+        // One hop only: a typed attribute's own attributes stay members.
+        if parent.kind == Kind::Instance
+            && parent.provenance != "attribute"
+            && !attr.starts_with('_')
+            && let Some(class) = self
+                .members
+                .and_then(|members| members.attribute_class(&parent.qualified, attr))
+            && self.constructors.contains(&class)
+        {
+            return Some(Arc::new(Binding::instance(&class, "attribute")));
+        }
         let kind = match parent.kind {
             Kind::Mock => Kind::Mock,
             Kind::Instance => Kind::Member,
@@ -291,7 +321,17 @@ impl<'a, 's> TestVisitor<'a, 's> {
     }
 
     fn call_result(&self, node: &ExprCall, context: bool) -> Option<Arc<Binding>> {
-        let qualified = self.qualified(&node.func)?;
+        if let Some(instance) = self.allocated_instance(node) {
+            return Some(instance);
+        }
+        let callee = self.binding(&node.func)?;
+        if callee.kind == Kind::Helper {
+            let returns = self.helper_returns?;
+            return callee
+                .helper_line
+                .and_then(|line| returns.get(&line).cloned());
+        }
+        let qualified = callee.qualified.clone();
         let name = qualified.as_str();
         if name == "builtins.range" {
             return nonempty_range(node).then(|| Arc::new(Binding::nonempty("literal-range")));
@@ -336,6 +376,88 @@ impl<'a, 's> TestVisitor<'a, 's> {
             return patch_result(node, name);
         }
         None
+    }
+
+    /// `Cls.__new__(Cls)` and `object.__new__(Cls)` allocate an instance of `Cls`.
+    fn allocated_instance(&self, node: &ExprCall) -> Option<Arc<Binding>> {
+        let Expr::Attribute(attribute) = node.func.as_ref() else {
+            return None;
+        };
+        if attribute.attr.as_str() != "__new__" {
+            return None;
+        }
+        let class = self.qualified(node.arguments.args.first()?)?;
+        if !self.constructors.contains(&class) {
+            return None;
+        }
+        let allocates = match attribute.value.as_ref() {
+            Expr::Name(name) if name.id.as_str() == "object" => !self.env().contains_key("object"),
+            receiver => self.qualified(receiver).as_deref() == Some(class.as_str()),
+        };
+        allocates.then(|| Arc::new(Binding::instance(&class, "new")))
+    }
+
+    /// A private attribute that `monkeypatch.setattr`/`delattr` or `patch.object`
+    /// names as a string on a known module, class or instance.
+    fn patched_attribute(
+        &self,
+        node: &'a ExprCall,
+        qualified: &str,
+    ) -> Option<InstanceAttribute<'a>> {
+        let monkeypatch = qualified
+            .strip_prefix(MONKEYPATCH)
+            .filter(|rest| matches!(*rest, ".setattr" | ".delattr"));
+        let object = is_patch_call(qualified) && qualified.ends_with(".object");
+        if monkeypatch.is_none() && !object {
+            return None;
+        }
+        let arguments = &node.arguments;
+        let keyword = |name: &str| {
+            arguments
+                .keywords
+                .iter()
+                .find(|item| item.arg.as_ref().is_some_and(|arg| arg.as_str() == name))
+                .map(|item| &item.value)
+        };
+        let (name_keyword, replacement_keyword) = if object {
+            ("attribute", "new")
+        } else {
+            ("name", "value")
+        };
+        let named = arguments.args.get(1).or_else(|| keyword(name_keyword))?;
+        let Expr::StringLiteral(text) = named else {
+            return None;
+        };
+        let name = text.value.to_str();
+        if !name.starts_with('_') || (name.starts_with("__") && name.ends_with("__")) {
+            return None;
+        }
+        // Replacing a private constant with a literal, such as a shorter timeout,
+        // swaps a value rather than behaviour.
+        let constant = name
+            .trim_start_matches('_')
+            .chars()
+            .all(|item| item.is_ascii_uppercase() || item.is_ascii_digit() || item == '_');
+        let replacement = arguments
+            .args
+            .get(2)
+            .or_else(|| keyword(replacement_keyword));
+        if constant && replacement.is_some_and(is_constant) {
+            return None;
+        }
+        let owner = self.binding(arguments.args.first()?)?;
+        if owner.qualified.is_empty() || !matches!(owner.kind, Kind::Instance | Kind::Symbol) {
+            return None;
+        }
+        Some(InstanceAttribute {
+            node: named,
+            qualified: format!("{}.{name}", owner.qualified),
+            provenance: if owner.kind == Kind::Instance {
+                owner.provenance
+            } else {
+                "import"
+            },
+        })
     }
 
     fn visit(&mut self, node: TreeNode<'a>) {
@@ -721,6 +843,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
             && self
                 .class_name
                 .is_none_or(|name| name.starts_with("Test") || self.unittest);
+        let helper = !collected && !fixture && self.helpers.contains_key(&line);
         let function = self.function_context(statement, node, line, collected);
         // Nested defaults and decorators run while defining the helper, before any
         // later call-site deadline. Only its body belongs to its summary.
@@ -729,7 +852,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
             self.visit_expression(&decorator.expression);
         }
         self.visit_defaults(&node.parameters);
-        if self.fixtures_only && !fixture {
+        if self.fixtures_only && !fixture && !helper {
             self.leave_function(node, line, outer_test);
             return;
         }
@@ -744,13 +867,16 @@ impl<'a, 's> TestVisitor<'a, 's> {
             self.env_mut().remove(name);
         }
         self.bind_parameters(node, line, collected, fixture);
-        let outer_outputs = std::mem::replace(&mut self.outputs, fixture.then(Vec::new));
+        let records = fixture || (helper && self.fixtures_only);
+        let outer_outputs = std::mem::replace(&mut self.outputs, records.then(Vec::new));
         self.yielded = false;
         self.depth += 1;
         self.visit_body(&node.body);
         self.depth -= 1;
         if fixture {
             self.record_fixture(node);
+        } else if helper && self.fixtures_only {
+            self.record_helper(node, line);
         }
         self.envs.pop();
         self.outputs = outer_outputs;
@@ -896,6 +1022,30 @@ impl<'a, 's> TestVisitor<'a, 's> {
         };
         let value = binding.unwrap_or_else(|| Binding::new("", Kind::Symbol, "unknown-fixture"));
         self.defined_fixtures.insert(key, Arc::new(value));
+    }
+
+    /// What a helper returns: its annotation, or one known shape every return shares.
+    fn record_helper(&mut self, node: &'a StmtFunctionDef, line: usize) {
+        let returned = if let Some(returns) = node.returns.as_deref() {
+            let outer = &self.envs[self.envs.len() - 2];
+            fixture_binding(returns, outer)
+                .and_then(|binding| binding.returned_instances("helper-return"))
+        } else {
+            self.outputs
+                .as_ref()
+                .and_then(|outputs| {
+                    let first = outputs.first()?.as_ref()?;
+                    let consistent = outputs
+                        .iter()
+                        .all(|output| output.as_ref().is_some_and(|item| item == first));
+                    (consistent && matches!(node.body.last(), Some(Stmt::Return(_))))
+                        .then_some(first)
+                })
+                .and_then(|first| first.returned_instances("helper-inferred"))
+        };
+        if let Some(binding) = returned {
+            self.defined_helpers.insert(line, Arc::new(binding));
+        }
     }
 
     fn helper_binding(&self, node: &StmtFunctionDef, line: usize) -> Arc<Binding> {
@@ -1083,6 +1233,9 @@ impl<'a, 's> TestVisitor<'a, 's> {
 
     fn visit_call(&mut self, expression: &'a Expr, node: &'a ExprCall) {
         if let Some(binding) = self.binding(&node.func) {
+            if let Some(patched) = self.patched_attribute(node, &binding.qualified) {
+                self.result.patched_attributes.push(patched);
+            }
             let call = Arc::new(TestCall {
                 node: expression,
                 qualified: binding.qualified.clone(),
@@ -1195,9 +1348,11 @@ impl<'a, 's> TestVisitor<'a, 's> {
             match &receiver {
                 Some(owner) if owner.kind == Kind::Instance => {
                     if node.ctx == ExprContext::Load {
+                        // A typed attribute's binding names its class; the read
+                        // stays a member of its owner.
                         self.result.instance_attributes.push(InstanceAttribute {
                             node: expression,
-                            qualified: name,
+                            qualified: format!("{}.{}", owner.qualified, node.attr),
                             provenance: owner.provenance,
                         });
                     }

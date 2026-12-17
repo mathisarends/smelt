@@ -19,6 +19,7 @@ pub use echoes::echoed_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use timing::unbounded_waits;
 
+use super::class_attributes::ClassAttributes;
 use super::namespace::{Namespace, namespace_of, resolve_dotted};
 use super::unparse::unparse;
 use super::walk::{NodeKey, TreeNode, children, expression_key, nodes_below};
@@ -34,6 +35,8 @@ use std::sync::Arc;
 use visitor::{TestVisitor, is_mock_assertion};
 
 type Fixtures = HashMap<String, Arc<Binding>>;
+/// What each same-file helper returns, by the line of its definition.
+type HelperReturns = HashMap<usize, Arc<Binding>>;
 type AsyncSpecs = HashMap<String, BTreeSet<String>>;
 
 /// The project's async method specs with those of the analyzed file on top.
@@ -231,6 +234,8 @@ pub struct TestModule<'a> {
     pub tests: Vec<TestFunction<'a>>,
     pub helpers: HashMap<usize, TestFunction<'a>>,
     pub instance_attributes: Vec<InstanceAttribute<'a>>,
+    /// Attributes a patch call names as a string on a known object.
+    pub patched_attributes: Vec<InstanceAttribute<'a>>,
     pub mock_object_uses: HashSet<String>,
 }
 
@@ -245,6 +250,7 @@ impl<'a> TestModule<'a> {
             tests: Vec::new(),
             helpers: HashMap::new(),
             instance_attributes: Vec::new(),
+            patched_attributes: Vec::new(),
             mock_object_uses: HashSet::new(),
         }
     }
@@ -374,22 +380,37 @@ fn class_async_methods(parsed: &ParsedSource, module: &str) -> AsyncSpecs {
     specs
 }
 
+/// The project facts every test module is read against.
+#[derive(Clone, Copy)]
+struct Project<'s> {
+    constructors: &'s HashSet<String>,
+    members: &'s ClassAttributes<'s>,
+}
+
+/// The fixtures a module declares and what its helpers return.
 fn declared_fixtures<'a>(
     source: (&'a SourceFile, &'a ParsedSource),
-    constructors: &HashSet<String>,
-    inherited: &Fixtures,
+    project: Project<'_>,
+    (inherited, helpers): (&Fixtures, &HashMap<usize, &'a StmtFunctionDef>),
     specs: SpecView<'_>,
-) -> Fixtures {
-    let helpers = HashMap::new();
+) -> (Fixtures, HelperReturns) {
     let module = TestModule::new(source.0.path.as_str(), source.1);
-    let mut visitor = TestVisitor::new(module, (constructors, inherited), specs, &helpers, true);
+    let returns = HelperReturns::new();
+    let mut visitor = TestVisitor::new(
+        module,
+        (project.constructors, inherited),
+        specs,
+        helpers,
+        true,
+    )
+    .with_project(project.members, &returns);
     visitor.visit_module();
-    visitor.defined_fixtures
+    (visitor.defined_fixtures, visitor.defined_helpers)
 }
 
 fn analyze_module<'a>(
     source: (&'a SourceFile, &'a ParsedSource),
-    constructors: &HashSet<String>,
+    project: Project<'_>,
     fixtures: &Fixtures,
     shared: &AsyncSpecs,
 ) -> TestModule<'a> {
@@ -401,9 +422,17 @@ fn analyze_module<'a>(
     };
     let definitions = local_helpers(parsed);
     let mut merged = fixtures.clone();
-    merged.extend(declared_fixtures(source, constructors, fixtures, specs));
+    let (declared, returns) = declared_fixtures(source, project, (fixtures, &definitions), specs);
+    merged.extend(declared);
     let module = TestModule::new(file.path.as_str(), parsed);
-    let mut visitor = TestVisitor::new(module, (constructors, &merged), specs, &definitions, false);
+    let mut visitor = TestVisitor::new(
+        module,
+        (project.constructors, &merged),
+        specs,
+        &definitions,
+        false,
+    )
+    .with_project(project.members, &returns);
     visitor.bind_module_helpers();
     visitor.visit_module();
     let mut result = visitor.result;
@@ -422,8 +451,10 @@ pub fn analyze<'a>(
     }
     let mut constructors: HashSet<String> = source_specs.keys().cloned().collect();
     let mut async_specs = source_specs.clone();
-    if !source_specs.is_empty() {
-        let namespaces: HashMap<&str, Namespace> = sources
+    let namespaces: HashMap<&str, Namespace> = if source_specs.is_empty() {
+        HashMap::new()
+    } else {
+        sources
             .iter()
             .map(|(source, parsed)| {
                 let namespace = namespace_of(
@@ -434,21 +465,24 @@ pub fn analyze<'a>(
                 );
                 (source.module.as_str(), namespace)
             })
-            .collect();
-        for (module, namespace) in &namespaces {
-            for name in namespace.imported.keys() {
-                let alias = format!("{module}.{name}");
-                if let Some((target_module, Some(target_name))) =
-                    resolve_dotted(&alias, &namespaces)
-                    && let Some(methods) =
-                        source_specs.get(&format!("{target_module}.{target_name}"))
-                {
-                    constructors.insert(alias.clone());
-                    async_specs.insert(alias, methods.clone());
-                }
+            .collect()
+    };
+    for (module, namespace) in &namespaces {
+        for name in namespace.imported.keys() {
+            let alias = format!("{module}.{name}");
+            if let Some((target_module, Some(target_name))) = resolve_dotted(&alias, &namespaces)
+                && let Some(methods) = source_specs.get(&format!("{target_module}.{target_name}"))
+            {
+                constructors.insert(alias.clone());
+                async_specs.insert(alias, methods.clone());
             }
         }
     }
+    let members = ClassAttributes::new(&namespaces, sources);
+    let project = Project {
+        constructors: &constructors,
+        members: &members,
+    };
     let mut conftests: Vec<&(&SourceFile, &ParsedSource)> = tests
         .iter()
         .filter(|(file, _)| file.path.ends_with("conftest.py"))
@@ -467,7 +501,12 @@ pub fn analyze<'a>(
             shared: &async_specs,
             own: None,
         };
-        let declared = declared_fixtures((file, parsed), &constructors, &inherited, specs);
+        let (declared, _) = declared_fixtures(
+            (file, parsed),
+            project,
+            (&inherited, &HashMap::new()),
+            specs,
+        );
         let scope = file
             .path
             .strip_suffix("conftest.py")
@@ -485,7 +524,7 @@ pub fn analyze<'a>(
                     fixtures.extend(bindings.iter().map(|(k, v)| (k.clone(), Arc::clone(v))));
                 }
             }
-            analyze_module((file, parsed), &constructors, &fixtures, &async_specs)
+            analyze_module((file, parsed), project, &fixtures, &async_specs)
         })
         .collect()
 }
