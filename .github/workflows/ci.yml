@@ -51,8 +51,10 @@ jobs:
 
   # The oldest and newest Python on Linux plus one Windows run. In the recorded
   # history no failure was specific to macOS or to a Python version in between.
+  # Windows starts processes slowly, so two jobs of similar length share the suite;
+  # the second takes whatever the first does not name.
   test:
-    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
@@ -65,9 +67,20 @@ jobs:
             python-version: "3.15"
           - os: windows-latest
             python-version: "3.14"
+            part: 1 of 2
+            tests: tests/engine tests/rules/structure
+          - os: windows-latest
+            python-version: "3.14"
+            part: 2 of 2
+            tests: tests --ignore=tests/engine --ignore=tests/rules/structure
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     steps:
+      - name: Speed up file access on the disposable Windows runner
+        if: runner.os == 'Windows'
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $true
+          "TMP=$env:RUNNER_TEMP", "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       # These jobs compile the same native client.
@@ -80,7 +93,7 @@ jobs:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      - run: uv run --frozen pytest -n auto
+      - run: uv run --frozen pytest -n auto ${{ matrix.tests }}
 
   package:
     runs-on: ubuntu-latest
