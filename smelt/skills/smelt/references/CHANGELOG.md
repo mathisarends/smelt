@@ -31,6 +31,11 @@ Entries marked **Compatibility** can change findings under an existing policy.
 - New opt-in [`frameworks/redundant-router-name`](docs/rules/frameworks/redundant-router-name.md)
   reports a module's only FastAPI router when it is not named `router`. The
   module path already says which router it is, as in `changes.router`.
+- New opt-in [`frameworks/missing-route-contract`](docs/rules/frameworks/missing-route-contract.md)
+  reports FastAPI routes whose decorator does not declare `operation_id`,
+  `status_code` and `response_model`. `response_model=None` counts as declared,
+  FastAPI Canon's `response=` covers the status and the model, and routes with
+  `include_in_schema=False` are not reported.
 - visibility/foreign-private-access follows lookups and loops in annotated
   collections: `items[key]` on a `dict`, `Mapping`, `list`, `Sequence` or
   `tuple[X, ...]`, `mapping.get(key)` without a default other than `None`, and

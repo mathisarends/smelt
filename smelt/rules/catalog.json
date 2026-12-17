@@ -706,6 +706,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.route_contracts:MissingRouteContract",
+    "code": "frameworks/missing-route-contract",
+    "name": "frameworks/missing-route-contract",
+    "category": "frameworks",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A FastAPI route does not declare its operation_id, status_code or response_model.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
     "code": "frameworks/prefer-pydantic-model",
     "name": "frameworks/prefer-pydantic-model",

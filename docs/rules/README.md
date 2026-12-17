@@ -41,6 +41,7 @@
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [frameworks/fastapi-canon-contract-in-router](frameworks/fastapi-canon-contract-in-router.md) | frameworks | explicit | warning |
 | [frameworks/forbidden-settings-default](frameworks/forbidden-settings-default.md) | frameworks | explicit | warning |
+| [frameworks/missing-route-contract](frameworks/missing-route-contract.md) | frameworks | explicit | error |
 | [frameworks/prefer-pydantic-model](frameworks/prefer-pydantic-model.md) | frameworks | explicit | hint |
 | [frameworks/prefer-secret-type](frameworks/prefer-secret-type.md) | frameworks | explicit | warning |
 | [frameworks/redundant-dishka-provider](frameworks/redundant-dishka-provider.md) | frameworks | explicit | hint |

@@ -39,6 +39,7 @@ mod providers;
 mod pydantic_models;
 mod redundant_comments;
 mod reexport_convention;
+mod route_contracts;
 mod router_names;
 mod secret_settings;
 mod stateful_dataclasses;
@@ -58,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 120] = [
+pub const PORTED: [&str; 121] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -89,6 +90,7 @@ pub const PORTED: [&str; 120] = [
     "frameworks/prefer-secret-type",
     "frameworks/redundant-dishka-provider",
     "frameworks/fastapi-canon-contract-in-router",
+    "frameworks/missing-route-contract",
     "frameworks/redundant-router-name",
     "frameworks/forbidden-settings-default",
     "frameworks/prefer-pydantic-model",
@@ -299,6 +301,7 @@ pub fn check(
         "frameworks/prefer-secret-type" => secret_settings::check(&input),
         "frameworks/redundant-dishka-provider" => providers::check(&input),
         "frameworks/prefer-pydantic-model" => pydantic_models::check(&input),
+        "frameworks/missing-route-contract" => route_contracts::check(&input),
         "frameworks/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
