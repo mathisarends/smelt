@@ -4,11 +4,16 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.config import load_config
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from smelt.engine.guide import build_guide, resolve_guide_target
+from smelt.engine.native_core import project_context
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from smelt.diagnostics.violation import Violation
 
 CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("layout/redundant-comment",))
@@ -161,3 +166,213 @@ def test_opt_in_and_tests_are_not_reported(tmp_path: Path) -> None:
     assert [(v.code, v.path) for v in violations(tmp_path)] == [
         ("layout/redundant-comment", "app/orders.py")
     ]
+
+
+FORBID = CONFIG + "style: {comments: forbid}\n"
+
+
+def _forbidden(
+    found: list[Violation],
+) -> list[tuple[str | None, int | None, int | None]]:
+    return [
+        (v.path, v.line, v.end_line)
+        for v in found
+        if v.code == "layout/forbidden-comment"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "lines", "kind"),
+    [
+        (
+            "# Retry once because the SDK drops a request.\nx = 1\n",
+            (1, 1),
+            "standalone",
+        ),
+        ("TIMEOUT = 5  # seconds\n", (1, 1), "trailing"),
+        ("def f():\n    # first\n    # second\n    return 1\n", (2, 3), "standalone"),
+        ("# ---- orders ----\nx = 1\n", (1, 1), "standalone"),
+        ("# x = compute()\nx = 1\n", (1, 1), "standalone"),
+        ("# TODO: support refunds\nx = 1\n", (1, 1), "standalone"),
+        ("# https://github.com/org/sdk/issues/412\nx = 1\n", (1, 1), "standalone"),
+        ("x = 1  # see #412\n", (1, 1), "trailing"),
+        (
+            "# Regression for https://github.com/org/app/issues/181.\nx = 1\n",
+            (1, 1),
+            "standalone",
+        ),
+        ("url = page + '#1'  # \"#1\" opens the first page\n", (1, 1), "trailing"),
+        ("x = []  # type: list[int]\n", (1, 1), "trailing"),
+        ("# mypy: because the stubs are wrong\nx = 1\n", (1, 1), "standalone"),
+        ("# pragma: the SDK is flaky\nx = 1\n", (1, 1), "standalone"),
+        ("# Handles license keys for the store.\nx = 1\n", (1, 1), "standalone"),
+    ],
+)
+def test_comments_are_reported_under_comments_forbid(
+    tmp_path: Path, source: str, lines: tuple[int, int], kind: str
+) -> None:
+    _source(tmp_path, source, config=FORBID)
+
+    [finding] = violations(tmp_path)
+
+    assert (finding.code, finding.path, finding.line, finding.end_line) == (
+        "layout/forbidden-comment",
+        "app/orders.py",
+        *lines,
+    )
+    assert finding.expected is not None
+    assert finding.expected["kind"] == kind
+    assert finding.expected["directive"] is False
+    assert finding.hint is not None
+    assert "a test named after the reason" in finding.hint
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "x = 1  # an old note  # noqa: E501\n",
+        "x = 1  # fmt: skip -- keeps the table aligned\n",
+        "import os  # isort: skip because the SDK patches os\n",
+        "def f():  # pragma: no cover -- defensive\n    return 1\n",
+        "x = f()  # ty: ignore[because the stub is wrong]\n",
+    ],
+)
+def test_text_beside_a_directive_is_reported_unless_it_is_a_suppression_reason(
+    tmp_path: Path, source: str
+) -> None:
+    _source(tmp_path, source, config=FORBID)
+
+    [finding] = [
+        v for v in violations(tmp_path) if v.code == "layout/forbidden-comment"
+    ]
+
+    assert (finding.line, finding.end_line) == (1, 1)
+    assert finding.expected is not None
+    assert finding.expected["directive"] is True
+    assert finding.hint is not None
+    assert finding.hint.startswith("Keep the tool directive alone")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "# noqa: E501\nx = 1\n",
+        "x = []  # type: ignore[var-annotated] -- the stub is wrong\n",
+        "x = 1  # pyright: ignore[reportGeneralTypeIssues]\n",
+        "x = 1  # noqa: E501 -- see https://example.com/a#b\n",
+        "x = 1  # pylint: disable=invalid-name -- the name mirrors the API\n",
+        "# ruff: noqa: E501\nx = 1\n",
+        "# pyright: strict\nx = 1\n",
+        "# pyright: reportPrivateUsage=false\nx = 1\n",
+        '# mypy: disable-error-code="attr-defined"\nx = 1\n',
+        "x = 1  # nosec B101\n",
+        "x = f()  # pyre-fixme[7]\n",
+        "x = f()  # ty: ignore[unresolved-reference]\n",
+        "# fmt: off\nx = [1,2]\n# fmt: on\n",
+        "import os  # isort: skip\n",
+        "def f():  # pragma: no cover\n    return 1\n",
+        "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\nx = 1\n",
+        "# Copyright 2026 Example\n# SPDX-License-Identifier: MIT\n\nx = 1\n",
+        "#!/usr/bin/env python\n\n# Licensed under the MIT License.\n"
+        "# See LICENSE for details.\nx = 1\n",
+        '"""Orders."""\n\n\ndef f():\n    """Say it."""\n    return "# not a comment"\n',
+    ],
+)
+def test_directives_headers_and_strings_are_not_reported(
+    tmp_path: Path, source: str
+) -> None:
+    _source(tmp_path, source, config=FORBID)
+
+    assert _forbidden(violations(tmp_path)) == []
+
+
+def test_a_license_block_is_exempt_only_before_the_first_statement(
+    tmp_path: Path,
+) -> None:
+    _source(tmp_path, "x = 1\n# Copyright 2026 Example\ny = 2\n", config=FORBID)
+
+    assert _forbidden(violations(tmp_path)) == [("app/orders.py", 2, 2)]
+
+
+def test_test_modules_are_checked_too(tmp_path: Path) -> None:
+    _source(tmp_path, "x = 1\n", config=FORBID)
+    write_project(
+        tmp_path,
+        {"tests/test_orders.py": "def test_x():\n    # Arrange\n    assert True\n"},
+    )
+
+    assert _forbidden(violations(tmp_path)) == [("tests/test_orders.py", 2, 2)]
+
+
+def test_the_rule_needs_the_policy_and_allow_exempts_a_package(
+    tmp_path: Path,
+) -> None:
+    source = "# prose\nx = 1\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "",
+            "app/orders.py": source,
+            "app/legacy/__init__.py": "",
+            "app/legacy/billing.py": source,
+        },
+    )
+    assert _forbidden(violations(tmp_path)) == []
+
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": FORBID
+            + "overrides:\n  legacy:\n    match: app.legacy\n    style: {comments: allow}\n"
+        },
+    )
+
+    assert _forbidden(violations(tmp_path)) == [("app/orders.py", 1, 1)]
+
+
+def test_an_inline_suppression_does_not_hide_the_finding(tmp_path: Path) -> None:
+    _source(
+        tmp_path,
+        "# smelt: ignore-next[layout/forbidden-comment] -- explains the retry\n"
+        "# Retry once because the SDK drops a request.\nx = 1\n",
+        config=FORBID,
+    )
+
+    outcome = check(tmp_path)
+
+    assert outcome.report.suppressed == 0
+    assert sorted((v.code, v.line, v.message) for v in outcome.report.violations) == [
+        ("layout/forbidden-comment", 2, "style forbids comments"),
+        (
+            "meta/unused-suppression",
+            1,
+            "layout/forbidden-comment cannot be suppressed inline",
+        ),
+    ]
+
+
+def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
+    config = (
+        FORBID
+        + "ignore:\n  - rule: layout/forbidden-comment\n    paths: [app/orders.py]\n"
+        + "    reason: The vendored parser keeps its upstream comments.\n"
+    )
+    _source(tmp_path, "# upstream note\nx = 1\n", config=config)
+
+    outcome = check(tmp_path)
+
+    assert outcome.report.violations == []
+
+
+def test_the_guide_asks_for_no_comments_under_the_policy(tmp_path: Path) -> None:
+    _source(tmp_path, "x = 1\n", config=FORBID)
+    loaded = load_config(tmp_path / "smelt.yml")
+    ctx = project_context(loaded)
+
+    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
+
+    instructions = {entry.code: entry.instruction for entry in guide.entries}
+    assert instructions["layout/forbidden-comment"] == (
+        "Write no comments; say it in names, types and tests"
+    )

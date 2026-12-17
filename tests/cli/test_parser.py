@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import pytest
+
+from smelt.cli.parser import ParseError, build_parser
+
+
+class TestCommands:
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["check"],
+            ["explain", "layout/definition-order"],
+            ["rules"],
+            ["context", "app"],
+            ["init"],
+            ["debt"],
+            ["config", "show"],
+            ["config", "migrate"],
+            ["config", "schema"],
+            ["skill", "install"],
+        ],
+    )
+    def test_every_command_dispatches_to_a_handler(self, argv: list[str]) -> None:
+        args = build_parser().parse_args(argv)
+
+        assert callable(args.handler)
+
+    def test_config_after_a_subcommand_selects_the_policy_file(self) -> None:
+        parser = build_parser()
+
+        assert parser.parse_args(["check", "--config", "x.yml"]).config == "x.yml"
+        assert (
+            parser.parse_args(["config", "show", "--config", "x.yml"]).config == "x.yml"
+        )
+
+    def test_a_subcommand_keeps_the_config_given_before_it(self) -> None:
+        args = build_parser().parse_args(["--config", "root.yml", "check"])
+
+        assert args.config == "root.yml"
+
+
+class TestParseError:
+    def test_an_invalid_choice_names_the_option_and_value(self) -> None:
+        with pytest.raises(ParseError) as caught:
+            build_parser().parse_args(["check", "--fail-on", "sometimes"])
+
+        assert (caught.value.option, caught.value.value) == ("--fail-on", "sometimes")
+
+    def test_an_unknown_command_is_an_invalid_choice(self) -> None:
+        with pytest.raises(ParseError) as caught:
+            build_parser().parse_args(["chek"])
+
+        assert (caught.value.option, caught.value.value) == ("COMMAND", "chek")
+
+    def test_other_errors_keep_only_the_message(self) -> None:
+        with pytest.raises(
+            ParseError, match="unrecognized arguments: --bogus"
+        ) as caught:
+            build_parser().parse_args(["check", "--bogus"])
+
+        assert (caught.value.option, caught.value.value) == (None, None)

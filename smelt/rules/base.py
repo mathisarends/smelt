@@ -158,15 +158,7 @@ class RuleSet:
     rules: list[RuleContract] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        codes: set[str] = set()
-        names: set[str] = set()
-        for rule in self.rules:
-            if rule.code in codes:
-                raise ValueError(f"duplicate rule code: {rule.code}")
-            if rule.name in names:
-                raise ValueError(f"duplicate rule name: {rule.name}")
-            codes.add(rule.code)
-            names.add(rule.name)
+        _reject_duplicate_rules(self.rules)
 
     def selectors(self) -> dict[str, str]:
         return {rule.name: rule.code for rule in self.rules}
@@ -196,3 +188,15 @@ class RuleSet:
         if rule := self.lookup(wanted.lower()):
             return (rule.code,)
         return tuple(rule.code for rule in self.rules if wanted.upper() == "ALL")
+
+
+def _reject_duplicate_rules(rules: Iterable[RuleContract]) -> None:
+    codes: set[str] = set()
+    names: set[str] = set()
+    for rule in rules:
+        if rule.code in codes:
+            raise ValueError(f"duplicate rule code: {rule.code}")
+        if rule.name in names:
+            raise ValueError(f"duplicate rule name: {rule.name}")
+        codes.add(rule.code)
+        names.add(rule.name)

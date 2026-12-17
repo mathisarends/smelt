@@ -4,13 +4,18 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from smelt.config.models import LayerBinding
+from smelt.config.architecture import LayerBinding
 from smelt.config.patterns import module_matches, module_prefixes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-    from smelt.config.models import LayerConfig, SmeltConfig
+    from smelt.config.architecture import (
+        ArchitectureConfig,
+        FeaturesConfig,
+        LayerConfig,
+    )
+    from smelt.config.models import SmeltConfig
 
 
 class ModuleKind(StrEnum):
@@ -212,23 +217,12 @@ class _Classifier:
         self._wiring = arch.wiring
         self._central = {binding.prefix: binding for binding in arch.module_bindings()}
         self._packages = packages
-        self._layer_paths = sorted(
-            (
-                (layer.path.split("."), name)
-                for name, layer in arch.layers.items()
-                if layer.path is not None
-            ),
-            key=lambda item: -len(item[0]),
-        )
+        self._layer_paths = _layer_paths(arch)
         self._features = arch.features
         self._include_modules = (
             arch.features is not None and arch.features.include_modules
         )
-        self._feature_prefix: list[str] | None = None
-        if arch.features is not None and arch.features.root is not None:
-            self._feature_prefix = arch.features.root.split(".")
-        elif arch.features is not None and arch.features.pattern is not None:
-            self._feature_prefix = arch.features.pattern.split(".")[:-1]
+        self._feature_prefix = _feature_prefix(arch.features)
 
     def classify(self, module: str) -> ModuleInfo:
         if (
@@ -331,3 +325,24 @@ def _feature_package(module: str, rest: list[str]) -> str:
     """The feature package of ``module``, whose segments below it are ``rest``."""
     segments = module.split(".")
     return ".".join(segments[: len(segments) - len(rest)])
+
+
+def _layer_paths(arch: ArchitectureConfig) -> list[tuple[list[str], str]]:
+    """Layer path segments and names, the most specific path first."""
+    return sorted(
+        (
+            (layer.path.split("."), name)
+            for name, layer in arch.layers.items()
+            if layer.path is not None
+        ),
+        key=lambda item: -len(item[0]),
+    )
+
+
+def _feature_prefix(features: FeaturesConfig | None) -> list[str] | None:
+    """The package segments above each feature, when features are declared."""
+    if features is not None and features.root is not None:
+        return features.root.split(".")
+    if features is not None and features.pattern is not None:
+        return features.pattern.split(".")[:-1]
+    return None

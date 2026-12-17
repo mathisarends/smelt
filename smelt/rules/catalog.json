@@ -971,6 +971,26 @@
     }
   },
   {
+    "target": "smelt.rules.structure.comments:ForbiddenComment",
+    "code": "layout/forbidden-comment",
+    "name": "layout/forbidden-comment",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A comment where the package's comments convention forbids it.",
+    "activation": {
+      "description": "style or a package override sets comments to forbid.",
+      "option": "comments",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.import_style:ImportStyle",
     "code": "layout/import-style-convention",
     "name": "layout/import-style-convention",
@@ -1527,6 +1547,22 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "Several test modules in one member define doubles of the same project port.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.outcomes:EchoedExpectation",
+    "code": "tests/echoed-expectation",
+    "name": "tests/echoed-expectation",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "Every outcome check in a test compares a result with a value the test configured itself.",
     "activation": null
   },
   {

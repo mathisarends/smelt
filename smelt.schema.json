@@ -407,14 +407,9 @@
       "description": "Which imports the dependency rules look at.",
       "properties": {
         "type_checking": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "Whether imports under `if TYPE_CHECKING:` count.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking",
-          "type": "string"
+          "description": "Whether imports under `if TYPE_CHECKING:` count."
         },
         "transitive": {
           "default": false,
@@ -431,14 +426,9 @@
           "type": "array"
         },
         "type_checking_cycles": {
+          "$ref": "#/$defs/TypeCheckingEdges",
           "default": "include",
-          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes.",
-          "enum": [
-            "include",
-            "ignore"
-          ],
-          "title": "Type Checking Cycles",
-          "type": "string"
+          "description": "include follows the global type_checking setting; ignore excludes TYPE_CHECKING edges from cycle graphs only, retaining their configured treatment in other boundary checks. The modules scope checks concrete modules; existing scopes aggregate architecture nodes."
         }
       },
       "title": "ImportsConfig",
@@ -736,6 +726,59 @@
             }
           ]
         },
+        "comments": {
+          "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Permission"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/Permission"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "future_annotations": {
           "description": "allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
           "anyOf": [
@@ -807,19 +850,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -834,19 +872,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -1196,19 +1229,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -1223,19 +1251,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -1708,6 +1731,13 @@
       "title": "PackageBoundary",
       "type": "object"
     },
+    "Permission": {
+      "enum": [
+        "allow",
+        "forbid"
+      ],
+      "type": "string"
+    },
     "Policy": {
       "enum": [
         "allow",
@@ -2032,6 +2062,13 @@
       "title": "SourceExclusion",
       "type": "object"
     },
+    "StrEnumValueStyle": {
+      "enum": [
+        "auto",
+        "explicit"
+      ],
+      "type": "string"
+    },
     "StyleConfig": {
       "additionalProperties": false,
       "description": "Project conventions and source-rule settings for matching packages.",
@@ -2268,6 +2305,59 @@
             }
           ]
         },
+        "comments": {
+          "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Permission"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "$ref": "#/$defs/Permission"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected."
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "future_annotations": {
           "description": "allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
           "anyOf": [
@@ -2339,19 +2429,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "allow",
-                    "forbid"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/Permission"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-              "title": "Private Modules"
+              "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
             },
             {
               "type": "object",
@@ -2366,19 +2451,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "allow",
-                            "forbid"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/Permission"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
-                      "title": "Private Modules"
+                      "description": "Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected."
                     },
                     {
                       "not": {
@@ -2728,19 +2808,14 @@
             {
               "anyOf": [
                 {
-                  "enum": [
-                    "auto",
-                    "explicit"
-                  ],
-                  "type": "string"
+                  "$ref": "#/$defs/StrEnumValueStyle"
                 },
                 {
                   "type": "null"
                 }
               ],
               "default": null,
-              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-              "title": "Str Enum Values"
+              "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
             },
             {
               "type": "object",
@@ -2755,19 +2830,14 @@
                     {
                       "anyOf": [
                         {
-                          "enum": [
-                            "auto",
-                            "explicit"
-                          ],
-                          "type": "string"
+                          "$ref": "#/$defs/StrEnumValueStyle"
                         },
                         {
                           "type": "null"
                         }
                       ],
                       "default": null,
-                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
-                      "title": "Str Enum Values"
+                      "description": "StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit."
                     },
                     {
                       "not": {
@@ -3168,6 +3238,13 @@
           "type": "object"
         }
       ]
+    },
+    "TypeCheckingEdges": {
+      "enum": [
+        "include",
+        "ignore"
+      ],
+      "type": "string"
     },
     "TypeDispatchConfig": {
       "additionalProperties": false,
@@ -4103,6 +4180,22 @@
             "error"
           ]
         },
+        "layout/forbidden-comment": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
+          "description": "A comment where the package's comments convention forbids it. Comments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package. Repair: Say in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-comment**\n\nA comment where the package's comments convention forbids it.\n\nComments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package.\n\n**Problem**\n```python\n# The SDK drops the first request after a reconnect, so try twice.\nfor _ in range(2):  # https://github.com/org/sdk/issues/412\n    response = client.fetch()\n\nTIMEOUT = 5  # seconds\n```\n\n**Preferred**\n```python\nfor _ in range(FETCH_ATTEMPTS_AFTER_RECONNECT):\n    response = client.fetch()\n\nTIMEOUT_SECONDS = 5\n```\n\nSay in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-comment` for details.",
+          "examples": [
+            "error"
+          ]
+        },
         "layout/import-style-convention": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -4628,6 +4721,22 @@
             "hint"
           ]
         },
+        "tests/echoed-expectation": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "tests/echoed-expectation: Every outcome check in a test compares a result with a value the test configured itself.",
+          "description": "Every outcome check in a test compares a result with a value the test configured itself. A test that expects exactly what it configured stays green when the behaviour breaks; only broken wiring turns it red. Two forms are recognized. kind mock_return compares a result with <mock>.return_value, or with the same name or literal the test configured as a return value: an assignment to return_value, or return_value= in a recognized Mock, AsyncMock, MagicMock, create_autospec or patch call, including decorators and pytest-mock. kind constructor_argument reads back a keyword argument from a project class the test constructed, x = Cls(k=v) followed by assert x.k == v, when nothing between the two uses x. Only == and is comparisons, unittest assertEqual and assertIs count. A test is reported only when every recognized outcome check is such an echo or a mock interaction assertion; one independent check keeps it. None, booleans, zero and empty literals are too common to count as echoes, and values that differ, such as normalised or derived ones, are never echoes. A callable configured with several values lets the test check which one the subject picks, so none of them counts; neither does the return value of a replaced clock, such as now, time or monotonic, which the subject stamps. Tests named for acceptance, with accept, allow, valid, permit or tolerate in the name, are positive validation tests: constructing the object is their check, so their constructor arguments are not echoes. Defaults copied from the source, positional constructor arguments, fixtures and helpers that configure return values are not inferred. Repair: Delete the test if a public test already covers the behaviour. Otherwise assert behaviour that transforms the input, such as a derived value, a state change at the boundary or a raised error.",
+          "markdownDescription": "**tests/echoed-expectation**\n\nEvery outcome check in a test compares a result with a value the test configured itself.\n\nA test that expects exactly what it configured stays green when the behaviour breaks; only broken wiring turns it red. Two forms are recognized. kind mock_return compares a result with <mock>.return_value, or with the same name or literal the test configured as a return value: an assignment to return_value, or return_value= in a recognized Mock, AsyncMock, MagicMock, create_autospec or patch call, including decorators and pytest-mock. kind constructor_argument reads back a keyword argument from a project class the test constructed, x = Cls(k=v) followed by assert x.k == v, when nothing between the two uses x. Only == and is comparisons, unittest assertEqual and assertIs count. A test is reported only when every recognized outcome check is such an echo or a mock interaction assertion; one independent check keeps it. None, booleans, zero and empty literals are too common to count as echoes, and values that differ, such as normalised or derived ones, are never echoes. A callable configured with several values lets the test check which one the subject picks, so none of them counts; neither does the return value of a replaced clock, such as now, time or monotonic, which the subject stamps. Tests named for acceptance, with accept, allow, valid, permit or tolerate in the name, are positive validation tests: constructing the object is their check, so their constructor arguments are not echoes. Defaults copied from the source, positional constructor arguments, fixtures and helpers that configure return values are not inferred.\n\n**Problem**\n```python\nasync def test_create_page():\n    client = AsyncMock(spec=Client)\n    client.create_page.return_value = page\n    result = await Pages(client).create(title='Plan')\n    assert result is page\n```\n\n**Preferred**\n```python\nasync def test_create_page():\n    client = FakeClient()\n    await Pages(client).create(title='Plan')\n    assert client.pages == [Page(title='Plan', slug='plan')]\n```\n\nDelete the test if a public test already covers the behaviour. Otherwise assert behaviour that transforms the input, such as a derived value, a state change at the boundary or a raised error.\n\nRun `smelt explain tests/echoed-expectation` for details.",
+          "examples": [
+            "warning"
+          ]
+        },
         "tests/excess-patches": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -5092,7 +5201,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: every rule in the layout family",
-          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5148,7 +5257,7 @@
         "tests": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "tests: every rule in the tests family",
-          "description": "tests: every rule in the tests family. Members: tests/duplicate-test-double, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion. Disable or cap active rules; individual entries take precedence.",
+          "description": "tests: every rule in the tests family. Members: tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -5180,7 +5289,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, docs/excess-instruction-words, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, docs/excess-instruction-words, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, tests/duplicate-test-double, tests/echoed-expectation, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mirror-test, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/string-patch-target, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6030,6 +6139,22 @@
             "error"
           ]
         },
+        "layout/forbidden-comment": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
+          "description": "A comment where the package's comments convention forbids it. Comments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package. Repair: Say in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-comment**\n\nA comment where the package's comments convention forbids it.\n\nComments are where code explains or excuses itself. A comment that justifies a workaround is copied next to the next workaround, and prose drifts from the code it describes. Smelt cannot judge whether a comment is relevant, so this rule does not try: under comments: forbid every comment is a finding unless it is recognizably not prose. It reads the # comments of analyzed production modules and test modules. Consecutive comment lines on lines of their own are one finding; a trailing comment is its own. Not reported: a comment that starts with a tool directive in that tool's own syntax, such as noqa: E501, type: ignore[attr-defined], pyright: ignore, pylint: disable=..., mypy: ignore-errors, pragma: no cover, fmt: off, isort: skip, nosec or smelt: ignore[...]. Text after a suppression is its reason, which meta/missing-tool-suppression-reason and meta/missing-suppression-reason govern. Any other text beside a directive is reported: text before it, text after a directive that suppresses nothing, such as fmt: skip, and a prefix without the directive's syntax, such as a type comment other than type: ignore. Also not reported: a shebang or an encoding declaration on the first two lines, and a license header before the first statement whose first line starts with Copyright, (c), SPDX- or Licensed under. Links and issue references get no exception, because a link lets any prose pass beside it: the reason for a workaround belongs in the commit message, open work in an issue. Docstrings and other strings are not comments here. An inline suppression does not hide a finding of this rule, because it would be a comment excusing the code; exceptions are scoped ignore entries in smelt.yml. allow exempts a more specific package.\n\n**Problem**\n```python\n# The SDK drops the first request after a reconnect, so try twice.\nfor _ in range(2):  # https://github.com/org/sdk/issues/412\n    response = client.fetch()\n\nTIMEOUT = 5  # seconds\n```\n\n**Preferred**\n```python\nfor _ in range(FETCH_ATTEMPTS_AFTER_RECONNECT):\n    response = client.fetch()\n\nTIMEOUT_SECONDS = 5\n```\n\nSay in code what the comment says: rename or extract so a name states what the code does, give a value a name or type that carries its meaning, and pin the reason for a special case in a test named after it. Record an exception to another rule as a scoped ignore entry in smelt.yml, open work as an issue, and why the code changed, with any upstream link, in the commit message. Keep a tool directive alone. No source is rewritten. Set style.comments: forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-comment` for details.",
+          "examples": [
+            "error"
+          ]
+        },
         "layout/import-style-convention": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -6624,7 +6749,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: the source rules in the layout family",
-          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6688,7 +6813,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, frameworks/fastapi-canon-contract-in-router, frameworks/forbidden-settings-default, frameworks/prefer-pydantic-model, frameworks/prefer-secret-type, frameworks/redundant-dishka-provider, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/missing-broad-except-reason, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]

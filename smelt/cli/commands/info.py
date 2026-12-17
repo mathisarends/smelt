@@ -13,7 +13,8 @@ from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
 from smelt.config.models import TEST_PARAMETERS
 from smelt.diagnostics.violation import Category
-from smelt.engine.check import CheckOptions, rule_meta, run_check
+from smelt.engine.check import CheckOptions, run_check
+from smelt.engine.rule_selection import rule_meta
 from smelt.engine.rule_settings import (
     RuleSettings,
     RuleStatus,

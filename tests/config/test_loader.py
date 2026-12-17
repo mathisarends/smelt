@@ -6,19 +6,23 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError, discover_config, load_config, parse_config
-from smelt.config.loader import (
-    _load_yaml,  # smelt: ignore[tests/private-access] -- Unit-test this parser boundary.
-)
 from tests.helpers import FIXTURES, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from smelt.config.models import SmeltConfig
 
 MINIMAL = {"version": 3, "project": {"root_packages": ["app"]}}
 
 
 def _with(**sections: object) -> dict[str, object]:
     return {**MINIMAL, **sections}
+
+
+def _loaded(root: Path, policy: str) -> SmeltConfig:
+    write_project(root, {"smelt.yml": policy, "app/__init__.py": ""})
+    return load_config(root / "smelt.yml").config
 
 
 class TestDiscovery:
@@ -121,14 +125,13 @@ class TestParsing:
 
         assert "line " in str(caught.value)
 
-    def test_yaml_merge_can_be_overridden_explicitly(self) -> None:
-        config, _ = parse_config(
-            _load_yaml(
-                "version: 3\nproject: {root_packages: [app]}\n"
-                "architecture:\n  layers:\n"
-                "    domain: &base {path: domain}\n"
-                "    application: {<<: *base, path: application}\n"
-            )
+    def test_yaml_merge_can_be_overridden_explicitly(self, tmp_path: Path) -> None:
+        config = _loaded(
+            tmp_path,
+            "version: 3\nproject: {root_packages: [app]}\n"
+            "architecture:\n  layers:\n"
+            "    domain: &base {path: domain}\n"
+            "    application: {<<: *base, path: application}\n",
         )
 
         assert config.architecture.layers["application"].path == "application"
@@ -202,12 +205,12 @@ class TestParsing:
         ):
             parse_config(raw)
 
-    def test_severity_off_is_not_a_boolean(self) -> None:
-        raw = _load_yaml(
-            "version: 3\nproject: {root_packages: [app]}\nrules:\n  architecture/forbidden-layer-dependency: off\n"
+    def test_severity_off_is_not_a_boolean(self, tmp_path: Path) -> None:
+        config = _loaded(
+            tmp_path,
+            "version: 3\nproject: {root_packages: [app]}\n"
+            "rules:\n  architecture/forbidden-layer-dependency: off\n",
         )
-
-        config, _ = parse_config(raw)
 
         assert config.rules == {"architecture/forbidden-layer-dependency": "off"}
 

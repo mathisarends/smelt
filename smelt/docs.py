@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import DOCS_BASE_URL
-from smelt.engine.check import rule_meta
+from smelt.engine.rule_selection import rule_meta
 from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set, catalog_metadata
 from smelt.rules.renames import migration_catalog
