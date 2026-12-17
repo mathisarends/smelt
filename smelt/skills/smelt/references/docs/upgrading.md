@@ -68,7 +68,8 @@ architecture:
 - Keep each local `third_party.default` unless its value matches the shared
   default. Check that layers with no local policy still have the intended access.
 - Named package and override maps, exclusion lists and cross-feature lists
-  remain valid. If multiple overrides set an option on the same package,
+  remain valid. Only list entries take several `match` targets; a named entry
+  keeps one. If multiple overrides set an option on the same package,
   more literal segments win, then the later declaration. Review ties when
   moving to v4.
 
@@ -78,13 +79,13 @@ optional entry points as well as the finding count.
 
 ## Upgrade to YAML version 3
 
-Smelt 0.25.0 reads only version 3 of `smelt.yml`. Convert the configuration in
+Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.25.0 locally, for example with `uv tool install smelt-cli==0.25.0`.
+1. Install 0.26.0 locally, for example with `uv tool install smelt-cli==0.26.0`.
    If you extend this repository's [house policy](https://github.com/mathisarends/smelt/blob/main/policies/README.md), set
-   its Git tag to `v0.25.0` together with the CLI. A project that extends
+   its Git tag to `v0.26.0` together with the CLI. A project that extends
    a `pkg:` base follows [Upgrade with a policy package](#upgrade-with-a-policy-package)
    instead.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
@@ -109,7 +110,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](https://github.com/mathisarends/smelt/blob/main/docs/proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check --show-hints`.
-5. Update your [hook and CI pins](integrations.md) to 0.25.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.26.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
@@ -121,7 +122,7 @@ extra reviews, change severities or disable individual checks.
 
 ## Remove project-defined rules
 
-The release after 0.25.0 no longer loads project-defined rules. Smelt runs only
+Smelt 0.26.0 no longer loads project-defined rules. It runs only
 its built-in rules and executes no project code. A `smelt.yml` that still
 declares `plugins` is a configuration error, even with an empty list.
 
@@ -144,7 +145,7 @@ Python code can no longer import `Rule`, `calls` or `references` from
 
 ## Remove tests/missing-mirror-test
 
-The release after 0.25.0 removes `tests/missing-mirror-test` without a
+Smelt 0.26.0 removes `tests/missing-mirror-test` without a
 replacement. Delete it from `rules` and `ignore`; until then the configuration
 is rejected. `smelt config migrate` drops it from a version 2 file. Run
 `smelt check --select meta/unused-suppression --fix` to delete it from inline

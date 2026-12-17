@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-17
+
+Version 3 files keep working; YAML version 4 is optional. Two removals need a
+change before you raise your pins:
+[project-defined rules](docs/upgrading.md#remove-project-defined-rules) and
+[`tests/missing-mirror-test`](docs/upgrading.md#remove-testsmissing-mirror-test).
+Entries marked **Compatibility** can change findings under an existing policy.
+
 ### Breaking changes in YAML version 4
 
 `smelt init` now writes `version: 4`. Upgrade the checker and editor schema
@@ -2259,7 +2267,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/mathisarends/smelt/compare/v0.22.1...v0.23.0
