@@ -33,7 +33,7 @@ jobs:
       # Clippy adds debug artifacts, so lint keeps its own cache.
       - uses: Swatinem/rust-cache@v2
         with:
-          save-if: true # TEMP
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
@@ -87,7 +87,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: native
-          save-if: true # TEMP
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
@@ -104,7 +104,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: package
-          save-if: true # TEMP
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
@@ -132,7 +132,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: latency
-          save-if: true # TEMP
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
