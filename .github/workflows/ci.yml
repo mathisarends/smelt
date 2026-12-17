@@ -1,3 +1,5 @@
+# The fast gate for every PR and merge; it should finish within five minutes.
+# full.yml runs the whole Python/OS matrix and every release package.
 name: CI
 
 on:
@@ -5,13 +7,24 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# The shipped profile (thin LTO, one codegen unit) compiles for minutes in every
+# job. These jobs test behavior, so they trade runtime speed for build time.
+env:
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+  CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -31,80 +44,46 @@ jobs:
       - run: uv sync --locked
       - name: Check generated catalog, rule docs and skill references for drift
         run: uv run --frozen python scripts/generate.py --check
-      - run: uv run prek run --all-files --show-diff-on-failure
+      - run: uv run --frozen prek run --all-files --show-diff-on-failure
+      - name: Check the repository against its own policy
+        if: ${{ !cancelled() }}
+        run: uv run --frozen smelt check --strict-coverage --fail-on warning --format github
 
-  hook-latency:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      # The release build of the native client is the same in these jobs.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: native
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/prek
-          key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yml', 'uv.lock') }}
-      - name: Compare staged edit latency against the PR base
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: uv run --frozen python scripts/benchmark_staged_edits.py --base "$BASE_SHA" --output hook-times.json
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: staged-hook-times
-          path: hook-times.json
-
-  check-latency:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      # The release build of the native client is the same in these jobs.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: native
-          save-if: false
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-      - name: Compare check latency against the PR base
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: uv run --frozen python scripts/benchmark_check.py --base "$BASE_SHA" --output check-times.json
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: check-times
-          path: check-times.json
-
+  # The oldest and newest Python on Linux plus one Windows run. In the recorded
+  # history no failure was specific to macOS or to a Python version in between.
+  # Windows starts processes slowly, so two jobs of similar length share the suite;
+  # the second takes whatever the first does not name.
   test:
-    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }})
+    name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.15"
+          - os: windows-latest
+            python-version: "3.14"
+            part: 1 of 2
+            tests: tests/engine tests/rules/structure
+          - os: windows-latest
+            python-version: "3.14"
+            part: 2 of 2
+            tests: tests --ignore=tests/engine --ignore=tests/rules/structure
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     steps:
+      - name: Speed up file access on the disposable Windows runner
+        if: runner.os == 'Windows'
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $true
+          "TMP=$env:RUNNER_TEMP", "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      # The release build of the native client is the same in these jobs.
+      # These jobs compile the same native client.
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: native
@@ -114,81 +93,66 @@ jobs:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      - run: uv run pytest -n auto --cov --cov-report=term-missing
+      - run: uv run --frozen pytest -n auto ${{ matrix.tests }}
 
-  smelt:
+  package:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      # The release build of the native client is the same in these jobs.
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: native
+          shared-key: package
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: cargo test --release --locked
+      - run: uv build --wheel
+      - name: Install and smoke-test the built wheel on Python 3.12
+        run: uv run --no-project --python 3.12 python scripts/smoke_distribution.py dist
+      - name: Install and smoke-test the built wheel on Python 3.15
+        run: uv run --no-project --python 3.15 python scripts/smoke_distribution.py dist
+
+  latency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Both revisions use this profile, so their ratio stays meaningful.
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
+      # The installations share compiled dependencies with the cached target.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: latency
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - uses: actions/cache@v6
         with:
-          path: .smelt_cache
-          key: ${{ runner.os }}-smelt-v2-${{ hashFiles('uv.lock') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-smelt-v2-${{ hashFiles('uv.lock') }}-
-      - run: uv sync --locked
-      - run: uv run smelt check --strict-coverage --fail-on warning --format github
-
-  package:
-    name: Package (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: astral-sh/setup-uv@v7
+          path: ~/.cache/prek
+          key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yml', 'uv.lock') }}
+      # A known hook cache spares the benchmarks a third build, of this checkout.
+      - run: echo "PREK_HOME=$HOME/.cache/prek" >> "$GITHUB_ENV"
+      - name: Compare check latency against the base
+        run: >-
+          uv run --no-project python scripts/benchmark_check.py --base "$BASE_SHA"
+          --installations "$RUNNER_TEMP/installations" --output check-times.json
+      - name: Compare staged edit latency against the base
+        if: ${{ !cancelled() }}
+        run: >-
+          uv run --no-project python scripts/benchmark_staged_edits.py --base "$BASE_SHA"
+          --installations "$RUNNER_TEMP/installations" --output hook-times.json
+      - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          python-version: "3.12"
-      - run: uv build
-      - name: Build the Linux release wheel through the same PyPI-backed path
-        if: runner.os == 'Linux'
-        run: |
-          docker run --rm --volume "${{ github.workspace }}:/io" --workdir /io \
-            quay.io/pypa/manylinux_2_28_x86_64:latest \
-            bash scripts/build_linux_wheel.sh
-      - name: Cross-compile and audit the Linux ARM64 release wheel
-        if: runner.os == 'Linux'
-        run: |
-          docker run --rm --volume "${{ github.workspace }}:/io" --workdir /io \
-            ghcr.io/rust-cross/manylinux_2_28-cross:aarch64 \
-            bash scripts/build_linux_wheel.sh aarch64-unknown-linux-gnu dist/arm64
-      - name: Install and smoke-test the built wheel on Python 3.12
-        run: uv run --no-project --python 3.12 python scripts/smoke_distribution.py dist
-      - name: Install and smoke-test the built wheel on Python 3.15
-        run: uv run --no-project --python 3.15 python scripts/smoke_distribution.py dist
-
-  package-musl:
-    name: Package (musllinux ${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x86_64
-            runner: ubuntu-latest
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build and audit the musllinux release wheel
-        run: |
-          docker run --rm --volume "${{ github.workspace }}:/io" --workdir /io \
-            "quay.io/pypa/musllinux_1_2_${{ matrix.arch }}:latest" \
-            bash scripts/build_linux_wheel.sh "${{ matrix.arch }}-unknown-linux-musl"
-      - name: Install and smoke-test the wheel on Alpine
-        run: |
-          docker run --rm --volume "${{ github.workspace }}:/io" --workdir /io \
-            python:3.12-alpine \
-            sh -c "python -m pip install --disable-pip-version-check --root-user-action=ignore uv && python scripts/smoke_distribution.py dist"
+          name: latency
+          path: "*-times.json"

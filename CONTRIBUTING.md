@@ -336,7 +336,21 @@ uv run pytest -n auto
 Replace placeholders with real paths/rule names. `-n auto` spreads the full suite
 over all cores with pytest-xdist; focused runs do not need it. If source discovery, analysis shared
 by multiple rules, metadata or machine output changes, include its consumers in
-focused validation; CI runs the full supported Python/OS matrix.
+focused validation.
+
+CI has two stages:
+
+- `ci.yml` gates every PR and merge and should stay below five minutes. It runs
+  lint, the strict policy check, the suite on Linux (oldest and newest Python)
+  and Windows, the Rust unit tests, a wheel smoke test and the latency
+  comparison. Its jobs compile the native client with a faster-building profile
+  than the shipped one.
+- `full.yml` runs every supported Python on Linux, Windows and macOS and builds
+  and smoke-tests the release packages, with the shipped profile. It runs nightly, before
+  every publication, and on PRs that change package manifests or package scripts,
+  which includes release preparation. Start it yourself for changes that depend
+  on the platform, such as paths, processes or Git access:
+  `gh workflow run full.yml --ref <branch>`.
 
 Keep one reproducible behavior change per PR where practical. Explain the trigger,
 old/new result, valid counterexample, default/configuration behavior, false-positive
@@ -344,14 +358,14 @@ boundaries and validation. Link related issues or prerequisite PRs. A new report
 format or configuration default deserves explicit compatibility notes. The PR
 template captures these decisions without duplicating the generated rule catalog.
 
-The PR hook-latency job compares the complete pre-commit chain on five fresh
+The latency job compares the complete pre-commit chain on five fresh
 test, rule and core edits per revision and the strict full check after a test edit in disposable source installations. To
 reproduce it locally with committed changes, run
 `uv run python scripts/benchmark_staged_edits.py --base origin/main --output hook-times.json`.
 Setup and the first edit per workload are outside the median. The job fails
 when the candidate median exceeds the base by both 25% and 0.35 seconds.
 
-The check-latency job times `smelt check` itself: the strict full check of the
+The same job times `smelt check` itself: the strict full check of the
 repository and full, staged and changed checks of a generated layered project
 with mirrored tests, package contracts that grant them access and a YAML naming
 policy for deployment manifests. A
@@ -411,7 +425,7 @@ environment name must match the workflow exactly.
    Move `Unreleased` entries to a dated version section and update the changelog's
    comparison links. Bump matching versions in `pyproject.toml` and `Cargo.toml`,
    run `uv lock` and `cargo check` to refresh both lockfiles, and merge the release
-   preparation into `main` after CI passes. Each release needs a new PyPI version.
+   preparation into `main` after CI and the full validation pass. Each release needs a new PyPI version.
 2. From an up-to-date, clean `main` checkout, create and push the corresponding tag.
    For example, after merging version `0.8.0`:
 
@@ -425,10 +439,11 @@ environment name must match the workflow exactly.
 3. Follow the `Publish to PyPI` run in
    [GitHub Actions](https://github.com/mathisarends/smelt/actions/workflows/release.yml).
    The workflow requires the tagged commit to be reachable from `main` and the tag
-   to equal `v` followed by the package version. It runs prek, pytest and
-   Smelt, validates a source distribution outside the checkout, then builds native
-   Linux x86_64/aarch64, Windows x86_64 and macOS x86_64/aarch64 wheels. CI also
-   installs and exercises native wheels on Linux, Windows and macOS. The release
+   to equal `v` followed by the package version. In parallel it runs the test
+   matrix of `full.yml`, runs prek, the Rust unit tests and Smelt, validates a
+   source distribution outside the checkout, and builds native
+   Linux x86_64/aarch64, Windows x86_64 and macOS x86_64/aarch64 wheels.
+   Publishing waits for all of them. The release
    workflow also smoke-tests its exact Linux x86_64, Windows x86_64 and macOS
    aarch64 wheels before uploading them for publication; the other targets are
    cross-compiled. A separate job downloads the validated release artifacts and publishes them
@@ -451,7 +466,7 @@ All Linux release wheels use `scripts/build_linux_wheel.sh`. The glibc wheels
 build in the PyPA manylinux 2.28 container (x86_64) or the rust-cross manylinux
 2.28 container (ARM64). The musl wheels build natively in the PyPA musllinux 1.2
 containers. The script installs pinned `maturin[patchelf]` from PyPI, avoiding
-the GitHub Release archive download used by maturin-action. CI builds and audits
+the GitHub Release archive download used by maturin-action. `full.yml` builds and audits
 all four targets with the same script, smoke-tests the native x86_64 glibc wheel
 and installs both musl wheels on Alpine before release.
 Keep the explicit compatibility audits and update the tool pin in the script
