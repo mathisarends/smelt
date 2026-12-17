@@ -34,14 +34,13 @@ before-and-after example.
 
 ### Other changes
 
-- New `docs` family with the opt-in
-  [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md):
-  every `AGENTS.md` and `CLAUDE.md` below the project root, together with the
-  Markdown files it imports through `@path`, must fit a word budget. Enable it
-  with `rules: {docs/excess-instruction-words: {max: 500}}`; the limit is
-  project-wide. Staged and changed checks now read Markdown files from Git. A
-  file that is already over the budget is reported again for every 50 words it
-  gains beyond its debt or comparison base.
+- New opt-in
+  [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md),
+  the first rule of the new `docs` family: each `AGENTS.md` and `CLAUDE.md`,
+  including the Markdown files it imports through `@path`, must fit a word
+  budget. Enable it with `rules: {docs/excess-instruction-words: {max: 500}}`.
+  It is an error by default. Staged and changed checks now read Markdown files
+  from Git.
 - **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
   runs project code or exports `Rule`, `calls` and `references` from
   `smelt.rules`; the empty `project` rule family went with them. A policy that
