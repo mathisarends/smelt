@@ -1,13 +1,15 @@
-//! tests/private-access to tests/nondeterministic-data, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
+//! tests/private-access to tests/nondeterministic-data, tests/echoed-expectation, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
 pub(in crate::checker) mod fixtures;
 mod skips;
 
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
-    TestModule, call_only_async_mocks, helper_outcome_review, independent_case_loops,
-    inline_cleanups, parameter_branches, repeated_cleanup, unbounded_waits, vacuous_outcomes,
+    TestModule, call_only_async_mocks, echoed_expectations, helper_outcome_review,
+    independent_case_loops, inline_cleanups, parameter_branches, repeated_cleanup, unbounded_waits,
+    vacuous_outcomes,
 };
+use crate::checker::analysis::unparse::unparse;
 use crate::checker::config::TestPolicy;
 use crate::checker::patterns::PathPattern;
 use crate::checker::settings::CatalogRule;
@@ -19,7 +21,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 16] = [
+pub const TEST_RULES: [&str; 17] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -36,6 +38,7 @@ pub const TEST_RULES: [&str; 16] = [
     "tests/fixture-shadowing",
     "tests/parameter-dependent-branch",
     "tests/inline-cleanup",
+    "tests/echoed-expectation",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -170,6 +173,7 @@ pub fn check(
         "tests/excess-patches" => excess_patches(&report, project),
         "tests/missing-outcome-check" => missing_outcomes(&report, project),
         "tests/vacuous-assertion" => vacuous_assertions(&report, project),
+        "tests/echoed-expectation" => echoes(&report, project),
         "tests/unbounded-wait" => unbounded(&report, project),
         "tests/independent-case-loop" => case_loops(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
@@ -473,6 +477,41 @@ fn vacuous_assertions(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec
             module.function_line(test.node),
             json!({"test": test.name, "evidence": evidence}),
             hint,
+        ));
+    }
+    found
+}
+
+fn echoes(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> {
+    let module = report.module;
+    let source = module.parsed.text.text.as_str();
+    let mut found = Vec::new();
+    for test in &module.tests {
+        let Some(review) = echoed_expectations(test, module, &project.policy.assertion_helpers)
+        else {
+            continue;
+        };
+        let echoes: Vec<Value> = review
+            .echoes
+            .iter()
+            .map(|echo| {
+                json!({
+                    "line": module.line(echo.offset),
+                    "kind": echo.kind.label(),
+                    "value": unparse(source, echo.value),
+                })
+            })
+            .collect();
+        found.push(report.at_line(
+            format!("{} only checks values it configured itself", test.name),
+            module.function_line(test.node),
+            json!({
+                "test": test.name,
+                "kind": review.echoes[0].kind.label(),
+                "echoes": echoes,
+                "interaction_assertions": review.interactions,
+            }),
+            "Delete the test, or assert behaviour that transforms its input.",
         ));
     }
     found

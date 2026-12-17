@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
+  reports tests whose every outcome check compares a result with a value the
+  test configured itself: a mock's `return_value` (`kind: mock_return`) or a
+  keyword argument read back from a project class the test constructed
+  (`kind: constructor_argument`). Such a test stays green when the behaviour
+  breaks; delete it, or assert behaviour that transforms the input. One
+  independent check keeps a test. Several values configured for one callable,
+  replaced clocks and positive validation tests named for acceptance are not
+  reported. Enable it with `rules: {tests/echoed-expectation: warning}`.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only

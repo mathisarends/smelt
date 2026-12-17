@@ -427,6 +427,16 @@ impl<'a, 's> TestVisitor<'a, 's> {
             Stmt::Assign(node) => {
                 self.visit_expression(&node.value);
                 let binding = self.value_binding(&node.value, false);
+                if node.value.is_call_expr()
+                    && binding.as_ref().is_some_and(|item| {
+                        item.kind == Kind::Instance
+                            && item.provenance == "constructor"
+                            && self.constructors.contains(&item.qualified)
+                    })
+                    && let Some(function) = self.current()
+                {
+                    function.constructions.insert(expression_key(&node.value));
+                }
                 for target in &node.targets {
                     self.visit_expression(target);
                     self.forget_mock_spec(target);
