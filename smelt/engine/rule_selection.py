@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from smelt.analysis.errors import InvalidOptionError
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.report import RuleMeta
+from smelt.diagnostics.report import RuleActivation, RuleMeta
 from smelt.diagnostics.violation import Severity, docs_url
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.renames import retired_hint
@@ -99,7 +99,7 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         docs_url=docs_url(rule.code, rule.category),
         requires=tuple(requires),
         config=rule.explain().config,
-        activation={"mode": mode, "description": description},
+        activation=RuleActivation(mode, description),
         scope=getattr(rule, "scope", "source"),
         fix=getattr(rule, "fix_availability", FixAvailability.NONE),
     )

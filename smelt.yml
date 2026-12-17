@@ -174,7 +174,7 @@ rules:
   modeling/duplicate-class-name: warning
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
-  modeling/mutable-field-in-frozen-dataclass: hint
+  modeling/mutable-field-in-frozen-dataclass: warning
   modeling/parallel-record-fields: hint
   modeling/prefer-error-name: error
   modeling/prefer-project-base-class: error

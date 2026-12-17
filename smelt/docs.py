@@ -157,7 +157,7 @@ def _rule_page(rule: RuleContract) -> str:
         doc.summary,
         "",
         f"- **Category:** {meta.category.value}",
-        f"- **Activation:** {meta.activation['mode']} — {meta.activation['description']}",
+        f"- **Activation:** {meta.activation.mode} — {meta.activation.description}",
         f"- **Severity when active:** {meta.default_severity.value}",
         f"- **Automatic fix:** {_FIX_AVAILABILITY[meta.fix]}",
         f"- **Guide:** {doc.canonical}",
@@ -215,7 +215,7 @@ def _rule_index(rules: list[RuleContract]) -> str:
         meta = rule_meta(rule)
         lines.append(
             f"| [{rule.name}]({rule.name}.md) | "
-            f"{meta.category.value} | {meta.activation['mode']} | {meta.default_severity.value} |"
+            f"{meta.category.value} | {meta.activation.mode} | {meta.default_severity.value} |"
         )
     lines += ["", "`smelt rules` prints the same catalog in the terminal."]
     return "\n".join(lines) + "\n"

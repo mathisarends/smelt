@@ -8,6 +8,7 @@ from smelt.analysis.errors import InvalidOptionError
 from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
+from smelt.diagnostics.report import RuleActivation
 from smelt.diagnostics.violation import Severity
 from smelt.engine.rule_selection import active_rules, rule_meta, selected_codes
 from smelt.rules.activation import PolicyActivation
@@ -113,13 +114,13 @@ class TestRuleMeta:
         defaults = {
             rule.code
             for rule in RULES.rules
-            if rule_meta(rule).activation["mode"] == "default"
+            if rule_meta(rule).activation.mode == "default"
         }
 
         assert defaults == set(_active({}))
 
     def test_catalog_exposes_every_rule_activation_decision(self) -> None:
-        modes = {rule.code: rule_meta(rule).activation["mode"] for rule in RULES.rules}
+        modes = {rule.code: rule_meta(rule).activation.mode for rule in RULES.rules}
 
         assert set(modes.values()) == {"default", "policy", "explicit"}
         for rule in RULES.rules:
@@ -134,8 +135,8 @@ class TestRuleMeta:
         rule = RULES.lookup("tests/missing-mirror-test")
         assert rule is not None
 
-        assert rule_meta(rule).activation == {
-            "mode": "explicit",
-            "description": "Enable by rule setting or --select. "
+        assert rule_meta(rule).activation == RuleActivation(
+            "explicit",
+            "Enable by rule setting or --select. "
             "It finds nothing unless tests.layout is mirror.",
-        }
+        )
