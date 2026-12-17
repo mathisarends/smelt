@@ -1,6 +1,13 @@
-# Shared rule settings for the maintainer's Python projects.
+# Shared conventions and rule settings for the maintainer's Python projects.
 # A project extends it with `extends: [pkg:house_policy/base.yml]` and adds
-# its own layers, packages and test layout; its own rules entries win.
+# its own layers, packages and test layout; its own style and rules entries win.
+
+style:
+  # Code explains itself. Only license headers, tool directives and the contracts
+  # of Protocols and abstract classes are written as prose.
+  comments: forbid
+  docstrings: interfaces
+  module_docstrings: forbid
 
 rules:
   # Import cycles and complete source classification.
@@ -30,7 +37,6 @@ rules:
   idioms/duplicate-narrowing-assert: error
   typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning
-  idioms/missing-broad-except-reason: error
   layout/missing-interface-docstring: warning
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: error
