@@ -44,6 +44,8 @@ pub struct Request {
     pub rule_sources: Vec<String>,
     /// The max of the root `meta/uncovered-package-facade` entry, else 2.
     pub max_uncovered_facade_callers: usize,
+    /// The max of the root `docs/excess-instruction-words` entry.
+    pub max_instruction_words: Option<u64>,
     pub ignore_entries: Vec<IgnoreEntry>,
     /// The top-level packages of the workspace root (`""`) and of each member.
     pub workspace_packages: BTreeMap<String, Vec<String>>,
@@ -174,6 +176,7 @@ impl Request {
             origins: loaded.origins.clone(),
             rule_sources: loaded.rule_sources.clone(),
             max_uncovered_facade_callers,
+            max_instruction_words: policy["rules"]["docs/excess-instruction-words"]["max"].as_u64(),
             select,
             strict_coverage: load::strict_coverage(policy),
             project: Project {

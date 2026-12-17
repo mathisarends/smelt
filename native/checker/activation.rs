@@ -188,6 +188,12 @@ fn layers(config: &Value) -> impl Iterator<Item = &Value> {
         .flat_map(|layers| layers.values())
 }
 
+fn max_instruction_words(config: &Value) -> bool {
+    config["rules"]["docs/excess-instruction-words"]
+        .get("max")
+        .is_some_and(|max| !max.is_null())
+}
+
 fn max_patches_per_test(config: &Value) -> bool {
     let rules = &config["rules"];
     rules["tests/excess-patches"]
@@ -217,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 38] = [
+static POLICIES: [(&str, Activation); 39] = [
     (
         "layout/file-name-convention",
         config(|config| {
@@ -384,6 +390,10 @@ static POLICIES: [(&str, Activation); 38] = [
         config(|config| truthy(&config["tests"]["forbidden_mock_paths"])),
     ),
     ("tests/excess-patches", config(max_patches_per_test)),
+    (
+        "docs/excess-instruction-words",
+        config(max_instruction_words),
+    ),
     (
         "tests/inline-cleanup",
         Activation {

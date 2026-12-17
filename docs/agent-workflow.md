@@ -49,6 +49,24 @@ contents are not part of this repository's staged snapshot.
 
 `--staged --fix` is rejected: fix working files, stage the edits and retry.
 
+## Budget the instruction files
+
+Agents load `AGENTS.md` and `CLAUDE.md` into every session and add to them far
+more often than they delete. Give them a word budget:
+
+```yaml
+rules:
+  docs/excess-instruction-words: {max: 500}
+```
+
+Each file counts together with the Markdown files it imports through `@path`,
+so a `CLAUDE.md` that imports `AGENTS.md` carries both. Keep the instructions
+that need judgment and leave everything the policy enforces to
+`smelt context --guide`.
+
+A file that is already over the budget can go into debt. Debt and `--changed`
+accept its current size only: each further 50 words are a new finding.
+
 ## Keep a deliberate public API
 
 visibility/prefer-private-symbol means no external use was observed in the analyzed code. It does not prove

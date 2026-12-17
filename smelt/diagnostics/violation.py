@@ -37,6 +37,7 @@ class Category(StrEnum):
     IDIOMS = "idioms"
     FRAMEWORKS = "frameworks"
     TESTS = "tests"
+    DOCS = "docs"
     META = "meta"
 
 

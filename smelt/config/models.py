@@ -127,6 +127,7 @@ LIMIT_RULES = {
     "max_constructor_parameters": "complexity/excess-constructor-parameters",
     "max_patches_per_test": "tests/excess-patches",
     "max_uncovered_facade_callers": "meta/uncovered-package-facade",
+    "max_instruction_words": "docs/excess-instruction-words",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -1034,6 +1035,11 @@ class SmeltConfig(FrozenInputModel):
     def max_patches_per_test(self) -> int | None:
         """The max of the root tests/excess-patches entry."""
         return _rule_limits(self.rules).get("max_patches_per_test")
+
+    @property
+    def max_instruction_words(self) -> int | None:
+        """The max of the root docs/excess-instruction-words entry."""
+        return _rule_limits(self.rules).get("max_instruction_words")
 
     @property
     def max_uncovered_facade_callers(self) -> int:

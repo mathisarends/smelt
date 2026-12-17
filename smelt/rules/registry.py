@@ -104,6 +104,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
     "smelt.rules.structure.file_naming:FileNameConvention",
+    "smelt.rules.structure.instructions:ExcessInstructionWords",
     "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",
     "smelt.rules.structure.callables:PreferCallableInstance",
     "smelt.rules.structure.constants:PrivateClassConstant",

@@ -16,6 +16,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RULES_SINCE_V3 = frozenset(
     {
         "complexity/unused-definition",
+        "docs/excess-instruction-words",
         "layout/forbidden-comment",
         "tests/echoed-expectation",
         "tests/stubbed-subject",
