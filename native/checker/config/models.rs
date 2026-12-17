@@ -12,12 +12,14 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 18] = [
+pub const POLICY_FIELDS: [&str; 20] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
     "comments",
+    "docstrings",
+    "docstring_readers",
     "future_annotations",
     "private_modules",
     "forbidden_class_affixes",
@@ -1063,6 +1065,23 @@ fn reexport_names(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn docstring_readers(value: &mut Value) -> Result<(), String> {
+    if value.is_null() {
+        return Ok(());
+    }
+    for name in strings(value) {
+        if !name.contains('.') || !DOTTED.is_match(name) {
+            return Err(format!(
+                "docstring_readers entries must be qualified names: {}",
+                str_repr(name)
+            ));
+        }
+    }
+    let names = strings(value).into_iter().map(str::to_owned).collect();
+    *value = unique(names);
+    Ok(())
+}
+
 fn class_affixes(value: &mut Value) -> Result<(), String> {
     if value.is_null() {
         return Ok(());
@@ -1118,6 +1137,12 @@ fn policy_fields() -> Vec<Field> {
             Ty::Lit(&["allow", "forbid", "require"]),
         ),
         optional("comments", Ty::Lit(&["allow", "forbid"])),
+        optional("docstrings", Ty::Lit(&["allow", "interfaces", "forbid"])),
+        with_default(
+            "docstring_readers",
+            checked(opt(list(Ty::Str)), docstring_readers),
+            Value::Null,
+        ),
         optional(
             "future_annotations",
             Ty::Lit(&["allow", "forbid", "when-needed"]),

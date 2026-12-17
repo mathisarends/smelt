@@ -20,6 +20,8 @@ type PolicyOption = Literal[
     "reexports",
     "module_docstrings",
     "comments",
+    "docstrings",
+    "docstring_readers",
     "future_annotations",
     "private_modules",
     "forbidden_class_affixes",
@@ -293,6 +295,8 @@ def describe_contract(
     for key in (
         "module_docstrings",
         "comments",
+        "docstrings",
+        "docstring_readers",
         "future_annotations",
         "reexports",
         "private_modules",

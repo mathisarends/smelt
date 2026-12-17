@@ -41,6 +41,7 @@ Setting an option enables its rule:
 | `module_import_exemptions` | complexity/excess-module-imports | `[facades, composition_root]` |
 | `module_docstrings` | layout/module-docstring-convention | none |
 | `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
+| `docstrings`, `docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | none |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -906,6 +907,44 @@ ignore:
     paths: [src/app/vendor/parser.py]
     reason: The vendored parser keeps its upstream comments.
 ```
+
+## Docstrings
+
+`docstrings` governs class and function docstrings with
+[layout/forbidden-docstring](rules/layout/forbidden-docstring.md). Module
+docstrings keep their own `module_docstrings` convention.
+
+```yaml
+style:
+  docstrings: interfaces
+  docstring_readers: [harnessed.tool, pydantic.BaseModel]
+overrides:
+  published-client:
+    match: app.client
+    style: {docstrings: allow}
+```
+
+- `interfaces` keeps the contract an interface states for its implementations:
+  a class deriving from `typing.Protocol` with all its members, and an abstract
+  class (deriving from `abc.ABC`, using `abc.ABCMeta` or declaring an
+  `abstractmethod`) with its abstract methods. It reports every other class and
+  function docstring in analyzed production and test modules, including the
+  concrete methods of an abstract class and the classes that implement an
+  interface, so the contract is written once. It also reports every string
+  statement outside a docstring position, such as attribute docstrings, the
+  strings after a field that Python discards; a Protocol keeps those too.
+- `forbid` reports the docstrings of interfaces as well. Where
+  [layout/missing-interface-docstring](rules/layout/missing-interface-docstring.md)
+  is on, `forbid` is a configuration error: no code satisfies both.
+- `allow` exempts a more specific package.
+
+`docstring_readers` lists qualified decorators and base classes that read a
+docstring at runtime, such as a tool decorator that uses it as the tool
+description or a model base class that puts it into a JSON schema. A function
+they decorate keeps its docstring, and so does a class derived from them,
+directly or through project classes, including its attribute docstrings. Other
+runtime readers, such as `argparse` reading `__doc__`, need a scoped `ignore`
+entry or a string constant.
 
 ## Definition order with execution dependencies
 

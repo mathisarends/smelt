@@ -94,6 +94,19 @@ before-and-after example.
   function, directly or through a local name. `patch` without `autospec` stays
   out: a string target's kind is unknown and the patch rules report those lines.
   **Compatibility:** projects with this rule enabled see more findings.
+- `style.docstrings` enables
+  [layout/forbidden-docstring](docs/rules/layout/forbidden-docstring.md) for
+  class and function docstrings in production and test modules. `interfaces`
+  keeps only the contracts of interfaces: a `Protocol` with all its members and
+  an abstract class with its abstract methods. It reports the docstrings of
+  implementations and every other class and function, and every string
+  statement outside a docstring position, including attribute docstrings.
+  `forbid` reports the interfaces too; together with
+  `layout/missing-interface-docstring`, which requires their docstrings, it is a
+  configuration error. `style.docstring_readers` lists decorators and base
+  classes that read docstrings at runtime, such as tool decorators or
+  `pydantic.BaseModel`; their definitions keep their docstrings.
+  `docstrings: allow` exempts a package.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only

@@ -83,6 +83,8 @@ impl FacadePolicy {
 pub struct PolicyOrigin<'a> {
     pub contract: &'a str,
     pub label: String,
+    /// The configuration section that sets the option.
+    pub location: &'a str,
     pub value: &'a Value,
 }
 
@@ -189,12 +191,18 @@ impl<'a> Contracts<'a> {
             return Some(PolicyOrigin {
                 contract: contract.name,
                 label: format!("contract \"{}\"", contract.name),
+                location: contract
+                    .spec
+                    .style_location
+                    .as_deref()
+                    .unwrap_or(contract.name),
                 value,
             });
         }
         self.project.option(option).map(|value| PolicyOrigin {
             contract: PROJECT_POLICY,
             label: PROJECT_POLICY.to_owned(),
+            location: PROJECT_POLICY,
             value,
         })
     }

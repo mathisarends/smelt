@@ -4,6 +4,7 @@ mod class_names;
 mod coverage;
 mod declared_public;
 mod deep_reexports;
+mod docstrings;
 mod duplicate_functions;
 mod enum_values;
 mod error_names;
@@ -47,7 +48,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 30] = [
+pub const STRUCTURE_RULES: [&str; 31] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -78,12 +79,14 @@ pub const STRUCTURE_RULES: [&str; 30] = [
     "visibility/foreign-private-access",
     "api/deep-reexport",
     "api/foreign-reexport",
+    "layout/forbidden-docstring",
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 5] = [
+pub const TEST_READING_RULES: [&str; 6] = [
     "api/prefer-facade-import",
     "complexity/unused-definition",
+    "layout/forbidden-docstring",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
     "visibility/prefer-private-symbol",
@@ -256,6 +259,7 @@ fn rule_findings<'r>(
             "visibility/foreign-private-access" => private_access::check(context),
             "api/deep-reexport" => deep_reexports::check(context),
             "api/foreign-reexport" => foreign_reexports::check(context),
+            "layout/forbidden-docstring" => docstrings::check(context),
             _ => Vec::new(),
         };
         for finding in raised {

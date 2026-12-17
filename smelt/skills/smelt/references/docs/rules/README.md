@@ -58,6 +58,7 @@
 | [layout/definition-order](layout/definition-order.md) | layout | explicit | error |
 | [layout/file-name-convention](layout/file-name-convention.md) | layout | policy | error |
 | [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy | error |
+| [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy | error |
 | [layout/import-style-convention](layout/import-style-convention.md) | layout | policy | error |
 | [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit | warning |
 | [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit | warning |

@@ -152,6 +152,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.headers:MisplacedModuleLogger",
     "smelt.rules.structure.comments:RedundantComment",
     "smelt.rules.structure.comments:ForbiddenComment",
+    "smelt.rules.structure.docstrings:ForbiddenDocstring",
     "smelt.rules.testing.location:MisplacedTestFile",
     "smelt.rules.testing.private_access:PrivateTestAccess",
     "smelt.rules.testing.mocking:ForbiddenTestMock",

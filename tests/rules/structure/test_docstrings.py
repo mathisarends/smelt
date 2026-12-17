@@ -1,0 +1,414 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from smelt.config import load_config
+from smelt.config.errors import ConfigError
+from smelt.engine.guide import build_guide, resolve_guide_target
+from smelt.engine.native_core import project_context
+from tests.helpers import check, violations, write_project
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from smelt.diagnostics.violation import Violation
+
+CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+FORBID = CONFIG + "style: {docstrings: forbid}\n"
+INTERFACES = CONFIG + "style: {docstrings: interfaces}\n"
+
+
+def _project(root: Path, files: dict[str, str], *, config: str = FORBID) -> None:
+    write_project(root, {"smelt.yml": config, "app/__init__.py": "", **files})
+
+
+def _found(root: Path) -> list[tuple[str | None, int | None, str, str | None]]:
+    return [
+        (v.path, v.line, *_kind(v))
+        for v in violations(root)
+        if v.code == "layout/forbidden-docstring"
+    ]
+
+
+def _kind(violation: Violation) -> tuple[str, str | None]:
+    assert violation.expected is not None
+    return violation.expected["kind"], violation.expected["definition"]
+
+
+def test_forbid_reports_docstrings_and_strings_used_as_comments(
+    tmp_path: Path,
+) -> None:
+    _project(
+        tmp_path,
+        {
+            "app/orders.py": (
+                '"""Orders."""\n'
+                "class Order:\n"
+                '    """An order."""\n'
+                "    total: int = 0\n"
+                '    """The total in cents."""\n\n'
+                "    def pay(self):\n"
+                '        """Pay it."""\n'
+                "        x = 1\n"
+                '        "a note"\n'
+                "        return x\n\n"
+                "if True:\n"
+                '    "a block note"\n'
+            )
+        },
+    )
+
+    assert _found(tmp_path) == [
+        ("app/orders.py", 3, "docstring", "Order"),
+        ("app/orders.py", 5, "attribute", None),
+        ("app/orders.py", 8, "docstring", "pay"),
+        ("app/orders.py", 10, "string", None),
+        ("app/orders.py", 14, "string", None),
+    ]
+
+
+def test_finding_explains_where_the_content_belongs(tmp_path: Path) -> None:
+    _project(tmp_path, {"app/orders.py": 'def pay():\n    """Pay."""\n'})
+
+    [finding] = violations(tmp_path)
+
+    assert (finding.code, finding.message) == (
+        "layout/forbidden-docstring",
+        "style forbids docstrings",
+    )
+    assert finding.hint is not None
+    assert finding.hint.startswith("Say it in the name, the types and a test")
+    assert "style.docstring_readers" in finding.hint
+
+
+def test_test_modules_are_checked_too(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        {
+            "app/orders.py": "x = 1\n",
+            "tests/test_orders.py": 'def test_pay():\n    """Paying works."""\n',
+        },
+        config=INTERFACES,
+    )
+
+    assert _found(tmp_path) == [("tests/test_orders.py", 2, "docstring", "test_pay")]
+
+
+def test_interfaces_reports_an_exported_definition(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        {
+            "app/__init__.py": "from .orders import Order\n__all__ = ['Order']\n",
+            "app/orders.py": (
+                "class Order:\n"
+                '    """An order."""\n'
+                "    total: int = 0\n"
+                '    """The total in cents."""\n\n'
+                "    def pay(self):\n"
+                '        """Pay it."""\n'
+            ),
+        },
+        config=INTERFACES,
+    )
+
+    assert _found(tmp_path) == [
+        ("app/orders.py", 2, "docstring", "Order"),
+        ("app/orders.py", 4, "attribute", None),
+        ("app/orders.py", 7, "docstring", "pay"),
+    ]
+    assert {v.message for v in violations(tmp_path)} == {
+        "style keeps attribute docstrings only on Protocols",
+        "style keeps docstrings only on interfaces",
+    }
+
+
+PROTOCOL = (
+    "{imports}\n"
+    "\n"
+    "class Sink({base}):\n"
+    '    """Receives events in order."""\n'
+    "    name: str\n"
+    '    """Shown in logs."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event; raising fails the run."""\n'
+    "    def __call__(self, event):\n"
+    '        """Deliver like emit."""\n'
+    "\n"
+    "class MemorySink(Sink):\n"
+    '    """Keeps events in memory."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event."""\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("imports", "base"),
+    [
+        ("from typing import Protocol", "Protocol"),
+        ("import typing", "typing.Protocol"),
+        ("from typing import Protocol, TypeVar; T = TypeVar('T')", "Protocol[T]"),
+        ("import typing_extensions", "typing_extensions.Protocol"),
+    ],
+)
+def test_interfaces_keeps_the_contract_of_a_protocol_but_not_its_implementation(
+    tmp_path: Path, imports: str, base: str
+) -> None:
+    source = PROTOCOL.format(imports=imports, base=base)
+    write_project(
+        tmp_path,
+        {"smelt.yml": INTERFACES, "app/__init__.py": "", "app/ports.py": source},
+    )
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 13, "docstring", "MemorySink"),
+        ("app/ports.py", 15, "docstring", "emit"),
+    ]
+
+
+ABSTRACT = (
+    "import abc\n"
+    "from abc import ABC, abstractmethod\n"
+    "\n"
+    "class Base(ABC):\n"
+    "    pass\n"
+    "\n"
+    "class Store({header}):\n"
+    '    """Keeps orders."""\n'
+    "    {decorator}\n"
+    "    def save(self, order):\n"
+    '        """Persist it; raises Conflict on a stale version."""\n'
+    "    def save_all(self, orders):\n"
+    '        """Save each order."""\n'
+    "\n"
+    "class SqlStore(Store):\n"
+    '    """Stores orders in SQL."""\n'
+    "    def save(self, order):\n"
+    '        """Persist it."""\n'
+)
+
+
+@pytest.mark.parametrize(
+    ("header", "decorator"),
+    [
+        ("ABC", "@abstractmethod"),
+        ("metaclass=abc.ABCMeta", "@abc.abstractmethod"),
+        ("Base", "@abstractmethod"),
+    ],
+)
+def test_interfaces_keeps_abstract_methods_but_not_concrete_ones_or_implementations(
+    tmp_path: Path, header: str, decorator: str
+) -> None:
+    source = ABSTRACT.format(header=header, decorator=decorator)
+    write_project(
+        tmp_path,
+        {"smelt.yml": INTERFACES, "app/__init__.py": "", "app/ports.py": source},
+    )
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 13, "docstring", "save_all"),
+        ("app/ports.py", 16, "docstring", "SqlStore"),
+        ("app/ports.py", 18, "docstring", "save"),
+    ]
+
+
+PORT = (
+    "from typing import Protocol\n\n"
+    "class Sink(Protocol):\n"
+    '    """Receives events."""\n'
+    "    def emit(self, event):\n"
+    '        """Deliver one event."""\n'
+)
+
+
+def test_forbid_reports_interfaces_too(tmp_path: Path) -> None:
+    _project(tmp_path, {"app/ports.py": PORT}, config=FORBID)
+
+    assert _found(tmp_path) == [
+        ("app/ports.py", 4, "docstring", "Sink"),
+        ("app/ports.py", 6, "docstring", "emit"),
+    ]
+
+
+def test_an_interface_in_a_test_module_keeps_its_contract(tmp_path: Path) -> None:
+    _project(tmp_path, {"tests/test_ports.py": PORT}, config=INTERFACES)
+
+    assert _found(tmp_path) == []
+
+
+REQUIRED = "rules: {layout/missing-interface-docstring: warning}\n"
+
+
+def test_interfaces_agrees_with_the_rule_that_requires_interface_docstrings(
+    tmp_path: Path,
+) -> None:
+    undocumented = PORT.replace('        """Deliver one event."""', "        ...")
+    _project(tmp_path, {"app/ports.py": undocumented}, config=INTERFACES + REQUIRED)
+    assert [v.code for v in violations(tmp_path)] == [
+        "layout/missing-interface-docstring"
+    ]
+
+    write_project(tmp_path, {"app/ports.py": PORT})
+
+    assert violations(tmp_path) == []
+
+
+LEGACY = "overrides:\n  legacy: {match: app.legacy, %s}\n"
+
+
+@pytest.mark.parametrize(
+    ("config", "location"),
+    [
+        (FORBID + REQUIRED, r"style\.docstrings"),
+        (
+            CONFIG + REQUIRED + LEGACY % "style: {docstrings: forbid}",
+            r"overrides\.legacy\.docstrings",
+        ),
+        (
+            FORBID + LEGACY % "rules: {layout/missing-interface-docstring: hint}",
+            r"style\.docstrings",
+        ),
+    ],
+)
+def test_forbid_contradicts_the_rule_that_requires_interface_docstrings(
+    tmp_path: Path, config: str, location: str
+) -> None:
+    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=config)
+
+    with pytest.raises(
+        ConfigError,
+        match=f"{location}.*forbid contradicts layout/missing-interface-docstring",
+    ):
+        check(tmp_path)
+
+
+def test_forbid_and_the_interface_rule_may_govern_separate_packages(
+    tmp_path: Path,
+) -> None:
+    off = LEGACY % (
+        "style: {docstrings: forbid}, rules: {layout/missing-interface-docstring: off}"
+    )
+    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=CONFIG + REQUIRED + off)
+
+    assert violations(tmp_path) == []
+
+
+READERS = FORBID.replace(
+    "style: {docstrings: forbid}",
+    "style: {docstrings: forbid, docstring_readers: [harnessed.tool, pydantic.BaseModel]}",
+)
+
+
+def test_docstrings_that_code_reads_at_runtime_stay(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        {
+            "app/base.py": (
+                "from pydantic import BaseModel\n\n"
+                "class Input(BaseModel):\n"
+                '    """Tool input."""\n'
+                "    query: str\n"
+                '    """What to search for."""\n'
+            ),
+            "app/tools.py": (
+                "import harnessed\n"
+                "from harnessed import tool\n"
+                "from app.base import Input\n\n"
+                "@tool\n"
+                "def search(query: str) -> str:\n"
+                '    """Search the web."""\n\n'
+                "@harnessed.tool(name='fetch')\n"
+                "def fetch(url: str) -> str:\n"
+                '    """Fetch a page."""\n\n'
+                "class SearchInput(Input):\n"
+                '    """Search input."""\n\n'
+                "def helper():\n"
+                '    """Not read."""\n'
+            ),
+        },
+        config=READERS,
+    )
+
+    assert _found(tmp_path) == [("app/tools.py", 17, "docstring", "helper")]
+
+
+def test_the_rule_needs_the_policy_and_allow_exempts_a_package(
+    tmp_path: Path,
+) -> None:
+    source = 'def pay():\n    """Pay."""\n'
+    _project(
+        tmp_path,
+        {
+            "app/orders.py": source,
+            "app/legacy/__init__.py": "",
+            "app/legacy/billing.py": source,
+        },
+        config=CONFIG,
+    )
+    assert _found(tmp_path) == []
+
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": FORBID
+            + "overrides:\n  legacy:\n    match: app.legacy\n    style: {docstrings: allow}\n"
+        },
+    )
+
+    assert _found(tmp_path) == [("app/orders.py", 2, "docstring", "pay")]
+
+
+def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
+    config = (
+        FORBID
+        + "ignore:\n  - rule: layout/forbidden-docstring\n    paths: [app/cli.py]\n"
+        + "    reason: argparse reads the docstring as the command description.\n"
+    )
+    _project(tmp_path, {"app/cli.py": 'def main():\n    """Run."""\n'}, config=config)
+
+    assert check(tmp_path).report.violations == []
+
+
+@pytest.mark.parametrize(
+    ("mode", "instruction"),
+    [
+        (
+            "forbid",
+            "Write no class or function docstrings; say it in names, types and tests",
+        ),
+        (
+            "interfaces",
+            "Write docstrings only on Protocols with their members and on abstract"
+            " classes with their abstract methods; say the rest in names, types and"
+            " tests",
+        ),
+    ],
+)
+def test_the_guide_follows_the_mode(
+    tmp_path: Path, mode: str, instruction: str
+) -> None:
+    _project(
+        tmp_path,
+        {"app/orders.py": "x = 1\n"},
+        config=CONFIG + f"style: {{docstrings: {mode}}}\n",
+    )
+    loaded = load_config(tmp_path / "smelt.yml")
+    ctx = project_context(loaded)
+
+    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
+
+    instructions = {entry.code: entry.instruction for entry in guide.entries}
+    assert instructions["layout/forbidden-docstring"] == instruction
+
+
+def test_docstring_readers_must_be_qualified_names(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {"smelt.yml": CONFIG + "style: {docstring_readers: [tool]}\n"},
+    )
+
+    with pytest.raises(
+        ConfigError, match="docstring_readers entries must be qualified names"
+    ):
+        load_config(tmp_path / "smelt.yml")

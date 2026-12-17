@@ -18,6 +18,7 @@ RULES_SINCE_V3 = frozenset(
         "complexity/unused-definition",
         "docs/excess-instruction-words",
         "layout/forbidden-comment",
+        "layout/forbidden-docstring",
         "tests/echoed-expectation",
         "tests/stubbed-subject",
     }

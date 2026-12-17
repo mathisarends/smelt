@@ -36,7 +36,9 @@ use meta::{META_RULES, SuppressionAudit};
 use patterns::{ModulePattern, PathPattern};
 use rayon::prelude::*;
 use regex::Regex;
-use rule_policy::{PolicyInputs, missing_rule_policies};
+use rule_policy::{
+    INTERFACE_DOCSTRING, PolicyInputs, missing_rule_policies, refuse_docstring_conflict,
+};
 use rules::dependencies::{self, GraphContext, IMPORT_RULES, TEST_IMPORT_RULES};
 use rules::structure::{self, STRUCTURE_RULES, StructureContext, TEST_READING_RULES};
 use rules::testing::{self, TEST_RULES, TestProject};
@@ -600,6 +602,13 @@ fn check_files(
         if active.iter().any(|rule| rule.code == code) {
             contracts.facade_policies(policy).map_err(Failure::Config)?;
         }
+    }
+    let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
+    if let Some(required) = find_active(INTERFACE_DOCSTRING)
+        && find_active("layout/forbidden-docstring").is_some()
+    {
+        refuse_docstring_conflict(required, &settings, &contracts, &files)
+            .map_err(Failure::Config)?;
     }
     let report_ordering = active.iter().any(|rule| rule.code == DEFINITION_ORDER);
     let report_test_quality = active
