@@ -34,6 +34,11 @@ before-and-after example.
 
 ### Other changes
 
+- The [optional house policy](policies/README.md) now forbids comments and module
+  docstrings and keeps other docstrings only on interfaces (`comments: forbid`,
+  `docstrings: interfaces`, `module_docstrings: forbid`). It no longer enables
+  `idioms/missing-broad-except-reason`, which asks for a comment; use Ruff's
+  `BLE001`. Projects that extend it see new errors when they raise its version.
 - New opt-in
   [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md),
   the first rule of the new `docs` family: each `AGENTS.md` and `CLAUDE.md`,
