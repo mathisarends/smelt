@@ -21,6 +21,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/forbidden-docstring",
         "tests/echoed-expectation",
         "tests/stubbed-subject",
+        "typing/untyped-dict-return",
     }
 )
 # Rules the v3 catalog decision lists that were removed later.

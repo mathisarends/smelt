@@ -7,6 +7,24 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+Entries marked **Compatibility** can change findings under an existing policy.
+
+- `typing/implicit-keyword-contract` now reports `**` at a call whenever the
+  callee is a project function, method or class that declares all its parameters
+  and the type of the mapping does not name its keys, for example
+  `Entry(**text.model_dump())`, `Request(**json.loads(line))` or
+  `connect(**options)`. Pass the fields by keyword, validate raw data with
+  `model_validate` or type the mapping as a `TypedDict`. Library callees,
+  callables chosen at run time, callees with an open `**kwargs` and models with
+  `extra="allow"` are not reported.
+  **Compatibility:** projects with this rule enabled, also through the house
+  policy, see more findings.
+- New opt-in [`typing/untyped-dict-return`](docs/rules/typing/untyped-dict-return.md)
+  reports functions that declare `dict[str, Any]`, `dict[str, object]` or a bare
+  `dict` as their result, also inside another type or behind a project alias.
+  Enable it for the packages that should return named records, for example
+  `overrides: {reports: {match: app.reports, rules: {typing/untyped-dict-return: warning}}}`.
+
 ## [0.26.0] - 2026-12-17
 
 Version 3 files keep working; YAML version 4 is optional. Three removals need a

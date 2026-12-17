@@ -158,6 +158,8 @@ rules:
   typing/prefer-inline-type-parameters: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
+  # Briefs and machine-readable reports still return plain dictionaries.
+  typing/untyped-dict-return: hint
 
   # Keep data shapes and model contracts explicit.
   # Equal record shapes can represent distinct concepts.

@@ -117,6 +117,7 @@
 | [typing/prefer-inline-type-parameters](typing/prefer-inline-type-parameters.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
+| [typing/untyped-dict-return](typing/untyped-dict-return.md) | typing | explicit | warning |
 | [visibility/foreign-private-access](visibility/foreign-private-access.md) | visibility | policy | warning |
 | [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy | warning |
 | [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit | hint |
