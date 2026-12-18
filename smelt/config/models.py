@@ -1,4 +1,5 @@
 import builtins
+import keyword
 import posixpath
 import re
 from collections.abc import Iterable, Mapping
@@ -13,6 +14,7 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_serializer,
     model_validator,
@@ -394,6 +396,10 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
+    module_logger_name: str | None = Field(
+        default=None,
+        description="Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+    )
     comments: Permission | None = Field(
         default=None,
         description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
@@ -404,7 +410,11 @@ class PackagePolicy(FrozenInputModel):
     )
     docstring_readers: list[str] | None = Field(
         default=None,
-        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
+    )
+    attribute_docstring_readers: list[str] | None = Field(
+        default=None,
+        description="Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
     )
     future_annotations: Literal["allow", "forbid", "when-needed"] | None = Field(
         default=None,
@@ -466,6 +476,15 @@ class PackagePolicy(FrozenInputModel):
     ) -> list[DataclassOption] | None:
         return None if values is None else list(dict.fromkeys(values))
 
+    @field_validator("module_logger_name")
+    @classmethod
+    def _module_logger_name(cls, value: str | None) -> str | None:
+        if value is not None and (not value.isidentifier() or keyword.iskeyword(value)):
+            raise ValueError(
+                f"module_logger_name must be a Python identifier: {value!r}"
+            )
+        return value
+
     @field_validator("forbidden_class_affixes")
     @classmethod
     def _class_affixes(cls, values: list[str] | None) -> list[str] | None:
@@ -497,15 +516,17 @@ class PackagePolicy(FrozenInputModel):
                 )
         return list(dict.fromkeys(values))
 
-    @field_validator("docstring_readers")
+    @field_validator("docstring_readers", "attribute_docstring_readers")
     @classmethod
-    def _docstring_readers(cls, values: list[str] | None) -> list[str] | None:
+    def _docstring_readers(
+        cls, values: list[str] | None, info: ValidationInfo
+    ) -> list[str] | None:
         if values is None:
             return None
         for name in values:
             if "." not in name or not DOTTED_NAME.fullmatch(name):
                 raise ValueError(
-                    f"docstring_readers entries must be qualified names: {name!r}"
+                    f"{info.field_name} entries must be qualified names: {name!r}"
                 )
         return list(dict.fromkeys(values))
 

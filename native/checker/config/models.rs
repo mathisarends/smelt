@@ -5,6 +5,7 @@ use super::schema::{
     required, with_default,
 };
 use super::yaml::{Yaml, str_repr};
+use crate::checker::files::{KEYWORDS, is_identifier};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -12,14 +13,16 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 20] = [
+pub const POLICY_FIELDS: [&str; 22] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
+    "module_logger_name",
     "comments",
     "docstrings",
     "docstring_readers",
+    "attribute_docstring_readers",
     "future_annotations",
     "private_modules",
     "forbidden_class_affixes",
@@ -1067,19 +1070,39 @@ fn reexport_names(value: &mut Value) -> Result<(), String> {
 }
 
 fn docstring_readers(value: &mut Value) -> Result<(), String> {
+    qualified_readers(value, "docstring_readers")
+}
+
+fn attribute_docstring_readers(value: &mut Value) -> Result<(), String> {
+    qualified_readers(value, "attribute_docstring_readers")
+}
+
+fn qualified_readers(value: &mut Value, option: &str) -> Result<(), String> {
     if value.is_null() {
         return Ok(());
     }
     for name in strings(value) {
         if !name.contains('.') || !DOTTED.is_match(name) {
             return Err(format!(
-                "docstring_readers entries must be qualified names: {}",
+                "{option} entries must be qualified names: {}",
                 str_repr(name)
             ));
         }
     }
     let names = strings(value).into_iter().map(str::to_owned).collect();
     *value = unique(names);
+    Ok(())
+}
+
+fn module_logger_name(value: &mut Value) -> Result<(), String> {
+    if let Some(name) = value.as_str()
+        && (!is_identifier(name) || KEYWORDS.contains(&name))
+    {
+        return Err(format!(
+            "module_logger_name must be a Python identifier: {}",
+            str_repr(name)
+        ));
+    }
     Ok(())
 }
 
@@ -1137,11 +1160,21 @@ fn policy_fields() -> Vec<Field> {
             "module_docstrings",
             Ty::Lit(&["allow", "forbid", "require"]),
         ),
+        with_default(
+            "module_logger_name",
+            checked(opt(Ty::Str), module_logger_name),
+            Value::Null,
+        ),
         optional("comments", Ty::Lit(&["allow", "forbid"])),
         optional("docstrings", Ty::Lit(&["allow", "interfaces", "forbid"])),
         with_default(
             "docstring_readers",
             checked(opt(list(Ty::Str)), docstring_readers),
+            Value::Null,
+        ),
+        with_default(
+            "attribute_docstring_readers",
+            checked(opt(list(Ty::Str)), attribute_docstring_readers),
             Value::Null,
         ),
         optional(

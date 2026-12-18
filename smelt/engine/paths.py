@@ -87,6 +87,7 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
 _POLICY_LABELS = {
     "imports": "import styles",
     "module_docstrings": "module docstring policies",
+    "module_logger_name": "module logger names",
     "comments": "comment policies",
     "docstrings": "docstring policies",
     "future_annotations": "future annotation policies",

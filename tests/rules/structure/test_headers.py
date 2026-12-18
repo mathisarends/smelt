@@ -4,8 +4,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config import ConfigError
+from smelt.config import ConfigError, load_config
 from smelt.engine.check import CheckOptions
+from smelt.engine.fixes import apply_fixes
+from smelt.engine.guide import build_guide, resolve_guide_target
+from smelt.engine.native_core import project_context
 from tests.helpers import check, codes_at, violations, write_project
 
 if TYPE_CHECKING:
@@ -127,6 +130,330 @@ def test_module_logger_order_respects_imports_and_known_bindings(
     assert codes_at(violations(tmp_path, _LOGGER_OPTIONS)) == [
         ("layout/misplaced-module-logger", "app/frames.py", line) for line in lines
     ]
+
+
+_NAME = "layout/module-logger-name-convention"
+_PLACEMENT = "layout/misplaced-module-logger"
+_NAMED_CONFIG = _LOGGER_CONFIG + "style: {module_logger_name: logger}\n"
+
+
+def test_module_logger_name_is_reported_once_at_its_binding(tmp_path: Path) -> None:
+    source = (
+        "import logging\n\n"
+        "_logger = logging.getLogger(__name__)\n\n\n"
+        "def refresh() -> None:\n"
+        '    _logger.info("Refreshing the catalog")\n'
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _NAMED_CONFIG,
+            "app/catalog.py": source,
+            "tests/test_catalog.py": source,
+        },
+    )
+
+    [finding] = violations(tmp_path)
+
+    assert (finding.code, finding.path, finding.line, finding.column) == (
+        _NAME,
+        "app/catalog.py",
+        3,
+        1,
+    )
+    assert (finding.end_line, finding.end_column) == (3, 8)
+    assert finding.severity.value == "error"
+    assert finding.message == "module logger is named _logger instead of logger"
+    assert finding.expected == {
+        "name": "_logger",
+        "module_logger_name": "logger",
+        "contract": "style",
+        "existing_binding": False,
+        "automatic_rename": False,
+    }
+    assert finding.hint == (
+        "Rename _logger to logger and update its references; the logger name "
+        "stays __name__."
+    )
+    assert finding.fix is None
+
+
+def test_module_logger_name_stays_unchecked_until_it_is_configured(
+    tmp_path: Path,
+) -> None:
+    source = "import logging\n\n_logger = logging.getLogger(__name__)\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _LOGGER_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "app/catalog.py": source,
+        },
+    )
+    assert violations(tmp_path) == []
+
+    write_project(
+        tmp_path, {"smelt.yml": _LOGGER_CONFIG + f"rules: {{{_NAME}: error}}\n"}
+    )
+    with pytest.raises(ConfigError, match="module_logger_name"):
+        violations(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("source", "lines"),
+    [
+        ("import logging as log\n_logger = log.getLogger(__name__)\n", [2]),
+        (
+            "from logging import Logger, getLogger as get_logger\n"
+            "log: Logger = get_logger(name=__name__)\n",
+            [2],
+        ),
+        (
+            "import logging\n"
+            "log = logging.getLogger(__name__)\n"
+            "_logger = logging.getLogger(__name__)\n",
+            [2, 3],
+        ),
+        ("import logging\nlogger = logging.getLogger(__name__)\n", []),
+        ("import logging\n_audit = logging.getLogger('audit')\n", []),
+        ("import structlog\n_logger = structlog.get_logger(__name__)\n", []),
+        ("from app.logs import get_logger\n_logger = get_logger(__name__)\n", []),
+        (
+            "import logging\n"
+            "def build():\n    _logger = logging.getLogger(__name__)\n"
+            "class Worker:\n    _logger = logging.getLogger(__name__)\n",
+            [],
+        ),
+        (
+            "import logging\nlogging = factory()\n"
+            "_logger = logging.getLogger(__name__)\n",
+            [],
+        ),
+        (
+            "import logging\n"
+            "if enabled:\n    _logger = logging.getLogger(__name__)\n"
+            "try:\n    log = logging.getLogger(__name__)\nexcept OSError:\n    pass\n",
+            [],
+        ),
+        ("from . import logging\n_logger = logging.getLogger(__name__)\n", []),
+        ("from logging import *\n_logger = getLogger(__name__)\n", []),
+        ("_logger = getLogger(__name__)\n", []),
+        ("import logging\n_logger = make_logger(logging.INFO)\n", []),
+        ("_logger = None\n", []),
+        (
+            "import logging\n"
+            "_logger = logging.getLogger(__name__)\n"
+            "_logger = _logger.getChild('jobs')\n",
+            [],
+        ),
+    ],
+)
+def test_module_logger_name_needs_a_resolved_module_level_binding(
+    tmp_path: Path, source: str, lines: list[int]
+) -> None:
+    write_project(tmp_path, {"smelt.yml": _NAMED_CONFIG, "app/frames.py": source})
+
+    assert codes_at(violations(tmp_path)) == [
+        (_NAME, "app/frames.py", line) for line in lines
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "found"),
+    [
+        (
+            "import logging\nlogger = logging.getLogger(__name__)\n_TIMEOUT = 5\n",
+            set(),
+        ),
+        (
+            "import logging\n_TIMEOUT = 5\nlogger = logging.getLogger(__name__)\n",
+            {_PLACEMENT},
+        ),
+        (
+            "import logging\n_logger = logging.getLogger(__name__)\n_TIMEOUT = 5\n",
+            {_NAME},
+        ),
+        (
+            "import logging\n_TIMEOUT = 5\n_logger = logging.getLogger(__name__)\n",
+            {_PLACEMENT, _NAME},
+        ),
+    ],
+)
+def test_module_logger_name_and_placement_are_checked_independently(
+    tmp_path: Path, source: str, found: set[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "app/frames.py": source,
+        },
+    )
+
+    assert {v.code for v in violations(tmp_path)} == found
+
+
+def test_the_placement_fix_moves_the_logger_without_renaming_it(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _NAMED_CONFIG + f"rules: {{{_PLACEMENT}: warning}}\n",
+            "app/frames.py": (
+                "import logging\n\n_TIMEOUT = 5\n"
+                "_logger = logging.getLogger(__name__)\n"
+            ),
+        },
+    )
+
+    _, report = apply_fixes(check(tmp_path), lambda: check(tmp_path), unsafe=True)
+
+    assert report.applied == 1
+    assert (tmp_path / "app/frames.py").read_text(encoding="utf-8") == (
+        "import logging\n\n_logger = logging.getLogger(__name__)\n\n_TIMEOUT = 5\n"
+    )
+    assert codes_at(violations(tmp_path)) == [(_NAME, "app/frames.py", 3)]
+
+
+def test_package_override_sets_another_logger_name(tmp_path: Path) -> None:
+    files = {
+        "app/__init__.py": "",
+        "app/jobs.py": "import logging\n_logger = logging.getLogger(__name__)\n",
+        "app/legacy/__init__.py": "",
+        "app/legacy/jobs.py": "import logging\n_logger = logging.getLogger(__name__)\n",
+        "app/legacy/tasks.py": "import logging\nlogger = logging.getLogger(__name__)\n",
+    }
+    override = (
+        "overrides:\n  legacy:\n    match: app.legacy\n"
+        "    style: {module_logger_name: _logger}\n"
+    )
+    write_project(tmp_path, {"smelt.yml": _NAMED_CONFIG + override, **files})
+
+    found = violations(tmp_path)
+    assert [
+        (v.path, (v.expected or {})["name"], (v.expected or {})["module_logger_name"])
+        for v in found
+    ] == [
+        ("app/jobs.py", "_logger", "logger"),
+        ("app/legacy/tasks.py", "logger", "_logger"),
+    ]
+    assert (found[1].expected or {})["contract"] == "legacy"
+
+    write_project(tmp_path, {"smelt.yml": _LOGGER_CONFIG + override})
+    assert codes_at(violations(tmp_path)) == [(_NAME, "app/legacy/tasks.py", 2)]
+
+
+@pytest.mark.parametrize(
+    ("source", "hint"),
+    [
+        (
+            "import logging\n\nfrom app.audit import logger\n\n"
+            "_logger = logging.getLogger(__name__)\n",
+            "logger is already bound in this module; rename that binding first, "
+            "then rename _logger to logger and update its references.",
+        ),
+        (
+            "import logging\n\nlogger = logging.getLogger(__name__)\n"
+            "_logger = logging.getLogger(__name__)\n",
+            "logger already holds this module's logger; use it in place of "
+            "_logger and delete this binding.",
+        ),
+    ],
+)
+def test_module_logger_name_explains_a_collision(
+    tmp_path: Path, source: str, hint: str
+) -> None:
+    write_project(tmp_path, {"smelt.yml": _NAMED_CONFIG, "app/frames.py": source})
+
+    [finding] = violations(tmp_path)
+
+    assert finding.hint == hint
+    assert finding.expected is not None
+    assert finding.expected["name"] == "_logger"
+    assert finding.expected["existing_binding"] is True
+
+
+@pytest.mark.parametrize(
+    "name", ["", "log-ger", "app.logger", "2logger", "class", " logger"]
+)
+def test_module_logger_name_must_be_a_python_identifier(
+    tmp_path: Path, name: str
+) -> None:
+    write_project(
+        tmp_path,
+        {"smelt.yml": _LOGGER_CONFIG + f"style: {{module_logger_name: '{name}'}}\n"},
+    )
+
+    with pytest.raises(
+        ConfigError, match="module_logger_name must be a Python identifier"
+    ):
+        load_config(tmp_path / "smelt.yml")
+
+
+@pytest.mark.parametrize(
+    ("style", "found"),
+    [
+        ("", {"visibility/prefer-private-symbol"}),
+        ("style: {module_logger_name: LOGGER}\n", set()),
+        ("style: {module_logger_name: logger}\n", {_NAME}),
+    ],
+)
+def test_a_configured_logger_name_settles_its_visibility(
+    tmp_path: Path, style: str, found: set[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _LOGGER_CONFIG
+            + style
+            + "rules: {visibility/prefer-private-symbol: warning}\n",
+            "app/__init__.py": "",
+            "app/catalog.py": (
+                "import logging\n\n"
+                "LOGGER = logging.getLogger(__name__)\n\n\n"
+                "def refresh() -> None:\n"
+                '    LOGGER.info("Refreshing the catalog")\n'
+            ),
+            "app/caller.py": "from app.catalog import refresh\n\nrefresh()\n",
+        },
+    )
+
+    assert {v.code for v in violations(tmp_path)} == found
+
+
+@pytest.mark.parametrize(
+    ("path", "instruction"),
+    [
+        (
+            "app/jobs.py",
+            "Name the module logger logger: logger = logging.getLogger(__name__)",
+        ),
+        (
+            "app/legacy/jobs.py",
+            "Name the module logger _logger: _logger = logging.getLogger(__name__)",
+        ),
+    ],
+)
+def test_the_guide_names_the_configured_module_logger(
+    tmp_path: Path, path: str, instruction: str
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": _NAMED_CONFIG
+            + "overrides:\n  legacy:\n    match: app.legacy\n"
+            "    style: {module_logger_name: _logger}\n",
+            "app/__init__.py": "",
+            "app/legacy/__init__.py": "",
+        },
+    )
+    loaded = load_config(tmp_path / "smelt.yml")
+    ctx = project_context(loaded)
+
+    guide = build_guide(ctx, resolve_guide_target(ctx, path), loaded)
+
+    instructions = {entry.code: entry.instruction for entry in guide.entries}
+    assert instructions[_NAME] == instruction
 
 
 def _project(

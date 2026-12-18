@@ -42,6 +42,7 @@ Setting an option enables its rule:
 | `module_docstrings` | layout/module-docstring-convention | none |
 | `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
 | `docstrings`, `docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | none |
+| `attribute_docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | `docstring_readers` |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -888,6 +889,26 @@ imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
 for manual review so initialization dependencies can be preserved.
 
+`module_logger_name` sets the name these loggers are bound to and enables
+[layout/module-logger-name-convention](rules/layout/module-logger-name-convention.md),
+with or without the placement rule:
+
+```yaml
+style:
+  module_logger_name: logger
+overrides:
+  legacy:
+    match: app.legacy
+    style: {module_logger_name: _logger}
+```
+
+Each module-level `logging.getLogger(__name__)` assignment under another name is
+reported once at its binding. Renaming stays manual: update the references, also
+in modules that import the logger, and rename an existing binding of the
+configured name first. The placement fix only moves the statement. While a name
+is configured, visibility/prefer-private-symbol does not suggest another one for
+module loggers.
+
 ## Comments
 
 `comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)
@@ -969,6 +990,45 @@ they decorate keeps its docstring, and so does a class derived from them,
 directly or through project classes, including its attribute docstrings. Other
 runtime readers, such as `argparse` reading `__doc__`, need a scoped `ignore`
 entry or a string constant.
+
+A library can read the class docstring but not the strings after its fields.
+Pydantic, for example, puts the class docstring into the JSON schema, but reads
+attribute docstrings only with `use_attribute_docstrings=True`. Set
+`attribute_docstring_readers` to say which base classes read attribute
+docstrings:
+
+```yaml
+style:
+  docstrings: interfaces
+  docstring_readers: [pydantic.BaseModel]
+  attribute_docstring_readers: []
+```
+
+- Omitted, `docstring_readers` keeps attribute docstrings as well.
+- A list keeps the attribute docstrings of classes derived from its bases,
+  directly or through project classes. `[]` keeps none, and in an override it
+  clears an inherited list.
+- `docstring_readers` still decides about class docstrings and decorated
+  functions. A base listed only in `attribute_docstring_readers` does not keep
+  the class docstring.
+- Smelt reads the bases from the source. It does not look at a model's
+  configuration, so list a project base that turns `use_attribute_docstrings`
+  on, such as `app.schemas.DocumentedModel`.
+
+To migrate a package whose models carry field strings the schema never shows,
+add `attribute_docstring_readers: []` and move each reported string to where the
+library reads it, or delete it:
+
+```python
+# before
+batch_size: int = Field(default=100, ge=1)
+"""Maximum number of rows per request."""
+
+# after
+batch_size: int = Field(
+    default=100, ge=1, description="Maximum number of rows per request."
+)
+```
 
 ## Definition order with execution dependencies
 

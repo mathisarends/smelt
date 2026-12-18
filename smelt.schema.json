@@ -733,6 +733,61 @@
             }
           ]
         },
+        "module_logger_name": {
+          "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+              "title": "Module Logger Name"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+                      "title": "Module Logger Name"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "comments": {
           "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
           "anyOf": [
@@ -852,7 +907,7 @@
           ]
         },
         "docstring_readers": {
-          "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+          "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
           "anyOf": [
             {
               "anyOf": [
@@ -867,7 +922,7 @@
                 }
               ],
               "default": null,
-              "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+              "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
               "title": "Docstring Readers"
             },
             {
@@ -893,8 +948,69 @@
                         }
                       ],
                       "default": null,
-                      "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+                      "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
                       "title": "Docstring Readers"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "attribute_docstring_readers": {
+          "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+              "title": "Attribute Docstring Readers"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+                      "title": "Attribute Docstring Readers"
                     },
                     {
                       "not": {
@@ -2444,6 +2560,61 @@
             }
           ]
         },
+        "module_logger_name": {
+          "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+              "title": "Module Logger Name"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+                      "title": "Module Logger Name"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
         "comments": {
           "description": "Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
           "anyOf": [
@@ -2563,7 +2734,7 @@
           ]
         },
         "docstring_readers": {
-          "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+          "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
           "anyOf": [
             {
               "anyOf": [
@@ -2578,7 +2749,7 @@
                 }
               ],
               "default": null,
-              "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+              "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
               "title": "Docstring Readers"
             },
             {
@@ -2604,8 +2775,69 @@
                         }
                       ],
                       "default": null,
-                      "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+                      "description": "Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
                       "title": "Docstring Readers"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "attribute_docstring_readers": {
+          "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+              "title": "Attribute Docstring Readers"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
+                      "title": "Attribute Docstring Readers"
                     },
                     {
                       "not": {
@@ -4951,8 +5183,8 @@
             "min_keys": false
           },
           "title": "layout/forbidden-docstring: A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
-          "description": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it. A docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention. Repair: Say in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.",
-          "markdownDescription": "**layout/forbidden-docstring**\n\nA class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.\n\nA docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention.\n\n**Problem**\n```python\nclass RetryPolicy:\n    \"\"\"Policy that decides how often a request is retried.\"\"\"\n\n    attempts: int = 3\n    \"\"\"How many attempts are made.\"\"\"\n```\n\n**Preferred**\n```python\nclass RetryPolicy:\n    max_attempts: int = 3\n```\n\nSay in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-docstring` for details.",
+          "description": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it. A docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. Where a library reads the class docstring but not the strings after its fields, style.attribute_docstring_readers lists the bases whose subclasses keep attribute docstrings instead, [] for none; a base listed only there does not keep the class docstring. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention. Repair: Say in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers, and the bases that read attribute docstrings in style.attribute_docstring_readers when they differ. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-docstring**\n\nA class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.\n\nA docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. Where a library reads the class docstring but not the strings after its fields, style.attribute_docstring_readers lists the bases whose subclasses keep attribute docstrings instead, [] for none; a base listed only there does not keep the class docstring. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention.\n\n**Problem**\n```python\nclass RetryPolicy:\n    \"\"\"Policy that decides how often a request is retried.\"\"\"\n\n    attempts: int = 3\n    \"\"\"How many attempts are made.\"\"\"\n```\n\n**Preferred**\n```python\nclass RetryPolicy:\n    max_attempts: int = 3\n```\n\nSay in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers, and the bases that read attribute docstrings in style.attribute_docstring_readers when they differ. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-docstring` for details.",
           "examples": [
             "error"
           ]
@@ -5049,6 +5281,22 @@
           "title": "layout/module-docstring-convention: A module docstring is missing or present against the package's module_docstrings convention.",
           "description": "A module docstring is missing or present against the package's module_docstrings convention. A package chooses one module-docstring convention. require: a consistent module introduction helps readers understand each file's responsibility, so every analyzed production module needs a non-empty initial docstring, including empty files, __init__.py and __main__.py; comments, later strings, bytes, f-strings, blank docstrings and class/function docstrings do not satisfy it. forbid: some projects keep module descriptions in their architecture documentation, so any initial docstring is reported, including empty strings. allow explicitly exempts a nested package; an omitted policy adds no requirement. Separately discovered tests and excluded files are unaffected. Repair: Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.",
           "markdownDescription": "**layout/module-docstring-convention**\n\nA module docstring is missing or present against the package's module_docstrings convention.\n\nA package chooses one module-docstring convention. require: a consistent module introduction helps readers understand each file's responsibility, so every analyzed production module needs a non-empty initial docstring, including empty files, __init__.py and __main__.py; comments, later strings, bytes, f-strings, blank docstrings and class/function docstrings do not satisfy it. forbid: some projects keep module descriptions in their architecture documentation, so any initial docstring is reported, including empty strings. allow explicitly exempts a nested package; an omitted policy adds no requirement. Separately discovered tests and excluded files are unaffected.\n\n**Problem**\n```python\n# module_docstrings: require\nVALUE = 1\n```\n\n**Preferred**\n```python\n\"\"\"Constants for the calculation service.\"\"\"\nVALUE = 1\n```\n\nAdd a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.\n\nRun `smelt explain layout/module-docstring-convention` for details.",
+          "examples": [
+            "error"
+          ]
+        },
+        "layout/module-logger-name-convention": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/module-logger-name-convention: A module logger is bound to a name other than the configured module_logger_name.",
+          "description": "A module logger is bound to a name other than the configured module_logger_name. With one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. style.module_logger_name sets the name and enables the rule; a package override can set another one. It checks direct module-level assignments of logging.getLogger(__name__), including annotated assignments, unshadowed import aliases and getLogger(name=__name__), and reports each at its binding with the observed and the configured name. Other names passed to getLogger, custom factories, local and conditional assignments, shadowed imports, unresolved targets and names bound more than once in the file are outside scope; a variable is never reported for its name alone. Placement belongs to layout/misplaced-module-logger. Repair: Rename the binding to the configured name and update its references, including imports of it in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name, rename that binding first, for example by importing another logger as audit_logger; when it already holds this module's logger, use it and delete the duplicate. No automatic rename is performed, and the check --fix of layout/misplaced-module-logger only moves the statement. Set style.module_logger_name, or the style of a package override, to enable the rule.",
+          "markdownDescription": "**layout/module-logger-name-convention**\n\nA module logger is bound to a name other than the configured module_logger_name.\n\nWith one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. style.module_logger_name sets the name and enables the rule; a package override can set another one. It checks direct module-level assignments of logging.getLogger(__name__), including annotated assignments, unshadowed import aliases and getLogger(name=__name__), and reports each at its binding with the observed and the configured name. Other names passed to getLogger, custom factories, local and conditional assignments, shadowed imports, unresolved targets and names bound more than once in the file are outside scope; a variable is never reported for its name alone. Placement belongs to layout/misplaced-module-logger.\n\n**Problem**\n```python\n# style: {module_logger_name: logger}\nimport logging\n\n_logger = logging.getLogger(__name__)\n\n\ndef refresh() -> None:\n    _logger.info(\"Refreshing the catalog\")\n```\n\n**Preferred**\n```python\nimport logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef refresh() -> None:\n    logger.info(\"Refreshing the catalog\")\n\n\n# a module that already imported another logger as logger\nimport logging\n\nfrom app.audit import logger as audit_logger\n\nlogger = logging.getLogger(__name__)\n```\n\nRename the binding to the configured name and update its references, including imports of it in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name, rename that binding first, for example by importing another logger as audit_logger; when it already holds this module's logger, use it and delete the duplicate. No automatic rename is performed, and the check --fix of layout/misplaced-module-logger only moves the statement. Set style.module_logger_name, or the style of a package override, to enable the rule.\n\nRun `smelt explain layout/module-logger-name-convention` for details.",
           "examples": [
             "error"
           ]
@@ -6074,7 +6322,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: every rule in the layout family",
-          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: every rule in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6178,7 +6426,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, docs/excess-instruction-words, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, docs/excess-instruction-words, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -7026,8 +7274,8 @@
             "min_keys": false
           },
           "title": "layout/forbidden-docstring: A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
-          "description": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it. A docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention. Repair: Say in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.",
-          "markdownDescription": "**layout/forbidden-docstring**\n\nA class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.\n\nA docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention.\n\n**Problem**\n```python\nclass RetryPolicy:\n    \"\"\"Policy that decides how often a request is retried.\"\"\"\n\n    attempts: int = 3\n    \"\"\"How many attempts are made.\"\"\"\n```\n\n**Preferred**\n```python\nclass RetryPolicy:\n    max_attempts: int = 3\n```\n\nSay in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-docstring` for details.",
+          "description": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it. A docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. Where a library reads the class docstring but not the strings after its fields, style.attribute_docstring_readers lists the bases whose subclasses keep attribute docstrings instead, [] for none; a base listed only there does not keep the class docstring. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention. Repair: Say in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers, and the bases that read attribute docstrings in style.attribute_docstring_readers when they differ. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.",
+          "markdownDescription": "**layout/forbidden-docstring**\n\nA class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.\n\nA docstring is a comment the interpreter keeps. Agents write one for every class and function, paraphrasing the name and the signature, and the paraphrase drifts from the code. When docstrings are restricted, the same prose moves into attribute docstrings: strings after a field that Python discards. The rule does not judge whether a docstring is useful. docstrings: interfaces keeps the contract an interface states for its implementations, because whoever implements or calls it has no code to read: the docstrings of a class deriving from typing.Protocol and of all its members, including attribute docstrings and dunder methods such as __call__, and of an abstract class, one deriving from abc.ABC, using abc.ABCMeta or declaring an abstractmethod, and its abstract methods. Every other class and function docstring and every string statement outside a docstring position is reported, in analyzed production modules and test modules. That includes the concrete methods of an abstract class and the classes and methods that implement an interface, so the contract is written once. docstrings: forbid reports the interfaces too; where layout/missing-interface-docstring is on, it is a configuration error. A docstring that code reads at runtime stays when style.docstring_readers lists the decorator of the function or a base class of the class, directly or through a project class, for example harnessed.tool for tool descriptions or pydantic.BaseModel for schema descriptions; the attribute docstrings of such a class stay too. Where a library reads the class docstring but not the strings after its fields, style.attribute_docstring_readers lists the bases whose subclasses keep attribute docstrings instead, [] for none; a base listed only there does not keep the class docstring. allow exempts a more specific package. Module docstrings belong to layout/module-docstring-convention.\n\n**Problem**\n```python\nclass RetryPolicy:\n    \"\"\"Policy that decides how often a request is retried.\"\"\"\n\n    attempts: int = 3\n    \"\"\"How many attempts are made.\"\"\"\n```\n\n**Preferred**\n```python\nclass RetryPolicy:\n    max_attempts: int = 3\n```\n\nSay in code what the docstring says: a name that states the purpose, types that carry the meaning of values and a test named after the behavior, then delete the docstring. List decorators and base classes that read docstrings at runtime in style.docstring_readers, and the bases that read attribute docstrings in style.attribute_docstring_readers when they differ. No source is rewritten. Set style.docstrings to interfaces or forbid, or the option in a package override, to enable the rule.\n\nRun `smelt explain layout/forbidden-docstring` for details.",
           "examples": [
             "error"
           ]
@@ -7124,6 +7372,22 @@
           "title": "layout/module-docstring-convention: A module docstring is missing or present against the package's module_docstrings convention.",
           "description": "A module docstring is missing or present against the package's module_docstrings convention. A package chooses one module-docstring convention. require: a consistent module introduction helps readers understand each file's responsibility, so every analyzed production module needs a non-empty initial docstring, including empty files, __init__.py and __main__.py; comments, later strings, bytes, f-strings, blank docstrings and class/function docstrings do not satisfy it. forbid: some projects keep module descriptions in their architecture documentation, so any initial docstring is reported, including empty strings. allow explicitly exempts a nested package; an omitted policy adds no requirement. Separately discovered tests and excluded files are unaffected. Repair: Add a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.",
           "markdownDescription": "**layout/module-docstring-convention**\n\nA module docstring is missing or present against the package's module_docstrings convention.\n\nA package chooses one module-docstring convention. require: a consistent module introduction helps readers understand each file's responsibility, so every analyzed production module needs a non-empty initial docstring, including empty files, __init__.py and __main__.py; comments, later strings, bytes, f-strings, blank docstrings and class/function docstrings do not satisfy it. forbid: some projects keep module descriptions in their architecture documentation, so any initial docstring is reported, including empty strings. allow explicitly exempts a nested package; an omitted policy adds no requirement. Separately discovered tests and excluded files are unaffected.\n\n**Problem**\n```python\n# module_docstrings: require\nVALUE = 1\n```\n\n**Preferred**\n```python\n\"\"\"Constants for the calculation service.\"\"\"\nVALUE = 1\n```\n\nAdd a useful module docstring before imports and other statements under require; remove or move the module introduction under forbid. Use a reasoned YAML ignore entry for a file exception. No documentation is generated or deleted automatically.\n\nRun `smelt explain layout/module-docstring-convention` for details.",
+          "examples": [
+            "error"
+          ]
+        },
+        "layout/module-logger-name-convention": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "layout/module-logger-name-convention: A module logger is bound to a name other than the configured module_logger_name.",
+          "description": "A module logger is bound to a name other than the configured module_logger_name. With one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. style.module_logger_name sets the name and enables the rule; a package override can set another one. It checks direct module-level assignments of logging.getLogger(__name__), including annotated assignments, unshadowed import aliases and getLogger(name=__name__), and reports each at its binding with the observed and the configured name. Other names passed to getLogger, custom factories, local and conditional assignments, shadowed imports, unresolved targets and names bound more than once in the file are outside scope; a variable is never reported for its name alone. Placement belongs to layout/misplaced-module-logger. Repair: Rename the binding to the configured name and update its references, including imports of it in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name, rename that binding first, for example by importing another logger as audit_logger; when it already holds this module's logger, use it and delete the duplicate. No automatic rename is performed, and the check --fix of layout/misplaced-module-logger only moves the statement. Set style.module_logger_name, or the style of a package override, to enable the rule.",
+          "markdownDescription": "**layout/module-logger-name-convention**\n\nA module logger is bound to a name other than the configured module_logger_name.\n\nWith one name for module loggers, such as logger or _logger, every module logs the same way and the spelling needs no correction in review. style.module_logger_name sets the name and enables the rule; a package override can set another one. It checks direct module-level assignments of logging.getLogger(__name__), including annotated assignments, unshadowed import aliases and getLogger(name=__name__), and reports each at its binding with the observed and the configured name. Other names passed to getLogger, custom factories, local and conditional assignments, shadowed imports, unresolved targets and names bound more than once in the file are outside scope; a variable is never reported for its name alone. Placement belongs to layout/misplaced-module-logger.\n\n**Problem**\n```python\n# style: {module_logger_name: logger}\nimport logging\n\n_logger = logging.getLogger(__name__)\n\n\ndef refresh() -> None:\n    _logger.info(\"Refreshing the catalog\")\n```\n\n**Preferred**\n```python\nimport logging\n\nlogger = logging.getLogger(__name__)\n\n\ndef refresh() -> None:\n    logger.info(\"Refreshing the catalog\")\n\n\n# a module that already imported another logger as logger\nimport logging\n\nfrom app.audit import logger as audit_logger\n\nlogger = logging.getLogger(__name__)\n```\n\nRename the binding to the configured name and update its references, including imports of it in other modules; the name passed to getLogger stays __name__. When the module already binds the configured name, rename that binding first, for example by importing another logger as audit_logger; when it already holds this module's logger, use it and delete the duplicate. No automatic rename is performed, and the check --fix of layout/misplaced-module-logger only moves the statement. Set style.module_logger_name, or the style of a package override, to enable the rule.\n\nRun `smelt explain layout/module-logger-name-convention` for details.",
           "examples": [
             "error"
           ]
@@ -7706,7 +7970,7 @@
         "layout": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "layout: the source rules in the layout family",
-          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
+          "description": "layout: the source rules in the layout family. Members: layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -7794,7 +8058,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
