@@ -214,6 +214,7 @@ _SINGLE: dict[str, Any] = {
         "comments": "allow",
         "docstrings": "interfaces",
         "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
+        "attribute_docstring_readers": ["app.shared.Model"],
         "future_annotations": "forbid",
         "private_modules": "allow",
         "public_attribute_boundary": "module",
@@ -289,7 +290,10 @@ _WORKSPACE_MEMBER: dict[str, Any] = {
     "overrides": {
         "inner": {
             "match": "a.core",
-            "style": {"reexports": {"value": "alias", "reason": "legacy"}},
+            "style": {
+                "reexports": {"value": "alias", "reason": "legacy"},
+                "attribute_docstring_readers": {"value": [], "reason": "unpublished"},
+            },
             "rules": {"complexity/excess-positional-parameters": {"max": 2}},
         }
     },
