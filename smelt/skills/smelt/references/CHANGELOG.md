@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-18
+
 Entries marked **Compatibility** can change findings under an existing policy.
 
 - New opt-in [`complexity/forbidden-generator-unpacking`](docs/rules/complexity/forbidden-generator-unpacking.md)
@@ -68,6 +70,21 @@ Entries marked **Compatibility** can change findings under an existing policy.
   `__class__` or a name-mangled attribute are skipped. Fingerprints of
   module-level functions stay the same, so recorded debt still matches.
   **Compatibility:** projects with this rule enabled can see new findings.
+- New opt-in [`tests/real-time-wait`](docs/rules/tests/real-time-wait.md) reports
+  `time.sleep` and awaited asyncio, anyio and trio sleeps in tests, fixtures and
+  the same-file helpers they run. Wait for an event, future or queue, or inject a
+  clock; a shorter sleep is not a fix. `sleep(0)`, sleeps in fakes that simulate
+  something slow and sleeps in a loop that waits for a state, such as
+  `while not done: await asyncio.sleep(0.01)`, are not reported. Exempt a suite
+  against a real browser or device with one reasoned `ignore` entry. Enable it
+  with `rules: {tests/real-time-wait: warning}`.
+- New opt-in
+  [`tests/elapsed-time-assertion`](docs/rules/tests/elapsed-time-assertion.md)
+  reports assertions on measured run time, such as
+  `assert perf_counter() - start < 1`. Assert events or call counts, and keep
+  benchmarks in their own suite. Deadlines such as `assert monotonic() < deadline`
+  and replaced or frozen clocks are not reported. Enable it with
+  `rules: {tests/elapsed-time-assertion: warning}`.
 
 ## [0.26.0] - 2026-12-17
 
@@ -160,21 +177,6 @@ before-and-after example.
   constant with a literal is not reported.
   **Compatibility:** projects with this rule enabled see more findings; record
   deliberate exceptions with a reason rather than as debt.
-- New opt-in [`tests/real-time-wait`](docs/rules/tests/real-time-wait.md) reports
-  `time.sleep` and awaited asyncio, anyio and trio sleeps in tests, fixtures and
-  the same-file helpers they run. Wait for an event, future or queue, or inject a
-  clock; a shorter sleep is not a fix. `sleep(0)`, sleeps in fakes that simulate
-  something slow and sleeps in a loop that waits for a state, such as
-  `while not done: await asyncio.sleep(0.01)`, are not reported. Exempt a suite
-  against a real browser or device with one reasoned `ignore` entry. Enable it
-  with `rules: {tests/real-time-wait: warning}`.
-- New opt-in
-  [`tests/elapsed-time-assertion`](docs/rules/tests/elapsed-time-assertion.md)
-  reports assertions on measured run time, such as
-  `assert perf_counter() - start < 1`. Assert events or call counts, and keep
-  benchmarks in their own suite. Deadlines such as `assert monotonic() < deadline`
-  and replaced or frozen clocks are not reported. Enable it with
-  `rules: {tests/elapsed-time-assertion: warning}`.
 - New opt-in [`tests/echoed-expectation`](docs/rules/tests/echoed-expectation.md)
   reports tests whose every outcome check compares a result with a value the
   test configured itself: a mock's `return_value` (`kind: mock_return`) or a
@@ -2356,7 +2358,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/mathisarends/smelt/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0
