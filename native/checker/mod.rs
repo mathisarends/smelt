@@ -944,6 +944,7 @@ fn check_files(
                         file_naming: &request.file_naming,
                         max_instruction_words: request.max_instruction_words,
                         project: &request.project,
+                        targets: &targets,
                         test_policy: &request.tests,
                         strict_coverage: request.strict_coverage,
                         coverage: &shared_coverage,

@@ -15,6 +15,7 @@ mod import_style;
 mod instructions;
 mod keyword_contracts;
 mod layout;
+mod literal_aliases;
 mod literal_types;
 mod members;
 mod module_symbols;
@@ -36,6 +37,7 @@ use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
+use crate::checker::analysis::python_target::PythonTargets;
 use crate::checker::analysis::test_syntax::{self, TestModule};
 use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
@@ -52,7 +54,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 34] = [
+pub const STRUCTURE_RULES: [&str; 35] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -76,6 +78,7 @@ pub const STRUCTURE_RULES: [&str; 34] = [
     "modeling/forbidden-class-affix",
     "modeling/duplicate-class-name",
     "modeling/prefer-error-name",
+    "modeling/prefer-str-enum-alias",
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
@@ -113,6 +116,8 @@ pub struct StructureContext<'a> {
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
     pub project: &'a Project,
+    /// The declared minimum Python version of each source.
+    pub targets: &'a PythonTargets,
     pub test_policy: &'a TestPolicy,
     /// Whether `architecture/uncovered-source` guards the whole run.
     pub strict_coverage: bool,
@@ -132,7 +137,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 3] = [
+const DEFINITION_RULES: [&str; 4] = [
+    "modeling/prefer-str-enum-alias",
     "typing/implicit-keyword-contract",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
@@ -268,6 +274,7 @@ fn rule_findings<'r>(
             "modeling/forbidden-class-affix" => naming::check_class_affixes(context),
             "modeling/duplicate-class-name" => class_names::check(context),
             "modeling/prefer-error-name" => error_names::check(context),
+            "modeling/prefer-str-enum-alias" => literal_aliases::check(context),
             "tests/misplaced-test" => test_location::check(context),
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
             "typing/untyped-dict-field" => untyped_fields::check(context),

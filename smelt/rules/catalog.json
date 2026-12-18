@@ -1487,6 +1487,23 @@
     }
   },
   {
+    "target": "smelt.rules.structure.literal_aliases:PreferStrEnumAlias",
+    "code": "modeling/prefer-str-enum-alias",
+    "name": "modeling/prefer-str-enum-alias",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Several modules use one Literal alias of three or more strings as a type.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",
     "code": "modeling/prefer-str-enum-discriminator",
     "name": "modeling/prefer-str-enum-discriminator",

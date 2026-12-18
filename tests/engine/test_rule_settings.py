@@ -48,6 +48,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
             "layout/forbidden-comment",  # Adopted separately; the sources still explain code in comments.
             "layout/forbidden-docstring",  # Adopted separately; the sources still document internals.
             "layout/workspace-layout-convention",  # Smelt is packaged as a single distribution.
+            "modeling/prefer-str-enum-alias",  # Adopted separately; ReexportStyle is part of the configuration schema.
             "meta/unused-allowance",  # No feature namespaces or cross-feature allowances to review.
         }
     )

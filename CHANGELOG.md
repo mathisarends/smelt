@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`modeling/prefer-str-enum-alias`](docs/rules/modeling/prefer-str-enum-alias.md)
+  reports an alias such as `type ExportState = Literal["queued", "running", "finished"]`
+  once, at its definition, when at least two production modules use it as a type.
+  Name the values in a shared `StrEnum` if the project owns them, and keep the
+  alias for a library or protocol contract.
+  [#538](https://github.com/mathisarends/smelt/issues/538)
+
 ## [0.27.0] - 2026-12-18
 
 Entries marked **Compatibility** can change findings under an existing policy.
