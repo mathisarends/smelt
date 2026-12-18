@@ -14,6 +14,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   Decode the mapping into a record and read its fields. `found["power"]`,
   `TypedDict` values, dynamic keys and receivers without evidence of a mapping
   stay quiet. [#525](https://github.com/mathisarends/smelt/issues/525)
+- New opt-in [`modeling/parallel-mapping-fields`](docs/rules/modeling/parallel-mapping-fields.md)
+  reports annotated mapping fields of one class that a method uses with the same
+  key and that the same methods change, such as `self.values[key]` and
+  `self.updated_at[key]`. Store one record per key. Fields that change
+  differently, such as a cache and its requests in flight, stay quiet.
+  [#528](https://github.com/mathisarends/smelt/issues/528)
 
 ## [0.27.0] - 2026-12-18
 

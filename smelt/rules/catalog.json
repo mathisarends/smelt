@@ -1431,6 +1431,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.parallel_mappings:ParallelMappingFields",
+    "code": "modeling/parallel-mapping-fields",
+    "name": "modeling/parallel-mapping-fields",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Mapping fields of one class share a key and are changed by the same methods.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.parallel_fields:ParallelRecordFields",
     "code": "modeling/parallel-record-fields",
     "name": "modeling/parallel-record-fields",

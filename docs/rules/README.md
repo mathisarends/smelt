@@ -84,6 +84,7 @@
 | [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
 | [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |
 | [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit | warning |
+| [modeling/parallel-mapping-fields](modeling/parallel-mapping-fields.md) | modeling | explicit | hint |
 | [modeling/parallel-record-fields](modeling/parallel-record-fields.md) | modeling | explicit | hint |
 | [modeling/prefer-domain-exception](modeling/prefer-domain-exception.md) | modeling | policy | warning |
 | [modeling/prefer-error-name](modeling/prefer-error-name.md) | modeling | explicit | error |

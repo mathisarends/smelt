@@ -22,6 +22,7 @@ mod module_symbols;
 mod naming;
 mod navigation;
 pub mod package_imports;
+mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
 mod required_modules;
@@ -53,7 +54,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 35] = [
+pub const STRUCTURE_RULES: [&str; 36] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -78,6 +79,7 @@ pub const STRUCTURE_RULES: [&str; 35] = [
     "modeling/duplicate-class-name",
     "modeling/prefer-error-name",
     "modeling/excess-literal-key-lookups",
+    "modeling/parallel-mapping-fields",
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
@@ -134,8 +136,9 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 4] = [
+const DEFINITION_RULES: [&str; 5] = [
     "modeling/excess-literal-key-lookups",
+    "modeling/parallel-mapping-fields",
     "typing/implicit-keyword-contract",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
@@ -273,6 +276,7 @@ fn rule_findings<'r>(
             "modeling/prefer-error-name" => error_names::check(context),
             "tests/misplaced-test" => test_location::check(context),
             "modeling/excess-literal-key-lookups" => key_lookups::check(context),
+            "modeling/parallel-mapping-fields" => parallel_mappings::check(context),
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
             "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
