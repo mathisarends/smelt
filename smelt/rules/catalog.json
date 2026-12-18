@@ -1503,6 +1503,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.str_dispatch:PreferStrEnumDispatch",
+    "code": "modeling/prefer-str-enum-dispatch",
+    "name": "modeling/prefer-str-enum-dispatch",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Three or more branches compare one name with different string literals.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.enum_values:RedundantStrEnumValue",
     "code": "modeling/redundant-str-enum-value",
     "name": "modeling/redundant-str-enum-value",

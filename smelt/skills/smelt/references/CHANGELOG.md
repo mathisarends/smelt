@@ -14,6 +14,15 @@ current configuration and complete rule contracts, see the [README](README.md),
   `Literal` or `StrEnum` of the supported values. Calls with a variable, a
   default or unpacking, escaped or foreign references and subclassed classes
   stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
+- New opt-in [`modeling/prefer-str-enum-dispatch`](docs/rules/modeling/prefer-str-enum-dispatch.md)
+  reports an `if`/`elif` chain, consecutive exiting guards or a `match`
+  statement that compares one name with at least three distinct string
+  literals, such as a decoder's `"bridge/devices"`, `"bridge/groups"` and
+  `"bridge/state"` topics. Name the values in a shared `StrEnum` and compare
+  with its members; the hint names a project `StrEnum` that already holds
+  them. `Literal` and enum subjects, parameters that
+  `typing/prefer-narrow-string-parameter` reports and Python before 3.11 stay
+  quiet. [#527](https://github.com/mathisarends/smelt/issues/527)
 
 ## [0.27.0] - 2026-12-18
 

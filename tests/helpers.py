@@ -22,6 +22,7 @@ RULES_SINCE_V3 = frozenset(
         "fastapi/redundant-router-name",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
+        "modeling/prefer-str-enum-dispatch",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/real-time-wait",
