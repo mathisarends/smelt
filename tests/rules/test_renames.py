@@ -39,6 +39,21 @@ CODES = {
         ),
         ("modeling/forbidden-class-affix", ""),
         (
+            "frameworks/prefer-pydantic-model",
+            '; renamed to "pydantic/prefer-model"; run `smelt config migrate` '
+            f"(see {UPGRADE_GUIDE_URL})",
+        ),
+        (
+            "FWK004",
+            '; renamed to "fastapi-canon/contract-in-router"; run `smelt config migrate` '
+            f"(see {UPGRADE_GUIDE_URL})",
+        ),
+        (
+            "frameworks",
+            "; the frameworks family was split by library into dishka, fastapi, "
+            "fastapi-canon and pydantic",
+        ),
+        (
             "modeling/forbidden-base-class-affix",
             '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",

@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class SettingsFieldDefault(Rule):
-    name = "frameworks/forbidden-settings-default"
+    name = "pydantic/forbidden-settings-default"
     code = name
-    category = Category.FRAMEWORKS
+    category = Category.PYDANTIC
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(

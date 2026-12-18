@@ -12,6 +12,7 @@ from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.input_model import InputModel
 from smelt.config.source import SourceStore
+from smelt.diagnostics.legacy_codes import RENAMED_RULES, published_rule_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -61,7 +62,7 @@ def fingerprint(violation: Violation, snippet: str, *, legacy: bool = False) -> 
     )
     payload = "\x1f".join(
         [
-            violation.rule,
+            published_rule_name(violation.rule),
             violation.path or "",
             violation.source_module or "",
             violation.target_module or "",
@@ -110,7 +111,7 @@ def _fingerprints(violation: Violation, snippet: str) -> list[str]:
         # One baseline token per cyclic architecture edge, independent of the
         # displayed shortest witness. Subtracting edges is an improvement; adding
         # an edge or expanding/splitting a component cannot hide behind a witness.
-        code = violation.rule
+        code = published_rule_name(violation.rule)
         prefix = (
             code
             if violation.code == "architecture/import-cycle"
@@ -197,7 +198,13 @@ class Debt:
             ]
             raise ConfigError(issues, path.as_posix()) from exc
         entries = [
-            DebtEntry(key, item.rule, item.path, item.message, item.scope)
+            DebtEntry(
+                key,
+                RENAMED_RULES.get(item.rule, item.rule),
+                item.path,
+                item.message,
+                item.scope,
+            )
             for item in data.violations
             for key in item.fingerprints
         ]

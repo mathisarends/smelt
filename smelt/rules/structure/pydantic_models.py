@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferPydanticModel(Rule):
-    name = "frameworks/prefer-pydantic-model"
+    name = "pydantic/prefer-model"
     code = name
-    category = Category.FRAMEWORKS
+    category = Category.PYDANTIC
     default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(

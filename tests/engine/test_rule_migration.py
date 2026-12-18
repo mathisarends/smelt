@@ -33,13 +33,13 @@ def test_catalog_decision_covers_every_builtin_once() -> None:
     assert sorted(rows) == sorted(actual)
     targets = Counter(name for _, _, name in actual)
     assert len(targets) == 114
-    assert len({name.split("/")[0] for name in targets}) == 11
+    assert len({name.split("/")[0] for name in targets}) == 13
     assert {name: count for name, count in targets.items() if count > 1} == {
         "visibility/prefer-private-symbol": 5,
         "architecture/forbidden-layer-dependency": 2,
         "layout/module-name-convention": 2,
         "typing/implicit-keyword-contract": 2,
-        "frameworks/fastapi-canon-contract-in-router": 2,
+        "fastapi-canon/contract-in-router": 2,
     }
 
 

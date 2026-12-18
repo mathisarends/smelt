@@ -246,3 +246,27 @@ def test_fix_deletes_the_name_of_a_removed_rule(tmp_path: Path) -> None:
     assert (tmp_path / "app/api.py").read_text(encoding="utf-8") == (
         "class Port:\n    pass\n"
     )
+
+
+def test_fix_renames_a_rule_that_moved_to_its_library_family(tmp_path: Path) -> None:
+    source = (
+        "from pydantic_settings import BaseSettings\n\n\n"
+        "class Settings(BaseSettings):\n"
+        "    api_key: str  # smelt: ignore[{}] -- Public demo key.\n"
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG + "rules: {pydantic/prefer-secret-type: error}\n",
+            "app/__init__.py": "",
+            "app/api.py": source.format("frameworks/prefer-secret-type"),
+        },
+    )
+
+    apply_fixes(check(tmp_path), lambda: check(tmp_path))
+
+    assert (tmp_path / "app/api.py").read_text(encoding="utf-8") == source.format(
+        "pydantic/prefer-secret-type"
+    )
+    report = check(tmp_path).report
+    assert (report.violations, report.suppressed) == ([], 1)

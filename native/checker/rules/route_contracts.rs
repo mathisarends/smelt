@@ -1,4 +1,4 @@
-//! frameworks/missing-route-contract: FastAPI routes that leave their OpenAPI contract to defaults.
+//! fastapi/missing-route-contract: FastAPI routes that leave their OpenAPI contract to defaults.
 use super::router_names::CONSTRUCTORS as ROUTERS;
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{

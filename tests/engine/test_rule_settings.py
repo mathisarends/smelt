@@ -1123,7 +1123,7 @@ def test_billing_example_activates_declared_policies_without_leaking_scoped_rule
         for item in outcome.report.violations
         if item.rule == "architecture/forbidden-layer-dependency"
     } == {"requests", "billing.application"}
-    scoped = rules.lookup("frameworks/prefer-pydantic-model")
+    scoped = rules.lookup("pydantic/prefer-model")
     assert scoped is not None
     assert settings.severity(scoped, outcome.context, "billing.domain") is None
     assert (

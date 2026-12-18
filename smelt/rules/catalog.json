@@ -654,6 +654,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
+    "code": "dishka/redundant-provider",
+    "name": "dishka/redundant-provider",
+    "category": "dishka",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.instructions:ExcessInstructionWords",
     "code": "docs/excess-instruction-words",
     "name": "docs/excess-instruction-words",
@@ -675,9 +691,9 @@
   },
   {
     "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
-    "code": "frameworks/fastapi-canon-contract-in-router",
-    "name": "frameworks/fastapi-canon-contract-in-router",
-    "category": "frameworks",
+    "code": "fastapi-canon/contract-in-router",
+    "name": "fastapi-canon/contract-in-router",
+    "category": "fastapi-canon",
     "default_severity": "warning",
     "requires": [
       "syntax"
@@ -690,26 +706,10 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
-    "code": "frameworks/forbidden-settings-default",
-    "name": "frameworks/forbidden-settings-default",
-    "category": "frameworks",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An environment-backed settings field declares a fallback value.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.route_contracts:MissingRouteContract",
-    "code": "frameworks/missing-route-contract",
-    "name": "frameworks/missing-route-contract",
-    "category": "frameworks",
+    "code": "fastapi/missing-route-contract",
+    "name": "fastapi/missing-route-contract",
+    "category": "fastapi",
     "default_severity": "error",
     "requires": [
       "syntax"
@@ -722,58 +722,10 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
-    "code": "frameworks/prefer-pydantic-model",
-    "name": "frameworks/prefer-pydantic-model",
-    "category": "frameworks",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A package that prefers validated models declares a TypedDict.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.settings:SecretSettingsField",
-    "code": "frameworks/prefer-secret-type",
-    "name": "frameworks/prefer-secret-type",
-    "category": "frameworks",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
-    "code": "frameworks/redundant-dishka-provider",
-    "name": "frameworks/redundant-dishka-provider",
-    "category": "frameworks",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.structure.router_names:RedundantRouterName",
-    "code": "frameworks/redundant-router-name",
-    "name": "frameworks/redundant-router-name",
-    "category": "frameworks",
+    "code": "fastapi/redundant-router-name",
+    "name": "fastapi/redundant-router-name",
+    "category": "fastapi",
     "default_severity": "error",
     "requires": [
       "syntax"
@@ -1569,6 +1521,54 @@
       "option": "str_enum_values",
       "required": false
     }
+  },
+  {
+    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
+    "code": "pydantic/forbidden-settings-default",
+    "name": "pydantic/forbidden-settings-default",
+    "category": "pydantic",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An environment-backed settings field declares a fallback value.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
+    "code": "pydantic/prefer-model",
+    "name": "pydantic/prefer-model",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package that prefers validated models declares a TypedDict.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.settings:SecretSettingsField",
+    "code": "pydantic/prefer-secret-type",
+    "name": "pydantic/prefer-secret-type",
+    "category": "pydantic",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
+    "activation": null
   },
   {
     "target": "smelt.rules.testing.mocking:DuplicateTestDouble",

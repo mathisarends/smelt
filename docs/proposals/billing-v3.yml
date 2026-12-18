@@ -73,7 +73,7 @@ overrides:
   api-inputs:
     match: billing.adapters.http
     rules:
-      frameworks/prefer-pydantic-model: warning
+      pydantic/prefer-model: warning
 
 ignore:
   - rule: typing/implicit-keyword-contract

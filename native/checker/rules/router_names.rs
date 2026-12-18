@@ -1,4 +1,4 @@
-//! frameworks/redundant-router-name: a module's only FastAPI router has a name other than `router`.
+//! fastapi/redundant-router-name: a module's only FastAPI router has a name other than `router`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, direct_import_bindings, qualified_name,

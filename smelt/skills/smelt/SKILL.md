@@ -72,7 +72,7 @@ installed skill records the CLI version that installed it.
   typing/untyped-dict-return and typing/untyped-dict-field review declared `dict[str, Any]`
   results and record fields in selected packages.
   Use dataclasses for internal values and Pydantic for validated inputs.
-  frameworks/prefer-pydantic-model reviews TypedDict declarations in selected packages. Preserve required
+  pydantic/prefer-model reviews TypedDict declarations in selected packages. Preserve required
   mapping contracts. typing/implicit-keyword-contract reviews open keyword signatures and `**` into project
   callees with declared parameters, idioms/conditional-dict-unpacking conditional dictionary unpacking. Review omitted
   fields, key precedence and evaluation order before changing these interfaces.

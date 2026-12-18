@@ -62,8 +62,8 @@ pub const STRUCTURE_RULES: [&str; 34] = [
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
-    "frameworks/fastapi-canon-contract-in-router",
-    "frameworks/forbidden-settings-default",
+    "fastapi-canon/contract-in-router",
+    "pydantic/forbidden-settings-default",
     "idioms/redundant-getattr",
     "layout/import-style-convention",
     "api/prefer-facade-import",
@@ -242,12 +242,12 @@ fn rule_findings<'r>(
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
-            "frameworks/fastapi-canon-contract-in-router" => {
+            "fastapi-canon/contract-in-router" => {
                 let mut findings = fastapi_canon::check_models(context);
                 findings.extend(fastapi_canon::check_errors(context));
                 findings
             }
-            "frameworks/forbidden-settings-default" => settings_defaults::check(context),
+            "pydantic/forbidden-settings-default" => settings_defaults::check(context),
             "idioms/redundant-getattr" => attribute_reflection::check(context),
             "layout/import-style-convention" => import_style::check(context),
             "api/prefer-facade-import" => package_imports::check(context),

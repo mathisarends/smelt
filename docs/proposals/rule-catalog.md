@@ -31,11 +31,11 @@ conditions. Combining two checks never supplies a missing prerequisite.
 | `architecture/forbidden-layer-dependency` | Check whether a layer may reach a dependency. Internal targets use the layer allowlist. External packages use the third-party policy. An internal allowlist alone imposes no third-party restriction. |
 | `layout/module-name-convention` | Check module and package names against the configured names and private-module convention. Either condition can apply on its own. Private function names are outside this rule. |
 | `typing/implicit-keyword-contract` | Make keyword arguments discoverable at the definition and the call site. Look for an unconstrained keyword parameter or a single-use dictionary hiding fixed arguments. Preserve typed `Unpack`, simple forwarding and reused mappings. |
-| `frameworks/fastapi-canon-contract-in-router` | Keep wire model and HTTP error definitions out of FastAPI Canon router modules. Importing those definitions into the router remains valid. |
+| `fastapi-canon/contract-in-router` | Keep wire model and HTTP error definitions out of FastAPI Canon router modules. Importing those definitions into the router remains valid. |
 
 The keyword rule concerns calls. A conditional expansion that builds a
 dictionary stays in `idioms/conditional-dict-unpacking`. Requiring validated
-inputs belongs to `frameworks/prefer-pydantic-model`. A `TypedDict` can be
+inputs belongs to `pydantic/prefer-model`. A `TypedDict` can be
 the right contract for `Unpack`.
 
 ### Decisions that stay separate
@@ -276,16 +276,18 @@ Which local Python expression or statement makes the behavior clearer?
 
 ### frameworks
 
-Which conventions depend on a particular library?
+Which conventions depend on a particular library? Since the release after
+0.26.0 each of these rules belongs to the family of its library, so the name
+says which library it reviews.
 
 | Previous code | Previous name | Agreed name |
 | --- | --- | --- |
-| [FWK001](../rules/frameworks/prefer-secret-type.md) | `frameworks/prefer-secret-type` | `frameworks/prefer-secret-type` |
-| [FWK005](../rules/frameworks/forbidden-settings-default.md) | `frameworks/forbidden-settings-default` | `frameworks/forbidden-settings-default` |
-| [FWK006](../rules/frameworks/prefer-pydantic-model.md) | `frameworks/prefer-pydantic-model` | `frameworks/prefer-pydantic-model` |
-| [FWK002](../rules/frameworks/redundant-dishka-provider.md) | `frameworks/redundant-dishka-provider` | `frameworks/redundant-dishka-provider` |
-| [FWK003](../rules/frameworks/fastapi-canon-contract-in-router.md) | `frameworks/fastapi-canon-wire-model-in-router` | `frameworks/fastapi-canon-contract-in-router` |
-| [FWK004](../rules/frameworks/fastapi-canon-contract-in-router.md) | `frameworks/fastapi-canon-error-in-router` | `frameworks/fastapi-canon-contract-in-router` |
+| [FWK001](../rules/pydantic/prefer-secret-type.md) | `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
+| [FWK005](../rules/pydantic/forbidden-settings-default.md) | `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
+| [FWK006](../rules/pydantic/prefer-model.md) | `frameworks/prefer-pydantic-model` | `pydantic/prefer-model` |
+| [FWK002](../rules/dishka/redundant-provider.md) | `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
+| [FWK003](../rules/fastapi-canon/contract-in-router.md) | `frameworks/fastapi-canon-wire-model-in-router` | `fastapi-canon/contract-in-router` |
+| [FWK004](../rules/fastapi-canon/contract-in-router.md) | `frameworks/fastapi-canon-error-in-router` | `fastapi-canon/contract-in-router` |
 
 ### tests
 
