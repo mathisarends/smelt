@@ -156,7 +156,7 @@ fn scope_bindings<'a>(
 }
 
 /// Nodes of one scope: a nested definition is seen, but not entered.
-fn scope_nodes(body: &[Stmt]) -> Vec<TreeNode<'_>> {
+pub fn scope_nodes(body: &[Stmt]) -> Vec<TreeNode<'_>> {
     let mut pending: Vec<TreeNode<'_>> = body.iter().map(TreeNode::Statement).collect();
     let mut found = Vec::new();
     while let Some(node) = pending.pop() {
@@ -177,9 +177,24 @@ pub fn helper_executes<'a>(
     call: &'a Expr,
     function: &TestFunction<'a>,
 ) -> bool {
-    if !helper.is_async || async_deadline(call, function, &[]).awaited {
-        return true;
-    }
+    !helper.is_async || async_deadline(call, function, &[]).awaited || asyncio_runs(call, function)
+}
+
+/// Like `helper_executes`, but a coroutine wrapped in `wait_for` does not count.
+pub fn runs_directly<'a>(
+    helper: &StmtFunctionDef,
+    call: &'a Expr,
+    function: &TestFunction<'a>,
+) -> bool {
+    !helper.is_async
+        || matches!(
+            function.parent(TreeNode::Expression(call)),
+            Some(TreeNode::Expression(Expr::Await(_)))
+        )
+        || asyncio_runs(call, function)
+}
+
+fn asyncio_runs<'a>(call: &'a Expr, function: &TestFunction<'a>) -> bool {
     matches!(
         function.parent(TreeNode::Expression(call)),
         Some(TreeNode::Expression(parent @ Expr::Call(outer)))

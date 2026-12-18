@@ -1603,6 +1603,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.timing:ElapsedTimeAssertion",
+    "code": "tests/elapsed-time-assertion",
+    "name": "tests/elapsed-time-assertion",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test asserts how long the code took.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.mocking:ExcessiveTestPatches",
     "code": "tests/excess-patches",
     "name": "tests/excess-patches",
@@ -1825,6 +1841,22 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test imports or reads a private production name through a known module or instance.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.timing:RealTimeWait",
+    "code": "tests/real-time-wait",
+    "name": "tests/real-time-wait",
+    "category": "tests",
+    "default_severity": "warning",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test or fixture sleeps for a fixed time.",
     "activation": null
   },
   {
