@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New option `style.ordering.constants_first` for
+  [`layout/definition-order`](docs/rules/layout/definition-order.md): uppercase
+  module constants bound once to a literal, public or private, come before public
+  and private definitions, and `check --fix` moves them with their comments. They
+  stay below the module header and never cross an execution barrier such as the
+  module logger. It wins over `constants_exempt` and is off by default. See
+  [definition order](docs/structure.md#definition-order-with-execution-dependencies).
+  [#540](https://github.com/mathisarends/smelt/issues/540)
 - New opt-in `style.module_logger_name` sets the name modules bind
   `logging.getLogger(__name__)` to, such as `logger` or `_logger`, and enables
   [`layout/module-logger-name-convention`](docs/rules/layout/module-logger-name-convention.md)

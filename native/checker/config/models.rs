@@ -960,6 +960,7 @@ static ORDERING: LazyLock<ModelDef> = LazyLock::new(|| {
                 json!(CLASS_ORDER),
             ),
             with_default("constants_exempt", Ty::Bool, json!(false)),
+            with_default("constants_first", Ty::Bool, json!(false)),
             with_default("fix", Ty::Lit(&["off", "safe-only"]), json!("safe-only")),
         ],
     )

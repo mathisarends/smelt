@@ -1057,6 +1057,7 @@ overrides:
         - public
         - private
         constants_exempt: false
+        constants_first: false
         fix: safe-only
     rules:
       layout/definition-order: error
@@ -1104,7 +1105,42 @@ remain atomic. Noncontiguous property families are pinned. Function bodies,
 including classes defined inside them, are outside this ordering analysis.
 
 `constants_exempt: true` treats private uppercase module constants like public
-definitions, allowing them to remain above the interface. Class attributes have
+definitions, allowing them to remain above the interface.
+
+`constants_first: true` puts module constants ahead of public and private
+definitions:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+_MAX_CHUNK_SIZE = 250
+
+
+def chunk_size(requested: int) -> int:
+    return min(requested, _MAX_CHUNK_SIZE)
+```
+
+It covers public and private uppercase names assigned once to a literal: a string,
+bytes, a number, a boolean, `None`, `...`, or a tuple, list, set or dictionary of
+them. The content of a string does not matter. Constants keep their relative order
+and the comments above them, and they follow the module header with `__all__` and
+the type variables. They never cross an execution barrier, so a constant below the
+module logger moves up to the logger but not past it.
+
+These keep their usual category: names bound more than once at module scope or
+declared `global`, class attributes, and values that read another name. A value
+that runs code, such as `_DEFAULT = build_default()`, `frozenset({1})`, `-1` or an
+f-string, is itself a barrier and stays in place. A definition that the eager
+annotation of a constant reads moves up with it.
+
+`constants_first` wins over `constants_exempt`, which still treats the other private
+uppercase names like public definitions. The slot lists stay the same. The closest
+`ordering` object applies as a whole: an override that sets another ordering option
+repeats `constants_first`.
+
+Class attributes have
 their own category. `__init__`, `__new__` and `__post_init__` share the initializer
 category; other dunders precede ordinary public/private methods by default.
 Names use the underscore convention; ordering does not infer semantic visibility

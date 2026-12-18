@@ -1,13 +1,11 @@
 //! layout/misplaced-private-constant: `layout/misplaced-private-constant`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::edits::{Skipped, fix, is_python_space, name_used};
-use crate::checker::analysis::nodes::{is_constant, is_upper, walk_statements};
+use crate::checker::analysis::nodes::{is_literal, is_upper, walk_statements};
 use crate::checker::analysis::walk::{TreeNode, nodes_below, tree_nodes};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{
-    Expr, ExprAttribute, ExprContext, ExprName, ModModule, Stmt, StmtClassDef, UnaryOp,
-};
+use ruff_python_ast::{Expr, ExprAttribute, ExprContext, ExprName, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -99,22 +97,6 @@ impl<'a> Visitor<'a> for ConstantTargets<'a> {
     }
 
     fn visit_expr(&mut self, _: &'a Expr) {}
-}
-
-fn is_literal(node: &Expr) -> bool {
-    match node {
-        Expr::Set(item) => item.elts.iter().all(is_literal),
-        Expr::List(item) => item.elts.iter().all(is_literal),
-        Expr::Tuple(item) => item.elts.iter().all(is_literal),
-        Expr::Dict(item) => item
-            .items
-            .iter()
-            .all(|entry| entry.key.as_ref().is_some_and(is_literal) && is_literal(&entry.value)),
-        Expr::UnaryOp(item) if matches!(item.op, UnaryOp::UAdd | UnaryOp::USub) => {
-            item.operand.is_number_literal_expr()
-        }
-        other => is_constant(other),
-    }
 }
 
 /// Move the constant above its class and read it by name.
