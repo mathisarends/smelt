@@ -427,6 +427,66 @@ overrides:
 All three rules are opt-in source reviews. They skip tests and have no
 automatic rewrite.
 
+### Adopt the keyword contract on an existing API
+
+A test double that merges `**entry: Any` into a device payload accepts
+`interview_compeleted=False` as one more key, and the test runs with the old
+value of `interview_completed`. List what the rule would report:
+
+```text
+$ smelt check --select typing/implicit-keyword-contract
+app/testing.py
+  13  client accepts arbitrary keys and values through **options -> ...
+  15  **options hides which declared parameters of Client this call passes -> ...
+  18  update_device accepts arbitrary keys and values through **entry -> ...
+```
+
+1. Collect the keywords that callers pass today, including tests, examples and
+   documentation, with the types they use. Copying the whole signature of the
+   callee can bring imports the module's layer may not use. Callers outside the
+   repository need every key the callee accepts, or an announced narrower contract.
+2. Declare them in a `TypedDict` with `total=False` and annotate the `**`
+   parameter with `Unpack`. An omitted key stays absent, so a call without
+   `interview_completed` keeps the stored value instead of writing `False`.
+
+   ```python
+   class ClientOptions(TypedDict, total=False):
+       ready_timeout: float | None
+       client_id: str | None
+
+
+   class DeviceUpdate(TypedDict, total=False):
+       interview_completed: bool
+       disabled: bool
+
+
+   class FakeBroker:
+       def client(self, **options: Unpack[ClientOptions]) -> Client:
+           options.setdefault("ready_timeout", 2.0)
+           return Client(transport=self, **options)
+
+       def update_device(
+           self,
+           name: str,
+           *,
+           exposes: Sequence[Payload] | None = None,
+           **entry: Unpack[DeviceUpdate],
+       ) -> None: ...
+   ```
+
+   The definitions and the forwarding call are now quiet, and existing callers
+   keep their keyword arguments.
+3. Run the type checker: `interview_completed=True` passes and
+   `interview_compeleted=False` fails with `Unexpected keyword argument`.
+   `Unpack` adds no validation at run time.
+4. Pass a malformed or unknown wire field through a named parameter such as
+   `raw: Payload | None = None`, not through the keyword contract. For a small
+   fixed API, keyword-only parameters are simpler than a `TypedDict`.
+5. Enable the rule with `rules: {typing/implicit-keyword-contract: warning}`.
+   `smelt context app/testing.py --guide` then lists it under `Expected:`:
+   "Declare accepted keywords explicitly and pass arguments by name instead of
+   unpacking a mapping".
+
 ## Module names without private prefixes
 
 Require descriptive module/package names while keeping private helpers inside
