@@ -2041,6 +2041,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.narrow_strings:PreferNarrowStringParameter",
+    "code": "typing/prefer-narrow-string-parameter",
+    "name": "typing/prefer-narrow-string-parameter",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A private method branches on a str parameter that only receives literals.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
     "code": "typing/prefer-unquoted-annotations",
     "name": "typing/prefer-unquoted-annotations",

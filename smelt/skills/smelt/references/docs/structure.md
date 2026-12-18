@@ -498,6 +498,27 @@ assignment, properties, swaps and unpacking failures can change behavior when
 split. When unpacking a computed pair, consider unpacking into locals first and
 then assigning each field while preserving evaluation timing.
 
+## A fixed set of string values
+
+```yaml
+rules:
+  typing/prefer-narrow-string-parameter: hint
+```
+
+[typing/prefer-narrow-string-parameter](rules/typing/prefer-narrow-string-parameter.md)
+reports a private method that compares a `str` parameter with string literals
+when every call passes it one of at least three distinct literals, such as
+`_move("OPEN")`, `_move("CLOSE")` and `_move("STOP")`. A typo like `"OPNE"`
+type-checks and takes the wrong branch. Annotate the parameter with
+`Literal["OPEN", "CLOSE", "STOP"]`, or with a `StrEnum` when other code shares
+the values, and keep the serialized strings.
+
+The calls only sample the contract. The rule therefore stays quiet when a call
+passes a variable, relies on the default or unpacks arguments, and when the
+method escapes as a value, is reached from outside its class or belongs to a
+class that another class derives from. Public methods are not reported: they
+often accept open input such as device-defined modes.
+
 ## Type dispatch with match/case
 
 `idioms/prefer-match-type-dispatch` suggests reviewing longer positive
