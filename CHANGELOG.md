@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in hint [`typing/prefer-named-mapping-key`](docs/rules/typing/prefer-named-mapping-key.md)
+  reports mappings of one project class that use `str` keys in three or more
+  modules, such as `dict[str, RunSummary]`. If they share a key, name it once
+  with `type RunId = str` and use `dict[RunId, RunSummary]`. One finding lists
+  every location; separate indexes of the same class need a review.
+  [#537](https://github.com/mathisarends/smelt/issues/537)
 - New option `style.ordering.constants_first` for
   [`layout/definition-order`](docs/rules/layout/definition-order.md): uppercase
   module constants bound once to a literal, public or private, come before public

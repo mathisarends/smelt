@@ -27,6 +27,7 @@ RULES_SINCE_V3 = frozenset(
         "tests/elapsed-time-assertion",
         "tests/real-time-wait",
         "tests/stubbed-subject",
+        "typing/prefer-named-mapping-key",
         "typing/untyped-dict-field",
         "typing/untyped-dict-return",
     }

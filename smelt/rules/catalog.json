@@ -2061,6 +2061,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.mapping_keys:PreferNamedMappingKey",
+    "code": "typing/prefer-named-mapping-key",
+    "name": "typing/prefer-named-mapping-key",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Mappings of one project class use str keys in three or more modules.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
     "code": "typing/prefer-unquoted-annotations",
     "name": "typing/prefer-unquoted-annotations",
