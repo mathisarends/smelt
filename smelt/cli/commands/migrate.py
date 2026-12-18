@@ -3,6 +3,7 @@ from __future__ import annotations
 import difflib
 import json
 import tempfile
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,12 +26,13 @@ from smelt.engine.migration import (
 )
 from smelt.engine.policy_document import Migration
 from smelt.engine.rule_migration import review_rules
+from smelt.engine.rule_renaming import rename_rules
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
     import argparse
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from smelt.cli.support import Console
     from smelt.config.loader import LoadedConfig
@@ -45,11 +47,11 @@ class _InstalledBases(SourceStore):
     """Bases of installed packages, converted in memory for one migration step.
 
     Their package owns the files. It can be upgraded before or after the project,
-    so a base may still use the v2 catalog or already use the v3 catalog.
+    so a base may still use retired names or already use the current ones.
     """
 
-    def __init__(self, *, review: bool) -> None:
-        self._review = review
+    def __init__(self, convert: Callable[[str], Migration]) -> None:
+        self._convert = convert
         self.outdated: set[Path] = set()
 
     def installed(self) -> SourceStore:
@@ -58,7 +60,7 @@ class _InstalledBases(SourceStore):
     def read_bytes(self, path: Path) -> bytes:
         text = super().read_bytes(path).decode("utf-8-sig")
         try:
-            converted = migrate_policy(text, review=self._review).text
+            converted = self._convert(text).text
         except ConfigError as exc:
             raise ConfigError(exc.issues, path.as_posix()) from exc
         if converted != text:
@@ -88,14 +90,9 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
     if version in _SUPPORTED_VERSIONS:
-        loaded = load_config(path)
-        rules = build_rule_set(lazy=True)
-        policy = RuleSettings(rules, loaded)
-        policy.validate_packages(
-            AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-        )
-        console.print("Configuration already uses the current keys and selectors.")
-        return EXIT_OK
+        files = _renamed_files(path)
+        bases = _InstalledBases(rename_rules)
+        return _finish(path, files, bases, console=console, write=args.write)
     if args.review_v3:
         return _review_v3(path, console)
     if version == _REVIEW_VERSION:
@@ -106,7 +103,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
             ]
             raise ConfigError(issues)
     files = _migrate_files(path)
-    bases = _InstalledBases(review=False)
+    bases = _InstalledBases(migrate_policy)
     loaded = load_config(path, store=_preview(files, bases))
     rules = build_rule_set(lazy=True)
     # A broad selector can depend on an implicit activation we have yet to name.
@@ -124,7 +121,19 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         )
     )
     files |= _empty_debt(loaded)
-    base = loaded.root
+    return _finish(path, files, bases, console=console, write=args.write)
+
+
+def _finish(
+    path: Path,
+    files: Mapping[Path, _File],
+    bases: _InstalledBases,
+    *,
+    console: Console,
+    write: bool,
+) -> int:
+    """Show the changes, validate the converted policy and write it on request."""
+    base = config_files(path).project[-1].parent
     for file in files.values():
         label = _label(file.path, base)
         for note in file.notes:
@@ -143,17 +152,17 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
             )
     store = _preview(files, bases)
     loaded = load_config(path, store=store)
-    policy = RuleSettings(rules, loaded)
+    policy = RuleSettings(build_rule_set(lazy=True), loaded)
     policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
     for source in sorted(bases.outdated):
         console.print(
-            f"{source.as_posix()}: this installed base still uses version 2 names; "
+            f"{source.as_posix()}: this installed base still uses retired names; "
             "upgrade its package before the next check."
         )
     changed = [file for file in files.values() if file.changed]
     if not changed:
         console.print("Configuration already uses the current keys and selectors.")
-    elif args.write:
+    elif write:
         for file in changed:
             _replace(file.path, file.original, file.content)
     return EXIT_OK
@@ -191,7 +200,7 @@ def _review_v3(path: Path, console: Console) -> int:
 
 def _review(path: Path) -> RuleReview:
     files = _migrate_files(path, review=True)
-    bases = _InstalledBases(review=True)
+    bases = _InstalledBases(partial(migrate_policy, review=True))
     return review_rules(load_config(path, store=_preview(files, bases)))
 
 
@@ -212,6 +221,12 @@ class _File:
         self.after = self.before
         self.notes: list[str] = []
 
+    def update_schema(self) -> None:
+        """The schema of an earlier release rejects what the migration writes."""
+        updated = update_schema_url(self.after, __version__)
+        if updated != self.after:
+            self.apply(Migration(updated, ("Updated the editor schema URL.",)))
+
     def apply(self, migration: Migration) -> None:
         self.after = migration.text
         self.notes.extend(migration.notes)
@@ -224,6 +239,23 @@ class _File:
     @property
     def changed(self) -> bool:
         return self.content != self.original
+
+
+def _renamed_files(path: Path) -> dict[Path, _File]:
+    """The files of a current policy with the names of renamed rules updated."""
+    inputs = config_files(path)
+    files = {source: _File(source) for source in (*inputs.project, *inputs.members)}
+    for source, file in files.items():
+        try:
+            renamed = rename_rules(file.after)
+        except ConfigError as exc:
+            raise ConfigError(
+                exc.issues, _label(source, inputs.project[-1].parent)
+            ) from exc
+        if renamed.notes:
+            file.apply(renamed)
+            file.update_schema()
+    return files
 
 
 def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
@@ -258,17 +290,10 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
                 exc.issues, _label(source, inputs.project[-1].parent)
             ) from exc
         file.apply(migration)
-        file.apply(_updated_schema(file.after))
+        file.update_schema()
         if source in inputs.project:
             inherited_rules = migration.configured_rules
     return files
-
-
-def _updated_schema(text: str) -> Migration:
-    """The schema of an earlier release rejects the version the migration writes."""
-    updated = update_schema_url(text, __version__)
-    notes = () if updated == text else ("Updated the editor schema URL.",)
-    return Migration(updated, notes)
 
 
 def _preview(files: Mapping[Path, _File], bases: SourceStore) -> _Preview:

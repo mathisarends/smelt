@@ -277,12 +277,12 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
 
     listed = {line.split()[1] for line in queue if line.strip()[:1].isdigit()}
     unused = next(line for line in queue if line.startswith("not used here"))
-    assert "frameworks/redundant-dishka-provider" in listed
-    assert "frameworks/fastapi-canon-contract-in-router" not in listed
-    assert "frameworks/fastapi-canon-contract-in-router (fastapi_canon)" in unused
-    assert "frameworks/prefer-secret-type (pydantic or pydantic_settings)" in unused
-    assert found["frameworks/redundant-dishka-provider"]["framework_imported"] is True
-    assert found["frameworks/prefer-pydantic-model"]["framework_imported"] is False
+    assert "dishka/redundant-provider" in listed
+    assert "fastapi-canon/contract-in-router" not in listed
+    assert "fastapi-canon/contract-in-router (fastapi_canon)" in unused
+    assert "pydantic/prefer-secret-type (pydantic or pydantic_settings)" in unused
+    assert found["dishka/redundant-provider"]["framework_imported"] is True
+    assert found["pydantic/prefer-model"]["framework_imported"] is False
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
 
 

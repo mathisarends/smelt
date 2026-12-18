@@ -1,4 +1,4 @@
-//! frameworks/redundant-dishka-provider: `frameworks/redundant-dishka-provider`.
+//! dishka/redundant-provider: `dishka/redundant-provider`.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, Names};
 use crate::checker::analysis::unparse::{unparse, unparse_keyword};

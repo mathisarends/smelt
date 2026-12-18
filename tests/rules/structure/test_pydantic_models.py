@@ -14,7 +14,7 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
                 overrides:
                   inputs:
                     match: app.inputs
-                    rules: {frameworks/prefer-pydantic-model: hint}
+                    rules: {pydantic/prefer-model: hint}
                 """,
             "app/__init__.py": "from typing import TypedDict\nclass Options(TypedDict): ...\n",
             "app/inputs/__init__.py": """\
@@ -38,8 +38,8 @@ def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None
     )
     found = violations(root)
     assert codes_at(found) == [
-        ("frameworks/prefer-pydantic-model", "app/inputs/__init__.py", 6),
-        ("frameworks/prefer-pydantic-model", "app/inputs/__init__.py", 9),
+        ("pydantic/prefer-model", "app/inputs/__init__.py", 6),
+        ("pydantic/prefer-model", "app/inputs/__init__.py", 9),
     ]
     assert found[0].expected == {"name": "User", "kind": "class"}
     assert found[1].expected == {"name": "Address", "kind": "functional"}
@@ -59,7 +59,4 @@ def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
                 """,
         },
     )
-    assert (
-        violations(root, CheckOptions(select=("frameworks/prefer-pydantic-model",)))
-        == []
-    )
+    assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []

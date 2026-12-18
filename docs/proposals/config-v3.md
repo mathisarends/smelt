@@ -42,7 +42,7 @@ allowlist has meaning. So do `public: []` and `max: 0`.
 
 `tests.layout: mirror` governs **where existing tests live**. It does not
 measure behavior coverage.
-`frameworks/prefer-pydantic-model` applies only inside `billing.adapters.http`.
+`pydantic/prefer-model` applies only inside `billing.adapters.http`.
 
 A rule has **one severity per effective scope**. A package that adjusts only
 a threshold keeps the inherited severity. A parameter-only root entry uses

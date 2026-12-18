@@ -28,8 +28,8 @@ rules:
   complexity/unused-definition: error
 
   # Framework checks apply where their imports are present.
-  # Enable frameworks/prefer-pydantic-model in validated input packages.
-  frameworks/prefer-secret-type: error
+  # Enable pydantic/prefer-model in validated input packages.
+  pydantic/prefer-secret-type: error
 
   # Prefer explicit control flow and interface contracts.
   idioms/bundled-instance-assignment: error

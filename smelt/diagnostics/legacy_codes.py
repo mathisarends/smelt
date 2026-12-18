@@ -220,3 +220,19 @@ V2_NAMES = {
     "MET004": "meta/missing-rule-policy",
     "MET005": "meta/uncovered-package-facade",
 }
+
+# Rules renamed since v3, from the published to the current name.
+RENAMED_RULES: dict[str, str] = {
+    "frameworks/fastapi-canon-contract-in-router": "fastapi-canon/contract-in-router",
+    "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
+    "frameworks/prefer-pydantic-model": "pydantic/prefer-model",
+    "frameworks/prefer-secret-type": "pydantic/prefer-secret-type",
+    "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
+}
+
+_PUBLISHED_NAMES = {new: old for old, new in RENAMED_RULES.items()}
+
+
+def published_rule_name(name: str) -> str:
+    """The first name of a rule; debt hashes it, so a rename keeps baselines valid."""
+    return _PUBLISHED_NAMES.get(name, name)

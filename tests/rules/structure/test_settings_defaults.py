@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("frameworks/forbidden-settings-default",))
+OPTIONS = CheckOptions(select=("pydantic/forbidden-settings-default",))
 
 
 def _project(tmp_path: Path, source: str, **modules: str) -> Path:
@@ -158,13 +158,13 @@ def test_settings_default_rule_is_opt_in_and_suppressible(tmp_path: Path) -> Non
     root = _project(tmp_path, _field("port: int = 80"))
     assert violations(root) == []
     (root / "smelt.yml").write_text(
-        CONFIG + "rules: {frameworks/forbidden-settings-default: error}\n",
+        CONFIG + "rules: {pydantic/forbidden-settings-default: error}\n",
         encoding="utf-8",
     )
     assert [item.severity for item in violations(root)] == [Severity.ERROR]
     (root / "app/settings.py").write_text(
         _field(
-            "port: int = 80  # smelt: ignore[frameworks/forbidden-settings-default] -- Same port everywhere."
+            "port: int = 80  # smelt: ignore[pydantic/forbidden-settings-default] -- Same port everywhere."
         ),
         encoding="utf-8",
     )

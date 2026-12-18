@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-RULE = "frameworks/redundant-router-name"
+RULE = "fastapi/redundant-router-name"
 CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=(RULE,))
 ROUTER_PATH = "app/release/router.py"

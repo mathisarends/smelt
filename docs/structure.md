@@ -394,7 +394,7 @@ scope and valid counterexamples before deciding on a repair.
 Choose a frozen dataclass for an internal value, a Pydantic model for input
 validation or a `TypedDict` for an API that requires a mapping. A package that
 owns validated inputs can review explicit `TypedDict` declarations with
-[frameworks/prefer-pydantic-model](rules/frameworks/prefer-pydantic-model.md). It works with both class and functional declarations.
+[pydantic/prefer-model](rules/pydantic/prefer-model.md). It works with both class and functional declarations.
 Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-class.md) separately to enforce a project model base.
 
 ```yaml
@@ -405,7 +405,7 @@ overrides:
   validated-inputs:
     match: app.inputs
     rules:
-      frameworks/prefer-pydantic-model: hint
+      pydantic/prefer-model: hint
 ```
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`

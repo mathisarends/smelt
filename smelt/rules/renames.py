@@ -3,7 +3,12 @@
 import re
 
 from smelt.config.errors import UPGRADE_GUIDE_URL
-from smelt.diagnostics.legacy_codes import LEGACY_CODES, V2_NAMES
+from smelt.diagnostics.legacy_codes import (
+    LEGACY_CODES,
+    RENAMED_RULES,
+    V2_NAMES,
+    published_rule_name,
+)
 
 # All other v2 names survive. Several source names can map to one decision.
 _V3_TARGETS = {
@@ -172,6 +177,9 @@ _MERGED_CODES: dict[str, str] = {
 }
 
 
+_SPLIT_FAMILY = "frameworks"
+
+
 def migration_catalog() -> dict[str, str]:
     """The native checker shares the exact same migration hints."""
     return {
@@ -198,6 +206,7 @@ def _retired_selectors() -> set[str]:
         *_RENAMED_RULES,
         *_CURRENT_RENAMES,
         *_V3_TARGETS,
+        *RENAMED_RULES,
         *_REMOVED_RULES,
         _INFORMATION_HIDING,
     }
@@ -216,6 +225,11 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
         return removal
     if replacements := replacement_selectors(key):
         return f'; renamed to "{replacements[0]}"; run `smelt config migrate` (see {UPGRADE_GUIDE_URL})'
+    if key.lower().removesuffix("/") == _SPLIT_FAMILY:
+        return (
+            "; the frameworks family was split by library into dishka, fastapi, "
+            "fastapi-canon and pydantic"
+        )
     if key.lower().removesuffix("/") == "imports" or re.fullmatch(
         r"[A-Z]{3}\d*", key.upper()
     ):
@@ -251,7 +265,9 @@ def v2_rule_names(name: str) -> tuple[str, ...]:
     """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
     if name.lower() == _INFORMATION_HIDING:
         name = _INFORMATION_HIDING_TARGET
-    return tuple(old for old, new in _V3_TARGETS.items() if new == name)
+    published = published_rule_name(name)
+    merged = tuple(old for old, new in _V3_TARGETS.items() if new == published)
+    return merged or ((published,) if published != name else ())
 
 
 def v2_rule_name(key: str) -> str:
@@ -263,5 +279,6 @@ def v2_rule_name(key: str) -> str:
 
 
 def v3_rule_name(name: str) -> str:
-    """Map one resolved v2 name to its public v3 rule, keeping unchanged names."""
-    return _V3_TARGETS.get(name, name)
+    """Map one resolved v2 name to its current rule, keeping unchanged names."""
+    target = _V3_TARGETS.get(name, name)
+    return RENAMED_RULES.get(target, target)

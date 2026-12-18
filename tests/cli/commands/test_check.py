@@ -576,3 +576,36 @@ def test_native_check_reports_unmatched_policy_names_like_python(
             "severity": "warning",
         }
     ]
+
+
+def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    recorded = {
+        "rule": "frameworks/prefer-secret-type",
+        "path": "app/settings.py",
+        "message": "review secret settings field Settings.api_key; use a masked secret type",
+        # Written by `smelt debt` of release 0.26.0.
+        "fingerprints": ["31a3a936b5f092e9b2350ac90a94544c"],
+    }
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n"
+                "rules: {pydantic/prefer-secret-type: error}\n"
+            ),
+            "debt.json": json.dumps({"version": 3, "violations": [recorded]}),
+            "app/__init__.py": "",
+            "app/settings.py": (
+                "from pydantic_settings import BaseSettings\n\n\n"
+                "class Settings(BaseSettings):\n    api_key: str\n"
+            ),
+        },
+    )
+    code, report, fell_back = _check(tmp_path, (), native=True)
+
+    assert (code, report) == _check(tmp_path, (), native=False)[:2]
+    assert not fell_back
+    assert code == 0
+    assert "· 1 in debt ·" in report.decode()

@@ -46,6 +46,10 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 `duplicate-`, `unused-`, `prefer-<alternative>` or the suffix `-convention`. Set
 `code = name`.
 
+A rule that only reviews code written against one library goes in the family
+of that library (`fastapi/`, `pydantic/`), without the library in the finding.
+Add a new family to `Category` and to `CATEGORIES` in `native/command/`.
+
 Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).
 

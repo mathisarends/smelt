@@ -14,8 +14,8 @@ if TYPE_CHECKING:
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(
     select=(
-        "frameworks/fastapi-canon-contract-in-router",
-        "frameworks/fastapi-canon-contract-in-router",
+        "fastapi-canon/contract-in-router",
+        "fastapi-canon/contract-in-router",
     )
 )
 ROUTER_PATH = "app/presentation/router/files.py"
@@ -79,25 +79,25 @@ def test_reports_definitions_in_split_canon_router(tmp_path: Path) -> None:
         for finding in violations(root, OPTIONS)
     ] == [
         (
-            "frameworks/fastapi-canon-contract-in-router",
+            "fastapi-canon/contract-in-router",
             ROUTER_PATH,
             8,
             {"name": "CreateFileRequest", "module": "schemas.py"},
         ),
         (
-            "frameworks/fastapi-canon-contract-in-router",
+            "fastapi-canon/contract-in-router",
             ROUTER_PATH,
             11,
             {"name": "FileInfo", "module": "schemas.py"},
         ),
         (
-            "frameworks/fastapi-canon-contract-in-router",
+            "fastapi-canon/contract-in-router",
             ROUTER_PATH,
             14,
             {"name": "NewFileInfo", "module": "schemas.py"},
         ),
         (
-            "frameworks/fastapi-canon-contract-in-router",
+            "fastapi-canon/contract-in-router",
             ROUTER_PATH,
             17,
             {"name": "FILE_ERROR", "module": "errors.py"},
@@ -186,9 +186,9 @@ def test_one_rule_covers_models_and_errors_together(tmp_path: Path) -> None:
         FILE_MISSING = Error(FileNotFoundError, status=404, code="file_missing")
         """)
     assert violations(_project(tmp_path, source)) == []
-    config = CONFIG + "rules: {frameworks/fastapi-canon-contract-in-router: warning}\n"
+    config = CONFIG + "rules: {fastapi-canon/contract-in-router: warning}\n"
     root = _project(tmp_path, source, config=config)
     assert [(v.code, v.line) for v in violations(root)] == [
-        ("frameworks/fastapi-canon-contract-in-router", 6),
-        ("frameworks/fastapi-canon-contract-in-router", 9),
+        ("fastapi-canon/contract-in-router", 6),
+        ("fastapi-canon/contract-in-router", 9),
     ]

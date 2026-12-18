@@ -1,4 +1,4 @@
-//! frameworks/prefer-pydantic-model: review explicit TypedDict contracts in packages that prefer validation.
+//! pydantic/prefer-model: review explicit TypedDict contracts in packages that prefer validation.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::violation::Violation;

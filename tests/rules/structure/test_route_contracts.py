@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-RULE = "frameworks/missing-route-contract"
+RULE = "fastapi/missing-route-contract"
 CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=(RULE,))
 ROUTER_PATH = "app/router.py"

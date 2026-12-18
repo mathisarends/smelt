@@ -25,7 +25,11 @@ class Severity(StrEnum):
 
 
 class Category(StrEnum):
-    """The rule family; every rule name starts with its family and a slash."""
+    """The rule family; every rule name starts with its family and a slash.
+
+    A rule that only reviews code written against one library belongs to the
+    family of that library.
+    """
 
     ARCHITECTURE = "architecture"
     API = "api"
@@ -35,7 +39,10 @@ class Category(StrEnum):
     TYPING = "typing"
     COMPLEXITY = "complexity"
     IDIOMS = "idioms"
-    FRAMEWORKS = "frameworks"
+    DISHKA = "dishka"
+    FASTAPI = "fastapi"
+    FASTAPI_CANON = "fastapi-canon"
+    PYDANTIC = "pydantic"
     TESTS = "tests"
     DOCS = "docs"
     META = "meta"

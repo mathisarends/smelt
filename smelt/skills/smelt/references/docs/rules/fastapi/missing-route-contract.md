@@ -1,8 +1,8 @@
-# frameworks/missing-route-contract
+# fastapi/missing-route-contract
 
 A FastAPI route does not declare its operation_id, status_code or response_model.
 
-- **Category:** frameworks
+- **Category:** fastapi
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Severity when active:** error
 - **Automatic fix:** none; repair by hand
@@ -55,11 +55,11 @@ async def delete_task(task_id: TaskId) -> None:
 
 ## How to fix
 
-Add the missing arguments to the decorator. To keep the API as it is, declare the status the route returns today, the model from the return annotation, and response_model=None where the route returns a Response or no body. A new operation_id renames the method in generated clients, so regenerate them, or declare the generated ID if it has to stay. No source is rewritten. Enable rules: {frameworks/missing-route-contract: error}.
+Add the missing arguments to the decorator. To keep the API as it is, declare the status the route returns today, the model from the return annotation, and response_model=None where the route returns a Response or no body. A new operation_id renames the method in generated clients, so regenerate them, or declare the generated ID if it has to stay. No source is rewritten. Enable rules: {fastapi/missing-route-contract: error}.
 
 ## Config
 
 - `rules`
 - `overrides`
 
-Explain it in the terminal with `smelt explain frameworks/missing-route-contract`.
+Explain it in the terminal with `smelt explain fastapi/missing-route-contract`.

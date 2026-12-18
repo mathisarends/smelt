@@ -1252,28 +1252,11 @@ complexity/unused-definition parity/unit_durations.py:63:1 warning class Setting
 complexity/unused-definition parity/unit_durations.py:78:1 warning class Record has no observed use
 complexity/unused-definition parity/unit_durations.py:82:1 warning function parameters has no observed use
 complexity/unused-definition parity/unit_durations.py:98:1 warning function starred_delay has no observed use
-frameworks/forbidden-settings-default parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
-frameworks/forbidden-settings-default parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
-frameworks/prefer-pydantic-model parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
-frameworks/prefer-secret-type parity/frameworks.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
-frameworks/redundant-dishka-provider parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
-frameworks/redundant-dishka-provider parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
-frameworks/redundant-dishka-provider parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
-frameworks/redundant-dishka-provider parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
-frameworks/redundant-dishka-provider parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
+dishka/redundant-provider parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
+dishka/redundant-provider parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
+dishka/redundant-provider parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
+dishka/redundant-provider parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
+dishka/redundant-provider parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
 idioms/bundled-instance-assignment parity/constructors.py:140:9 error assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:108:13 error fix assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:110:13 error fix assignment writes 2 instance attributes; use separate statements
@@ -2130,6 +2113,23 @@ modeling/str-enum-value-convention parity/enum_styles/own_line.py:5:1 hint fix S
 modeling/str-enum-value-convention parity/enum_styles/relative.py:4:1 hint fix StrEnum Relative derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/renamed_use.py:4:1 hint fix StrEnum Only derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/still_used.py:4:1 hint fix StrEnum Only derives values with auto()
+pydantic/forbidden-settings-default parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
+pydantic/forbidden-settings-default parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
+pydantic/prefer-model parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
+pydantic/prefer-secret-type parity/frameworks.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
 tests/excess-patches parity_tests/domain/test_mocks.py:26:None warning test_patches has 7 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches.py:23:None warning test_string_forms has 9 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches.py:8:None warning test_many_patches has 6 patch calls; maximum is 2

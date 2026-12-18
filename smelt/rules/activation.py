@@ -261,13 +261,11 @@ POLICIES = {
 # A framework rule reviews code written against one library, so a project that
 # imports none of these top-level packages gives it nothing to review.
 FRAMEWORK_IMPORTS = {
-    "frameworks/fastapi-canon-contract-in-router": frozenset({"fastapi_canon"}),
-    "frameworks/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
-    "frameworks/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
-    "frameworks/redundant-dishka-provider": frozenset({"dishka"}),
-    "frameworks/prefer-pydantic-model": frozenset({"pydantic"}),
-    "frameworks/prefer-secret-type": frozenset({"pydantic", "pydantic_settings"}),
-    "frameworks/forbidden-settings-default": frozenset(
-        {"pydantic", "pydantic_settings"}
-    ),
+    "fastapi-canon/contract-in-router": frozenset({"fastapi_canon"}),
+    "fastapi/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
+    "fastapi/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
+    "dishka/redundant-provider": frozenset({"dishka"}),
+    "pydantic/prefer-model": frozenset({"pydantic"}),
+    "pydantic/prefer-secret-type": frozenset({"pydantic", "pydantic_settings"}),
+    "pydantic/forbidden-settings-default": frozenset({"pydantic", "pydantic_settings"}),
 }

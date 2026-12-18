@@ -13,6 +13,25 @@ static REMOVALS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
         .expect("generated rule removal catalog")
 });
 
+/// Rules renamed since v3, from the published to the current name.
+static RENAMES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../smelt/rules/renames.json"))
+        .expect("generated rule rename catalog")
+});
+
+/// The name a recorded finding has today.
+pub fn current_name(name: &str) -> &str {
+    RENAMES.get(name).copied().unwrap_or(name)
+}
+
+/// The first name of a rule; debt hashes it, so a rename keeps baselines valid.
+pub fn published_name(name: &str) -> &str {
+    RENAMES
+        .iter()
+        .find_map(|(old, new)| (*new == name).then_some(*old))
+        .unwrap_or(name)
+}
+
 /// Why the rule a selector names was removed, if it was.
 pub fn removal(key: &str) -> Option<&'static str> {
     REMOVALS
@@ -31,13 +50,16 @@ pub fn replacement(key: &str) -> Option<&'static str> {
 
 /// Replacing a single source of a merged rule would broaden the exception.
 pub fn safe_replacement(key: &str) -> Option<&'static str> {
+    if let Some(target) = RENAMES.get(key) {
+        return Some(target);
+    }
     let target = replacement(key)?;
     match target {
         "visibility/prefer-private-symbol"
         | "architecture/forbidden-layer-dependency"
         | "layout/module-name-convention"
         | "typing/implicit-keyword-contract"
-        | "frameworks/fastapi-canon-contract-in-router" => None,
+        | "fastapi-canon/contract-in-router" => None,
         _ => Some(target),
     }
 }
@@ -55,8 +77,14 @@ pub fn retired_hint(key: &str, _names: &HashMap<&str, &str>) -> String {
             upgrade_guide_url()
         );
     }
+    let family = key.trim_end_matches('/');
+    if family.eq_ignore_ascii_case("frameworks") {
+        return "; the frameworks family was split by library into dishka, fastapi, \
+                fastapi-canon and pydantic"
+            .to_owned();
+    }
     let bytes = key.as_bytes();
-    if key.trim_end_matches('/').eq_ignore_ascii_case("imports")
+    if family.eq_ignore_ascii_case("imports")
         || (bytes.len() >= 3
             && bytes[..3].iter().all(u8::is_ascii_uppercase)
             && bytes[3..].iter().all(u8::is_ascii_digit))

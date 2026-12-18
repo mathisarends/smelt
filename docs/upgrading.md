@@ -120,6 +120,35 @@ conventions under `style`. Set thresholds on the [rule itself](configuration.md#
 Declared policies activate their checks in scope. Use `rules` to select
 extra reviews, change severities or disable individual checks.
 
+## Rename the framework rules
+
+The release after 0.26.0 names the family of a library rule after its library.
+The `frameworks` family no longer exists, and a configuration with the old names
+is rejected with the new name in the message.
+
+| Before | Now |
+| --- | --- |
+| `frameworks/fastapi-canon-contract-in-router` | `fastapi-canon/contract-in-router` |
+| `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
+| `frameworks/prefer-pydantic-model` | `pydantic/prefer-model` |
+| `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
+| `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
+
+1. Upgrade Smelt and a [policy package](#upgrade-with-a-policy-package) together.
+2. Run `smelt config migrate` to preview and `smelt config migrate --write` to
+   apply. It renames the entries under `rules`, `overrides` and `ignore` in the
+   root file, its local bases and the workspace members. Comments, quotes and
+   anchors stay as written.
+3. Run `smelt check --select meta/unused-suppression --fix` to rename inline
+   exceptions.
+4. Replace a `frameworks` family entry or `--select frameworks` by hand with
+   `dishka`, `fastapi`, `fastapi-canon` or `pydantic`.
+
+Debt files need no change: recorded findings keep matching, and the next
+`smelt debt` writes the new names. Reports show the new name as `code` and
+`rule`, the new family as `category`, and rule pages moved to
+`docs/rules/<library>/`.
+
 ## Remove project-defined rules
 
 Smelt 0.26.0 no longer loads project-defined rules. It runs only
@@ -294,7 +323,7 @@ order before introducing a local variable.
    ```
 
 3. Optionally enable [TYP010](rules/typing/literal-duplicates-enum.md) to review `Literal` types that
-   repeat a `StrEnum`'s values, or [FWK005](rules/frameworks/forbidden-settings-default.md) to warn about
+   repeat a `StrEnum`'s values, or [FWK005](rules/pydantic/forbidden-settings-default.md) to warn about
    Pydantic settings defaults. With FWK005, provide values in each environment
    before removing defaults from settings classes.
 
@@ -1211,7 +1240,7 @@ SMT321 debt identities need review. See the
    debt explicitly; pruning does not accept current findings.
 
 3. Adopt new rules deliberately through `rules` or `--select`: [SMT324](rules/modeling/prefer-str-enum-discriminator.md),
-   [SMT326](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT326.md), [SMT327](rules/frameworks/prefer-secret-type.md), [SMT328](rules/frameworks/redundant-dishka-provider.md),
+   [SMT326](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT326.md), [SMT327](rules/pydantic/prefer-secret-type.md), [SMT328](rules/dishka/redundant-provider.md),
    [SMT329](rules/layout/callee-before-caller.md), [SMT330](rules/api/misplaced-dunder-all.md) and [SMT431](rules/tests/nondeterministic-data.md).
    Activate [SMT325](https://github.com/mathisarends/smelt/blob/v0.5.0/docs/rules/SMT325.md) with a package contract's
    `module_docstrings: require`. These new checks do not rewrite code.
