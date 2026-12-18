@@ -1,4 +1,5 @@
 import builtins
+import keyword
 import posixpath
 import re
 from collections.abc import Iterable, Mapping
@@ -390,6 +391,10 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
+    module_logger_name: str | None = Field(
+        default=None,
+        description="Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+    )
     comments: Permission | None = Field(
         default=None,
         description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
@@ -461,6 +466,15 @@ class PackagePolicy(FrozenInputModel):
         cls, values: list[DataclassOption] | None
     ) -> list[DataclassOption] | None:
         return None if values is None else list(dict.fromkeys(values))
+
+    @field_validator("module_logger_name")
+    @classmethod
+    def _module_logger_name(cls, value: str | None) -> str | None:
+        if value is not None and (not value.isidentifier() or keyword.iskeyword(value)):
+            raise ValueError(
+                f"module_logger_name must be a Python identifier: {value!r}"
+            )
+        return value
 
     @field_validator("forbidden_class_affixes")
     @classmethod

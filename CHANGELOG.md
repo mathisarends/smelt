@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in `style.module_logger_name` sets the name modules bind
+  `logging.getLogger(__name__)` to, such as `logger` or `_logger`, and enables
+  [`layout/module-logger-name-convention`](docs/rules/layout/module-logger-name-convention.md)
+  as an error. It reports each module-level binding under another name,
+  independently of `layout/misplaced-module-logger`, whose fix still only moves
+  the statement; renaming stays manual. A package override can set another name.
+  While a name is configured, `visibility/prefer-private-symbol` does not suggest
+  a private spelling for module loggers.
+  [#541](https://github.com/mathisarends/smelt/issues/541)
+
 ## [0.27.0] - 2026-12-18
 
 Entries marked **Compatibility** can change findings under an existing policy.

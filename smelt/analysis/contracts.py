@@ -19,6 +19,7 @@ type PolicyOption = Literal[
     "imports",
     "reexports",
     "module_docstrings",
+    "module_logger_name",
     "comments",
     "docstrings",
     "docstring_readers",
@@ -294,6 +295,7 @@ def describe_contract(
         description["count_tests"] = spec.count_tests
     for key in (
         "module_docstrings",
+        "module_logger_name",
         "comments",
         "docstrings",
         "docstring_readers",

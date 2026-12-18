@@ -888,6 +888,26 @@ imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
 for manual review so initialization dependencies can be preserved.
 
+`module_logger_name` sets the name these loggers are bound to and enables
+[layout/module-logger-name-convention](rules/layout/module-logger-name-convention.md),
+with or without the placement rule:
+
+```yaml
+style:
+  module_logger_name: logger
+overrides:
+  legacy:
+    match: app.legacy
+    style: {module_logger_name: _logger}
+```
+
+Each module-level `logging.getLogger(__name__)` assignment under another name is
+reported once at its binding. Renaming stays manual: update the references, also
+in modules that import the logger, and rename an existing binding of the
+configured name first. The placement fix only moves the statement. While a name
+is configured, visibility/prefer-private-symbol does not suggest another one for
+module loggers.
+
 ## Comments
 
 `comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)

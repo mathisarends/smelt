@@ -154,6 +154,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.deep_reexports:DeepPackageReexport",
     "smelt.rules.structure.foreign_reexports:ForeignPackageReexport",
     "smelt.rules.structure.headers:MisplacedModuleLogger",
+    "smelt.rules.structure.headers:ModuleLoggerNameConvention",
     "smelt.rules.structure.comments:RedundantComment",
     "smelt.rules.structure.comments:ForbiddenComment",
     "smelt.rules.structure.docstrings:ForbiddenDocstring",
