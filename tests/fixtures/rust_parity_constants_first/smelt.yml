@@ -1,0 +1,17 @@
+# Module constants ahead of definitions, with a package that keeps the exemption.
+version: 4
+
+project:
+  root_packages: [app]
+
+style:
+  ordering: {constants_exempt: true, constants_first: true}
+
+rules:
+  layout/definition-order: error
+
+overrides:
+  legacy:
+    match: app.legacy
+    style:
+      ordering: {constants_exempt: true}

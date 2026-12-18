@@ -218,7 +218,7 @@ _SINGLE: dict[str, Any] = {
         "private_modules": "allow",
         "public_attribute_boundary": "module",
         "private_attribute_boundary": "package",
-        "ordering": {"constants_exempt": True, "fix": "off"},
+        "ordering": {"constants_exempt": True, "constants_first": True, "fix": "off"},
         "type_dispatch": {"style": "match", "min_branches": 4},
         "navigation": {"namespace_types": ["a.b.C"], "instance_factories": ["a.b.f"]},
         "str_enum_values": "auto",

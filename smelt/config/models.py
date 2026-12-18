@@ -270,6 +270,10 @@ class OrderingConfig(FrozenInputModel):
         default=False,
         description="Treat private uppercase module constants like public definitions, preserving their relative order.",
     )
+    constants_first: bool = Field(
+        default=False,
+        description="Place uppercase module constants bound once to a literal ahead of public and private definitions, preserving their relative order. Wins over constants_exempt.",
+    )
     fix: Literal["off", "safe-only"] = Field(
         default="safe-only",
         description="Permit bounded ordering fixes only when check --fix is explicitly requested. Plain check never writes source.",
