@@ -1,4 +1,4 @@
-//! Real sleeps in the code a test module runs, and the loops that poll with them.
+//! Real sleeps in the code a test module runs.
 use super::echoes::is_zero;
 use super::{TestFunction, TestModule};
 use crate::checker::analysis::walk::{NodeKey, TreeNode, children, expression_key, nodes_below};
@@ -52,23 +52,21 @@ impl Scope {
     }
 }
 
-/// One sleep that takes real time.
+/// One fixed sleep that a test waits for.
 pub struct RealSleep<'a> {
     pub function: String,
     pub scope: Scope,
     pub node: &'a Expr,
     pub operation: &'static str,
     pub duration: &'a Expr,
-    /// The innermost enclosing loop that sleeps until a state changes.
-    pub polling_loop: Option<&'a Stmt>,
-    /// A test or fixture runs the sleep itself, and no expected error interrupts it.
-    pub blocks_test: bool,
 }
 
 /// The sleeps of tests, fixtures and same-file helpers, in that order.
 ///
 /// Nested functions that no test calls, lambdas and methods are fakes or callbacks
-/// for the code under test, so their sleeps are left out.
+/// for the code under test, so their sleeps are left out. So are sleeps that an
+/// expected error interrupts, and sleeps in a loop that waits for a state: those
+/// loops mostly wait for a browser, server or database that sends no signal.
 pub fn real_sleeps<'a>(module: &TestModule<'a>) -> Vec<RealSleep<'a>> {
     let sleeps = |name: &str| name == BLOCKING_SLEEP || ASYNC_SLEEPS.contains(&name);
     if !module.calls.iter().any(|call| sleeps(&call.qualified)) {
@@ -84,7 +82,7 @@ pub fn real_sleeps<'a>(module: &TestModule<'a>) -> Vec<RealSleep<'a>> {
         let mut walk = Walk {
             names: &names,
             function: &function,
-            polling_loops: Vec::new(),
+            polling_loops: 0,
             expected_errors: 0,
             found: &mut found,
         };
@@ -104,17 +102,14 @@ struct Function<'a> {
     name: String,
     scope: Scope,
     node: &'a StmtFunctionDef,
-    /// Known to run as part of a test rather than only defined in the module.
-    executed: bool,
 }
 
 impl<'a> Function<'a> {
-    fn executed(scope: Scope, name: &str, node: &'a StmtFunctionDef) -> Self {
+    fn new(scope: Scope, name: &str, node: &'a StmtFunctionDef) -> Self {
         Self {
             name: name.to_owned(),
             scope,
             node,
-            executed: true,
         }
     }
 }
@@ -127,14 +122,14 @@ fn functions<'a>(module: &TestModule<'a>) -> Vec<Function<'a>> {
         .collect();
     let mut found: Vec<Function<'a>> = real_time
         .iter()
-        .map(|test| Function::executed(Scope::Test, &test.name, test.node))
+        .map(|test| Function::new(Scope::Test, &test.name, test.node))
         .collect();
     found.extend(
         module
             .fixtures
             .iter()
             .filter(|fixture| !has_virtual_clock(fixture.node))
-            .map(|fixture| Function::executed(Scope::Fixture, &fixture.name, fixture.node)),
+            .map(|fixture| Function::new(Scope::Fixture, &fixture.name, fixture.node)),
     );
     let mut seen: HashSet<usize> = module
         .tests
@@ -146,20 +141,7 @@ fn functions<'a>(module: &TestModule<'a>) -> Vec<Function<'a>> {
     for call in real_time.iter().flat_map(|test| &test.helpers) {
         let helper = &module.helpers[&call.line];
         if call.runs_directly && seen.insert(address(helper.node)) {
-            found.push(Function::executed(Scope::Helper, &helper.name, helper.node));
-        }
-    }
-    let called = module.tests.iter().flat_map(|test| &test.helpers);
-    seen.extend(called.map(|call| address(module.helpers[&call.line].node)));
-    // A shared helper such as `eventually` polls for tests in other files.
-    for statement in &module.parsed.module().body {
-        if let Stmt::FunctionDef(node) = statement
-            && seen.insert(address(node))
-        {
-            found.push(Function {
-                executed: false,
-                ..Function::executed(Scope::Helper, node.name.as_str(), node)
-            });
+            found.push(Function::new(Scope::Helper, &helper.name, helper.node));
         }
     }
     found
@@ -172,7 +154,7 @@ fn address(node: &StmtFunctionDef) -> usize {
 struct Walk<'w, 'a> {
     names: &'w HashMap<NodeKey, &'w str>,
     function: &'w Function<'a>,
-    polling_loops: Vec<&'a Stmt>,
+    polling_loops: usize,
     expected_errors: usize,
     found: &'w mut Vec<RealSleep<'a>>,
 }
@@ -232,19 +214,17 @@ impl<'a> Walk<'_, 'a> {
     }
 
     fn visit_loop(&mut self, statement: &'a Stmt, body: &'a [Stmt], orelse: &'a [Stmt]) {
-        let polls = self.polls(statement);
-        if polls {
-            self.polling_loops.push(statement);
-        }
+        let polls = usize::from(self.polls(statement));
+        self.polling_loops += polls;
         self.visit_body(body);
-        if polls {
-            self.polling_loops.pop();
-        }
+        self.polling_loops -= polls;
         self.visit_body(orelse);
     }
 
     fn record(&mut self, node: &'a Expr, operation: Option<&'static str>) {
-        if let Expr::Call(call) = node
+        if self.polling_loops == 0
+            && self.expected_errors == 0
+            && let Expr::Call(call) = node
             && let Some(operation) = operation
             && let Some(duration) = duration(call)
         {
@@ -254,8 +234,6 @@ impl<'a> Walk<'_, 'a> {
                 node,
                 operation,
                 duration,
-                polling_loop: self.polling_loops.last().copied(),
-                blocks_test: self.function.executed && self.expected_errors == 0,
             });
         }
     }

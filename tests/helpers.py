@@ -23,7 +23,6 @@ RULES_SINCE_V3 = frozenset(
         "layout/forbidden-docstring",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
-        "tests/polling-loop",
         "tests/real-time-wait",
         "tests/stubbed-subject",
         "typing/untyped-dict-field",

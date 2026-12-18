@@ -1828,22 +1828,6 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.timing:PollingLoop",
-    "code": "tests/polling-loop",
-    "name": "tests/polling-loop",
-    "category": "tests",
-    "default_severity": "warning",
-    "requires": [
-      "test_syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "test",
-    "fix_availability": "none",
-    "summary": "A test loop sleeps until a state changes instead of waiting for the event.",
-    "activation": null
-  },
-  {
     "target": "smelt.rules.testing.private_access:PrivateTestAccess",
     "code": "tests/private-access",
     "name": "tests/private-access",

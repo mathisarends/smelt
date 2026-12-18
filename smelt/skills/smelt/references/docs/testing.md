@@ -60,7 +60,6 @@ rules:
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
-| [tests/polling-loop](rules/tests/polling-loop.md) | Loops that sleep until a state changes (warning) |
 | [tests/real-time-wait](rules/tests/real-time-wait.md) | Fixed sleeps in tests, fixtures and the helpers they run (warning) |
 | [tests/elapsed-time-assertion](rules/tests/elapsed-time-assertion.md) | Assertions on measured run time (warning) |
 | visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
@@ -178,16 +177,14 @@ green when the behaviour breaks. Delete it, or assert behaviour that transforms
 the input. A single independent check keeps a test, and mock interaction
 assertions neither keep nor report it.
 
-Enable `tests/polling-loop` to find loops that sleep until a state changes. Wait
-for the event itself, with a deadline around the wait. At a boundary without a
-signal, such as a browser or another process, keep the loop bounded and suppress
-the finding with that reason.
-
 Enable `tests/real-time-wait` to find fixed sleeps in tests and fixtures. Wait
 for an event, future or queue, or inject a clock; a shorter sleep only makes the
 test less reliable. `sleep(0)` and sleeps in fakes that simulate something slow
-are not reported. A polling loop is one `tests/polling-loop` finding, not also a
-real-time wait.
+are not reported. Neither is a sleep in a loop that waits for a state, such as
+`while not done: await asyncio.sleep(0.01)`: those loops mostly wait for a
+browser, server or database that sends no signal. For a suite that needs real
+time to pass, such as browser recordings, add one reasoned `ignore` entry for
+its directory instead of a suppression for each sleep.
 
 Enable `tests/elapsed-time-assertion` to find assertions on measured run time.
 Assert the events or the number of calls instead, and keep benchmarks in their

@@ -212,7 +212,6 @@ rules:
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
   tests/parameter-dependent-branch: warning
-  tests/polling-loop: warning
   tests/private-access: error
   tests/real-time-wait: warning
   tests/string-patch-target: error
