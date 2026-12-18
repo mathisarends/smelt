@@ -143,6 +143,7 @@ rules:
   complexity/excess-positional-parameters: {severity: warning, max: 3}
   # Split a module when its private helpers serve more than one concern.
   complexity/excess-private-definitions: warning
+  complexity/forbidden-generator-unpacking: warning
   complexity/forbidden-nested-conditional: warning
   complexity/inline-call-argument: warning
   complexity/inline-constructor-receiver: warning

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
 AWAIT = CheckOptions(select=("complexity/inline-call-argument",))
+UNPACKING = "complexity/forbidden-generator-unpacking"
 AWAIT_SOURCE = """\
 async def read(browser):
     return ClipboardResult(text=await browser.clipboard.read())
@@ -449,3 +450,82 @@ def test_retired_filter_points_to_the_rule(tmp_path: Path, policy: str) -> None:
         match=r"call_argument_kinds was removed.*complexity/inline-call-argument",
     ):
         violations(root, SELECT)
+
+
+def test_generator_unpacking_reports_one_finding_per_call(tmp_path: Path) -> None:
+    source = """\
+limit = max(
+    0, *defaults,
+    *(item.start for item in items),
+    *(item.end for item in items),
+    *(event.time for event in events),
+)
+"""
+    root = _project(tmp_path, source)
+    [finding] = violations(root, CheckOptions(select=(UNPACKING,)))
+    assert (finding.line, finding.column, finding.end_line, finding.end_column) == (
+        3,
+        5,
+        3,
+        6,
+    )
+    assert "max()" in finding.message
+    assert finding.expected == {
+        "call": "max",
+        "additional_unpackings": [{"line": 4, "column": 5}, {"line": 5, "column": 5}],
+        "automatic_rewrite": False,
+    }
+    assert finding.fix is None
+    assert (root / "app/mapping.py").read_text() == source
+
+
+@pytest.mark.parametrize(
+    ("statement", "callee"),
+    [
+        ("Row(1, *(item.value for item in items), label='row')", "Row"),
+        (
+            "modes.intersection(*(light.color_modes for light in lights))",
+            "modes.intersection",
+        ),
+        (
+            "await asyncio.gather(*(job.task for job in jobs), return_exceptions=True)",
+            "asyncio.gather",
+        ),
+        ("return flag and wrap(build(*(convert(x) for x in items)))", "build"),
+    ],
+)
+def test_generator_unpacking_identifies_the_direct_call(
+    tmp_path: Path, statement: str, callee: str
+) -> None:
+    root = _project(tmp_path, _body(statement))
+    [finding] = violations(root, CheckOptions(select=(UNPACKING, *SELECT.select)))
+    assert finding.code == UNPACKING
+    assert finding.expected is not None
+    assert finding.expected["call"] == callee
+    assert finding.expected["additional_unpackings"] == []
+
+
+def test_generator_unpacking_only_checks_direct_positional_arguments(
+    tmp_path: Path,
+) -> None:
+    source = """\
+sum(x for x in xs)
+f(*items, **options)
+zip(*rows)
+f(*[x for x in xs])
+f(*tuple(x for x in xs))
+f([*(x for x in xs)])
+values = (*(x for x in xs),)
+head, *tail = (x for x in xs)
+f(*(x for x in xs))
+"""
+    root = _project(tmp_path, source)
+    write_project(root, {"tests/test_mapping.py": source})
+    assert violations(root) == []
+    write_project(root, {"smelt.yml": CONFIG + f"rules: {{{UNPACKING}: on}}\n"})
+    [finding] = violations(root)
+    assert (finding.path, finding.line, finding.severity) == (
+        "app/mapping.py",
+        9,
+        Severity.WARNING,
+    )

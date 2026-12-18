@@ -115,6 +115,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.literal_types:DuplicateLiteralType",
     "smelt.rules.structure.literal_types:DuplicateEnumLiteral",
     "smelt.rules.structure.private_access:ForeignPrivateAccess",
+    "smelt.rules.structure.call_arguments:ForbiddenGeneratorUnpacking",
     "smelt.rules.structure.call_arguments:InlineCallArgument",
     "smelt.rules.structure.call_receivers:InlineConstructorReceiver",
     "smelt.rules.structure.enum_styles:StrEnumValueConvention",

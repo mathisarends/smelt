@@ -34,6 +34,7 @@
 | [complexity/excess-module-imports](complexity/excess-module-imports.md) | complexity | policy | hint |
 | [complexity/excess-positional-parameters](complexity/excess-positional-parameters.md) | complexity | explicit | warning |
 | [complexity/excess-private-definitions](complexity/excess-private-definitions.md) | complexity | explicit | hint |
+| [complexity/forbidden-generator-unpacking](complexity/forbidden-generator-unpacking.md) | complexity | explicit | warning |
 | [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit | hint |
 | [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |

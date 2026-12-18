@@ -3,6 +3,60 @@ from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.base import Rule, RuleDoc
 
 
+class ForbiddenGeneratorUnpacking(Rule):
+    name = "complexity/forbidden-generator-unpacking"
+    code = name
+    category = Category.COMPLEXITY
+    default_severity = Severity.WARNING
+    requires = frozenset({Index.SYNTAX})
+    doc = RuleDoc(
+        summary="A call unpacks a generator expression into positional arguments.",
+        rationale=(
+            "In `f(*(transform(x) for x in xs))`, readers have to follow both "
+            "the transformation and the expansion into arguments. Python consumes "
+            "the generator before entering the function. Smelt reports each call "
+            "in production code once, at the first such `*`, and records the "
+            "locations of any others. The check applies to functions, methods "
+            "and constructors. It skips tests, ordinary generator arguments like "
+            "`sum(x for x in xs)`, named inputs like `zip(*rows)`, starred list "
+            "comprehensions, keyword unpacking, collection displays and assignments."
+        ),
+        bad=(
+            "async def collect(jobs):\n"
+            "    return await asyncio.gather(\n"
+            "        *(job.task for job in jobs), return_exceptions=True\n"
+            "    )"
+        ),
+        good=(
+            "async def collect(jobs):\n"
+            "    tasks = [job.task for job in jobs]\n"
+            "    return await asyncio.gather(*tasks, return_exceptions=True)"
+        ),
+        fix=(
+            "Name the inputs and pass `*items`. For a set intersection, consider "
+            "a loop with `intersection_update` on a fresh set. Pass a generator "
+            "directly only if the API accepts an iterable. Keep concurrent work "
+            "concurrent and preserve exception handling. Repair manually because "
+            "moving expressions can change evaluation order, side effects or "
+            "whether the code runs at all."
+        ),
+        canonical=(
+            "Name the inputs before passing `*items` to a call or use a loop for "
+            "a collection operation. Keep concurrent work concurrent"
+        ),
+        smell="A call builds and unpacks its positional arguments in one expression.",
+        no_smell=(
+            "For a short, clear transpose with zip, document a local exception "
+            "with a reason."
+        ),
+        repair=(
+            "Name the inputs and pass `*items` or use a collection loop, preserving "
+            "evaluation order and concurrency."
+        ),
+        config=("rules", "overrides"),
+    )
+
+
 class InlineCallArgument(Rule):
     name = "complexity/inline-call-argument"
     code = name

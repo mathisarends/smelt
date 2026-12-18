@@ -9,6 +9,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 Entries marked **Compatibility** can change findings under an existing policy.
 
+- New opt-in [`complexity/forbidden-generator-unpacking`](docs/rules/complexity/forbidden-generator-unpacking.md)
+  reports calls like `f(*(transform(x) for x in xs))` once at the first
+  unpacked generator. Name the inputs before passing `*items` and preserve
+  evaluation order and concurrency. [#530](https://github.com/mathisarends/smelt/issues/530)
 - **Breaking:** rules for one library now live in a family named after it, and
   the `frameworks` family is gone. Run `smelt config migrate --write`, then
   `smelt check --select meta/unused-suppression --fix` for inline exceptions.
