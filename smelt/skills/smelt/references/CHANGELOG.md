@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `modeling/anonymous-tuple-record` now reads the parameters of a project's own
+  `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
+  parameter names it: `tuple[float, float] in parameter reconnect_backoff
+  leaves its fields unnamed`. Other dunder methods, `@override` and `@overload`
+  stay exempt. Changing a public constructor needs a caller migration.
+  **Compatibility:** projects with this rule enabled can see new findings on
+  constructors. [#529](https://github.com/mathisarends/smelt/issues/529)
+
 ## [0.27.0] - 2026-12-18
 
 Entries marked **Compatibility** can change findings under an existing policy.

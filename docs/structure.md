@@ -362,8 +362,10 @@ annotations keeps quotes before 3.14. Runtime strings, `Literal` values and
 repeated element types or at least three fields. Prefer a `NamedTuple` or frozen
 dataclass when field names clarify a record's meaning. Composite mapping keys,
 source spans and version pairs may intentionally retain tuple semantics. The
-rule excludes variable-length tuples, two distinct element types, quoted
-annotations and externally defined override/dunder/overload signatures.
+rule also reads the parameters of a project's own `__init__`, such as
+`reconnect_backoff: tuple[float, float]`, and names the parameter. It excludes
+variable-length tuples, two distinct element types, quoted annotations, other
+dunder methods and override/overload signatures.
 
 [modeling/anonymous-dict-return](rules/modeling/anonymous-dict-return.md) reviews returned dictionary literals with at least
 three distinct fixed string keys, including a local record assigned shortly
