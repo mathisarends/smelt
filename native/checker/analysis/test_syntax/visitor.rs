@@ -6,9 +6,9 @@ use super::binding::{
 use super::scopes::{expression_bindings, local_names, stored_names};
 use super::subprocesses::checked_python_assertions;
 use super::{
-    AwaitedTask, Fixtures, HelperReturns, InstanceAttribute, MockObservation, NamespaceDouble,
-    ObservationKind, SpecView, StubKind, SubjectCall, SubjectReplacement, TestCall, TestFunction,
-    TestModule, dotted_module, nonempty_literal,
+    AwaitedTask, FixtureFunction, Fixtures, HelperReturns, InstanceAttribute, MockObservation,
+    NamespaceDouble, ObservationKind, SpecView, StubKind, SubjectCall, SubjectReplacement,
+    TestCall, TestFunction, TestModule, dotted_module, nonempty_literal,
 };
 use crate::checker::analysis::class_attributes::{ClassAttributes, MemberRole};
 use crate::checker::analysis::namespace::resolve_relative;
@@ -44,6 +44,23 @@ const CONSTRUCTORS: [&str; 7] = [
     "asyncio.Future",
     "threading.Event",
     "subprocess.Popen",
+];
+/// unittest and xunit-style functions that run around each test.
+const SETUP_FUNCTIONS: [&str; 14] = [
+    "setUp",
+    "tearDown",
+    "asyncSetUp",
+    "asyncTearDown",
+    "setUpClass",
+    "tearDownClass",
+    "setup_method",
+    "teardown_method",
+    "setup_class",
+    "teardown_class",
+    "setup_function",
+    "teardown_function",
+    "setup_module",
+    "teardown_module",
 ];
 const MOCK_ASSERTIONS: [&str; 14] = [
     "assert_called",
@@ -1218,11 +1235,15 @@ impl<'a, 's> TestVisitor<'a, 's> {
                 Some("pytest.fixture" | "pytest_asyncio.fixture")
             )
         });
-        let collected = self.depth == 0
-            && node.name.starts_with("test_")
+        let collectable = self.depth == 0
             && self
                 .class_name
                 .is_none_or(|name| name.starts_with("Test") || self.unittest);
+        let collected = collectable && node.name.starts_with("test_");
+        if fixture || collectable && SETUP_FUNCTIONS.contains(&node.name.as_str()) {
+            let name = self.function_name(node);
+            self.result.fixtures.push(FixtureFunction { node, name });
+        }
         let helper = !collected && !fixture && self.helpers.contains_key(&line);
         let function = self.function_context(statement, node, line, collected);
         // Nested defaults and decorators run while defining the helper, before any
@@ -1447,6 +1468,13 @@ impl<'a, 's> TestVisitor<'a, 's> {
         }
     }
 
+    fn function_name(&self, node: &StmtFunctionDef) -> String {
+        match self.class_name {
+            Some(class_name) => format!("{class_name}.{}", node.name),
+            None => node.name.to_string(),
+        }
+    }
+
     fn function_context(
         &mut self,
         statement: &'a Stmt,
@@ -1457,11 +1485,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
         if !collected && !self.helpers.contains_key(&line) {
             return None;
         }
-        let name = match self.class_name {
-            Some(class_name) => format!("{class_name}.{}", node.name),
-            None => node.name.to_string(),
-        };
-        let function = TestFunction::new(statement, node, name);
+        let function = TestFunction::new(statement, node, self.function_name(node));
         if collected {
             self.result.tests.push(function);
             Some(Slot::Test(self.result.tests.len() - 1))

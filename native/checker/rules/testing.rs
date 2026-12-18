@@ -2,6 +2,7 @@
 pub(in crate::checker) mod doubles;
 pub(in crate::checker) mod fixtures;
 mod skips;
+mod timing;
 
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
@@ -21,7 +22,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 18] = [
+pub const TEST_RULES: [&str; 20] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -40,6 +41,8 @@ pub const TEST_RULES: [&str; 18] = [
     "tests/parameter-dependent-branch",
     "tests/inline-cleanup",
     "tests/echoed-expectation",
+    "tests/real-time-wait",
+    "tests/elapsed-time-assertion",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -176,6 +179,8 @@ pub fn check(
         "tests/vacuous-assertion" => vacuous_assertions(&report, project),
         "tests/echoed-expectation" => echoes(&report, project),
         "tests/unbounded-wait" => unbounded(&report, project),
+        "tests/real-time-wait" => timing::real_time_waits(&report),
+        "tests/elapsed-time-assertion" => timing::elapsed_time_assertions(&report),
         "tests/independent-case-loop" => case_loops(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),

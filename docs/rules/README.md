@@ -94,6 +94,7 @@
 | [pydantic/prefer-secret-type](pydantic/prefer-secret-type.md) | pydantic | explicit | warning |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
 | [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
+| [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
@@ -107,6 +108,7 @@
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
 | [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | explicit | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
+| [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
 | [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | explicit | warning |

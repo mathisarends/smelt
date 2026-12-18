@@ -23,3 +23,95 @@ class UnboundedTestWait(Rule):
             "tests.quality_exclude",
         ),
     )
+
+
+class RealTimeWait(Rule):
+    scope = "test"
+    name = "tests/real-time-wait"
+    code = name
+    category = Category.TESTS
+    default_severity = Severity.WARNING
+    requires = frozenset({Index.TESTS})
+    doc = RuleDoc(
+        summary="A test or fixture sleeps for a fixed time.",
+        rationale=(
+            "A fixed sleep guesses how long the code needs. Too short, the test fails on a loaded machine; long enough, every run pays for it. "
+            "The review recognizes time.sleep and awaited asyncio.sleep, anyio.sleep and trio.sleep, including import aliases, in tests, pytest fixtures, unittest and xunit setup functions, "
+            "and in same-file helpers that a test calls, awaits or passes to asyncio.run. "
+            "sleep(0) only yields and is allowed. So are sleeps that simulate something slow: in nested functions and lambdas handed to the code under test, in methods other than tests and setup functions, "
+            "in coroutines passed to create_task or wait_for, and inside pytest.raises or assertRaises, where the expected error interrupts them. "
+            "Tests that use trio's autojump_clock or mock_clock skip the time and are not reported. "
+            "A sleep in a loop that waits for a state is not reported, because such loops mostly wait for a browser, server or database that sends no signal: "
+            "a while loop whose condition reads a state, and an endless while loop or a loop over range, itertools.count or itertools.repeat that a branch or a successful try leaves with break or return. "
+            "A sleep in a loop with a fixed count or duration and no conditional exit is reported. "
+            "Helpers in other files, further helper calls and durations that are zero only at run time are not inferred."
+        ),
+        bad=(
+            "async def test_publishes_the_order():\n"
+            "    bus = Bus()\n"
+            "    received = []\n"
+            "    bus.subscribe(received.append)\n"
+            "    await bus.publish('order-1')\n"
+            "    await asyncio.sleep(0.05)\n"
+            "    assert received == ['order-1']"
+        ),
+        good=(
+            "async def test_publishes_the_order():\n"
+            "    bus = Bus()\n"
+            "    received = asyncio.Queue()\n"
+            "    bus.subscribe(received.put_nowait)\n"
+            "    await bus.publish('order-1')\n"
+            "    async with asyncio.timeout(1):\n"
+            "        assert await received.get() == 'order-1'"
+        ),
+        fix="Wait for an asyncio.Event, future, queue or task that the code signals, with a deadline around it. For code that waits by itself, inject a clock or a sleep function and advance it. A shorter sleep is not a fix: it makes the test less reliable.",
+        canonical="Wait for an event, future or queue, or inject a clock; do not sleep",
+        smell="The sleep gives background work time to finish, or lets a real timeout expire.",
+        no_smell="A suite against a real device, browser or recording may need time to pass; exempt its directory with one reasoned ignore entry instead of a suppression for each sleep.",
+        repair="Wait for an event, future or queue the code signals, or inject a clock; a shorter sleep is not a fix.",
+        group_by=("scope",),
+        subject="{function}",
+        config=("rules", "tests.quality_exclude"),
+    )
+
+
+class ElapsedTimeAssertion(Rule):
+    scope = "test"
+    name = "tests/elapsed-time-assertion"
+    code = name
+    category = Category.TESTS
+    default_severity = Severity.WARNING
+    requires = frozenset({Index.TESTS})
+    doc = RuleDoc(
+        summary="A test asserts how long the code took.",
+        rationale=(
+            "Run time depends on the machine and its load, so an upper limit fails at random and a lower limit makes every run wait. "
+            "The review recognizes assert comparisons and unittest comparison assertions on the difference of two clock readings: time.time, monotonic, perf_counter and process_time with their _ns variants, "
+            "timeit.default_timer, the asyncio loop's time, anyio and trio current_time, and datetime.now or utcnow. "
+            "The readings and the difference can have names, be converted with arithmetic, round, int, float, abs or total_seconds, or come from a same-file helper that returns the time it measured. "
+            "Comparing a reading with a deadline, such as assert monotonic() < deadline, is allowed, and so is comparing it with a timestamp the code recorded. "
+            "Tests that patch or freeze the clock, or use trio's autojump_clock or mock_clock, are not reported. "
+            "Timer objects, durations the code reports about itself, readings kept in containers and helpers in other files are not inferred."
+        ),
+        bad=(
+            "async def test_loads_pages_in_parallel():\n"
+            "    start = perf_counter()\n"
+            "    await load(['a', 'b', 'c'])\n"
+            "    assert perf_counter() - start < 0.2"
+        ),
+        good=(
+            "async def test_loads_pages_in_parallel():\n"
+            "    client = FakeClient(release_after=3)\n"
+            "    async with asyncio.timeout(1):\n"
+            "        await load(['a', 'b', 'c'], client)\n"
+            "    assert client.most_open_requests == 3"
+        ),
+        fix="Assert what makes the code fast or slow: the number of calls, the order of events, or that work overlaps. Inject a clock to check a delay. Move real speed measurements to a separate benchmark suite. A wider limit is not a fix.",
+        canonical="Assert events or call counts, not how long the code took",
+        smell="The limit stands for a behaviour the test could check directly, such as caching, concurrency or an early return.",
+        no_smell="A benchmark measures time on purpose; keep it in a separate suite that tests.quality_exclude lists, or give its suppression that reason.",
+        repair="Assert the events or the number of calls that make the code fast; measure speed in a separate benchmark suite.",
+        group_by=("clock",),
+        subject="{function}",
+        config=("rules", "tests.quality_exclude"),
+    )
