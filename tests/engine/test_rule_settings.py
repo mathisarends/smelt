@@ -45,10 +45,12 @@ def test_repository_policy_reviews_every_opt_in_rule(
             "architecture/undeclared-member-dependency",  # The single Python distribution has no member dependencies.
             "architecture/eager-optional-import",  # The distribution declares no optional extras.
             "layout/module-docstring-convention",  # Module introductions are useful selectively.
+            "layout/module-logger-name-convention",  # Adopted separately; no source module binds a logger.
             "layout/forbidden-comment",  # Adopted separately; the sources still explain code in comments.
             "layout/forbidden-docstring",  # Adopted separately; the sources still document internals.
             "layout/workspace-layout-convention",  # Smelt is packaged as a single distribution.
             "meta/unused-allowance",  # No feature namespaces or cross-feature allowances to review.
+            "typing/prefer-named-mapping-key",  # Adopted separately; layers are keyed by layer name, as the field says.
         }
     )
 

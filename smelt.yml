@@ -158,8 +158,6 @@ rules:
   typing/implicit-keyword-contract: warning
   typing/literal-duplicates-enum: warning
   typing/prefer-inline-type-parameters: error
-  # Layer names already say what the key of a layer mapping is.
-  typing/prefer-named-mapping-key: hint
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
   # Briefs and machine-readable reports still carry plain dictionaries.

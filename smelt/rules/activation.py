@@ -169,6 +169,9 @@ POLICIES = {
         "style or a package override sets module_docstrings to require or forbid.",
         lambda value: value in {"forbid", "require"},
     ),
+    "layout/module-logger-name-convention": option_policy(
+        "module_logger_name", "style or a package override sets module_logger_name."
+    ),
     "layout/forbidden-comment": option_policy(
         "comments",
         "style or a package override sets comments to forbid.",

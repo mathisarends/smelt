@@ -1,19 +1,13 @@
 //! layout/module-name-convention, layout/redundant-module-name and modeling/forbidden-class-affix: names that say too little or repeat themselves.
 use super::{StructureContext, StructureFinding, last_segment};
 use crate::checker::analysis::nodes::all_classes;
-use crate::checker::files::is_identifier;
+use crate::checker::files::{KEYWORDS, is_identifier};
 use serde_json::json;
 use std::collections::BTreeSet;
 
 const MIN_PLURAL_LENGTH: usize = 4;
 const NON_PLURAL_ENDINGS: [&str; 9] =
     ["ss", "us", "is", "ies", "ses", "xes", "zes", "ches", "shes"];
-const KEYWORDS: [&str; 35] = [
-    "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
-    "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",
-    "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
-    "with", "yield",
-];
 
 /// A finding about a named module or package, placed in its architecture role.
 pub(super) fn named(

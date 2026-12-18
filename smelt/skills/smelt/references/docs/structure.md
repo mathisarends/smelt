@@ -42,6 +42,7 @@ Setting an option enables its rule:
 | `module_docstrings` | layout/module-docstring-convention | none |
 | `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
 | `docstrings`, `docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | none |
+| `attribute_docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | `docstring_readers` |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -894,6 +895,26 @@ imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
 for manual review so initialization dependencies can be preserved.
 
+`module_logger_name` sets the name these loggers are bound to and enables
+[layout/module-logger-name-convention](rules/layout/module-logger-name-convention.md),
+with or without the placement rule:
+
+```yaml
+style:
+  module_logger_name: logger
+overrides:
+  legacy:
+    match: app.legacy
+    style: {module_logger_name: _logger}
+```
+
+Each module-level `logging.getLogger(__name__)` assignment under another name is
+reported once at its binding. Renaming stays manual: update the references, also
+in modules that import the logger, and rename an existing binding of the
+configured name first. The placement fix only moves the statement. While a name
+is configured, visibility/prefer-private-symbol does not suggest another one for
+module loggers.
+
 ## Comments
 
 `comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)
@@ -976,6 +997,45 @@ directly or through project classes, including its attribute docstrings. Other
 runtime readers, such as `argparse` reading `__doc__`, need a scoped `ignore`
 entry or a string constant.
 
+A library can read the class docstring but not the strings after its fields.
+Pydantic, for example, puts the class docstring into the JSON schema, but reads
+attribute docstrings only with `use_attribute_docstrings=True`. Set
+`attribute_docstring_readers` to say which base classes read attribute
+docstrings:
+
+```yaml
+style:
+  docstrings: interfaces
+  docstring_readers: [pydantic.BaseModel]
+  attribute_docstring_readers: []
+```
+
+- Omitted, `docstring_readers` keeps attribute docstrings as well.
+- A list keeps the attribute docstrings of classes derived from its bases,
+  directly or through project classes. `[]` keeps none, and in an override it
+  clears an inherited list.
+- `docstring_readers` still decides about class docstrings and decorated
+  functions. A base listed only in `attribute_docstring_readers` does not keep
+  the class docstring.
+- Smelt reads the bases from the source. It does not look at a model's
+  configuration, so list a project base that turns `use_attribute_docstrings`
+  on, such as `app.schemas.DocumentedModel`.
+
+To migrate a package whose models carry field strings the schema never shows,
+add `attribute_docstring_readers: []` and move each reported string to where the
+library reads it, or delete it:
+
+```python
+# before
+batch_size: int = Field(default=100, ge=1)
+"""Maximum number of rows per request."""
+
+# after
+batch_size: int = Field(
+    default=100, ge=1, description="Maximum number of rows per request."
+)
+```
+
 ## Definition order with execution dependencies
 
 Enable `layout/definition-order` to put the public interface first while keeping
@@ -1003,6 +1063,7 @@ overrides:
         - public
         - private
         constants_exempt: false
+        constants_first: false
         fix: safe-only
     rules:
       layout/definition-order: error
@@ -1050,7 +1111,42 @@ remain atomic. Noncontiguous property families are pinned. Function bodies,
 including classes defined inside them, are outside this ordering analysis.
 
 `constants_exempt: true` treats private uppercase module constants like public
-definitions, allowing them to remain above the interface. Class attributes have
+definitions, allowing them to remain above the interface.
+
+`constants_first: true` puts module constants ahead of public and private
+definitions:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+_MAX_CHUNK_SIZE = 250
+
+
+def chunk_size(requested: int) -> int:
+    return min(requested, _MAX_CHUNK_SIZE)
+```
+
+It covers public and private uppercase names assigned once to a literal: a string,
+bytes, a number, a boolean, `None`, `...`, or a tuple, list, set or dictionary of
+them. The content of a string does not matter. Constants keep their relative order
+and the comments above them, and they follow the module header with `__all__` and
+the type variables. They never cross an execution barrier, so a constant below the
+module logger moves up to the logger but not past it.
+
+These keep their usual category: names bound more than once at module scope or
+declared `global`, class attributes, and values that read another name. A value
+that runs code, such as `_DEFAULT = build_default()`, `frozenset({1})`, `-1` or an
+f-string, is itself a barrier and stays in place. A definition that the eager
+annotation of a constant reads moves up with it.
+
+`constants_first` wins over `constants_exempt`, which still treats the other private
+uppercase names like public definitions. The slot lists stay the same. The closest
+`ordering` object applies as a whole: an override that sets another ordering option
+repeats `constants_first`.
+
+Class attributes have
 their own category. `__init__`, `__new__` and `__post_init__` share the initializer
 category; other dunders precede ordinary public/private methods by default.
 Names use the underscore convention; ordering does not infer semantic visibility

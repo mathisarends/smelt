@@ -64,6 +64,7 @@
 | [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit | hint |
 | [layout/missing-interface-docstring](layout/missing-interface-docstring.md) | layout | explicit | hint |
 | [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy | error |
+| [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy | error |
 | [layout/module-name-convention](layout/module-name-convention.md) | layout | policy | error |
 | [layout/redundant-comment](layout/redundant-comment.md) | layout | explicit | hint |
 | [layout/redundant-module-name](layout/redundant-module-name.md) | layout | explicit | hint |

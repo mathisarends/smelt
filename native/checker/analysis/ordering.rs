@@ -3,7 +3,7 @@ mod blocks;
 mod rewrite;
 
 pub use blocks::Owner;
-use blocks::{Aliases, Block, Evaluation, UNION_BUILTINS, build_blocks, is_main_guard};
+use blocks::{Aliases, Block, Constants, Evaluation, UNION_BUILTINS, build_blocks, is_main_guard};
 pub use rewrite::rewrite_order;
 
 use super::python_target::PythonTarget;
@@ -38,6 +38,7 @@ pub struct OrderingConfig {
     pub module: Vec<String>,
     pub class: Vec<String>,
     pub constants_exempt: bool,
+    pub constants_first: bool,
     pub fix: bool,
 }
 
@@ -66,11 +67,30 @@ impl OrderingConfig {
                 .and_then(|value| value.get("constants_exempt"))
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            constants_first: value
+                .and_then(|value| value.get("constants_first"))
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             fix: value
                 .and_then(|value| value.get("fix"))
                 .and_then(Value::as_str)
                 .is_none_or(|fix| fix != "off"),
         }
+    }
+
+    /// The rank of each category of a module or class body. Constants rank just
+    /// ahead of public definitions, which always precede private ones.
+    fn ranks(&self, class: bool) -> HashMap<&str, usize> {
+        let slots = if class { &self.class } else { &self.module };
+        let mut ranks: HashMap<&str, usize> = slots
+            .iter()
+            .enumerate()
+            .map(|(index, name)| (name.as_str(), 2 * index + 1))
+            .collect();
+        if let Some(public) = ranks.get("public").copied() {
+            ranks.insert("constants", public - 1);
+        }
+        ranks
     }
 }
 
@@ -153,6 +173,8 @@ pub struct FileOrder<'a> {
     deferred: bool,
     builtin_unions: bool,
     config: OrderingConfig,
+    /// Module names that never rank as constants.
+    rebound: HashSet<&'a str>,
     pub sections: Vec<Section<'a>>,
     issues: Vec<Issue<'a>>,
     /// The execution barriers that split sections, for the coverage report.
@@ -174,12 +196,18 @@ pub fn analyze<'a>(
                 && import.names.iter().any(|alias| alias.name.as_str() == "annotations"))
     });
     let nodes = tree_nodes(module);
+    let rebound = if config.constants_first {
+        rebound_names(&module.body, &nodes)
+    } else {
+        HashSet::new()
+    };
     let mut order = FileOrder {
         contract,
         deferred: future || target.deferred_annotations(),
         builtin_unions: target.minimum.is_some_and(|minimum| minimum >= (3, 10))
             && !mutates_builtins(&nodes),
         config,
+        rebound,
         sections: Vec::new(),
         issues: Vec::new(),
         barriers: Vec::new(),
@@ -288,14 +316,12 @@ impl<'a> FileOrder<'a> {
             deferred: self.deferred,
             builtin_unions: self.builtin_unions,
         };
-        let built = build_blocks(
-            parsed,
-            owner,
-            scope,
-            self.config.constants_exempt,
-            aliases,
-            evaluation,
-        );
+        let constants = Constants {
+            exempt: self.config.constants_exempt,
+            first: self.config.constants_first,
+            rebound: &self.rebound,
+        };
+        let built = build_blocks(parsed, owner, scope, constants, aliases, evaluation);
         let blocks = property_boundaries(built.blocks);
         if !owner.is_class() {
             self.fixed_positions(&blocks);
@@ -360,12 +386,7 @@ impl<'a> FileOrder<'a> {
         if blocks.is_empty() {
             return;
         }
-        let priorities = if owner.is_class() {
-            &self.config.class
-        } else {
-            &self.config.module
-        };
-        let order = canonical_order(&blocks, priorities);
+        let order = canonical_order(&blocks, &self.config.ranks(owner.is_class()));
         let mut positions = vec![0; blocks.len()];
         for (position, index) in order.iter().enumerate() {
             positions[*index] = position;
@@ -423,13 +444,7 @@ impl<'a> FileOrder<'a> {
     }
 
     fn fixed_positions(&mut self, blocks: &[Block<'a>]) {
-        let ranks: HashMap<&str, usize> = self
-            .config
-            .module
-            .iter()
-            .enumerate()
-            .map(|(index, name)| (name.as_str(), index))
-            .collect();
+        let ranks = self.config.ranks(false);
         for (index, block) in blocks.iter().enumerate() {
             if matches!(block.category, "imports" | "future-imports") {
                 let rank = ranks.get(block.category).copied().unwrap_or_default();
@@ -480,13 +495,8 @@ fn earliest<T: Copy>(items: impl IntoIterator<Item = T>, start: impl Fn(T) -> us
     best.map(|(_, item)| item)
 }
 
-fn canonical_order(blocks: &[Block<'_>], priorities: &[String]) -> Vec<usize> {
+fn canonical_order(blocks: &[Block<'_>], ranks: &HashMap<&str, usize>) -> Vec<usize> {
     let mut dependencies = precedence(blocks);
-    let ranks: HashMap<&str, usize> = priorities
-        .iter()
-        .enumerate()
-        .map(|(index, name)| (name.as_str(), index))
-        .collect();
     let mut followers: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
     for (index, required) in dependencies.iter().enumerate() {
         for prerequisite in required {
@@ -495,7 +505,7 @@ fn canonical_order(blocks: &[Block<'_>], priorities: &[String]) -> Vec<usize> {
     }
     let mut priority: Vec<usize> = blocks
         .iter()
-        .map(|block| ranks.get(block.category).copied().unwrap_or(ranks.len()))
+        .map(|block| ranks.get(block.category).copied().unwrap_or(usize::MAX))
         .collect();
     for index in (0..blocks.len()).rev() {
         for follower in &followers[index] {
@@ -517,6 +527,42 @@ fn canonical_order(blocks: &[Block<'_>], priorities: &[String]) -> Vec<usize> {
         }
     }
     result
+}
+
+/// Module names bound more than once at module scope, or declared `global` in a
+/// function, whose value a constant's position cannot settle.
+fn rebound_names<'a>(body: &'a [Stmt], nodes: &[TreeNode<'a>]) -> HashSet<&'a str> {
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    for node in deferred_body_nodes(body) {
+        let names = match node {
+            TreeNode::Statement(Stmt::FunctionDef(function)) => vec![function.name.as_str()],
+            TreeNode::Statement(Stmt::ClassDef(class)) => vec![class.name.as_str()],
+            TreeNode::Statement(statement) => import_names(statement)
+                .into_iter()
+                .map(|(local, _)| local)
+                .collect(),
+            TreeNode::Expression(Expr::Name(name))
+                if matches!(name.ctx, ExprContext::Store | ExprContext::Del) =>
+            {
+                vec![name.id.as_str()]
+            }
+            _ => Vec::new(),
+        };
+        for name in names {
+            *counts.entry(name).or_default() += 1;
+        }
+    }
+    let mut rebound: HashSet<&str> = counts
+        .into_iter()
+        .filter(|(_, count)| *count > 1)
+        .map(|(name, _)| name)
+        .collect();
+    for node in nodes {
+        if let TreeNode::Statement(Stmt::Global(declaration)) = node {
+            rebound.extend(declaration.names.iter().map(|name| name.as_str()));
+        }
+    }
+    rebound
 }
 
 /// Preserve group order, binding versions, and reads before later rebinding.
