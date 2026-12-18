@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-18
+
 Entries marked **Compatibility** can change findings under an existing policy.
 
 - **Breaking:** rules for one library now live in a family named after it, and
@@ -2337,7 +2339,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/mathisarends/smelt/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0

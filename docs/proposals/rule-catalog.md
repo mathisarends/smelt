@@ -276,9 +276,9 @@ Which local Python expression or statement makes the behavior clearer?
 
 ### frameworks
 
-Which conventions depend on a particular library? Since the release after
-0.26.0 each of these rules belongs to the family of its library, so the name
-says which library it reviews.
+Which conventions depend on a particular library? Since 0.27.0,
+each of these rules belongs to the family of its library, so the name says which
+library it reviews.
 
 | Previous code | Previous name | Agreed name |
 | --- | --- | --- |
