@@ -1,4 +1,4 @@
-//! complexity/inline-call-argument: `complexity/inline-call-argument`.
+//! Syntax checks for expressions passed directly to calls.
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::unshadowed_bindings;
 use crate::checker::analysis::unparse::unparse;
@@ -55,6 +55,59 @@ fn callee(source: &str, call: &ExprCall) -> String {
         return format!("{kept}...");
     }
     text
+}
+
+pub fn generator_unpacking(input: &RuleInput<'_>) -> Vec<Violation> {
+    let mut visitor = GeneratorUnpacking {
+        input,
+        found: Vec::new(),
+    };
+    visitor.visit_body(&input.parsed.module().body);
+    visitor.found
+}
+
+struct GeneratorUnpacking<'a, 'b> {
+    input: &'a RuleInput<'b>,
+    found: Vec<Violation>,
+}
+
+impl<'a> Visitor<'a> for GeneratorUnpacking<'_, '_> {
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        if let Expr::Call(call) = expression
+            && let Some(finding) = unpacking_finding(self.input, call)
+        {
+            self.found.push(finding);
+        }
+        visitor::walk_expr(self, expression);
+    }
+}
+
+fn unpacking_finding(input: &RuleInput<'_>, call: &ExprCall) -> Option<Violation> {
+    let mut unpackings = call.arguments.args.iter().filter_map(|arg| match arg {
+        Expr::Starred(star) if matches!(*star.value, Expr::Generator(_)) => {
+            Some(input.place(star.start()))
+        }
+        _ => None,
+    });
+    let (line, column) = unpackings.next()?;
+    let additional: Vec<_> = unpackings
+        .map(|(line, column)| json!({"line": line, "column": column}))
+        .collect();
+    let name = callee(&input.parsed.text.text, call);
+    Some(input.violation(Finding {
+        message: format!("{name}() unpacks a generator expression into positional arguments"),
+        line,
+        column,
+        end_line: Some(line),
+        end_column: Some(column + 1),
+        expected: json!({
+            "call": name,
+            "additional_unpackings": additional,
+            "automatic_rewrite": false,
+        }),
+        hint: "Name the inputs and pass `*items` or use a loop for a collection operation. Preserve evaluation order and concurrency.".to_owned(),
+        fix: None,
+    }))
 }
 
 fn awaited_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation {

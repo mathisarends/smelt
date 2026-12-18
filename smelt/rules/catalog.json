@@ -588,6 +588,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.call_arguments:ForbiddenGeneratorUnpacking",
+    "code": "complexity/forbidden-generator-unpacking",
+    "name": "complexity/forbidden-generator-unpacking",
+    "category": "complexity",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A call unpacks a generator expression into positional arguments.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.conditional_expressions:NestedConditionalExpression",
     "code": "complexity/forbidden-nested-conditional",
     "name": "complexity/forbidden-nested-conditional",

@@ -59,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 123] = [
+pub const PORTED: [&str; 124] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -78,6 +78,7 @@ pub const PORTED: [&str; 123] = [
     "api/forbidden-symbol-import",
     "architecture/eager-optional-import",
     "complexity/excess-attribute-depth",
+    "complexity/forbidden-generator-unpacking",
     "complexity/inline-call-argument",
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
@@ -293,6 +294,7 @@ pub fn check(
         roots: project.roots,
     };
     match rule.code.as_str() {
+        "complexity/forbidden-generator-unpacking" => call_arguments::generator_unpacking(&input),
         "complexity/inline-call-argument" => call_arguments::check(&input),
         "complexity/excess-positional-parameters" => parameters::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
