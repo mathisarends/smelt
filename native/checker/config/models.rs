@@ -5,6 +5,7 @@ use super::schema::{
     required, with_default,
 };
 use super::yaml::{Yaml, str_repr};
+use crate::checker::files::{KEYWORDS, is_identifier};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -12,11 +13,12 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 21] = [
+pub const POLICY_FIELDS: [&str; 22] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
+    "module_logger_name",
     "comments",
     "docstrings",
     "docstring_readers",
@@ -1091,6 +1093,18 @@ fn qualified_readers(value: &mut Value, option: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn module_logger_name(value: &mut Value) -> Result<(), String> {
+    if let Some(name) = value.as_str()
+        && (!is_identifier(name) || KEYWORDS.contains(&name))
+    {
+        return Err(format!(
+            "module_logger_name must be a Python identifier: {}",
+            str_repr(name)
+        ));
+    }
+    Ok(())
+}
+
 fn class_affixes(value: &mut Value) -> Result<(), String> {
     if value.is_null() {
         return Ok(());
@@ -1144,6 +1158,11 @@ fn policy_fields() -> Vec<Field> {
         optional(
             "module_docstrings",
             Ty::Lit(&["allow", "forbid", "require"]),
+        ),
+        with_default(
+            "module_logger_name",
+            checked(opt(Ty::Str), module_logger_name),
+            Value::Null,
         ),
         optional("comments", Ty::Lit(&["allow", "forbid"])),
         optional("docstrings", Ty::Lit(&["allow", "interfaces", "forbid"])),
