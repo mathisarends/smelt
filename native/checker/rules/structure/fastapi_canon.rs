@@ -1,8 +1,9 @@
-//! frameworks/fastapi-canon-contract-in-router: separate FastAPI Canon routers from wire models and errors.
+//! fastapi-canon/contract-in-router: separate FastAPI Canon routers from wire models and errors.
 use super::{StructureContext, StructureFinding, naming};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, direct_import_bindings, qualified_name,
 };
+use crate::checker::analysis::nodes::assigned_call;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{Expr, ExprCall, Stmt, StmtClassDef};
@@ -96,23 +97,6 @@ fn router_modules<'a>(
 
 fn matches_constructor(call: &ExprCall, imports: &Names<'_>, names: &[&str]) -> bool {
     qualified_name(&call.func, imports).is_some_and(|name| names.contains(&name.as_str()))
-}
-
-fn assigned_call(statement: &Stmt) -> Option<(&str, &ExprCall)> {
-    let (target, value) = match statement {
-        Stmt::Assign(assignment) => {
-            let [target] = assignment.targets.as_slice() else {
-                return None;
-            };
-            (target, assignment.value.as_ref())
-        }
-        Stmt::AnnAssign(assignment) => (assignment.target.as_ref(), assignment.value.as_deref()?),
-        _ => return None,
-    };
-    match (target, value) {
-        (Expr::Name(target), Expr::Call(call)) => Some((target.id.as_str(), call)),
-        _ => None,
-    }
 }
 
 struct Scope<'a> {

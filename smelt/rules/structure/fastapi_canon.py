@@ -4,9 +4,9 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class FastapiCanonContractInRouter(Rule):
-    name = "frameworks/fastapi-canon-contract-in-router"
+    name = "fastapi-canon/contract-in-router"
     code = name
-    category = Category.FRAMEWORKS
+    category = Category.FASTAPI_CANON
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(

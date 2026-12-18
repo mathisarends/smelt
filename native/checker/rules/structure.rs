@@ -4,6 +4,7 @@ mod class_names;
 mod coverage;
 mod declared_public;
 mod deep_reexports;
+mod docstrings;
 mod duplicate_functions;
 mod enum_values;
 mod error_names;
@@ -11,6 +12,8 @@ mod fastapi_canon;
 mod file_naming;
 mod foreign_reexports;
 mod import_style;
+mod instructions;
+mod keyword_contracts;
 mod layout;
 mod literal_types;
 mod members;
@@ -23,10 +26,14 @@ mod private_access;
 mod required_modules;
 mod settings_defaults;
 mod test_location;
+mod untyped_fields;
+mod untyped_returns;
+mod words;
 mod workspace_layout;
 
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
+use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::test_syntax::{self, TestModule};
@@ -45,7 +52,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 29] = [
+pub const STRUCTURE_RULES: [&str; 34] = [
+    "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -54,8 +62,8 @@ pub const STRUCTURE_RULES: [&str; 29] = [
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
-    "frameworks/fastapi-canon-contract-in-router",
-    "frameworks/forbidden-settings-default",
+    "fastapi-canon/contract-in-router",
+    "pydantic/forbidden-settings-default",
     "idioms/redundant-getattr",
     "layout/import-style-convention",
     "api/prefer-facade-import",
@@ -70,17 +78,22 @@ pub const STRUCTURE_RULES: [&str; 29] = [
     "modeling/prefer-error-name",
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
+    "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
+    "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
     "visibility/foreign-private-access",
     "api/deep-reexport",
     "api/foreign-reexport",
+    "layout/forbidden-docstring",
 ];
 
 /// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 5] = [
+pub const TEST_READING_RULES: [&str; 6] = [
     "api/prefer-facade-import",
     "complexity/unused-definition",
+    "layout/forbidden-docstring",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
     "visibility/prefer-private-symbol",
@@ -97,6 +110,8 @@ pub struct StructureContext<'a> {
     pub test_roots: &'a [String],
     pub forbidden_names: &'a [String],
     pub file_naming: &'a FileNaming,
+    /// The max of the root `docs/excess-instruction-words` entry.
+    pub max_instruction_words: Option<u64>,
     pub project: &'a Project,
     pub test_policy: &'a TestPolicy,
     /// Whether `architecture/uncovered-source` guards the whole run.
@@ -107,6 +122,7 @@ pub struct StructureContext<'a> {
     pub quality_exclude: &'a [PathPattern],
     pub member_usage: OnceLock<MemberUsageIndex<'a>>,
     pub test_modules: OnceLock<Vec<TestModule<'a>>>,
+    pub definitions: OnceLock<Definitions<'a>>,
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
@@ -116,13 +132,23 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
+const DEFINITION_RULES: [&str; 3] = [
+    "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
+    "typing/untyped-dict-return",
+];
 
 impl<'a> StructureContext<'a> {
     /// Build the facts `rules` read, in parallel, before the rules run.
     fn prepare(&self, rules: &[&CatalogRule]) {
         rayon::join(
             || reads_fact(rules, &MEMBER_USAGE_RULES).then(|| self.member_usage()),
-            || reads_fact(rules, &TEST_MODULE_RULES).then(|| self.test_modules()),
+            || {
+                rayon::join(
+                    || reads_fact(rules, &TEST_MODULE_RULES).then(|| self.test_modules()),
+                    || reads_fact(rules, &DEFINITION_RULES).then(|| self.definitions()),
+                )
+            },
         );
     }
 
@@ -133,6 +159,11 @@ impl<'a> StructureContext<'a> {
             let entry_points = entry_point_objects(self.files);
             MemberUsageIndex::new(self.sources, self.tests, namespaces, &entry_points)
         })
+    }
+
+    /// What the project's top-level names are defined as.
+    fn definitions(&self) -> &Definitions<'a> {
+        shared_fact(&self.definitions, || Definitions::new(self.sources))
     }
 
     /// The analyzed tests outside `tests.quality_exclude`.
@@ -210,12 +241,13 @@ fn rule_findings<'r>(
             "complexity/excess-attribute-depth" => navigation::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
-            "frameworks/fastapi-canon-contract-in-router" => {
+            "docs/excess-instruction-words" => instructions::check(context),
+            "fastapi-canon/contract-in-router" => {
                 let mut findings = fastapi_canon::check_models(context);
                 findings.extend(fastapi_canon::check_errors(context));
                 findings
             }
-            "frameworks/forbidden-settings-default" => settings_defaults::check(context),
+            "pydantic/forbidden-settings-default" => settings_defaults::check(context),
             "idioms/redundant-getattr" => attribute_reflection::check(context),
             "layout/import-style-convention" => import_style::check(context),
             "api/prefer-facade-import" => package_imports::check(context),
@@ -237,6 +269,9 @@ fn rule_findings<'r>(
             "modeling/duplicate-class-name" => class_names::check(context),
             "modeling/prefer-error-name" => error_names::check(context),
             "tests/misplaced-test" => test_location::check(context),
+            "typing/implicit-keyword-contract" => keyword_contracts::check(context),
+            "typing/untyped-dict-field" => untyped_fields::check(context),
+            "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),
             "typing/literal-duplicates-enum" => literal_types::check_enum_duplicates(context),
             "visibility/prefer-private-symbol" => {
@@ -250,6 +285,7 @@ fn rule_findings<'r>(
             "visibility/foreign-private-access" => private_access::check(context),
             "api/deep-reexport" => deep_reexports::check(context),
             "api/foreign-reexport" => foreign_reexports::check(context),
+            "layout/forbidden-docstring" => docstrings::check(context),
             _ => Vec::new(),
         };
         for finding in raised {
@@ -292,6 +328,6 @@ fn violation(rule: &CatalogRule, finding: StructureFinding) -> Violation {
     }
 }
 
-fn last_segment(name: &str) -> &str {
+pub(super) fn last_segment(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
 }

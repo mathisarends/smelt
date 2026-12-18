@@ -16,16 +16,24 @@ FIXTURES = Path(__file__).parent / "fixtures"
 RULES_SINCE_V3 = frozenset(
     {
         "complexity/unused-definition",
+        "docs/excess-instruction-words",
+        "fastapi/missing-route-contract",
+        "fastapi/redundant-router-name",
         "layout/forbidden-comment",
+        "layout/forbidden-docstring",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/polling-loop",
         "tests/real-time-wait",
         "tests/stubbed-subject",
+        "typing/untyped-dict-field",
+        "typing/untyped-dict-return",
     }
 )
 # Rules the v3 catalog decision lists that were removed later.
-RULES_REMOVED_SINCE_V3 = frozenset({"tests/missing-mirror-test"})
+RULES_REMOVED_SINCE_V3 = frozenset(
+    {"idioms/missing-broad-except-reason", "tests/missing-mirror-test"}
+)
 
 
 def write_project(root: Path, files: dict[str, str]) -> Path:

@@ -49,6 +49,20 @@ contents are not part of this repository's staged snapshot.
 
 `--staged --fix` is rejected: fix working files, stage the edits and retry.
 
+## Budget the instruction files
+
+Agents load `AGENTS.md` and `CLAUDE.md` into every session and rarely delete from
+them. A project-wide word budget makes growth an error:
+
+```yaml
+rules:
+  docs/excess-instruction-words: {max: 500}
+```
+
+Imported Markdown files count too. Files already over the budget can go into
+debt; see
+[docs/excess-instruction-words](rules/docs/excess-instruction-words.md).
+
 ## Keep a deliberate public API
 
 visibility/prefer-private-symbol means no external use was observed in the analyzed code. It does not prove

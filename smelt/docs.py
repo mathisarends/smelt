@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from smelt.diagnostics.fixes import FixAvailability
+from smelt.diagnostics.legacy_codes import RENAMED_RULES
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.engine.rule_selection import rule_meta
 from smelt.engine.schema import config_json_schema
@@ -95,6 +96,7 @@ def _generated_files() -> dict[str, str]:
     files["smelt/rules/migrations.json"] = (
         json.dumps(migration_catalog(), indent=2) + "\n"
     )
+    files["smelt/rules/renames.json"] = json.dumps(RENAMED_RULES, indent=2) + "\n"
     files["smelt/rules/removals.json"] = json.dumps(removal_catalog(), indent=2) + "\n"
     files["smelt/rules/catalog.json"] = json.dumps(catalog_metadata(), indent=2) + "\n"
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)

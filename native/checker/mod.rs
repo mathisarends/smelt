@@ -36,7 +36,9 @@ use meta::{META_RULES, SuppressionAudit};
 use patterns::{ModulePattern, PathPattern};
 use rayon::prelude::*;
 use regex::Regex;
-use rule_policy::{PolicyInputs, missing_rule_policies};
+use rule_policy::{
+    INTERFACE_DOCSTRING, PolicyInputs, missing_rule_policies, refuse_docstring_conflict,
+};
 use rules::dependencies::{self, GraphContext, IMPORT_RULES, TEST_IMPORT_RULES};
 use rules::structure::{self, STRUCTURE_RULES, StructureContext, TEST_READING_RULES};
 use rules::testing::{self, TEST_RULES, TestProject};
@@ -282,6 +284,9 @@ struct FilesRequest {
     exclude: Vec<String>,
     /// Whether a file naming policy reads YAML files.
     yaml: bool,
+    /// Whether an instruction budget reads the agent instruction files.
+    #[serde(default)]
+    instructions: bool,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,
@@ -310,7 +315,7 @@ pub fn serve_files() -> i32 {
                 workspace_layout: None,
             };
             let files = FileIndex::scan(&request.root, &project)?;
-            let mut inventory = files.inventory(request.yaml);
+            let mut inventory = files.inventory(request.yaml, request.instructions);
             if request.member_edges {
                 inventory["member_edges"] = json!(member_edges(&files, &project.root_packages)?);
             }
@@ -487,6 +492,7 @@ fn baseline_findings(
             && files.tests.is_empty()
             && files.test_support.is_empty()
             && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
+            && (request.max_instruction_words.is_none() || files.instruction_paths().is_empty())
         {
             return Ok(Vec::new());
         }
@@ -596,6 +602,13 @@ fn check_files(
         if active.iter().any(|rule| rule.code == code) {
             contracts.facade_policies(policy).map_err(Failure::Config)?;
         }
+    }
+    let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
+    if let Some(required) = find_active(INTERFACE_DOCSTRING)
+        && find_active("layout/forbidden-docstring").is_some()
+    {
+        refuse_docstring_conflict(required, &settings, &contracts, &files)
+            .map_err(Failure::Config)?;
     }
     let report_ordering = active.iter().any(|rule| rule.code == DEFINITION_ORDER);
     let report_test_quality = active
@@ -929,6 +942,7 @@ fn check_files(
                         test_roots: &request.project.test_roots,
                         forbidden_names: &request.forbidden_names,
                         file_naming: &request.file_naming,
+                        max_instruction_words: request.max_instruction_words,
                         project: &request.project,
                         test_policy: &request.tests,
                         strict_coverage: request.strict_coverage,
@@ -936,6 +950,7 @@ fn check_files(
                         quality_exclude: &quality_exclude,
                         member_usage: OnceLock::new(),
                         test_modules: OnceLock::new(),
+                        definitions: OnceLock::new(),
                     };
                     structure::findings(structure_rules, &context, severity)
                 };
@@ -1214,6 +1229,9 @@ fn check_files(
     if request.file_naming.checks_yaml() {
         paths.extend_from_slice(files.yaml_paths());
     }
+    if request.max_instruction_words.is_some() {
+        paths.extend_from_slice(files.instruction_paths());
+    }
     Ok(Outcome {
         violations: report,
         suppressed,
@@ -1224,7 +1242,10 @@ fn check_files(
         paths,
         digests,
         baseline: None,
-        files: files.inventory(request.file_naming.checks_yaml()),
+        files: files.inventory(
+            request.file_naming.checks_yaml(),
+            request.max_instruction_words.is_some(),
+        ),
         ownership_issues,
         features,
     })

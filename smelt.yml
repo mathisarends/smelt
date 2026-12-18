@@ -48,6 +48,7 @@ architecture:
         - smelt.engine.merge_keys
         - smelt.engine.migration
         - smelt.engine.policy_document
+        - smelt.engine.rule_renaming
       reason: Keep round-trip YAML editing in configuration migration.
 
   import_graph:
@@ -84,7 +85,7 @@ style:
 overrides:
   - match: smelt.config
     rules:
-      frameworks/prefer-pydantic-model: hint
+      pydantic/prefer-model: hint
 
   - match: smelt.analysis
     style:
@@ -147,6 +148,9 @@ rules:
   complexity/inline-constructor-receiver: warning
   complexity/unused-definition: warning
 
+  # Keep the instructions coding agents load short.
+  docs/excess-instruction-words: {max: 500}
+
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
   typing/duplicate-literal-type: warning
@@ -155,6 +159,9 @@ rules:
   typing/prefer-inline-type-parameters: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
+  # Briefs and machine-readable reports still carry plain dictionaries.
+  typing/untyped-dict-field: hint
+  typing/untyped-dict-return: hint
 
   # Keep data shapes and model contracts explicit.
   # Equal record shapes can represent distinct concepts.
@@ -178,17 +185,18 @@ rules:
   idioms/duplicate-narrowing-assert: warning
   idioms/fallback-on-falsy-value: error
   idioms/loop-invariant-collection: warning
-  idioms/missing-broad-except-reason: warning
   idioms/prefer-callable-instance: hint
   idioms/prefer-match-type-dispatch: error
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: warning
 
   # Check framework contracts when their imports are present.
-  frameworks/fastapi-canon-contract-in-router: warning
-  frameworks/forbidden-settings-default: warning
-  frameworks/prefer-secret-type: warning
-  frameworks/redundant-dishka-provider: warning
+  fastapi-canon/contract-in-router: warning
+  pydantic/forbidden-settings-default: warning
+  fastapi/missing-route-contract: error
+  pydantic/prefer-secret-type: warning
+  dishka/redundant-provider: warning
+  fastapi/redundant-router-name: error
 
   # Keep tests deterministic and check observable behavior.
   tests/duplicate-test-double: hint

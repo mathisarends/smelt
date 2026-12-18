@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-OPTIONS = CheckOptions(select=("frameworks/prefer-secret-type",))
+OPTIONS = CheckOptions(select=("pydantic/prefer-secret-type",))
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -38,7 +38,7 @@ def test_secret_settings_fields_accepting_plaintext_are_reviewed(
     source = f"from pydantic_settings import BaseSettings as SettingsBase\nfrom pydantic import SecretStr\nfrom typing import Optional, Annotated\nclass Settings(SettingsBase):\n    api_key: {annotation}\n"
     root = _project(tmp_path, source)
     [finding] = violations(root, OPTIONS)
-    assert (finding.code, finding.line) == ("frameworks/prefer-secret-type", 5)
+    assert (finding.code, finding.line) == ("pydantic/prefer-secret-type", 5)
     assert finding.expected is not None
     assert finding.expected["field"] == "api_key"
     assert (root / "app/settings.py").read_text() == source
@@ -50,7 +50,7 @@ def test_same_file_subclasses_and_module_aliases_are_supported(tmp_path: Path) -
         "import pydantic_settings as ps\nclass Common(ps.BaseSettings): pass\nclass Settings(Common):\n    database_password: str\n",
     )
     assert [(v.code, v.line) for v in violations(root, OPTIONS)] == [
-        ("frameworks/prefer-secret-type", 4)
+        ("pydantic/prefer-secret-type", 4)
     ]
 
 
@@ -90,21 +90,21 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
     assert violations(root) == []
     _project(
-        tmp_path, source, CONFIG + "rules: {frameworks/prefer-secret-type: warning}\n"
+        tmp_path, source, CONFIG + "rules: {pydantic/prefer-secret-type: warning}\n"
     )
-    assert [v.code for v in violations(root)] == ["frameworks/prefer-secret-type"]
+    assert [v.code for v in violations(root)] == ["pydantic/prefer-secret-type"]
     _project(
         tmp_path,
         source,
         CONFIG
-        + "overrides:\n  legacy: {match: app, rules: {frameworks/prefer-secret-type: off}}\n",
+        + "overrides:\n  legacy: {match: app, rules: {pydantic/prefer-secret-type: off}}\n",
     )
     assert violations(root, OPTIONS) == []
     _project(
         tmp_path,
         source.replace(
             "password: str",
-            "password: str  # smelt: ignore[frameworks/prefer-secret-type] -- Nonsecret protocol vocabulary.",
+            "password: str  # smelt: ignore[pydantic/prefer-secret-type] -- Nonsecret protocol vocabulary.",
         ),
     )
     assert violations(root, OPTIONS) == []

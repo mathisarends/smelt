@@ -429,6 +429,17 @@ complexity/duplicate-function parity/call_kinds/aggregates/__init__.py:1:1 warni
 complexity/duplicate-function parity/call_kinds/awaits/__init__.py:1:1 warning Function run repeats run in parity/call_kinds/aggregates/__init__.py and 1 more
 complexity/duplicate-function parity/call_kinds/comprehensions/__init__.py:1:1 warning Function run repeats run in parity/call_kinds/aggregates/__init__.py and 1 more
 complexity/duplicate-function parity/legacy/__init__.py:10:1 warning Function chain repeats chain in parity/shadowed_builtins.py and 2 more
+complexity/duplicate-function parity/loop_collections.py:104:5 warning Method Unpacked.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:118:5 warning Method CustomAccess.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:132:5 warning Method CustomNew.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:143:5 warning Method Parametrized.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:155:5 warning Method TwoDecorators.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:174:5 warning Method OddBody.field_access repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:197:5 warning Method Plain.instance_field repeats OddBody.field_access in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:54:5 warning Method Aliased.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:71:5 warning Method Thawed.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:82:5 warning Method Undeclared.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
+complexity/duplicate-function parity/loop_collections.py:93:5 warning Method WithBase.check repeats Plain.instance_field in parity/loop_collections.py and 9 more
 complexity/duplicate-function parity/loop_shadowed/rebound_tuple.py:4:1 warning Function check repeats check in parity/loop_shadowed/wildcard.py
 complexity/duplicate-function parity/loop_shadowed/wildcard.py:4:1 warning Function check repeats check in parity/loop_shadowed/rebound_tuple.py
 complexity/duplicate-function parity/shadowed_builtins.py:8:1 warning Function chain repeats chain in parity/legacy/__init__.py and 2 more
@@ -1241,28 +1252,11 @@ complexity/unused-definition parity/unit_durations.py:63:1 warning class Setting
 complexity/unused-definition parity/unit_durations.py:78:1 warning class Record has no observed use
 complexity/unused-definition parity/unit_durations.py:82:1 warning function parameters has no observed use
 complexity/unused-definition parity/unit_durations.py:98:1 warning function starred_delay has no observed use
-frameworks/forbidden-settings-default parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
-frameworks/forbidden-settings-default parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
-frameworks/prefer-pydantic-model parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
-frameworks/prefer-secret-type parity/frameworks.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
-frameworks/redundant-dishka-provider parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
-frameworks/redundant-dishka-provider parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
-frameworks/redundant-dishka-provider parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
-frameworks/redundant-dishka-provider parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
-frameworks/redundant-dishka-provider parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
+dishka/redundant-provider parity/frameworks.py:66:5 hint review direct constructor registration for Forwarding.query
+dishka/redundant-provider parity/frameworks.py:70:5 hint review direct constructor registration for Forwarding.options
+dishka/redundant-provider parity/frameworks.py:74:5 hint review direct constructor registration for Forwarding.renamed
+dishka/redundant-provider parity/frameworks.py:78:5 hint review direct constructor registration for Forwarding.dotted
+dishka/redundant-provider parity/frameworks.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
 idioms/bundled-instance-assignment parity/constructors.py:140:9 error assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:108:13 error fix assignment writes 2 instance attributes; use separate statements
 idioms/bundled-instance-assignment parity/instance_assignments.py:110:13 error fix assignment writes 2 instance attributes; use separate statements
@@ -1431,57 +1425,6 @@ idioms/loop-invariant-collection parity/loop_collections.py:840:20 hint Lookup s
 idioms/loop-invariant-collection parity/loop_collections.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/missing-broad-except-reason parity/broad_handlers.py:102:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:106:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:118:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:122:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:130:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:138:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:13:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:142:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:146:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:150:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:154:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:162:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:166:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:170:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:174:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:178:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:17:5 hint Handler for BaseException does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:186:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:190:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:197:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:201:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:205:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:21:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:221:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:229:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:233:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:237:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:241:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:245:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:249:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:253:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:257:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:25:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:265:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:280:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:287:9 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:293:9 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:315:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:342:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:349:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:354:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:360:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:37:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:56:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:69:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:74:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:94:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:98:5 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/broad_handlers.py:9:5 hint Bare except does not say why it catches every failure
-idioms/missing-broad-except-reason parity/export_forms.py:31:1 hint Handler for Exception does not say why it catches every failure
-idioms/missing-broad-except-reason parity/ordering/basic.py:43:1 hint Handler for Exception does not say why it catches every failure
 idioms/prefer-callable-instance parity/broad_handlers.py:303:9 hint review Scoped.method as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/call_order.py:386:1 hint review Twice.helper as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/callables.py:100:1 hint review EmptyParentheses.run as __call__ with an operation-based class name
@@ -2170,6 +2113,23 @@ modeling/str-enum-value-convention parity/enum_styles/own_line.py:5:1 hint fix S
 modeling/str-enum-value-convention parity/enum_styles/relative.py:4:1 hint fix StrEnum Relative derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/renamed_use.py:4:1 hint fix StrEnum Only derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/still_used.py:4:1 hint fix StrEnum Only derives values with auto()
+pydantic/forbidden-settings-default parity/frameworks.py:17:5 warning settings field Settings.database_password declares a default
+pydantic/forbidden-settings-default parity/frameworks.py:19:5 warning settings field Settings.private_key declares a default
+pydantic/prefer-model parity/dataclass_policy/__init__.py:220:7 hint TypingExtensions declares a TypedDict in a package that prefers Pydantic models
+pydantic/prefer-secret-type parity/frameworks.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
 tests/excess-patches parity_tests/domain/test_mocks.py:26:None warning test_patches has 7 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches.py:23:None warning test_string_forms has 9 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches.py:8:None warning test_many_patches has 6 patch calls; maximum is 2
@@ -2540,6 +2500,7 @@ typing/redundant-future-annotations parity/future_policy/needed/variadic.py:1:1 
 typing/redundant-future-annotations parity/future_policy/old/plain.py:1:1 hint no static postponement need found; review the annotations future import
 typing/redundant-future-annotations parity/future_policy/unions/__init__.py:1:1 hint no static postponement need found; review the annotations future import
 typing/redundant-future-annotations parity/future_policy/unions/nested.py:1:1 hint no static postponement need found; review the annotations future import
+typing/untyped-dict-field parity/stateful.py:81:14 warning ExplicitlyMutable.ordered holds OrderedDict, which names no fields
 visibility/prefer-private-symbol parity/async_contexts/dotted_import.py:4:1 warning VALUE is public, but has no observed use outside its module or public-signature evidence
 visibility/prefer-private-symbol parity/broad_handlers.py:6:1 warning run is public, but has no observed use outside its module
 visibility/prefer-private-symbol parity/call_order.py:16:1 warning async_helper is public, but has no observed use outside its module

@@ -46,6 +46,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
             "architecture/eager-optional-import",  # The distribution declares no optional extras.
             "layout/module-docstring-convention",  # Module introductions are useful selectively.
             "layout/forbidden-comment",  # Adopted separately; the sources still explain code in comments.
+            "layout/forbidden-docstring",  # Adopted separately; the sources still document internals.
             "layout/workspace-layout-convention",  # Smelt is packaged as a single distribution.
             "meta/unused-allowance",  # No feature namespaces or cross-feature allowances to review.
         }
@@ -928,6 +929,12 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
             "overrides.api.rules.tests/excess-patches.max",
             "this limit applies to the whole project",
         ),
+        (
+            "rules: {docs/excess-instruction-words: {max: 500}}\noverrides:\n"
+            "    api: {match: app, rules: {docs/excess-instruction-words: {max: 1}}}",
+            "overrides.api.rules.docs/excess-instruction-words.max",
+            "this limit applies to the whole project",
+        ),
     ],
 )
 def test_a_max_is_validated_where_it_is_written(
@@ -1116,7 +1123,7 @@ def test_billing_example_activates_declared_policies_without_leaking_scoped_rule
         for item in outcome.report.violations
         if item.rule == "architecture/forbidden-layer-dependency"
     } == {"requests", "billing.application"}
-    scoped = rules.lookup("frameworks/prefer-pydantic-model")
+    scoped = rules.lookup("pydantic/prefer-model")
     assert scoped is not None
     assert settings.severity(scoped, outcome.context, "billing.domain") is None
     assert (

@@ -10,17 +10,21 @@ class DuplicateFunction(Rule):
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
-        summary="A module-level function repeats another function's code.",
+        summary="A function or method repeats another one's code.",
         rationale=(
             "Copy-pasted helpers drift: a fix or a changed message lands in one "
             "copy and the others keep the old behavior, and readers cannot tell "
             "whether the difference is intended. This opt-in review compares "
-            "module-level functions within each analyzed root package and "
-            "reports every function whose parameters, annotations, decorators "
-            "and body are identical to another one's, ignoring names, "
-            "docstrings, comments and formatting. A body needs at least three "
-            "statements, counting nested ones, so trivial one-liners are not "
-            "reported. Methods, nested functions, test files and separate root "
+            "module-level functions with each other, and methods with each "
+            "other, within each analyzed root package. It reports each one "
+            "whose parameters, annotations, decorators and body are identical "
+            "to another one's, ignoring names, docstrings, comments and "
+            "formatting. A body needs at least three statements, counting "
+            "nested ones, so trivial one-liners are not reported. Methods tied "
+            "to their class are skipped: dunder methods and methods that use "
+            "super(), __class__ or a name-mangled attribute. Matching code "
+            "cannot prove that attributes with the same name hold the same "
+            "kind of object. Nested functions, test files and separate root "
             "packages are not compared. Each copy gets its own finding with "
             "the other locations."
         ),
@@ -49,7 +53,9 @@ class DuplicateFunction(Rule):
             "Keep one copy in a module both callers may import, usually in "
             "their nearest common package, and import it from there. Check "
             "architecture boundaries and import cycles when choosing the "
-            "owner. Copies that must evolve independently keep a reasoned "
+            "owner. Turn repeated methods into one function that receives "
+            "what they read from self, or into a collaborator the classes "
+            "share. Copies that must evolve independently keep a reasoned "
             "suppression. No automatic rewrite is performed. Enable rules: "
             "{complexity/duplicate-function: warning}, or select complexity/duplicate-function."
         ),

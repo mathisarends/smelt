@@ -7,6 +7,73 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+Entries marked **Compatibility** can change findings under an existing policy.
+
+- **Breaking:** rules for one library now live in a family named after it, and
+  the `frameworks` family is gone. Run `smelt config migrate --write`, then
+  `smelt check --select meta/unused-suppression --fix` for inline exceptions.
+  Recorded debt keeps matching. See the
+  [upgrade guide](docs/upgrading.md#rename-the-framework-rules).
+
+  | Before | Now |
+  | --- | --- |
+  | `frameworks/fastapi-canon-contract-in-router` | `fastapi-canon/contract-in-router` |
+  | `frameworks/forbidden-settings-default` | `pydantic/forbidden-settings-default` |
+  | `frameworks/prefer-pydantic-model` | `pydantic/prefer-model` |
+  | `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
+  | `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
+
+- `typing/implicit-keyword-contract` now reports `**` at a call whenever the
+  callee is a project function, method or class that declares all its parameters
+  and the type of the mapping does not name its keys, for example
+  `Entry(**text.model_dump())`, `Request(**json.loads(line))` or
+  `connect(**options)`. Pass the fields by keyword, validate raw data with
+  `model_validate` or type the mapping as a `TypedDict`. Library callees,
+  callables chosen at run time, callees with an open `**kwargs` and models with
+  `extra="allow"` are not reported.
+  **Compatibility:** projects with this rule enabled, also through the house
+  policy, see more findings.
+- New opt-in [`typing/untyped-dict-return`](docs/rules/typing/untyped-dict-return.md)
+  reports functions that declare `dict[str, Any]`, `dict[str, object]` or a bare
+  `dict` as their result, also inside another type or behind a project alias.
+  Enable it for the packages that should return named records, for example
+  `overrides: {reports: {match: app.reports, rules: {typing/untyped-dict-return: warning}}}`.
+- New opt-in [`typing/untyped-dict-field`](docs/rules/typing/untyped-dict-field.md)
+  reports the same types in the fields of dataclasses, attrs classes, Pydantic
+  models, `NamedTuple`, `TypedDict` and `msgspec.Struct`. Give the content a
+  record of its own, or declare JSON with foreign keys as `dict[str, JsonValue]`.
+- New opt-in [`fastapi/redundant-router-name`](docs/rules/fastapi/redundant-router-name.md)
+  reports a module's only FastAPI router when it is not named `router`. The
+  module path already says which router it is, as in `changes.router`.
+- New opt-in [`fastapi/missing-route-contract`](docs/rules/fastapi/missing-route-contract.md)
+  reports FastAPI routes whose decorator does not declare `operation_id`,
+  `status_code` and `response_model`. `response_model=None` counts as declared,
+  FastAPI Canon's `response=` covers the status and the model, and routes with
+  `include_in_schema=False` are not reported.
+- visibility/foreign-private-access follows lookups and loops in annotated
+  collections: `items[key]` on a `dict`, `Mapping`, `list`, `Sequence` or
+  `tuple[X, ...]`, `mapping.get(key)` without a default other than `None`, and
+  `for` targets over those sequences, a `set`, an `Iterable`,
+  `mapping.values()` or `mapping.items()`. Fields and property return
+  annotations now also carry unions and these collections, and a field keeps
+  its annotated type when another method assigns it without an annotation
+  (#458).
+  **Compatibility:** projects that enable the rule can see new findings.
+- `complexity/duplicate-function` also compares methods with each other, across
+  classes and within one class. Dunder methods and methods that use `super()`,
+  `__class__` or a name-mangled attribute are skipped. Fingerprints of
+  module-level functions stay the same, so recorded debt still matches.
+  **Compatibility:** projects with this rule enabled can see new findings.
+
+## [0.26.0] - 2026-12-17
+
+Version 3 files keep working; YAML version 4 is optional. Three removals need a
+change before you raise your pins:
+[project-defined rules](docs/upgrading.md#remove-project-defined-rules),
+[`tests/missing-mirror-test`](docs/upgrading.md#remove-testsmissing-mirror-test) and
+[`idioms/missing-broad-except-reason`](docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
+Entries marked **Compatibility** can change findings under an existing policy.
+
 ### Breaking changes in YAML version 4
 
 `smelt init` now writes `version: 4`. Upgrade the checker and editor schema
@@ -34,6 +101,17 @@ before-and-after example.
 
 ### Other changes
 
+- The [optional house policy](policies/README.md) now forbids comments and module
+  docstrings and keeps other docstrings only on interfaces (`comments: forbid`,
+  `docstrings: interfaces`, `module_docstrings: forbid`). Projects that extend it
+  see new errors when they raise its version.
+- New opt-in
+  [`docs/excess-instruction-words`](docs/rules/docs/excess-instruction-words.md),
+  the first rule of the new `docs` family: each `AGENTS.md` and `CLAUDE.md`,
+  including the Markdown files it imports through `@path`, must fit a word
+  budget. Enable it with `rules: {docs/excess-instruction-words: {max: 500}}`.
+  It is an error by default. Staged and changed checks now read Markdown files
+  from Git.
 - **Breaking:** project-defined rules are gone. Smelt no longer reads `plugins`,
   runs project code or exports `Rule`, `calls` and `references` from
   `smelt.rules`; the empty `project` rule family went with them. A policy that
@@ -49,6 +127,13 @@ before-and-after example.
   inline exceptions. `tests.layout: mirror` and
   [`tests/misplaced-test`](docs/rules/tests/misplaced-test.md) are unchanged.
   [Upgrade notes](docs/upgrading.md#remove-testsmissing-mirror-test).
+- **Breaking:** `idioms/missing-broad-except-reason` (formerly IDM006) was removed.
+  It accepted any comment, so a handler that swallows every error passed with a
+  sentence of justification. Use Ruff's `BLE001`, which asks for the traceback or
+  a new raise. A configuration that still names the rule fails and says why;
+  delete it from `rules` and `ignore`. `smelt check --fix` deletes it from inline
+  exceptions.
+  [Upgrade notes](docs/upgrading.md#remove-idiomsmissing-broad-except-reason).
 - New opt-in [`tests/stubbed-subject`](docs/rules/tests/stubbed-subject.md)
   reports a test that replaces part of the production object it tests and then
   calls it: a method of the class (`kind: method`, private clocks included) or a
@@ -105,6 +190,19 @@ before-and-after example.
   function, directly or through a local name. `patch` without `autospec` stays
   out: a string target's kind is unknown and the patch rules report those lines.
   **Compatibility:** projects with this rule enabled see more findings.
+- `style.docstrings` enables
+  [layout/forbidden-docstring](docs/rules/layout/forbidden-docstring.md) for
+  class and function docstrings in production and test modules. `interfaces`
+  keeps only the contracts of interfaces: a `Protocol` with all its members and
+  an abstract class with its abstract methods. It reports the docstrings of
+  implementations and every other class and function, and every string
+  statement outside a docstring position, including attribute docstrings.
+  `forbid` reports the interfaces too; together with
+  `layout/missing-interface-docstring`, which requires their docstrings, it is a
+  configuration error. `style.docstring_readers` lists decorators and base
+  classes that read docstrings at runtime, such as tool decorators or
+  `pydantic.BaseModel`; their definitions keep their docstrings.
+  `docstrings: allow` exempts a package.
 - `style.comments: forbid` enables
   [layout/forbidden-comment](docs/rules/layout/forbidden-comment.md), which
   reports every `#` comment in production and test modules. Exempt are only
@@ -338,7 +436,7 @@ and how to preview the four new opt-in rules. The default checks are unchanged.
 - [IDM010](docs/rules/idioms/conditional-dict-unpacking.md) flags conditional unpacking such as
   `{**(fields if enabled else {})}`. [IDM011](docs/rules/typing/implicit-keyword-contract.md) flags
   a local dictionary used only to pass fixed keywords to the next call.
-- Enable [FWK006](docs/rules/frameworks/prefer-pydantic-model.md) in packages that validate inputs with
+- Enable [FWK006](docs/rules/pydantic/prefer-model.md) in packages that validate inputs with
   Pydantic to review `TypedDict` declarations.
 - [TYP009](docs/rules/modeling/anonymous-dict-return.md) now also checks fixed-field dictionaries
   assigned to a local variable and returned in the same block. It skips
@@ -412,7 +510,7 @@ how to opt into the new rules.
   manager.
 - Enable [TYP010](docs/rules/typing/literal-duplicates-enum.md) to review multi-value `Literal` types
   that repeat the member values of a `StrEnum` in the same root package.
-- Enable [FWK005](docs/rules/frameworks/forbidden-settings-default.md) to flag default values on fields of
+- Enable [FWK005](docs/rules/pydantic/forbidden-settings-default.md) to flag default values on fields of
   Pydantic `BaseSettings` classes, including subclasses of a project base class.
 
 ## [0.21.0] - 2026-11-28
@@ -420,7 +518,7 @@ how to opt into the new rules.
 See [upgrading from 0.20.0](docs/upgrading.md#0200-to-0210) for hook pins,
 the MOD002 rename and the expanded TST007 check.
 
-- Enable [FWK003](docs/rules/frameworks/fastapi-canon-contract-in-router.md) and [FWK004](docs/rules/frameworks/fastapi-canon-contract-in-router.md) to flag
+- Enable [FWK003](docs/rules/fastapi-canon/contract-in-router.md) and [FWK004](docs/rules/fastapi-canon/contract-in-router.md) to flag
   wire models and HTTP error values defined in FastAPI Canon router modules.
 - Enable [CPX010](docs/rules/complexity/excess-constructor-parameters.md) to review constructors with too many
   named parameters, including keyword-only parameters. The default limit is eight.
@@ -1427,7 +1525,7 @@ No baseline rewrite is required. See the
   with private attributes. Mutations through other objects and tests are
   ignored. Enable it with `rules: {stateful-dataclass: hint}`; no automatic
   rewrite. Implements [#133](https://github.com/mathisarends/smelt/issues/133).
-- Optional review [SMT350](docs/rules/idioms/missing-broad-except-reason.md) `missing-broad-except-reason`
+- Optional review [SMT350](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/rules/idioms/missing-broad-except-reason.md) `missing-broad-except-reason`
   reports `except Exception`, `except BaseException`, tuples containing them
   and bare `except:` handlers without a comment explaining why they catch
   everything. Comments on the `except` line, directly above it or before or on
@@ -2257,7 +2355,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/mathisarends/smelt/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/mathisarends/smelt/compare/v0.22.1...v0.23.0

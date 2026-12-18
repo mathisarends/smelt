@@ -1,6 +1,6 @@
 [project]
 name = "smelt-cli"
-version = "0.25.0"
+version = "0.26.0"
 description = "Static guardrails for Python codebases maintained by humans and coding agents."
 readme = "README.pypi.md"
 authors = [{ name = "Mathis Arends", email = "mathisarends27@gmail.com" }]
@@ -77,6 +77,7 @@ select = [
     "N",     # pep8-naming
     "UP",    # pyupgrade
     "B",     # flake8-bugbear
+    "BLE",   # flake8-blind-except
     "A",     # flake8-builtins
     "C4",    # flake8-comprehensions
     "DTZ",   # flake8-datetimez

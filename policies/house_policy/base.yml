@@ -1,6 +1,13 @@
-# Shared rule settings for the maintainer's Python projects.
+# Shared conventions and rule settings for the maintainer's Python projects.
 # A project extends it with `extends: [pkg:house_policy/base.yml]` and adds
-# its own layers, packages and test layout; its own rules entries win.
+# its own layers, packages and test layout; its own style and rules entries win.
+
+style:
+  # Code explains itself. Only license headers, tool directives and the contracts
+  # of Protocols and abstract classes are written as prose.
+  comments: forbid
+  docstrings: interfaces
+  module_docstrings: forbid
 
 rules:
   # Import cycles and complete source classification.
@@ -21,8 +28,8 @@ rules:
   complexity/unused-definition: error
 
   # Framework checks apply where their imports are present.
-  # Enable frameworks/prefer-pydantic-model in validated input packages.
-  frameworks/prefer-secret-type: error
+  # Enable pydantic/prefer-model in validated input packages.
+  pydantic/prefer-secret-type: error
 
   # Prefer explicit control flow and interface contracts.
   idioms/bundled-instance-assignment: error
@@ -30,7 +37,6 @@ rules:
   idioms/duplicate-narrowing-assert: error
   typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning
-  idioms/missing-broad-except-reason: error
   layout/missing-interface-docstring: warning
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: error
@@ -82,6 +88,8 @@ rules:
   tests/vacuous-assertion: error
 
   # Precise, named types.
+  # Enable typing/untyped-dict-return and typing/untyped-dict-field in packages
+  # that own no wire format.
   modeling/anonymous-dict-return: warning
   modeling/anonymous-tuple-record: error
   typing/deprecated-async-contextmanager-return: error

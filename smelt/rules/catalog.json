@@ -447,7 +447,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A module-level function repeats another function's code.",
+    "summary": "A function or method repeats another one's code.",
     "activation": null
   },
   {
@@ -654,10 +654,46 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
+    "code": "dishka/redundant-provider",
+    "name": "dishka/redundant-provider",
+    "category": "dishka",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.instructions:ExcessInstructionWords",
+    "code": "docs/excess-instruction-words",
+    "name": "docs/excess-instruction-words",
+    "category": "docs",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "An agent instruction file loads more words at session start than the budget allows.",
+    "activation": {
+      "description": "The docs/excess-instruction-words entry sets max, including zero.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
-    "code": "frameworks/fastapi-canon-contract-in-router",
-    "name": "frameworks/fastapi-canon-contract-in-router",
-    "category": "frameworks",
+    "code": "fastapi-canon/contract-in-router",
+    "name": "fastapi-canon/contract-in-router",
+    "category": "fastapi-canon",
     "default_severity": "warning",
     "requires": [
       "syntax"
@@ -670,11 +706,11 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
-    "code": "frameworks/forbidden-settings-default",
-    "name": "frameworks/forbidden-settings-default",
-    "category": "frameworks",
-    "default_severity": "warning",
+    "target": "smelt.rules.structure.route_contracts:MissingRouteContract",
+    "code": "fastapi/missing-route-contract",
+    "name": "fastapi/missing-route-contract",
+    "category": "fastapi",
+    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -682,15 +718,15 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "An environment-backed settings field declares a fallback value.",
+    "summary": "A FastAPI route does not declare its operation_id, status_code or response_model.",
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
-    "code": "frameworks/prefer-pydantic-model",
-    "name": "frameworks/prefer-pydantic-model",
-    "category": "frameworks",
-    "default_severity": "hint",
+    "target": "smelt.rules.structure.router_names:RedundantRouterName",
+    "code": "fastapi/redundant-router-name",
+    "name": "fastapi/redundant-router-name",
+    "category": "fastapi",
+    "default_severity": "error",
     "requires": [
       "syntax"
     ],
@@ -698,39 +734,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A package that prefers validated models declares a TypedDict.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.settings:SecretSettingsField",
-    "code": "frameworks/prefer-secret-type",
-    "name": "frameworks/prefer-secret-type",
-    "category": "frameworks",
-    "default_severity": "warning",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
-    "code": "frameworks/redundant-dishka-provider",
-    "name": "frameworks/redundant-dishka-provider",
-    "category": "frameworks",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "summary": "A module's only FastAPI router has a name other than router.",
     "activation": null
   },
   {
@@ -811,22 +815,6 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A membership lookup set is rebuilt in a loop from stable immutable inputs.",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.broad_excepts:MissingBroadExceptReason",
-    "code": "idioms/missing-broad-except-reason",
-    "name": "idioms/missing-broad-except-reason",
-    "category": "idioms",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A broad exception handler does not say why it catches everything.",
     "activation": null
   },
   {
@@ -967,6 +955,27 @@
     "activation": {
       "description": "style or a package override sets comments to forbid.",
       "option": "comments",
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.docstrings:ForbiddenDocstring",
+    "code": "layout/forbidden-docstring",
+    "name": "layout/forbidden-docstring",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
+    "activation": {
+      "description": "style or a package override sets docstrings to interfaces or forbid.",
+      "option": "docstrings",
       "required": true
     }
   },
@@ -1514,6 +1523,54 @@
     }
   },
   {
+    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
+    "code": "pydantic/forbidden-settings-default",
+    "name": "pydantic/forbidden-settings-default",
+    "category": "pydantic",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "An environment-backed settings field declares a fallback value.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
+    "code": "pydantic/prefer-model",
+    "name": "pydantic/prefer-model",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A package that prefers validated models declares a TypedDict.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.settings:SecretSettingsField",
+    "code": "pydantic/prefer-secret-type",
+    "name": "pydantic/prefer-secret-type",
+    "category": "pydantic",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
     "code": "tests/duplicate-test-double",
     "name": "tests/duplicate-test-double",
@@ -1941,6 +1998,7 @@
     "category": "typing",
     "default_severity": "warning",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,
@@ -2017,6 +2075,40 @@
       "option": "future_annotations",
       "required": true
     }
+  },
+  {
+    "target": "smelt.rules.structure.untyped_fields:UntypedDictField",
+    "code": "typing/untyped-dict-field",
+    "name": "typing/untyped-dict-field",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A record declares a dictionary without field types as one of its fields.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.untyped_returns:UntypedDictReturn",
+    "code": "typing/untyped-dict-return",
+    "name": "typing/untyped-dict-return",
+    "category": "typing",
+    "default_severity": "warning",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function declares a dictionary without field types as its result.",
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.private_access:ForeignPrivateAccess",

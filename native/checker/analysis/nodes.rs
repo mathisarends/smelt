@@ -1,7 +1,8 @@
 //! Syntax helpers shared by the ported rules.
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    ElifElseClause, ExceptHandler, Expr, MatchCase, ModExpression, ModModule, Stmt, StmtClassDef,
+    ElifElseClause, ExceptHandler, Expr, ExprCall, MatchCase, ModExpression, ModModule, Stmt,
+    StmtClassDef,
 };
 use ruff_python_parser::{Parsed, parse_expression};
 use ruff_text_size::Ranged;
@@ -104,6 +105,24 @@ pub fn walk_expr_in_field_order<'a, V: Visitor<'a>>(walker: &mut V, expression: 
             }
         }
         other => visitor::walk_expr(walker, other),
+    }
+}
+
+/// The name and call of `name = call()`, annotated or not.
+pub fn assigned_call(statement: &Stmt) -> Option<(&str, &ExprCall)> {
+    let (target, value) = match statement {
+        Stmt::Assign(assignment) => {
+            let [target] = assignment.targets.as_slice() else {
+                return None;
+            };
+            (target, assignment.value.as_ref())
+        }
+        Stmt::AnnAssign(assignment) => (assignment.target.as_ref(), assignment.value.as_deref()?),
+        _ => return None,
+    };
+    match (target, value) {
+        (Expr::Name(target), Expr::Call(call)) => Some((target.id.as_str(), call)),
+        _ => None,
     }
 }
 

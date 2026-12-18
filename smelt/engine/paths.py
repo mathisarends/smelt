@@ -88,6 +88,7 @@ _POLICY_LABELS = {
     "imports": "import styles",
     "module_docstrings": "module docstring policies",
     "comments": "comment policies",
+    "docstrings": "docstring policies",
     "future_annotations": "future annotation policies",
     "private_modules": "private module naming policies",
     "private_attribute_boundary": "private attribute boundaries",

@@ -212,6 +212,8 @@ _SINGLE: dict[str, Any] = {
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
         "comments": "allow",
+        "docstrings": "interfaces",
+        "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
         "future_annotations": "forbid",
         "private_modules": "allow",
         "public_attribute_boundary": "module",
@@ -770,7 +772,7 @@ def _python_result(path: Path) -> dict[str, Any]:
         loaded = load_config(path)
     except ConfigError as error:
         return {"ok": False, "error": str(error)}
-    except Exception as error:  # Malformed input may crash the Python loader.
+    except Exception as error:  # noqa: BLE001 -- a crash is a compared result
         return {"ok": False, "crash": repr(error), "error": repr(error)}
     described: dict[str, Any] = json.loads(json.dumps(_describe(loaded)))
     return described

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import textwrap
 from typing import TYPE_CHECKING
 
 import pytest
@@ -467,7 +468,7 @@ def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
     args = ["--config", str(path), "config", "migrate", "--review-v3"]
     assert main(args) == 0
     output = capsys.readouterr().out
-    assert "frameworks/fastapi-canon-contract-in-router: warning" in output
+    assert "fastapi-canon/contract-in-router: warning" in output
     assert (
         "app/__init__.py:1: imports/prefer-package-import -> api/prefer-facade-import"
         in output
@@ -718,7 +719,7 @@ def test_migrate_accepts_an_installed_base_before_and_after_its_upgrade(
     assert "root: typing/implicit-keyword-contract: warning" in capsys.readouterr().out
     assert main([*args, "--write"]) == 0
 
-    noted = "this installed base still uses version 2 names" in capsys.readouterr().out
+    noted = "this installed base still uses retired names" in capsys.readouterr().out
     assert noted is outdated
     assert base.read_text(encoding="utf-8") == policy
     migrated = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -907,3 +908,124 @@ ignore:
         "Removed rules.TST012",
         "Removed the ignore entry for TST012",
     ]
+
+
+_RENAMED_POLICY = """# yaml-language-server: $schema={schema}
+version: 4
+project: {{root_packages: [app]}}
+
+rules:
+    # Credentials stay masked.
+    "{masked}": error  # every package
+overrides:
+    - match: app
+      rules: {{{default}: off}}
+ignore:
+- rule: {masked}
+  paths: [app/legacy.py]
+  reason: Removed with the old API.
+"""
+
+
+def test_migrate_renames_rules_of_a_current_policy_in_place(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _RENAMED_POLICY.format(
+        schema=schema_url("0.26.0"),
+        masked="frameworks/prefer-secret-type",
+        default="frameworks/forbidden-settings-default",
+    )
+    write_project(
+        tmp_path, {"smelt.yml": before, "app/__init__.py": "", "app/legacy.py": ""}
+    )
+    path = tmp_path / "smelt.yml"
+    args = ["--config", str(path), "config", "migrate"]
+
+    assert main(args) == 0
+    assert (
+        "Renamed frameworks/prefer-secret-type to pydantic/prefer-secret-type."
+        in capsys.readouterr().out
+    )
+    assert path.read_text(encoding="utf-8") == before
+    assert main([*args, "--write"]) == 0
+
+    assert path.read_text(encoding="utf-8") == _RENAMED_POLICY.format(
+        schema=schema_url(__version__),
+        masked="pydantic/prefer-secret-type",
+        default="pydantic/forbidden-settings-default",
+    )
+    capsys.readouterr()
+    assert main(args) == 0
+    assert "already uses the current keys" in capsys.readouterr().out
+
+
+def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> None:
+    files = {
+        "base.yml": "version: 3\nrules: {frameworks/redundant-dishka-provider: hint}\n",
+        "smelt.yml": (
+            "extends: base.yml\n"
+            + textwrap.dedent(MEMBER_BOUNDARIES["smelt.yml"]).lstrip()
+            + "rules: {frameworks/prefer-secret-type: error}\n"
+        ),
+        "packages/core/smelt.yml": (
+            "rules: &shared {frameworks/prefer-pydantic-model: hint}\n"
+            "overrides: {core: {match: core, rules: *shared}}\n"
+        ),
+    }
+    write_project(tmp_path, {**MEMBER_BOUNDARIES, **files})
+    before = {name: (tmp_path / name).read_text(encoding="utf-8") for name in files}
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    after = {name: (tmp_path / name).read_text(encoding="utf-8") for name in files}
+    assert after == {
+        "base.yml": before["base.yml"].replace(
+            "frameworks/redundant-dishka-provider", "dishka/redundant-provider"
+        ),
+        "smelt.yml": before["smelt.yml"].replace(
+            "frameworks/prefer-secret-type", "pydantic/prefer-secret-type"
+        ),
+        "packages/core/smelt.yml": before["packages/core/smelt.yml"].replace(
+            "frameworks/prefer-pydantic-model", "pydantic/prefer-model"
+        ),
+    }
+    assert main(["--config", str(path), "check"]) == 0
+
+
+def test_migrate_keeps_a_policy_that_names_a_rule_twice(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """version: 3
+project: {root_packages: [app]}
+rules:
+  frameworks/prefer-secret-type: error
+  pydantic/prefer-secret-type: warning
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
+
+    assert "pydantic/prefer-secret-type is already configured here" in (
+        capsys.readouterr().err
+    )
+    assert path.read_text(encoding="utf-8") == source
+
+
+def test_migrate_accepts_renamed_rules_in_an_installed_base(
+    shared_policy_project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = shared_policy_project / "site/house_policy/base.yml"
+    policy = "version: 3\nrules: {frameworks/prefer-secret-type: error}\n"
+    base.write_text(policy, encoding="utf-8")
+    path = shared_policy_project / "project/smelt.yml"
+    path.write_text(
+        "version: 3\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
+        encoding="utf-8",
+    )
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert "this installed base still uses retired names" in capsys.readouterr().out
+    assert base.read_text(encoding="utf-8") == policy

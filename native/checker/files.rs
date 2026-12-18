@@ -9,7 +9,9 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
 
 const SKIP_DIRS: [&str; 5] = ["__pycache__", ".git", ".venv", "venv", "node_modules"];
-const YAML_SKIP_DIRS: [&str; 9] = [
+/// The files coding agents load as project instructions.
+const INSTRUCTION_FILES: [&str; 2] = ["AGENTS.md", "CLAUDE.md"];
+const TOOL_DIRS: [&str; 9] = [
     ".hg",
     ".svn",
     ".smelt_cache",
@@ -68,6 +70,7 @@ pub struct FileIndex {
     /// The root packages, in configuration order.
     root_packages: Vec<String>,
     yaml_paths: OnceLock<Vec<String>>,
+    instruction_paths: OnceLock<Vec<String>>,
 }
 
 impl FileIndex {
@@ -162,12 +165,14 @@ impl FileIndex {
             portions,
             root_packages: project.root_packages.clone(),
             yaml_paths: OnceLock::new(),
+            instruction_paths: OnceLock::new(),
         })
     }
 
     /// The discovered sources, packages and tests, which the engine indexes as found,
-    /// with the YAML files when a file naming policy reads them.
-    pub fn inventory(&self, yaml: bool) -> Value {
+    /// with the YAML files when a file naming policy reads them and the instruction
+    /// files when an instruction budget does.
+    pub fn inventory(&self, yaml: bool, instructions: bool) -> Value {
         let sources: Vec<Value> = self
             .source_order
             .iter()
@@ -213,6 +218,7 @@ impl FileIndex {
             "test_support": support,
             "missing_root_packages": missing,
             "yaml_paths": if yaml { self.yaml_paths() } else { &[] },
+            "instruction_paths": if instructions { self.instruction_paths() } else { &[] },
         })
     }
 
@@ -274,10 +280,23 @@ impl FileIndex {
 
     /// YAML files below the root by name alone; their contents are never read.
     pub fn yaml_paths(&self) -> &[String] {
-        self.yaml_paths.get_or_init(|| self.discover_yaml_paths())
+        self.yaml_paths.get_or_init(|| {
+            self.discover_paths(|path| {
+                path.extension()
+                    .is_some_and(|suffix| suffix == "yaml" || suffix == "yml")
+            })
+        })
     }
 
-    fn discover_yaml_paths(&self) -> Vec<String> {
+    /// The coding agent instruction files below the root: every `AGENTS.md` and `CLAUDE.md`.
+    pub fn instruction_paths(&self) -> &[String] {
+        self.instruction_paths.get_or_init(|| {
+            self.discover_paths(|path| INSTRUCTION_FILES.contains(&file_name(path)))
+        })
+    }
+
+    /// The files below the root that `keep` accepts, outside excluded and tool directories.
+    fn discover_paths(&self, keep: impl Fn(&Path) -> bool) -> Vec<String> {
         let mut found = BTreeSet::new();
         let mut visited = HashSet::new();
         let real = vfs::canonicalize(&self.root).unwrap_or_else(|_| self.root.clone());
@@ -305,15 +324,11 @@ impl FileIndex {
                 }
                 if listed_directory(&listed) {
                     let name = file_name(&entry);
-                    if !SKIP_DIRS.contains(&name) && !YAML_SKIP_DIRS.contains(&name) {
+                    if !SKIP_DIRS.contains(&name) && !TOOL_DIRS.contains(&name) {
                         let real = listed_real(&resolved, &listed);
                         pending.push((entry, real));
                     }
-                } else if entry
-                    .extension()
-                    .is_some_and(|suffix| suffix == "yaml" || suffix == "yml")
-                    && listed_file_inside(&listed, &self.root)
-                {
+                } else if keep(&entry) && listed_file_inside(&listed, &self.root) {
                     found.insert(relative);
                 }
             }

@@ -174,6 +174,11 @@ POLICIES = {
         "style or a package override sets comments to forbid.",
         lambda value: value == "forbid",
     ),
+    "layout/forbidden-docstring": option_policy(
+        "docstrings",
+        "style or a package override sets docstrings to interfaces or forbid.",
+        lambda value: value in {"interfaces", "forbid"},
+    ),
     "typing/forbidden-future-annotations": option_policy(
         "future_annotations",
         "style or a package override sets future_annotations to forbid or when-needed.",
@@ -247,16 +252,20 @@ POLICIES = {
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
     ),
+    "docs/excess-instruction-words": PolicyActivation(
+        "The docs/excess-instruction-words entry sets max, including zero.",
+        lambda config: config.max_instruction_words is not None,
+    ),
 }
 
 # A framework rule reviews code written against one library, so a project that
 # imports none of these top-level packages gives it nothing to review.
 FRAMEWORK_IMPORTS = {
-    "frameworks/fastapi-canon-contract-in-router": frozenset({"fastapi_canon"}),
-    "frameworks/redundant-dishka-provider": frozenset({"dishka"}),
-    "frameworks/prefer-pydantic-model": frozenset({"pydantic"}),
-    "frameworks/prefer-secret-type": frozenset({"pydantic", "pydantic_settings"}),
-    "frameworks/forbidden-settings-default": frozenset(
-        {"pydantic", "pydantic_settings"}
-    ),
+    "fastapi-canon/contract-in-router": frozenset({"fastapi_canon"}),
+    "fastapi/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
+    "fastapi/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
+    "dishka/redundant-provider": frozenset({"dishka"}),
+    "pydantic/prefer-model": frozenset({"pydantic"}),
+    "pydantic/prefer-secret-type": frozenset({"pydantic", "pydantic_settings"}),
+    "pydantic/forbidden-settings-default": frozenset({"pydantic", "pydantic_settings"}),
 }

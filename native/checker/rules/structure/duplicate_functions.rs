@@ -1,4 +1,4 @@
-//! complexity/duplicate-function: module-level functions whose code repeats another function's.
+//! complexity/duplicate-function: functions and methods whose code repeats another one's.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::dump::{dump_function_shape, sha256_hex};
 use crate::checker::analysis::edits::is_docstring;
@@ -6,7 +6,7 @@ use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
-use ruff_python_ast::{Stmt, StmtFunctionDef};
+use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -17,7 +17,9 @@ const MAX_LOCATIONS: usize = 5;
 
 struct FunctionCopy<'a> {
     source: &'a SourceFile,
-    name: &'a str,
+    /// The qualified class name of a method.
+    class: Option<String>,
+    name: String,
     line: usize,
     column: usize,
 }
@@ -54,30 +56,92 @@ fn fingerprints<'a>(
     parsed: &'a ParsedSource,
 ) -> Vec<(String, FunctionCopy<'a>)> {
     let mut found = Vec::new();
+    let mut classes = Vec::new();
     for statement in &parsed.module().body {
-        let Stmt::FunctionDef(function) = statement else {
-            continue;
-        };
-        let Some(fingerprint) = fingerprint(&parsed.text.text, function) else {
-            continue;
-        };
-        let (line, column) = parsed
-            .text
-            .position(usize::from(parsed.function_start(function)));
-        found.push((
-            fingerprint,
-            FunctionCopy {
-                source,
-                name: function.name.as_str(),
-                line,
-                column: column + 1,
-            },
-        ));
+        match statement {
+            Stmt::FunctionDef(function) => {
+                if let Some(digest) = fingerprint(&parsed.text.text, function, "") {
+                    found.push((digest, located(source, parsed, function, None)));
+                }
+            }
+            Stmt::ClassDef(class) => classes.push((class.name.to_string(), class)),
+            _ => {}
+        }
+    }
+    while let Some((qualified, class)) = classes.pop() {
+        found.extend(methods(source, parsed, &qualified, class));
+        for statement in &class.body {
+            if let Stmt::ClassDef(nested) = statement {
+                classes.push((format!("{qualified}.{}", nested.name), nested));
+            }
+        }
     }
     found
 }
 
-fn fingerprint(source: &str, function: &StmtFunctionDef) -> Option<String> {
+fn methods<'a>(
+    source: &'a SourceFile,
+    parsed: &ParsedSource,
+    qualified: &str,
+    class: &StmtClassDef,
+) -> Vec<(String, FunctionCopy<'a>)> {
+    class
+        .body
+        .iter()
+        .filter_map(Stmt::as_function_def_stmt)
+        .filter(|method| is_shareable(method))
+        .filter_map(|method| {
+            let digest = fingerprint(&parsed.text.text, method, "method:")?;
+            Some((digest, located(source, parsed, method, Some(qualified))))
+        })
+        .collect()
+}
+
+/// Whether the same code could run outside its class.
+fn is_shareable(method: &StmtFunctionDef) -> bool {
+    // Protocol methods such as __init__ have to exist on every class.
+    let name = method.name.as_str();
+    if name.starts_with("__") && name.ends_with("__") {
+        return false;
+    }
+    method
+        .body
+        .iter()
+        .flat_map(|statement| nodes_below(TreeNode::Statement(statement)))
+        .all(|node| match node {
+            TreeNode::Expression(Expr::Name(name)) => {
+                !matches!(name.id.as_str(), "super" | "__class__")
+            }
+            // Python mangles these names with the class name.
+            TreeNode::Expression(Expr::Attribute(attribute)) => {
+                !attribute.attr.starts_with("__") || attribute.attr.ends_with("__")
+            }
+            _ => true,
+        })
+}
+
+fn located<'a>(
+    source: &'a SourceFile,
+    parsed: &ParsedSource,
+    function: &StmtFunctionDef,
+    class: Option<&str>,
+) -> FunctionCopy<'a> {
+    let (line, column) = parsed
+        .text
+        .position(usize::from(parsed.function_start(function)));
+    FunctionCopy {
+        source,
+        class: class.map(str::to_owned),
+        name: match class {
+            Some(class) => format!("{class}.{}", function.name),
+            None => function.name.to_string(),
+        },
+        line,
+        column: column + 1,
+    }
+}
+
+fn fingerprint(source: &str, function: &StmtFunctionDef, kind: &str) -> Option<String> {
     let body = match function.body.split_first() {
         Some((first, rest)) if is_docstring(first) => rest,
         _ => function.body.as_slice(),
@@ -95,7 +159,10 @@ fn fingerprint(source: &str, function: &StmtFunctionDef) -> Option<String> {
         return None;
     }
     // Names, docstrings and positions do not change what the function does.
-    let mut digest = sha256_hex(&dump_function_shape(source, function, body));
+    let mut digest = sha256_hex(&format!(
+        "{kind}{}",
+        dump_function_shape(source, function, body)
+    ));
     digest.truncate(FINGERPRINT_LENGTH);
     Some(digest)
 }
@@ -106,6 +173,12 @@ fn report(fingerprint: &str, copies: &[FunctionCopy<'_>], found: &mut Vec<Struct
         .map(|copy| copy.source.module.as_str())
         .collect();
     let owner = common_package(&modules);
+    let hint = repair(copies, &owner);
+    let kind = if copies[0].class.is_some() {
+        "Method"
+    } else {
+        "Function"
+    };
     for copy in copies {
         let others: Vec<&FunctionCopy<'_>> = copies
             .iter()
@@ -130,7 +203,7 @@ fn report(fingerprint: &str, copies: &[FunctionCopy<'_>], found: &mut Vec<Struct
             .collect();
         found.push(StructureFinding {
             message: format!(
-                "Function {} repeats {} in {}{more}",
+                "{kind} {} repeats {} in {}{more}",
                 copy.name, first.name, first.source.path
             ),
             path: copy.source.path.clone(),
@@ -145,12 +218,28 @@ fn report(fingerprint: &str, copies: &[FunctionCopy<'_>], found: &mut Vec<Struct
                 "common_package": owner,
                 "automatic_rewrite": false,
             }),
-            hint: format!(
-                "Keep one copy in a shared module under {owner} and import it from every caller."
-            ),
+            hint: hint.clone(),
             ..StructureFinding::default()
         });
     }
+}
+
+fn repair(copies: &[FunctionCopy<'_>], owner: &str) -> String {
+    let Some(class) = &copies[0].class else {
+        return format!(
+            "Keep one copy in a shared module under {owner} and import it from every caller."
+        );
+    };
+    let first = copies[0].source;
+    if copies
+        .iter()
+        .all(|copy| std::ptr::eq(copy.source, first) && copy.class.as_ref() == Some(class))
+    {
+        return format!("Keep one method on {class} and call it from every caller.");
+    }
+    format!(
+        "Move the code into one function or collaborator under {owner} and call it from every class."
+    )
 }
 
 fn common_package(modules: &[&str]) -> String {

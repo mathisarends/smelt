@@ -393,7 +393,13 @@ architecture/uncovered-source parity/versioned/__init__.py:None:None error parit
 architecture/uncovered-source parity/versioned/__init___copy.py:None:None error parity/versioned/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source parity/versioned/allowed/__init__.py:None:None error parity/versioned/allowed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 complexity/duplicate-function parity/call_kinds/comprehensions/__init___copy.py:1:1 warning Function run repeats run in parity/call_kinds/aggregates/__init__.py and 2 more
+complexity/duplicate-function parity/class_constants.py:130:5 warning Method Reads.nested_scope repeats Reads.nested_scope in parity/class_constants_copy.py
+complexity/duplicate-function parity/class_constants.py:139:5 warning Method Reads.order repeats Reads.order in parity/class_constants_copy.py
+complexity/duplicate-function parity/class_constants.py:57:5 warning Method Controller.method repeats Controller.method in parity/class_constants_copy.py
 complexity/duplicate-function parity/class_constants.py:87:1 warning Function scope repeats scope in parity/class_constants_copy.py
+complexity/duplicate-function parity/class_constants_copy.py:130:5 warning Method Reads.nested_scope repeats Reads.nested_scope in parity/class_constants.py
+complexity/duplicate-function parity/class_constants_copy.py:139:5 warning Method Reads.order repeats Reads.order in parity/class_constants.py
+complexity/duplicate-function parity/class_constants_copy.py:57:5 warning Method Controller.method repeats Controller.method in parity/class_constants.py
 complexity/duplicate-function parity/class_constants_copy.py:87:1 warning Function scope repeats scope in parity/class_constants.py
 complexity/duplicate-function parity/discriminators.py:41:1 warning Function factory repeats factory in parity/discriminators_copy.py
 complexity/duplicate-function parity/discriminators_copy.py:41:1 warning Function factory repeats factory in parity/discriminators.py
@@ -403,15 +409,22 @@ complexity/duplicate-function parity/import_graph/other.py:27:1 warning Function
 complexity/duplicate-function parity/import_graph/other_copy.py:27:1 warning Function local repeats local in parity/import_graph/other.py
 complexity/duplicate-function parity/lazy/unstable.py:9:1 warning Function __getattr__ repeats __getattr__ in parity/lazy/unstable_copy.py
 complexity/duplicate-function parity/lazy/unstable_copy.py:9:1 warning Function __getattr__ repeats __getattr__ in parity/lazy/unstable.py
+complexity/duplicate-function parity/loop_collections.py:168:5 warning Method OddBody.check repeats OddBody.check in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:192:5 warning Method Plain.method repeats Plain.method in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:204:5 warning Method Plain.decorated repeats Plain.decorated in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:211:9 warning Method Plain.Nested.method repeats Plain.Nested.method in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:218:1 warning Function plain repeats plain in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:224:1 warning Function membership repeats membership in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:231:1 warning Function scalar_annotations repeats scalar_annotations in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:265:1 warning Function unknown_annotations repeats unknown_annotations in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:307:1 warning Function grouped_renames repeats grouped_renames in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:30:5 warning Method Item.own_tags repeats Item.own_tags in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:318:1 warning Function separate_projections repeats separate_projections in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:330:1 warning Function projections repeats projections in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:36:5 warning Method Item.other_receiver repeats Item.other_receiver in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:389:1 warning Function comprehension_shapes repeats comprehension_shapes in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:437:1 warning Function asynchronous repeats asynchronous in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:43:5 warning Method Item.decorated repeats Item.decorated in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:444:1 warning Function awaiting repeats awaiting in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:452:1 warning Function async_loop repeats async_loop in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:459:1 warning Function async_comprehension repeats async_comprehension in parity/loop_collections_copy.py
@@ -423,6 +436,7 @@ complexity/duplicate-function parity/loop_collections.py:498:1 warning Function 
 complexity/duplicate-function parity/loop_collections.py:505:1 warning Function inner_scope repeats inner_scope in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:515:1 warning Function conditional_branches repeats conditional_branches in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:563:1 warning Function statements_in_loop repeats statements_in_loop in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections.py:60:5 warning Method Aliased.keyword_only_receiver repeats Aliased.keyword_only_receiver in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:636:1 warning Function raises repeats raises in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:672:1 warning Function returns repeats returns in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:682:1 warning Function assignments repeats assignments in parity/loop_collections_copy.py
@@ -430,15 +444,29 @@ complexity/duplicate-function parity/loop_collections.py:723:1 warning Function 
 complexity/duplicate-function parity/loop_collections.py:748:1 warning Function env_before_loop repeats env_before_loop in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:844:1 warning Function loop_shapes repeats loop_shapes in parity/loop_collections_copy.py
 complexity/duplicate-function parity/loop_collections.py:900:1 warning Function not_a_generic repeats not_a_generic in parity/loop_collections_copy.py
+complexity/duplicate-function parity/loop_collections_copy.py:104:5 warning Method Unpacked.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:118:5 warning Method CustomAccess.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:132:5 warning Method CustomNew.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:143:5 warning Method Parametrized.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:155:5 warning Method TwoDecorators.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:168:5 warning Method OddBody.check repeats OddBody.check in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:174:5 warning Method OddBody.field_access repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:192:5 warning Method Plain.method repeats Plain.method in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:197:5 warning Method Plain.instance_field repeats Plain.instance_field in parity/loop_collections.py and 20 more
+complexity/duplicate-function parity/loop_collections_copy.py:204:5 warning Method Plain.decorated repeats Plain.decorated in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:211:9 warning Method Plain.Nested.method repeats Plain.Nested.method in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:218:1 warning Function plain repeats plain in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:224:1 warning Function membership repeats membership in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:231:1 warning Function scalar_annotations repeats scalar_annotations in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:265:1 warning Function unknown_annotations repeats unknown_annotations in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:307:1 warning Function grouped_renames repeats grouped_renames in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:30:5 warning Method Item.own_tags repeats Item.own_tags in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:318:1 warning Function separate_projections repeats separate_projections in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:330:1 warning Function projections repeats projections in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:36:5 warning Method Item.other_receiver repeats Item.other_receiver in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:389:1 warning Function comprehension_shapes repeats comprehension_shapes in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:437:1 warning Function asynchronous repeats asynchronous in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:43:5 warning Method Item.decorated repeats Item.decorated in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:444:1 warning Function awaiting repeats awaiting in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:452:1 warning Function async_loop repeats async_loop in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:459:1 warning Function async_comprehension repeats async_comprehension in parity/loop_collections.py
@@ -449,19 +477,46 @@ complexity/duplicate-function parity/loop_collections_copy.py:490:1 warning Func
 complexity/duplicate-function parity/loop_collections_copy.py:498:1 warning Function decorated repeats decorated in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:505:1 warning Function inner_scope repeats inner_scope in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:515:1 warning Function conditional_branches repeats conditional_branches in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:54:5 warning Method Aliased.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
 complexity/duplicate-function parity/loop_collections_copy.py:563:1 warning Function statements_in_loop repeats statements_in_loop in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:60:5 warning Method Aliased.keyword_only_receiver repeats Aliased.keyword_only_receiver in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:636:1 warning Function raises repeats raises in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:672:1 warning Function returns repeats returns in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:682:1 warning Function assignments repeats assignments in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:71:5 warning Method Thawed.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
 complexity/duplicate-function parity/loop_collections_copy.py:723:1 warning Function written_inputs repeats written_inputs in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:748:1 warning Function env_before_loop repeats env_before_loop in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:82:5 warning Method Undeclared.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
 complexity/duplicate-function parity/loop_collections_copy.py:844:1 warning Function loop_shapes repeats loop_shapes in parity/loop_collections.py
 complexity/duplicate-function parity/loop_collections_copy.py:900:1 warning Function not_a_generic repeats not_a_generic in parity/loop_collections.py
+complexity/duplicate-function parity/loop_collections_copy.py:93:5 warning Method WithBase.check repeats Plain.instance_field in parity/loop_collections.py and 20 more
 complexity/duplicate-function parity/loop_shadowed/rebound_tuple_copy.py:4:1 warning Function check repeats check in parity/loop_shadowed/rebound_tuple.py
 complexity/duplicate-function parity/ordering/local_namespace.py:5:1 warning Function public repeats public in parity/ordering/local_namespace_copy.py
 complexity/duplicate-function parity/ordering/local_namespace_copy.py:5:1 warning Function public repeats public in parity/ordering/local_namespace.py
+complexity/duplicate-function parity/parallel_records.py:101:5 warning Method Layout.alias_conditional repeats Layout.alias_conditional in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:106:5 warning Method Layout.alias_of_alias repeats Layout.alias_of_alias in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:127:5 warning Method Layout.receiver_deleted repeats Layout.receiver_deleted in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:135:5 warning Method Layout.nested_scopes repeats Layout.nested_scopes in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:147:5 warning Method Layout.inside_statement repeats Layout.inside_statement in parity/parallel_records_copy.py
 complexity/duplicate-function parity/parallel_records.py:184:1 warning Function scope repeats scope in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:45:5 warning Method Layout.spellings repeats Layout.spellings in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:53:5 warning Method Layout.skipped_fields repeats Layout.skipped_fields in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:80:5 warning Method Layout.through_alias repeats Layout.through_alias in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:85:5 warning Method Layout.alias_rebound repeats Layout.alias_rebound in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:91:5 warning Method Layout.alias_after repeats Layout.alias_after in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records.py:97:5 warning Method Layout.alias_same_line repeats Layout.alias_same_line in parity/parallel_records_copy.py
+complexity/duplicate-function parity/parallel_records_copy.py:101:5 warning Method Layout.alias_conditional repeats Layout.alias_conditional in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:106:5 warning Method Layout.alias_of_alias repeats Layout.alias_of_alias in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:127:5 warning Method Layout.receiver_deleted repeats Layout.receiver_deleted in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:135:5 warning Method Layout.nested_scopes repeats Layout.nested_scopes in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:147:5 warning Method Layout.inside_statement repeats Layout.inside_statement in parity/parallel_records.py
 complexity/duplicate-function parity/parallel_records_copy.py:184:1 warning Function scope repeats scope in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:45:5 warning Method Layout.spellings repeats Layout.spellings in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:53:5 warning Method Layout.skipped_fields repeats Layout.skipped_fields in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:80:5 warning Method Layout.through_alias repeats Layout.through_alias in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:85:5 warning Method Layout.alias_rebound repeats Layout.alias_rebound in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:91:5 warning Method Layout.alias_after repeats Layout.alias_after in parity/parallel_records.py
+complexity/duplicate-function parity/parallel_records_copy.py:97:5 warning Method Layout.alias_same_line repeats Layout.alias_same_line in parity/parallel_records.py
 complexity/duplicate-function parity/receivers.py:62:1 warning Function function repeats function in parity/receivers_copy.py
 complexity/duplicate-function parity/receivers.py:71:1 warning Function coroutine repeats coroutine in parity/receivers_copy.py
 complexity/duplicate-function parity/receivers_copy.py:62:1 warning Function function repeats function in parity/receivers.py
@@ -720,27 +775,11 @@ complexity/unused-definition parity/test_support/service_copy.py:54:1 warning co
 complexity/unused-definition parity/test_support/service_copy.py:5:1 warning class Service has no observed use
 complexity/unused-definition parity/versioned/__init___copy.py:10:1 warning function chain has no observed use
 complexity/unused-definition parity/versioned/__init___copy.py:6:1 warning class Event has no observed use
-frameworks/forbidden-settings-default parity/frameworks_copy.py:17:5 warning settings field Settings.database_password declares a default
-frameworks/forbidden-settings-default parity/frameworks_copy.py:19:5 warning settings field Settings.private_key declares a default
-frameworks/prefer-secret-type parity/frameworks_copy.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
-frameworks/prefer-secret-type parity/frameworks_copy.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
-frameworks/redundant-dishka-provider parity/frameworks_copy.py:66:5 hint review direct constructor registration for Forwarding.query
-frameworks/redundant-dishka-provider parity/frameworks_copy.py:70:5 hint review direct constructor registration for Forwarding.options
-frameworks/redundant-dishka-provider parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
-frameworks/redundant-dishka-provider parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
-frameworks/redundant-dishka-provider parity/frameworks_copy.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
+dishka/redundant-provider parity/frameworks_copy.py:66:5 hint review direct constructor registration for Forwarding.query
+dishka/redundant-provider parity/frameworks_copy.py:70:5 hint review direct constructor registration for Forwarding.options
+dishka/redundant-provider parity/frameworks_copy.py:74:5 hint review direct constructor registration for Forwarding.renamed
+dishka/redundant-provider parity/frameworks_copy.py:78:5 hint review direct constructor registration for Forwarding.dotted
+dishka/redundant-provider parity/frameworks_copy.py:82:5 hint review direct constructor registration for Forwarding.no_dependencies
 idioms/loop-invariant-collection parity/loop_collections_copy.py:194:28 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:220:24 hint Lookup set {item for item in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:226:21 hint Lookup set {other for other in available} is rebuilt on each iteration from stable immutable inputs; review computing it once
@@ -786,7 +825,6 @@ idioms/loop-invariant-collection parity/loop_collections_copy.py:840:20 hint Loo
 idioms/loop-invariant-collection parity/loop_collections_copy.py:846:20 hint Lookup set {item for item in rows[0]} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:849:20 hint Lookup set {item for item in ('a', 'b')} is rebuilt on each iteration from stable immutable inputs; review computing it once
 idioms/loop-invariant-collection parity/loop_collections_copy.py:877:26 hint Lookup set {other.ratio for other in items} is rebuilt on each iteration from stable immutable inputs; review computing it once
-idioms/missing-broad-except-reason parity/ordering/basic_copy.py:43:1 hint Handler for Exception does not say why it catches every failure
 idioms/prefer-callable-instance parity/loop_collections_copy.py:210:5 hint review Nested.method as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/ordering/comments_copy.py:13:1 hint review Holder.public as __call__ with an operation-based class name
 idioms/prefer-callable-instance parity/receivers_copy.py:24:1 hint review Rebound.run as __call__ with an operation-based class name
@@ -1158,6 +1196,22 @@ modeling/str-enum-value-convention parity/enum_styles/derived/auto_taken_copy.py
 modeling/str-enum-value-convention parity/enum_styles/derived/two_autos_copy.py:4:1 hint fix StrEnum Literal spells values that auto() derives
 modeling/str-enum-value-convention parity/enum_styles/in_string_copy.py:6:1 hint fix StrEnum Only derives values with auto()
 modeling/str-enum-value-convention parity/enum_styles/relative_copy.py:4:1 hint fix StrEnum Relative derives values with auto()
+pydantic/forbidden-settings-default parity/frameworks_copy.py:17:5 warning settings field Settings.database_password declares a default
+pydantic/forbidden-settings-default parity/frameworks_copy.py:19:5 warning settings field Settings.private_key declares a default
+pydantic/prefer-secret-type parity/frameworks_copy.py:16:5 warning review secret settings field Settings.api_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:17:5 warning review secret settings field Settings.database_password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:18:5 warning review secret settings field Settings.refresh_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:19:5 warning review secret settings field Settings.private_key; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:20:5 warning review secret settings field Settings.SECRET; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:21:5 warning review secret settings field Settings.union_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:22:5 warning review secret settings field Settings.quoted_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:28:5 warning review secret settings field Settings.passwd; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:29:5 warning review secret settings field Settings.typed_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:34:5 warning review secret settings field Child.access_token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:38:5 warning review secret settings field Grandchild.client_secret; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:42:5 warning review secret settings field Aliased.password; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:46:5 warning review secret settings field Dotted.token; use a masked secret type
+pydantic/prefer-secret-type parity/frameworks_copy.py:50:5 warning review secret settings field DottedLegacy.token; use a masked secret type
 tests/excess-patches parity_tests/domain/test_mocks_copy.py:26:None warning test_patches has 7 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches_copy.py:23:None warning test_string_forms has 9 patch calls; maximum is 2
 tests/excess-patches parity_tests/test_patches_copy.py:8:None warning test_many_patches has 6 patch calls; maximum is 2

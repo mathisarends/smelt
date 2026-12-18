@@ -2,7 +2,6 @@
 mod aliases;
 mod annotation_quotes;
 mod assignments;
-mod broad_excepts;
 mod call_arguments;
 mod call_order;
 mod call_receivers;
@@ -29,7 +28,6 @@ mod frozen_collections;
 mod generic_syntax;
 mod headers;
 mod interface_docstrings;
-mod kwargs;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
@@ -41,6 +39,8 @@ mod providers;
 mod pydantic_models;
 mod redundant_comments;
 mod reexport_convention;
+mod route_contracts;
+mod router_names;
 mod secret_settings;
 mod stateful_dataclasses;
 pub mod structure;
@@ -59,7 +59,8 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 119] = [
+pub const PORTED: [&str; 124] = [
+    "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -86,22 +87,25 @@ pub const PORTED: [&str; 119] = [
     "complexity/inline-constructor-receiver",
     "complexity/duplicate-parameter-group",
     "complexity/excess-constructor-parameters",
-    "frameworks/prefer-secret-type",
-    "frameworks/redundant-dishka-provider",
-    "frameworks/fastapi-canon-contract-in-router",
-    "frameworks/forbidden-settings-default",
-    "frameworks/prefer-pydantic-model",
+    "pydantic/prefer-secret-type",
+    "dishka/redundant-provider",
+    "fastapi-canon/contract-in-router",
+    "fastapi/missing-route-contract",
+    "fastapi/redundant-router-name",
+    "pydantic/forbidden-settings-default",
+    "pydantic/prefer-model",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
     "layout/missing-interface-docstring",
-    "idioms/missing-broad-except-reason",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
     "idioms/redundant-getattr",
     "idioms/conditional-dict-unpacking",
     "typing/implicit-keyword-contract",
+    "typing/untyped-dict-field",
+    "typing/untyped-dict-return",
     "api/excess-package-import-paths",
     "complexity/excess-module-imports",
     "layout/import-style-convention",
@@ -118,6 +122,7 @@ pub const PORTED: [&str; 119] = [
     "layout/misplaced-module-logger",
     "layout/redundant-comment",
     "layout/forbidden-comment",
+    "layout/forbidden-docstring",
     "layout/workspace-layout-convention",
     "meta/unused-suppression",
     "meta/missing-suppression-reason",
@@ -296,15 +301,16 @@ pub fn check(
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
-        "frameworks/prefer-secret-type" => secret_settings::check(&input),
-        "frameworks/redundant-dishka-provider" => providers::check(&input),
-        "frameworks/prefer-pydantic-model" => pydantic_models::check(&input),
+        "pydantic/prefer-secret-type" => secret_settings::check(&input),
+        "dishka/redundant-provider" => providers::check(&input),
+        "pydantic/prefer-model" => pydantic_models::check(&input),
+        "fastapi/missing-route-contract" => route_contracts::check(&input),
+        "fastapi/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
         "layout/missing-interface-docstring" => interface_docstrings::check(&input),
-        "idioms/missing-broad-except-reason" => broad_excepts::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),
@@ -334,11 +340,6 @@ pub fn check(
         "modeling/anonymous-tuple-record" => tuples::check(&input),
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
-        "typing/implicit-keyword-contract" => {
-            let mut findings = kwargs::check(&input);
-            findings.extend(unpacking::implicit(&input));
-            findings
-        }
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),
         "complexity/excess-private-definitions" => private_definitions::check(&input),

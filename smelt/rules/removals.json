@@ -1,4 +1,8 @@
 {
+  "IDM006": "a comment does not make a swallowed error visible",
+  "SMT350": "a comment does not make a swallowed error visible",
   "TST012": "a test file at the mirrored path does not show that the module is tested",
+  "idioms/missing-broad-except-reason": "a comment does not make a swallowed error visible",
+  "missing-broad-except-reason": "a comment does not make a swallowed error visible",
   "tests/missing-mirror-test": "a test file at the mirrored path does not show that the module is tested"
 }

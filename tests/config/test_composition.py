@@ -226,7 +226,7 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
         for finding in result.report.violations
         if finding.code
         in {
-            "frameworks/prefer-pydantic-model",
+            "pydantic/prefer-model",
             "idioms/conditional-dict-unpacking",
             "typing/implicit-keyword-contract",
             "modeling/anonymous-dict-return",

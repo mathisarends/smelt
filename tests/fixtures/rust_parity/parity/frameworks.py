@@ -1,4 +1,4 @@
-"""Settings and Dishka provider shapes for frameworks/prefer-secret-type and frameworks/redundant-dishka-provider."""
+"""Settings and Dishka provider shapes for pydantic/prefer-secret-type and dishka/redundant-provider."""
 
 import typing as t
 from typing import Annotated, Optional, Union

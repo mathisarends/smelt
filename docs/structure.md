@@ -41,6 +41,7 @@ Setting an option enables its rule:
 | `module_import_exemptions` | complexity/excess-module-imports | `[facades, composition_root]` |
 | `module_docstrings` | layout/module-docstring-convention | none |
 | `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
+| `docstrings`, `docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | none |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -106,6 +107,7 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
 | [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) | 12 |
 | [tests/excess-patches](rules/tests/excess-patches.md) | required; project-wide only |
+| [docs/excess-instruction-words](rules/docs/excess-instruction-words.md) | required; project-wide only |
 
 ## Source conventions
 
@@ -336,6 +338,12 @@ rules:
   typing/prefer-unquoted-annotations: hint
   modeling/anonymous-tuple-record: hint
   modeling/anonymous-dict-return: hint
+overrides:
+  reports:
+    match: app.reports
+    rules:
+      typing/untyped-dict-return: warning
+      typing/untyped-dict-field: warning
 ```
 
 [visibility/redundant-private-delegate](rules/visibility/redundant-private-delegate.md) reviews methods that only forward unchanged arguments
@@ -365,6 +373,19 @@ The check stops at control flow and direct mutations. Serializers such as
 change the threshold for a project or package. Keep dynamic lookups such as
 `dict[UserId, User]` and preserve external representations.
 
+[typing/untyped-dict-return](rules/typing/untyped-dict-return.md) reads the
+declared result instead of the literal: `dict[str, Any]`, `dict[str, object]` or
+a bare `dict`, also inside a list or union and behind a project alias. JSON and
+schema code returns such dictionaries by nature, so enable the rule in the
+`overrides` of packages that should work with named records. Parameters are not
+reported.
+
+[typing/untyped-dict-field](rules/typing/untyped-dict-field.md) reports the same
+types in the fields of dataclasses, Pydantic models and other records, so that a
+dictionary does not move from a result into a field. Declare JSON whose keys
+someone else decides, such as the arguments of a tool call, as
+`dict[str, JsonValue]`.
+
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.
 
@@ -373,7 +394,7 @@ scope and valid counterexamples before deciding on a repair.
 Choose a frozen dataclass for an internal value, a Pydantic model for input
 validation or a `TypedDict` for an API that requires a mapping. A package that
 owns validated inputs can review explicit `TypedDict` declarations with
-[frameworks/prefer-pydantic-model](rules/frameworks/prefer-pydantic-model.md). It works with both class and functional declarations.
+[pydantic/prefer-model](rules/pydantic/prefer-model.md). It works with both class and functional declarations.
 Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-class.md) separately to enforce a project model base.
 
 ```yaml
@@ -384,15 +405,20 @@ overrides:
   validated-inputs:
     match: app.inputs
     rules:
-      frameworks/prefer-pydantic-model: hint
+      pydantic/prefer-model: hint
 ```
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
   or a value type of `Any` or `object`. Prefer keyword-only parameters or
   a named options model. The same rule reviews a local dictionary such as
   `options = {"retries": 3}` used only in the following `connect(**options)`.
-  Prefer `connect(retries=3)`. Typed forwarding, pure wrappers and shared or
-  dynamic mappings stay quiet. Ruff PIE804 covers literals passed directly with `**`.
+  Prefer `connect(retries=3)`. It also reports any other `**` into a project
+  function or class that declares all its parameters, such as
+  `Entry(**text.model_dump())` or `Request(**json.loads(line))`: pass the fields
+  by keyword or validate raw data with `model_validate`. A mapping typed as a
+  `TypedDict`, library callees, callables chosen at run time and callees with
+  an open `**kwargs` of their own stay quiet. Ruff PIE804 covers literals
+  passed directly with `**`.
 - [idioms/conditional-dict-unpacking](rules/idioms/conditional-dict-unpacking.md)
   reports a dictionary containing `**(fields if enabled else {})` once. Preserve
   the difference between missing fields and falsy values. Ordinary
@@ -905,6 +931,44 @@ ignore:
     paths: [src/app/vendor/parser.py]
     reason: The vendored parser keeps its upstream comments.
 ```
+
+## Docstrings
+
+`docstrings` governs class and function docstrings with
+[layout/forbidden-docstring](rules/layout/forbidden-docstring.md). Module
+docstrings keep their own `module_docstrings` convention.
+
+```yaml
+style:
+  docstrings: interfaces
+  docstring_readers: [harnessed.tool, pydantic.BaseModel]
+overrides:
+  published-client:
+    match: app.client
+    style: {docstrings: allow}
+```
+
+- `interfaces` keeps the contract an interface states for its implementations:
+  a class deriving from `typing.Protocol` with all its members, and an abstract
+  class (deriving from `abc.ABC`, using `abc.ABCMeta` or declaring an
+  `abstractmethod`) with its abstract methods. It reports every other class and
+  function docstring in analyzed production and test modules, including the
+  concrete methods of an abstract class and the classes that implement an
+  interface, so the contract is written once. It also reports every string
+  statement outside a docstring position, such as attribute docstrings, the
+  strings after a field that Python discards; a Protocol keeps those too.
+- `forbid` reports the docstrings of interfaces as well. Where
+  [layout/missing-interface-docstring](rules/layout/missing-interface-docstring.md)
+  is on, `forbid` is a configuration error: no code satisfies both.
+- `allow` exempts a more specific package.
+
+`docstring_readers` lists qualified decorators and base classes that read a
+docstring at runtime, such as a tool decorator that uses it as the tool
+description or a model base class that puts it into a JSON schema. A function
+they decorate keeps its docstring, and so does a class derived from them,
+directly or through project classes, including its attribute docstrings. Other
+runtime readers, such as `argparse` reading `__doc__`, need a scoped `ignore`
+entry or a string constant.
 
 ## Definition order with execution dependencies
 

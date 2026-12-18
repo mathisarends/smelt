@@ -39,8 +39,10 @@ impl Inventory {
             check_paths.push(text(test, "path"));
         }
         let python_paths = check_paths.clone();
-        for path in files["yaml_paths"].as_array().into_iter().flatten() {
-            check_paths.push(path.as_str().unwrap_or_default().to_owned());
+        for key in ["yaml_paths", "instruction_paths"] {
+            for path in files[key].as_array().into_iter().flatten() {
+                check_paths.push(path.as_str().unwrap_or_default().to_owned());
+            }
         }
         let packages: HashSet<String> = files["packages"]
             .as_array()

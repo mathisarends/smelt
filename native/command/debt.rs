@@ -2,6 +2,7 @@
 use super::finding::Finding;
 use super::pyjson::truthy;
 use super::pytext::{display, squash};
+use crate::checker::renames::{current_name, published_name};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -37,7 +38,7 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, ()> {
     let mut entries = Vec::new();
     for item in items {
         let item = item.as_object().ok_or(())?;
-        let code = required_text(item, "rule")?.to_owned();
+        let code = current_name(required_text(item, "rule")?).to_owned();
         let path = optional_text(item, "path")?;
         let message = match item.get("message") {
             None => String::new(),
@@ -211,7 +212,7 @@ fn fingerprint(finding: &Finding, snippet: &str, legacy: bool) -> String {
         squash(snippet)
     };
     let mut payload = [
-        finding.rule.as_str(),
+        published_name(&finding.rule),
         finding.path.as_deref().unwrap_or(""),
         finding.source_module.as_deref().unwrap_or(""),
         finding.target_module.as_deref().unwrap_or(""),
@@ -250,7 +251,7 @@ fn fingerprints(finding: &Finding, edges: &[String], snippet: &str) -> Vec<Strin
     if edges.is_empty() {
         return vec![fingerprint(finding, snippet, false)];
     }
-    let code = finding.rule.as_str();
+    let code = published_name(&finding.rule);
     let prefix = if finding.code == "architecture/import-cycle" {
         code.to_owned()
     } else {
@@ -296,6 +297,7 @@ fn edge_field(code: &str) -> Option<&'static str> {
         "api/deep-reexport" | "api/foreign-reexport" => "reexport_edges",
         "tests/excess-patches" => "patch_edges",
         "tests/duplicate-test-double" => "double_edges",
+        "docs/excess-instruction-words" => "word_edges",
         _ => return None,
     })
 }

@@ -127,6 +127,7 @@ LIMIT_RULES = {
     "max_constructor_parameters": "complexity/excess-constructor-parameters",
     "max_patches_per_test": "tests/excess-patches",
     "max_uncovered_facade_callers": "meta/uncovered-package-facade",
+    "max_instruction_words": "docs/excess-instruction-words",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -393,6 +394,14 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Comment convention: forbid reports every comment in production and test modules except a tool directive in its tool's syntax, a shebang or encoding line and a license header (layout/forbidden-comment); allow exempts a more specific package. Docstrings are unaffected.",
     )
+    docstrings: Literal["allow", "interfaces", "forbid"] | None = Field(
+        default=None,
+        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too and conflicts with layout/missing-interface-docstring; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
+    )
+    docstring_readers: list[str] | None = Field(
+        default=None,
+        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+    )
     future_annotations: Literal["allow", "forbid", "when-needed"] | None = Field(
         default=None,
         description="allow: preserve; forbid: reject the annotations future import (typing/forbidden-future-annotations); when-needed: reject it for a declared Python 3.14+ minimum, otherwise conservatively suggest review when no postponement need is found (typing/redundant-future-annotations). No automatic rewriting.",
@@ -481,6 +490,18 @@ class PackagePolicy(FrozenInputModel):
             if "." in name or not DOTTED_NAME.fullmatch(name):
                 raise ValueError(
                     f"third_party_reexports entries must be top-level import names: {name!r}"
+                )
+        return list(dict.fromkeys(values))
+
+    @field_validator("docstring_readers")
+    @classmethod
+    def _docstring_readers(cls, values: list[str] | None) -> list[str] | None:
+        if values is None:
+            return None
+        for name in values:
+            if "." not in name or not DOTTED_NAME.fullmatch(name):
+                raise ValueError(
+                    f"docstring_readers entries must be qualified names: {name!r}"
                 )
         return list(dict.fromkeys(values))
 
@@ -888,7 +909,9 @@ class MemberConfig(FrozenInputModel):
         style = self.style
         contracts = _combine_packages(packages, self.overrides, version=self.version)
         self._structure = MemberStructureConfig(
-            **style.model_dump(by_alias=True),
+            **style.model_dump(
+                by_alias=True
+            ),  # smelt: ignore[typing/implicit-keyword-contract] -- Copies every style option; a written-out list would silently drop a new one.
             contracts=contracts,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -984,7 +1007,9 @@ class SmeltConfig(FrozenInputModel):
         if parameters:
             object.__setattr__(self, "tests", self.tests.model_copy(update=parameters))
         self._structure = StructureConfig(
-            **style.model_dump(by_alias=True),
+            **style.model_dump(
+                by_alias=True
+            ),  # smelt: ignore[typing/implicit-keyword-contract] -- Copies every style option; a written-out list would silently drop a new one.
             contracts=_combine_packages(
                 architecture.packages, self.overrides, version=self.version
             ),
@@ -1034,6 +1059,11 @@ class SmeltConfig(FrozenInputModel):
     def max_patches_per_test(self) -> int | None:
         """The max of the root tests/excess-patches entry."""
         return _rule_limits(self.rules).get("max_patches_per_test")
+
+    @property
+    def max_instruction_words(self) -> int | None:
+        """The max of the root docs/excess-instruction-words entry."""
+        return _rule_limits(self.rules).get("max_instruction_words")
 
     @property
     def max_uncovered_facade_callers(self) -> int:

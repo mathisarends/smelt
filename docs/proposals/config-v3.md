@@ -42,7 +42,7 @@ allowlist has meaning. So do `public: []` and `max: 0`.
 
 `tests.layout: mirror` governs **where existing tests live**. It does not
 measure behavior coverage.
-`frameworks/prefer-pydantic-model` applies only inside `billing.adapters.http`.
+`pydantic/prefer-model` applies only inside `billing.adapters.http`.
 
 A rule has **one severity per effective scope**. A package that adjusts only
 a threshold keeps the inherited severity. A parameter-only root entry uses
@@ -84,7 +84,7 @@ The following records where the design placed each v2 setting. The
 | v2 surface | What v3 preserves |
 | --- | --- |
 | `extends`, workspace members, `style.overrides` | Apply bases in order, then root, owning member and closest applicable package. Preserve relative paths, member ownership, reasons for weaker member settings and the distinction between an omitted setting and an empty collection. Move `style.overrides` to `overrides`. |
-| `plugins` | Shipped in 0.25.0 and [removed afterwards](../upgrading.md#remove-project-defined-rules) together with project-defined rules. |
+| `plugins` | Shipped in 0.25.0 and [removed in 0.26.0](../upgrading.md#remove-project-defined-rules) together with project-defined rules. |
 | `project` | Keep `root_packages`, `source_roots`, `test_roots`, reasoned exclusions, `workspace`, `workspace_layout` and `python_version`. |
 | `architecture` | Keep `layers`, `features`, `cross_feature`, `shared`, `composition_root`, `wiring`, `members`, `importers`, `optional_imports`, `import_graph`, `packages` and `canonical_exports`. Preserve public entry points, per-consumer symbol permissions, facade thresholds and test access. |
 | `style.imports` | Accept the short spelling in the example. Retain a long form such as `imports: {style: relative, max_relative_level: 2}` for projects that allow two dots. |

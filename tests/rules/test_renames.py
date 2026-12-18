@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 REMOVED = "a test file at the mirrored path does not show that the module is tested"
+REMOVED_REASON_RULE = "a comment does not make a swallowed error visible"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -38,6 +39,21 @@ CODES = {
         ),
         ("modeling/forbidden-class-affix", ""),
         (
+            "frameworks/prefer-pydantic-model",
+            '; renamed to "pydantic/prefer-model"; run `smelt config migrate` '
+            f"(see {UPGRADE_GUIDE_URL})",
+        ),
+        (
+            "FWK004",
+            '; renamed to "fastapi-canon/contract-in-router"; run `smelt config migrate` '
+            f"(see {UPGRADE_GUIDE_URL})",
+        ),
+        (
+            "frameworks",
+            "; the frameworks family was split by library into dishka, fastapi, "
+            "fastapi-canon and pydantic",
+        ),
+        (
             "modeling/forbidden-base-class-affix",
             '; renamed to "modeling/forbidden-class-affix"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",
@@ -49,19 +65,23 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "key",
+    ("key", "reason"),
     [
-        "tests/missing-mirror-test",
-        "TST012",
-        "tst012",
+        ("tests/missing-mirror-test", REMOVED),
+        ("TST012", REMOVED),
+        ("tst012", REMOVED),
+        ("idioms/missing-broad-except-reason", REMOVED_REASON_RULE),
+        ("missing-broad-except-reason", REMOVED_REASON_RULE),
+        ("IDM006", REMOVED_REASON_RULE),
+        ("SMT350", REMOVED_REASON_RULE),
     ],
 )
-def test_a_removed_rule_has_no_replacement(key: str) -> None:
+def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
     assert retired_hint(key, CODES) == (
-        f"; removed because {REMOVED}. Delete the selector (see {UPGRADE_GUIDE_URL})"
+        f"; removed because {reason}. Delete the selector (see {UPGRADE_GUIDE_URL})"
     )
     assert key not in migration_catalog()
-    assert removal_reason(key) == REMOVED
+    assert removal_reason(key) == reason
 
 
 @pytest.mark.parametrize(
@@ -70,6 +90,10 @@ def test_a_removed_rule_has_no_replacement(key: str) -> None:
         (
             "rules: {tests/missing-mirror-test: warning}",
             f'unknown rule "tests/missing-mirror-test"; removed because {REMOVED}',
+        ),
+        (
+            "rules: {idioms/missing-broad-except-reason: warning}",
+            f'unknown rule "idioms/missing-broad-except-reason"; removed because {REMOVED_REASON_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",
