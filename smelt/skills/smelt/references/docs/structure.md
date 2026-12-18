@@ -386,6 +386,12 @@ dictionary does not move from a result into a field. Declare JSON whose keys
 someone else decides, such as the arguments of a tool call, as
 `dict[str, JsonValue]`.
 
+[typing/prefer-named-mapping-key](rules/typing/prefer-named-mapping-key.md)
+reviews the keys instead of the values. `dict[str, RunSummary]` in three or more
+modules does not say whether the string is a run ID or a job name. If the
+mappings share one key, declare `type RunId = str` once and use
+`dict[RunId, RunSummary]`. Keep separate names for separate indexes.
+
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.
 
