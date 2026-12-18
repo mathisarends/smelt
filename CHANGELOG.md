@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`modeling/excess-literal-key-lookups`](docs/rules/modeling/excess-literal-key-lookups.md)
+  reports a call that fills at least three named arguments with `get()` reads of
+  three or more fixed keys of one mapping, such as
+  `power_key=key_of(found.get("power"))`, where a misspelled key yields `None`.
+  Decode the mapping into a record and read its fields. `found["power"]`,
+  `TypedDict` values, dynamic keys and receivers without evidence of a mapping
+  stay quiet. [#525](https://github.com/mathisarends/smelt/issues/525)
+
 ## [0.27.0] - 2026-12-18
 
 Entries marked **Compatibility** can change findings under an existing policy.

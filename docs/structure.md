@@ -389,6 +389,37 @@ someone else decides, such as the arguments of a tool call, as
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.
 
+## Records read from string keys
+
+```yaml
+rules:
+  modeling/excess-literal-key-lookups: hint
+```
+
+[modeling/excess-literal-key-lookups](rules/modeling/excess-literal-key-lookups.md)
+reports a call that fills at least three named arguments with `get()` reads of
+at least three fixed keys of one mapping:
+
+```python
+PowerMeter(
+    power_key=key_of(found.get("power")),
+    energy_key=key_of(found.get("energy")),
+    voltage_key=key_of(found.get("voltge")),  # None, and no check notices
+)
+```
+
+Name the keys once where the input is decoded, for example with
+`PowerFeatures.model_validate(found)`, and read `features.voltage`. Keep which
+inputs qualify, unknown keys, aliases, defaults and the order of `or`
+alternatives as they are.
+
+The name must be known to hold a mapping through an annotation, a dict display,
+comprehension or constructor, or a loop over a typed `.items()` or `.values()`.
+`found["power"]` is not counted, because it raises on a misspelled key. An
+adapter that is the only place an external format with optional keys is read is
+a case for review: check the spelling against the format and suppress the
+finding with a reason.
+
 ## Records and keyword arguments
 
 Choose a frozen dataclass for an internal value, a Pydantic model for input
