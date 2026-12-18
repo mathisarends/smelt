@@ -13,7 +13,7 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 21] = [
+pub const POLICY_FIELDS: [&str; 22] = [
     "imports",
     "reexports",
     "module_import_exemptions",
@@ -22,6 +22,7 @@ pub const POLICY_FIELDS: [&str; 21] = [
     "comments",
     "docstrings",
     "docstring_readers",
+    "attribute_docstring_readers",
     "future_annotations",
     "private_modules",
     "forbidden_class_affixes",
@@ -1068,13 +1069,21 @@ fn reexport_names(value: &mut Value) -> Result<(), String> {
 }
 
 fn docstring_readers(value: &mut Value) -> Result<(), String> {
+    qualified_readers(value, "docstring_readers")
+}
+
+fn attribute_docstring_readers(value: &mut Value) -> Result<(), String> {
+    qualified_readers(value, "attribute_docstring_readers")
+}
+
+fn qualified_readers(value: &mut Value, option: &str) -> Result<(), String> {
     if value.is_null() {
         return Ok(());
     }
     for name in strings(value) {
         if !name.contains('.') || !DOTTED.is_match(name) {
             return Err(format!(
-                "docstring_readers entries must be qualified names: {}",
+                "{option} entries must be qualified names: {}",
                 str_repr(name)
             ));
         }
@@ -1160,6 +1169,11 @@ fn policy_fields() -> Vec<Field> {
         with_default(
             "docstring_readers",
             checked(opt(list(Ty::Str)), docstring_readers),
+            Value::Null,
+        ),
+        with_default(
+            "attribute_docstring_readers",
+            checked(opt(list(Ty::Str)), attribute_docstring_readers),
             Value::Null,
         ),
         optional(
