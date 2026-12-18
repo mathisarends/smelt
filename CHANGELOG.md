@@ -7,6 +7,18 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New optional `style.attribute_docstring_readers` for
+  [`layout/forbidden-docstring`](docs/rules/layout/forbidden-docstring.md)
+  decides separately which base classes read the strings after a field. A list
+  keeps the attribute docstrings of classes derived from its bases, and `[]`
+  keeps none, for a library that publishes the class docstring but not the
+  field strings, as Pydantic does by default. `docstring_readers` still decides
+  about class docstrings and decorated functions. Omitted, nothing changes. See
+  the [migration example](docs/structure.md#docstrings).
+  [#539](https://github.com/mathisarends/smelt/issues/539)
+- `smelt context --guide` names the configured docstring readers that keep
+  docstrings under `docstrings: interfaces` and `forbid`.
+
 ## [0.27.0] - 2026-12-18
 
 Entries marked **Compatibility** can change findings under an existing policy.

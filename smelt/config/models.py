@@ -13,6 +13,7 @@ from pydantic import (
     StringConstraints,
     TypeAdapter,
     ValidationError,
+    ValidationInfo,
     field_validator,
     model_serializer,
     model_validator,
@@ -400,7 +401,11 @@ class PackagePolicy(FrozenInputModel):
     )
     docstring_readers: list[str] | None = Field(
         default=None,
-        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class. [] lifts an outer list.",
+        description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
+    )
+    attribute_docstring_readers: list[str] | None = Field(
+        default=None,
+        description="Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
     )
     future_annotations: Literal["allow", "forbid", "when-needed"] | None = Field(
         default=None,
@@ -493,15 +498,17 @@ class PackagePolicy(FrozenInputModel):
                 )
         return list(dict.fromkeys(values))
 
-    @field_validator("docstring_readers")
+    @field_validator("docstring_readers", "attribute_docstring_readers")
     @classmethod
-    def _docstring_readers(cls, values: list[str] | None) -> list[str] | None:
+    def _docstring_readers(
+        cls, values: list[str] | None, info: ValidationInfo
+    ) -> list[str] | None:
         if values is None:
             return None
         for name in values:
             if "." not in name or not DOTTED_NAME.fullmatch(name):
                 raise ValueError(
-                    f"docstring_readers entries must be qualified names: {name!r}"
+                    f"{info.field_name} entries must be qualified names: {name!r}"
                 )
         return list(dict.fromkeys(values))
 

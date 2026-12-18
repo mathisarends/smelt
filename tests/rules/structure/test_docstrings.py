@@ -333,6 +333,153 @@ def test_docstrings_that_code_reads_at_runtime_stay(tmp_path: Path) -> None:
     assert _found(tmp_path) == [("app/tools.py", 17, "docstring", "helper")]
 
 
+IMPORT_OPTIONS = (
+    "from pydantic import BaseModel, Field\n\n"
+    "class ImportOptions(BaseModel):\n"
+    '    """Limits applied when importing a catalog."""\n\n'
+    "    batch_size: int = Field(default=100, ge=1)\n"
+    '    """Maximum number of rows per request."""\n'
+)
+SCHEMA_READERS = (
+    CONFIG
+    + "style:\n  docstrings: interfaces\n  docstring_readers: [pydantic.BaseModel]\n"
+)
+CLASS_ONLY = SCHEMA_READERS + "  attribute_docstring_readers: []\n"
+
+
+def test_an_empty_attribute_reader_list_keeps_only_the_class_description(
+    tmp_path: Path,
+) -> None:
+    _project(tmp_path, {"app/imports.py": IMPORT_OPTIONS}, config=SCHEMA_READERS)
+    assert _found(tmp_path) == []
+
+    write_project(tmp_path, {"smelt.yml": CLASS_ONLY})
+
+    [finding] = violations(tmp_path)
+    assert _found(tmp_path) == [("app/imports.py", 7, "attribute", None)]
+    assert finding.hint is not None
+    assert "style.attribute_docstring_readers" in finding.hint
+
+    repaired = IMPORT_OPTIONS.replace(
+        'Field(default=100, ge=1)\n    """Maximum number of rows per request."""\n',
+        "Field(\n"
+        '        default=100, ge=1, description="Maximum number of rows per request."\n'
+        "    )\n",
+    )
+    write_project(tmp_path, {"app/imports.py": repaired})
+
+    assert violations(tmp_path) == []
+
+
+def test_an_empty_attribute_reader_list_keeps_decorated_functions_and_protocols(
+    tmp_path: Path,
+) -> None:
+    config = CLASS_ONLY.replace(
+        "[pydantic.BaseModel]", "[harnessed.tool, pydantic.BaseModel]"
+    )
+    _project(
+        tmp_path,
+        {
+            "app/tools.py": (
+                "from harnessed import tool\n"
+                "from typing import Protocol\n\n"
+                "@tool\n"
+                "def search(query: str) -> str:\n"
+                '    """Search the web."""\n\n'
+                "class Sink(Protocol):\n"
+                "    name: str\n"
+                '    """Shown in logs."""\n'
+            )
+        },
+        config=config,
+    )
+
+    assert violations(tmp_path) == []
+
+
+MODELS = {
+    "app/base.py": (
+        "from pydantic import BaseModel\n\n"
+        "class Documented(BaseModel):\n"
+        "    model_config = {'use_attribute_docstrings': True}\n"
+    ),
+    "app/models.py": (
+        "from app.base import Documented\n"
+        "from pydantic import BaseModel\n\n"
+        "class Report(Documented):\n"
+        '    """A published report."""\n'
+        "    title: str\n"
+        '    """Shown as the heading."""\n\n'
+        "class Summary(Report):\n"
+        '    """A shortened report."""\n'
+        "    length: int\n"
+        '    """Number of words."""\n\n'
+        "class Draft(BaseModel):\n"
+        '    """A report in progress."""\n'
+        "    owner: str\n"
+        '    """Who writes it."""\n\n'
+        "class Outline:\n"
+        '    """Not a model."""\n'
+        "    heading: str\n"
+        '    """Also not read."""\n'
+    ),
+}
+
+
+def test_a_listed_base_keeps_attribute_docstrings_of_its_indirect_subclasses(
+    tmp_path: Path,
+) -> None:
+    config = SCHEMA_READERS + "  attribute_docstring_readers: [app.base.Documented]\n"
+    _project(tmp_path, MODELS, config=config)
+
+    assert _found(tmp_path) == [
+        ("app/models.py", 17, "attribute", None),
+        ("app/models.py", 20, "docstring", "Outline"),
+        ("app/models.py", 22, "attribute", None),
+    ]
+
+
+def test_an_attribute_reader_alone_does_not_keep_the_class_description(
+    tmp_path: Path,
+) -> None:
+    config = CONFIG + (
+        "style: {docstrings: forbid, attribute_docstring_readers: [app.base.Documented]}\n"
+    )
+    _project(tmp_path, MODELS, config=config)
+
+    assert _found(tmp_path) == [
+        ("app/models.py", 5, "docstring", "Report"),
+        ("app/models.py", 10, "docstring", "Summary"),
+        ("app/models.py", 15, "docstring", "Draft"),
+        ("app/models.py", 17, "attribute", None),
+        ("app/models.py", 20, "docstring", "Outline"),
+        ("app/models.py", 22, "attribute", None),
+    ]
+
+
+def test_a_package_override_clears_an_inherited_attribute_reader_list(
+    tmp_path: Path,
+) -> None:
+    config = SCHEMA_READERS + (
+        "  attribute_docstring_readers: [pydantic.BaseModel]\n"
+        "overrides:\n"
+        "  api:\n"
+        "    match: app.api\n"
+        "    style: {attribute_docstring_readers: []}\n"
+    )
+    _project(
+        tmp_path,
+        {
+            "app/imports.py": IMPORT_OPTIONS,
+            "app/api/__init__.py": "",
+            "app/api/imports.py": IMPORT_OPTIONS,
+        },
+        config=config,
+    )
+
+    assert _found(tmp_path) == [("app/api/imports.py", 7, "attribute", None)]
+
+
 def test_the_rule_needs_the_policy_and_allow_exempts_a_package(
     tmp_path: Path,
 ) -> None:
@@ -402,13 +549,92 @@ def test_the_guide_follows_the_mode(
     assert instructions["layout/forbidden-docstring"] == instruction
 
 
-def test_docstring_readers_must_be_qualified_names(tmp_path: Path) -> None:
-    write_project(
+READ_AT_RUNTIME = "; docstrings read at runtime stay: the docstring of a class deriving from or a function decorated with "
+
+
+@pytest.mark.parametrize(
+    ("readers", "suffix"),
+    [
+        (
+            "docstring_readers: [harnessed.tool, pydantic.BaseModel]",
+            READ_AT_RUNTIME
+            + "harnessed.tool or pydantic.BaseModel, with the attribute docstrings of"
+            " such a class",
+        ),
+        (
+            "docstring_readers: [pydantic.BaseModel], attribute_docstring_readers: []",
+            READ_AT_RUNTIME + "pydantic.BaseModel",
+        ),
+        (
+            "docstring_readers: [pydantic.BaseModel],"
+            " attribute_docstring_readers: [app.base.Documented]",
+            READ_AT_RUNTIME + "pydantic.BaseModel and the attribute docstrings of a"
+            " class deriving from app.base.Documented",
+        ),
+        ("docstring_readers: [], attribute_docstring_readers: []", ""),
+    ],
+)
+def test_the_guide_names_the_readers_that_keep_docstrings(
+    tmp_path: Path, readers: str, suffix: str
+) -> None:
+    _project(
         tmp_path,
-        {"smelt.yml": CONFIG + "style: {docstring_readers: [tool]}\n"},
+        {"app/orders.py": "x = 1\n"},
+        config=CONFIG + f"style: {{docstrings: forbid, {readers}}}\n",
+    )
+    loaded = load_config(tmp_path / "smelt.yml")
+    ctx = project_context(loaded)
+
+    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
+
+    instructions = {entry.code: entry.instruction for entry in guide.entries}
+    assert instructions["layout/forbidden-docstring"] == (
+        "Write no class or function docstrings; say it in names, types and tests"
+        + suffix
     )
 
-    with pytest.raises(
-        ConfigError, match="docstring_readers entries must be qualified names"
-    ):
+
+def test_the_guide_follows_a_package_override_of_the_attribute_readers(
+    tmp_path: Path,
+) -> None:
+    config = SCHEMA_READERS + (
+        "  attribute_docstring_readers: [pydantic.BaseModel]\n"
+        "overrides:\n"
+        "  api:\n"
+        "    match: app.api\n"
+        "    style: {attribute_docstring_readers: []}\n"
+    )
+    _project(
+        tmp_path,
+        {"app/orders.py": "x = 1\n", "app/api/__init__.py": ""},
+        config=config,
+    )
+    loaded = load_config(tmp_path / "smelt.yml")
+    ctx = project_context(loaded)
+
+    instructions = {
+        path: {
+            entry.code: entry.instruction
+            for entry in build_guide(
+                ctx, resolve_guide_target(ctx, path), loaded
+            ).entries
+        }["layout/forbidden-docstring"]
+        for path in ("app/orders.py", "app/api/__init__.py")
+    }
+
+    assert (
+        "attribute docstrings of a class deriving from pydantic.BaseModel"
+        in (instructions["app/orders.py"])
+    )
+    assert "attribute docstrings" not in instructions["app/api/__init__.py"]
+
+
+@pytest.mark.parametrize("option", ["docstring_readers", "attribute_docstring_readers"])
+def test_docstring_readers_must_be_qualified_names(tmp_path: Path, option: str) -> None:
+    write_project(
+        tmp_path,
+        {"smelt.yml": CONFIG + f"style: {{{option}: [tool]}}\n"},
+    )
+
+    with pytest.raises(ConfigError, match=f"{option} entries must be qualified names"):
         load_config(tmp_path / "smelt.yml")
