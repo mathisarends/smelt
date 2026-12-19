@@ -125,6 +125,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.generic_syntax:PreferInlineTypeParameters",
     "smelt.rules.structure.tuples:AnonymousTupleType",
     "smelt.rules.structure.dict_returns:AnonymousDictType",
+    "smelt.rules.structure.key_lookups:ExcessLiteralKeyLookups",
     "smelt.rules.structure.kwargs:ImplicitKeywordContract",
     "smelt.rules.structure.mapping_keys:PreferNamedMappingKey",
     "smelt.rules.structure.narrow_strings:PreferNarrowStringParameter",

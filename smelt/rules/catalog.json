@@ -1362,6 +1362,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.key_lookups:ExcessLiteralKeyLookups",
+    "code": "modeling/excess-literal-key-lookups",
+    "name": "modeling/excess-literal-key-lookups",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A call fills three or more named arguments with get() reads of one mapping.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.naming:ForbiddenClassAffix",
     "code": "modeling/forbidden-class-affix",
     "name": "modeling/forbidden-class-affix",

@@ -80,6 +80,7 @@
 | [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit | hint |
 | [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit | hint |
 | [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit | warning |
+| [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
 | [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy | error |
 | [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
 | [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |

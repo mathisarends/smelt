@@ -171,6 +171,7 @@ rules:
   modeling/anonymous-tuple-record: hint
   modeling/dataclass-field-mutation: error
   modeling/duplicate-class-name: warning
+  modeling/excess-literal-key-lookups: hint
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
   modeling/mutable-field-in-frozen-dataclass: warning

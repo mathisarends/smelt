@@ -23,6 +23,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
         "layout/module-logger-name-convention",
+        "modeling/excess-literal-key-lookups",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/real-time-wait",
