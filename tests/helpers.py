@@ -24,6 +24,7 @@ RULES_SINCE_V3 = frozenset(
         "layout/forbidden-docstring",
         "layout/module-logger-name-convention",
         "modeling/excess-literal-key-lookups",
+        "modeling/parallel-mapping-fields",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/real-time-wait",

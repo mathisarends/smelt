@@ -429,6 +429,34 @@ adapter that is the only place an external format with optional keys is read is
 a case for review: check the spelling against the format and suppress the
 finding with a reason.
 
+## Parallel mapping fields
+
+```yaml
+rules:
+  modeling/parallel-mapping-fields: hint
+```
+
+[modeling/parallel-mapping-fields](rules/modeling/parallel-mapping-fields.md)
+reports mapping fields of one class that a method uses with the same key when
+every method that changes one of them changes the others in the same ways:
+
+```python
+self.values[key] = value
+self.updated_at[key] = at
+```
+
+If the entries share a lifetime, store one record per key, such as
+`self.readings[key] = Reading(value, at)`, so a later change cannot leave a
+stale entry behind.
+
+Fields that change differently stay quiet: a cache and its requests in flight,
+a table of locks filled with `setdefault`, or an index that only one method
+updates. The rule does not see changes made from another class, and it cannot
+prove that the fields form one record. Keep independent caches and secondary
+indexes separate and suppress the finding with a reason.
+[modeling/parallel-record-fields](rules/modeling/parallel-record-fields.md)
+reviews sequences paired with `zip`.
+
 ## Records and keyword arguments
 
 Choose a frozen dataclass for an internal value, a Pydantic model for input

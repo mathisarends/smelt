@@ -157,7 +157,7 @@ fn finding(file: &SourceFile, parsed: &ParsedSource, assembly: &Assembly<'_>) ->
 }
 
 /// `a`, `a and b` or `a, b and c`.
-fn joined(names: &[&str]) -> String {
+pub(super) fn joined(names: &[&str]) -> String {
     match names.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
         _ => names.concat(),
@@ -415,7 +415,7 @@ impl<'a> Scope<'a, '_> {
 ///
 /// Unions, `Optional` and project aliases are followed. `Any` and `object` may hold a
 /// mapping but do not say so.
-fn mapping<'a>(
+pub(super) fn mapping<'a>(
     definitions: &Definitions<'a>,
     module: usize,
     annotation: &'a Expr,
@@ -459,7 +459,7 @@ fn mapping<'a>(
 }
 
 /// The statements of a function that run in its own scope, nested blocks included.
-fn own_statements(body: &[Stmt]) -> Vec<&Stmt> {
+pub(super) fn own_statements(body: &[Stmt]) -> Vec<&Stmt> {
     let mut walker = OwnStatements { found: Vec::new() };
     walker.visit_body(body);
     walker.found
@@ -504,6 +504,6 @@ fn field_annotation<'a>(class: &'a StmtClassDef, field: &str) -> Option<&'a Expr
     })
 }
 
-fn is_name(expression: &Expr, name: &str) -> bool {
+pub(super) fn is_name(expression: &Expr, name: &str) -> bool {
     matches!(expression, Expr::Name(node) if node.id.as_str() == name)
 }
