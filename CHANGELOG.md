@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `modeling/anonymous-tuple-record` now reads the parameters of a project's own
+  `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
+  parameter names it: `tuple[float, float] in parameter reconnect_backoff
+  leaves its fields unnamed`. Other dunder methods, `@override` and `@overload`
+  stay exempt. Changing a public constructor needs a caller migration.
+  **Compatibility:** projects with this rule enabled can see new findings on
+  constructors. [#529](https://github.com/mathisarends/smelt/issues/529)
 - New opt-in hint [`typing/prefer-named-mapping-key`](docs/rules/typing/prefer-named-mapping-key.md)
   reports mappings of one project class that use `str` keys in three or more
   modules, such as `dict[str, RunSummary]`. If they share a key, name it once
