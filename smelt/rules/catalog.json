@@ -488,6 +488,38 @@
     }
   },
   {
+    "target": "smelt.rules.structure.boolean_conditions:ExcessBooleanNesting",
+    "code": "complexity/excess-boolean-nesting",
+    "name": "complexity/excess-boolean-nesting",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A condition switches between and/or operators too often on one path.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.boolean_conditions:ExcessBooleanTerms",
+    "code": "complexity/excess-boolean-terms",
+    "name": "complexity/excess-boolean-terms",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A condition combines more terms than the configured limit.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.comprehensions:ComplexComprehension",
     "code": "complexity/excess-comprehension-steps",
     "name": "complexity/excess-comprehension-steps",

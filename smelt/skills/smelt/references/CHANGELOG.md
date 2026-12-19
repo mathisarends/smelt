@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Two opt-in hints review boolean conditions. [`complexity/excess-boolean-terms`](docs/rules/complexity/excess-boolean-terms.md)
+  counts terms (default maximum 5). [`complexity/excess-boolean-nesting`](docs/rules/complexity/excess-boolean-nesting.md)
+  counts switches between `and` and `or` along one path (default maximum 1).
+  Each accepts its own `max` in project rules or package overrides.
 - New opt-in [`modeling/excess-literal-key-lookups`](docs/rules/modeling/excess-literal-key-lookups.md)
   reports a call that fills at least three named arguments with `get()` reads of
   three or more fixed keys of one mapping, such as

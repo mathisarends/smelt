@@ -126,6 +126,8 @@ UNCOVERED_SOURCE = "architecture/uncovered-source"
 LIMIT_RULES = {
     "max_module_imports": "complexity/excess-module-imports",
     "max_positional_parameters": "complexity/excess-positional-parameters",
+    "max_boolean_terms": "complexity/excess-boolean-terms",
+    "max_boolean_nesting": "complexity/excess-boolean-nesting",
     "max_comprehension_loops": "complexity/excess-comprehension-steps",
     "max_constructor_decisions": "complexity/excess-constructor-decisions",
     "max_private_definitions": "complexity/excess-private-definitions",
@@ -559,6 +561,8 @@ class RuleLimits(FrozenInputModel):
     )
     max_module_imports: int | None = None
     max_positional_parameters: int | None = None
+    max_boolean_terms: int | None = None
+    max_boolean_nesting: int | None = None
     max_comprehension_loops: int | None = None
     max_constructor_decisions: int | None = None
     max_constructor_parameters: int | None = None
@@ -587,6 +591,8 @@ class PolicyDefaults:
     public_attribute_boundary: PublicAttributeBoundary = "class"
     private_attribute_boundary: PrivateAttributeBoundary = "module"
     max_positional_parameters: int = 5
+    max_boolean_terms: int = 5
+    max_boolean_nesting: int = 1
     max_comprehension_loops: int = 1
     max_constructor_decisions: int = 2
     max_constructor_parameters: int = 8
