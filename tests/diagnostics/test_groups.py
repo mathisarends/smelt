@@ -66,6 +66,40 @@ def test_shared_helper_has_one_repair_and_preserves_each_finding(
     assert report.summary_json()["warnings"] == 2
 
 
+def test_shared_polling_helper_has_one_repair(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                "rules: {tests/unbounded-wait: {polling_loops: true}}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/test_jobs.py": (
+                "import asyncio\n"
+                "async def until_done(job):\n"
+                "    while not job.done:\n"
+                "        await asyncio.sleep(0)\n"
+                "async def test_first(job):\n"
+                "    await until_done(job)\n"
+                "async def test_second(job):\n"
+                "    await until_done(job)\n"
+            ),
+        },
+    )
+    report = check(tmp_path, CheckOptions(select=("tests/unbounded-wait",))).report
+    document = json.loads(render_json(report))
+
+    [group] = document["groups"]
+    assert (group["kind"], group["count"]) == ("shared_helper", 2)
+    assert group["location"] == {
+        "path": "tests/test_jobs.py",
+        "line": 3,
+        "column": 5,
+    }
+    assert group_findings(report.violations) == document["groups"]
+
+
 def test_shared_helper_groups_separate_operations_and_respect_suppression(
     tmp_path: Path,
 ) -> None:

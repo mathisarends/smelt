@@ -1,9 +1,10 @@
 //! Known blocking and wait families and local syntactic deadline guards.
 use super::deadlines::{async_deadline, has_timeout};
+use super::polling::polling_loop;
 use super::{TestFunction, TestModule};
 use crate::checker::analysis::walk::{NodeKey, expression_key};
-use ruff_python_ast::Expr;
-use ruff_text_size::Ranged;
+use ruff_python_ast::{Expr, StmtWhile};
+use ruff_text_size::{Ranged, TextSize};
 use std::collections::{BTreeSet, HashMap};
 
 const PROCESS_WAITS: [&str; 6] = [
@@ -21,9 +22,18 @@ const ASYNC_WAITS: [&str; 4] = [
     "asyncio.subprocess.Process.communicate",
 ];
 
+/// Which waits a project reviews and which of its helpers enforce a deadline.
+#[derive(Clone, Copy)]
+pub struct WaitPolicy<'p> {
+    pub timeout_helpers: &'p [String],
+    pub polling_loops: bool,
+}
+
 #[derive(Clone)]
 pub struct TestWait<'a> {
     pub node: &'a Expr,
+    /// The loop that repeats a yield until a state changes.
+    pub polling: Option<&'a StmtWhile>,
     pub qualified: String,
     pub provenance: &'static str,
     pub helper: Option<String>,
@@ -36,6 +46,7 @@ impl<'a> TestWait<'a> {
     fn new(node: &'a Expr, qualified: &str, provenance: &'static str) -> Self {
         Self {
             node,
+            polling: None,
             qualified: qualified.to_owned(),
             provenance,
             helper: None,
@@ -44,13 +55,20 @@ impl<'a> TestWait<'a> {
             helper_call_lines: Vec::new(),
         }
     }
+
+    /// Where the wait begins: the loop for polling, the operation otherwise.
+    pub fn start(&self) -> TextSize {
+        self.polling
+            .map_or_else(|| self.node.start(), Ranged::start)
+    }
 }
 
 pub fn unbounded_waits<'a>(
     test: &TestFunction<'a>,
     module: &TestModule<'a>,
-    helpers: &[String],
+    policy: WaitPolicy<'_>,
 ) -> Vec<TestWait<'a>> {
+    let helpers = policy.timeout_helpers;
     let mut waits: Vec<TestWait<'a>> = test
         .calls
         .iter()
@@ -65,6 +83,13 @@ pub fn unbounded_waits<'a>(
             .iter()
             .map(|task| TestWait::new(task.node, &task.qualified, task.provenance)),
     );
+    if policy.polling_loops {
+        waits.extend(test.calls.iter().filter_map(|call| {
+            let mut wait = TestWait::new(call.node, &call.qualified, call.provenance);
+            wait.polling = Some(polling_loop(call, test)?);
+            Some(wait)
+        }));
+    }
     let mut unbounded: Vec<TestWait<'a>> = Vec::new();
     for wait in waits {
         if PROCESS_WAITS.contains(&wait.qualified.as_str()) {
@@ -95,7 +120,7 @@ pub fn unbounded_waits<'a>(
         let function = &module.helpers[&helper.line];
         let outer = async_deadline(helper.node, test, helpers);
         let call_line = module.line(helper.node.start());
-        for wait in unbounded_waits(function, module, helpers) {
+        for wait in unbounded_waits(function, module, policy) {
             // A caller's async deadline can guard an awaited coroutine's waits,
             // but cannot interrupt a synchronous subprocess inside that helper.
             if !PROCESS_WAITS.contains(&wait.qualified.as_str()) && outer.bounded {
@@ -117,13 +142,11 @@ pub fn unbounded_waits<'a>(
             }
             positions.insert(key, unbounded.len());
             unbounded.push(TestWait {
-                node: wait.node,
-                qualified: wait.qualified,
-                provenance: wait.provenance,
                 helper: Some(function.name.clone()),
                 helper_call_line: Some(call_line),
                 helper_line: Some(module.function_line(function.node)),
                 helper_call_lines: vec![call_line],
+                ..wait
             });
         }
     }

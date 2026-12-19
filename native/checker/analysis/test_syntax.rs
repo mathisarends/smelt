@@ -8,6 +8,7 @@ mod echoes;
 mod elapsed;
 mod helpers;
 mod outcomes;
+mod polling;
 mod scopes;
 mod sleeps;
 mod stubs;
@@ -23,7 +24,7 @@ pub use elapsed::elapsed_assertions;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use sleeps::real_sleeps;
 pub use stubs::stubbed_subjects;
-pub use timing::unbounded_waits;
+pub use timing::{WaitPolicy, unbounded_waits};
 
 use super::class_attributes::ClassAttributes;
 use super::namespace::{Namespace, namespace_of, resolve_dotted};

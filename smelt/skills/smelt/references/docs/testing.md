@@ -133,8 +133,32 @@ deadline around the caller guards async waits, while synchronous subprocesses
 still need their own timeout. Arguments, arbitrary callbacks and transitive
 helper execution are not inferred.
 External runner deadlines and general task/fixture flow are not resolved.
-This rule allows bounded real-boundary polling, `asyncio.sleep(0)` and positive
-sleeps. tests/independent-case-loop only suggests parametrization for narrow literal-loop
+This rule allows bounded real-boundary polling, a single `asyncio.sleep(0)` and
+positive sleeps.
+
+Set `polling_loops` to also review loops that only yield until a state changes.
+If the work fails before it changes that state, the loop never ends:
+
+```yaml
+rules:
+  tests/unbounded-wait: {severity: warning, polling_loops: true}
+```
+
+```python
+async def test_batch_writes_both_rows(batch):
+    async with asyncio.timeout(1):  # reported without this deadline
+        while not batch.finished:
+            await asyncio.sleep(0)
+
+    assert batch.rows_written == 2
+```
+
+A timeout around an earlier operation does not bound the loop, and neither does
+`asyncio.timeout(None)`. Await a public completion signal within the deadline
+when the code offers one. Loops with another statement or exit, finite loops and
+comparisons with a clock are not reported.
+
+tests/independent-case-loop only suggests parametrization for narrow literal-loop
 candidates and avoids common stateful replay, handoff and transaction lifecycles.
 Review both heuristics in context before treating their findings as defects.
 

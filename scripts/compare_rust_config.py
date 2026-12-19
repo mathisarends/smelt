@@ -262,6 +262,7 @@ _SINGLE: dict[str, Any] = {
         "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
         "tests/missing-skip-reason": {"reason_pattern": "#[0-9]+"},
         "tests/duplicate-test-double": {"min_modules": 2},
+        "tests/unbounded-wait": {"polling_loops": True},
     },
     "ignore": [
         {

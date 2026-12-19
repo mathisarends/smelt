@@ -311,15 +311,7 @@ fn override_reason(value: &mut Value) -> Result<(), String> {
 
 fn rule_override_after(out: &mut Out) -> Result<(), String> {
     let missing = |key: &str| out.get(key).is_none_or(Value::is_null);
-    if [
-        "min_keys",
-        "reason_pattern",
-        "min_modules",
-        "repeated_cleanup",
-    ]
-    .iter()
-    .any(|key| !missing(key))
-    {
+    if !missing("min_keys") || TEST_PARAMETERS.iter().any(|&(_, _, key)| !missing(key)) {
         return Ok(());
     }
     if missing("max") && missing("severity") {
@@ -346,6 +338,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("reason_pattern", checked(Ty::Str, reason_pattern)),
             optional("min_modules", Ty::Int(Some(2))),
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("polling_loops", Ty::Bool),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -1425,7 +1418,7 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 3] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 4] = [
     (
         "skip_reason_pattern",
         "tests/missing-skip-reason",
@@ -1441,6 +1434,7 @@ pub const TEST_PARAMETERS: [(&str, &str, &str); 3] = [
         "tests/inline-cleanup",
         "repeated_cleanup",
     ),
+    ("polling_loops", "tests/unbounded-wait", "polling_loops"),
 ];
 
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
@@ -1448,6 +1442,7 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
         "TestsConfig",
         vec![
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("polling_loops", Ty::Bool),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

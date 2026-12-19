@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+from textwrap import dedent, indent
 from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.config import load_config
+from smelt.diagnostics.violation import Severity
+from smelt.engine.guide import build_guide, resolve_guide_target
+from smelt.engine.native_core import project_context
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
@@ -731,3 +736,250 @@ def test_deadlines_and_controlled_clocks_are_not_elapsed_time(
     tmp_path: Path, source: str
 ) -> None:
     assert timing_findings(tmp_path, source, ("tests/elapsed-time-assertion",)) == []
+
+
+def polling_findings(
+    root: Path, source: str, entry: str = "{severity: error, polling_loops: true}"
+) -> list[Violation]:
+    write_project(
+        root,
+        {
+            "smelt.yml": (
+                "version: 3\n"
+                "project: {root_packages: [app], test_roots: [tests]}\n"
+                "tests: {timeout_helpers: [tests.timing.deadline]}\n"
+                f"rules: {{tests/unbounded-wait: {entry}}}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/test_batches.py": dedent(source),
+        },
+    )
+    return violations(root)
+
+
+BATCH_LOOP = """\
+import asyncio
+
+async def test_batch_writes_both_rows(batch):
+    while not batch.finished:
+        await asyncio.sleep(0)
+
+    assert batch.rows_written == 2
+"""
+
+
+def test_polling_loop_without_a_deadline_is_reported_at_the_loop(
+    tmp_path: Path,
+) -> None:
+    [finding] = polling_findings(tmp_path, BATCH_LOOP)
+
+    assert (finding.code, finding.line) == ("tests/unbounded-wait", 4)
+    assert finding.severity is Severity.ERROR
+    assert finding.message == (
+        "test_batch_writes_both_rows yields while waiting for a state change "
+        "without a visible local deadline"
+    )
+    assert finding.expected == {
+        "test": "test_batch_writes_both_rows",
+        "kind": "polling-loop",
+        "operation": "asyncio.sleep",
+        "provenance": "import",
+        "yield_location": {"line": 5, "column": 15},
+    }
+
+
+@pytest.mark.parametrize(
+    ("entry", "lines"),
+    [
+        pytest.param("warning", [], id="plain-severity"),
+        pytest.param("{severity: warning, polling_loops: false}", [], id="false"),
+        pytest.param("{polling_loops: true}", [4], id="parameter-only"),
+        pytest.param("{severity: 'off', polling_loops: true}", [], id="off"),
+    ],
+)
+def test_polling_loops_are_reviewed_only_when_enabled(
+    tmp_path: Path, entry: str, lines: list[int]
+) -> None:
+    found = polling_findings(tmp_path, BATCH_LOOP, entry)
+
+    assert [finding.line for finding in found] == lines
+
+
+@pytest.mark.parametrize(
+    "loop",
+    [
+        pytest.param("while not done: await asyncio.sleep(0)", id="flag"),
+        pytest.param("while job.state != 'done': await sleep(0)", id="constant"),
+        pytest.param("while job.error is None: await asyncio.sleep(0.0)", id="none"),
+        pytest.param(
+            "while job.state is not State.DONE: await aio.sleep(0)", id="enum"
+        ),
+        pytest.param("while len(job.events) < 2: await asyncio.sleep(0)", id="length"),
+        pytest.param(
+            "while 'done' not in job.log: await asyncio.sleep(0)", id="member"
+        ),
+        pytest.param("while not jobs[0].done: await asyncio.sleep(delay=0)", id="item"),
+        pytest.param("while job.busy or not job.done: await sleep(0)", id="combined"),
+    ],
+)
+def test_polling_loop_recognizes_state_reads(tmp_path: Path, loop: str) -> None:
+    source = (
+        "import asyncio\nimport asyncio as aio\nfrom asyncio import sleep\n"
+        "from app import State\n"
+        f"async def test_job(job, jobs, done):\n    {loop}\n    assert job.result\n"
+    )
+
+    assert [finding.line for finding in polling_findings(tmp_path, source)] == [6]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("await asyncio.sleep(0)", id="standalone-yield"),
+        pytest.param("while not job.done: await asyncio.sleep(0.01)", id="real-sleep"),
+        pytest.param("while not job.done: await asyncio.sleep(pause)", id="unknown"),
+        pytest.param("for _ in range(5): await asyncio.sleep(0)", id="finite-loop"),
+        pytest.param(
+            "tries = 0\nwhile tries < 5:\n    tries += 1\n    await asyncio.sleep(0)",
+            id="finite-retry",
+        ),
+        pytest.param("while True: await asyncio.sleep(0)", id="endless"),
+        pytest.param(
+            "while not job.done:\n    if job.failed: break\n    await asyncio.sleep(0)",
+            id="other-exit",
+        ),
+        pytest.param(
+            "while not job.done:\n    await asyncio.sleep(0)\nelse:\n    job.log()",
+            id="else",
+        ),
+        pytest.param(
+            "while monotonic() < job.deadline: await asyncio.sleep(0)", id="clock"
+        ),
+        pytest.param(
+            "while job.now < job.deadline: await asyncio.sleep(0)", id="order"
+        ),
+        pytest.param("while not job.poll(): await asyncio.sleep(0)", id="call"),
+        pytest.param("while next(steps, None): await asyncio.sleep(0)", id="iterator"),
+        pytest.param("while (step := job.step): await asyncio.sleep(0)", id="walrus"),
+        pytest.param(
+            "async def worker():\n    while not job.done: await asyncio.sleep(0)\njob.use(worker)",
+            id="nested-worker",
+        ),
+        pytest.param(
+            "async with asyncio.timeout(1):\n    while not job.done: await asyncio.sleep(0)",
+            id="timeout",
+        ),
+        pytest.param(
+            "async with deadline(1):\n    while not job.done: await asyncio.sleep(0)",
+            id="configured-helper",
+        ),
+    ],
+)
+def test_other_yields_and_bounded_polling_are_allowed(
+    tmp_path: Path, body: str
+) -> None:
+    source = (
+        "import asyncio\nfrom time import monotonic\nfrom tests.timing import deadline\n"
+        "async def test_job(job, pause, steps):\n"
+        f"{indent(body, '    ')}\n    assert job.result\n"
+    )
+
+    assert polling_findings(tmp_path, source) == []
+
+
+def test_polling_loop_ignores_a_shadowed_sleep(tmp_path: Path) -> None:
+    source = BATCH_LOOP.replace("import asyncio", "from app import clock as asyncio")
+
+    assert polling_findings(tmp_path, source) == []
+
+
+@pytest.mark.parametrize(
+    ("guard", "line"),
+    [
+        pytest.param(
+            "async with asyncio.timeout(1):\n    await job.start()\n"
+            "while not job.done: await asyncio.sleep(0)",
+            5,
+            id="earlier-timeout",
+        ),
+        pytest.param(
+            "async with asyncio.timeout(None):\n"
+            "    while not job.done: await asyncio.sleep(0)",
+            4,
+            id="timeout-without-deadline",
+        ),
+    ],
+)
+def test_timeout_must_bound_the_polling_loop(
+    tmp_path: Path, guard: str, line: int
+) -> None:
+    source = (
+        "import asyncio\nasync def test_job(job):\n"
+        f"{indent(guard, '    ')}\n    assert job.result\n"
+    )
+
+    assert [finding.line for finding in polling_findings(tmp_path, source)] == [line]
+
+
+@pytest.mark.parametrize(
+    ("call", "lines"),
+    [
+        pytest.param("await until_done(job)", [3], id="awaited"),
+        pytest.param("await asyncio.wait_for(until_done(job), 1)", [], id="wait-for"),
+        pytest.param(
+            "async with asyncio.timeout(1):\n        await until_done(job)",
+            [],
+            id="timeout",
+        ),
+    ],
+)
+def test_polling_helper_is_bounded_by_its_caller(
+    tmp_path: Path, call: str, lines: list[int]
+) -> None:
+    source = (
+        "import asyncio\nasync def until_done(job):\n"
+        "    while not job.done:\n        await asyncio.sleep(0)\n"
+        f"async def test_job(job):\n    {call}\n    assert job.result\n"
+    )
+
+    found = polling_findings(tmp_path, source)
+
+    assert [finding.line for finding in found] == lines
+    for finding in found:
+        assert finding.expected is not None
+        assert finding.expected["helper"] == {
+            "name": "until_done",
+            "call_line": 6,
+            "definition_line": 2,
+            "call_lines": [6],
+        }
+        assert finding.expected["operation_location"] == {"line": 3, "column": 5}
+        assert finding.expected["yield_location"] == {"line": 4, "column": 15}
+
+
+@pytest.mark.parametrize(
+    ("entry", "instruction"),
+    [
+        pytest.param(
+            "warning", "Bound every wait in tests with a timeout", id="default"
+        ),
+        pytest.param(
+            "{polling_loops: true}",
+            "Bound every wait in tests with a timeout, including loops that only yield until a state changes",
+            id="polling-loops",
+        ),
+    ],
+)
+def test_wait_guide_describes_the_enabled_review(
+    tmp_path: Path, entry: str, instruction: str
+) -> None:
+    polling_findings(tmp_path, BATCH_LOOP, entry)
+    loaded = load_config(tmp_path / "smelt.yml")
+    context = project_context(loaded)
+    target = resolve_guide_target(context, "tests/test_batches.py")
+
+    entries = build_guide(context, target, loaded).entries
+
+    assert {item.code: item.instruction for item in entries} == {
+        "tests/unbounded-wait": instruction
+    }

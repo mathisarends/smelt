@@ -238,6 +238,11 @@ POLICIES = {
         lambda config: config.tests.repeated_cleanup is not None,
         required=False,
     ),
+    "tests/unbounded-wait": PolicyActivation(
+        "rules.tests/unbounded-wait.polling_loops is true.",
+        lambda config: config.tests.polling_loops is True,
+        required=False,
+    ),
     "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,

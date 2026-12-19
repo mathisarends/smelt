@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set `rules.tests/unbounded-wait.polling_loops` to review loops such as
+  `while not batch.finished: await asyncio.sleep(0)` in
+  [`tests/unbounded-wait`](docs/rules/tests/unbounded-wait.md). If the work
+  fails before it changes the state, the loop never ends. The finding points at
+  the `while`; the JSON adds the location of the yield. A loop inside an
+  effective deadline, a finite loop and a single yield stay quiet. Without the
+  option findings are unchanged.
+  [#558](https://github.com/mathisarends/smelt/issues/558)
+
 ## [0.28.0] - 2026-12-19
 
 Entries marked **Compatibility** can change findings under an existing policy.

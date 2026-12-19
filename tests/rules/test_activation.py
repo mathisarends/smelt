@@ -136,6 +136,10 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"rules": {"tests/inline-cleanup": {"repeated_cleanup": {}}}},
             {"tests/inline-cleanup"},
         ),
+        (
+            {"rules": {"tests/unbounded-wait": {"polling_loops": True}}},
+            {"tests/unbounded-wait"},
+        ),
         ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
         ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
         (

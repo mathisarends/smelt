@@ -223,7 +223,7 @@ def _shared_helper(violation: Violation) -> str | None:
     location = expected.get("operation_location")
     if (
         violation.code != "tests/unbounded-wait"
-        or expected.get("kind") != "unbounded-wait"
+        or expected.get("kind") not in {"unbounded-wait", "polling-loop"}
         or not isinstance(helper, dict)
         or not isinstance(location, dict)
     ):

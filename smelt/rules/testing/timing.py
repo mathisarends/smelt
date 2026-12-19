@@ -1,10 +1,20 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
+from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
+
+if TYPE_CHECKING:
+    from smelt.analysis.context import AnalysisContext
+    from smelt.rules.base import GuideTarget
 
 
 class UnboundedTestWait(Rule):
     scope = "test"
+    activation = POLICIES["tests/unbounded-wait"]
     name = "tests/unbounded-wait"
     code = name
     category = Category.TESTS
@@ -12,17 +22,23 @@ class UnboundedTestWait(Rule):
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A known test wait has no local deadline, or the scheduler clock is replaced.",
-        rationale="A wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, external test-runner deadlines and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and sleep(0) yields are not prohibited.",
+        rationale="A wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, external test-runner deadlines and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and a single sleep(0) yield are not prohibited. Set rules.tests/unbounded-wait.polling_loops to true to also review a while loop whose only statement is an awaited asyncio.sleep(0) and whose condition reads a state: a name, attribute, item or length, alone, negated, compared or combined with and/or. When the awaited work fails before it changes that state, such a loop never ends. Ordering against anything but a literal can be a deadline and stays quiet, as do conditions with other calls, endless loops, loops with another statement and positive sleeps.",
         bad="def test_import():\n    subprocess.run([sys.executable, '-c', 'import app'], check=True)",
         good="def test_import():\n    result = subprocess.run([sys.executable, '-c', 'import app'], capture_output=True, timeout=10, check=False)\n    assert result.returncode == 0, result.stderr",
-        fix="Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.",
+        fix="Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.",
         canonical="Bound every wait in tests with a timeout",
         config=(
             "rules",
+            "rules.tests/unbounded-wait.polling_loops",
             "tests.timeout_helpers",
             "tests.quality_exclude",
         ),
     )
+
+    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
+        if ctx.config.tests.polling_loops:
+            return f"{self.doc.canonical}, including loops that only yield until a state changes"
+        return super().guide(ctx, target)
 
 
 class RealTimeWait(Rule):

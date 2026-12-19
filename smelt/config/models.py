@@ -79,6 +79,7 @@ class RuleOverride(FrozenInputModel):
     reason_pattern: str | None = None
     min_modules: int | None = Field(default=None, ge=2)
     repeated_cleanup: RepeatedCleanup | None = None
+    polling_loops: bool | None = None
     max: int | None = Field(
         default=None,
         ge=0,
@@ -109,6 +110,7 @@ class RuleOverride(FrozenInputModel):
                 self.reason_pattern,
                 self.min_modules,
                 self.repeated_cleanup,
+                self.polling_loops,
             )
         ):
             return self
@@ -754,6 +756,7 @@ TEST_PARAMETERS = {
     "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
     "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
     "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
+    "polling_loops": ("tests/unbounded-wait", "polling_loops"),
 }
 
 
@@ -782,6 +785,7 @@ class TestsConfig(FrozenInputModel):
         default=None,
         description="Group tests/inline-cleanup by repeated resource lifecycle instead of reporting each inline cleanup.",
     )
+    polling_loops: bool | None = None
 
     layout: Literal["mirror", "none"] = Field(
         default="none",
