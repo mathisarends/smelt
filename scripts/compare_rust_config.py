@@ -481,6 +481,10 @@ def _format_cases() -> Iterator[Case]:
         "smelt.yml",
         project
         + """\
+docs:
+  budgets:
+    README.md: 0
+    "**/SKILL.md": 500
 architecture:
   features: {root: app.features}
   layer_root: app
@@ -514,6 +518,20 @@ overrides:
     rules: {layout/definition-order: warning}
 """,
     )
+    for budgets in (
+        '{"a.md": -1}',
+        '{"a.md": true}',
+        '{"a.md": 1.5}',
+        '{"a.md": "20"}',
+        '{"../a.md": 2}',
+        '{"a.md": 3, "./a.md": 2}',
+        '{"docs/": 100}',
+    ):
+        yield Case(
+            f"document budgets {budgets}",
+            "smelt.yml",
+            project + f"docs:\n  budgets: {budgets}\n",
+        )
     for fields in (
         "layers: {core: {root_path: core}}",
         "layers: {core: {feature_path: core}}",

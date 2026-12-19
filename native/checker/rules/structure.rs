@@ -5,6 +5,7 @@ mod coverage;
 mod declared_public;
 mod deep_reexports;
 mod docstrings;
+mod documents;
 mod duplicate_functions;
 mod enum_values;
 mod error_names;
@@ -58,7 +59,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 39] = [
+pub const STRUCTURE_RULES: [&str; 40] = [
+    "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -258,6 +260,7 @@ fn rule_findings<'r>(
             "complexity/excess-attribute-depth" => navigation::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
+            "docs/excess-document-words" => documents::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
             "fastapi-canon/contract-in-router" => {
                 let mut findings = fastapi_canon::check_models(context);

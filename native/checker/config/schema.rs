@@ -9,7 +9,9 @@ pub type Out = Map<String, Value>;
 pub type ModelRef = &'static LazyLock<ModelDef>;
 pub type Check = fn(&mut Value) -> Result<(), String>;
 
-const LIMIT_OPTIONS: [&str; 8] = [
+const LIMIT_OPTIONS: [&str; 10] = [
+    "max_boolean_terms",
+    "max_boolean_nesting",
     "max_module_imports",
     "max_positional_parameters",
     "max_comprehension_loops",
@@ -19,7 +21,9 @@ const LIMIT_OPTIONS: [&str; 8] = [
     "max_uncovered_facade_callers",
     "max_instruction_words",
 ];
-const RENAMED_LIMITS: [(&str, &str); 8] = [
+const RENAMED_LIMITS: [(&str, &str); 10] = [
+    ("max_boolean_terms", "complexity/excess-boolean-terms"),
+    ("max_boolean_nesting", "complexity/excess-boolean-nesting"),
     ("max_module_imports", "complexity/excess-module-imports"),
     (
         "max_positional_parameters",
@@ -78,6 +82,7 @@ pub enum Ty {
     TrimmedReason,
     Pattern(&'static str, &'static LazyLock<Regex>),
     Int(Option<i64>),
+    WordLimit,
     Bool,
     Lit(&'static [&'static str]),
     Version,
@@ -338,6 +343,20 @@ impl Validator {
                 Some(Value::String(value))
             }
             Ty::Int(minimum) => self.integer(input, *minimum),
+            Ty::WordLimit => match input {
+                Yaml::Int(value) if *value > i128::from(i64::MAX) => {
+                    self.error(format!(
+                        "Input should be less than or equal to {}",
+                        i64::MAX
+                    ));
+                    None
+                }
+                Yaml::Int(_) => self.integer(input, Some(0)),
+                _ => {
+                    self.error("Input should be a valid integer");
+                    None
+                }
+            },
             Ty::Bool => self.boolean(input),
             Ty::Lit(options) => {
                 if let Some(value) = input.as_str()

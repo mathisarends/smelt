@@ -39,7 +39,7 @@ impl Inventory {
             check_paths.push(text(test, "path"));
         }
         let python_paths = check_paths.clone();
-        for key in ["yaml_paths", "instruction_paths"] {
+        for key in ["yaml_paths", "document_paths"] {
             for path in files[key].as_array().into_iter().flatten() {
                 check_paths.push(path.as_str().unwrap_or_default().to_owned());
             }

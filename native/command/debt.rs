@@ -291,13 +291,16 @@ fn edge_field(code: &str) -> Option<&'static str> {
         "typing/duplicate-literal-type" => "literal_edges",
         "modeling/parallel-record-fields" => "pairing_edges",
         "idioms/loop-invariant-collection" => "lookup_edges",
+        "complexity/excess-boolean-terms" | "complexity/excess-boolean-nesting" => {
+            "condition_edges"
+        }
         "complexity/excess-comprehension-steps" => "comprehension_edges",
         "complexity/excess-constructor-decisions" => "decision_edges",
         "complexity/excess-private-definitions" => "definition_edges",
         "api/deep-reexport" | "api/foreign-reexport" => "reexport_edges",
         "tests/excess-patches" => "patch_edges",
         "tests/duplicate-test-double" => "double_edges",
-        "docs/excess-instruction-words" => "word_edges",
+        "docs/excess-document-words" | "docs/excess-instruction-words" => "word_edges",
         _ => return None,
     })
 }

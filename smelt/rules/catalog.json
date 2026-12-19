@@ -488,6 +488,38 @@
     }
   },
   {
+    "target": "smelt.rules.structure.boolean_conditions:ExcessBooleanNesting",
+    "code": "complexity/excess-boolean-nesting",
+    "name": "complexity/excess-boolean-nesting",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A condition switches between and/or operators too often on one path.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.boolean_conditions:ExcessBooleanTerms",
+    "code": "complexity/excess-boolean-terms",
+    "name": "complexity/excess-boolean-terms",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A condition combines more terms than the configured limit.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.comprehensions:ComplexComprehension",
     "code": "complexity/excess-comprehension-steps",
     "name": "complexity/excess-comprehension-steps",
@@ -684,6 +716,26 @@
     "fix_availability": "none",
     "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.documents:ExcessDocumentWords",
+    "code": "docs/excess-document-words",
+    "name": "docs/excess-document-words",
+    "category": "docs",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A document exceeds the word budget set for its path.",
+    "activation": {
+      "description": "docs.budgets sets at least one file glob and word limit.",
+      "option": null,
+      "required": true
+    }
   },
   {
     "target": "smelt.rules.structure.instructions:ExcessInstructionWords",

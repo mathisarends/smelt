@@ -90,6 +90,33 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
     )
 
 
+def test_boolean_guides_use_the_matching_package_limits(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  complexity/excess-boolean-terms: hint
+  complexity/excess-boolean-nesting: hint
+overrides:
+  - match: app.domain
+    rules:
+      complexity/excess-boolean-terms: {max: 3}
+      complexity/excess-boolean-nesting: {max: 0}
+""",
+            **SOURCES,
+        },
+    )
+    local = _instructions(_guide(root, "app/domain/order.py"))
+    assert "3 terms" in local["complexity/excess-boolean-terms"]
+    assert "0 switches" in local["complexity/excess-boolean-nesting"]
+    other = _instructions(_guide(root, "app/application/service.py"))
+    assert "5 terms" in other["complexity/excess-boolean-terms"]
+    assert "1 switch" in other["complexity/excess-boolean-nesting"]
+
+
 def test_package_override_changes_the_instruction_for_its_modules(
     project: Path,
 ) -> None:

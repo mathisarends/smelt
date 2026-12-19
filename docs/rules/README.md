@@ -28,6 +28,8 @@
 | [complexity/duplicate-function](complexity/duplicate-function.md) | complexity | explicit | warning |
 | [complexity/duplicate-parameter-group](complexity/duplicate-parameter-group.md) | complexity | explicit | hint |
 | [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy | hint |
+| [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit | hint |
+| [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit | hint |
 | [complexity/excess-comprehension-steps](complexity/excess-comprehension-steps.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-decisions](complexity/excess-constructor-decisions.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-parameters](complexity/excess-constructor-parameters.md) | complexity | explicit | hint |
@@ -40,6 +42,7 @@
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
 | [dishka/redundant-provider](dishka/redundant-provider.md) | dishka | explicit | hint |
+| [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [fastapi-canon/contract-in-router](fastapi-canon/contract-in-router.md) | fastapi-canon | explicit | warning |
 | [fastapi/missing-route-contract](fastapi/missing-route-contract.md) | fastapi | explicit | error |

@@ -223,7 +223,11 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 41] = [
+static POLICIES: [(&str, Activation); 42] = [
+    (
+        "docs/excess-document-words",
+        config(|config| truthy(&config["docs"]["budgets"])),
+    ),
     (
         "layout/file-name-convention",
         config(|config| {

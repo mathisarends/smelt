@@ -12,6 +12,60 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+@pytest.mark.parametrize(
+    "budgets",
+    [
+        {"../README.md": 10},
+        {"/README.md": 10},
+        {" ": 10},
+        {"C:\\docs\\README.md": 10},
+        {"docs/": 10},
+        {"README.md": -1},
+        {"README.md": True},
+        {"README.md": "lots"},
+        {"README.md": 1.5},
+        {"./README.md": 2, "README.md": 3},
+    ],
+)
+def test_document_budgets_reject_invalid_limits_and_paths(
+    budgets: dict[str, object],
+) -> None:
+    with pytest.raises(ConfigError, match=r"docs\.budgets"):
+        parse_config(
+            {
+                "version": 4,
+                "project": {"root_packages": ["app"]},
+                "docs": {"budgets": budgets},
+            }
+        )
+
+
+def test_document_budgets_merge_across_bases(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "docs: {budgets: {README.md: 30, CONTRIBUTING.md: 20}}\n",
+            "smelt.yml": """\
+version: 4
+extends: [base.yml]
+project: {root_packages: [app]}
+docs:
+  budgets:
+    README.md: 40
+    'docs\\*.md': 10
+""",
+        },
+    )
+
+    config = load_config(tmp_path / "smelt.yml").config
+
+    assert config.docs.budgets == {
+        "README.md": 40,
+        "CONTRIBUTING.md": 20,
+        "docs/*.md": 10,
+    }
+
+
 def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
     config, warnings = parse_config(
         {
