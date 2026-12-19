@@ -40,6 +40,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   `Literal` or `StrEnum` of the supported values. Calls with a variable, a
   default or unpacking, escaped or foreign references and subclassed classes
   stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
+- New opt-in [`modeling/prefer-str-enum-dispatch`](docs/rules/modeling/prefer-str-enum-dispatch.md)
+  reports an `if`/`elif` chain, consecutive exiting guards or a `match`
+  statement that compares one name with at least three distinct string
+  literals, such as a decoder's `"bridge/devices"`, `"bridge/groups"` and
+  `"bridge/state"` topics. The hint points to a unique matching `StrEnum`
+  already in scope, another dispatch on the same set or calls in another
+  module that pass every value in the same argument position. An inaccessible
+  or ambiguous enum suppresses the suggestion. Each module gets one hint per
+  set of values, with the other matching lines listed.
+  `Literal` and enum subjects, parameters that
+  `typing/prefer-narrow-string-parameter` reports and Python before 3.11 stay
+  quiet. [#527](https://github.com/mathisarends/smelt/issues/527)
 - The `layout/redundant-comment` writing guide now warns against repeating
   names without suggesting comments in projects that forbid them.
 - `modeling/anonymous-tuple-record` now reads the parameters of a project's own

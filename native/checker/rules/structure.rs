@@ -30,6 +30,7 @@ mod parameter_groups;
 mod private_access;
 mod required_modules;
 mod settings_defaults;
+mod str_dispatch;
 mod test_location;
 mod untyped_fields;
 mod untyped_returns;
@@ -41,6 +42,7 @@ use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
+use crate::checker::analysis::python_target::PythonTargets;
 use crate::checker::analysis::test_syntax::{self, TestModule};
 use crate::checker::analysis::workspace::entry_point_objects;
 use crate::checker::config::{FileNaming, Project, TestPolicy};
@@ -57,7 +59,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 39] = [
+pub const STRUCTURE_RULES: [&str; 40] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
@@ -92,6 +94,7 @@ pub const STRUCTURE_RULES: [&str; 39] = [
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
+    "modeling/prefer-str-enum-dispatch",
     "visibility/prefer-private-symbol",
     "visibility/foreign-private-access",
     "api/deep-reexport",
@@ -123,6 +126,8 @@ pub struct StructureContext<'a> {
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
     pub project: &'a Project,
+    /// The declared minimum Python version of each source.
+    pub targets: &'a PythonTargets,
     pub test_policy: &'a TestPolicy,
     /// Whether `architecture/uncovered-source` guards the whole run.
     pub strict_coverage: bool,
@@ -229,7 +234,7 @@ pub fn findings<'r>(
     context.prepare(rules);
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
-        .map(|rule| rule_findings(rule, context, &severity))
+        .map(|rule| rule_findings(rule, rules, context, &severity))
         .collect();
     let mut found = Vec::new();
     for raised in per_rule {
@@ -240,8 +245,9 @@ pub fn findings<'r>(
 
 fn rule_findings<'r>(
     rule: &'r CatalogRule,
+    rules: &[&'r CatalogRule],
     context: &StructureContext<'_>,
-    severity: &impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str>,
+    severity: &(impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync),
 ) -> Result<Vec<Violation>, String> {
     let _span = profile::span(format!("rule {}", rule.code));
     let mut found = Vec::new();
@@ -288,6 +294,17 @@ fn rule_findings<'r>(
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
             "typing/prefer-named-mapping-key" => mapping_keys::check(context),
             "typing/prefer-narrow-string-parameter" => narrow_strings::check(context),
+            "modeling/prefer-str-enum-dispatch" => {
+                let narrow = rules
+                    .iter()
+                    .copied()
+                    .find(|other| other.code == "typing/prefer-narrow-string-parameter");
+                let narrows = |file: &SourceFile| {
+                    narrow
+                        .is_some_and(|narrow| severity(narrow, &file.module, &file.path).is_some())
+                };
+                str_dispatch::check(context, &narrows)
+            }
             "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),

@@ -11,6 +11,7 @@ mod permissions;
 mod unmatched;
 
 pub use optional::startup_loads;
+pub(super) use permissions::permits_reference;
 pub use unmatched::unmatched;
 
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};

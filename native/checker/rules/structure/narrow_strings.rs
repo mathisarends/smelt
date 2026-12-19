@@ -256,7 +256,7 @@ fn finding(file: &SourceFile, parsed: &ParsedSource, item: &Narrowed<'_>) -> Str
 }
 
 /// `"a", "b" and "c"`.
-fn enumerated(quoted: &[String]) -> String {
+pub(super) fn enumerated(quoted: &[String]) -> String {
     match quoted.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
         _ => quoted.join(""),
