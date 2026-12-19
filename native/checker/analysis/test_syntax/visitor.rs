@@ -1649,6 +1649,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
                 provenance: binding.provenance,
                 mock_receiver: binding.kind == Kind::Mock,
                 helper_line: binding.helper_line,
+                without_receiver: self.without_receiver(&node.func, &binding),
             });
             self.result.calls.push(Arc::clone(&call));
             if self.test.is_some() {
@@ -1698,6 +1699,34 @@ impl<'a, 's> TestVisitor<'a, 's> {
         // Unknown calls can mutate an escaped local collection, including through a
         // closure or alias. Earlier evidence stays valid; later reads need their own.
         self.forget_mutable();
+    }
+
+    /// Whether a call target is a function, a class or a method of a class.
+    ///
+    /// The owner of an attribute has to be an imported module or a known class: any
+    /// other name can hold an object that carries state from one call to the next.
+    fn without_receiver(&self, target: &Expr, binding: &Binding) -> bool {
+        let defined = |item: &Binding| {
+            matches!(
+                (item.kind, item.provenance),
+                (Kind::Symbol, "import") | (Kind::Helper, "local-helper")
+            )
+        };
+        let Expr::Attribute(attribute) = target else {
+            return target.is_name_expr() && defined(binding);
+        };
+        self.binding(&attribute.value).is_some_and(|owner| {
+            let name = owner.qualified.as_str();
+            let module = || {
+                self.result.imports.iter().any(|(statement, module)| {
+                    statement.is_import_stmt()
+                        && module
+                            .strip_prefix(name)
+                            .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+                })
+            };
+            defined(&owner) && (self.specs.contains(name) || module())
+        })
     }
 
     fn record_observation(&mut self, node: &'a Expr, receiver: &'a Expr, kind: ObservationKind) {

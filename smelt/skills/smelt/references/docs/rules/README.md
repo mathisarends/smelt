@@ -101,6 +101,7 @@
 | [pydantic/forbidden-settings-default](pydantic/forbidden-settings-default.md) | pydantic | explicit | warning |
 | [pydantic/prefer-model](pydantic/prefer-model.md) | pydantic | explicit | hint |
 | [pydantic/prefer-secret-type](pydantic/prefer-secret-type.md) | pydantic | explicit | warning |
+| [tests/bundled-exception-cases](tests/bundled-exception-cases.md) | tests | explicit | hint |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
 | [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
 | [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |
