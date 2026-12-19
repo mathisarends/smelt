@@ -1,5 +1,3 @@
-"""Optional read-only native Git service, owned by the current Python process."""
-
 from __future__ import annotations
 
 import atexit
@@ -18,8 +16,6 @@ if TYPE_CHECKING:
 
 
 class _CapturedIndex(NamedTuple):
-    """The index records one check read, with the YAML paths they list."""
-
     repository: Path
     index_file: str | None
     records: bytes
@@ -58,8 +54,6 @@ class GitService:
         self._executor.shutdown(wait=True, cancel_futures=True)
         for stream in (self.process.stdin, self.process.stdout):
             if stream is not None:
-                # Closing a buffered input after the child crashed can itself
-                # raise BrokenPipeError. Still close the output pipe as well.
                 with contextlib.suppress(OSError):
                     stream.close()
 
@@ -121,7 +115,6 @@ def index_records(repository: Path) -> bytes | None:
 
 
 def yaml_inventory(repository: Path, records: bytes) -> tuple[str, ...] | None:
-    """Only reuse candidates belonging to the exact manifest being validated."""
     captured = _CAPTURED.get()
     if (
         captured is None

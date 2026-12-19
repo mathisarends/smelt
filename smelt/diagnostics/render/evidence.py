@@ -8,7 +8,6 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 _PLACEHOLDER = re.compile(r"\{([\w.]+)\}")
-# Keys of "expected" that only machine readers need; the message or hint says the same.
 _MACHINE_ONLY = frozenset(
     {
         "cycle",
@@ -23,11 +22,6 @@ _MACHINE_ONLY = frozenset(
 
 
 def subject_name(violation: Violation, template: str) -> str:
-    """``template`` with its braces filled from the finding's ``expected`` data.
-
-    A key such as ``{class}`` or ``{evidence.type}`` names a value; the result is
-    empty when the template names none or the finding lacks one of them.
-    """
     values = [
         _text(_lookup(violation.expected, key))
         for key in _PLACEHOLDER.findall(template)
@@ -39,7 +33,6 @@ def subject_name(violation: Violation, template: str) -> str:
 
 
 def decision(violation: Violation, keys: tuple[str, ...]) -> str:
-    """The first of ``keys`` the finding carries, as ``Key: value``; else empty."""
     for key in keys:
         value = _text(_lookup(violation.expected, key))
         if value:
@@ -49,11 +42,6 @@ def decision(violation: Violation, keys: tuple[str, ...]) -> str:
 
 
 def machine_only(key: str, expected: Mapping[str, Any]) -> bool:
-    """Evidence that JSON carries and the text report leaves out.
-
-    ``automatic_*`` flags state a constant fact. ``*_edges`` keys hold the
-    hashes and witnesses that keep debt fingerprints stable.
-    """
     return (
         key in _MACHINE_ONLY
         or key.startswith("automatic_")
@@ -63,7 +51,6 @@ def machine_only(key: str, expected: Mapping[str, Any]) -> bool:
 
 
 def format_value(value: object) -> str:
-    """``value`` as the text report shows it: yes/no, a list or ``key: value`` pairs."""
     if isinstance(value, bool):
         return "yes" if value else "no"
     if isinstance(value, list | tuple):
@@ -73,16 +60,10 @@ def format_value(value: object) -> str:
     return str(value)
 
 
-# Keys of "expected" that another key lists in the form a reader acts on.
 _SUPERSEDED = {"modules": "imports_by_package"}
 
 
 def _format_item(item: object) -> str:
-    """One entry of a list; an object becomes the part a reader acts on.
-
-    ``for (36)``, ``Settings (26)``, ``tests/test_a.py:1``, an import edge with
-    its line, or the suggested import; any other object lists its fields.
-    """
     if not isinstance(item, Mapping):
         return str(item)
     line = item.get("line")

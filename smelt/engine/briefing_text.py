@@ -1,5 +1,3 @@
-"""Render a briefing as the text that smelt context prints."""
-
 from __future__ import annotations
 
 import textwrap
@@ -193,7 +191,6 @@ def _policy_value(key: str, value: object) -> str:
         return ", ".join(str(item) for item in value) or "none"
     if key == "errors" and isinstance(value, dict):
         return _error_policy(value)
-    # Option lists such as dataclass_options read as the keywords they require.
     if isinstance(value, list):
         return ", ".join(f"{item}=True" for item in value) or "none"
     if isinstance(value, dict):

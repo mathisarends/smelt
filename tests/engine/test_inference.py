@@ -297,7 +297,6 @@ class TestDddWorkspace:
         inferred = infer_config(write_project(tmp_path, DDD_WORKSPACE))
 
         assert inferred is not None
-        # no feature has a presentation layer, so backend.presentation stays open
         assert inferred.modules == {"backend.platform": "infrastructure"}
         assert inferred.unclassified_roots == ["agent"]
 

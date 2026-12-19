@@ -19,7 +19,6 @@ from smelt.rules.renames import migration_catalog, removal_catalog
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract
 
-# Maintainer scripts outside the analyzed package use this generator entry point.
 
 SCHEMA_FILE = "smelt.schema.json"
 DOCS_DIR = "docs/rules"
@@ -30,7 +29,6 @@ def check_generated_files(
 ) -> list[
     str
 ]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
-    """Report missing, changed and unexpected generated files without writing."""
     generated = _generated_files()
     drift = [
         name
@@ -46,7 +44,6 @@ def write_generated_files(
 ) -> list[
     str
 ]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
-    """Write the schema and the rule pages, and report what changed."""
     changed = []
     generated = _generated_files()
     for name, content in generated.items():
@@ -90,7 +87,6 @@ def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[s
 
 
 def _generated_files() -> dict[str, str]:
-    """Every generated file, keyed by its path relative to the repository root."""
     rules = build_rule_set().rules
     files = {SCHEMA_FILE: json.dumps(config_json_schema(), indent=2) + "\n"}
     files["smelt/rules/migrations.json"] = (
@@ -102,7 +98,6 @@ def _generated_files() -> dict[str, str]:
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
     for rule in rules:
         files[f"{DOCS_DIR}/{rule.code}.md"] = _rule_page(rule)
-    # Bundle consumer guides explicitly, never research data or proposals.
     root = Path(__file__).resolve().parent.parent
     manual = {name: (root / name).read_text(encoding="utf-8") for name in _SKILL_GUIDES}
     version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
@@ -132,7 +127,6 @@ def _generated_files() -> dict[str, str]:
 def _reference_links(
     name: str, content: str, *, bundled: set[str], repository: str
 ) -> str:
-    """Keep links to bundled pages and point the rest to the repository."""
 
     def target(match: re.Match[str]) -> str:
         original = match.group()
@@ -150,7 +144,6 @@ def _reference_links(
 
 
 def _rule_page(rule: RuleContract) -> str:
-    """The reference page for one rule, the same content `smelt explain` prints."""
     doc = rule.explain()
     meta = rule_meta(rule)
     lines = [

@@ -1,5 +1,3 @@
-"""The native launcher's `smelt check` writes the report of the Python CLI."""
-
 from __future__ import annotations
 
 import json
@@ -36,20 +34,16 @@ VARIANTS = {
     ),
     "github": ("--format", "github", "--fail-on", "warning", "--no-debt"),
 }
-# The Python CLI handles syntax errors and checks of installed re-exports, which
-# the package-import fixture's third_party_reexports enables in every variant.
 PYTHON_ONLY = {
     ("rust_parity_syntax_error", "concise"),
     ("rust_parity_syntax_error", "json"),
     *(("rust_parity_package_imports", variant) for variant in VARIANTS),
 }
-# Workspace members a check starts in, with and without their own config.
 MEMBERS = (
     "rust_parity_member_configs/libs/core",
     "rust_parity_member_configs/libs/tools/src",
     "rust_parity_workspace/services/api",
 )
-# Checks that report only what changed since a commit.
 COMPARISONS = {
     "changed": ("--changed", "--show-hints"),
     "json": ("--changed", "--format", "json", "--select", "ALL"),
@@ -97,7 +91,6 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
         "\n  app/exceptions.py\n"
         "    1 ParseException -> ParseError · 4 LoadException -> LoadError\n"
     ) in out
-    # errors.py exists, so the module has no suggested name and keeps its message.
     assert (
         "\nKind: module (1)\n"
         '  app/exceptions.py  module name "exceptions" names errors as exceptions'
@@ -492,7 +485,6 @@ def test_native_staged_check_writes_the_python_report(
     staged = restored[: len(restored) // 2 + 1]
     for path in staged:
         _git(root, "add", path.relative_to(root).as_posix())
-    # Edits only the working tree has, which a staged check must not read.
     with staged[0].open("a", encoding="utf-8") as source:
         source.write("\nimport os\nvalue = eval('1')\n")
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
@@ -542,7 +534,6 @@ def test_partial_checks_leave_allowances_unassessed(
 
 
 def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:
-    """A fixture project committed with every other source emptied, then restored."""
     root = tmp_path / "project"
     shutil.copytree(FIXTURES / "rust_parity_architecture", root)
     sources = sorted(root.rglob("*.py"))[::2]
@@ -553,7 +544,6 @@ def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "base")
     _git(root, "branch", "base")
-    # The restored files are what changed since the commit.
     for path, content in contents.items():
         path.write_bytes(content)
     return root, sources
@@ -609,7 +599,6 @@ def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
         "rule": "frameworks/prefer-secret-type",
         "path": "app/settings.py",
         "message": "review secret settings field Settings.api_key; use a masked secret type",
-        # Written by `smelt debt` of release 0.26.0.
         "fingerprints": ["31a3a936b5f092e9b2350ac90a94544c"],
     }
     write_project(

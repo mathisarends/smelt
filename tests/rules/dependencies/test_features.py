@@ -668,7 +668,6 @@ architecture:
 
 _PLUGIN_FILES = {
     "app/__init__.py": "from app.plugins import Skills, Client\n",
-    # The root initializer re-exports every plugin.
     "app/plugins/__init__.py": "from .skills import Skills\nfrom .mcp import Client\n",
     "app/plugins/skills.py": "from app.plugins.mcp import Client\nclass Skills: pass\n",
     "app/plugins/mcp/__init__.py": "from .client import Client\n",
@@ -719,7 +718,6 @@ def test_child_modules_are_features_only_when_included(tmp_path: Path) -> None:
         tmp_path, {"smelt.yml": _PLUGINS.replace("INCLUDE", "false"), **_PLUGIN_FILES}
     )
 
-    # skills.py is then a central module of the plugins layer, as the initializer is.
     assert sorted((v.code, v.source_module) for v in violations(root, _GRID)) == [
         ("architecture/forbidden-layer-dependency", "app.core.engine"),
         ("architecture/shared-imports-feature", "app.plugins.skills"),

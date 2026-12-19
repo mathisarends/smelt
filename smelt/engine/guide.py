@@ -1,5 +1,3 @@
-"""The per-target writing guide: one instruction per active rule, from smelt.yml."""
-
 from __future__ import annotations
 
 import textwrap
@@ -35,7 +33,6 @@ class GuideEntry:
     severity: Severity
     instruction: str
     tests: bool = False
-    """Applies to the target's tests rather than its source."""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -70,7 +67,6 @@ class Guide:
 
 
 def resolve_guide_target(ctx: AnalysisContext, raw: str | None) -> Target:
-    """Like ``resolve_target``, but also accept existing and planned test files."""
     path = (raw or "").strip("/")
     if path.endswith(".py") and ctx.files.is_test_path(path):
         return Target("test", path=path, planned=not ctx.store.exists(ctx.root / path))
@@ -78,7 +74,6 @@ def resolve_guide_target(ctx: AnalysisContext, raw: str | None) -> Target:
 
 
 def build_guide(ctx: AnalysisContext, target: Target, loaded: LoadedConfig) -> Guide:
-    """Collect the instruction of every rule active for ``target`` and its tests."""
     ctx, _ = governing_view(ctx, target)
     info = target_info(ctx.model, target)
     rules = build_rule_set()
@@ -87,7 +82,6 @@ def build_guide(ctx: AnalysisContext, target: Target, loaded: LoadedConfig) -> G
     entries: list[GuideEntry] = []
     if target.kind != "test":
         module = target.module or _feature_package(ctx, target)
-        # Project-scoped rules govern configuration and files, not one module.
         excluded = {"test"} if target.kind == "project" else {"test", "project"}
         source_rules = [rule for rule in rules.rules if _scope(rule) not in excluded]
         entries.extend(

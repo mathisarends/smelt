@@ -18,35 +18,22 @@ _UNGROUPED = "Other"
 
 @dataclass(frozen=True, slots=True)
 class RuleBrief:
-    """What a reader needs to judge the findings of one rule, from its documentation."""
-
     code: str
     name: str
-    # Effective severity and whether the project enables the rule.
     status: str
     instruction: str
     smell: str = ""
     no_smell: str = ""
-    # Replaces the advice of the individual findings, which then stay unlisted.
     repair: str = ""
     group_by: tuple[str, ...] = ()
-    # Names a finding with ``expected`` keys in braces, such as "{class}.{method}".
     subject: str = ""
-    # The rules entry to add once the findings are resolved; empty when enabled.
     enable: str = ""
-    # The policy to declare before the rule can be enabled.
     requires: str = ""
 
 
 def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) -> str:
-    """The report of a check that selects one rule: its brief, then its findings.
-
-    Findings are listed by the decision they share and by file, and repair
-    advice that several of them repeat is printed once.
-    """
     findings = [v for v in report.violations if v.code == brief.code]
     if brief.repair:
-        # The rule states the repair once; the per-finding wording adds names only.
         findings = [replace(v, hint=None) for v in findings]
     common = _common_hint(findings)
     lines = [
@@ -137,7 +124,6 @@ def _closing(report: Report, brief: RuleBrief, *, resolved: bool) -> list[str]:
 
 
 def _spaced(blocks: list[list[str]]) -> list[str]:
-    """Blocks under one another; a blank line sets off those longer than one line."""
     lines: list[str] = []
     crowded = True
     for block in blocks:
@@ -151,7 +137,6 @@ def _spaced(blocks: list[list[str]]) -> list[str]:
 def _file_blocks(
     findings: list[Violation], subject: str, *, shown: str, indent: str = ""
 ) -> list[list[str]]:
-    """The findings of each file; a file with one finding takes one line."""
     by_path: dict[str, list[Violation]] = {}
     for violation in findings:
         by_path.setdefault(violation.path or "<project>", []).append(violation)
@@ -168,14 +153,12 @@ def _file_blocks(
 def _item_lines(
     findings: list[Violation], subject: str, *, shown: str, indent: str
 ) -> list[str]:
-    """Findings named by their subject share lines; the others take one each."""
     prefix = f"{indent}  "
     lines: list[str] = []
     short: list[str] = []
     for violation in sorted(findings, key=lambda v: v.sort_key()):
         name = subject_name(violation, subject)
         hint = _squash(violation.hint or "")
-        # A finding without a column describes its file, not line 1.
         located = violation.line and (violation.column or violation.line > 1)
         place = str(violation.line) if located else ""
         if name and hint in ("", shown):
@@ -195,7 +178,6 @@ def _item_lines(
 
 
 def _packed(items: list[str], prefix: str) -> list[str]:
-    """``items`` joined into lines no wider than the report, never split inside one."""
     lines: list[str] = []
     current = ""
     for item in items:
@@ -210,7 +192,6 @@ def _packed(items: list[str], prefix: str) -> list[str]:
 
 
 def _common_hint(findings: list[Violation]) -> str:
-    """The repair advice every finding repeats verbatim, or nothing."""
     hints = {_squash(violation.hint or "") for violation in findings}
     return hints.pop() if len(hints) == 1 else ""
 

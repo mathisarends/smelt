@@ -171,7 +171,6 @@ def test_package_base_is_read_from_the_import_search_path(
         (site / "house_policy/python/base.yml").resolve(),
         (tmp_path / "project/smelt.yml").resolve(),
     )
-    # A migration rewrites the project's files, never an installed package's.
     assert config_files(tmp_path / "project/smelt.yml").project == (
         (tmp_path / "project/smelt.yml").resolve(),
     )
@@ -194,6 +193,44 @@ def test_repository_house_policy_activates_every_rule_it_names(
 
     assert named <= {rule.name for rule, _ in outcome.active}
     assert outcome.report.configuration_diagnostics == []
+
+
+def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 3
+                extends: pkg:house_policy/base.yml
+                project: {root_packages: [app]}
+                architecture: {layers: {inputs: {modules: [app]}}}
+                """,
+            "app/__init__.py": '''\
+                from pydantic import BaseModel, ConfigDict, Field
+
+                class Input(BaseModel):
+                    """Search parameters."""
+                    # Search term
+                    query: str
+                    """What to search for."""
+
+                class Search(BaseModel):
+                    model_config = ConfigDict(json_schema_extra={"description": "Search parameters."})
+                    query: str = Field(description="What to search for.")
+                ''',
+        },
+    )
+    monkeypatch.syspath_prepend(str(_POLICIES))
+
+    result = check(tmp_path)
+
+    assert [(item.line, item.code) for item in result.report.violations] == [
+        (4, "layout/forbidden-docstring"),
+        (5, "layout/forbidden-comment"),
+        (7, "layout/forbidden-docstring"),
+    ]
 
 
 def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(

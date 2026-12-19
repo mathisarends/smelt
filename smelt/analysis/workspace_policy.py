@@ -1,5 +1,3 @@
-"""Workspace ownership and declared dependencies, read through the captured store."""
-
 from __future__ import annotations
 
 import tomllib
@@ -33,11 +31,9 @@ class WorkspaceIndex:
 
     @property
     def members(self) -> tuple[str, ...]:
-        """Every analyzed member path, '.' (the workspace root) first."""
         return (".", *self._paths) if self._enabled else ()
 
     def member_for_path(self, path: str | None) -> str | None:
-        """The innermost declared member, '.' for root files, None outside a workspace."""
         if not self._enabled or path is None:
             return None
         owners = [m for m in self._paths if path == m or path.startswith(m + "/")]
@@ -45,19 +41,12 @@ class WorkspaceIndex:
 
     @cached_property
     def metadata(self) -> dict[str, dict[str, Any]]:
-        """The pyproject data of the root and every member, empty for an absent file."""
         if not self._enabled:
             return {}
         return {path: self._read_project(path) for path in (".", *self._paths)}
 
     @cached_property
     def dependencies(self) -> dict[str, frozenset[str]]:
-        """Declared direct workspace dependencies; unknown/dynamic projects are omitted.
-
-        Markers and extras do not depend on the analyzer's environment. Every
-        declared project or optional dependency counts; dev groups do not.
-        A uv source alone never declares a dependency.
-        """
         names = self._project_names()
         root_sources = _sources(self.metadata.get(".", {}))
         declared: dict[str, frozenset[str]] = {}

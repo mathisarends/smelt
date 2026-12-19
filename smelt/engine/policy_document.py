@@ -1,5 +1,3 @@
-"""Load and write policy files in round-trip mode, keeping comments and layout."""
-
 from __future__ import annotations
 
 import io
@@ -42,8 +40,6 @@ def load_policy(text: str) -> tuple[YAML, CommentedMap]:
 
 
 class OriginalPolicy(NamedTuple):
-    """A file as loaded: its text, a copy of its tree and the merge keys it used."""
-
     text: str
     tree: CommentedMap
     merges: tuple[MergeKey, ...] = ()
@@ -73,14 +69,12 @@ def write_migration(
 
 
 def append_entry(mapping: CommentedMap, key: str, value: object) -> None:
-    """Append a key, keeping the blank lines and comments that close the mapping after it."""
     last = next(reversed(mapping), None) if mapping else None
     comments = mapping.ca.items.get(last) if last is not None else None
     token = comments[2] if comments and len(comments) > 2 else None  # noqa: PLR2004 - ruamel keeps the value comment third
     mapping[key] = value
     if token is None:
         return
-    # An inline comment stays with its entry; the lines after it close the mapping.
     inline, newline, closing = token.value.partition("\n")
     if not inline.strip():
         mapping.ca.items[key] = mapping.ca.items.pop(last)

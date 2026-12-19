@@ -1,5 +1,3 @@
-"""Resolve the same rule names for project and package settings."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -28,9 +26,7 @@ if TYPE_CHECKING:
 
 _STRICT_COVERAGE = "architecture/uncovered-source"
 _RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
-# The comprehension limit counts for clauses, so a comprehension has at least one.
 _MINIMUM_MAX = {"complexity/excess-comprehension-steps": 1}
-# Project-wide limits: package and member entries cannot refine them.
 _ROOT_LIMITS = frozenset(
     LIMIT_RULES[option]
     for option in (
@@ -68,23 +64,18 @@ type RuleState = Literal["on", "scoped", "off", "needs policy"]
 
 @dataclass(frozen=True, slots=True)
 class RuleStatus:
-    """Whether a rule runs for the whole project, and at which severity."""
-
     state: RuleState
     severity: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class RuleUsage:
-    """How to enable a rule, which options configure it and what it requires."""
-
     enable: str
     options: tuple[str, ...]
     requires: str | None
 
 
 def rule_usage(rule: RuleContract) -> RuleUsage:
-    """The rules entry that enables ``rule``, its options and required policy."""
     severity = rule.default_severity.value
     options = []
     if (option := _LIMIT_OPTIONS.get(rule.code)) is not None:
@@ -104,7 +95,6 @@ def rule_usage(rule: RuleContract) -> RuleUsage:
 
 
 def catalog_status(rule: RuleContract) -> RuleStatus:
-    """The status of ``rule`` without a configuration."""
     if getattr(rule, "enabled_by_default", False):
         return RuleStatus("on", rule.default_severity.value)
     activation = getattr(rule, "activation", None)
@@ -125,7 +115,6 @@ class RuleSettings:
         self, rules: RuleSet, loaded: LoadedConfig, *, validate: bool = True
     ) -> None:
         self.config = loaded.config
-        # A member architecture's policy satisfies its rules like the root's does.
         self._policies = (
             self.config,
             *(scope.config for scope in architecture_scopes(self.config)[1:]),
@@ -139,13 +128,11 @@ class RuleSettings:
         }
         self._project_rules = _project_rule_codes(rules)
         self.selector_rules: dict[str, list[str]] = {}
-        # Selector mistakes are reported together, so a migration needs one pass.
         pending: list[ConfigIssue] = []
         self._layers: list[dict[str, _Setting]] = []
         self._add_root_layers(pending)
         self._packages = self._package_entries(pending)
         self._members = self._member_entries(pending)
-        # A declared policy enables its rule wherever no entry decides it.
         self._enablements = self._declared_enablements()
         self._implied = _root_enablements(self._enablements)
         self._implied_packages = self._package_enablements()
@@ -158,7 +145,6 @@ class RuleSettings:
         issues: list[ConfigIssue] = []
         for contract in ctx.contracts.resolved:
             if contract.spec.override_order:
-                # V4 applies the matching settings in priority order below.
                 continue
             for code, setting in self._packages[contract.name].items():
                 value = (setting.value, setting.broad and setting.value != "off")
@@ -176,7 +162,6 @@ class RuleSettings:
         self._validate_scoped_selectors(ctx)
 
     def status(self, rule: RuleContract) -> RuleStatus:
-        """Whether ``rule`` runs project-wide, only in some scopes, or not at all."""
         value = self.global_value(rule)
         if value not in (None, "off"):
             return RuleStatus("on", value)
@@ -193,8 +178,6 @@ class RuleSettings:
         return RuleStatus("off")
 
     def status_origin(self, rule: RuleContract) -> str:
-        """Where the project-wide status of ``rule`` comes from, as `in <file>`,
-        `by its policy in <file>` or `by default`; empty when nobody configured it."""
         value = rule.default_severity.value if self._default_enabled(rule) else None
         winner = None
         for layer in self._layers:
@@ -213,7 +196,6 @@ class RuleSettings:
         return ""
 
     def has_package_activation(self, code: str) -> bool:
-        """Whether a package contract or workspace member enables the rule locally."""
         return any(
             setting.enables
             for settings in (
@@ -267,7 +249,6 @@ class RuleSettings:
         path: str | None = None,
         selected: bool = False,
     ) -> RuleDecision:
-        """Resolve a target's severity and the setting that supplied it."""
         value = rule.default_severity.value if self._default_enabled(rule) else None
         winner = None
         for setting in self._target_settings(rule.code, ctx, module=module, path=path):
@@ -287,11 +268,9 @@ class RuleSettings:
     def policy_enablements(
         self,
     ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
-        """Rules a declared policy enables, and the rules maps that would name them."""
         return self._enablements
 
     def migration_severity(self, rule: RuleContract, location: tuple[str, ...]) -> str:
-        """Resolve caps on the old implicit activation before naming the rule."""
         default = rule.default_severity.value
         severity = self._apply_layers(rule.code, default)
         match location:
@@ -323,7 +302,6 @@ class RuleSettings:
         }
 
     def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
-        """A later layer replaces what an earlier one set: the level wins over specificity."""
         loaded = self._loaded
         for index, layer in enumerate(loaded.config.rule_layers):
             source = (
@@ -354,7 +332,6 @@ class RuleSettings:
     def _member_entries(
         self, pending: list[ConfigIssue]
     ) -> dict[str, dict[str, _Setting]]:
-        """Workspace members refine the root by path, so their tests are covered too."""
         return {
             path: self._entries(
                 member.rules,
@@ -374,13 +351,11 @@ class RuleSettings:
             raise ConfigError(pending, self.source)
         self._validate_member_overrides()
         if validate:
-            # The workspace base alone misses member policies; the full settings check them.
             self._validate_policies()
         self._validate_strict_coverage()
         self._validate_project_rule_scopes()
 
     def _scoped_root_limit_issues(self) -> list[ConfigIssue]:
-        """Project-wide limits that an override or member tries to refine."""
         return [
             ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
             for location, settings in (
@@ -410,7 +385,6 @@ class RuleSettings:
         ]
 
     def _validate_strict_coverage(self) -> None:
-        """Strict coverage is a root guard that always reports errors."""
         lowered = [
             path
             for path, settings in self._members.items()
@@ -473,7 +447,6 @@ class RuleSettings:
                 )
 
     def _policy_source(self, rule: RuleContract) -> str | None:
-        """The file declaring the policy that enables ``rule``."""
         for pattern in rule.explain().config:
             key = pattern.split("<", maxsplit=1)[0].rstrip(".")
             if (source := self._loaded.source_for(key)) is not None:
@@ -506,7 +479,6 @@ class RuleSettings:
                 key=lambda contract: contract.priority,
             )
             for contract in candidates:
-                # A cap in the override still applies to the rule its policy enables.
                 for settings in (self._implied_packages, self._packages):
                     if (setting := settings[contract.name].get(code)) is not None:
                         yield setting
@@ -514,11 +486,6 @@ class RuleSettings:
     def _declared_enablements(
         self,
     ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
-        """Unnamed rules with a declared policy, and the rules maps that would name them.
-
-        Built-in defaults would let an optional policy's rule check every package,
-        so a policy set only in style overrides enables it in those overrides.
-        """
         named = {
             code
             for layer in (*self._members.values(), *self._packages.values())
@@ -533,7 +500,6 @@ class RuleSettings:
                 activation is None
                 or getattr(rule, "enabled_by_default", False)
                 or not any(activation.matches(policy) for policy in self._policies)
-                # A root entry decides the rule, whether it enables or disables it.
                 or self._apply_layers(rule.code, None) is not None
             ):
                 continue
@@ -544,7 +510,6 @@ class RuleSettings:
                 if option is None
                 else accept(getattr(root.structure, option))
             )
-            # A member or package exception leaves the root's policy in effect elsewhere.
             if rule.code in named and not root_declares_policy:
                 continue
             if root_declares_policy or activation.required or option is None:
@@ -576,8 +541,9 @@ class RuleSettings:
         root = RuleSettings(self.rules, self._base_loaded, validate=False)
         root_ctx = None
         if ctx is not None:
-            # Only scoped comparisons need a new analysis context.
-            from smelt.analysis.context import AnalysisContext  # noqa: PLC0415
+            from smelt.analysis.context import (  # noqa: PLC0415 -- Only scoped comparisons need another analysis context.
+                AnalysisContext,
+            )
 
             root_ctx = AnalysisContext(ctx.root, root.config, store=ctx.store)
             root_ctx.files = replace(ctx.files, config=root.config)
@@ -662,7 +628,6 @@ class RuleSettings:
     def _member_for(
         self, ctx: AnalysisContext, module: str | None, path: str | None
     ) -> str | None:
-        """The innermost workspace member with a config that contains the file."""
         if not self._members:
             return None
         location = path or (ctx.files.path_for_module(module) if module else None)
@@ -684,7 +649,6 @@ class RuleSettings:
         )
 
     def _package_enablements(self) -> dict[str, dict[str, _Setting]]:
-        """The rules each style override's own policy enables, by contract name."""
         implied: dict[str, dict[str, _Setting]] = {name: {} for name in self._packages}
         for rule, locations in self._enablements:
             for location in locations:
@@ -703,7 +667,6 @@ class RuleSettings:
         return implied
 
     def _validate_policies(self) -> None:
-        """An enabled rule whose policy is required must find that policy."""
         issues = []
         for rule in self.rules.rules:
             activation = getattr(rule, "activation", None)
@@ -744,16 +707,8 @@ class RuleSettings:
         source: str | None = None,
         pending: list[ConfigIssue] | None = None,
     ) -> dict[str, _Setting]:
-        """Resolve selectors to their winning settings, retaining reasons.
-
-        ALL is the broadest selection, then a family, then a single
-        rule, regardless of key order. Broad selections skip ``excluded`` codes,
-        which only an individual entry can name.
-        """
         result: dict[str, _Setting] = {}
         issues = self._limit_entry_issues(raw, location)
-        # A first root parameter selects its check at catalog severity. Subsequent
-        # parameter-only entries inherit the existing decision, including off.
         raw = {
             key: value
             for key, value in raw.items()
@@ -858,7 +813,6 @@ class RuleSettings:
         return issues
 
     def _strict_guard(self) -> frozenset[str]:
-        """Strict coverage stays an error, so broad selections leave it alone."""
         if self.config.strict_coverage:
             return frozenset({_STRICT_COVERAGE})
         return frozenset()
@@ -914,7 +868,6 @@ class RuleSettings:
     def _validate_root_broad(
         self, loaded: LoadedConfig, pending: list[ConfigIssue]
     ) -> None:
-        """A root broad selector caps rules enabled before it or by any member or package."""
         scoped = {
             code
             for entries in (*self._members.values(), *self._packages.values())
@@ -987,7 +940,6 @@ class RuleSettings:
         return f"a broad selector cannot enable rules in configuration; list the rules you want individually: {names}"
 
     def _broad_selection(self, key: str) -> tuple[int, tuple[str, ...]] | None:
-        """Breadth rank and codes of ALL or a family, else None."""
         if key == ALL_RULES:
             return 0, tuple(self._defaults)
         if (family := self.rules.family_codes(key)) is not None:
@@ -999,7 +951,6 @@ class RuleSettings:
 
 
 def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigIssue]:
-    """Unknown rule selectors of an unvalidated config, to report with schema errors."""
     selectors = raw.get("rules")
     ignore = raw.get("ignore")
     found = [
@@ -1025,7 +976,6 @@ def _rule_codes(rules: RuleSet) -> dict[str, str]:
 
 
 def _project_rule_codes(rules: RuleSet) -> frozenset[str]:
-    """Rules that check test files or the whole project, not one package."""
     return frozenset(
         rule.code
         for rule in rules.rules
@@ -1068,5 +1018,4 @@ _ROOT_RULES = ("rules",)
 
 
 def _raw_value(setting: RuleSetting) -> str | None:
-    """The severity an entry sets; None when it only sets the rule's max."""
     return setting.severity if isinstance(setting, RuleOverride) else setting

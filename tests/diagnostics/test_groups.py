@@ -235,9 +235,7 @@ class TestGroupFindings:
         mixed = edges.get(
             "architecture/forbidden-layer-dependency user.domain -> infrastructure"
         )
-        assert (
-            mixed is None
-        )  # one architecture/forbidden-layer-dependency and one architecture/cross-feature-import: two decisions
+        assert mixed is None
 
     def test_edge_groups_count_direct_and_transitive(self) -> None:
         found = [

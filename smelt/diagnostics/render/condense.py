@@ -1,5 +1,3 @@
-"""Merge findings that read as one problem in the text listing."""
-
 from __future__ import annotations
 
 import posixpath

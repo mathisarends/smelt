@@ -26,7 +26,6 @@ CORE = '[project]\nname = "Acme_Core"\n'
 def _workspace(
     root: Path, files: dict[str, str] | None = None, *, workspace: str | None = "uv"
 ) -> WorkspaceIndex:
-    """Three members, one nested in another, without their own metadata."""
     write_project(
         root,
         {

@@ -36,8 +36,6 @@ CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
 
 
 class _StrictBoolLoader(yaml.SafeLoader):
-    """YAML 1.2 booleans: only ``true``/``false``, so ``off`` stays a string."""
-
     def construct_mapping(
         self, node: yaml.MappingNode, deep: bool = False
     ) -> dict[Any, Any]:
@@ -45,10 +43,10 @@ class _StrictBoolLoader(yaml.SafeLoader):
             keys: dict[Hashable, yaml.Node] = {}
             for key_node, _ in node.value:
                 if key_node.tag == "tag:yaml.org,2002:merge":
-                    continue  # Explicit keys may override inherited YAML defaults.
+                    continue
                 key = self.construct_object(key_node, deep=deep)
                 if not isinstance(key, Hashable):
-                    continue  # The standard constructor diagnoses invalid keys.
+                    continue
                 if key in keys:
                     raise yaml.constructor.ConstructorError(
                         "first definition of key",
@@ -82,24 +80,20 @@ class LoadedConfig:
     warnings: tuple[ConfigIssue, ...] = ()
     source: SourceStore | None = None
     inputs: tuple[Path, ...] = ()
-    # The file that declares each key, by the key's location.
     origins: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
     )
-    member: str | None = None  # the workspace member whose config was selected
+    member: str | None = None
     rule_sources: tuple[str, ...] = ()
-    # The pkg: name of each base read from an installed package, by its path.
     package_labels: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
     )
 
     @property
     def root(self) -> Path:
-        """Project root: the directory containing the config file."""
         return self.path.parent
 
     def explain_error(self, error: ConfigError) -> ConfigError:
-        """Attribute effective-policy errors to the file declaring each value."""
         if len(self.inputs) <= 1:
             return error.relative_to(self.root)
         return _with_origins(
@@ -111,8 +105,6 @@ class LoadedConfig:
         ).relative_to(self.root)
 
     def display_source(self, source: str | None) -> str:
-        """A config file as a reader writes it: relative to the project, or as the
-        ``pkg:<package>/<file>`` reference of an installed base."""
         if source is None:
             return self.path.name
         if (label := self.package_labels.get(Path(source).as_posix())) is not None:
@@ -127,13 +119,11 @@ class LoadedConfig:
         )
 
     def source_for(self, location: str) -> str | None:
-        """The nearest explicitly declared key's file."""
         composition = ConfigComposition(origins=dict(self.origins))
         return composition.source_for(location)
 
 
 def discover_config(start: Path, *, store: SourceStore | None = None) -> Path | None:
-    """Walk up from ``start`` looking for ``smelt.yml`` or ``smelt.yaml``."""
     store = store if store is not None else SourceStore()
     current = store.resolve(start)
     for directory in (current, *current.parents):
@@ -145,7 +135,6 @@ def discover_config(start: Path, *, store: SourceStore | None = None) -> Path | 
 
 
 def load_config(path: Path, *, store: SourceStore | None = None) -> LoadedConfig:
-    """Load a project config; a workspace member's config selects its root."""
     view = store if store is not None else SourceStore()
     path = view.resolve(path)
     member: str | None = None
@@ -167,11 +156,6 @@ class ConfigFiles:
 
 
 def config_files(path: Path, *, store: SourceStore | None = None) -> ConfigFiles:
-    """Configuration files in inheritance order: bases, root, then workspace members.
-
-    Only the YAML is read, so a version 1 workspace can be migrated as a whole.
-    Bases of installed packages are left out: their package owns them.
-    """
     view = store if store is not None else SourceStore()
     path = view.resolve(path)
     if (workspace := _workspace_of(path, view)) is not None:
@@ -195,7 +179,6 @@ def parse_config(
     root: Path | None = None,
     store: SourceStore | None = None,
 ) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
-    """Validate a raw config; ``root`` lets omitted root_packages be discovered."""
     if raw is None:
         raw = {}
     if not isinstance(raw, dict):
@@ -235,7 +218,6 @@ def parse_config(
 
 
 def raw_config(path: Path, *, store: SourceStore | None = None) -> Mapping[str, object]:
-    """The composed YAML before validation; empty when it cannot be read."""
     try:
         raw = compose_config(
             path, store if store is not None else SourceStore(), _load_yaml
@@ -246,7 +228,6 @@ def raw_config(path: Path, *, store: SourceStore | None = None) -> Mapping[str, 
 
 
 def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
-    """Only the migration tool accepts earlier versions."""
     members = raw.get("members")
     files = [("", raw)] + (
         [
@@ -332,7 +313,6 @@ def _load_selected(
 
 
 def _workspace_of(path: Path, store: SourceStore) -> tuple[Path, str | None] | None:
-    """Find the enclosing workspace even when a nested policy is misplaced."""
     if path.name not in CONFIG_FILENAMES:
         return None
     directory = path.parent
@@ -445,7 +425,6 @@ def _with_origins(
 
 
 def _member_relative(location: str, composed: ConfigComposition) -> str:
-    """Name a member's key as written in its own file: ``rules.x``, not ``members.m.rules.x``."""
     prefixes = (f"members.{member}." for member in composed.raw.get("members", {}))
     matching_prefix = max(
         (prefix for prefix in prefixes if location.startswith(prefix)),

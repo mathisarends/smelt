@@ -1,10 +1,3 @@
-"""Findings that share one decision or fix, for the JSON ``groups`` summary.
-
-86 findings are rarely 86 problems: one facade re-exporting an adapter, one
-missing cross-feature allowance or one old test directory explains many of them.
-A group only points at findings; every finding stays in ``violations``.
-"""
-
 from __future__ import annotations
 
 import json
@@ -19,12 +12,6 @@ if TYPE_CHECKING:
 
 
 def group_findings(violations: list[Violation]) -> list[dict[str, Any]]:
-    """Facades, dependency edges, cycles and test moves behind several findings.
-
-    Edges and test moves need two findings to form a group; a facade or a cycle
-    is one decision even behind a single finding. A cause group joins a direct
-    import finding with the indirect findings it causes.
-    """
     groups = [
         *_groups("facade", violations, _facade, minimum=1),
         *_groups("edge", violations, _edge, minimum=2),
@@ -40,11 +27,6 @@ def group_findings(violations: list[Violation]) -> list[dict[str, Any]]:
 def collapse_indirect(
     violations: list[Violation], *, verbose: bool
 ) -> tuple[list[Violation], dict[str, int]]:
-    """The findings a report lists, direct ones first, and what each one causes.
-
-    Without `verbose`, an indirect finding caused by a listed direct finding is
-    left out and counted on its cause's id; one without a cause stays listed.
-    """
     causes = [None] * len(violations) if verbose else _indirect_causes(violations)
     caused = Counter(
         violations[cause].finding_id for cause in causes if cause is not None
@@ -58,7 +40,6 @@ def collapse_indirect(
 
 
 def is_transitive(violation: Violation) -> bool:
-    """An import finding reached through other modules, not the import itself."""
     return violation.code != _CYCLE and len(violation.import_chain) > 1
 
 
@@ -76,8 +57,6 @@ _TEST_LOCATION = "tests/misplaced-test"
 
 
 class _Import(NamedTuple):
-    """An import that a direct finding of the rule `code` reports."""
-
     code: str
     importer: str
     imported: str
@@ -103,7 +82,6 @@ def _groups(
 
 
 def _cause_groups(violations: list[Violation]) -> list[dict[str, Any]]:
-    """Each direct finding with the indirect findings it causes, cause first."""
     caused: dict[int, list[Violation]] = defaultdict(list)
     for violation, position in zip(
         violations, _indirect_causes(violations), strict=True
@@ -122,12 +100,6 @@ def _cause_groups(violations: list[Violation]) -> list[dict[str, Any]]:
 
 
 def _indirect_causes(violations: Sequence[Violation]) -> list[int | None]:
-    """For each finding, the position of the direct finding that causes it.
-
-    An indirect finding is caused by a direct finding of its rule whose import
-    lies on its import chain: fixing that import breaks the chain. The first
-    such import along the chain is the cause. A finding without one has none.
-    """
     direct: dict[_Import, int] = {}
     for position, violation in enumerate(violations):
         reported = _direct_import(violation)
@@ -196,14 +168,12 @@ def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
 
 
 def _facade(violation: Violation) -> str | None:
-    """The module relaying a transitive import: narrowing it fixes the chain."""
     if not is_transitive(violation):
         return None
     return violation.import_chain[0].imported
 
 
 def _direct_import(violation: Violation) -> _Import | None:
-    """The import a direct import finding reports."""
     if violation.code == _CYCLE or is_transitive(violation):
         return None
     if violation.import_chain:

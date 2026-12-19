@@ -30,7 +30,6 @@ class TestCompositionRoot:
     ) -> None:
         workspace = {
             **DDD_WORKSPACE,
-            # like fastapi-canon: app.py assembles the features via their facade
             "backend/src/backend/app.py": "from backend.features import FEATURES\n",
             "backend/src/backend/features/__init__.py": (
                 "from .auth import AuthProvider\nFEATURES = [AuthProvider]\n"
@@ -64,9 +63,7 @@ class TestCompositionRoot:
     @pytest.mark.parametrize(
         ("bootstrap", "is_factory"),
         [
-            # shop/bootstrap/__init__.py: ``..app`` is shop/app.py
             ("from ..app import create_app\n", True),
-            # ``. import app`` is shop/bootstrap/app.py, not shop/app.py
             ("from . import app\n", False),
         ],
     )
@@ -89,7 +86,6 @@ class TestCompositionRoot:
     def test_server_target_string_and_assembly_modules(self, tmp_path: Path) -> None:
         workspace = {
             **DDD_WORKSPACE,
-            # main.py names the app only as a string, the way uvicorn takes it
             "backend/src/backend/main.py": (
                 'import uvicorn\nuvicorn.run("backend.app:app", port=8000)\n'
             ),
@@ -162,7 +158,6 @@ class TestCompositionRoot:
             "backend/src/backend/features/auth/presentation/router.py": (
                 "from web import Router\nrouter = Router()\n"
             ),
-            # imports the wiring, but nothing it defines is built from it
             "backend/src/backend/features/auth/application/__init__.py": "",
             "backend/src/backend/features/auth/application/service.py": (
                 "from backend.features.auth.infrastructure.di import P\n"

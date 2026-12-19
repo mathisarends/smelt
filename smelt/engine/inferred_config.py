@@ -1,5 +1,3 @@
-"""The starter policy that init infers from a project's layout."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -19,11 +17,9 @@ class InferredLayer:
 
 @dataclass(slots=True)
 class CompositionCandidate:
-    """A package that may belong to the composition root; proposed, not applied."""
-
     module: str
-    chain: list[str]  # how the composition root reaches it
-    confidence: str  # medium: only the root imports it; low: others do too
+    chain: list[str]
+    confidence: str
     reason: str
 
 
@@ -44,7 +40,6 @@ class InferredConfig:
     layers: list[InferredLayer] = field(default_factory=list)
     layer_gaps: tuple[str, ...] = ()
     members: list[WorkspaceMember] = field(default_factory=list)
-    # composition root or wiring module -> why init put it there
     evidence: dict[str, str] = field(default_factory=dict)
     candidates: list[CompositionCandidate] = field(default_factory=list)
 

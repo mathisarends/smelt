@@ -38,7 +38,6 @@ def project_metadata(loaded: LoadedConfig) -> dict[str, str]:
 
 
 def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
-    """Config entries that point at nothing, which would silently switch rules off."""
     issues: list[ConfigIssue] = []
     project = ctx.config.project
     for index, directory in enumerate(project.source_roots):
@@ -102,7 +101,6 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
     policies: dict[tuple[str, str], object] = {}
     issues: list[ConfigIssue] = []
     for contract in ctx.contracts.resolved:
-        # V4 resolves each option by specificity and declaration order.
         if not contract.spec.style_override or contract.spec.override_order:
             continue
         for key in POLICY_OPTIONS:
@@ -122,14 +120,12 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
 
 
 def _option_key(option: str) -> str:
-    """Where an override sets ``option``: a style key or a rule entry's max."""
     if option in LIMIT_RULES:
         return f"rules.{LIMIT_RULES[option]}.max"
     return option
 
 
 def _architecture_views(ctx: AnalysisContext) -> list[tuple[AnalysisContext, str]]:
-    """Each architecture with the config key its entries are reported under."""
     if not ctx.model.parts:
         return [(ctx, "architecture")]
     return [
@@ -156,7 +152,6 @@ def _unknown_allowed_features(ctx: AnalysisContext, location: str) -> list[Confi
 
 
 def _unmatched_member_globs(ctx: AnalysisContext) -> list[ConfigIssue]:
-    """Member boundaries whose globs match no member would silently check nothing."""
     members = ctx.workspace.members
     issues: list[ConfigIssue] = []
 

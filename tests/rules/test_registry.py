@@ -14,8 +14,6 @@ from smelt.diagnostics.violation import Severity
 from smelt.rules.base import Rule, RuleContract
 from smelt.rules.registry import build_rule_set
 
-# Qualifiers the naming scheme in CONTRIBUTING.md replaces with
-# forbidden-, redundant- or a finding noun.
 _RETIRED_QUALIFIERS = ("no-", "unnecessary-", "review-", "require-", "check-")
 
 

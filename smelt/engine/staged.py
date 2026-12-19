@@ -1,5 +1,3 @@
-"""A staged project view whose source and policy both come from the Git index."""
-
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -43,7 +41,6 @@ def staged_project(
     base: str | None = None,
 ) -> Iterator[StagedProject]:
     requested = lexical_path(cwd / config) if config is not None else None
-    # One Git process, or none with the native service, finds the repository and HEAD.
     captured = capture_repository(cwd, requested)
     repository = captured.path
     if requested is not None and not requested.is_relative_to(repository):

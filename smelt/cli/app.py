@@ -68,7 +68,6 @@ def _asks_for_json(argv: list[str]) -> bool:
 
 
 def _error_json(exc: Exception) -> str:
-    """Errors in the format the agent asked for, so it needs no text parser."""
     if isinstance(exc, ConfigError):
         header, *_ = str(exc).splitlines()
         issues = []

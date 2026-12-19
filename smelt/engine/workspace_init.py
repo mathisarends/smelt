@@ -1,5 +1,3 @@
-"""Independent architecture drafts under one shared uv workspace policy."""
-
 from __future__ import annotations
 
 import posixpath
@@ -39,7 +37,6 @@ def workspace_drafts(
     member: str | None = None,
     workspace: InferredConfig | None = None,
 ) -> dict[str, str]:
-    """Render first; callers validate every output before writing any of them."""
     root = target.parent
     members = {
         item.path: item for item in workspace_members(root) if item.skipped is None
@@ -102,7 +99,6 @@ def workspace_drafts(
         member_schema = (
             posixpath.relpath(schema, path) if schema == LOCAL_SCHEMA else schema
         )
-        # A newly initialized member may belong to a workspace still on v3.
         local = {"version": data["version"]} if selected is not None else {}
         policy = (
             "# This file defines the internal architecture for this member. Review the inferred boundaries.\n"
@@ -142,7 +138,6 @@ def _boundary_draft(root: Path, data: dict[str, Any], patterns: list[str]) -> st
         config, _ = parse_config(data, root=root)
         edges = _observed_edges(root, config)
     except (AnalysisError, ConfigError):
-        # A draft remains useful when imports could not be analyzed.
         edges = []
         observations = ["# Observed imports are unavailable."]
     else:
@@ -180,14 +175,11 @@ def _boundary_draft(root: Path, data: dict[str, Any], patterns: list[str]) -> st
 
 
 class _MemberEdge(NamedTuple):
-    """An import from one workspace member into another."""
-
     source: str
     target: str
 
 
 def _observed_edges(root: Path, config: SmeltConfig) -> list[_MemberEdge]:
-    """The imports between workspace members, as the native core resolves them."""
     project = config.project
     report = native.request(
         "--internal-files",

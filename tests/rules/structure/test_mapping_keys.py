@@ -24,7 +24,6 @@ _CONSUMER = """\
 
 
 def _project(root: Path, third: str, **modules: str) -> Path:
-    """A project with two modules that key RunSummary by str, and a third one."""
     files = {
         "smelt.yml": _CONFIG,
         "app/__init__.py": "",

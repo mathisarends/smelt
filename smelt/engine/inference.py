@@ -1,5 +1,3 @@
-"""Infer a starter policy from a project's packages and layout."""
-
 from __future__ import annotations
 
 import re
@@ -83,7 +81,6 @@ def infer_config(root: Path, *, include_members: bool = True) -> InferredConfig 
     return inferred
 
 
-# layer -> directory names, most conventional first
 _LAYER_ALIASES: dict[str, tuple[str, ...]] = {
     "domain": ("domain", "entities"),
     "application": ("application", "use_cases", "usecases", "services"),
@@ -101,9 +98,7 @@ _FEATURE_CONTAINERS = (
     "apps",
 )
 _SHARED_NAMES = ("shared", "common", "kernel", "shared_kernel")
-# root-level modules every layer may read: settings, logging setup
 _SHARED_MODULES = ("settings", "config", "env", "logging_config", "_logging")
-# central packages next to the features, by the layer they usually belong to
 _CENTRAL_NAMES: dict[str, tuple[str, ...]] = {
     "infrastructure": (
         "platform",
@@ -243,7 +238,6 @@ def _infer_special_modules(inferred: InferredConfig, packages: list[Path]) -> No
 
 
 def _infer_central_modules(inferred: InferredConfig, packages: list[Path]) -> None:
-    """Map packages beside the features to a layer by their name."""
     if not inferred.has_features:
         return
     layers = {layer.name for layer in inferred.layers}
@@ -276,7 +270,6 @@ def _infer_central_modules(inferred: InferredConfig, packages: list[Path]) -> No
 
 
 def _wiring_patterns(modules: list[str], known: set[str]) -> list[str]:
-    """Collapse ``a.x.di`` and ``a.y.di`` into ``a.*.di`` when it matches only wiring."""
     remaining = sorted(modules)
     patterns: list[str] = []
     while remaining:

@@ -15,7 +15,6 @@ PACKAGES = {"app", "app.billing", "app.cycle", "app.cycle.inner"}
 
 
 def _loader(root: Path, sources: dict[str, str]) -> Loader:
-    """The namespaces the native core reads from ``sources``, by module."""
     files = []
     for module, source in sources.items():
         name = module.replace(".", "/")
@@ -123,7 +122,6 @@ class TestResolveDotted:
     def test_module_part_is_imported_not_looked_up_as_attribute(
         self, tmp_path: Path
     ) -> None:
-        # app/__init__.py binds ``billing``; ``app.billing.models`` is still the module
         load = _loader(tmp_path, {**SOURCES, "app": "billing = 1\n"})
 
         assert resolve_dotted("app.billing.models.Invoice", load) == (

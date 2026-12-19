@@ -22,7 +22,6 @@ class SemanticIssues(NamedTuple):
 
 
 def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
-    """Validate references with a complete layer namespace even if other keys failed."""
     sections = [("architecture", raw.get("architecture"))]
     members = raw.get("members")
     if isinstance(members, dict):
@@ -37,8 +36,6 @@ def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
             architecture.get("layers"), dict
         ):
             continue
-        # An invalid layer declaration makes the namespace unreliable. An invalid
-        # cross-feature section still permits checking the layer declarations.
         try:
             layers = SmeltConfig.model_validate(
                 {
@@ -73,7 +70,6 @@ def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
 
 
 def validate_semantics(config: SmeltConfig) -> SemanticIssues:
-    """Errors and warnings; each architecture is checked against its own packages."""
     scopes = architecture_scopes(config)
     member_owners = {
         package: path
@@ -311,7 +307,6 @@ class _Validator:
                     )
         for binding in bindings:
             module = binding.prefix
-            # A layer may hold the features root; its features keep that layer.
             if (
                 features_root
                 and _within(module, features_root)

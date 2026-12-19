@@ -1,6 +1,3 @@
-"""Historical rule identifiers for migration and diagnostics only."""
-
-# Frozen: debt fingerprints hash these codes, so existing baselines stay valid.
 LEGACY_CODES: dict[str, str] = {
     "SMT101": "ARC001",
     "SMT102": "ARC002",
@@ -95,7 +92,6 @@ LEGACY_CODES: dict[str, str] = {
     "SMT904": "MET004",
 }
 
-# Frozen input vocabulary for migration only. The live checker selects by name.
 V2_NAMES = {
     "ARC001": "architecture/layer-boundary",
     "ARC003": "architecture/forbidden-third-party-import",
@@ -221,7 +217,6 @@ V2_NAMES = {
     "MET005": "meta/uncovered-package-facade",
 }
 
-# Rules renamed since v3, from the published to the current name.
 RENAMED_RULES: dict[str, str] = {
     "frameworks/fastapi-canon-contract-in-router": "fastapi-canon/contract-in-router",
     "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
@@ -234,5 +229,4 @@ _PUBLISHED_NAMES = {new: old for old, new in RENAMED_RULES.items()}
 
 
 def published_rule_name(name: str) -> str:
-    """The first name of a rule; debt hashes it, so a rename keeps baselines valid."""
     return _PUBLISHED_NAMES.get(name, name)

@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def clean_project(tmp_path: Path) -> Path:
-    """A layered project without findings."""
     return write_project(
         tmp_path,
         {
@@ -27,7 +26,6 @@ def clean_project(tmp_path: Path) -> Path:
 
 
 def run_cli(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, str]:
-    """The exit code, stdout and stderr of one command."""
     code = main(list(args))
     captured = capsys.readouterr()
     return code, captured.out, captured.err
