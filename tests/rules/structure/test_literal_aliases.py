@@ -502,3 +502,54 @@ def test_lists_the_pair_first_even_when_other_annotations_fill_the_limit(
         "app/display.py",
         "app/aaa.py",
     ]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'if state not in {"queued", "running", "finished", "failed"}:\n        raise ValueError(state)',
+        'return state in ("failed", "finished", "running", "queued", "failed")',
+        'return state not in ["failed", "queued", "running", "finished"]',
+        'match state:\n        case "queued" | "running" | "finished" | "failed": return True',
+        'return state in {"finished", "unknown"}',
+        'return state in ("finished", other)',
+    ],
+)
+def test_validation_does_not_distinguish_alias_values(
+    tmp_path: Path, body: str
+) -> None:
+    display = (
+        "from app.contracts import ExportState\n"
+        f"def validate(state: ExportState, other: str):\n    {body}\n"
+    )
+    assert not violations(_project(tmp_path, {"app/display.py": display}), OPTIONS)
+
+
+def test_validation_does_not_hide_a_separate_decision(tmp_path: Path) -> None:
+    display = """
+        from app.contracts import ExportState
+
+        def ready(state: ExportState) -> bool:
+            if state not in {"queued", "running", "finished", "failed"}:
+                raise ValueError(state)
+            return state == "finished"
+    """
+    [finding] = violations(_project(tmp_path, {"app/display.py": display}), OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["compared"] == ["finished"]
+
+
+def test_separate_cases_can_cover_the_alias(tmp_path: Path) -> None:
+    display = """
+        from app.contracts import ExportState
+
+        def ready(state: ExportState) -> bool:
+            match state:
+                case "queued" | "running":
+                    return False
+                case "finished" | "failed":
+                    return True
+    """
+    [finding] = violations(_project(tmp_path, {"app/display.py": display}), OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["compared"] == ["failed", "finished", "queued", "running"]

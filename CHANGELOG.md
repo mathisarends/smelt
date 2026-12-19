@@ -11,7 +11,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   reports an alias such as `type ExportState = Literal["queued", "running", "finished"]`
   once when one module supplies a typed default, assignment or return value
   and another compares a parameter of that type with a different string from
-  the alias. The hint names both modules.
+  the alias. A membership test or single match case covering all allowed
+  values stays quiet. The hint names both modules.
   Name the values in a shared `StrEnum` if the project owns them, and keep the
   alias for a library or protocol contract.
   [#538](https://github.com/mathisarends/smelt/issues/538)

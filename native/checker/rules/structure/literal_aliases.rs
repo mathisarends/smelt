@@ -524,14 +524,32 @@ impl Comparisons<'_> {
         }
     }
 
+    /// One test covering the entire alias only checks the accepted vocabulary.
+    /// Keep separate decisions independent, even when together they cover it.
+    fn subset<'a>(&mut self, items: impl Iterator<Item = Option<&'a Expr>>) {
+        let mut values = BTreeSet::new();
+        for item in items {
+            let Some(Expr::StringLiteral(text)) = item else {
+                return;
+            };
+            let value = text.value.to_str();
+            if !self.values.iter().any(|known| known == value) {
+                return;
+            }
+            values.insert(value);
+        }
+        if values.len() < self.values.len() {
+            self.found.extend(values.into_iter().map(str::to_owned));
+        }
+    }
+
     fn pattern(&mut self, pattern: &Pattern) {
         match pattern {
             Pattern::MatchValue(node) => self.literal(&node.value),
-            Pattern::MatchOr(node) => {
-                for part in &node.patterns {
-                    self.pattern(part);
-                }
-            }
+            Pattern::MatchOr(node) => self.subset(node.patterns.iter().map(|part| match part {
+                Pattern::MatchValue(node) => Some(node.value.as_ref()),
+                _ => None,
+            })),
             _ => {}
         }
     }
@@ -568,9 +586,7 @@ impl<'a> Visitor<'a> for Comparisons<'_> {
                         Expr::Set(node) => &node.elts,
                         _ => return visitor::walk_expr(self, expr),
                     };
-                    for value in values {
-                        self.literal(value);
-                    }
+                    self.subset(values.iter().map(Some));
                 }
                 _ => {}
             }

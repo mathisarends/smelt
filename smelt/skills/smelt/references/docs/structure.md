@@ -660,6 +660,11 @@ once, at its definition. One production module must supply a string from the
 alias as a parameter default, an annotated assignment or a direct return
 from a function annotated with the alias. Another production module must
 compare a parameter of that type with a different value from the alias.
+A membership test or a single `case` with alternatives only counts if it
+selects a proper subset of the alias with known string literals. Checking
+the entire set just validates the input. Separate cases can still cover all
+values together.
+
 For example, a field default of `"queued"` in a worker and a check of
 `state == "finished"` in a view qualify. Comparisons alone stay quiet, even
 when several modules use the alias in annotations. The first two locations
