@@ -223,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 40] = [
+static POLICIES: [(&str, Activation); 41] = [
     (
         "layout/file-name-convention",
         config(|config| {
@@ -327,6 +327,10 @@ static POLICIES: [(&str, Activation); 40] = [
         option("module_docstrings", |value| {
             value == "forbid" || value == "require"
         }),
+    ),
+    (
+        "layout/module-logger-name-convention",
+        option("module_logger_name", is_set),
     ),
     (
         "layout/forbidden-comment",

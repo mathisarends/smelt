@@ -79,6 +79,45 @@ def test_reports_annotation_positions(
     assert finding.expected["tuple"] == spelled
 
 
+def test_names_the_parameter_of_a_project_constructor(tmp_path: Path) -> None:
+    source = HEADER + (
+        "class Client:\n"
+        "    def __init__(\n"
+        "        self, *, reconnect_backoff: tuple[float, float] = (1.0, 30.0)\n"
+        "    ) -> None:\n"
+        "        self._backoff = reconnect_backoff\n"
+    )
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert (finding.line, finding.column) == (6, 37)
+    assert finding.message == (
+        "tuple[float, float] in parameter reconnect_backoff leaves its fields"
+        " unnamed (repeated element type)"
+    )
+    assert finding.expected == {
+        "tuple": "tuple[float, float]",
+        "parameter": "reconnect_backoff",
+        "elements": ["float", "float"],
+        "repeated": ["float"],
+        "automatic_rewrite": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Client:\n    def __init__(self, pair: tuple[str, int]) -> None: ...\n",
+        "class Client:\n    def __init__(self, keys: tuple[str, ...]) -> None: ...\n",
+        "from typing import overload\n\n\nclass Client:\n    @overload\n"
+        "    def __init__(self, pair: tuple[int, int]) -> None: ...\n",
+        "class Client:\n    def __new__(cls, pair: tuple[int, int]) -> 'Client': ...\n",
+    ],
+)
+def test_accepts_constructor_shapes_the_rule_does_not_name(
+    tmp_path: Path, source: str
+) -> None:
+    assert violations(_project(tmp_path, HEADER + source), SELECT) == []
+
+
 @pytest.mark.parametrize(
     "source",
     [

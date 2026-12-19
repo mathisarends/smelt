@@ -29,6 +29,9 @@ class PublicDefinitionsFirst(Rule):
             "functools.cached_property and typing final/override only wrap or mark "
             "a function; other decorators run at definition time and are pinned. "
             "Unknown execution is pinned."
+            " With constants_first: true in style.ordering, uppercase module constants "
+            "bound once to a literal rank ahead of public and private definitions; this "
+            "wins over constants_exempt."
             " Attribute dictionaries of unambiguous undecorated nested functions are distinct from the enclosing ordered namespace, so vars(local_function) and local_function.__dict__ alone do not block enclosing moves. Nonlocal closure writes alone are also unrelated to module/class definition order. Unknown receivers, globals, locals, vars(), global writes and code/annotation introspection still require review."
         ),
         bad="def _load():\n    return 1\n\ndef get():\n    return _load()",
@@ -49,14 +52,17 @@ class PublicDefinitionsFirst(Rule):
             "Put public definitions before private ones, in the configured "
             "section order"
         ),
-        config=("rules", "overrides", "project.python_version"),
+        config=("rules", "style.ordering", "overrides", "project.python_version"),
     )
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
         policy = ctx.contracts.ordering_brief(target.module or None)
         if policy is None:
             return self.doc.canonical
+        module = list(policy["module"])
+        if policy["constants_first"]:
+            module.insert(module.index("public"), "uppercase literal constants")
         return (
-            f"Order modules as {', '.join(policy['module'])}; "
+            f"Order modules as {', '.join(module)}; "
             f"classes as {', '.join(policy['class'])}"
         )
