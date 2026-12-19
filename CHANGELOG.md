@@ -9,9 +9,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 - New opt-in [`modeling/prefer-str-enum-alias`](docs/rules/modeling/prefer-str-enum-alias.md)
   reports an alias such as `type ExportState = Literal["queued", "running", "finished"]`
-  once when two or more production modules use it as a type and code compares
-  a parameter of that type with a raw string. Comparisons and typed defaults
-  must spell at least two distinct values from the alias.
+  once when one module supplies a typed default, assignment or return value
+  and another compares a parameter of that type with a different string from
+  the alias. The hint names both modules.
   Name the values in a shared `StrEnum` if the project owns them, and keep the
   alias for a library or protocol contract.
   [#538](https://github.com/mathisarends/smelt/issues/538)

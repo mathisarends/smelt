@@ -79,11 +79,13 @@ def test_reports_an_alias_that_two_modules_use_as_a_type(tmp_path: Path) -> None
     assert (finding.end_line, finding.end_column) == (3, 70)
     assert finding.source_module == "app.contracts"
     assert finding.message == (
-        "ExportState declares 4 string values used as a type in 2 modules, with raw string comparisons"
+        "ExportState declares 4 string values. app.worker supplies a raw value and app.display compares one."
     )
     assert finding.expected is not None
     assert finding.expected["alias"] == "ExportState"
     assert finding.expected["defaults"] == ["queued"]
+    assert finding.expected["producer"] == "app.worker"
+    assert finding.expected["consumer"] == "app.display"
     assert finding.expected["compared"] == ["finished"]
     assert finding.expected["values"] == ["queued", "running", "finished", "failed"]
     assert finding.expected["modules"] == ["app.display", "app.worker"]
@@ -143,23 +145,20 @@ def test_supported_alias_definitions(tmp_path: Path, contracts: str) -> None:
     ],
 )
 def test_supported_uses(tmp_path: Path, display: str) -> None:
-    root = _project(
-        tmp_path, {"app/display.py": display, "app/worker.py": COMPARING_WORKER}
-    )
+    root = _project(tmp_path, {"app/extra.py": display})
 
     [finding] = violations(root, OPTIONS)
 
     assert finding.expected is not None
-    assert finding.expected["modules"] == ["app.display", "app.worker"]
+    assert finding.expected["modules"] == ["app.display", "app.extra", "app.worker"]
 
 
 def test_follows_re_exports(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         {
-            "app/worker.py": COMPARING_WORKER,
             "app/__init__.py": "from app.contracts import ExportState as State\n__all__ = ['State']\n",
-            "app/display.py": "from app import State\ndef f(state: State) -> None: ...",
+            "app/display.py": "from app import State\ndef f(state: State) -> bool: return state == 'finished'",
         },
     )
 
@@ -309,15 +308,16 @@ def test_bounds_the_listed_uses(tmp_path: Path) -> None:
     display = "from app.contracts import ExportState\n" + "\n".join(
         f"def show_{index}(state: ExportState) -> None: ..." for index in range(6)
     )
-    root = _project(
-        tmp_path, {"app/display.py": display, "app/worker.py": COMPARING_WORKER}
-    )
+    root = _project(tmp_path, {"app/extra.py": display})
 
     [finding] = violations(root, OPTIONS)
 
     assert finding.expected is not None
     assert len(finding.expected["uses"]) == 5
-    assert finding.expected["uses"][0]["path"] == "app/worker.py"
+    assert [use["path"] for use in finding.expected["uses"][:2]] == [
+        "app/display.py",
+        "app/worker.py",
+    ]
     assert finding.expected["uses_truncated"] is True
 
 
@@ -419,20 +419,86 @@ def test_compares_a_renamed_quoted_alias_without_defaults(
     )
     root = _project(
         tmp_path,
-        {"app/display.py": display, "app/worker.py": WORKER.replace(' = "queued"', "")},
+        {
+            "app/display.py": display,
+            "app/worker.py": "from app.contracts import ExportState\ndef create() -> ExportState: return 'queued'",
+        },
     )
     [finding] = violations(root, OPTIONS)
     assert finding.expected is not None
     assert finding.expected["compared"] == ["failed", "running"]
     assert finding.expected["defaults"] == []
+    assert finding.expected["returned"] == ["queued"]
 
 
-def test_typed_default_and_comparison_can_share_a_function(tmp_path: Path) -> None:
+def test_typed_default_and_comparison_in_one_function_are_not_independent(
+    tmp_path: Path,
+) -> None:
     display = DISPLAY.replace("state: ExportState", 'state: ExportState = "running"')
     root = _project(
         tmp_path,
         {"app/display.py": display, "app/worker.py": WORKER.replace(' = "queued"', "")},
     )
+    assert not violations(root, OPTIONS)
+
+
+@pytest.mark.parametrize(
+    "producer",
+    [
+        "def pass_through(state: ExportState) -> ExportState: return state",
+        'def producer() -> str: return "queued"',
+        'def producer() -> ExportState: return "not_an_alias_value"',
+        'def producer() -> list[ExportState]: return ["queued"]',
+        'def producer() -> ExportState:\n    def inner(): return "queued"\n    return inner()',
+        'def producer(state: ExportState): return state == "queued"',
+    ],
+)
+def test_comparisons_alone_are_not_production(tmp_path: Path, producer: str) -> None:
+    display = DISPLAY.replace('state == "finished"', 'state in ("finished", "failed")')
+    worker = "from app.contracts import ExportState\n" + producer
+    root = _project(tmp_path, {"app/worker.py": worker, "app/display.py": display})
+    assert not violations(root, OPTIONS)
+
+
+def test_does_not_count_a_producer_in_tests(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        {
+            "app/worker.py": WORKER.replace(' = "queued"', ""),
+            "app/display.py": DISPLAY.replace(
+                'state == "finished"', 'state in ("finished", "failed")'
+            ),
+            "tests/test_worker.py": WORKER,
+        },
+    )
+    assert not violations(root, OPTIONS)
+
+
+def test_typed_parameter_default_in_another_module_produces_a_value(
+    tmp_path: Path,
+) -> None:
+    worker = "from app.contracts import ExportState\ndef emit(state: ExportState = 'running'): ..."
+    root = _project(tmp_path, {"app/worker.py": worker})
     [finding] = violations(root, OPTIONS)
     assert finding.expected is not None
     assert finding.expected["defaults"] == ["running"]
+
+
+def test_lists_the_pair_first_even_when_other_annotations_fill_the_limit(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "app/aaa.py": "from app.contracts import ExportState\ndef emit() -> 'ExportState | None': return 'queued'",
+        "app/worker.py": "",
+        "app/bbb.py": "from app.contracts import ExportState\n"
+        + "\n".join(f"state{i}: ExportState" for i in range(6)),
+    }
+    [finding] = violations(_project(tmp_path, files), OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["uses_truncated"]
+    assert finding.expected["consumer"] == "app.display"
+    assert finding.expected["producer"] == "app.aaa"
+    assert [site["path"] for site in finding.expected["uses"][:2]] == [
+        "app/display.py",
+        "app/aaa.py",
+    ]

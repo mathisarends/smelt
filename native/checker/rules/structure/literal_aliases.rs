@@ -13,17 +13,15 @@ use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{CmpOp, Expr, ExprSubscript, Operator, Pattern, Stmt, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextRange};
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 
 const MIN_VALUES: usize = 3;
-const MIN_MODULES: usize = 2;
 const MAX_USES: usize = 5;
-const MIN_SPELLED_VALUES: usize = 2;
 /// `enum.StrEnum` is new in Python 3.11.
 const STR_ENUM: (u64, u64) = (3, 11);
 const TYPE_ALIASES: [&str; 2] = ["typing.TypeAlias", "typing_extensions.TypeAlias"];
 const HINT: &str = "If the project owns these values, name them in a shared StrEnum, annotate \
-    with it and compare with its members; keep the exact strings.";
+    with it and compare with its members. Keep the exact strings.";
 
 /// A uniquely bound top-level alias of a `Literal` that holds only strings.
 struct Alias<'a> {
@@ -39,6 +37,7 @@ struct Alias<'a> {
 struct Use {
     alias: usize,
     default: Option<String>,
+    returned: BTreeSet<String>,
     compared: BTreeSet<String>,
     module: usize,
     range: TextRange,
@@ -63,17 +62,9 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let mut shared: Vec<(&Alias<'_>, Vec<Use>)> = aliases
         .iter()
         .zip(uses(context, &aliases))
-        .filter(|(_, uses)| {
-            let modules: HashSet<usize> = uses.iter().map(|item| item.module).collect();
-            if modules.len() < MIN_MODULES || uses.iter().all(|item| item.compared.is_empty()) {
-                return false;
-            }
-            // One repeated default or a single sentinel check is weak evidence.
-            let spelled: HashSet<_> = uses
-                .iter()
-                .flat_map(|item| item.default.iter().chain(&item.compared))
-                .collect();
-            spelled.len() >= MIN_SPELLED_VALUES
+        .filter_map(|(alias, mut uses)| {
+            prioritize_pair(&mut uses)?;
+            Some((alias, uses))
         })
         .collect();
     if shared.is_empty() {
@@ -99,6 +90,38 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .collect()
 }
 
+/// Keep both sides in the bounded evidence list even when the alias has many users.
+fn prioritize_pair(uses: &mut [Use]) -> Option<()> {
+    let producers: Vec<_> = uses
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| item.default.is_some() || !item.returned.is_empty())
+        .collect();
+    if producers.is_empty() {
+        return None;
+    }
+    for (consumer, read) in uses
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| !item.compared.is_empty())
+    {
+        let producer = producers.iter().find(|(_, write)| {
+            write.module != read.module
+                && write
+                    .default
+                    .iter()
+                    .chain(&write.returned)
+                    .any(|value| read.compared.iter().any(|other| other != value))
+        });
+        if let Some(&(producer, _)) = producer {
+            uses.swap(0, consumer);
+            uses.swap(1, if producer == 0 { consumer } else { producer });
+            return Some(());
+        }
+    }
+    None
+}
+
 fn root_package(module: &str) -> &str {
     module.split('.').next().unwrap_or(module)
 }
@@ -111,14 +134,9 @@ fn finding(
     let (file, parsed) = context.sources[alias.module];
     let (line, column) = parsed.text.position(usize::from(alias.range.start()));
     let (end_line, end_column) = parsed.text.position(usize::from(alias.range.end()));
-    uses.sort_by_key(|item| {
-        (
-            item.compared.is_empty(),
-            item.default.is_none(),
-            &context.sources[item.module].0.path,
-            usize::from(item.range.start()),
-        )
-    });
+    let consumer = &context.sources[uses[0].module].0.module;
+    let producer = &context.sources[uses[1].module].0.module;
+    uses[2..].sort_by_key(|item| (&context.sources[item.module].0.path, item.range.start()));
     let modules: BTreeSet<&str> = uses
         .iter()
         .map(|item| context.sources[item.module].0.module.as_str())
@@ -133,13 +151,13 @@ fn finding(
         })
         .collect();
     let compared: BTreeSet<_> = uses.iter().flat_map(|item| &item.compared).collect();
+    let returned: BTreeSet<_> = uses.iter().flat_map(|item| &item.returned).collect();
     let defaults: BTreeSet<_> = uses.iter().flat_map(|item| &item.default).collect();
     StructureFinding {
         message: format!(
-            "{} declares {} string values used as a type in {} modules, with raw string comparisons",
+            "{} declares {} string values. {producer} supplies a raw value and {consumer} compares one.",
             alias.name,
-            alias.values.len(),
-            modules.len()
+            alias.values.len()
         ),
         path: file.path.clone(),
         position: Some((line, column + 1)),
@@ -152,6 +170,9 @@ fn finding(
             "modules": modules,
             "compared": compared,
             "defaults": defaults,
+            "returned": returned,
+            "producer": producer,
+            "consumer": consumer,
             "uses": listed,
             "uses_truncated": uses.len() > listed.len(),
             "python": context.targets.for_path(&file.absolute).to_json(),
@@ -342,8 +363,15 @@ impl UseCollector<'_> {
                 self.annotation(annotation, None);
             }
         }
-        if let Some(returns) = &node.returns {
-            self.annotation(returns, None);
+        if let Some(returns) = &node.returns
+            && let Some(index) = self.typed_value(returns, None)
+        {
+            let item = &mut self.found[index];
+            Returns {
+                values: &self.aliases[item.alias].values,
+                found: &mut item.returned,
+            }
+            .visit_body(&node.body);
         }
     }
 
@@ -426,6 +454,7 @@ impl UseCollector<'_> {
             self.found.push(Use {
                 alias,
                 default: None,
+                returned: BTreeSet::new(),
                 compared: BTreeSet::new(),
                 module: self.module,
                 range,
@@ -446,6 +475,32 @@ fn direct_annotation(annotation: &Expr) -> bool {
         }
         _ => false,
     }
+}
+
+struct Returns<'a> {
+    values: &'a [String],
+    found: &'a mut BTreeSet<String>,
+}
+
+impl<'a> Visitor<'a> for Returns<'_> {
+    fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        match stmt {
+            Stmt::ClassDef(_) | Stmt::FunctionDef(_) => {}
+            Stmt::Return(node) => {
+                if let Some(Expr::StringLiteral(text)) = node.value.as_deref()
+                    && let Some(value) = self
+                        .values
+                        .iter()
+                        .find(|value| *value == text.value.to_str())
+                {
+                    self.found.insert(value.clone());
+                }
+            }
+            _ => visitor::walk_stmt(self, stmt),
+        }
+    }
+
+    fn visit_expr(&mut self, _: &'a Expr) {}
 }
 
 /// Comparisons on the annotated parameter itself, within its defining function.

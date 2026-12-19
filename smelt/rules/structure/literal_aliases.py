@@ -10,18 +10,19 @@ class PreferStrEnumAlias(Rule):
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
-        summary="Code compares a shared string Literal alias with raw values.",
+        summary="One module supplies a raw value of a Literal alias and another compares a different value.",
         rationale=(
             "A Literal alias that producers and consumers share is a closed "
             "vocabulary without names. An event between them that declares "
             "state: str drops the type, and a misspelled comparison then takes the "
             "fallback branch without an error. This opt-in review reports a "
             "top-level alias once, at its definition, when it holds at least three "
-            "distinct strings and nothing else and at least two production modules "
-            "use it as a type. At least two different alias values must appear "
-            "in comparisons or as defaults on directly annotated parameters, "
-            "variables or fields. At least one must be compared with a directly "
-            "annotated parameter in its own function using ==, !=, in, not in "
+            "distinct strings and nothing else. One production module must "
+            "supply a literal from the alias as a parameter default, an annotated "
+            "assignment or a direct return from a function with that return type. "
+            "Another production module must compare a parameter of that type "
+            "with a different value from the alias in the parameter's own function. "
+            "The rule recognizes ==, !=, in, not in "
             "or a match case. The rule accepts quoted annotations and unions "
             "with None. It skips parameters rebound in the function and does "
             "not follow values through assignments, calls or attributes. "
@@ -37,7 +38,7 @@ class PreferStrEnumAlias(Rule):
             "wildcard imports and declared Python minima before 3.11, which have no "
             "StrEnum, are excluded. An alias with exactly the values of a StrEnum "
             "in the same root package is left to typing/literal-duplicates-enum. "
-            "Evidence lists the compared values and defaults separately. "
+            "Evidence names both modules and lists defaults, returns and comparisons separately. "
             "The rule cannot tell that a plain "
             "state: str field carries the same values, and it does not find raw "
             "string comparisons that remain after a migration."
@@ -74,17 +75,16 @@ class PreferStrEnumAlias(Rule):
             "fields declared as str that carry the same values. Keep the exact "
             "strings as member values. Check defaults, constructors, persisted "
             "events, configuration schemas and the policy for unknown input before "
-            "changing a public type: an annotation does not convert an incoming "
+            "changing a public type. An annotation does not convert an incoming "
             "string, and StrEnum(value) raises on an unknown one. Keep the alias "
             "where a library or protocol defines the values, where they are the "
-            "names of attributes, or where the boundary must accept future ones, "
-            "and suppress the finding with that reason: a library parameter typed "
-            "as its own Literal does not accept the enum. No automatic rewrite is "
-            "performed."
+            "names of attributes, or where the boundary must accept future ones. "
+            "A library parameter typed as its own Literal may reject the enum. "
+            "No automatic rewrite is performed."
         ),
         canonical=(
-            "Consider a StrEnum for project-owned strings compared directly "
-            "with parameters typed by a shared Literal alias"
+            "Consider a StrEnum when one module supplies a project-owned Literal "
+            "value and another compares a different value of that alias"
         ),
         config=("rules", "overrides", "project.python_version"),
         smell="The project owns the values, and modules that share them spell them as raw strings.",

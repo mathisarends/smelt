@@ -1554,7 +1554,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "Code compares a shared string Literal alias with raw values.",
+    "summary": "One module supplies a raw value of a Literal alias and another compares a different value.",
     "activation": null
   },
   {
