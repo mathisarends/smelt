@@ -91,6 +91,7 @@
 | [modeling/prefer-error-name](modeling/prefer-error-name.md) | modeling | explicit | error |
 | [modeling/prefer-project-base-class](modeling/prefer-project-base-class.md) | modeling | policy | warning |
 | [modeling/prefer-str-enum-discriminator](modeling/prefer-str-enum-discriminator.md) | modeling | explicit | hint |
+| [modeling/prefer-str-enum-dispatch](modeling/prefer-str-enum-dispatch.md) | modeling | explicit | hint |
 | [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit | hint |
 | [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy | hint |
 | [pydantic/forbidden-settings-default](pydantic/forbidden-settings-default.md) | pydantic | explicit | warning |

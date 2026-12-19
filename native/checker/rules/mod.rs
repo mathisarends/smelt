@@ -59,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 129] = [
+pub const PORTED: [&str; 130] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -109,6 +109,7 @@ pub const PORTED: [&str; 129] = [
     "typing/implicit-keyword-contract",
     "typing/prefer-named-mapping-key",
     "typing/prefer-narrow-string-parameter",
+    "modeling/prefer-str-enum-dispatch",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "api/excess-package-import-paths",

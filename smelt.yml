@@ -182,6 +182,7 @@ rules:
   modeling/prefer-error-name: error
   modeling/prefer-project-base-class: error
   modeling/prefer-str-enum-discriminator: hint
+  modeling/prefer-str-enum-dispatch: hint
   modeling/redundant-str-enum-value: warning
   modeling/str-enum-value-convention: warning
 
