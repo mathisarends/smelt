@@ -1,5 +1,5 @@
 //! modeling/prefer-str-enum-alias: a named `Literal` of string values that several modules
-//! use as a type.
+//! use as a type and compare directly with raw strings.
 use super::enum_values::string_enums;
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{
@@ -9,7 +9,8 @@ use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::nodes::{parse_eval, subscript_parts, walk_statements};
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
-use ruff_python_ast::{Expr, ExprSubscript, Operator, Stmt, StmtFunctionDef};
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{CmpOp, Expr, ExprSubscript, Operator, Pattern, Stmt, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextRange};
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -17,6 +18,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 const MIN_VALUES: usize = 3;
 const MIN_MODULES: usize = 2;
 const MAX_USES: usize = 5;
+const MIN_SPELLED_VALUES: usize = 2;
 /// `enum.StrEnum` is new in Python 3.11.
 const STR_ENUM: (u64, u64) = (3, 11);
 const TYPE_ALIASES: [&str; 2] = ["typing.TypeAlias", "typing_extensions.TypeAlias"];
@@ -36,6 +38,8 @@ struct Alias<'a> {
 /// One place that uses an alias as a type.
 struct Use {
     alias: usize,
+    default: Option<String>,
+    compared: BTreeSet<String>,
     module: usize,
     range: TextRange,
 }
@@ -61,7 +65,15 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .zip(uses(context, &aliases))
         .filter(|(_, uses)| {
             let modules: HashSet<usize> = uses.iter().map(|item| item.module).collect();
-            modules.len() >= MIN_MODULES
+            if modules.len() < MIN_MODULES || uses.iter().all(|item| item.compared.is_empty()) {
+                return false;
+            }
+            // One repeated default or a single sentinel check is weak evidence.
+            let spelled: HashSet<_> = uses
+                .iter()
+                .flat_map(|item| item.default.iter().chain(&item.compared))
+                .collect();
+            spelled.len() >= MIN_SPELLED_VALUES
         })
         .collect();
     if shared.is_empty() {
@@ -101,6 +113,8 @@ fn finding(
     let (end_line, end_column) = parsed.text.position(usize::from(alias.range.end()));
     uses.sort_by_key(|item| {
         (
+            item.compared.is_empty(),
+            item.default.is_none(),
             &context.sources[item.module].0.path,
             usize::from(item.range.start()),
         )
@@ -118,9 +132,11 @@ fn finding(
             json!({"path": source.path, "line": line, "column": column + 1})
         })
         .collect();
+    let compared: BTreeSet<_> = uses.iter().flat_map(|item| &item.compared).collect();
+    let defaults: BTreeSet<_> = uses.iter().flat_map(|item| &item.default).collect();
     StructureFinding {
         message: format!(
-            "{} declares {} string values used as a type in {} modules",
+            "{} declares {} string values used as a type in {} modules, with raw string comparisons",
             alias.name,
             alias.values.len(),
             modules.len()
@@ -134,6 +150,8 @@ fn finding(
             "alias": alias.name,
             "values": alias.values,
             "modules": modules,
+            "compared": compared,
+            "defaults": defaults,
             "uses": listed,
             "uses_truncated": uses.len() > listed.len(),
             "python": context.targets.for_path(&file.absolute).to_json(),
@@ -231,6 +249,7 @@ fn uses(context: &StructureContext<'_>, aliases: &[Alias<'_>]) -> Vec<Vec<Use>> 
             let mut collector = UseCollector {
                 definitions,
                 by_name: &by_name,
+                aliases,
                 module,
                 parsed,
                 counts: None,
@@ -253,6 +272,7 @@ struct UseCollector<'a> {
     definitions: &'a Definitions<'a>,
     /// The canonical name of each alias.
     by_name: &'a HashMap<String, usize>,
+    aliases: &'a [Alias<'a>],
     module: usize,
     parsed: &'a ParsedSource,
     /// Counted for the first annotation that names an alias; most modules have none.
@@ -265,7 +285,7 @@ impl UseCollector<'_> {
         match statement {
             Stmt::FunctionDef(node) => self.function(node),
             Stmt::AnnAssign(node) => {
-                self.annotation(&node.annotation, None);
+                self.typed_value(&node.annotation, node.value.as_deref());
                 if let Some(value) = &node.value
                     && self
                         .definitions
@@ -287,14 +307,65 @@ impl UseCollector<'_> {
     }
 
     fn function(&mut self, node: &StmtFunctionDef) {
-        for parameter in &*node.parameters {
-            if let Some(annotation) = parameter.annotation() {
+        let mut bound = None;
+        for parameter in node
+            .parameters
+            .posonlyargs
+            .iter()
+            .chain(&node.parameters.args)
+            .chain(&node.parameters.kwonlyargs)
+        {
+            let Some(annotation) = parameter.parameter.annotation.as_deref() else {
+                continue;
+            };
+            let Some(index) = self.typed_value(annotation, parameter.default.as_deref()) else {
+                continue;
+            };
+            let name = parameter.parameter.name.as_str();
+            let counts =
+                bound.get_or_insert_with(|| BindingCounts::direct_of_statements(&node.body));
+            if counts.get(name) == 0 {
+                let item = &mut self.found[index];
+                Comparisons {
+                    name,
+                    values: &self.aliases[item.alias].values,
+                    found: &mut item.compared,
+                }
+                .visit_body(&node.body);
+            }
+        }
+        for parameter in [&node.parameters.vararg, &node.parameters.kwarg]
+            .into_iter()
+            .flatten()
+        {
+            if let Some(annotation) = &parameter.annotation {
                 self.annotation(annotation, None);
             }
         }
         if let Some(returns) = &node.returns {
             self.annotation(returns, None);
         }
+    }
+
+    /// Nested aliases count as type uses, but a list of states is not itself a state.
+    fn typed_value(&mut self, annotation: &Expr, default: Option<&Expr>) -> Option<usize> {
+        let index = self.found.len();
+        self.annotation(annotation, None);
+        let item = self.found.get_mut(index)?;
+        if !direct_annotation(annotation) {
+            return None;
+        }
+        if let Some(Expr::StringLiteral(text)) = default {
+            let value = text.value.to_str();
+            if self.aliases[item.alias]
+                .values
+                .iter()
+                .any(|known| known == value)
+            {
+                item.default = Some(value.to_owned());
+            }
+        }
+        Some(index)
     }
 
     /// Record the aliases in a type expression; `quoted` is the range of the string it was
@@ -354,9 +425,101 @@ impl UseCollector<'_> {
         if counts.get(root) == 1 && counts.get("*") == 0 {
             self.found.push(Use {
                 alias,
+                default: None,
+                compared: BTreeSet::new(),
                 module: self.module,
                 range,
             });
         }
+    }
+}
+
+fn direct_annotation(annotation: &Expr) -> bool {
+    match annotation {
+        Expr::Name(_) | Expr::Attribute(_) => true,
+        Expr::StringLiteral(text) => {
+            parse_eval(text.value.to_str()).is_some_and(|parsed| direct_annotation(parsed.expr()))
+        }
+        Expr::BinOp(node) if node.op == Operator::BitOr => {
+            (node.left.is_none_literal_expr() && direct_annotation(&node.right))
+                || (node.right.is_none_literal_expr() && direct_annotation(&node.left))
+        }
+        _ => false,
+    }
+}
+
+/// Comparisons on the annotated parameter itself, within its defining function.
+struct Comparisons<'a> {
+    name: &'a str,
+    values: &'a [String],
+    found: &'a mut BTreeSet<String>,
+}
+
+impl Comparisons<'_> {
+    fn subject(&self, expr: &Expr) -> bool {
+        matches!(expr, Expr::Name(name) if name.id == self.name)
+    }
+
+    fn literal(&mut self, expr: &Expr) {
+        if let Expr::StringLiteral(text) = expr {
+            let value = text.value.to_str();
+            if self.values.iter().any(|known| known == value) {
+                self.found.insert(value.to_owned());
+            }
+        }
+    }
+
+    fn pattern(&mut self, pattern: &Pattern) {
+        match pattern {
+            Pattern::MatchValue(node) => self.literal(&node.value),
+            Pattern::MatchOr(node) => {
+                for part in &node.patterns {
+                    self.pattern(part);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl<'a> Visitor<'a> for Comparisons<'_> {
+    fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        match stmt {
+            Stmt::ClassDef(_) | Stmt::FunctionDef(_) => return,
+            Stmt::Match(node) if self.subject(&node.subject) => {
+                for case in &node.cases {
+                    self.pattern(&case.pattern);
+                }
+            }
+            _ => {}
+        }
+        visitor::walk_stmt(self, stmt);
+    }
+
+    fn visit_expr(&mut self, expr: &'a Expr) {
+        if matches!(expr, Expr::Lambda(_)) {
+            return;
+        }
+        if let Expr::Compare(node) = expr
+            && let [left, right] = &*node.operands
+        {
+            match &*node.ops {
+                [CmpOp::Eq | CmpOp::NotEq] if self.subject(left) => self.literal(right),
+                [CmpOp::Eq | CmpOp::NotEq] if self.subject(right) => self.literal(left),
+                [CmpOp::In | CmpOp::NotIn] if self.subject(left) => {
+                    let values = match right {
+                        Expr::Tuple(node) => &node.elts,
+                        Expr::List(node) => &node.elts,
+                        Expr::Set(node) => &node.elts,
+                        _ => return visitor::walk_expr(self, expr),
+                    };
+                    for value in values {
+                        self.literal(value);
+                    }
+                }
+                _ => {}
+            }
+        }
+        visitor::walk_expr(self, expr);
     }
 }

@@ -13,15 +13,19 @@ mod file_naming;
 mod foreign_reexports;
 mod import_style;
 mod instructions;
+mod key_lookups;
 mod keyword_contracts;
 mod layout;
 mod literal_aliases;
 mod literal_types;
+mod mapping_keys;
 mod members;
 mod module_symbols;
 mod naming;
+mod narrow_strings;
 mod navigation;
 pub mod package_imports;
+mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
 mod required_modules;
@@ -54,7 +58,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 35] = [
+pub const STRUCTURE_RULES: [&str; 39] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -78,10 +82,14 @@ pub const STRUCTURE_RULES: [&str; 35] = [
     "modeling/forbidden-class-affix",
     "modeling/duplicate-class-name",
     "modeling/prefer-error-name",
+    "modeling/excess-literal-key-lookups",
+    "modeling/parallel-mapping-fields",
     "modeling/prefer-str-enum-alias",
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
+    "typing/prefer-named-mapping-key",
+    "typing/prefer-narrow-string-parameter",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
@@ -137,9 +145,12 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 4] = [
+const DEFINITION_RULES: [&str; 7] = [
+    "modeling/excess-literal-key-lookups",
+    "modeling/parallel-mapping-fields",
     "modeling/prefer-str-enum-alias",
     "typing/implicit-keyword-contract",
+    "typing/prefer-named-mapping-key",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
 ];
@@ -276,7 +287,11 @@ fn rule_findings<'r>(
             "modeling/prefer-error-name" => error_names::check(context),
             "modeling/prefer-str-enum-alias" => literal_aliases::check(context),
             "tests/misplaced-test" => test_location::check(context),
+            "modeling/excess-literal-key-lookups" => key_lookups::check(context),
+            "modeling/parallel-mapping-fields" => parallel_mappings::check(context),
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
+            "typing/prefer-named-mapping-key" => mapping_keys::check(context),
+            "typing/prefer-narrow-string-parameter" => narrow_strings::check(context),
             "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),

@@ -11,7 +11,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("modeling/prefer-str-enum-alias",))
 CONTRACTS = """
     from typing import Literal
@@ -28,6 +28,13 @@ WORKER = """
     class Export:
         state: ExportState = "queued"
     """
+COMPARING_WORKER = (
+    WORKER
+    + """
+    def waiting(state: ExportState) -> bool:
+        return state == "running"
+    """
+)
 EVENTS = """
     from dataclasses import dataclass
 
@@ -72,10 +79,12 @@ def test_reports_an_alias_that_two_modules_use_as_a_type(tmp_path: Path) -> None
     assert (finding.end_line, finding.end_column) == (3, 70)
     assert finding.source_module == "app.contracts"
     assert finding.message == (
-        "ExportState declares 4 string values used as a type in 2 modules"
+        "ExportState declares 4 string values used as a type in 2 modules, with raw string comparisons"
     )
     assert finding.expected is not None
     assert finding.expected["alias"] == "ExportState"
+    assert finding.expected["defaults"] == ["queued"]
+    assert finding.expected["compared"] == ["finished"]
     assert finding.expected["values"] == ["queued", "running", "finished", "failed"]
     assert finding.expected["modules"] == ["app.display", "app.worker"]
     assert finding.expected["uses"] == [
@@ -101,7 +110,14 @@ def test_reports_an_alias_that_two_modules_use_as_a_type(tmp_path: Path) -> None
     ],
 )
 def test_supported_alias_definitions(tmp_path: Path, contracts: str) -> None:
-    root = _project(tmp_path, {"app/contracts.py": contracts})
+    root = _project(
+        tmp_path,
+        {
+            "app/contracts.py": contracts,
+            "app/display.py": DISPLAY.replace("finished", "b"),
+            "app/worker.py": WORKER.replace("queued", "a"),
+        },
+    )
 
     [finding] = violations(root, OPTIONS)
 
@@ -127,7 +143,9 @@ def test_supported_alias_definitions(tmp_path: Path, contracts: str) -> None:
     ],
 )
 def test_supported_uses(tmp_path: Path, display: str) -> None:
-    root = _project(tmp_path, {"app/display.py": display})
+    root = _project(
+        tmp_path, {"app/display.py": display, "app/worker.py": COMPARING_WORKER}
+    )
 
     [finding] = violations(root, OPTIONS)
 
@@ -139,6 +157,7 @@ def test_follows_re_exports(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         {
+            "app/worker.py": COMPARING_WORKER,
             "app/__init__.py": "from app.contracts import ExportState as State\n__all__ = ['State']\n",
             "app/display.py": "from app import State\ndef f(state: State) -> None: ...",
         },
@@ -161,7 +180,7 @@ def test_counts_the_defining_module_only_when_it_annotates_with_the_alias(
         root,
         {
             "app/contracts.py": CONTRACTS
-            + "\n    def parse(text: str) -> ExportState: ...\n"
+            + "\n    def ready(state: ExportState) -> bool: return state == 'finished'\n"
         },
     )
 
@@ -190,6 +209,7 @@ def test_other_references_are_no_type_uses(tmp_path: Path, display: str) -> None
         tmp_path,
         {
             "app/display.py": display,
+            "app/worker.py": COMPARING_WORKER,
             "app/other.py": "from typing import Literal\nExportState = Literal['x', 'y', 'z']\n",
         },
     )
@@ -202,6 +222,7 @@ def test_uses_in_tests_do_not_count(tmp_path: Path) -> None:
         tmp_path,
         {
             "app/display.py": "",
+            "app/worker.py": COMPARING_WORKER,
             "tests/test_worker.py": DISPLAY,
         },
     )
@@ -251,6 +272,7 @@ def test_aliases_with_the_same_name_are_resolved_separately(tmp_path: Path) -> N
         tmp_path,
         {
             "app/other.py": CONTRACTS,
+            "app/worker.py": COMPARING_WORKER,
             "app/display.py": DISPLAY.replace("app.contracts", "app.other"),
         },
     )
@@ -287,12 +309,15 @@ def test_bounds_the_listed_uses(tmp_path: Path) -> None:
     display = "from app.contracts import ExportState\n" + "\n".join(
         f"def show_{index}(state: ExportState) -> None: ..." for index in range(6)
     )
-    root = _project(tmp_path, {"app/display.py": display})
+    root = _project(
+        tmp_path, {"app/display.py": display, "app/worker.py": COMPARING_WORKER}
+    )
 
     [finding] = violations(root, OPTIONS)
 
     assert finding.expected is not None
     assert len(finding.expected["uses"]) == 5
+    assert finding.expected["uses"][0]["path"] == "app/worker.py"
     assert finding.expected["uses_truncated"] is True
 
 
@@ -329,3 +354,85 @@ def test_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
 
     assert outcome.report.violations == []
     assert outcome.report.suppressed == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return True",
+        'return state == "queued"',
+        'return state == "unrecognized"',
+        'return other == "finished"',
+        'state = other\n    return state == "finished"',
+        'def nested(): return state == "finished"\n    return nested()',
+        'return (lambda: state == "finished")()',
+    ],
+)
+def test_requires_distinct_values_and_a_comparison_on_the_typed_parameter(
+    tmp_path: Path, body: str
+) -> None:
+    display = (
+        "from app.contracts import ExportState\n"
+        f"def ready(state: ExportState, other: str) -> bool:\n    {body}\n"
+    )
+    root = _project(tmp_path, {"app/display.py": display})
+    assert not violations(root, OPTIONS)
+
+
+def test_two_defaults_do_not_make_a_pass_through_alias_actionable(
+    tmp_path: Path,
+) -> None:
+    display = 'from app.contracts import ExportState\ndef f(state: ExportState = "finished"): ...'
+    root = _project(tmp_path, {"app/display.py": display})
+    assert not violations(root, OPTIONS)
+
+
+@pytest.mark.parametrize(
+    "annotation", ["list[State]", "State | str", "dict[str, State]"]
+)
+def test_container_or_open_type_is_not_a_direct_subject(
+    tmp_path: Path, annotation: str
+) -> None:
+    display = (
+        "from app.contracts import ExportState as State\n"
+        f'def show(v: {annotation}): return v == "finished"'
+    )
+    root = _project(tmp_path, {"app/display.py": display})
+    assert not violations(root, OPTIONS)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'return "running" == item or item != "failed"',
+        'return item in {"failed", "running"}',
+        'return item not in ("running", "failed")',
+        'match item:\n        case "running" | "failed": return True',
+    ],
+)
+def test_compares_a_renamed_quoted_alias_without_defaults(
+    tmp_path: Path, body: str
+) -> None:
+    display = (
+        "from app.contracts import ExportState as State\n"
+        f'def show(item: "State | None"):\n    {body}'
+    )
+    root = _project(
+        tmp_path,
+        {"app/display.py": display, "app/worker.py": WORKER.replace(' = "queued"', "")},
+    )
+    [finding] = violations(root, OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["compared"] == ["failed", "running"]
+    assert finding.expected["defaults"] == []
+
+
+def test_typed_default_and_comparison_can_share_a_function(tmp_path: Path) -> None:
+    display = DISPLAY.replace("state: ExportState", 'state: ExportState = "running"')
+    root = _project(
+        tmp_path,
+        {"app/display.py": display, "app/worker.py": WORKER.replace(' = "queued"', "")},
+    )
+    [finding] = violations(root, OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["defaults"] == ["running"]

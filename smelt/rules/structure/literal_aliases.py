@@ -10,7 +10,7 @@ class PreferStrEnumAlias(Rule):
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
-        summary="Several modules use one Literal alias of three or more strings as a type.",
+        summary="Code compares a shared string Literal alias with raw values.",
         rationale=(
             "A Literal alias that producers and consumers share is a closed "
             "vocabulary without names. An event between them that declares "
@@ -18,7 +18,14 @@ class PreferStrEnumAlias(Rule):
             "fallback branch without an error. This opt-in review reports a "
             "top-level alias once, at its definition, when it holds at least three "
             "distinct strings and nothing else and at least two production modules "
-            "use it as a type. It reads type statements, explicit TypeAlias "
+            "use it as a type. At least two different alias values must appear "
+            "in comparisons or as defaults on directly annotated parameters, "
+            "variables or fields. At least one must be compared with a directly "
+            "annotated parameter in its own function using ==, !=, in, not in "
+            "or a match case. The rule accepts quoted annotations and unions "
+            "with None. It skips parameters rebound in the function and does "
+            "not follow values through assignments, calls or attributes. "
+            "It reads type statements, explicit TypeAlias "
             "annotations and plain assignments of Literal from typing or "
             "typing_extensions. A use is a parameter, return, variable or field "
             "annotation, also quoted, inside another type or in another type alias, "
@@ -30,7 +37,8 @@ class PreferStrEnumAlias(Rule):
             "wildcard imports and declared Python minima before 3.11, which have no "
             "StrEnum, are excluded. An alias with exactly the values of a StrEnum "
             "in the same root package is left to typing/literal-duplicates-enum. "
-            "The finding covers the shared alias only. It cannot tell that a plain "
+            "Evidence lists the compared values and defaults separately. "
+            "The rule cannot tell that a plain "
             "state: str field carries the same values, and it does not find raw "
             "string comparisons that remain after a migration."
         ),
@@ -75,11 +83,11 @@ class PreferStrEnumAlias(Rule):
             "performed."
         ),
         canonical=(
-            "Name a closed set of strings that several modules share in a StrEnum, "
-            "not in a Literal alias"
+            "Consider a StrEnum for project-owned strings compared directly "
+            "with parameters typed by a shared Literal alias"
         ),
         config=("rules", "overrides", "project.python_version"),
         smell="The project owns the values, and modules that share them spell them as raw strings.",
-        no_smell="Keep an alias whose values a library or protocol defines or that must accept future ones; suppress it with that reason.",
+        no_smell="Keep aliases used only to pass values through or to describe library and protocol contracts.",
         repair="Name the values in a shared StrEnum, annotate with it and compare with its members.",
     )
