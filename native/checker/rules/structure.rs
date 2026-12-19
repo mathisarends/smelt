@@ -20,6 +20,7 @@ mod mapping_keys;
 mod members;
 mod module_symbols;
 mod naming;
+mod narrow_strings;
 mod navigation;
 pub mod package_imports;
 mod parameter_groups;
@@ -53,7 +54,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 35] = [
+pub const STRUCTURE_RULES: [&str; 36] = [
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
@@ -81,6 +82,7 @@ pub const STRUCTURE_RULES: [&str; 35] = [
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
     "typing/prefer-named-mapping-key",
+    "typing/prefer-narrow-string-parameter",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
@@ -274,6 +276,7 @@ fn rule_findings<'r>(
             "tests/misplaced-test" => test_location::check(context),
             "typing/implicit-keyword-contract" => keyword_contracts::check(context),
             "typing/prefer-named-mapping-key" => mapping_keys::check(context),
+            "typing/prefer-narrow-string-parameter" => narrow_strings::check(context),
             "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),

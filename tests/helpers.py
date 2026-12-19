@@ -28,6 +28,7 @@ RULES_SINCE_V3 = frozenset(
         "tests/real-time-wait",
         "tests/stubbed-subject",
         "typing/prefer-named-mapping-key",
+        "typing/prefer-narrow-string-parameter",
         "typing/untyped-dict-field",
         "typing/untyped-dict-return",
     }

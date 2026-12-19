@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`typing/prefer-narrow-string-parameter`](docs/rules/typing/prefer-narrow-string-parameter.md)
+  reports a private method that compares a `str` parameter with string literals
+  when every call passes it one of at least three distinct literals, such as
+  `self._move("OPEN")`, `"CLOSE"` and `"STOP"`. Annotate the parameter with a
+  `Literal` or `StrEnum` of the supported values. Calls with a variable, a
+  default or unpacking, escaped or foreign references and subclassed classes
+  stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
 - `modeling/anonymous-tuple-record` now reads the parameters of a project's own
   `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
   parameter names it: `tuple[float, float] in parameter reconnect_backoff

@@ -122,6 +122,7 @@
 | [typing/literal-duplicates-enum](typing/literal-duplicates-enum.md) | typing | explicit | hint |
 | [typing/prefer-inline-type-parameters](typing/prefer-inline-type-parameters.md) | typing | explicit | hint |
 | [typing/prefer-named-mapping-key](typing/prefer-named-mapping-key.md) | typing | explicit | hint |
+| [typing/prefer-narrow-string-parameter](typing/prefer-narrow-string-parameter.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
 | [typing/untyped-dict-field](typing/untyped-dict-field.md) | typing | explicit | warning |
