@@ -63,6 +63,10 @@ Imported Markdown files count too. Files already over the budget can go into
 debt; see
 [docs/excess-instruction-words](rules/docs/excess-instruction-words.md).
 
+To give each skill or guide its own word limit, set
+[document budgets](configuration.md#document-word-budgets). These count the
+words in each file independently of imported instructions.
+
 ## Keep a deliberate public API
 
 visibility/prefer-private-symbol means no external use was observed in the analyzed code. It does not prove

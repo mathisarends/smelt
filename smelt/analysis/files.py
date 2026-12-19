@@ -115,7 +115,7 @@ class FileIndex:
     test_support: Mapping[str, TestFile] = field(default_factory=_no_files)
     missing_root_packages: tuple[str, ...] = ()
     yaml_paths: tuple[str, ...] = ()
-    instruction_paths: tuple[str, ...] = ()
+    document_paths: tuple[str, ...] = ()
     store: SourceStore = field(default_factory=SourceStore, repr=False)
     _reader: _SourceReader = field(init=False, repr=False, compare=False)
 
@@ -141,6 +141,7 @@ class FileIndex:
                 "yaml": naming.yaml_extension is not None
                 or naming.compose_basename is not None,
                 "instructions": config.max_instruction_words is not None,
+                "document_budgets": config.docs.budgets,
             },
         )
         if "error" in inventory:
@@ -189,7 +190,7 @@ class FileIndex:
             test_support=MappingProxyType(test_support),
             missing_root_packages=tuple(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
-            instruction_paths=tuple(inventory.get("instruction_paths", ())),
+            document_paths=tuple(inventory.get("document_paths", ())),
             store=store,
         )
 
@@ -234,4 +235,4 @@ class FileIndex:
     def all_check_paths(self) -> Iterator[str]:
         yield from self.all_python_paths()
         yield from self.yaml_paths
-        yield from self.instruction_paths
+        yield from self.document_paths

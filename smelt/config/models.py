@@ -994,6 +994,35 @@ class MemberConfig(FrozenInputModel):
         return _check_rule_keys(values)
 
 
+class DocsConfig(FrozenInputModel):
+    budgets: dict[str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]] = Field(
+        default_factory=dict,
+        description="Project-relative file globs and word limits. The lowest matching limit applies to each file.",
+    )
+
+    @field_validator("budgets")
+    @classmethod
+    def _document_patterns(cls, values: dict[str, int]) -> dict[str, int]:
+        budgets: dict[str, int] = {}
+        for raw, maximum in values.items():
+            glob = raw.strip().replace("\\", "/")
+            pattern = posixpath.normpath(glob)
+            if (
+                pattern == "."
+                or glob.startswith("/")
+                or re.match(r"^[A-Za-z]:", glob)
+                or ".." in glob.split("/")
+                or glob.endswith("/")
+            ):
+                raise ValueError(
+                    "document budgets need project-relative file globs without '..'"
+                )
+            if pattern in budgets:
+                raise ValueError(f'duplicate document glob "{pattern}"')
+            budgets[pattern] = maximum
+        return budgets
+
+
 class SmeltConfig(FrozenInputModel):
     version: ConfigVersion
     project: ProjectConfig
@@ -1001,6 +1030,7 @@ class SmeltConfig(FrozenInputModel):
     style: StyleConfig = Field(default_factory=StyleConfig)
     overrides: dict[str, StyleOverride] = Field(default_factory=dict)
     tests: TestsConfig = Field(default_factory=TestsConfig)
+    docs: DocsConfig = Field(default_factory=DocsConfig)
     rules: dict[str, RuleSetting] = Field(
         default_factory=dict,
         description="Enable individual checks by full name. on uses the catalog severity and off disables the check. Families and ALL can only disable or cap active rules.",

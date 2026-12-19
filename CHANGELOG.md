@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set [`docs.budgets`](docs/configuration.md#document-word-budgets) to enable
+  [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
+  Each matching file gets its own limit. The existing instruction budget
+  still measures what agents load through `@` imports.
+
 - The bundled Smelt skill now points to the project's effective policy and
   offline guides for rule details. It keeps the commands for editing, reviewing
   and checking a commit in one short workflow.

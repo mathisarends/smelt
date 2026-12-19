@@ -102,6 +102,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.router_names:RedundantRouterName",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
     "smelt.rules.structure.file_naming:FileNameConvention",
+    "smelt.rules.structure.documents:ExcessDocumentWords",
     "smelt.rules.structure.instructions:ExcessInstructionWords",
     "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",
     "smelt.rules.structure.callables:PreferCallableInstance",

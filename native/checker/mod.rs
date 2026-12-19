@@ -287,6 +287,8 @@ struct FilesRequest {
     /// Whether an instruction budget reads the agent instruction files.
     #[serde(default)]
     instructions: bool,
+    #[serde(default)]
+    document_budgets: std::collections::BTreeMap<String, u64>,
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,
@@ -305,6 +307,8 @@ pub fn serve_files() -> i32 {
         })
         .and_then(|request| {
             let project = config::Project {
+                instructions: request.instructions,
+                document_budgets: request.document_budgets,
                 root_packages: request.root_packages,
                 source_roots: request.source_roots,
                 test_roots: request.test_roots,
@@ -315,7 +319,7 @@ pub fn serve_files() -> i32 {
                 workspace_layout: None,
             };
             let files = FileIndex::scan(&request.root, &project)?;
-            let mut inventory = files.inventory(request.yaml, request.instructions);
+            let mut inventory = files.inventory(request.yaml);
             if request.member_edges {
                 inventory["member_edges"] = json!(member_edges(&files, &project.root_packages)?);
             }
@@ -492,7 +496,7 @@ fn baseline_findings(
             && files.tests.is_empty()
             && files.test_support.is_empty()
             && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
-            && (request.max_instruction_words.is_none() || files.instruction_paths().is_empty())
+            && files.document_paths().is_empty()
         {
             return Ok(Vec::new());
         }
@@ -1229,8 +1233,10 @@ fn check_files(
     if request.file_naming.checks_yaml() {
         paths.extend_from_slice(files.yaml_paths());
     }
-    if request.max_instruction_words.is_some() {
-        paths.extend_from_slice(files.instruction_paths());
+    if !files.document_paths().is_empty() {
+        paths.extend_from_slice(files.document_paths());
+        paths.sort_unstable();
+        paths.dedup();
     }
     Ok(Outcome {
         violations: report,
@@ -1242,10 +1248,7 @@ fn check_files(
         paths,
         digests,
         baseline: None,
-        files: files.inventory(
-            request.file_naming.checks_yaml(),
-            request.max_instruction_words.is_some(),
-        ),
+        files: files.inventory(request.file_naming.checks_yaml()),
         ownership_issues,
         features,
     })

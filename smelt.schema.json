@@ -186,6 +186,23 @@
       ],
       "type": "string"
     },
+    "DocsConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "budgets": {
+          "additionalProperties": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Project-relative file globs and word limits. The lowest matching limit applies to each file.",
+          "title": "Budgets",
+          "type": "object"
+        }
+      },
+      "title": "DocsConfig",
+      "type": "object"
+    },
     "ErrorPolicy": {
       "additionalProperties": false,
       "properties": {
@@ -4902,6 +4919,22 @@
             "hint"
           ]
         },
+        "docs/excess-document-words": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "min_keys": false
+          },
+          "title": "docs/excess-document-words: A document exceeds the word budget set for its path.",
+          "description": "A document exceeds the word budget set for its path. A short entry point lets readers find the guidance they need. Set a limit for each kind of document in docs.budgets. Paths are relative to the project root. * matches within a path segment and **/ matches zero or more directories. The lowest matching limit applies once per file. Smelt counts whitespace-separated words in the file itself, including examples and front matter. It does not follow links or @imports. Use docs/excess-instruction-words to budget imported instructions separately. Changed checks and debt track each started block of 50 excess words. Repair: Remove repeated guidance and move detailed examples into a linked reference. Keep decisions specific to the project.",
+          "markdownDescription": "**docs/excess-document-words**\n\nA document exceeds the word budget set for its path.\n\nA short entry point lets readers find the guidance they need. Set a limit for each kind of document in docs.budgets. Paths are relative to the project root. * matches within a path segment and **/ matches zero or more directories. The lowest matching limit applies once per file. Smelt counts whitespace-separated words in the file itself, including examples and front matter. It does not follow links or @imports. Use docs/excess-instruction-words to budget imported instructions separately. Changed checks and debt track each started block of 50 excess words.\n\n**Problem**\n```yaml\ndocs:\n  budgets:\n    \"**/SKILL.md\": 500\n# smelt/skills/smelt/SKILL.md contains 1,643 words.\n```\n\n**Preferred**\n```yaml\ndocs:\n  budgets:\n    \"**/SKILL.md\": 500\n# The skill has 348 words and links to the rule catalog.\n```\n\nRemove repeated guidance and move detailed examples into a linked reference. Keep decisions specific to the project.\n\nRun `smelt explain docs/excess-document-words` for details.",
+          "examples": [
+            "error"
+          ]
+        },
         "docs/excess-instruction-words": {
           "$ref": "#/$defs/RuleSetting",
           "properties": {
@@ -6474,7 +6507,7 @@
         "docs": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "docs: every rule in the docs family",
-          "description": "docs: every rule in the docs family. Members: docs/excess-instruction-words. Disable or cap active rules; individual entries take precedence.",
+          "description": "docs: every rule in the docs family. Members: docs/excess-document-words, docs/excess-instruction-words. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -6490,7 +6523,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, docs/excess-instruction-words, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/unused-definition, dishka/redundant-provider, docs/excess-document-words, docs/excess-instruction-words, fastapi-canon/contract-in-router, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/missing-interface-docstring, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-discriminator, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/prefer-model, pydantic/prefer-secret-type, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8255,6 +8288,9 @@
     },
     "tests": {
       "$ref": "#/$defs/TestsConfig"
+    },
+    "docs": {
+      "$ref": "#/$defs/DocsConfig"
     },
     "rules": {
       "$ref": "#/$defs/RuleSettings"
