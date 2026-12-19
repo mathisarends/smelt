@@ -702,6 +702,48 @@ method escapes as a value, is reached from outside its class or belongs to a
 class that another class derives from. Public methods are not reported: they
 often accept open input such as device-defined modes.
 
+```yaml
+rules:
+  modeling/prefer-str-enum-dispatch: hint
+```
+
+[modeling/prefer-str-enum-dispatch](rules/modeling/prefer-str-enum-dispatch.md)
+reports branches that compare one name or attribute chain with at least three
+distinct string literals: an `if`/`elif` chain, consecutive `if` guards that
+return, raise, continue or break, or a `match` statement with string literals
+in at least two cases. One case accepting all values together stays quiet.
+The same root package must provide one of the following pieces of evidence.
+
+- Exactly one `StrEnum` contains all the values. It must be local or already
+  available through a direct, unconditional module-level import of the type or
+  its module. Multiple matches, missing imports and imports blocked by layer,
+  feature, composition, importer or package rules end the search.
+- Another function or module dispatches on the same set, in any order.
+- Calls in a different module pass every value at the same
+  positional argument of the same dotted name in one module and class scope.
+  Plain strings and paths such as `f"{base}/bridge/state"` with a common base
+  count separately. Matching names do not prove that the callees are identical.
+
+Dispatches on the same set of values in one module share a single hint.
+It points to the first dispatch and lists the other lines in source order.
+Different modules keep their own findings because import permissions and
+rule settings can differ.
+
+A decoder that checks
+`relative == "bridge/devices"` while a publisher spells the same topic drops a
+misspelled message into its fallback branch without an error. Name the
+recognized values in a `StrEnum` next to the protocol that owns them, and
+compare with its members. Keep `relative: str` and the fallback branch when the
+input stays open. A member compares equal to its string. When a project
+`StrEnum` already holds every compared value, the hint names it.
+
+A run of guards ends at any other statement, test or subject and at a guard
+that can fall through. Prefix, suffix and membership tests are not counted.
+Subjects annotated with a `Literal` or an enum already name their values. When
+both rules are enabled, a parameter that `typing/prefer-narrow-string-parameter`
+reports gets only that advice. Projects whose declared minimum is older than
+Python 3.11 have no `StrEnum` and are skipped.
+
 ## Type dispatch with match/case
 
 `idioms/prefer-match-type-dispatch` suggests reviewing longer positive

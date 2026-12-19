@@ -1,6 +1,6 @@
 //! Layer, feature, third-party, shared and composition-root boundaries.
 use super::{BoundaryImport, GraphContext, ImportFinding, import_violation, join, skip_import};
-use crate::checker::analysis::architecture::{ModuleInfo, ModuleKind};
+use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::stdlib::is_stdlib;
 use crate::checker::config::architecture::{ImporterPolicy, ThirdParty};
@@ -30,11 +30,11 @@ pub fn check_layers(
             continue;
         };
         let target = model.info(&detail.imported);
-        let Some(target_layer) = forbidden_layer(context, &source, target.as_deref()) else {
+        let Some(target_layer) = forbidden_layer(model, &source, target.as_deref()) else {
             continue;
         };
         let layer = source.layer.as_deref().unwrap_or_default();
-        let allowed = may_depend_on(context, layer);
+        let allowed = may_depend_on(model, layer);
         let via = if item.chain.is_empty() {
             ""
         } else {
@@ -56,9 +56,8 @@ pub fn check_layers(
     found
 }
 
-fn may_depend_on(context: &GraphContext<'_>, layer: &str) -> Vec<String> {
-    context
-        .model
+fn may_depend_on(model: &ArchitectureModel<'_>, layer: &str) -> Vec<String> {
+    model
         .config
         .layer(layer)
         .map(|layer| layer.may_depend_on.clone())
@@ -67,7 +66,7 @@ fn may_depend_on(context: &GraphContext<'_>, layer: &str) -> Vec<String> {
 
 /// The target's layer if `source` must not import `target`.
 fn forbidden_layer<'t>(
-    context: &GraphContext<'_>,
+    model: &ArchitectureModel<'_>,
     source: &ModuleInfo,
     target: Option<&'t ModuleInfo>,
 ) -> Option<&'t str> {
@@ -84,7 +83,7 @@ fn forbidden_layer<'t>(
     if source.feature != target.feature && !(source.central || target.central) {
         return None;
     }
-    if may_depend_on(context, source_layer)
+    if may_depend_on(model, source_layer)
         .iter()
         .any(|layer| layer == target_layer)
     {
@@ -127,6 +126,43 @@ pub(super) fn feature_pair<'a>(
     (from != to).then_some((from, to))
 }
 
+/// Layer and feature boundaries belong to the importing workspace member.
+pub(super) fn permits_dependency(
+    model: &ArchitectureModel<'_>,
+    importer: &str,
+    module: &str,
+) -> bool {
+    let part = model.part_for(importer);
+    let (Some(source), Some(target)) = (part.info(importer), part.info(module)) else {
+        return false;
+    };
+    if !part.owns(module)
+        || forbidden_layer(part, &source, Some(&target)).is_some()
+        || shared_feature(part, &source, &target).is_some()
+        || composition_leak(part, &source, &target)
+    {
+        return false;
+    }
+    forbidden_feature(part, &source, &target).is_none()
+}
+
+fn forbidden_feature<'a>(
+    model: &ArchitectureModel<'_>,
+    source: &'a ModuleInfo,
+    target: &'a ModuleInfo,
+) -> Option<(&'a str, &'a str)> {
+    let cross = &model.config.cross_feature;
+    if !cross.deny_by_default {
+        return None;
+    }
+    let (from, to) = feature_pair(source, target)?;
+    let layers = source.layer.as_deref().zip(target.layer.as_deref());
+    if layers.is_some_and(|(a, b)| cross.allows((from, a), (to, b))) {
+        return None;
+    }
+    Some((from, to))
+}
+
 pub fn check_cross_feature(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -149,18 +185,12 @@ pub fn check_cross_feature(
         ) else {
             continue;
         };
-        let Some((source_feature, target_feature)) = feature_pair(&source, &target) else {
+        let Some((source_feature, target_feature)) =
+            forbidden_feature(context.model, &source, &target)
+        else {
             continue;
         };
         let layers = source.layer.as_deref().zip(target.layer.as_deref());
-        if layers.is_some_and(|(source_layer, target_layer)| {
-            cross.allows(
-                (source_feature, source_layer),
-                (target_feature, target_layer),
-            )
-        }) {
-            continue;
-        }
         let pair = format!(
             "{} -> {}",
             source.layer.as_deref().unwrap_or("(feature root)"),
@@ -359,6 +389,20 @@ fn third_party_hint(context: &GraphContext<'_>, detail: &ImportDetail, layer: &s
     )
 }
 
+fn shared_feature<'t>(
+    model: &ArchitectureModel<'_>,
+    source: &ModuleInfo,
+    target: &'t ModuleInfo,
+) -> Option<&'t str> {
+    // The features root may re-export its features as their facade.
+    if source.kind != ModuleKind::Shared
+        && (!source.central || model.is_features_root(&source.name))
+    {
+        return None;
+    }
+    target.feature.as_deref().filter(|_| target.in_grid())
+}
+
 pub fn check_shared(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -376,15 +420,10 @@ pub fn check_shared(
         ) else {
             continue;
         };
-        let shared = source.kind == ModuleKind::Shared;
-        // The features root may re-export its features as their facade.
-        if !shared && (!source.central || context.model.is_features_root(&detail.importer)) {
-            continue;
-        }
-        let Some(feature) = target.feature.as_deref().filter(|_| target.in_grid()) else {
+        let Some(feature) = shared_feature(context.model, &source, &target) else {
             continue;
         };
-        let (kind, may_import) = if shared {
+        let (kind, may_import) = if source.kind == ModuleKind::Shared {
             ("shared", SHARED_MAY_IMPORT)
         } else {
             ("central", CENTRAL_MAY_IMPORT)
@@ -409,6 +448,17 @@ pub fn check_shared(
     found
 }
 
+fn composition_leak(
+    model: &ArchitectureModel<'_>,
+    source: &ModuleInfo,
+    target: &ModuleInfo,
+) -> bool {
+    source.kind != ModuleKind::CompositionRoot
+        && !source.wiring
+        && (target.kind == ModuleKind::CompositionRoot || target.wiring)
+        && !super::wiring_facade(model, source, target)
+}
+
 pub fn check_composition_root(
     rule: &CatalogRule,
     context: &GraphContext<'_>,
@@ -424,16 +474,10 @@ pub fn check_composition_root(
         let Some(source) = model.info(&detail.importer) else {
             continue;
         };
-        if source.kind == ModuleKind::CompositionRoot || source.wiring {
-            continue;
-        }
         let Some(target) = model.info(&detail.imported) else {
             continue;
         };
-        if target.kind != ModuleKind::CompositionRoot && !target.wiring {
-            continue;
-        }
-        if super::wiring_facade(model, &source, &target) {
+        if !composition_leak(model, &source, &target) {
             continue;
         }
         let label = if target.wiring {

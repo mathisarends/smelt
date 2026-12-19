@@ -128,6 +128,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.kwargs:ImplicitKeywordContract",
     "smelt.rules.structure.mapping_keys:PreferNamedMappingKey",
     "smelt.rules.structure.narrow_strings:PreferNarrowStringParameter",
+    "smelt.rules.structure.str_dispatch:PreferStrEnumDispatch",
     "smelt.rules.structure.untyped_fields:UntypedDictField",
     "smelt.rules.structure.untyped_returns:UntypedDictReturn",
     "smelt.rules.structure.delegates:RedundantPrivateDelegate",
