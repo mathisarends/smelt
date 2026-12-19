@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-19
+
+Entries marked **Compatibility** can change findings under an existing policy.
+
 - New opt-in [`modeling/prefer-str-enum-alias`](docs/rules/modeling/prefer-str-enum-alias.md)
   reports an alias such as `type ExportState = Literal["queued", "running", "finished"]`
   once when one module supplies a typed default, assignment or return value
@@ -20,11 +24,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
   Each matching file gets its own limit. The existing instruction budget
   still measures what agents load through `@` imports.
-
 - The bundled Smelt skill now points to the project's effective policy and
   offline guides for rule details. It keeps the commands for editing, reviewing
   and checking a commit in one short workflow.
-
 - Two opt-in hints review boolean conditions. [`complexity/excess-boolean-terms`](docs/rules/complexity/excess-boolean-terms.md)
   counts terms (default maximum 5). [`complexity/excess-boolean-nesting`](docs/rules/complexity/excess-boolean-nesting.md)
   counts switches between `and` and `or` along one path (default maximum 1).
@@ -104,8 +106,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   [#539](https://github.com/mathisarends/smelt/issues/539)
 - `smelt context --guide` names the configured docstring readers that keep
   docstrings under `docstrings: interfaces` and `forbid`.
-- The [importer guide](docs/architecture.md#restrict-direct-importers) and Smelt
-  skill now recommend omitting `reason` when `only` already explains the policy.
+- The [importer guide](docs/architecture.md#restrict-direct-importers) now
+  recommends omitting `reason` when `only` already explains the policy.
   Import checks are unchanged.
 
 ## [0.27.0] - 2026-12-18
@@ -2459,7 +2461,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/mathisarends/smelt/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/mathisarends/smelt/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/mathisarends/smelt/compare/v0.24.0...v0.25.0
