@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The bundled Smelt skill now points to the project's effective policy and
+  offline guides for rule details. It keeps the commands for editing, reviewing
+  and checking a commit in one short workflow.
+
 - New opt-in [`modeling/excess-literal-key-lookups`](docs/rules/modeling/excess-literal-key-lookups.md)
   reports a call that fills at least three named arguments with `get()` reads of
   three or more fixed keys of one mapping, such as
