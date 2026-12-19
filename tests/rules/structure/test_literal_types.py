@@ -186,7 +186,6 @@ def test_debt_detects_growth_and_replacement_inside_an_existing_group(
         root / "debt.json"
     )
     assert not violations(root, OPTIONS)
-    # Moving an accepted group does not create a new semantic occurrence.
     (root / "app/pointer.py").write_text("\n\n" + SOURCE, encoding="utf-8")
     assert not violations(root, OPTIONS)
     for changed in (
@@ -310,13 +309,10 @@ def test_lists_every_enum_with_the_same_values_and_reports_each_file(
 @pytest.mark.parametrize(
     "orders",
     [
-        # A subset or a superset is a different value set.
         'from typing import Literal\nside: Literal["buy"]\n',
         'from typing import Literal\nside: Literal["buy", "sell", "hold"]\n',
-        # Literal[Enum.MEMBER] already names the enum.
         "from typing import Literal\nfrom app.sides import OrderSide\n"
         "side: Literal[OrderSide.BUY, OrderSide.SELL]\n",
-        # Other member types only share their spelling.
         'from typing import Literal\nside: Literal[b"buy", b"sell"]\n',
         'side = ["buy", "sell"]\n',
     ],
@@ -328,15 +324,11 @@ def test_keeps_literals_with_other_value_sets(tmp_path: Path, orders: str) -> No
 @pytest.mark.parametrize(
     "sides",
     [
-        # Only StrEnum members are their string values.
         'from enum import Enum\nclass OrderSide(Enum):\n    BUY = "buy"\n    SELL = "sell"\n',
         'class OrderSide:\n    BUY = "buy"\n    SELL = "sell"\n',
-        # One value cannot be told apart from an unrelated constant.
         'from enum import StrEnum\nclass OrderSide(StrEnum):\n    BUY = "buy"\n',
-        # A computed member has an unknown value.
         "from enum import StrEnum\nclass OrderSide(StrEnum):\n"
         '    BUY = "buy"\n    SELL = "sell"\n    HOLD = label()\n',
-        # A custom generator can assign values unrelated to the member names.
         "from enum import StrEnum, auto\nclass OrderSide(StrEnum):\n"
         "    def _generate_next_value_(name, start, count, last_values):\n"
         "        return name.upper()\n"

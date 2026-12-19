@@ -70,6 +70,9 @@ style:
   imports: absolute
   private_modules: forbid
   future_annotations: when-needed
+  comments: forbid
+  docstrings: interfaces
+  module_docstrings: forbid
   reexports: all
   ordering: {fix: safe-only}
   file_naming:

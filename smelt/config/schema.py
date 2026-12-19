@@ -16,24 +16,20 @@ _MODELINE = re.compile(
 
 
 def schema_url(version: str) -> str:
-    """The schema published with a release; the main branch's for other builds."""
     if _RELEASE.fullmatch(version) is None:
         return SCHEMA_ID
     return f"https://raw.githubusercontent.com/mathisarends/smelt/v{version}/smelt.schema.json"
 
 
 def update_schema_url(text: str, version: str) -> str:
-    """Point an editor modeline at ``version``; other schema locations stay as written."""
     return _MODELINE.sub(lambda match: match[1] + schema_url(version), text)
 
 
 def config_json_schema() -> dict[str, Any]:
     schema = SmeltConfig.model_json_schema()
-    # Bases are policy fragments; required fields are checked after composition.
     schema.pop("required", None)
     for definition in schema.get("$defs", {}).values():
         definition.pop("required", None)
-    # An entry sets max, or explains its severity with a reason.
     schema["$defs"]["RuleOverride"]["anyOf"] = [
         *(
             {"required": [name]}
@@ -56,11 +52,9 @@ def config_json_schema() -> dict[str, Any]:
         ]
     }
     _describe_style_values(schema["$defs"])
-    # Member configs are separate files; the root never writes them inline.
     schema["properties"].pop("members", None)
     for name in ("MemberConfig", "MemberProjectConfig"):
         schema.get("$defs", {}).pop(name, None)
-    # Root and member files share the editor schema.
     schema["properties"]["style"] = {
         "anyOf": [
             schema["properties"]["style"],
@@ -75,7 +69,6 @@ def config_json_schema() -> dict[str, Any]:
         ],
         "description": "The bases this file builds on, applied in order before it: a local file relative to this file, or pkg:<package>/<file> for a file of a package installed beside smelt. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
     }
-    # Allow the short forms `third_party: allow | deny`.
     policy = schema.get("$defs", {}).get("ThirdPartyPolicy")
     if policy is not None:
         schema["$defs"]["ThirdPartyPolicy"] = {
@@ -91,7 +84,6 @@ def config_json_schema() -> dict[str, Any]:
 
 
 def _describe_versions(schema: dict[str, Any]) -> None:
-    """Constrain versioned files and allow either syntax in an unversioned base."""
     definitions = schema["$defs"]
     for model in (
         "ProjectConfig",

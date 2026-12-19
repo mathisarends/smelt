@@ -1,5 +1,3 @@
-"""Compile member configs into the root policy's equivalent entries."""
-
 from __future__ import annotations
 
 import posixpath
@@ -21,12 +19,6 @@ if TYPE_CHECKING:
 
 
 def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> SmeltConfig:
-    """Turn member structure, ignores and exclusions into root-level equivalents.
-
-    Member rules stay in ``config.members``: they apply by path, so they also
-    reach the member's tests. Structure options become one implicit contract per
-    member package. More specific overrides belong to that member.
-    """
     contracts = dict(config.structure.contracts)
     ignore = list(config.ignore)
     exclude = list(config.project.exclude)
@@ -147,7 +139,6 @@ def _style_reason_issues(
             "changing the inherited value requires a reason; use {value: ..., reason: ...}",
         )
         for name, value in options.items()
-        # A rule entry's max needs no reason; its location already names the rule.
         if name in PackagePolicy.model_fields
         and name not in reasons
         and (other := getattr(inherited, name)) is not None

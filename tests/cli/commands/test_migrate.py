@@ -70,7 +70,6 @@ ignore:
         "public": [],
         "min_importers_to_export": 3,
     }
-    # The option enabled its rule in the override; its entry now carries the limit.
     assert data["version"] == 3
     assert data["overrides"]["api"] == {
         "match": "app",
@@ -683,7 +682,6 @@ _UPGRADED_BASE = "rules: {typing/implicit-keyword-contract: warning, modeling/an
 
 @pytest.fixture
 def shared_policy_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """A v2 project extending a base that its environment installs."""
     write_project(
         tmp_path,
         {

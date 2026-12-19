@@ -1,5 +1,3 @@
-"""Editor documentation derived from the same catalog used by checks."""
-
 from collections.abc import Sequence
 from typing import Any
 
@@ -96,7 +94,6 @@ def config_json_schema() -> dict[str, Any]:
 
 
 def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
-    """Restrict the common setting schema to the parameter owned by this rule."""
     return {field: False for field in ("max", *RULE_PARAMETERS) if field != allowed}
 
 

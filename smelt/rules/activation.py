@@ -1,12 +1,3 @@
-"""Typed, declarative policy metadata for configuration-driven rules.
-
-The metadata names the policy a rule reads. Declaring that policy enables the
-rule at its catalog severity, so a configured option cannot go unchecked; a
-rules entry changes the severity or turns the rule off. Naming a rule whose
-required policy is missing is a configuration error. An optional policy set
-only in a style override enables its rule in that package.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,11 +15,8 @@ class PolicyActivation:
     description: str
     matches: Callable[[SmeltConfig], bool]
     option: PolicyOption | None = None
-    """The structure or contract option whose scope limits the activation."""
     required: bool = True
-    """False when built-in defaults let the rule run without its policy."""
     accept: Callable[[Any], bool] | None = None
-    """Which values of ``option`` declare the policy."""
 
 
 def option_policy(
@@ -38,7 +26,6 @@ def option_policy(
     *,
     required: bool = True,
 ) -> PolicyActivation:
-    """A policy option set under style or in any style override."""
     return PolicyActivation(
         description,
         lambda config: any(
@@ -261,8 +248,6 @@ POLICIES = {
     ),
 }
 
-# A framework rule reviews code written against one library, so a project that
-# imports none of these top-level packages gives it nothing to review.
 FRAMEWORK_IMPORTS = {
     "fastapi-canon/contract-in-router": frozenset({"fastapi_canon"}),
     "fastapi/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),

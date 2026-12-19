@@ -154,7 +154,6 @@ def test_rule_is_opt_in_and_uses_configured_severity(
     tmp_path: Path, base: str, members: tuple[str, ...]
 ) -> None:
     source = _enum(*members)
-    # Setting str_enum_values enables the rule; the default convention does not.
     default = violations(_project(tmp_path / "default", source, config=base))
     assert [v.code for v in default] == (
         ["modeling/str-enum-value-convention"] if base == AUTO_CONFIG else []

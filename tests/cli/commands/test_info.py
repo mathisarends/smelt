@@ -1,5 +1,3 @@
-"""Rule discovery and explicit starter configuration."""
-
 from __future__ import annotations
 
 import json
@@ -227,7 +225,6 @@ def test_counts_order_undecided_rules_by_their_findings(
     found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
     assert found["idioms/redundant-name-alias"]["findings"] == 1
     assert found["modeling/anonymous-tuple-record"]["findings"] == 0
-    # A rule whose policy is missing cannot be enabled, so it is not counted.
     assert found["architecture/forbidden-layer-dependency"]["status"] == "needs policy"
     assert found["architecture/forbidden-layer-dependency"]["findings"] is None
 

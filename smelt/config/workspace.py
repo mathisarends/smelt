@@ -1,11 +1,3 @@
-"""uv workspace members and the member configs that refine the root policy.
-
-A root ``smelt.yml`` with ``project.workspace: uv`` applies its source and test
-roots inside every member that ``tool.uv.workspace`` declares. A member's own
-``smelt.yml`` inherits the root implicitly and narrows rules, source conventions,
-ignores and exclusions to that member's files.
-"""
-
 from __future__ import annotations
 
 import posixpath
@@ -33,32 +25,23 @@ _UNSUPPORTED_MEMBER_KEYS = {
 
 
 class WorkspaceError(ValueError):
-    """``pyproject.toml`` declares the uv workspace in an unreadable shape."""
+    pass
 
 
 @dataclass(frozen=True, slots=True)
 class MemberDirectory:
-    """A directory a ``tool.uv.workspace.members`` glob matched, or why none."""
-
-    path: str  # POSIX, relative to the workspace root
+    path: str
     skipped: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ArchitectureScope:
-    """The packages one architecture governs: the root's, or a member's own.
-
-    ``config`` is the root config with this scope's architecture, so rules that
-    read ``config.architecture`` need no knowledge of workspaces.
-    """
-
-    member: str | None  # None for the root architecture
+    member: str | None
     config: SmeltConfig
     packages: tuple[str, ...]
 
     @property
     def location(self) -> str:
-        """Where this scope's architecture is declared, as a config key."""
         if self.member is None:
             return "architecture"
         return f"members.{self.member}.architecture"
@@ -66,8 +49,6 @@ class ArchitectureScope:
 
 @dataclass(frozen=True, slots=True)
 class DebtScope:
-    """A debt file and the member whose findings it may accept."""
-
     path: str
     member: str | None = None
 
@@ -86,7 +67,6 @@ def debt_scopes(config: SmeltConfig) -> tuple[DebtScope, ...]:
 def debt_scope_for_path(
     scopes: tuple[DebtScope, ...], path: str | None
 ) -> DebtScope | None:
-    """The closest member file wins over root debt; root debt covers the remainder."""
     return next(
         (
             scope
@@ -102,7 +82,6 @@ def debt_scope_for_path(
 
 
 def architecture_scopes(config: SmeltConfig) -> tuple[ArchitectureScope, ...]:
-    """Independent architectures for the root project and every workspace member."""
     if not config.workspace_packages:
         return ()
     return (
@@ -118,7 +97,6 @@ def architecture_scopes(config: SmeltConfig) -> tuple[ArchitectureScope, ...]:
 def member_config_files(
     root: Path, *, store: SourceStore | None = None
 ) -> dict[str, Path]:
-    """The ``smelt.yml`` of every declared member that has one, by member path."""
     store = store or SourceStore()
     found: dict[str, Path] = {}
     for member in member_directories(root, store=store):
@@ -133,7 +111,6 @@ def member_config_files(
 
 
 def member_raw_issues(raw: object) -> list[ConfigIssue]:
-    """Keys a member file may not set, with the reason; the model checks the rest."""
     if not isinstance(raw, dict):
         return [ConfigIssue("", "the top level must be a mapping")]
     issues = [
@@ -187,7 +164,6 @@ def member_raw_issues(raw: object) -> list[ConfigIssue]:
 def expand_workspace(
     config: SmeltConfig, root: Path, *, store: SourceStore | None = None
 ) -> SmeltConfig:
-    """Apply the roots inside every member, then compile the member configs."""
     store = store or SourceStore()
     try:
         members = [
@@ -223,7 +199,6 @@ def expand_workspace(
                 )
             ]
         )
-    # Workspace-level integration tests are common even when the root is no project.
     tests = _existing(root, ["", *members], project.test_roots, store=store)
     packages = _member_packages(
         root, members, sources, selected=project.root_packages, store=store
@@ -252,7 +227,6 @@ def expand_workspace(
 def member_directories(
     root: Path, *, strict: bool = False, store: SourceStore | None = None
 ) -> list[MemberDirectory]:
-    """Every member ``tool.uv.workspace`` declares, sorted by path."""
     store = store or SourceStore()
     workspace = _pyproject(root, strict=strict, store=store)
     for key in ("tool", "uv", "workspace"):
@@ -306,14 +280,12 @@ def _member_architecture(config: SmeltConfig, path: str) -> SmeltConfig:
 
 
 def _declares_project(root: Path, *, store: SourceStore) -> bool:
-    """uv treats a root with a ``[project]`` table as a member of its own workspace."""
     return isinstance(_pyproject(root, store=store).get("project"), dict)
 
 
 def _default_root(
     root: Path, base: str, *, selected: list[str], store: SourceStore
 ) -> str:
-    """``src/`` when it holds a package, else the member directory itself."""
     src = posixpath.join(base, "src") if base else "src"
     if packages_in(root / src, store=store) or (
         selected and _package_directories(root / src, selected, store=store)
@@ -341,7 +313,6 @@ def _member_packages(
     selected: list[str],
     store: SourceStore,
 ) -> dict[str, list[str]]:
-    """Top-level package names per member; ``""`` holds the root's own packages."""
     owners: dict[str, str] = {}
     packages: dict[str, list[str]] = {}
     member_dirs = {store.resolve(root / path) for path in members}
@@ -359,7 +330,6 @@ def _member_packages(
     for source, directories in candidates.items():
         member = _owner(source, members)
         for package in directories:
-            # Explicit package selection follows Python's regular-package precedence.
             if package.name in regular_names and package not in regular:
                 continue
             resolved = store.resolve(package)
@@ -389,14 +359,12 @@ def _member_packages(
 def _package_directories(
     source: Path, selected: list[str], *, store: SourceStore
 ) -> list[Path]:
-    """Honor explicit packages, including namespaces that discovery would omit."""
     if selected:
         return [source / name for name in selected if store.is_dir(source / name)]
     return packages_in(source, store=store)
 
 
 def _owner(path: str, members: list[str]) -> str:
-    """The longest member path containing ``path``; ``""`` for the root itself."""
     owners = [m for m in members if path == m or path.startswith(m + "/")]
     return max(owners, key=len) if owners else ""
 

@@ -136,7 +136,6 @@ overrides:
     )
     [finding] = violations(root, SELECT)
     assert finding.path == "app/client.py"
-    # The empty exemption override inherits the threshold independently.
     (root / "app/loose/__init__.py").write_text(
         IMPORTS + "import app.client\n", encoding="utf-8"
     )

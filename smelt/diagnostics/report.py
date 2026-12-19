@@ -26,8 +26,6 @@ class ConfigurationDiagnostic:
 
 @dataclass(frozen=True, slots=True)
 class RuleActivation:
-    """How a rule becomes active: by default, through a policy or by name."""
-
     mode: str
     description: str
 
@@ -74,16 +72,12 @@ class Report:
     rules: list[RuleMeta] = field(default_factory=list)
     fail_on: Severity = Severity.ERROR
     suppressed: int = 0
-    # findings YAML ignore entries hid
     ignored: int = 0
     in_debt: int = 0
     scope: tuple[str, ...] = ()
     checked_files: int = 0
-    # what --changed compared with; None for a full inventory
     comparison: Mapping[str, Any] | None = None
-    # roots, classification and policy the check ran under
     coverage: Mapping[str, Any] | None = None
-    # Origin of config-relative paths and their prefix in repository CI reports.
     project: Mapping[str, str] | None = None
     fixes: Mapping[str, Any] | None = None
     configuration_diagnostics: list[ConfigurationDiagnostic] = field(

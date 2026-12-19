@@ -77,7 +77,6 @@ def render_error_json(
     invalid_input: Mapping[str, str] | None = None,
     config: Mapping[str, Any] | None = None,
 ) -> str:
-    """The document ``--format json`` prints instead of a report when it exits with 2."""
     document = {
         "schema_version": _JSON_SCHEMA_VERSION,
         "status": "error",
@@ -168,7 +167,6 @@ def render_sarif(report: Report, version: str) -> str:
 
 
 def _sarif_properties(report: Report) -> dict[str, Any]:
-    """Provenance a SARIF consumer can keep with the results."""
     coverage = report.coverage or {}
     properties = {
         "mode": report.comparison.get("mode", "changed")

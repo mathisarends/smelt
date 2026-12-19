@@ -36,7 +36,7 @@ class TargetError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Target:
-    kind: str  # project | feature | module | package
+    kind: str
     feature: str | None = None
     module: str | None = None
     path: str | None = None
@@ -82,7 +82,6 @@ class Briefing:
     import_policies: ImportPolicies
     canonical_exports: Mapping[str, str]
     file_naming: Mapping[str, str]
-    # cross_feature as fields: default and allow entries, None feature = every feature
     cross_feature_policy: dict[str, Any] | None
     policy_hash: str
     analysis_error: str | None
@@ -174,7 +173,6 @@ class Briefing:
 
 
 def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
-    """A feature name or a project-relative path (file or directory)."""
     if raw is None or raw.strip("/") in ("", "."):
         return Target("project")
     model = ctx.model
@@ -364,7 +362,6 @@ def build_briefing(
 
 
 def governing_view(ctx: AnalysisContext, target: Target) -> tuple[AnalysisContext, str]:
-    """The governing architecture view and its config key."""
     model = ctx.model
     if not model.parts:
         return ctx, "architecture"
@@ -542,7 +539,6 @@ def _cross_feature(model: ArchitectureModel) -> str:
 
 
 def _wiring(ctx: AnalysisContext, package: str | None) -> tuple[str, ...]:
-    """The wiring patterns that cover modules of ``package`` (all without one)."""
     wiring = ctx.config.architecture.wiring
     if package is None:
         return tuple(wiring)

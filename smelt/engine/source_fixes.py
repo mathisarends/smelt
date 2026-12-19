@@ -1,5 +1,3 @@
-"""Snapshot-checked, atomic writes shared by explicitly requested source fixes."""
-
 from __future__ import annotations
 
 import codecs

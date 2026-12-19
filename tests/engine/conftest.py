@@ -54,7 +54,6 @@ DDD_WORKSPACE = {
 
 
 def load_rendered(root: Path, text: str) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
-    """Load a rendered starter policy the way smelt reads smelt.yml."""
     write_project(root, {"smelt.yml": text})
     loaded = load_config(root / "smelt.yml")
     return loaded.config, loaded.warnings
@@ -62,5 +61,4 @@ def load_rendered(root: Path, text: str) -> tuple[SmeltConfig, tuple[ConfigIssue
 
 @pytest.fixture(scope="module")
 def outcome() -> CheckOutcome:
-    """A check of the gateway fixture, shared by the tests of one module."""
     return run_check(load_config(FIXTURES / "gateway" / "smelt.yml"), CheckOptions())

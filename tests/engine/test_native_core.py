@@ -140,8 +140,6 @@ def test_member_architecture_follows_only_its_own_import_paths(
     assert [finding.source_module for finding in found] == ["api.domain.local"]
 
 
-# The edge-case projects whose reports the Python engine once confirmed. Their
-# golden reports keep those results; `SMELT_UPDATE_GOLDEN=1` rewrites them.
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GOLDEN = FIXTURES / "golden"
 GOLDEN_PROJECTS = sorted(
@@ -155,7 +153,6 @@ GOLDEN_GIT_MODES = {
     "changed": ("--changed", "--select", "ALL"),
     "staged": ("--staged", "--select", "ALL", "--strict-coverage"),
 }
-# The parser's explanation of a syntax error and the guide's release vary.
 _VOLATILE = (
     (re.compile(r"(: syntax error): .*", re.DOTALL), r"\1"),
     (re.compile(r"/blob/[^/]+/docs/upgrading"), "/blob/REF/docs/upgrading"),
@@ -209,18 +206,15 @@ def _copy(project: str, tmp_path: Path) -> Path:
 
 
 def _edit_history(root: Path) -> None:
-    """Commit the project, then edit, copy and delete sources and stage part of it."""
     _git(root, "init", "--quiet")
     _git(root, "add", "--all")
     _git(root, "commit", "--quiet", "--message", "base")
-    # Paths compare case-insensitively on Windows; strings order alike everywhere.
     sources = sorted(
         (path for path in root.rglob("*.py") if ".git" not in path.parts),
         key=lambda path: path.relative_to(root).as_posix(),
     )
     for index, path in enumerate(sources):
         if index % 3 == 0:
-            # Shifted lines must still match the base commit's findings.
             path.write_bytes(b"\n" + path.read_bytes())
         elif index % 3 == 1:
             shutil.copyfile(path, path.with_name(f"{path.stem}_copy.py"))
@@ -228,7 +222,6 @@ def _edit_history(root: Path) -> None:
             path.unlink()
     _git(root, "add", "--all")
     for path in sources[::3]:
-        # Unstaged edits count for --changed only.
         path.write_bytes(path.read_bytes() + b"\nfrom os import path as _path\n")
 
 
@@ -252,7 +245,6 @@ def _assert_golden(name: str, report: dict[str, Any]) -> None:
 
 
 def _summary(report: dict[str, Any]) -> str:
-    """The findings and counts of a report, one line each, in a stable order."""
     if "error" in report:
         return _stable(f"error: {report['error']}") + "\n"
     coverage = report.get("coverage", {})

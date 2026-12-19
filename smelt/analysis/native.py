@@ -1,5 +1,3 @@
-"""Requests to the native core, which the installed smelt launcher serves."""
-
 import json
 import os
 import subprocess
@@ -13,10 +11,6 @@ from smelt.analysis.errors import AnalysisError
 
 
 def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """The JSON the core prints for `payload` in the mode `flag` selects.
-
-    With `SMELT_PROFILE` set, the core's phase timings reach stderr.
-    """
     started = time.perf_counter()
     result = subprocess.run(  # noqa: S603 - the installed native launcher
         [_executable(), flag],
@@ -24,7 +18,6 @@ def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:
         capture_output=True,
         text=True,
         encoding="utf-8",
-        # The core reads installed packages from this interpreter's environment.
         env={**os.environ, "VIRTUAL_ENV": sys.prefix},
         check=False,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -44,7 +37,6 @@ def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _executable() -> str:
-    """The native launcher that started this process, else the installed one."""
     started = os.environ.get("SMELT_NATIVE_CLIENT")
     if started:
         return started

@@ -1,5 +1,3 @@
-"""Explicit version comparisons and optional pytest runs, outside normal checks."""
-
 from __future__ import annotations
 
 import hashlib
@@ -16,8 +14,6 @@ from typing import Any
 
 from smelt.config import ConfigError, load_config
 from smelt.engine.check import TEST_QUALITY_CODES
-
-# scripts/evaluate.py is a consumer outside project.root_packages.
 
 _LAUNCHER = """import sys
 from pathlib import Path
@@ -55,7 +51,6 @@ def evaluate(
 ) -> dict[
     str, Any
 ]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public evaluation entry point called by excluded scripts/evaluate.py.
-    """Never fix sources, alter policy, install packages, suppress findings or record debt."""
     if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
         raise ValueError("timeout must be finite and positive")
     config = options.config.resolve()
@@ -107,7 +102,6 @@ def evaluate(
         policy_unchanged = False
     analysis_ok = len(reports) == len(checks) and policy_unchanged
     tests: dict[str, Any] = {"executed": False}
-    # Do not execute test code after invalid/incomplete analysis input.
     if analysis_ok and options.pytest_targets:
         environment = dict(os.environ)
         if options.python_paths:
@@ -181,7 +175,6 @@ def _policy_inputs(config: Path) -> dict[str, str]:
     try:
         files = load_config(config).inputs
     except ConfigError:
-        # Invalid policies still receive the normal analyzer error reports.
         files = (config,)
     return {
         path.as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in files
@@ -189,7 +182,6 @@ def _policy_inputs(config: Path) -> dict[str, str]:
 
 
 def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
-    """Compare identical sources/policies; retain multiplicity and changed payloads."""
     remaining: dict[str, deque[dict[str, Any]]] = defaultdict(deque)
     for finding in before["violations"]:
         remaining[_identity(finding)].append(finding)
@@ -248,8 +240,7 @@ def _run_process(
         "timeout_seconds": timeout_seconds,
     }
     try:
-        # Argument vectors come from this explicit evaluation command, without a shell.
-        process = subprocess.run(  # noqa: S603
+        process = subprocess.run(  # noqa: S603 -- The evaluation command passes explicit arguments without a shell.
             args,
             cwd=cwd,
             env=env,

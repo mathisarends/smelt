@@ -1,10 +1,3 @@
-"""Bases written for another smelt release than the one that reads them.
-
-A project migrates its own files with ``smelt config migrate``. An installed
-policy package changes only when it is upgraded, so its issues name the
-package and its version instead of recommending the migration.
-"""
-
 import importlib.metadata
 import os.path
 from collections.abc import Iterable, Mapping
@@ -22,7 +15,6 @@ _MIGRATE_COMMAND = "smelt config migrate"
 def version_issues(
     versions: Mapping[Path, object], labels: Mapping[str, str], project: Path
 ) -> list[ConfigIssue]:
-    """Bases whose declared version this release cannot read."""
     issues: list[ConfigIssue] = []
     for file, version in versions.items():
         if file == project or not isinstance(version, int) or isinstance(version, bool):
@@ -45,7 +37,6 @@ def version_issues(
 def collapse_installed(
     issues: Iterable[ConfigIssue], labels: Mapping[str, str]
 ) -> list[ConfigIssue]:
-    """One issue per installed base whose settings an earlier smelt wrote."""
     former: dict[str, list[str]] = {}
     kept: list[ConfigIssue] = []
     for issue in issues:
@@ -81,7 +72,6 @@ def _outdated(label: str, detail: str) -> str:
 
 
 def _distribution(label: str | None) -> str:
-    """`` from <distribution> <version>`` for the package of an installed base."""
     reference = package_file(label) if label is not None else None
     if reference is None:
         return ""

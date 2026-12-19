@@ -1,5 +1,3 @@
-"""Explicit policy composition from named bases, independent of configuration defaults."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -32,15 +30,11 @@ class ConfigComposition:
     origins: dict[str, str] = field(default_factory=dict)
     rule_layers: list[dict[str, Any]] = field(default_factory=list)
     rule_sources: list[str] = field(default_factory=list)
-    # Bases read from installed packages; they belong to no project.
     installed: set[Path] = field(default_factory=set)
-    # The directory of each installed package a base came from, by package name.
     packages: dict[Path, str] = field(default_factory=dict)
-    # The version each file declares; only the project's own one is validated.
     versions: dict[Path, object] = field(default_factory=dict)
 
     def labels(self) -> dict[str, str]:
-        """The ``pkg:<package>/<file>`` name of each installed base, by its path."""
         found: dict[str, str] = {}
         for file in self.installed:
             for directory, package in self.packages.items():
@@ -52,7 +46,6 @@ class ConfigComposition:
 
     @property
     def composite(self) -> bool:
-        """Whether values can come from more than one file."""
         return len(self.files) > 1
 
     def source_for(self, location: str) -> str | None:
@@ -67,7 +60,6 @@ class ConfigComposition:
 def compose_config(
     path: Path, store: SourceStore, parse_yaml: Callable[[str], object]
 ) -> ConfigComposition:
-    """Read each file's bases first; merge raw values before applying any defaults."""
     composed = ConfigComposition()
     _visit(store.resolve(path), store, parse_yaml, parents=(), composed=composed)
     return composed
@@ -81,7 +73,6 @@ def add_member(
     store: SourceStore,
     parse_yaml: Callable[[str], object],
 ) -> None:
-    """Place a member's own config under ``members.<path>``; it inherits the root."""
     source = path.as_posix()
     try:
         raw = parse_yaml(store.read_text(path))
@@ -191,7 +182,6 @@ def _visit(
 
 
 def _bases(raw: dict[str, Any], source: str) -> list[str]:
-    """The bases a file extends, in the order they apply."""
     if "extends" not in raw:
         return []
     declared = raw["extends"]
@@ -226,7 +216,6 @@ def _is_base(entry: object) -> bool:
 def _collect_rules(
     raw: dict[str, Any], composed: ConfigComposition, *, source: str
 ) -> None:
-    """Keep each file's rules map so a later file's selection can replace it."""
     rules = raw.get("rules")
     if isinstance(rules, dict) and rules:
         composed.rule_layers.append(dict(rules))
@@ -295,7 +284,6 @@ def _drop_replaced_style_reasons(
     *,
     origins: dict[str, str],
 ) -> None:
-    """Keep legacy reasons attached to the option value they originally explained."""
     previous = target.get("reasons")
     declared = incoming.get("reasons", {})
     if not isinstance(previous, dict) or not isinstance(declared, dict):
@@ -309,7 +297,6 @@ def _drop_replaced_style_reasons(
 def _replace_style_value(
     location: tuple[str | int, ...], value: dict[Any, Any], previous: dict[Any, Any]
 ) -> bool:
-    """A reason belongs to the whole style option written by one file."""
     match location:
         case ("style", name) | ("overrides", _, "style", name) if (
             name in PackagePolicy.model_fields

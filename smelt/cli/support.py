@@ -18,12 +18,6 @@ EXIT_ERROR = 2
 
 
 class CliError(Exception):
-    """A usage or environment problem; reported with exit code 2.
-
-    ``kind``, ``option`` and ``value`` end up in the JSON error document;
-    ``option`` and ``value`` name the argument the user got wrong, if there is one.
-    """
-
     def __init__(
         self,
         message: str,
@@ -77,8 +71,9 @@ def load_project_config(config_path: str | None, cwd: Path) -> LoadedConfig:
         raise CliError(msg, kind="config")
     loaded = _load_reporting_selectors(found)
     if loaded.config.project.workspace == "uv":
-        # Load configuration dependencies only for commands that read policy.
-        from smelt.config.workspace import member_directories  # noqa: PLC0415
+        from smelt.config.workspace import (  # noqa: PLC0415 -- Only uv workspaces need member discovery.
+            member_directories,
+        )
 
         owners = [
             m.path
@@ -100,22 +95,23 @@ def configure_streams() -> None:
 
 
 def _load_reporting_selectors(path: Path) -> LoadedConfig:
-    """Load a config; schema errors also list unknown rule selectors at once."""
-    # Load configuration dependencies only for commands that read policy.
-    from smelt.config.loader import load_config, raw_config  # noqa: PLC0415
+    from smelt.config.loader import (  # noqa: PLC0415 -- Keep schemas out of CLI startup.
+        load_config,
+        raw_config,
+    )
 
     try:
         return load_config(path)
     except ConfigError as exc:
         raw = raw_config(path)
-        # An unreadable base explains its selectors; listing them would suggest migrating it.
         if "version" not in raw or any(issue.path == "extends" for issue in exc.issues):
             raise
-        # Inspect rule selectors only while explaining invalid policy.
-        from smelt.engine.rule_settings import unknown_selectors  # noqa: PLC0415
-
-        # Only invalid configurations need the catalog for selector diagnostics.
-        from smelt.rules.registry import build_rule_set  # noqa: PLC0415
+        from smelt.engine.rule_settings import (  # noqa: PLC0415 -- Only invalid policies need selector diagnostics.
+            unknown_selectors,
+        )
+        from smelt.rules.registry import (  # noqa: PLC0415 -- Load the rule catalog only for selector errors.
+            build_rule_set,
+        )
 
         reported = {issue.path for issue in exc.issues}
         missing = [

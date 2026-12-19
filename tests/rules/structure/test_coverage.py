@@ -440,7 +440,6 @@ class TestStrictCoverage:
         assert any(
             v.code == "architecture/uncovered-source" for v in outcome.report.violations
         )
-        # Only the ignore entry, which can hide no coverage gap, is accepted debt.
         assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])

@@ -19,7 +19,6 @@ SELECT = CheckOptions(select=("complexity/excess-private-definitions",))
 def test_authentication_state_support_definitions_are_reported_once(
     tmp_path: Path,
 ) -> None:
-    # Regression for https://github.com/mathisarends/smelt/issues/181.
     source = (
         "class AuthenticationState: pass\n"
         + "".join(f"class _Model{i}: pass\n" for i in range(9))

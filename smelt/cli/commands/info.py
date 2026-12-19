@@ -243,7 +243,6 @@ _STATUS_LEGEND = (
 def _project_settings(
     args: argparse.Namespace, cwd: Path, *, required: bool
 ) -> RuleSettings | None:
-    """Rule settings of the project config, or None outside a configured project."""
     config = getattr(args, "config", None)
     if not required and config is None and discover_config(cwd) is None:
         return None
@@ -258,12 +257,10 @@ def _project_settings(
 
 class _Counts(NamedTuple):
     findings: dict[str, int]
-    # framework rules whose libraries no source module imports
     unused: frozenset[str]
 
 
 def _finding_counts(args: argparse.Namespace, cwd: Path, codes: set[str]) -> _Counts:
-    """Findings per rule when only ``codes`` run, before debt."""
     loaded = load_project_config(getattr(args, "config", None), cwd)
     outcome = run_check(
         loaded, CheckOptions(select=tuple(sorted(codes)), use_debt=False)
@@ -279,14 +276,12 @@ def _finding_counts(args: argparse.Namespace, cwd: Path, codes: set[str]) -> _Co
     return _Counts(findings, unused)
 
 
-# A text scan: an import inside a string can only keep a framework rule listed.
 _IMPORT = re.compile(
     r"^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)|import[ \t]+([\w. \t,]+))", re.MULTILINE
 )
 
 
 def _imported_roots(files: FileIndex) -> set[str]:
-    """Top-level packages that the project's source modules import."""
     roots: set[str] = set()
     for source in files.sources.values():
         for match in _IMPORT.finditer(files.read_text(source.path)):
@@ -298,7 +293,6 @@ def _imported_roots(files: FileIndex) -> set[str]:
 
 
 def _print_queue(console: Console, metas: list[RuleMeta], counts: _Counts) -> None:
-    """Undecided rules, the cheapest to enable first."""
     findings = counts.findings
     ready = sorted(
         (
@@ -348,7 +342,6 @@ def _status_json(status: RuleStatus) -> dict[str, str | None]:
 
 
 def _suggestion(raw: str, rules: RuleSet) -> str:
-    """A close rule name, or a code that differs in one character only."""
     codes = {rule.name: rule.code for rule in rules.rules}
     if retired := retired_hint(raw.strip(), codes):
         return retired

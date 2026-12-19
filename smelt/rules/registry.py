@@ -1,5 +1,3 @@
-"""Explicit rule registration, with generated lightweight selection metadata."""
-
 from __future__ import annotations
 
 import json
@@ -40,9 +38,7 @@ def catalog_metadata() -> list[dict[str, Any]]:
             "fix_availability": getattr(
                 rule, "fix_availability", FixAvailability.NONE
             ).value,
-            # The native check reports it without importing the rule.
             "summary": rule.explain().summary,
-            # The native check keeps only the conditions, which are code.
             "activation": _activation_metadata(POLICIES.get(rule.code)),
         }
         for rule in sorted(_builtin_rules(), key=lambda rule: rule.code)

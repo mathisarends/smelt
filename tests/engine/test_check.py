@@ -903,7 +903,6 @@ def test_retired_smt_code_in_a_suppression_names_its_family_code(
     assert "config migrate" not in finding.hint
 
 
-# Newer syntax the core parses on any Python; each file also breaks a layer boundary.
 PY313 = "from app.infra import db\n\n\ndef first[T = int](items: list[T]) -> T:\n    return items[0]\n"
 PY314 = (
     "from app.infra import db\n\n\n"

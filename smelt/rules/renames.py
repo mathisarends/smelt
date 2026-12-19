@@ -1,5 +1,3 @@
-"""Retired rule names and codes, for actionable config errors and migrations."""
-
 import re
 
 from smelt.config.errors import UPGRADE_GUIDE_URL
@@ -10,7 +8,6 @@ from smelt.diagnostics.legacy_codes import (
     published_rule_name,
 )
 
-# All other v2 names survive. Several source names can map to one decision.
 _V3_TARGETS = {
     "architecture/layer-boundary": "architecture/forbidden-layer-dependency",
     "architecture/forbidden-third-party-import": "architecture/forbidden-layer-dependency",
@@ -153,7 +150,6 @@ _CURRENT_RENAMES = {
     "modeling/forbidden-base-class-affix": "modeling/forbidden-class-affix",
 }
 
-# Removed since v3; the reason completes "removed because ...".
 _REMOVED_RULES = {
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
@@ -181,7 +177,6 @@ _SPLIT_FAMILY = "frameworks"
 
 
 def migration_catalog() -> dict[str, str]:
-    """The native checker shares the exact same migration hints."""
     return {
         key: replacement_selectors(key)[0]
         for key in sorted(_retired_selectors())
@@ -190,7 +185,6 @@ def migration_catalog() -> dict[str, str]:
 
 
 def removal_catalog() -> dict[str, str]:
-    """Every selector of a removed rule with the reason; the native checker reads it."""
     return {
         key: _REMOVED_RULES[name]
         for key in sorted(_retired_selectors())
@@ -213,13 +207,11 @@ def _retired_selectors() -> set[str]:
 
 
 def removal_reason(key: str) -> str | None:
-    """Why the rule a selector names was removed, if it was."""
     name = removed_rule(key)
     return _REMOVED_RULES[name] if name else None
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
-    """An obsolete selector never selects anything on its own."""
     del codes
     if removal := _removal_hint(key):
         return removal
@@ -240,7 +232,6 @@ def retired_hint(key: str, codes: dict[str, str]) -> str:
 
 
 def replacement_selectors(key: str) -> tuple[str, ...]:
-    """Resolve obsolete selectors only while migrating a configuration."""
     if key.lower() == _INFORMATION_HIDING:
         return (_INFORMATION_HIDING_TARGET,)
     target = v3_rule_name(v2_rule_name(key))
@@ -248,13 +239,11 @@ def replacement_selectors(key: str) -> tuple[str, ...]:
 
 
 def removed_rule(key: str) -> str | None:
-    """The removed rule a current or obsolete selector names."""
     name = v3_rule_name(v2_rule_name(key))
     return name if name in _REMOVED_RULES else None
 
 
 def _removal_hint(key: str) -> str:
-    """Why a selector of a removed rule selects nothing, and how to drop it."""
     reason = removal_reason(key)
     if reason is None:
         return ""
@@ -262,7 +251,6 @@ def _removal_hint(key: str) -> str:
 
 
 def v2_rule_names(name: str) -> tuple[str, ...]:
-    """The v2 rules behind a name that v3 introduced; none for a name v2 had."""
     if name.lower() == _INFORMATION_HIDING:
         name = _INFORMATION_HIDING_TARGET
     published = published_rule_name(name)
@@ -271,7 +259,6 @@ def v2_rule_names(name: str) -> tuple[str, ...]:
 
 
 def v2_rule_name(key: str) -> str:
-    """The last v2 name of a rule, also for a selector retired before v3."""
     wanted = key.strip().upper()
     code = _MERGED_CODES.get(wanted) or LEGACY_CODES.get(wanted, wanted)
     previous = V2_NAMES.get(code) or _RENAMED_RULES.get(key) or key
@@ -279,6 +266,5 @@ def v2_rule_name(key: str) -> str:
 
 
 def v3_rule_name(name: str) -> str:
-    """Map one resolved v2 name to its current rule, keeping unchanged names."""
     target = _V3_TARGETS.get(name, name)
     return RENAMED_RULES.get(target, target)

@@ -144,7 +144,6 @@ def test_native_yaml_candidates_use_the_captured_index(
     }
     assert index.yaml_paths is not None
     assert set(index.yaml_paths) == captured
-    # Neither an index mutation nor an unstaged rename can change this snapshot.
     (tmp_path / "deploy/compose.yml").rename(tmp_path / "deploy/docker-compose.yaml")
     git(tmp_path, "add", ".")
     native = GitSourceStore.from_index(index)
@@ -251,8 +250,7 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     def no_git(command: list[str], *args: object, **kwargs: object) -> object:
         if Path(command[0]).stem == "git":
             pytest.fail("a standard staged check must use the native Git reader")
-        # The wrapper forwards the original subprocess arguments after checking the executable.
-        return real_run(command, *args, **kwargs)  # type: ignore[call-overload]
+        return real_run(command, *args, **kwargs)  # type: ignore[call-overload]  # Forward the original arguments across all subprocess.run overloads.
 
     monkeypatch.setattr(subprocess, "run", no_git)
     assert main(args) == 1

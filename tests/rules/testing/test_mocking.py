@@ -485,18 +485,13 @@ def test_stubbed_subject_reports_methods_and_private_collaborators(
 @pytest.mark.parametrize(
     "body",
     [
-        # The test never exercises the subject after replacing part of it.
         "    tab = Tab('t1')\n    tab.layout_changed = Mock()\n    tab.layout_changed()\n",
-        # Mock receivers and classes defined in tests are doubles, not subjects.
         "    tab = Mock(spec=Tab)\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
         "    class LocalTab(Tab): ...\n    tab = LocalTab('t1')\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
-        # Non-callable values and public data attributes are configuration.
         "    pages = Pages(Client('t'))\n    monkeypatch.setattr(pages, '_retries', 0)\n    pages.create('Plan')\n",
         "    tab = Tab('t1')\n    tab.name = Mock()\n    tab.handle('resize')\n",
-        # A replacement that calls the original observes rather than replaces.
         "    tab = Tab('t1')\n    tab.layout_changed = Mock(wraps=tab.layout_changed)\n    tab.handle('resize')\n",
         "    tab = Tab('t1')\n    original = tab.layout_changed\n    def spy():\n        original()\n    tab.layout_changed = spy\n    tab.handle('resize')\n",
-        # Constructing a class is not a call on it: the class may be an input.
         "    monkeypatch.setattr(Tab, 'layout_changed', lambda self: None)\n    render(Tab('t1'))\n",
     ],
 )

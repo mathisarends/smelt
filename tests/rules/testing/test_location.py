@@ -359,7 +359,7 @@ class TestSuggestions:
         assert found.message == (
             "test_billing_invoice.py should be named test_invoice.py"
         )
-        assert found.source_module is None  # keeps debt fingerprints stable
+        assert found.source_module is None
         assert found.expected == {
             "path": "tests/billing/test_invoice.py",
             "source": "app/billing/invoice.py",
@@ -384,8 +384,6 @@ class TestSuggestions:
         root = _mirror(
             tmp_path,
             {
-                # like test_session_presentation_event_mapper.py, which tests
-                # presentation/rpc/mappers.py and not presentation/mapper.py
                 "app/billing/stripe/charges.py": "",
                 "tests/billing/test_billing_stripe_payment.py": (
                     "from app.billing.stripe.charges import charge\n"
@@ -463,7 +461,6 @@ class TestSuggestions:
     def test_shared_file_extension_does_not_make_names_similar(
         self, tmp_path: Path
     ) -> None:
-        # memory.py and errors.py were close only because of their ".py"
         root = _mirror(
             tmp_path,
             {"app/billing/errors.py": "", "tests/billing/test_memory.py": ""},

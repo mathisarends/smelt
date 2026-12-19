@@ -135,7 +135,6 @@ def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
     codes = {entry.code for entry in guide.entries}
     severities = {entry.code: entry.severity for entry in guide.entries}
     assert severities["modeling/anonymous-tuple-record"] is Severity.HINT
-    # Not enabled, only for feature code, and only with a match policy.
     assert codes.isdisjoint(
         {
             "typing/prefer-inline-type-parameters",

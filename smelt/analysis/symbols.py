@@ -1,9 +1,3 @@
-"""The top-level symbols of modules, as the native core reads them for `smelt init`.
-
-``from app.billing import Invoice`` names ``app.billing``, but ``Invoice`` lives in
-``app.billing.models`` when the facade ``app/billing/__init__.py`` re-exports it.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,26 +11,19 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
-# Re-export chains are short; a longer one is more likely a cycle than a design.
 _MAX_HOPS = 8
 
 
 @dataclass(frozen=True, slots=True)
 class Namespace:
-    """The names a module binds at top level."""
-
     module: str
-    # local name -> the absolute name it was imported as
     imported: Mapping[str, str]
     defined: frozenset[str]
-    # defined name -> dotted names its value refers to: ``("chat", "feature")``
     references: Mapping[str, tuple[tuple[str, ...], ...]]
 
 
 @dataclass(frozen=True, slots=True)
 class ImportStatement:
-    """``import names`` or ``from <level dots><module> import names``."""
-
     from_import: bool
     level: int
     module: str | None
@@ -46,9 +33,7 @@ class ImportStatement:
 @dataclass(frozen=True, slots=True)
 class ModuleSymbols:
     namespace: Namespace
-    # Every import statement, including those inside functions and classes.
     imports: tuple[ImportStatement, ...]
-    # Every string constant, in source order.
     strings: tuple[str, ...]
 
 
@@ -56,7 +41,6 @@ type Loader = Callable[[str], Namespace | None]
 
 
 def read_symbols(files: Sequence[tuple[Path, str]]) -> dict[Path, ModuleSymbols | None]:
-    """The symbols of each ``(path, module)``, None for a file that does not parse."""
     report = native.request(
         "--internal-symbols",
         {
@@ -79,13 +63,6 @@ def read_symbols(files: Sequence[tuple[Path, str]]) -> dict[Path, ModuleSymbols 
 
 
 def resolve_dotted(qualified: str, load: Loader) -> tuple[str, str | None] | None:
-    """The module defining a dotted name such as ``app.billing.Invoice``.
-
-    The longest module prefix short of the last segment is imported as a module;
-    the remaining segments are attributes, as in ``from app.billing import
-    Invoice``, so a facade binding wins over a submodule of the same name. Access
-    on anything but a module stops at that object, which is where it is defined.
-    """
     parts = qualified.split(".")
     end = next(
         (
@@ -131,12 +108,6 @@ def _module_symbols(module: str, found: dict[str, Any]) -> ModuleSymbols:
 def _resolve_export(
     module: str, name: str, load: Loader
 ) -> tuple[str, str | None] | None:
-    """The module defining ``module.name`` and its name there.
-
-    ``(submodule, None)`` when the name is a module itself; None for names outside
-    the loader's modules, star imports, and chains that cycle or run too long.
-    """
-    # Names are single segments, so ``module.name`` identifies the pair.
     seen: set[str] = set()
     while len(seen) < _MAX_HOPS and f"{module}.{name}" not in seen:
         seen.add(f"{module}.{name}")

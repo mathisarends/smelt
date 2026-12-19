@@ -75,8 +75,6 @@ class TestAnalysisContext:
         assert set(ctx.files.sources) == {"app", "app.domain.model"}
 
     def test_unresolved_root_still_finds_every_module(self, tmp_path: Path) -> None:
-        # macOS temp dirs sit behind a symlink and Windows ones may use 8.3 names;
-        # a ".." segment gives the same unresolved-path mismatch on every platform.
         project = write_project(
             tmp_path / "project",
             {

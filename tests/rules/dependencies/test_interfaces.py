@@ -424,9 +424,7 @@ def test_relative_facade_symbol_named_like_its_submodule_is_public(
 @pytest.mark.parametrize(
     ("statement", "target"),
     [
-        # A plain import loads the module whatever the facade binds.
         ("import app.orders.capture\n", "app.orders.capture"),
-        # Without a facade binding, the name is the submodule itself.
         ("from app.orders import storage\n", "app.orders.storage"),
     ],
 )

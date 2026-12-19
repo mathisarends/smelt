@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
 
 def _upgrade_guide_url(version: str, *, checkout: bool) -> str:
-    """Use the release tag for packaged releases and main for development builds."""
     ref = (
         f"v{version}"
         if not checkout
@@ -51,7 +50,6 @@ class ConfigError(Exception):
         super().__init__(_error_message(self.issues, source))
 
     def relative_to(self, root: Path) -> ConfigError:
-        """Show declaring files relative to the project, once when all issues agree."""
         issues = [
             replace(issue, source=_relative_source(issue.source, root))
             for issue in self.issues
@@ -66,7 +64,6 @@ class ConfigError(Exception):
 
 
 def format_loc(loc: Iterable[str | int]) -> str:
-    """Render a location tuple as ``a.b[1].c``."""
     parts: list[str] = []
     for item in loc:
         if isinstance(item, int):
@@ -97,7 +94,6 @@ def _relative_source(source: str | None, root: Path) -> str | None:
 
 
 def _error_message(issues: Sequence[ConfigIssue], source: str | None) -> str:
-    """List the issues under one header, naming the upgrade guide once."""
     header = f"invalid configuration in {source}" if source else "invalid configuration"
     lines = [header]
     guide = False
