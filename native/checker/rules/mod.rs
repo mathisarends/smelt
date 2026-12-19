@@ -2,6 +2,7 @@
 mod aliases;
 mod annotation_quotes;
 mod assignments;
+mod boolean_conditions;
 mod call_arguments;
 mod call_order;
 mod call_receivers;
@@ -59,7 +60,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 130] = [
+pub const PORTED: [&str; 132] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -84,6 +85,8 @@ pub const PORTED: [&str; 130] = [
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
     "complexity/forbidden-nested-conditional",
+    "complexity/excess-boolean-terms",
+    "complexity/excess-boolean-nesting",
     "complexity/excess-comprehension-steps",
     "complexity/excess-constructor-decisions",
     "complexity/inline-constructor-receiver",
@@ -304,6 +307,12 @@ pub fn check(
         "complexity/inline-call-argument" => call_arguments::check(&input),
         "complexity/excess-positional-parameters" => parameters::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
+        "complexity/excess-boolean-terms" => {
+            boolean_conditions::check(&input, boolean_conditions::Metric::Terms)
+        }
+        "complexity/excess-boolean-nesting" => {
+            boolean_conditions::check(&input, boolean_conditions::Metric::Nesting)
+        }
         "complexity/excess-comprehension-steps" => comprehensions::check(&input),
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),

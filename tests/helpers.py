@@ -14,6 +14,8 @@ if TYPE_CHECKING:
 FIXTURES = Path(__file__).parent / "fixtures"
 RULES_SINCE_V3 = frozenset(
     {
+        "complexity/excess-boolean-nesting",
+        "complexity/excess-boolean-terms",
         "complexity/forbidden-generator-unpacking",
         "complexity/unused-definition",
         "docs/excess-document-words",

@@ -291,6 +291,9 @@ fn edge_field(code: &str) -> Option<&'static str> {
         "typing/duplicate-literal-type" => "literal_edges",
         "modeling/parallel-record-fields" => "pairing_edges",
         "idioms/loop-invariant-collection" => "lookup_edges",
+        "complexity/excess-boolean-terms" | "complexity/excess-boolean-nesting" => {
+            "condition_edges"
+        }
         "complexity/excess-comprehension-steps" => "comprehension_edges",
         "complexity/excess-constructor-decisions" => "decision_edges",
         "complexity/excess-private-definitions" => "definition_edges",

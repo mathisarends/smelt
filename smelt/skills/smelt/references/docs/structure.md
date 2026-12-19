@@ -103,6 +103,8 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | --- | --- |
 | [complexity/excess-module-imports](rules/complexity/excess-module-imports.md) | 20 |
 | [complexity/excess-positional-parameters](rules/complexity/excess-positional-parameters.md) | 5 |
+| [complexity/excess-boolean-terms](rules/complexity/excess-boolean-terms.md) | 5 (minimum 1) |
+| [complexity/excess-boolean-nesting](rules/complexity/excess-boolean-nesting.md) | 1 |
 | [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) | 1 (minimum 1) |
 | [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) | 2 |
 | [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
@@ -111,6 +113,25 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | [docs/excess-instruction-words](rules/docs/excess-instruction-words.md) | required; project-wide only |
 
 ## Source conventions
+
+Two independent hints review conditions in production code. Enable either
+rule in the project or a package override.
+
+```yaml
+rules:
+  complexity/excess-boolean-terms: {severity: hint, max: 5}
+  complexity/excess-boolean-nesting: {severity: hint, max: 1}
+```
+
+In `a and (b or (c and d))`, four terms form a condition with two operator
+switches on the path to `d`. Only the nesting rule reports it at these limits.
+In `(a or b) and (c or d)`, each path switches once. Parentheses and `not`
+keep related terms together. A long sequence of identical operators has
+zero switches.
+
+When a group of terms answers a separate question, give that decision a
+name. Keep a call such as `can_retry()` behind its original guard so it
+still runs only when needed. Both rules leave rewrites to the author.
 
 Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
 three kinds of direct call arguments: awaited results (`await`), list, set and
