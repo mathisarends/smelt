@@ -14,6 +14,54 @@ current configuration and complete rule contracts, see the [README](README.md),
   Decode the mapping into a record and read its fields. `found["power"]`,
   `TypedDict` values, dynamic keys and receivers without evidence of a mapping
   stay quiet. [#525](https://github.com/mathisarends/smelt/issues/525)
+- New opt-in [`typing/prefer-narrow-string-parameter`](docs/rules/typing/prefer-narrow-string-parameter.md)
+  reports a private method that compares a `str` parameter with string literals
+  when every call passes it one of at least three distinct literals, such as
+  `self._move("OPEN")`, `"CLOSE"` and `"STOP"`. Annotate the parameter with a
+  `Literal` or `StrEnum` of the supported values. Calls with a variable, a
+  default or unpacking, escaped or foreign references and subclassed classes
+  stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
+- `modeling/anonymous-tuple-record` now reads the parameters of a project's own
+  `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
+  parameter names it: `tuple[float, float] in parameter reconnect_backoff
+  leaves its fields unnamed`. Other dunder methods, `@override` and `@overload`
+  stay exempt. Changing a public constructor needs a caller migration.
+  **Compatibility:** projects with this rule enabled can see new findings on
+  constructors. [#529](https://github.com/mathisarends/smelt/issues/529)
+- New opt-in hint [`typing/prefer-named-mapping-key`](docs/rules/typing/prefer-named-mapping-key.md)
+  reports mappings of one project class that use `str` keys in three or more
+  modules, such as `dict[str, RunSummary]`. If they share a key, name it once
+  with `type RunId = str` and use `dict[RunId, RunSummary]`. One finding lists
+  every location; separate indexes of the same class need a review.
+  [#537](https://github.com/mathisarends/smelt/issues/537)
+- New option `style.ordering.constants_first` for
+  [`layout/definition-order`](docs/rules/layout/definition-order.md): uppercase
+  module constants bound once to a literal, public or private, come before public
+  and private definitions, and `check --fix` moves them with their comments. They
+  stay below the module header and never cross an execution barrier such as the
+  module logger. It wins over `constants_exempt` and is off by default. See
+  [definition order](docs/structure.md#definition-order-with-execution-dependencies).
+  [#540](https://github.com/mathisarends/smelt/issues/540)
+- New opt-in `style.module_logger_name` sets the name modules bind
+  `logging.getLogger(__name__)` to, such as `logger` or `_logger`, and enables
+  [`layout/module-logger-name-convention`](docs/rules/layout/module-logger-name-convention.md)
+  as an error. It reports each module-level binding under another name,
+  independently of `layout/misplaced-module-logger`, whose fix still only moves
+  the statement; renaming stays manual. A package override can set another name.
+  While a name is configured, `visibility/prefer-private-symbol` does not suggest
+  a private spelling for module loggers.
+  [#541](https://github.com/mathisarends/smelt/issues/541)
+- New optional `style.attribute_docstring_readers` for
+  [`layout/forbidden-docstring`](docs/rules/layout/forbidden-docstring.md)
+  decides separately which base classes read the strings after a field. A list
+  keeps the attribute docstrings of classes derived from its bases, and `[]`
+  keeps none, for a library that publishes the class docstring but not the
+  field strings, as Pydantic does by default. `docstring_readers` still decides
+  about class docstrings and decorated functions. Omitted, nothing changes. See
+  the [migration example](docs/structure.md#docstrings).
+  [#539](https://github.com/mathisarends/smelt/issues/539)
+- `smelt context --guide` names the configured docstring readers that keep
+  docstrings under `docstrings: interfaces` and `forbid`.
 
 ## [0.27.0] - 2026-12-18
 

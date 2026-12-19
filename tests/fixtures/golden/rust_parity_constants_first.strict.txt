@@ -1,0 +1,12 @@
+modules: 4, suppressed: 0, in debt: 0
+coverage: {"excluded": 0, "facade": 1, "governed": 0, "test_support": 0, "unclassified": 3, "uncovered": 0} complete=False
+api/misplaced-dunder-all app/chunks.py:3:1 error declare __all__ in __init__.py instead of an ordinary module
+architecture/uncovered-source app/barriers.py:None:None error app/barriers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/chunks.py:None:None error app/chunks.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/legacy/__init__.py:None:None error app/legacy/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/barriers.py:9:1 warning function reset has no observed use
+complexity/unused-definition app/chunks.py:14:1 warning constant _DEFAULT has no observed use
+idioms/redundant-name-alias app/chunks.py:14:1 hint _DEFAULT is a second name for function chunk_size
+layout/definition-order app/chunks.py:8:None error fix definitions in module have 1 avoidable ordering inversion(s)
+layout/misplaced-module-logger app/chunks.py:5:1 warning fix place module logger logger immediately after imports
+visibility/prefer-private-symbol app/barriers.py:1:1 warning build is public, but has no observed use outside its module

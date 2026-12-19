@@ -42,6 +42,7 @@ Setting an option enables its rule:
 | `module_docstrings` | layout/module-docstring-convention | none |
 | `comments` | [layout/forbidden-comment](rules/layout/forbidden-comment.md) | none |
 | `docstrings`, `docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | none |
+| `attribute_docstring_readers` | [layout/forbidden-docstring](rules/layout/forbidden-docstring.md) | `docstring_readers` |
 | `future_annotations` | typing/forbidden-future-annotations, typing/redundant-future-annotations | none |
 | `private_modules` | layout/module-name-convention | none |
 | `forbidden_class_affixes` | [modeling/forbidden-class-affix](rules/modeling/forbidden-class-affix.md) | `[Base]` |
@@ -362,8 +363,10 @@ annotations keeps quotes before 3.14. Runtime strings, `Literal` values and
 repeated element types or at least three fields. Prefer a `NamedTuple` or frozen
 dataclass when field names clarify a record's meaning. Composite mapping keys,
 source spans and version pairs may intentionally retain tuple semantics. The
-rule excludes variable-length tuples, two distinct element types, quoted
-annotations and externally defined override/dunder/overload signatures.
+rule also reads the parameters of a project's own `__init__`, such as
+`reconnect_backoff: tuple[float, float]`, and names the parameter. It excludes
+variable-length tuples, two distinct element types, quoted annotations, other
+dunder methods and override/overload signatures.
 
 [modeling/anonymous-dict-return](rules/modeling/anonymous-dict-return.md) reviews returned dictionary literals with at least
 three distinct fixed string keys, including a local record assigned shortly
@@ -385,6 +388,12 @@ types in the fields of dataclasses, Pydantic models and other records, so that a
 dictionary does not move from a result into a field. Declare JSON whose keys
 someone else decides, such as the arguments of a tool call, as
 `dict[str, JsonValue]`.
+
+[typing/prefer-named-mapping-key](rules/typing/prefer-named-mapping-key.md)
+reviews the keys instead of the values. `dict[str, RunSummary]` in three or more
+modules does not say whether the string is a run ID or a job name. If the
+mappings share one key, declare `type RunId = str` once and use
+`dict[RunId, RunSummary]`. Keep separate names for separate indexes.
 
 These rules skip tests and perform no automatic rewrite. Read each rule's
 scope and valid counterexamples before deciding on a repair.
@@ -458,6 +467,66 @@ overrides:
 All three rules are opt-in source reviews. They skip tests and have no
 automatic rewrite.
 
+### Adopt the keyword contract on an existing API
+
+A test double that merges `**entry: Any` into a device payload accepts
+`interview_compeleted=False` as one more key, and the test runs with the old
+value of `interview_completed`. List what the rule would report:
+
+```text
+$ smelt check --select typing/implicit-keyword-contract
+app/testing.py
+  13  client accepts arbitrary keys and values through **options -> ...
+  15  **options hides which declared parameters of Client this call passes -> ...
+  18  update_device accepts arbitrary keys and values through **entry -> ...
+```
+
+1. Collect the keywords that callers pass today, including tests, examples and
+   documentation, with the types they use. Copying the whole signature of the
+   callee can bring imports the module's layer may not use. Callers outside the
+   repository need every key the callee accepts, or an announced narrower contract.
+2. Declare them in a `TypedDict` with `total=False` and annotate the `**`
+   parameter with `Unpack`. An omitted key stays absent, so a call without
+   `interview_completed` keeps the stored value instead of writing `False`.
+
+   ```python
+   class ClientOptions(TypedDict, total=False):
+       ready_timeout: float | None
+       client_id: str | None
+
+
+   class DeviceUpdate(TypedDict, total=False):
+       interview_completed: bool
+       disabled: bool
+
+
+   class FakeBroker:
+       def client(self, **options: Unpack[ClientOptions]) -> Client:
+           options.setdefault("ready_timeout", 2.0)
+           return Client(transport=self, **options)
+
+       def update_device(
+           self,
+           name: str,
+           *,
+           exposes: Sequence[Payload] | None = None,
+           **entry: Unpack[DeviceUpdate],
+       ) -> None: ...
+   ```
+
+   The definitions and the forwarding call are now quiet, and existing callers
+   keep their keyword arguments.
+3. Run the type checker: `interview_completed=True` passes and
+   `interview_compeleted=False` fails with `Unexpected keyword argument`.
+   `Unpack` adds no validation at run time.
+4. Pass a malformed or unknown wire field through a named parameter such as
+   `raw: Payload | None = None`, not through the keyword contract. For a small
+   fixed API, keyword-only parameters are simpler than a `TypedDict`.
+5. Enable the rule with `rules: {typing/implicit-keyword-contract: warning}`.
+   `smelt context app/testing.py --guide` then lists it under `Expected:`:
+   "Declare accepted keywords explicitly and pass arguments by name instead of
+   unpacking a mapping".
+
 ## Module names without private prefixes
 
 Require descriptive module/package names while keeping private helpers inside
@@ -528,6 +597,27 @@ This is an optional readability convention. There is no autofix: parallel
 assignment, properties, swaps and unpacking failures can change behavior when
 split. When unpacking a computed pair, consider unpacking into locals first and
 then assigning each field while preserving evaluation timing.
+
+## A fixed set of string values
+
+```yaml
+rules:
+  typing/prefer-narrow-string-parameter: hint
+```
+
+[typing/prefer-narrow-string-parameter](rules/typing/prefer-narrow-string-parameter.md)
+reports a private method that compares a `str` parameter with string literals
+when every call passes it one of at least three distinct literals, such as
+`_move("OPEN")`, `_move("CLOSE")` and `_move("STOP")`. A typo like `"OPNE"`
+type-checks and takes the wrong branch. Annotate the parameter with
+`Literal["OPEN", "CLOSE", "STOP"]`, or with a `StrEnum` when other code shares
+the values, and keep the serialized strings.
+
+The calls only sample the contract. The rule therefore stays quiet when a call
+passes a variable, relies on the default or unpacks arguments, and when the
+method escapes as a value, is reached from outside its class or belongs to a
+class that another class derives from. Public methods are not reported: they
+often accept open input such as device-defined modes.
 
 ## Type dispatch with match/case
 
@@ -919,6 +1009,26 @@ imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
 for manual review so initialization dependencies can be preserved.
 
+`module_logger_name` sets the name these loggers are bound to and enables
+[layout/module-logger-name-convention](rules/layout/module-logger-name-convention.md),
+with or without the placement rule:
+
+```yaml
+style:
+  module_logger_name: logger
+overrides:
+  legacy:
+    match: app.legacy
+    style: {module_logger_name: _logger}
+```
+
+Each module-level `logging.getLogger(__name__)` assignment under another name is
+reported once at its binding. Renaming stays manual: update the references, also
+in modules that import the logger, and rename an existing binding of the
+configured name first. The placement fix only moves the statement. While a name
+is configured, visibility/prefer-private-symbol does not suggest another one for
+module loggers.
+
 ## Comments
 
 `comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)
@@ -1001,6 +1111,45 @@ directly or through project classes, including its attribute docstrings. Other
 runtime readers, such as `argparse` reading `__doc__`, need a scoped `ignore`
 entry or a string constant.
 
+A library can read the class docstring but not the strings after its fields.
+Pydantic, for example, puts the class docstring into the JSON schema, but reads
+attribute docstrings only with `use_attribute_docstrings=True`. Set
+`attribute_docstring_readers` to say which base classes read attribute
+docstrings:
+
+```yaml
+style:
+  docstrings: interfaces
+  docstring_readers: [pydantic.BaseModel]
+  attribute_docstring_readers: []
+```
+
+- Omitted, `docstring_readers` keeps attribute docstrings as well.
+- A list keeps the attribute docstrings of classes derived from its bases,
+  directly or through project classes. `[]` keeps none, and in an override it
+  clears an inherited list.
+- `docstring_readers` still decides about class docstrings and decorated
+  functions. A base listed only in `attribute_docstring_readers` does not keep
+  the class docstring.
+- Smelt reads the bases from the source. It does not look at a model's
+  configuration, so list a project base that turns `use_attribute_docstrings`
+  on, such as `app.schemas.DocumentedModel`.
+
+To migrate a package whose models carry field strings the schema never shows,
+add `attribute_docstring_readers: []` and move each reported string to where the
+library reads it, or delete it:
+
+```python
+# before
+batch_size: int = Field(default=100, ge=1)
+"""Maximum number of rows per request."""
+
+# after
+batch_size: int = Field(
+    default=100, ge=1, description="Maximum number of rows per request."
+)
+```
+
 ## Definition order with execution dependencies
 
 Enable `layout/definition-order` to put the public interface first while keeping
@@ -1028,6 +1177,7 @@ overrides:
         - public
         - private
         constants_exempt: false
+        constants_first: false
         fix: safe-only
     rules:
       layout/definition-order: error
@@ -1075,7 +1225,42 @@ remain atomic. Noncontiguous property families are pinned. Function bodies,
 including classes defined inside them, are outside this ordering analysis.
 
 `constants_exempt: true` treats private uppercase module constants like public
-definitions, allowing them to remain above the interface. Class attributes have
+definitions, allowing them to remain above the interface.
+
+`constants_first: true` puts module constants ahead of public and private
+definitions:
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+_MAX_CHUNK_SIZE = 250
+
+
+def chunk_size(requested: int) -> int:
+    return min(requested, _MAX_CHUNK_SIZE)
+```
+
+It covers public and private uppercase names assigned once to a literal: a string,
+bytes, a number, a boolean, `None`, `...`, or a tuple, list, set or dictionary of
+them. The content of a string does not matter. Constants keep their relative order
+and the comments above them, and they follow the module header with `__all__` and
+the type variables. They never cross an execution barrier, so a constant below the
+module logger moves up to the logger but not past it.
+
+These keep their usual category: names bound more than once at module scope or
+declared `global`, class attributes, and values that read another name. A value
+that runs code, such as `_DEFAULT = build_default()`, `frozenset({1})`, `-1` or an
+f-string, is itself a barrier and stays in place. A definition that the eager
+annotation of a constant reads moves up with it.
+
+`constants_first` wins over `constants_exempt`, which still treats the other private
+uppercase names like public definitions. The slot lists stay the same. The closest
+`ordering` object applies as a whole: an override that sets another ordering option
+repeats `constants_first`.
+
+Class attributes have
 their own category. `__init__`, `__new__` and `__post_init__` share the initializer
 category; other dunders precede ordinary public/private methods by default.
 Names use the underscore convention; ordering does not infer semantic visibility

@@ -7,6 +7,7 @@ use crate::checker::analysis::nodes::{is_upper, parse_eval};
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::files::SourceFile;
 use crate::checker::rules::explicit_exports;
+use crate::checker::rules::headers::module_loggers;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
     ExceptHandler, Expr, ExprContext, FStringPartRef, InterpolatedStringElement, ModModule,
@@ -26,6 +27,8 @@ pub(super) struct ModuleSymbol<'a> {
     pub column: usize,
     /// Lines in its module that load it or name it in a string, outside its own statement.
     pub references: Vec<usize>,
+    /// A module logger whose name a configured `module_logger_name` decides.
+    named_by_policy: bool,
     occupied: Arc<HashSet<String>>,
 }
 
@@ -78,6 +81,15 @@ pub(super) fn module_symbols<'a>(context: &StructureContext<'a>) -> Vec<ModuleSy
             }
         }
         let api = api_names(tree, module, &exports, usage);
+        let named_loggers = if context
+            .contracts
+            .policy_for(module, "module_logger_name")
+            .is_some()
+        {
+            module_loggers(&parsed.text.text, tree)
+        } else {
+            Vec::new()
+        };
         let occupied: Arc<HashSet<String>> =
             Arc::new(bindings.keys().map(|name| (*name).to_owned()).collect());
         for (name, statement, target, kind) in candidates {
@@ -100,6 +112,9 @@ pub(super) fn module_symbols<'a>(context: &StructureContext<'a>) -> Vec<ModuleSy
                     .copied()
                     .filter(|line| *line < first || *line > last)
                     .collect(),
+                named_by_policy: named_loggers
+                    .iter()
+                    .any(|target| target.id.as_str() == name),
                 occupied: Arc::clone(&occupied),
             });
         }
@@ -112,7 +127,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let mut found = Vec::new();
     for symbol in module_symbols(context) {
         let name = symbol.name;
-        if name.starts_with('_') || symbol.references.is_empty() {
+        if name.starts_with('_') || symbol.references.is_empty() || symbol.named_by_policy {
             continue;
         }
         let module = symbol.source.module.as_str();

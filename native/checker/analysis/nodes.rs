@@ -2,7 +2,7 @@
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
     ElifElseClause, ExceptHandler, Expr, ExprCall, MatchCase, ModExpression, ModModule, Stmt,
-    StmtClassDef,
+    StmtClassDef, UnaryOp,
 };
 use ruff_python_parser::{Parsed, parse_expression};
 use ruff_text_size::Ranged;
@@ -137,6 +137,23 @@ pub fn is_constant(expression: &Expr) -> bool {
             | Expr::NoneLiteral(_)
             | Expr::EllipsisLiteral(_)
     )
+}
+
+/// A literal scalar, a signed number, or a set, list, tuple or dictionary of literals.
+pub fn is_literal(node: &Expr) -> bool {
+    match node {
+        Expr::Set(item) => item.elts.iter().all(is_literal),
+        Expr::List(item) => item.elts.iter().all(is_literal),
+        Expr::Tuple(item) => item.elts.iter().all(is_literal),
+        Expr::Dict(item) => item
+            .items
+            .iter()
+            .all(|entry| entry.key.as_ref().is_some_and(is_literal) && is_literal(&entry.value)),
+        Expr::UnaryOp(item) if matches!(item.op, UnaryOp::UAdd | UnaryOp::USub) => {
+            item.operand.is_number_literal_expr()
+        }
+        other => is_constant(other),
+    }
 }
 
 /// `str.isupper`: at least one uppercase character and no lowercase or titlecase one.

@@ -1100,6 +1100,26 @@
     }
   },
   {
+    "target": "smelt.rules.structure.headers:ModuleLoggerNameConvention",
+    "code": "layout/module-logger-name-convention",
+    "name": "layout/module-logger-name-convention",
+    "category": "layout",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module logger is bound to a name other than the configured module_logger_name.",
+    "activation": {
+      "description": "style or a package override sets module_logger_name.",
+      "option": "module_logger_name",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.naming:ModuleNameConvention",
     "code": "layout/module-name-convention",
     "name": "layout/module-name-convention",
@@ -2055,6 +2075,40 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.mapping_keys:PreferNamedMappingKey",
+    "code": "typing/prefer-named-mapping-key",
+    "name": "typing/prefer-named-mapping-key",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Mappings of one project class use str keys in three or more modules.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.narrow_strings:PreferNarrowStringParameter",
+    "code": "typing/prefer-narrow-string-parameter",
+    "name": "typing/prefer-narrow-string-parameter",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A private method branches on a str parameter that only receives literals.",
     "activation": null
   },
   {

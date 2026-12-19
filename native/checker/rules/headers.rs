@@ -1,4 +1,6 @@
-//! layout/module-docstring-convention, layout/misplaced-module-logger, typing/forbidden-future-annotations and typing/redundant-future-annotations: what opens a module.
+//! layout/module-docstring-convention, layout/misplaced-module-logger,
+//! layout/module-logger-name-convention, typing/forbidden-future-annotations and
+//! typing/redundant-future-annotations: what opens a module.
 use super::dataclass_options::BUILTIN_NAMES;
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
@@ -70,6 +72,67 @@ pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
                 expected: json!({"logger": target.id.as_str(), "placement": "after-imports"}),
                 hint: LOGGER_HINT.to_owned(),
                 fix: logger_fix(input, statement, target.id.as_str(), &bindings),
+            })
+        })
+        .collect()
+}
+
+/// layout/module-logger-name-convention.
+pub fn check_logger_name(input: &RuleInput<'_>) -> Vec<Violation> {
+    let Some(contract) = input
+        .contracts
+        .policy_for(&input.source.module, "module_logger_name")
+    else {
+        return Vec::new();
+    };
+    let Some(configured) = contract.value.as_str() else {
+        return Vec::new();
+    };
+    let module = input.parsed.module();
+    let loggers = module_loggers(&input.parsed.text.text, module);
+    if loggers.is_empty() {
+        return Vec::new();
+    }
+    let counts = BindingCounts::new(module, Coverage::Direct);
+    let held = loggers
+        .iter()
+        .any(|target| target.id.as_str() == configured);
+    let taken = counts.get(configured) > 0;
+    loggers
+        .into_iter()
+        .filter(|target| target.id.as_str() != configured && counts.get(&target.id) == 1)
+        .map(|target| {
+            let name = target.id.as_str();
+            let (line, column) = input.place(target.start());
+            let (end_line, end_column) = input.place(target.end());
+            let hint = if held {
+                format!(
+                    "{configured} already holds this module's logger; use it in place of {name} and delete this binding."
+                )
+            } else if taken {
+                format!(
+                    "{configured} is already bound in this module; rename that binding first, then rename {name} to {configured} and update its references."
+                )
+            } else {
+                format!(
+                    "Rename {name} to {configured} and update its references; the logger name stays __name__."
+                )
+            };
+            input.violation(Finding {
+                message: format!("module logger is named {name} instead of {configured}"),
+                line,
+                column,
+                end_line: Some(end_line),
+                end_column: Some(end_column),
+                expected: json!({
+                    "name": name,
+                    "module_logger_name": configured,
+                    "contract": contract.contract,
+                    "existing_binding": taken,
+                    "automatic_rename": false,
+                }),
+                hint,
+                fix: None,
             })
         })
         .collect()
@@ -204,6 +267,19 @@ fn docstring(module: &ModModule) -> Option<&str> {
         },
         _ => None,
     }
+}
+
+/// The names that direct module-level `logging.getLogger(__name__)` assignments bind.
+pub(super) fn module_loggers<'a>(source: &str, module: &'a ModModule) -> Vec<&'a ExprName> {
+    if !source.contains("getLogger") {
+        return Vec::new();
+    }
+    let bindings = unshadowed_bindings(source, module, &[]);
+    module
+        .body
+        .iter()
+        .filter_map(|statement| logger_target(statement, &bindings))
+        .collect()
 }
 
 fn logger_target<'a>(
