@@ -51,7 +51,6 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
         "source": "base.yml",
         "reason": "Keep parsing in the adapter.",
     }
-    # An allowed importer sees the policy with its reason and declaring file.
     target = resolve_target(result.context, "app/adapters/reader.py")
     brief = build_briefing(
         result.context, target, result.report, loaded=load_config(root / "smelt.yml")
@@ -246,8 +245,6 @@ def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> 
 
 
 def test_known_dependencies_nobody_imports_yet_stay_silent(tmp_path: Path) -> None:
-    # pytest is installed, some-lib is declared, and the uninstalled PyFancy could
-    # provide the import name fancy.
     root = _project(
         tmp_path,
         "  importers:\n"
@@ -365,7 +362,6 @@ _LAYERS = CheckOptions(
 def test_layers_reach_an_owned_dependency_through_its_owner_only_when_allowed(
     tmp_path: Path, indirect: str, reported: bool
 ) -> None:
-    # The owner sits in a lower layer; the owner's own layer still grants yaml.
     root = _owned(tmp_path, indirect, {})
 
     found = violations(root, _LAYERS)

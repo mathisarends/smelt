@@ -14,7 +14,6 @@ PYPROJECT = '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\nexclud
 
 
 def workspace(tmp_path: Path, files: dict[str, str] | None = None) -> Path:
-    """A uv workspace with two members, an excluded one and a root test."""
     return write_project(
         tmp_path,
         {

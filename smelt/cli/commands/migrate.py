@@ -44,12 +44,6 @@ _SUPPORTED_VERSIONS = (3, 4)
 
 
 class _InstalledBases(SourceStore):
-    """Bases of installed packages, converted in memory for one migration step.
-
-    Their package owns the files. It can be upgraded before or after the project,
-    so a base may still use retired names or already use the current ones.
-    """
-
     def __init__(self, convert: Callable[[str], Migration]) -> None:
         self._convert = convert
         self.outdated: set[Path] = set()
@@ -106,7 +100,6 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     bases = _InstalledBases(migrate_policy)
     loaded = load_config(path, store=_preview(files, bases))
     rules = build_rule_set(lazy=True)
-    # A broad selector can depend on an implicit activation we have yet to name.
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))
     enablements = [
@@ -132,7 +125,6 @@ def _finish(
     console: Console,
     write: bool,
 ) -> int:
-    """Show the changes, validate the converted policy and write it on request."""
     base = config_files(path).project[-1].parent
     for file in files.values():
         label = _label(file.path, base)
@@ -169,7 +161,6 @@ def _finish(
 
 
 def _empty_debt(loaded: LoadedConfig) -> dict[Path, _File]:
-    """Baselines that accept nothing, converted because no finding can get lost."""
     files: dict[Path, _File] = {}
     for scope in debt_scopes(loaded.config):
         path = loaded.root / scope.path
@@ -205,8 +196,6 @@ def _review(path: Path) -> RuleReview:
 
 
 class _File:
-    """One config file of the migration, keeping its encoding and line endings."""
-
     def __init__(self, path: Path) -> None:
         self.path = path
         self.original = path.read_bytes()
@@ -215,14 +204,12 @@ class _File:
         )
         text = self.original.decode(self._encoding)
         unified = text.replace("\r\n", "\n")
-        # The YAML round trip drops blank lines that end in CRLF.
         self._crlf = "\r\n" in text and unified.count("\n") == text.count("\r\n")
         self.before = unified if self._crlf else text
         self.after = self.before
         self.notes: list[str] = []
 
     def update_schema(self) -> None:
-        """The schema of an earlier release rejects what the migration writes."""
         updated = update_schema_url(self.after, __version__)
         if updated != self.after:
             self.apply(Migration(updated, ("Updated the editor schema URL.",)))
@@ -242,7 +229,6 @@ class _File:
 
 
 def _renamed_files(path: Path) -> dict[Path, _File]:
-    """The files of a current policy with the names of renamed rules updated."""
     inputs = config_files(path)
     files = {source: _File(source) for source in (*inputs.project, *inputs.members)}
     for source, file in files.items():

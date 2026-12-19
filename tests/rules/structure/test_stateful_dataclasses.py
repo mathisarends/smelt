@@ -149,29 +149,23 @@ def test_reports_mutations_of_self(
 @pytest.mark.parametrize(
     "source",
     [
-        # Values derived from fields leave the instance unchanged.
         "@dataclass(frozen=True)\nclass Point:\n    x: int\n\n"
         "    def moved(self, dx: int) -> Point:\n"
         "        return Point(self.x + dx)\n",
-        # __post_init__ completes construction.
         "@dataclass\nclass Span:\n    start: int\n    end: int = 0\n\n"
         "    def __post_init__(self) -> None:\n"
         "        self.end = max(self.end, self.start)\n",
-        # Plain classes may own mutable state.
         "class Buffer:\n    def __init__(self) -> None:\n        self._lines: list[str] = []\n\n"
         "    def push(self, line: str) -> None:\n        self._lines.append(line)\n",
-        # Mutating a local copy or a collaborator does not mutate the instance.
         "@dataclass\nclass Report:\n    lines: tuple[str, ...]\n    sink: object\n\n"
         "    def render(self) -> list[str]:\n"
         "        lines = list(self.lines)\n        lines.append('end')\n"
         "        self.sink.update(lines)\n        return lines\n",
-        # Static and class methods have no instance receiver.
         "@dataclass\nclass Registry:\n    names: list[str]\n\n"
         "    @staticmethod\n    def build(self: Registry) -> None:\n"
         "        self.names.append('x')\n\n"
         "    @classmethod\n    def empty(cls) -> Registry:\n"
         "        cls.names = []\n        return cls([])\n",
-        # Writes to other instances are outside this class's lifecycle.
         "@dataclass\nclass Node:\n    value: int\n\n"
         "    def copy_to(self, other: Node) -> None:\n        other.value = self.value\n",
     ],

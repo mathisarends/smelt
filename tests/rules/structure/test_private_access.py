@@ -709,7 +709,6 @@ def test_a_union_of_classes_with_one_owner_reports_the_access(
 
 @pytest.mark.parametrize(
     "annotation",
-    # Different owners, an unknown member and a builtin keep the access unknown.
     ["One | Other", "One | Unknown", "One | int"],
 )
 def test_a_union_without_one_known_owner_stays_silent(
@@ -989,12 +988,12 @@ def test_a_loop_target_is_known_only_inside_its_own_body(tmp_path: Path) -> None
     source = _LOOKUP_IMPORTS + (
         "def visit(ones: list[One], groups: list[list[Two]], others) -> None:\n"
         "    for item in ones:\n"
-        "        item._live = True\n"  # reported: the name is reused, not rebound here
+        "        item._live = True\n"
         "    for item in others:\n"
         "        item._live = True\n"
         "    for group in groups:\n"
         "        for item in group:\n"
-        "            item._live = True\n"  # reported: element of the outer element
+        "            item._live = True\n"
         "    item._live = True\n"
         "    for item in ones:\n"
         "        item._live = True\n"

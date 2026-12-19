@@ -65,7 +65,11 @@ class RepeatedCleanup(FrozenInputModel):
 
 
 class RuleOverride(FrozenInputModel):
-    """Severity, rule parameters and the reason for an exception."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Severity, rule parameters and the reason for an exception."
+        }
+    )
 
     severity: RuleSeverity | None = Field(
         default=None,
@@ -119,7 +123,6 @@ class RuleOverride(FrozenInputModel):
 
 type RuleSetting = RuleSeverity | RuleOverride
 UNCOVERED_SOURCE = "architecture/uncovered-source"
-# Each limit is compiled into the corresponding policy option.
 LIMIT_RULES = {
     "max_module_imports": "complexity/excess-module-imports",
     "max_positional_parameters": "complexity/excess-positional-parameters",
@@ -153,7 +156,9 @@ class SourceExclusion(FrozenInputModel):
 
 
 class ProjectConfig(FrozenInputModel):
-    """Which packages and tests smelt reads."""
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Which packages and tests smelt reads."}
+    )
 
     root_packages: Annotated[
         list[str],
@@ -373,13 +378,6 @@ class ErrorPolicy(FrozenInputModel):
 
 
 class PackagePolicy(FrozenInputModel):
-    """Source conventions set for the whole project or for matching packages.
-
-    Each option is defined once. style sets the project-wide value and the
-    closest package contract that sets an option overrides it. Setting an option
-    that belongs to a single rule enables that rule.
-    """
-
     imports: ImportStyleConfig | None = Field(
         default=None,
         description="Import style (layout/import-style-convention). Setting it enables the rule. The closest package contract overrides the project-wide style.",
@@ -548,15 +546,12 @@ class PackagePolicy(FrozenInputModel):
         return values
 
     def configured(self) -> bool:
-        """Whether any policy option is set at this level."""
         return any(
             getattr(self, name) is not None for name in PackagePolicy.model_fields
         )
 
 
 class RuleLimits(FrozenInputModel):
-    """Limits from rule entries, compiled into the policy of their scope."""
-
     anonymous_dict_min_keys: int | None = Field(
         default=None,
         ge=2,
@@ -570,12 +565,10 @@ class RuleLimits(FrozenInputModel):
     max_private_definitions: int | None = None
 
 
-# Every option a compiled policy resolves per package: style options, then limits.
 POLICY_OPTIONS = (*PackagePolicy.model_fields, *RuleLimits.model_fields)
 
 
 def _rule_limits(rules: Mapping[str, RuleSetting]) -> dict[str, int]:
-    """The max of each limit rule that ``rules`` sets, by its policy option."""
     limits = {}
     for option, key in LIMIT_RULES.items():
         setting = rules.get(key)
@@ -586,8 +579,6 @@ def _rule_limits(rules: Mapping[str, RuleSetting]) -> dict[str, int]:
 
 @dataclass(frozen=True, slots=True)
 class PolicyDefaults:
-    """Values used when neither structure nor a package contract sets an option."""
-
     max_module_imports: int = 20
     module_import_exemptions: tuple[ModuleImportExemption, ...] = (
         "facades",
@@ -661,11 +652,19 @@ class _ReasonedStyle(PackagePolicy):
 
 
 class MemberStyleConfig(_ReasonedStyle):
-    """Conventions for a package or workspace member."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Conventions for a package or workspace member."
+        }
+    )
 
 
 class StyleOverride(PackageTarget):
-    """Conventions and rule severity choices for matching packages."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Conventions and rule severity choices for matching packages."
+        }
+    )
 
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
 
@@ -676,9 +675,9 @@ class StyleOverride(PackageTarget):
 
 
 class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
-    """Compiled package policy for rules that consume style and API together."""
-
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
+    model_config = ConfigDict(
+        validate_by_name=True, validate_by_alias=True, json_schema_extra=None
+    )
     rules: dict[str, RuleSetting] = Field(default_factory=dict)
     _style_location: str | None = PrivateAttr(default=None)
     _style_override: bool = PrivateAttr(default=False)
@@ -686,17 +685,14 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
 
     @property
     def style_location(self) -> str | None:
-        """Input key of the style portion of this compiled policy."""
         return self._style_location
 
     @property
     def style_override(self) -> bool:
-        """Whether the style comes from an explicit package override."""
         return self._style_override
 
     @property
     def override_order(self) -> int:
-        """One-based declaration order in v4, zero for unordered policies."""
         return self._override_order
 
     def with_style_location(
@@ -711,7 +707,11 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
 
 
 class FileNamingConfig(FrozenInputModel):
-    """Canonical spellings for project configuration filenames."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Canonical spellings for project configuration filenames."
+        }
+    )
 
     yaml_extension: Literal["yaml", "yml"] | None = Field(
         default=None,
@@ -732,12 +732,14 @@ class _ProjectStyle(_ReasonedStyle):
 
 
 class StyleConfig(_ProjectStyle):
-    """Project conventions and source-rule settings for matching packages."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Project conventions and source-rule settings for matching packages."
+        }
+    )
 
 
 class StructureConfig(_ProjectStyle, RuleLimits):
-    """Effective style, plus architecture and style contracts compiled for analysis."""
-
     contracts: dict[str, PackageContract] = Field(default_factory=dict)
     canonical_exports: dict[str, str] = Field(default_factory=dict)
 
@@ -755,7 +757,11 @@ RULE_PARAMETERS = {field: rule for rule, field in TEST_PARAMETERS.values()} | {
 
 
 class TestsConfig(FrozenInputModel):
-    """Test discovery and shared context, with compiled rule parameters."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Test discovery and shared context, with compiled rule parameters."
+        }
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -879,7 +885,11 @@ class IgnoreEntry(FrozenInputModel):
 
 
 class MemberProjectConfig(FrozenInputModel):
-    """Exclusions of one workspace member; its roots come from the workspace root."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Exclusions of one workspace member; its roots come from the workspace root."
+        }
+    )
 
     exclude: list[str | SourceExclusion] = Field(
         default_factory=list,
@@ -892,7 +902,11 @@ class MemberStructureConfig(_ReasonedStyle, RuleLimits):
 
 
 class MemberConfig(FrozenInputModel):
-    """A workspace member's own smelt.yml, refining the root policy for its files."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "A workspace member's own smelt.yml, refining the root policy for its files."
+        }
+    )
 
     version: ConfigVersion | None = None
     project: MemberProjectConfig = Field(default_factory=MemberProjectConfig)
@@ -920,12 +934,10 @@ class MemberConfig(FrozenInputModel):
 
     @property
     def structure(self) -> MemberStructureConfig:
-        """Combined settings for the analysis and workspace policy compiler."""
         return self._structure
 
     @property
     def governs_architecture(self) -> bool:
-        """Whether this member declares its own internal architecture."""
         return bool(self.architecture and self.architecture.has_layout)
 
     @model_validator(mode="after")
@@ -946,7 +958,6 @@ class MemberConfig(FrozenInputModel):
 
     @property
     def packages(self) -> tuple[str, ...]:
-        """The member's top-level packages, discovered from the workspace roots."""
         return self._packages
 
     def with_packages(self, packages: Iterable[str]) -> Self:
@@ -1009,7 +1020,6 @@ class SmeltConfig(FrozenInputModel):
 
     @property
     def structure(self) -> StructureConfig:
-        """Combined style and package policy for the analysis."""
         return self._structure
 
     def with_compiled_structure(self, structure: StructureConfig) -> Self:
@@ -1049,7 +1059,6 @@ class SmeltConfig(FrozenInputModel):
 
     @property
     def workspace_packages(self) -> Mapping[str, tuple[str, ...]]:
-        """Top-level packages by workspace directory, with an empty key for root."""
         return self._workspace_packages
 
     def with_workspace_packages(self, packages: Mapping[str, Iterable[str]]) -> Self:
@@ -1061,7 +1070,6 @@ class SmeltConfig(FrozenInputModel):
 
     @property
     def workspace_base(self) -> Self | None:
-        """Root policy before member options and contracts were compiled into it."""
         if self._workspace_base is None:
             return None
         return self._workspace_base.with_rule_layers(self.rule_layers)
@@ -1073,26 +1081,18 @@ class SmeltConfig(FrozenInputModel):
 
     @property
     def rule_layers(self) -> tuple[Mapping[str, RuleSetting], ...]:
-        """The rules map of every composed file, base first.
-
-        A later file's selection replaces what an earlier file set for the same
-        rules, so a project family overrides an individual entry of its base.
-        """
         return self._rule_layers or (self.rules,)
 
     @property
     def max_patches_per_test(self) -> int | None:
-        """The max of the root tests/excess-patches entry."""
         return _rule_limits(self.rules).get("max_patches_per_test")
 
     @property
     def max_instruction_words(self) -> int | None:
-        """The max of the root docs/excess-instruction-words entry."""
         return _rule_limits(self.rules).get("max_instruction_words")
 
     @property
     def max_uncovered_facade_callers(self) -> int:
-        """The max of the root meta/uncovered-package-facade entry, or its default."""
         return _rule_limits(self.rules).get(
             "max_uncovered_facade_callers",
             POLICY_DEFAULTS.max_uncovered_facade_callers,
@@ -1100,11 +1100,6 @@ class SmeltConfig(FrozenInputModel):
 
     @property
     def strict_coverage(self) -> bool:
-        """Whether the root rules enable architecture/uncovered-source.
-
-        The rule is a guard: once enabled it stays an error, and broad
-        selectors, member or package settings, suppressions and debt cannot hide it.
-        """
         value: RuleSetting | None = None
         for layer in self.rule_layers:
             if UNCOVERED_SOURCE in layer:
@@ -1113,7 +1108,6 @@ class SmeltConfig(FrozenInputModel):
         return severity not in (None, "off")
 
     def with_strict_coverage(self) -> Self:
-        """Enable architecture/uncovered-source for one run, as --strict-coverage does."""
         if self.strict_coverage:
             return self
         return self.with_rule_layers((*self.rule_layers, {UNCOVERED_SOURCE: "error"}))
@@ -1190,7 +1184,6 @@ def _combine_packages(
 
 
 def _with_limits[T: _ReasonedStyle](policy: T, rules: Mapping[str, RuleSetting]) -> T:
-    """Copy ``policy`` with the style limits ``rules`` set and the reasons given for them."""
     update: dict[str, object] = {}
     reasons = dict(policy.reasons)
     for option, key in LIMIT_RULES.items():

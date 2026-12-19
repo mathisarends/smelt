@@ -527,7 +527,6 @@ def test_echoed_expectations_are_reported_by_kind(
 @pytest.mark.parametrize(
     "body",
     [
-        # One independent check keeps the test.
         "client = Mock(spec=Client)\n"
         "client.create_page.return_value = 'page-1'\n"
         "assert Pages(client).create(title='Plan') == 'page-1'\n"
@@ -546,13 +545,11 @@ def test_echoed_expectations_are_reported_by_kind(
         "client = Mock(spec=Client)\n"
         "Pages(client).create(title='Plan')\n"
         "client.create_page.assert_called_once_with(title='Plan')",
-        # The subject picks one of several values configured for one callable.
         "client = Mock(spec=Client)\n"
         "client.create_page.return_value = 'first'\n"
         "first = Pages(client).create(title='Plan')\n"
         "client.create_page.return_value = 'second'\n"
         "assert first == 'first'",
-        # A replaced clock stamps the value it returns.
         "clock = Mock()\n"
         "clock.now.return_value = 1.5\n"
         "assert Pages(clock).client.now() == 1.5",

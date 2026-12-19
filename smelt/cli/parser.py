@@ -1,5 +1,3 @@
-"""The smelt command line: its commands, options and argument errors."""
-
 import argparse
 import re
 from pathlib import Path
@@ -23,8 +21,6 @@ class ParseError(CliError):
 
 
 class _Parser(argparse.ArgumentParser):
-    """Raises instead of exiting, so a JSON caller gets argument errors as JSON."""
-
     def error(self, message: str) -> NoReturn:
         raise ParseError(self, message)
 

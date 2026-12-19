@@ -1,5 +1,3 @@
-"""Machine-readable source edits that repair a finding."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,16 +6,12 @@ from typing import Any
 
 
 class Applicability(StrEnum):
-    """Who may apply a fix: --fix, --fix --unsafe-fixes, or only the reader."""
-
     SAFE = "safe"
     UNSAFE = "unsafe"
     DISPLAY = "display"
 
 
 class FixAvailability(StrEnum):
-    """Whether a rule's findings carry a fix, published in the rule catalog."""
-
     ALWAYS = "always"
     SOMETIMES = "sometimes"
     NONE = "none"
@@ -25,12 +19,6 @@ class FixAvailability(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class TextEdit:
-    """Replace `original` between two positions with `replacement`.
-
-    Positions follow Violation: 1-based lines and 1-based UTF-8 byte columns, the
-    end exclusive, in source with normalized line endings.
-    """
-
     line: int
     column: int
     end_line: int
@@ -51,8 +39,6 @@ class TextEdit:
 
 @dataclass(frozen=True, slots=True)
 class Fix:
-    """Edits to one file, applied all or nothing."""
-
     applicability: Applicability
     description: str
     edits: tuple[TextEdit, ...]

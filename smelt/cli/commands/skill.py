@@ -1,5 +1,3 @@
-"""Install the release's offline agent instructions without loading project policy."""
-
 from __future__ import annotations
 
 import shutil
@@ -43,7 +41,6 @@ def skill_install(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             if backup.exists():
                 shutil.rmtree(backup)
         finally:
-            # If rollback itself fails, retain the backup for manual recovery.
             if not backup.exists():
                 shutil.rmtree(temporary)
     console.print(f"Installed Smelt skill {__version__} in {destination}")

@@ -114,7 +114,6 @@ class ForbiddenDocstring(Rule):
 
 
 def _read_at_runtime(ctx: AnalysisContext, module: str) -> str | None:
-    """The docstrings the configured readers keep, as one phrase."""
     readers = ctx.contracts.policy_for(module, "docstring_readers")
     names = (readers.spec.docstring_readers if readers else None) or []
     attributes = ctx.contracts.policy_for(module, "attribute_docstring_readers")

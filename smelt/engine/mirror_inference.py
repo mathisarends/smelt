@@ -19,9 +19,8 @@ _PYTEST_CONFIGS = ("pyproject.toml", "pytest.ini", "setup.cfg", "tox.ini")
 @dataclass(frozen=True, slots=True)
 class MirrorGuess:
     pattern: str
-    mirrored: int  # test files that already sit at their mirrored path
+    mirrored: int
     total: int
-    # Test files that share pytest's default import name.
     name_clashes: tuple[str, ...] = ()
 
     @property
@@ -36,7 +35,6 @@ class MirrorGuess:
 def infer_mirror(
     root: Path, test_roots: list[str], packages: list[Path]
 ) -> MirrorGuess | None:
-    """The mirror pattern most existing tests follow, or None if none follows one."""
     modules = {package.name: _module_paths(package) for package in packages}
     counts = {DEFAULT_MIRROR: 0, ROOT_MIRROR: 0}
     total = 0
@@ -61,7 +59,6 @@ def infer_mirror(
 
 
 def _clashing_test_roots(root: Path, test_roots: list[str]) -> tuple[str, ...]:
-    """Actual clashing test files under pytest's default import mode."""
     found: dict[str, set[str]] = defaultdict(set)
     for test_root in test_roots:
         directory = root / test_root
@@ -95,7 +92,6 @@ def _clashing_test_roots(root: Path, test_roots: list[str]) -> tuple[str, ...]:
 
 
 def _module_paths(package: Path) -> set[str]:
-    """``billing/invoice`` and ``billing/__init__`` style paths inside a package."""
     return {
         path.relative_to(package).with_suffix("").as_posix()
         for path in package.rglob("*.py")

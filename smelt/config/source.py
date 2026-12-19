@@ -1,5 +1,3 @@
-"""Read-only project storage shared by config discovery and analysis."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -10,8 +8,6 @@ if TYPE_CHECKING:
 
 
 class SourceStore:
-    """Disk implementation; immutable Git views implement the same operations."""
-
     def resolve(self, path: Path) -> Path:
         return path.resolve()
 
@@ -31,7 +27,6 @@ class SourceStore:
         yield from path.glob(pattern)
 
     def read_text(self, path: Path, *, encoding: str = "utf-8") -> str:
-        # Match Path.read_text's universal-newline behavior for Git blobs too.
         return (
             self.read_bytes(path)
             .decode(encoding)
@@ -46,15 +41,13 @@ class SourceStore:
         return None
 
     def prefetch(self, paths: Iterable[Path]) -> None:
-        """Load several immutable objects in one request, when supported."""
+        pass
 
     def inventory(self) -> Iterable[Path] | None:
         return None
 
     def installed(self) -> SourceStore:
-        """The store for bases of installed packages, on disk even for a Git view."""
         return SourceStore()
 
     def yaml_inventory(self, root: Path) -> Iterable[str] | None:
-        """Project-relative YAML candidates from an immutable inventory, if available."""
         return None

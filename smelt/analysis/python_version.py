@@ -1,5 +1,3 @@
-"""Declared minimum Python versions, with per-project provenance and no execution."""
-
 from __future__ import annotations
 
 import tomllib
@@ -17,8 +15,6 @@ if TYPE_CHECKING:
 
 
 class PythonVersion(NamedTuple):
-    """A ``major.minor`` Python release, ordered like ``sys.version_info``."""
-
     major: int
     minor: int
 
@@ -145,7 +141,6 @@ class PythonTargetIndex:
 
 
 def _minimum_from_requires_python(spec: str, source: str) -> PythonTarget:
-    """A conservative lower bound. Exclusions never raise the inferred minimum."""
     bounds: list[Version] = []
     try:
         for item in SpecifierSet(spec):

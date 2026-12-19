@@ -34,12 +34,9 @@ and an entry in its own `style` or `rules` replaces the base entry.
 | Tool directives such as `# type: ignore[...]`, suppressions with their reason | Links and issue references |
 | Docstrings of Protocols, abstract classes and their abstract methods | Every other docstring, module docstrings included |
 
-A library that reads docstrings at runtime needs an entry in the project:
-
-```yaml
-style:
-  docstring_readers: [pydantic.BaseModel]
-```
+For Pydantic inputs, put editor help in `Field(description=...)`. Use
+`ConfigDict(json_schema_extra={"description": ...})` for a description of
+the whole object. Neither requires a docstring exception.
 
 A CLI that prints its module `__doc__` needs an exception for that file:
 

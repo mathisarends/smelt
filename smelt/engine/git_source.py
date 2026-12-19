@@ -1,5 +1,3 @@
-"""An immutable, in-memory project view addressed by captured Git object IDs."""
-
 from __future__ import annotations
 
 import fnmatch
@@ -37,7 +35,6 @@ class GitSourceStore(SourceStore):
         return cls(index.repository, index.blobs, yaml_paths=index.yaml_paths)
 
     def resolve(self, path: Path) -> Path:
-        # Working-tree symlinks and missing directories cannot change a Git view.
         return Path(os.path.abspath(path))  # noqa: PTH100 - Git paths must not follow working-tree symlinks
 
     def is_file(self, path: Path) -> bool:
@@ -51,8 +48,6 @@ class GitSourceStore(SourceStore):
         prefix = "" if prefix == "." else prefix + "/"
         paths = self._yaml_paths
         if paths is None:
-            # Older native clients and the independent Git fallback use the
-            # same captured manifest, without rebuilding a directory traversal.
             paths = tuple(
                 path for path in self.blobs if path.endswith((".yaml", ".yml"))
             )
@@ -116,7 +111,6 @@ class GitSourceStore(SourceStore):
 def _directory_children(
     repository: Path, files: Iterable[Path]
 ) -> dict[Path, set[Path]]:
-    """The entries of each directory that contains a captured file."""
     children: dict[Path, set[Path]] = {repository: set()}
     for file_path in files:
         path = file_path

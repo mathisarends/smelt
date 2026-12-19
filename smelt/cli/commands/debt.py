@@ -1,5 +1,3 @@
-"""smelt debt: record, prune and show accepted findings."""
-
 from __future__ import annotations
 
 import json
@@ -120,7 +118,6 @@ def _update_debt(
     if args.prune:
         checked = Debt(eligible)
         _, known, resolved = checked.match(current, snippet)
-        # Upgrade legacy import fingerprints without accepting any new debt.
         updated = Debt.from_violations(known, snippet)
         combined = Debt([*updated.entries, *dormant])
         combined.write(path)
@@ -133,7 +130,6 @@ def _update_debt(
             console.print("\n".join(render_debt_changes([], resolved)))
     else:
         replaced = path.is_file()
-        # A clean member needs no baseline; one it already has is still emptied.
         if scope.member is not None and not current and not replaced:
             console.print(f"Skipped {scope.member}: no findings to record")
             return
@@ -193,8 +189,9 @@ def _debt_targets(
                 DebtScope(posixpath.join(loaded.member, _DEFAULT_DEBT), loaded.member),
             )
         return configured
-    # Only per-member debt discovery needs the workspace inventory.
-    from smelt.analysis.workspace import workspace_members  # noqa: PLC0415
+    from smelt.analysis.workspace import (  # noqa: PLC0415 -- Only member debt needs the workspace inventory.
+        workspace_members,
+    )
 
     targets = []
     for member in workspace_members(loaded.root):
@@ -240,7 +237,6 @@ def _show_debt(debt: Debt, path: str, output_format: str, *, console: Console) -
 
 
 def _enable_debt(config: Path, relative: str) -> None:
-    """Set the debt key, uncommenting the line `smelt init` leaves if it is there."""
     text = config.read_text(encoding="utf-8") if config.exists() else ""
     line = f"debt: {relative}"
     lines = text.splitlines()

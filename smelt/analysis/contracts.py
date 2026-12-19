@@ -1,5 +1,3 @@
-"""Resolve package contracts against the analyzed inventory, without importing code."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,19 +60,16 @@ class ResolvedContract:
 
     @property
     def priority(self) -> OverridePriority:
-        """Closest package first, then more literal segments and later v4 entries."""
         order = self.spec.override_order
         specificity = -self.spec.match.count("*") if order else 0
         return OverridePriority(len(self.package), specificity, order)
 
     @property
     def project_wide(self) -> bool:
-        """Whether this is the structure-level policy rather than a package contract."""
         return not self.package
 
     @property
     def origin(self) -> str:
-        """How findings name the policy: structure or contract "<name>"."""
         return _PROJECT_POLICY if self.project_wide else f'contract "{self.name}"'
 
     def qualify(self, relative: str) -> str:
@@ -177,7 +172,6 @@ class ContractIndex:
             "max_private_definitions",
         ],
     ) -> tuple[int, ResolvedContract | None]:
-        """The effective limit and where it is set; None means the built-in default."""
         contract = self.policy_for(module, policy)
         value: int | None = getattr(contract.spec, policy) if contract else None
         if value is None:
@@ -194,7 +188,6 @@ class ContractIndex:
         module: str,
         policy: PolicyOption,
     ) -> ResolvedContract | None:
-        """The closest contract setting policy, else structure when it sets it."""
         closest = max(
             (
                 contract
@@ -214,7 +207,6 @@ class ContractIndex:
         return closest
 
     def describe(self, module: str | None = None) -> list[dict[str, Any]]:
-        """Contracts containing a target, or below a package/project target."""
         return [
             describe_contract(
                 contract,
@@ -250,7 +242,6 @@ def describe_contract(
     missing_public: list[str],
     module: str | None = None,
 ) -> dict[str, Any]:
-    """A resolved contract's policy and the required and public modules it lacks."""
     spec = contract.spec
     description: dict[str, Any] = {
         "name": contract.name,
@@ -323,7 +314,6 @@ def describe_contract(
 
 
 def _project_policy(structure: StructureConfig) -> ResolvedContract:
-    """structure-level options as a contract that every package inherits."""
     options = {name: getattr(structure, name) for name in POLICY_OPTIONS}
     spec = PackageContract.model_construct(
         match="*", reasons=structure.reasons, **options

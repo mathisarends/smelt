@@ -236,7 +236,6 @@ def test_only_a_baseline_with_old_findings_requires_review(
 
 @pytest.mark.parametrize(
     "retired",
-    # The migration splits a selector of several rules before the review.
     sorted(key for key in migration_catalog() if not v2_rule_names(key)),
 )
 def test_review_resolves_every_selector_retired_before_v3(

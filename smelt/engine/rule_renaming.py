@@ -1,5 +1,3 @@
-"""Update renamed rules in a current policy file without touching its layout."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -17,13 +15,11 @@ if TYPE_CHECKING:
 
 
 def rename_rules(text: str) -> Migration:
-    """Replace the names in place, so comments, quotes and anchors stay as written."""
     reader = YAML(typ="rt")
     try:
         root = reader.compose(text)
     except YAMLError as exc:
         raise ConfigError([ConfigIssue("", str(exc))]) from exc
-    # An aliased mapping is reachable from several places but written once.
     selectors = {node.start_mark.index: node for node in _retired_selectors(root)}
     notes: list[str] = []
     for start, node in sorted(selectors.items(), reverse=True):
@@ -61,7 +57,6 @@ def _child(node: Node | None, name: str) -> Node | None:
 
 
 def _items(node: Node | None) -> tuple[Node, ...]:
-    """The entries of a list, or the values of a mapping with named entries."""
     if isinstance(node, MappingNode):
         return tuple(value for _, value in node.value)
     return tuple(node.value) if isinstance(node, SequenceNode) else ()

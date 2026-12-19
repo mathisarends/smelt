@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from smelt.diagnostics.report import Report
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
-# A Python dictionary printed as it is, or a SHA-256 digest.
 RAW_EVIDENCE = re.compile(r"\{'|\b[0-9a-f]{64}\b")
 
 
@@ -281,7 +280,6 @@ class TestIndirectFindings:
 
 
 def _through(direct: Violation, module: str) -> Violation:
-    """A finding in `module` that reaches the target through `direct`'s import."""
     link = direct.import_chain[0]
     return replace(
         direct,
@@ -380,7 +378,6 @@ class TestEvidence:
 
 
 def _text(root: Path) -> str:
-    """The text report of every rule on `root`, hints included, without source lines."""
     outcome = check(root, CheckOptions(select=("ALL",)))
     return render_text(outcome.report, lambda _path, _line: "", show_hints=True)
 

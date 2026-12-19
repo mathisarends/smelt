@@ -37,7 +37,6 @@ class GitRepository:
 
 
 def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepository:
-    """Read repository location and HEAD with one Git process, including unborn HEAD."""
 
     def inspect(anchor: Path) -> GitRepository:
         native = native_git.capture(anchor)
@@ -75,10 +74,8 @@ def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepositor
 
 @dataclass(frozen=True, slots=True)
 class Comparison:
-    """What ``--changed`` compared the working tree with."""
-
-    base: str | None  # --base as given
-    revision: str | None  # the commit compared with; None before the first commit
+    base: str | None
+    revision: str | None
     head: str | None
     staged: bool = False
 
@@ -102,7 +99,6 @@ class GitIndex:
 
 
 def capture_index(repository: Path) -> GitIndex:
-    """Capture one immutable manifest, including stage/mode validation."""
     records = native_git.index_records(repository)
     if records is None:
         records = _run_git(repository, "ls-files", "--stage", "-z")
@@ -116,7 +112,6 @@ def capture_index(repository: Path) -> GitIndex:
         _snapshot_path(repository, path)
         if stage != b"0":
             raise AnalysisError(f"--staged cannot check an unmerged index: {path}")
-        # A link blob holds the target name, not a copy of its contents.
         if mode not in {b"120000", b"160000"}:
             blobs[path.as_posix()] = object_id.decode("ascii")
     return GitIndex(
@@ -196,8 +191,6 @@ def _run_git(root: Path, *args: str, input_data: bytes | None = None) -> bytes:
 
 
 def _snapshot_path(dest: Path, path: Path) -> Path:
-    # Snapshots start empty and never create symlinks. Validate the relative
-    # components without a filesystem round trip for every repository file.
     if path.drive or path.is_absolute() or ".." in path.parts:
         raise AnalysisError(f"unsafe path in Git snapshot: {path}")
     return dest / path

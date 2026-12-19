@@ -1,5 +1,3 @@
-"""The policy coverage of each Python file, as the native core inventories it."""
-
 from __future__ import annotations
 
 from collections import Counter
@@ -57,7 +55,6 @@ class CoverageIndex:
 
     @classmethod
     def from_report(cls, coverage: Mapping[str, Any]) -> CoverageIndex:
-        """The inventory of a report's coverage, which the native core classified."""
         return cls(
             tuple(
                 CoverageEntry(

@@ -27,14 +27,6 @@ class ModuleKind(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ModuleInfo:
-    """Where a module sits in the architecture.
-
-    ``kind`` is ``FEATURE`` for every module in the feature/layer grid. When no
-    features are configured, the grid spans the root packages and ``feature`` is None.
-    A ``central`` module sits outside the features but in a layer
-    through an explicit module binding, so layer rules apply to it as well.
-    """
-
     name: str
     kind: ModuleKind
     feature: str | None = None
@@ -58,13 +50,6 @@ def is_within(module: str, package: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class ArchitectureModel:
-    """Where every module sits in one architecture.
-
-    ``scope`` limits the architecture to some top-level packages; modules of the
-    other packages are unclassified in it. A model combined from ``parts``
-    answers each module from the part whose scope contains it.
-    """
-
     config: SmeltConfig
     modules: Mapping[str, ModuleInfo]
     packages: frozenset[str]
@@ -99,7 +84,6 @@ class ArchitectureModel:
     def combine(
         cls, config: SmeltConfig, parts: tuple[ArchitectureModel, ...]
     ) -> ArchitectureModel:
-        """One view over several scoped architectures; the first part is the root."""
         modules: dict[str, ModuleInfo] = {}
         features: dict[str, FeatureInfo] = {}
         for part in parts:
@@ -118,7 +102,6 @@ class ArchitectureModel:
 
     @property
     def roots(self) -> list[str]:
-        """The top-level packages this architecture governs."""
         if self.scope is None:
             return list(self.config.project.root_packages)
         return list(self.scope)
@@ -127,7 +110,6 @@ class ArchitectureModel:
         return self.scope is None or module.split(".", maxsplit=1)[0] in self.scope
 
     def part_for(self, module: str) -> ArchitectureModel:
-        """The scoped architecture of ``module``; the model itself if not combined."""
         return next((part for part in self.parts if part.owns(module)), self)
 
     @property
@@ -139,7 +121,6 @@ class ArchitectureModel:
         return self.config.architecture.features is not None
 
     def is_features_root(self, module: str) -> bool:
-        """Whether ``module`` is the features root, which may re-export them."""
         features = self.part_for(module).config.architecture.features
         return features is not None and features.root == module
 
@@ -160,7 +141,6 @@ class ArchitectureModel:
         return classifier.classify(module)
 
     def planned_info(self, module: str, *, is_package: bool) -> ModuleInfo | None:
-        """Classify a prospective source path with its implied package parents."""
         if not self.is_first_party(module):
             return None
         part = self.part_for(module)
@@ -179,7 +159,6 @@ class ArchitectureModel:
         return module in self.packages
 
     def layer_package(self, feature: str | None, layer: str) -> str | None:
-        """The dotted package of ``layer`` inside ``feature`` (or the root package)."""
         path = self.layers[layer].path
         if path is None:
             return None
@@ -246,7 +225,6 @@ class _Classifier:
             return ModuleInfo(module, ModuleKind.SHARED, wiring=wiring)
         central = self._central_binding(module)
         match = self._match_feature(module)
-        # A binding above the features keeps their layer; one inside a feature wins.
         if match is not None and (
             central is None
             or not is_within(central.prefix, _feature_package(module, match[1]))
@@ -293,7 +271,6 @@ class _Classifier:
         )
 
     def _root_layer(self, module: str) -> LayerBinding | None:
-        """Without features, layers sit directly in a root package."""
         for root in self._roots:
             if module.startswith(f"{root}."):
                 return self._match_layer(module, module[len(root) + 1 :].split("."))
@@ -322,13 +299,11 @@ class _Classifier:
 
 
 def _feature_package(module: str, rest: list[str]) -> str:
-    """The feature package of ``module``, whose segments below it are ``rest``."""
     segments = module.split(".")
     return ".".join(segments[: len(segments) - len(rest)])
 
 
 def _layer_paths(arch: ArchitectureConfig) -> list[tuple[list[str], str]]:
-    """Layer path segments and names, the most specific path first."""
     return sorted(
         (
             (layer.path.split("."), name)
@@ -340,7 +315,6 @@ def _layer_paths(arch: ArchitectureConfig) -> list[tuple[list[str], str]]:
 
 
 def _feature_prefix(features: FeaturesConfig | None) -> list[str] | None:
-    """The package segments above each feature, when features are declared."""
     if features is not None and features.root is not None:
         return features.root.split(".")
     if features is not None and features.pattern is not None:

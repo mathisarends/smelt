@@ -1,5 +1,3 @@
-"""Select the rules a check runs and describe how each one is enabled."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -25,7 +23,6 @@ def active_rules(
     select: tuple[str, ...] = (),
     ignore: tuple[str, ...] = (),
 ) -> list[tuple[RuleContract, Severity]]:
-    """The rules a check runs with their severities; selectors are validated first."""
     policy = RuleSettings(rules, loaded)
     known = {rule.code for rule in rules.rules}
     normalized: dict[str, tuple[str, ...]] = {}
@@ -69,7 +66,6 @@ def active_rules(
 
 
 def selected_codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:
-    """The rule names that selectors already validated by `active_rules` name."""
     return tuple(code for prefix in prefixes for code in rules.matching_codes(prefix))
 
 

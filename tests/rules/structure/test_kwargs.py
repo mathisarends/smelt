@@ -198,7 +198,6 @@ def test_untyped_mappings_hide_what_a_declared_project_callee_receives(
 @pytest.mark.parametrize(
     "call",
     [
-        # The callee decides at run time or outside the project what it accepts.
         "call(**raw)",
         "call.method(**raw)",
         "library.connect(**raw)",
@@ -208,12 +207,10 @@ def test_untyped_mappings_hide_what_a_declared_project_callee_receives(
         "Loose(**raw)",
         "Loose(**text.model_dump())",
         "Kept(**text.model_dump())",
-        # A type checker compares a TypedDict with the callee.
         "connect(**named)",
         "connect(**options())",
         "connect(**Options(retries=2))",
         "connect(**(named or {}))",
-        # Literal keys are visible in the call.
         "connect(**{'host': data})",
         "Text.model_validate(raw)",
         "Text(title=text.title)",

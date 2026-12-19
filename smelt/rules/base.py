@@ -29,29 +29,17 @@ class RuleDoc:
     good: str
     fix: str
     canonical: str
-    """One imperative instruction for writing conforming code, shown by
-    ``smelt context --guide``. Rules with options render it from their policy."""
     config: tuple[str, ...] = ()
     example_language: str = "python"
     smell: str = ""
-    """What makes a finding a real problem, in one sentence; the summary when empty."""
     no_smell: str = ""
-    """When a finding is legitimately kept, and how to record that decision."""
     repair: str = ""
-    """The repair in one sentence, shown once above the findings of a
-    single-rule check in place of the advice each finding repeats."""
     group_by: tuple[str, ...] = ()
-    """Dotted ``expected`` keys naming the decision several findings share; the
-    first one a finding carries labels its group in a single-rule check."""
     subject: str = ""
-    """Names one finding in a single-rule check, with dotted ``expected`` keys in
-    braces: ``{class}.{method}``. The message stands in when a key is missing."""
 
 
 @dataclass(frozen=True, slots=True)
 class GuideTarget:
-    """The module a guide is written for; ``module`` is empty for the project."""
-
     module: str
     path: str | None = None
     info: ModuleInfo | None = None
@@ -81,8 +69,6 @@ class RuleContract(Protocol):
 
 
 class Rule:
-    """A diagnostic rule with shared metadata and violation construction."""
-
     code: str
     name: str
     category: Category
@@ -92,17 +78,13 @@ class Rule:
     activation: ClassVar[PolicyActivation | None] = None
     scope: ClassVar[str] = "source"
     fix_availability: ClassVar[FixAvailability] = FixAvailability.NONE
-    """Whether findings carry a machine-readable Fix; published in the catalog."""
     architecture_scoped: ClassVar[bool] = False
-    """Reads architecture policy beyond module classification, so a workspace
-    with member architectures runs it once per architecture."""
     doc: ClassVar[RuleDoc]
 
     def explain(self) -> RuleDoc:
         return self.doc
 
     def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        """The static instruction; rules whose options change it override this."""
         del ctx, target
         return self.doc.canonical
 
@@ -172,14 +154,12 @@ class RuleSet:
         )
 
     def family_codes(self, selector: str) -> tuple[str, ...] | None:
-        """Codes of a family selected as `modeling` or `modeling/`, else None."""
         wanted = selector.strip().lower().removesuffix("/")
         if wanted not in Category:
             return None
         return tuple(rule.code for rule in self.rules if rule.category == wanted)
 
     def matching_codes(self, selector: str) -> tuple[str, ...]:
-        """Resolve a full name, family or ALL against this rule set."""
         wanted = selector.strip()
         if (family := self.family_codes(wanted)) is not None:
             return family

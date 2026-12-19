@@ -12,7 +12,6 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 FIXTURES = Path(__file__).parent / "fixtures"
-# Rules without a v2 predecessor, which the v3 catalog decision cannot list.
 RULES_SINCE_V3 = frozenset(
     {
         "complexity/forbidden-generator-unpacking",
@@ -35,7 +34,6 @@ RULES_SINCE_V3 = frozenset(
         "typing/untyped-dict-return",
     }
 )
-# Rules the v3 catalog decision lists that were removed later.
 RULES_REMOVED_SINCE_V3 = frozenset(
     {"idioms/missing-broad-except-reason", "tests/missing-mirror-test"}
 )
@@ -50,7 +48,6 @@ def write_project(root: Path, files: dict[str, str]) -> Path:
 
 
 def add_rules(root: Path, rules: dict[str, str]) -> None:
-    """Add rule settings to a project's root rules, keeping the ones it names."""
     path = root / "smelt.yml"
     entries = [
         RuleEnablement(("rules",), name, severity) for name, severity in rules.items()
@@ -88,7 +85,6 @@ architecture:
       path: infra
       may_depend_on: [domain, application]
 """
-# The layers above plus the rule that checks them; tests with their own rules use the policy.
 LAYERED_CONFIG = LAYERED_POLICY.replace(
     "version: 3\n",
     "version: 3\nrules: {architecture/forbidden-layer-dependency: error}\n",
@@ -127,7 +123,6 @@ MEMBER_ARCHITECTURES = {
     "packages/core/src/core/infra/__init__.py": "",
     "packages/core/src/core/infra/db.py": "db = 1\n",
 }
-"""A uv workspace whose two members each declare their own architecture."""
 
 MEMBER_BOUNDARIES = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\n',
@@ -146,4 +141,3 @@ MEMBER_BOUNDARIES = {
     "packages/core/src/core/__init__.py": "",
     "packages/core/src/core/model.py": "class Order: pass\n",
 }
-"""A uv workspace with declared dependencies and root member boundaries."""

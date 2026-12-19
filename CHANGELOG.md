@@ -27,6 +27,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   `Literal` or `StrEnum` of the supported values. Calls with a variable, a
   default or unpacking, escaped or foreign references and subclassed classes
   stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
+- The `layout/redundant-comment` writing guide now warns against repeating
+  names without suggesting comments in projects that forbid them.
 - `modeling/anonymous-tuple-record` now reads the parameters of a project's own
   `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
   parameter names it: `tuple[float, float] in parameter reconnect_backoff

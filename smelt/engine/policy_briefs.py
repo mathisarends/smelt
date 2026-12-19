@@ -1,5 +1,3 @@
-"""Describe which settings decide a target's rules and style, and where."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
@@ -104,7 +102,6 @@ def policy_source(
 
 
 def _option_location(style: str, option: str) -> str:
-    """The key that sets ``option`` for a style location: the option or a rule's max."""
     if option not in LIMIT_RULES:
         return f"{style}.{option}"
     entry = f"rules.{LIMIT_RULES[option]}.max"

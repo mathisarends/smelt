@@ -1,5 +1,3 @@
-"""Find top-level packages on disk; shared by `smelt init` and config loading."""
-
 from __future__ import annotations
 
 import tomllib
@@ -52,11 +50,6 @@ def child_packages(directory: Path, *, store: SourceStore | None = None) -> list
 def packages_in(
     base: Path, *, namespace: bool | None = None, store: SourceStore | None = None
 ) -> list[Path]:
-    """Packages under an import root, including supported namespace packages.
-
-    ``src/`` and build metadata permit a directory containing regular packages
-    without Python files of its own. Loose script directories stay excluded.
-    """
     store = store or SourceStore()
     declared, enabled = build_package_settings(
         base.parent if base.name == "src" else base, store=store
@@ -78,7 +71,6 @@ def packages_in(
 def build_package_settings(
     directory: Path, *, store: SourceStore | None = None
 ) -> tuple[set[str], bool]:
-    """Top-level modules and namespace support declared by the uv build backend."""
     view = store if store is not None else SourceStore()
     try:
         data = tomllib.loads(view.read_text(directory / "pyproject.toml"))

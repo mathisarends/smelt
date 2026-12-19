@@ -36,7 +36,6 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     by: str = "rule",
     verbose: bool = False,
 ) -> str:
-    """The text report; `verbose` lists the indirect findings a direct one causes."""
     return _render(
         report,
         read_line,
@@ -64,10 +63,6 @@ def render_concise(
 
 
 def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
-    """How many findings each YAML ``ignore`` entry hid, with its reason.
-
-    Empty when the configuration has no ``ignore`` entry.
-    """
     entries = (coverage or {}).get("ignores")
     if not entries:
         return ""
@@ -83,7 +78,6 @@ def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
 
 
 def fixable_summary(violations: list[Violation]) -> list[str]:
-    """How many findings `--fix`, `--unsafe-fixes` and `--suggestions` cover."""
     counts = Counter(v.fix.applicability for v in violations if v.fix)
     safe, unsafe = counts[Applicability.SAFE], counts[Applicability.UNSAFE]
     suggested = counts[Applicability.DISPLAY]
@@ -100,7 +94,6 @@ def fixable_summary(violations: list[Violation]) -> list[str]:
 
 
 _TOP_EDGES = 5
-# Longer listings end with a per-rule breakdown so the overview survives scrolling.
 _STATISTICS_THRESHOLD = 10
 
 
@@ -140,7 +133,6 @@ def _render(
     codes = {violation.code for violation in shown}
     many_rules = len(codes) > 1
     if statistics and report.violations:
-        # Counts plan the work, so they include hints that are not listed.
         lines.extend(
             [
                 _member_statistics(report.violations)
@@ -165,7 +157,6 @@ def _render(
     if (
         report.coverage is not None
         and "complete" in report.coverage
-        # Concise output reports coverage only when it needs attention.
         and not (style.concise and report.coverage["complete"])
         and (
             report.coverage.get("architecture_configured", True)
@@ -199,7 +190,6 @@ def _finding_blocks(
     *,
     caused: Mapping[str, int],
 ) -> tuple[list[str], dict[_Repair, int]]:
-    """Rendered findings and the repairs they share, which are listed once."""
     groups = {
         (finding, group["location"]["column"]): group
         for group in group_findings(shown)
@@ -254,11 +244,6 @@ class _Repair(NamedTuple):
 
 
 def _repeated_edges(violations: list[Violation]) -> list[str]:
-    """The dependency edges behind several findings, most frequent first.
-
-    81 findings are rarely 81 problems: one facade or one missing allowance
-    often explains a dozen of them.
-    """
     counts = Counter((v.code, v.edge) for v in violations if v.edge)
     repeated = sorted(
         ((count, code, edge) for (code, edge), count in counts.items() if count > 1),
@@ -278,7 +263,6 @@ def _repeated_edges(violations: list[Violation]) -> list[str]:
 
 
 def _facades(violations: list[Violation]) -> list[str]:
-    """Modules relaying indirect findings: narrowing one addresses all of its findings."""
     groups = [g for g in group_findings(violations) if g["kind"] == "facade"]
     if not groups:
         return []
@@ -313,7 +297,6 @@ def _statistics(violations: list[Violation], style: TextStyle) -> str:
 
 
 def _shared_repairs(violations: list[Violation]) -> dict[_Repair, int]:
-    """Repair advice repeated verbatim by several findings of one rule."""
     counts = Counter(_Repair(v.code, v.hint) for v in violations if v.hint)
     return {key: count for key, count in counts.items() if count > 1}
 
@@ -331,7 +314,6 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
     warnings = report.count(Severity.WARNING)
     hints = report.count(Severity.HINT)
     hint_text = plural(hints, "hint")
-    # Configuration hints are always listed; only finding hints are hidden.
     if not show_hints and any(v.severity is Severity.HINT for v in report.violations):
         hint_text += " (use --show-hints)"
     tail: list[str] = []
@@ -352,7 +334,6 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
             parts.append(hint_text)
         return " · ".join([*parts, *tail])
     mark = style("✗", RED) if report.failed else style("!", YELLOW)
-    # `5 errors (1 direct)` when some of them are indirect import findings.
     indirect = Counter(v.severity for v in report.violations if is_transitive(v))
     counts: list[str] = []
     for severity, total, word in (

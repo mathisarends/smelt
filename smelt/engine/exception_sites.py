@@ -1,5 +1,3 @@
-"""Find the suppressions that YAML ignore entries and inline directives declare."""
-
 from __future__ import annotations
 
 import io
@@ -32,7 +30,6 @@ class ExceptionSite:
 
 def exception_sites(ctx: AnalysisContext) -> Iterator[ExceptionSite]:
     members = ctx.config.members
-    # The loader appends each member's entries to those of the root.
     own = len(ctx.config.ignore) - sum(len(m.ignore) for m in members.values())
     declared = {"": ctx.config.ignore[:own]} | {
         f"members.{path}.": member.ignore for path, member in members.items()

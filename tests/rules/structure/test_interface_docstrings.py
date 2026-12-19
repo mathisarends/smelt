@@ -118,17 +118,13 @@ def test_reports_placeholder_bodies(
 @pytest.mark.parametrize(
     "source",
     [
-        # A docstring states the contract; a trailing ... is Ruff PIE790's concern.
         "class Port(ABC):\n    @abstractmethod\n    def load(self) -> None:\n"
         '        """Load the state."""\n        ...\n',
-        # A default implementation documents behavior in code.
         "class Port(ABC):\n    @abstractmethod\n    def load(self) -> int:\n"
         "        return 0\n",
         "class Clock(Protocol):\n    def now(self) -> float:\n        return 0.0\n",
-        # Concrete classes and non-abstract members are not interfaces.
         "class Service:\n    def load(self) -> None: ...\n",
         "class Port(ABC):\n    def load(self) -> None: ...\n",
-        # Signatures dictated elsewhere.
         "from typing import overload\n\nclass Clock(Protocol):\n"
         "    @overload\n    def at(self, x: int) -> int: ...\n"
         "    @overload\n    def at(self, x: str) -> str: ...\n"
@@ -139,7 +135,6 @@ def test_reports_placeholder_bodies(
         "class Clock(Protocol):\n    @property\n    def zone(self) -> str:\n"
         '        """The IANA zone."""\n\n'
         "    @zone.setter\n    def zone(self, value: str) -> None: ...\n",
-        # Protocol attributes have no body.
         "class Clock(Protocol):\n    zone: str\n",
     ],
 )

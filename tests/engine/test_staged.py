@@ -44,7 +44,6 @@ def test_staged_member_dependencies_use_index_metadata(
         repo, {"services/api/src/api/http.py": "from core.model import Order\n"}
     )
     _git(repo, "add", "services/api/src/api/http.py")
-    # The unstaged dependency repair must not change a staged import finding.
     write_project(
         repo,
         {
@@ -80,7 +79,6 @@ def test_staged_member_reason_cannot_be_supplied_by_an_unstaged_repair(
         repo,
         {
             **MEMBER_BOUNDARIES,
-            # The member config is invalid until staged, so name the boundary rules here.
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
             + "rules: {complexity/excess-positional-parameters: error,"
             + " architecture/member-boundary: error,"
@@ -156,7 +154,6 @@ def test_staged_literal_groups_use_staged_sources_and_policy(
     _git(repo, "commit", "-qm", "single literal contract")
     write_project(repo, {"app/second.py": source})
     _git(repo, "add", "app/second.py")
-    # Neither unstaged removal nor disabling the rule may change the index view.
     write_project(repo, {"app/second.py": "", "smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "typing/duplicate-literal-type")
@@ -218,7 +215,6 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
         },
     )
     _git(repo, "add", "app/storage.py")
-    # The working tree would report no new finding; only the staged blob has one.
     write_project(repo, {"app/storage.py": original})
     monkeypatch.chdir(repo)
     status, data = _check(repo, capsys, "--select", "idioms/fallback-on-falsy-value")
@@ -322,7 +318,6 @@ rules: {layout/redundant-module-name: warning}
     redundant = original.with_name("car_exporter.py")
     original.rename(redundant)
     _git(repo, "add", "app/cars")
-    # Only the index contains the redundant filename and enabled rule.
     redundant.rename(original)
     write_project(repo, {"smelt.yml": CONFIG})
     monkeypatch.chdir(repo)
@@ -351,7 +346,6 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     monkeypatch.chdir(repo)
     (repo / "deploy/compose.yml").rename(repo / "deploy/docker-compose.yaml")
     _git(repo, "add", "deploy")
-    # An unstaged rename and policy edit must not affect the captured inventory.
     (repo / "deploy/docker-compose.yaml").rename(repo / "deploy/compose.yml")
     write_project(repo, {"smelt.yml": CONFIG})
     code, data = _check(repo, capsys, "--select", "layout/file-name-convention")
@@ -376,7 +370,6 @@ def test_staged_instruction_budget_reads_the_staged_markdown(
     write_project(repo, {"docs/agents.md": "Restated policy words.\n"})
     write_project(repo, {"AGENTS.md": "Run the tests. @docs/agents.md\n"})
     _git(repo, "add", ".")
-    # An unstaged edit that fits the budget again must not hide the staged one.
     write_project(repo, {"AGENTS.md": "Run tests.\n"})
     code, data = _check(repo, capsys, "--select", "docs/excess-instruction-words")
     assert code == 1
@@ -396,7 +389,6 @@ def test_staged_discovery_prefers_the_current_config_name(
     if legacy_only:
         (repo / "smelt.yml").unlink()
     else:
-        # Selecting the legacy file would fail before producing a check report.
         (repo / "smelt.yaml").write_text("invalid: [", encoding="utf-8")
     _git(repo, "add", ".")
     monkeypatch.chdir(repo)
@@ -428,11 +420,9 @@ def test_staged_inheritance_uses_parent_blobs(
         "visibility/prefer-private-symbol"
     ]
 
-    # Unstaged (even malformed) parent edits do not change the staged result.
     (repo / "policy/base.yml").write_text("invalid: [", encoding="utf-8")
     assert _check(repo, capsys) == staged
 
-    # Only the inherited policy changes in the index. The child is untouched.
     (repo / "policy/base.yml").write_text(
         "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: off}\n",
         encoding="utf-8",
@@ -442,7 +432,6 @@ def test_staged_inheritance_uses_parent_blobs(
     assert changed[0] == 0
     assert changed[1]["violations"] == []
 
-    # A missing staged parent cannot fall back to an existing working-tree file.
     _git(repo, "rm", "--cached", "policy/base.yml")
     code, error = _check(repo, capsys)
     assert code == 2
@@ -476,7 +465,6 @@ def test_staged_check_reads_an_installed_base_from_its_package(
 
     code, report = _check(repo, capsys)
 
-    # The package is outside the index, so the staged check reads it from disk.
     assert code == 1
     assert [v["rule"] for v in report["violations"]] == [
         "visibility/prefer-private-symbol"
@@ -534,7 +522,6 @@ def test_staged_facade_gap_uses_index_callers_and_exports(
     _git(repo, "commit", "-qm", "facade baseline")
     write_project(repo, {"app/second.py": caller})
     _git(repo, "add", "app/second.py")
-    # Unstaged exports and caller removals must not hide the index's gap.
     write_project(
         repo, {"app/api/__init__.py": "from .impl import Item\n", "app/second.py": ""}
     )
@@ -579,7 +566,6 @@ def test_staged_test_imports_use_index_callers_policy_and_exports(
         },
     )
     _git(repo, "add", "tests/test_api.py")
-    # Working-tree repairs and policy changes must not hide staged imports.
     write_project(
         repo,
         {
@@ -600,7 +586,6 @@ def test_staged_change_finds_unchanged_definition(
 ) -> None:
     (repo / "app/consumer.py").write_text("")
     _git(repo, "add", "app/consumer.py")
-    # An unstaged caller, including an untracked one, must not hide this finding.
     (repo / "app/consumer.py").write_text(
         "from .browser import Browser\nBrowser().emit()"
     )
@@ -870,7 +855,6 @@ def test_staged_results_and_baseline_follow_installed_package_exports(
     before, _ = _check(repo, capsys)
     assert before == 0
 
-    # The package changes outside the index, including for the historical source.
     facade.write_text("from .routing import Router\n", encoding="utf-8")
     added, report = _check(repo, capsys)
     assert added == 1
