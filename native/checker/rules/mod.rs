@@ -60,7 +60,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 133] = [
+pub const PORTED: [&str; 134] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -143,6 +143,7 @@ pub const PORTED: [&str; 133] = [
     "meta/unused-allowance",
     "modeling/redundant-str-enum-value",
     "modeling/forbidden-class-affix",
+    "modeling/prefer-str-enum-alias",
     "modeling/prefer-str-enum-discriminator",
     "modeling/str-enum-value-convention",
     "modeling/dataclass-field-mutation",

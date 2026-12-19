@@ -45,6 +45,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "layout/module-logger-name-convention",
         "layout/workspace-layout-convention",
         "meta/unused-allowance",
+        "modeling/prefer-str-enum-alias",
         "typing/prefer-named-mapping-key",
     }
 

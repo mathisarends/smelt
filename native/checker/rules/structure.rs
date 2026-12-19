@@ -17,6 +17,7 @@ mod instructions;
 mod key_lookups;
 mod keyword_contracts;
 mod layout;
+mod literal_aliases;
 mod literal_types;
 mod mapping_keys;
 mod members;
@@ -59,7 +60,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 40] = [
+pub const STRUCTURE_RULES: [&str; 41] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
@@ -86,6 +87,7 @@ pub const STRUCTURE_RULES: [&str; 40] = [
     "modeling/prefer-error-name",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
+    "modeling/prefer-str-enum-alias",
     "tests/misplaced-test",
     "typing/duplicate-literal-type",
     "typing/implicit-keyword-contract",
@@ -147,9 +149,10 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 6] = [
+const DEFINITION_RULES: [&str; 7] = [
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
+    "modeling/prefer-str-enum-alias",
     "typing/implicit-keyword-contract",
     "typing/prefer-named-mapping-key",
     "typing/untyped-dict-field",
@@ -288,6 +291,7 @@ fn rule_findings<'r>(
             "modeling/forbidden-class-affix" => naming::check_class_affixes(context),
             "modeling/duplicate-class-name" => class_names::check(context),
             "modeling/prefer-error-name" => error_names::check(context),
+            "modeling/prefer-str-enum-alias" => literal_aliases::check(context),
             "tests/misplaced-test" => test_location::check(context),
             "modeling/excess-literal-key-lookups" => key_lookups::check(context),
             "modeling/parallel-mapping-fields" => parallel_mappings::check(context),
