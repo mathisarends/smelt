@@ -36,6 +36,22 @@ class BridgeTopic(StrEnum):
     STATE = "bridge/state"
     EXTENSIONS = "bridge/extensions"
 """
+PUBLISHER = """
+def announce(base: str):
+    publish(f"{base}/bridge/devices")
+    publish(f"{base}/bridge/groups")
+    publish(f"{base}/bridge/state")
+"""
+KINDS = """
+from enum import StrEnum
+
+
+class Kind(StrEnum):
+    A = "a"
+    B = "b"
+    C = "c"
+    D = "d"
+"""
 COVER = """
 class Cover:
     def open(self) -> None:
@@ -70,7 +86,7 @@ def _project(tmp_path: Path, source: str, config: str = CONFIG, **files: str) ->
 
 
 def test_reports_the_bridge_topic_guards_from_the_issue(tmp_path: Path) -> None:
-    root = _project(tmp_path, DECODER)
+    root = _project(tmp_path, DECODER, **{"app/publisher.py": PUBLISHER})
 
     [finding] = violations(root, SELECT)
 
@@ -84,6 +100,14 @@ def test_reports_the_bridge_topic_guards_from_the_issue(tmp_path: Path) -> None:
         "values": ["bridge/devices", "bridge/groups", "bridge/state"],
         "branches": 3,
         "enum": None,
+        "evidence": {
+            "kind": "calls",
+            "callee": "publish",
+            "path": "app/publisher.py",
+            "argument": 1,
+            "prefix": "base",
+            "lines": [2, 3, 4],
+        },
         "python": {
             "minimum": None,
             "source": None,
@@ -93,9 +117,8 @@ def test_reports_the_bridge_topic_guards_from_the_issue(tmp_path: Path) -> None:
         "automatic_rewrite": False,
     }
     assert finding.hint == (
-        "If these are the values the code recognizes, name them in a shared StrEnum"
-        " and compare relative with its members; keep the exact strings and the"
-        " branch for other input."
+        "If the project owns these values, use a shared StrEnum for relative and the"
+        " matching strings in app/publisher.py. Preserve the strings and the fallback branch."
     )
 
 
@@ -200,7 +223,7 @@ def test_names_a_project_str_enum_that_holds_every_value(tmp_path: Path) -> None
 def test_reports_chains_guards_and_match_statements(
     tmp_path: Path, source: str, line: int, message: str
 ) -> None:
-    root = _project(tmp_path, source)
+    root = _project(tmp_path, source, **{"app/kinds.py": KINDS})
 
     [finding] = violations(root, SELECT)
 
@@ -311,7 +334,7 @@ def test_reports_chains_guards_and_match_statements(
     ],
 )
 def test_ignores_shapes_the_rule_does_not_name(tmp_path: Path, source: str) -> None:
-    root = _project(tmp_path, source)
+    root = _project(tmp_path, source, **{"app/kinds.py": KINDS})
 
     assert violations(root, SELECT) == []
 
@@ -335,14 +358,14 @@ def test_accepts_comparisons_with_named_members(tmp_path: Path) -> None:
 
 def test_skips_python_versions_without_str_enum(tmp_path: Path) -> None:
     config = 'version: 4\nproject: {root_packages: [app], python_version: "3.10"}\n'
-    root = _project(tmp_path, DECODER, config=config)
+    root = _project(tmp_path, DECODER, config=config, **{"app/protocol.py": TOPICS})
 
     assert violations(root, SELECT) == []
 
 
 def test_reports_once_on_python_3_11(tmp_path: Path) -> None:
     config = 'version: 4\nproject: {root_packages: [app], python_version: "3.11"}\n'
-    root = _project(tmp_path, DECODER, config=config)
+    root = _project(tmp_path, DECODER, config=config, **{"app/protocol.py": TOPICS})
 
     [finding] = violations(root, SELECT)
 
@@ -370,6 +393,87 @@ def test_reports_a_narrowed_parameter_while_the_narrow_string_rule_is_off(
 
 
 def test_ignores_tests(tmp_path: Path) -> None:
-    root = _project(tmp_path, "", **{"tests/test_decoder.py": DECODER})
+    root = _project(
+        tmp_path, "", **{"tests/test_decoder.py": DECODER, "app/protocol.py": TOPICS}
+    )
 
+    assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "",
+        PUBLISHER.replace("base}/bridge/groups", "different}/bridge/groups"),
+        PUBLISHER.replace("publish(f", "publish(1, f", 1),
+        PUBLISHER.replace("publish(", "other(", 1),
+        PUBLISHER.replace("bridge/groups", "bridge/groups/extra"),
+        PUBLISHER.replace("{base}", "{get_base()}"),
+        PUBLISHER.replace("{base}", "{base!r}"),
+        PUBLISHER.replace("publish(", "publish(*args, "),
+        PUBLISHER.replace("bridge/groups", "bridge/state"),
+        DECODER.replace("bridge/state", "bridge/other"),
+        TOPICS + TOPICS.replace("BridgeTopic", "OtherTopic"),
+    ],
+)
+def test_requires_independent_evidence_for_every_value(
+    tmp_path: Path, other: str
+) -> None:
+    root = _project(tmp_path, DECODER, **{"app/other.py": other})
+    assert violations(root, SELECT) == []
+
+
+def test_a_second_decision_in_the_same_function_is_not_independent(
+    tmp_path: Path,
+) -> None:
+    source = DECODER + DECODER[DECODER.index("    if relative") :]
+    root = _project(tmp_path, source)
+    assert violations(root, SELECT) == []
+
+
+def test_does_not_count_arguments_in_dispatch_itself(tmp_path: Path) -> None:
+    source = (
+        DECODER.replace("devices(payload)", 'publish("bridge/devices")')
+        .replace("groups(payload)", 'publish("bridge/groups")')
+        .replace("state(payload)", 'publish("bridge/state")')
+    )
+    root = _project(tmp_path, source)
+    assert violations(root, SELECT) == []
+
+
+def test_another_function_can_dispatch_in_different_order(tmp_path: Path) -> None:
+    source = (
+        DECODER
+        + """
+def label(topic: str):
+    match topic:
+        case "bridge/state": return 1
+        case "bridge/devices": return 2
+        case "bridge/groups": return 3
+"""
+    )
+    root = _project(tmp_path, source)
+    first, second = violations(root, SELECT)
+    assert first.expected is not None
+    assert first.expected["evidence"] == {
+        "kind": "dispatch",
+        "path": "app/decoder.py",
+        "line": second.line,
+    }
+    assert second.expected is not None
+    assert second.expected["evidence"]["line"] == first.line
+
+
+def test_no_evidence_from_tests_or_other_root_packages(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        DECODER,
+        config=CONFIG.replace("[app]", "[app, lib]"),
+        **{
+            "lib/__init__.py": "",
+            "lib/topics.py": TOPICS,
+            "lib/router.py": PUBLISHER,
+            "tests/test_publish.py": PUBLISHER,
+        },
+    )
     assert violations(root, SELECT) == []

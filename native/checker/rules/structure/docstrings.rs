@@ -30,6 +30,11 @@ const ABSTRACT_METHODS: [&str; 4] = [
 const ATTRIBUTE_HINT: &str = "Python does not store an attribute docstring; it is a comment. \
     Name and type the field so it explains itself, and move a constraint into validation and \
     a test.";
+const UNREAD_ATTRIBUTE_HINT: &str = "A docstring reader keeps this class's docstring, but no \
+    base of the class is listed in style.attribute_docstring_readers, so this string counts as \
+    unread. Put the description where the reader takes it, such as a field description, or \
+    delete it. List the base in style.attribute_docstring_readers if it reads attribute \
+    docstrings.";
 const STRING_HINT: &str =
     "A string statement outside a docstring position does nothing at runtime; delete it.";
 
@@ -73,19 +78,20 @@ fn check_file<'a>(
         return Vec::new();
     };
     let mode = policy.value.as_str().unwrap_or_default();
-    let readers: HashSet<String> = context
-        .contracts
-        .policy_for(&file.module, "docstring_readers")
-        .and_then(|readers| readers.value.as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(|name| project.imports.canonical(name))
-        .collect();
+    let readers = configured_readers(context, project, &file.module, "docstring_readers");
+    // Omitted, the class readers keep attribute docstrings too.
+    let attribute_readers = configured_readers(
+        context,
+        project,
+        &file.module,
+        "attribute_docstring_readers",
+    )
+    .unwrap_or_else(|| readers.clone().unwrap_or_default());
     let tree = parsed.module();
     let mut walk = Walk {
         project,
-        readers,
+        readers: readers.unwrap_or_default(),
+        attribute_readers,
         names: ModuleNames::new(tree, file),
         interfaces: mode == "interfaces",
         found: Vec::new(),
@@ -93,20 +99,31 @@ fn check_file<'a>(
     walk.body(&tree.body, Scope::Module, true);
     walk.found
         .into_iter()
-        .map(|(statement, kind, definition)| {
+        .map(|found| {
+            let Found {
+                statement,
+                kind,
+                definition,
+                read,
+            } = found;
             let (line, column) = parsed.text.position(usize::from(statement.start()));
             let (end_line, end_column) = parsed.text.position(usize::from(statement.end()));
+            let attribute_hint = if read {
+                UNREAD_ATTRIBUTE_HINT
+            } else {
+                ATTRIBUTE_HINT
+            };
             let (message, hint) = match kind {
                 "attribute" if mode == "interfaces" => (
                     format!(
                         "{} keeps attribute docstrings only on Protocols",
                         policy.label
                     ),
-                    ATTRIBUTE_HINT.to_owned(),
+                    attribute_hint.to_owned(),
                 ),
                 "attribute" => (
                     format!("{} forbids attribute docstrings", policy.label),
-                    ATTRIBUTE_HINT.to_owned(),
+                    attribute_hint.to_owned(),
                 ),
                 "string" => (
                     format!(
@@ -143,6 +160,26 @@ fn check_file<'a>(
             }
         })
         .collect()
+}
+
+/// The canonical names a reader option lists for `module`, or `None` where no scope sets it.
+fn configured_readers(
+    context: &StructureContext<'_>,
+    project: &Project,
+    module: &str,
+    option: &str,
+) -> Option<HashSet<String>> {
+    let policy = context.contracts.policy_for(module, option)?;
+    Some(
+        policy
+            .value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|name| project.imports.canonical(name))
+            .collect(),
+    )
 }
 
 /// Imports and class bases across the project, for following names to their definitions.
@@ -197,10 +234,11 @@ fn class_bases(node: &StmtClassDef, names: &ModuleNames<'_>) -> Vec<String> {
 #[derive(Clone, Copy)]
 enum Scope {
     Module,
-    /// `keeps`: its attribute docstrings stay; `contract`: what the class declares for
-    /// its implementations.
+    /// `keeps`: its attribute docstrings stay; `read`: a docstring reader keeps its class
+    /// docstring; `contract`: what the class declares for its implementations.
     Class {
         keeps: bool,
+        read: bool,
         contract: Contract,
     },
     Function,
@@ -216,12 +254,24 @@ enum Contract {
     Abstract,
 }
 
+/// A reported string: its kind and the definition it documents. `read` marks an attribute
+/// docstring in a class whose class docstring a docstring reader keeps.
+struct Found<'a> {
+    statement: &'a Stmt,
+    kind: &'static str,
+    definition: Option<String>,
+    read: bool,
+}
+
 struct Walk<'a, 'p> {
     project: &'p Project,
+    /// Read the docstrings of the functions they decorate and the classes deriving from them.
     readers: HashSet<String>,
+    /// Read the attribute docstrings of the classes deriving from them.
+    attribute_readers: HashSet<String>,
     names: ModuleNames<'a>,
     interfaces: bool,
-    found: Vec<(&'a Stmt, &'static str, Option<String>)>,
+    found: Vec<Found<'a>>,
 }
 
 impl<'a> Walk<'a, '_> {
@@ -241,7 +291,12 @@ impl<'a> Walk<'a, '_> {
                 let kept = attribute && matches!(scope, Scope::Class { keeps: true, .. });
                 if !kept {
                     let kind = if attribute { "attribute" } else { "string" };
-                    self.found.push((statement, kind, None));
+                    self.found.push(Found {
+                        statement,
+                        kind,
+                        definition: None,
+                        read: attribute && matches!(scope, Scope::Class { read: true, .. }),
+                    });
                 }
                 continue;
             }
@@ -270,10 +325,8 @@ impl<'a> Walk<'a, '_> {
                     self.body(&node.body, Scope::Function, true);
                 }
                 Stmt::ClassDef(node) => {
-                    let reader = class_bases(node, &self.names).iter().any(|base| {
-                        self.project
-                            .reads(&self.project.imports.canonical(base), &self.readers, 0)
-                    });
+                    let reader = self.derives_from(node, &self.readers);
+                    let attribute_reader = self.derives_from(node, &self.attribute_readers);
                     let contract = self.contract(node);
                     self.definition(
                         &node.body,
@@ -283,7 +336,8 @@ impl<'a> Walk<'a, '_> {
                     self.body(
                         &node.body,
                         Scope::Class {
-                            keeps: reader || contract == Contract::Protocol,
+                            keeps: attribute_reader || contract == Contract::Protocol,
+                            read: reader,
                             contract,
                         },
                         true,
@@ -303,8 +357,22 @@ impl<'a> Walk<'a, '_> {
             && is_docstring(first)
             && !kept
         {
-            self.found.push((first, "docstring", Some(name.to_owned())));
+            self.found.push(Found {
+                statement: first,
+                kind: "docstring",
+                definition: Some(name.to_owned()),
+                read: false,
+            });
         }
+    }
+
+    /// Whether a class derives from one of `readers`, directly or through project classes.
+    fn derives_from(&self, node: &StmtClassDef, readers: &HashSet<String>) -> bool {
+        !readers.is_empty()
+            && class_bases(node, &self.names).iter().any(|base| {
+                self.project
+                    .reads(&self.project.imports.canonical(base), readers, 0)
+            })
     }
 
     /// Under `interfaces`, the contract a class declares for its implementations. A class that

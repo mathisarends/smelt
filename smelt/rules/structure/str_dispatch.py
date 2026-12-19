@@ -10,7 +10,7 @@ class PreferStrEnumDispatch(Rule):
     default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
-        summary="Three or more branches compare one name with different string literals.",
+        summary="Branches compare an input with strings also spelled elsewhere in the package.",
         rationale=(
             "A decoder that checks relative == 'bridge/devices', 'bridge/groups' and "
             "'bridge/state' spells protocol values that a publisher spells again. "
@@ -22,7 +22,15 @@ class PreferStrEnumDispatch(Rule):
             "elif or else whose body ends in return, raise, continue or break, and "
             "a match statement whose cases spell string literals. Any other "
             "statement, test or subject ends a run of guards, and so does a guard "
-            "that can fall through. Prefix and suffix tests, membership tests, "
+            "that can fall through. The same root package must also contain "
+            "one StrEnum covering every value, a dispatch on exactly the same "
+            "set in another function or module, or calls outside this function "
+            "that pass all the values in one positional slot. Several matching "
+            "enums are ambiguous and stay quiet. Calls must share a module, "
+            "enclosing class and dotted callee spelling. A literal or a complete "
+            "path after the same interpolated base and slash counts. Spelling "
+            "alone cannot prove the callee or who owns the values. "
+            "Prefix and suffix tests, membership tests, "
             "comparisons with enum members and subjects that are not a name are "
             "not counted. A parameter or self attribute annotated with anything "
             "but str, such as a Literal or an enum, already names its values and is "
@@ -32,6 +40,10 @@ class PreferStrEnumDispatch(Rule):
             "not reported."
         ),
         bad=(
+            "def subscribe():\n"
+            "    listen('bridge/devices')\n"
+            "    listen('bridge/groups')\n"
+            "    listen('bridge/state')\n\n"
             "def route(relative: str, payload: bytes) -> list[Event]:\n"
             "    if relative == 'bridge/devices':\n"
             "        return devices(payload)\n"
@@ -46,6 +58,10 @@ class PreferStrEnumDispatch(Rule):
             "    DEVICES = 'bridge/devices'\n"
             "    GROUPS = 'bridge/groups'\n"
             "    STATE = 'bridge/state'\n\n"
+            "def subscribe():\n"
+            "    listen(BridgeTopic.DEVICES)\n"
+            "    listen(BridgeTopic.GROUPS)\n"
+            "    listen(BridgeTopic.STATE)\n\n"
             "def route(relative: str, payload: bytes) -> list[Event]:\n"
             "    match relative:\n"
             "        case BridgeTopic.DEVICES:\n"
@@ -57,7 +73,7 @@ class PreferStrEnumDispatch(Rule):
             "    return []"
         ),
         fix=(
-            "If the compared strings are the values the code recognizes, name them in "
+            "If the project owns these values, name them in "
             "a StrEnum next to the protocol or model that owns them, compare with its "
             "members and let the code that produces the values use the same members. "
             "When the finding names an existing StrEnum that holds every value, "
@@ -65,13 +81,13 @@ class PreferStrEnumDispatch(Rule):
             "keep the parameter a str when it receives open input: StrEnum(value) "
             "raises on an unknown value, so keep the branch for other input and the "
             "order of the tests. A member compares equal to its string, so the "
-            "dispatch keeps its behavior. Leave external values that no other code "
-            "of the project spells, such as a third-party schema, as strings and "
+            "dispatch keeps its behavior. Check the other site before sharing a "
+            "type. Keep strings when a third-party contract requires them and "
             "suppress the finding with a reason. No automatic rewrite is performed."
         ),
-        canonical="Compare an input with the members of a shared StrEnum, not with repeated string literals",
+        canonical="Consider a shared StrEnum when dispatch repeats project-owned strings used elsewhere",
         config=("rules", "overrides", "project.python_version"),
         smell="A misspelled protocol value falls through to the fallback branch without an error.",
-        no_smell="Keep strings that only this branch spells, such as a third-party schema.",
+        no_smell="Keep one-off dispatches and strings required by an external contract.",
         repair="Name the compared values in a StrEnum and compare with its members.",
     )

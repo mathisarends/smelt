@@ -104,6 +104,31 @@ def test_package_override_changes_the_instruction_for_its_modules(
     )
 
 
+@pytest.mark.parametrize(
+    ("ordering", "before_public"),
+    [
+        ("{constants_first: true}", "type-vars, uppercase literal constants, public"),
+        ("{constants_exempt: true}", "type-vars, public"),
+    ],
+)
+def test_ordering_guide_places_constants_for_the_package(
+    tmp_path: Path, ordering: str, before_public: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\nrules: {{layout/definition-order: error}}\noverrides:\n  domain:\n    match: app.domain\n    style: {{ordering: {ordering}}}\n",
+            **SOURCES,
+        },
+    )
+
+    instruction = _instructions(_guide(root, "app/domain/planned.py"))[
+        "layout/definition-order"
+    ]
+
+    assert f"dunder-assignments, {before_public}, private" in instruction
+
+
 def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
     guide = _guide(project, "app/application/new_service.py")
 

@@ -6,7 +6,7 @@ use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 // Import chains, aliases and class hierarchies are short; a longer one is more likely a cycle.
 pub const MAX_HOPS: usize = 8;
@@ -23,6 +23,19 @@ const MAPPINGS: [&str; 7] = [
     "collections.OrderedDict",
 ];
 const UNTYPED_VALUES: [&str; 3] = ["typing.Any", "typing_extensions.Any", "builtins.object"];
+const UNIONS: [&str; 2] = ["typing.Optional", "typing.Union"];
+/// Subscripts that qualify a declaration whose type is their first argument.
+const QUALIFIERS: [&str; 9] = [
+    "typing.Annotated",
+    "typing_extensions.Annotated",
+    "typing.Final",
+    "typing.Required",
+    "typing_extensions.Required",
+    "typing.NotRequired",
+    "typing_extensions.NotRequired",
+    "typing.ReadOnly",
+    "typing_extensions.ReadOnly",
+];
 /// Subscripts whose arguments are not the types of the values they hold.
 const OPAQUE: [&str; 8] = [
     "typing.Callable",
@@ -213,9 +226,7 @@ impl<'a> Definitions<'a> {
                 self.mapping(module, &union.left, depth + 1)
                     || self.mapping(module, &union.right, depth + 1)
             }
-            Expr::Subscript(item)
-                if self.is_one_of(module, annotation, &["typing.Optional", "typing.Union"]) =>
-            {
+            Expr::Subscript(item) if self.is_one_of(module, annotation, &UNIONS) => {
                 arguments(&item.slice)
                     .iter()
                     .any(|member| self.mapping(module, member, depth + 1))
@@ -271,6 +282,83 @@ impl<'a> Definitions<'a> {
                 let (owner, value) = self.alias(module, annotation)?;
                 self.untyped(owner, value, depth + 1)
                     .map(|_| Spelling::Alias)
+            }
+            _ => None,
+        }
+    }
+
+    /// The project classes that `annotation` maps plain `str` keys to, itself or as a member
+    /// of a union.
+    ///
+    /// An alias of `str` or a `NewType` names the key, and an alias of the whole mapping names
+    /// the mapping, so neither is looked through.
+    pub fn string_keyed_classes(&self, module: usize, annotation: &Expr) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        self.string_keyed(module, annotation, 0, &mut found);
+        found
+    }
+
+    fn string_keyed(
+        &self,
+        module: usize,
+        annotation: &Expr,
+        depth: usize,
+        found: &mut BTreeSet<String>,
+    ) {
+        if depth > MAX_HOPS {
+            return;
+        }
+        match annotation {
+            Expr::StringLiteral(text) => {
+                if let Some(parsed) = parse_eval(text.value.to_str()) {
+                    self.string_keyed(module, parsed.expr(), depth + 1, found);
+                }
+            }
+            Expr::BinOp(union) => {
+                self.string_keyed(module, &union.left, depth + 1, found);
+                self.string_keyed(module, &union.right, depth + 1, found);
+            }
+            Expr::Subscript(item) => {
+                let members = arguments(&item.slice);
+                if self.is_one_of(module, annotation, &UNIONS) {
+                    for member in members {
+                        self.string_keyed(module, member, depth + 1, found);
+                    }
+                } else if self.is_one_of(module, annotation, &QUALIFIERS) {
+                    if let Some(declared) = members.first() {
+                        self.string_keyed(module, declared, depth + 1, found);
+                    }
+                } else if self.is_one_of(module, annotation, &MAPPINGS)
+                    && let [key, value] = members
+                    && key.is_name_expr()
+                    && self.is_one_of(module, key, &["builtins.str"])
+                {
+                    found.extend(self.project_class(module, value, 0));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The canonical name of the project class that `expression` names, also through an alias.
+    fn project_class(&self, module: usize, expression: &Expr, depth: usize) -> Option<String> {
+        if depth > MAX_HOPS {
+            return None;
+        }
+        match expression {
+            Expr::StringLiteral(text) => {
+                let parsed = parse_eval(text.value.to_str())?;
+                self.project_class(module, parsed.expr(), depth + 1)
+            }
+            Expr::Name(_) | Expr::Attribute(_) => {
+                let name = self.qualified(module, expression)?;
+                match self.get(&name)?.definition {
+                    Definition::Class(_) => Some(name),
+                    _ => {
+                        let (owner, value) = self.alias(module, expression)?;
+                        self.project_class(owner, value, depth + 1)
+                    }
+                }
             }
             _ => None,
         }

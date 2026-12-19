@@ -1,5 +1,4 @@
-//! modeling/prefer-str-enum-dispatch: three or more branches that compare one name with
-//! different string literals.
+//! modeling/prefer-str-enum-dispatch: dispatch on string values also spelled elsewhere.
 use super::enum_values::{StringEnum, string_enums};
 use super::narrow_strings::{Narrowed, enumerated, narrowed_parameters};
 use super::{StructureContext, StructureFinding};
@@ -10,11 +9,12 @@ use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    CmpOp, Expr, Operator, Parameter, Pattern, Stmt, StmtClassDef, StmtFunctionDef, StmtIf,
-    StmtMatch,
+    CmpOp, ConversionFlag, Expr, InterpolatedStringElement, Operator, Parameter, Pattern, Stmt,
+    StmtClassDef, StmtFunctionDef, StmtIf, StmtMatch,
 };
 use ruff_text_size::{Ranged, TextSize};
-use serde_json::json;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 const MIN_VALUES: usize = 3;
 /// `enum.StrEnum` is new in Python 3.11.
@@ -26,6 +26,7 @@ struct Dispatch {
     /// The distinct literals in branch order.
     values: Vec<String>,
     branches: usize,
+    function: Option<TextSize>,
     start: TextSize,
 }
 
@@ -67,14 +68,215 @@ pub(super) fn check(
         return Vec::new();
     }
     let enums = string_enums(context);
+    let mut groups = HashMap::<_, Vec<_>>::new();
+    let mut wanted = HashSet::new();
+    for (module, _, dispatches) in &per_module {
+        let package = root(&context.sources[*module].0.module);
+        for dispatch in dispatches {
+            wanted.extend(dispatch.values.iter().map(String::as_str));
+            groups
+                .entry((package, dispatch.key()))
+                .or_default()
+                .push((*module, dispatch));
+        }
+    }
+    let calls: Vec<_> = context
+        .sources
+        .par_iter()
+        .enumerate()
+        .flat_map_iter(|(module, (_, parsed))| {
+            let mut collector = Calls {
+                wanted: &wanted,
+                class: None,
+                function: None,
+                groups: BTreeMap::new(),
+            };
+            collector.visit_body(&parsed.module().body);
+            collector
+                .groups
+                .into_iter()
+                .filter(|(_, sites)| sites.len() >= MIN_VALUES)
+                .map(move |(key, sites)| (module, key, sites))
+        })
+        .collect();
     let mut found = Vec::new();
-    for (module, target, dispatches) in per_module {
-        let (file, parsed) = context.sources[module];
-        for dispatch in &dispatches {
-            found.push(finding(file, parsed, dispatch, &target, &enums));
+    for (module, target, dispatches) in &per_module {
+        let (file, parsed) = context.sources[*module];
+        let package = root(&file.module);
+        for dispatch in dispatches {
+            let peers = &groups[&(package, dispatch.key())];
+            let evidence = dispatch.evidence(context, *module, &enums, peers, &calls);
+            if let Some(evidence) = evidence {
+                found.push(finding(file, parsed, dispatch, target, evidence));
+            }
         }
     }
     found
+}
+
+struct Evidence<'a> {
+    path: &'a str,
+    existing: Option<&'a str>,
+    details: Value,
+}
+
+impl Dispatch {
+    fn key(&self) -> Vec<&str> {
+        let mut values: Vec<_> = self.values.iter().map(String::as_str).collect();
+        values.sort_unstable();
+        values
+    }
+
+    fn evidence<'a>(
+        &self,
+        context: &'a StructureContext<'_>,
+        module: usize,
+        enums: &'a [StringEnum<'_>],
+        peers: &[(usize, &Dispatch)],
+        calls: &[(usize, Slot, Sites<'_>)],
+    ) -> Option<Evidence<'a>> {
+        let package = root(&context.sources[module].0.module);
+        let mut matching = enums.iter().filter(|item| {
+            root(&item.name) == package
+                && self.values.iter().all(|value| item.values.contains(value))
+        });
+        if let Some(item) = matching.next() {
+            // Do not pick a type arbitrarily or suggest another enum when several fit.
+            return matching.next().is_none().then(|| Evidence {
+                path: item.path,
+                existing: Some(&item.name),
+                details: json!({"kind": "enum", "path": item.path, "line": item.line}),
+            });
+        }
+        if let Some(&(index, other)) = peers
+            .iter()
+            .find(|(index, other)| *index != module || other.function != self.function)
+        {
+            let (source, code) = context.sources[index];
+            let (line, _) = code.text.position(usize::from(other.start));
+            return Some(Evidence {
+                path: &source.path,
+                existing: None,
+                details: json!({"kind": "dispatch", "path": source.path, "line": line}),
+            });
+        }
+        calls.iter().find_map(|(index, key, sites)| {
+            let (source, code) = context.sources[*index];
+            if root(&source.module) != package {
+                return None;
+            }
+            let lines = self
+                .values
+                .iter()
+                .map(|value| {
+                    let (_, start) = sites
+                        .get(value.as_str())?
+                        .iter()
+                        .find(|(scope, _)| *index != module || *scope != self.function)?;
+                    Some(code.text.position(usize::from(*start)).0)
+                })
+                .collect::<Option<Vec<_>>>()?;
+            Some(Evidence {
+                path: &source.path,
+                existing: None,
+                details: json!({
+                    "kind": "calls", "path": source.path, "lines": lines,
+                    "callee": key.callee, "argument": key.position + 1, "prefix": key.prefix
+                }),
+            })
+        })
+    }
+}
+
+fn root(module: &str) -> &str {
+    module.split('.').next().unwrap_or(module)
+}
+
+/// Group calls within a module and class, without claiming to resolve the callee.
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+struct Slot {
+    class: Option<TextSize>,
+    callee: String,
+    position: usize,
+    prefix: Option<String>,
+}
+
+type Sites<'a> = BTreeMap<&'a str, Vec<(Option<TextSize>, TextSize)>>;
+
+struct Calls<'a, 'v> {
+    wanted: &'v HashSet<&'v str>,
+    class: Option<TextSize>,
+    function: Option<TextSize>,
+    groups: BTreeMap<Slot, Sites<'a>>,
+}
+
+impl<'a> Visitor<'a> for Calls<'a, '_> {
+    fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        let previous = (self.class, self.function);
+        match stmt {
+            Stmt::ClassDef(node) => self.class = Some(node.start()),
+            Stmt::FunctionDef(node) => self.function = Some(node.start()),
+            _ => {}
+        }
+        visitor::walk_stmt(self, stmt);
+        (self.class, self.function) = previous;
+    }
+
+    fn visit_expr(&mut self, expr: &'a Expr) {
+        if let Expr::Call(call) = expr {
+            for (position, arg) in call.arguments.args.iter().enumerate() {
+                if arg.is_starred_expr() {
+                    break;
+                }
+                if let Some((value, prefix)) = argument(arg)
+                    && self.wanted.contains(value)
+                    && let Some(callee) = dotted_name(&call.func)
+                {
+                    let key = Slot {
+                        class: self.class,
+                        callee,
+                        position,
+                        prefix,
+                    };
+                    self.groups
+                        .entry(key)
+                        .or_default()
+                        .entry(value)
+                        .or_default()
+                        .push((self.function, arg.start()));
+                }
+            }
+        }
+        visitor::walk_expr(self, expr);
+    }
+}
+
+/// A literal or a complete path after one common base, as in f"{base}/bridge/state".
+fn argument(expr: &Expr) -> Option<(&str, Option<String>)> {
+    match expr {
+        Expr::StringLiteral(text) => Some((text.value.to_str(), None)),
+        Expr::FString(text) if !text.value.is_implicit_concatenated() => {
+            let f = text.value.f_strings().next()?;
+            let [
+                InterpolatedStringElement::Interpolation(base),
+                InterpolatedStringElement::Literal(tail),
+            ] = &*f.elements
+            else {
+                return None;
+            };
+            if base.debug_text.is_some()
+                || base.format_spec.is_some()
+                || base.conversion != ConversionFlag::None
+            {
+                return None;
+            }
+            Some((
+                tail.value.strip_prefix('/')?,
+                Some(dotted_name(&base.expression)?),
+            ))
+        }
+        _ => None,
+    }
 }
 
 fn finding(
@@ -82,7 +284,7 @@ fn finding(
     parsed: &ParsedSource,
     dispatch: &Dispatch,
     target: &PythonTarget,
-    enums: &[StringEnum<'_>],
+    evidence: Evidence<'_>,
 ) -> StructureFinding {
     let quoted: Vec<String> = dispatch
         .values
@@ -90,22 +292,14 @@ fn finding(
         .map(|value| format!("{value:?}"))
         .collect();
     let subject = dispatch.subject.as_str();
-    let shared = enums
-        .iter()
-        .filter(|item| {
-            dispatch
-                .values
-                .iter()
-                .all(|value| item.values.contains(value))
-        })
-        .min_by_key(|item| (item.values.len(), item.name.as_str()));
-    let hint = match shared {
+    let hint = match evidence.existing {
         Some(item) => format!(
             "Compare {subject} with the members of {} instead of repeating their string values.",
-            item.name
+            item
         ),
         None => format!(
-            "If these are the values the code recognizes, name them in a shared StrEnum and compare {subject} with its members; keep the exact strings and the branch for other input."
+            "If the project owns these values, use a shared StrEnum for {subject} and the matching strings in {}. Preserve the strings and the fallback branch.",
+            evidence.path
         ),
     };
     let (line, column) = parsed.text.position(usize::from(dispatch.start));
@@ -122,7 +316,8 @@ fn finding(
             "subject": subject,
             "values": dispatch.values,
             "branches": dispatch.branches,
-            "enum": shared.map(|item| item.name.as_str()),
+            "enum": evidence.existing,
+            "evidence": evidence.details,
             "python": target.to_json(),
             "automatic_rewrite": false,
         }),
@@ -174,6 +369,7 @@ impl<'a> Run<'a> {
                 subject: first.name.clone(),
                 values,
                 branches: branches.len(),
+                function: finder.functions.last().map(|f| f.start()),
                 start: first.start,
             });
         }
@@ -247,6 +443,7 @@ impl<'a> Finder<'a, '_> {
                 subject: dotted_name(&node.subject).unwrap_or_default(),
                 values,
                 branches,
+                function: self.functions.last().map(|f| f.start()),
                 start: node.start(),
             });
         }

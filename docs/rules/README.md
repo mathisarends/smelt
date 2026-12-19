@@ -64,6 +64,7 @@
 | [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit | hint |
 | [layout/missing-interface-docstring](layout/missing-interface-docstring.md) | layout | explicit | hint |
 | [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy | error |
+| [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy | error |
 | [layout/module-name-convention](layout/module-name-convention.md) | layout | policy | error |
 | [layout/redundant-comment](layout/redundant-comment.md) | layout | explicit | hint |
 | [layout/redundant-module-name](layout/redundant-module-name.md) | layout | explicit | hint |
@@ -79,10 +80,12 @@
 | [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit | hint |
 | [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit | hint |
 | [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit | warning |
+| [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
 | [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy | error |
 | [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
 | [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |
 | [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit | warning |
+| [modeling/parallel-mapping-fields](modeling/parallel-mapping-fields.md) | modeling | explicit | hint |
 | [modeling/parallel-record-fields](modeling/parallel-record-fields.md) | modeling | explicit | hint |
 | [modeling/prefer-domain-exception](modeling/prefer-domain-exception.md) | modeling | policy | warning |
 | [modeling/prefer-error-name](modeling/prefer-error-name.md) | modeling | explicit | error |
@@ -121,6 +124,7 @@
 | [typing/implicit-keyword-contract](typing/implicit-keyword-contract.md) | typing | explicit | warning |
 | [typing/literal-duplicates-enum](typing/literal-duplicates-enum.md) | typing | explicit | hint |
 | [typing/prefer-inline-type-parameters](typing/prefer-inline-type-parameters.md) | typing | explicit | hint |
+| [typing/prefer-named-mapping-key](typing/prefer-named-mapping-key.md) | typing | explicit | hint |
 | [typing/prefer-narrow-string-parameter](typing/prefer-narrow-string-parameter.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |

@@ -255,6 +255,30 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert fell_back == (exit_code == 2)
 
 
+@pytest.mark.parametrize("name", ["", "log-ger", "app.logger", "class"])
+def test_native_check_rejects_the_logger_names_python_rejects(
+    tmp_path: Path, name: str
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 3\n"
+                "project: {root_packages: [app]}\n"
+                f"style: {{module_logger_name: '{name}'}}\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, fell_back) == (2, True)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+
+
 def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
