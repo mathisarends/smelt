@@ -211,14 +211,16 @@ _SINGLE: dict[str, Any] = {
         "reexports": {"value": "alias", "reason": "legacy packages"},
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
+        "module_logger_name": "logger",
         "comments": "allow",
         "docstrings": "interfaces",
         "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
+        "attribute_docstring_readers": ["app.shared.Model"],
         "future_annotations": "forbid",
         "private_modules": "allow",
         "public_attribute_boundary": "module",
         "private_attribute_boundary": "package",
-        "ordering": {"constants_exempt": True, "fix": "off"},
+        "ordering": {"constants_exempt": True, "constants_first": True, "fix": "off"},
         "type_dispatch": {"style": "match", "min_branches": 4},
         "navigation": {"namespace_types": ["a.b.C"], "instance_factories": ["a.b.f"]},
         "str_enum_values": "auto",
@@ -289,7 +291,10 @@ _WORKSPACE_MEMBER: dict[str, Any] = {
     "overrides": {
         "inner": {
             "match": "a.core",
-            "style": {"reexports": {"value": "alias", "reason": "legacy"}},
+            "style": {
+                "reexports": {"value": "alias", "reason": "legacy"},
+                "attribute_docstring_readers": {"value": [], "reason": "unpublished"},
+            },
             "rules": {"complexity/excess-positional-parameters": {"max": 2}},
         }
     },

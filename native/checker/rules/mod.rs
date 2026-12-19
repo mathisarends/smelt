@@ -59,7 +59,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 124] = [
+pub const PORTED: [&str; 126] = [
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
@@ -105,6 +105,7 @@ pub const PORTED: [&str; 124] = [
     "idioms/redundant-getattr",
     "idioms/conditional-dict-unpacking",
     "typing/implicit-keyword-contract",
+    "typing/prefer-named-mapping-key",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "api/excess-package-import-paths",
@@ -121,6 +122,7 @@ pub const PORTED: [&str; 124] = [
     "layout/redundant-module-name",
     "api/reexport-only-module",
     "layout/misplaced-module-logger",
+    "layout/module-logger-name-convention",
     "layout/redundant-comment",
     "layout/forbidden-comment",
     "layout/forbidden-docstring",
@@ -321,6 +323,7 @@ pub fn check(
         "layout/misplaced-private-constant" => constants::check(&input),
         "api/reexport-only-module" => exports::check_reexports(&input),
         "layout/misplaced-module-logger" => headers::check_logger(&input),
+        "layout/module-logger-name-convention" => headers::check_logger_name(&input),
         "layout/redundant-comment" => redundant_comments::check(&input),
         "layout/forbidden-comment" => forbidden_comments::check(&input),
         "meta/missing-tool-suppression-reason" => tool_suppressions::check(&input),
