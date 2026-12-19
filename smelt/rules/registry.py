@@ -110,6 +110,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.context_managers:DeprecatedAsyncContextmanagerReturn",
     "smelt.rules.structure.literal_types:DuplicateLiteralType",
     "smelt.rules.structure.literal_types:DuplicateEnumLiteral",
+    "smelt.rules.structure.literal_aliases:PreferStrEnumAlias",
     "smelt.rules.structure.private_access:ForeignPrivateAccess",
     "smelt.rules.structure.call_arguments:ForbiddenGeneratorUnpacking",
     "smelt.rules.structure.call_arguments:InlineCallArgument",

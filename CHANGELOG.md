@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`modeling/prefer-str-enum-alias`](docs/rules/modeling/prefer-str-enum-alias.md)
+  reports an alias such as `type ExportState = Literal["queued", "running", "finished"]`
+  once when one module supplies a typed default, assignment or return value
+  and another compares a parameter of that type with a different string from
+  the alias. The hint names both modules.
+  Name the values in a shared `StrEnum` if the project owns them, and keep the
+  alias for a library or protocol contract.
+  [#538](https://github.com/mathisarends/smelt/issues/538)
 - New opt-in [`modeling/excess-literal-key-lookups`](docs/rules/modeling/excess-literal-key-lookups.md)
   reports a call that fills at least three named arguments with `get()` reads of
   three or more fixed keys of one mapping, such as

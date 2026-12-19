@@ -626,6 +626,35 @@ assignment, properties, swaps and unpacking failures can change behavior when
 split. When unpacking a computed pair, consider unpacking into locals first and
 then assigning each field while preserving evaluation timing.
 
+## String vocabularies shared through a Literal alias
+
+```yaml
+rules:
+  modeling/prefer-str-enum-alias: hint
+```
+
+[modeling/prefer-str-enum-alias](rules/modeling/prefer-str-enum-alias.md) reports
+an alias such as `type ExportState = Literal["queued", "running", "finished"]`
+once, at its definition. One production module must supply a string from the
+alias as a parameter default, an annotated assignment or a direct return
+from a function annotated with the alias. Another production module must
+compare a parameter of that type with a different value from the alias.
+For example, a field default of `"queued"` in a worker and a check of
+`state == "finished"` in a view qualify. Comparisons alone stay quiet, even
+when several modules use the alias in annotations. The first two locations
+show the comparison and the source of a value. Imports and re-exports are
+resolved, so two aliases with the same name stay separate. If the project
+owns the values, name them in a `StrEnum` and let producers, events and
+consumers refer to its members.
+
+The rule cannot tell that a plain `state: str`
+field carries the same values, and it does not find raw comparisons that remain
+after a migration. Review both by hand. It also cannot tell who defines the
+values. Keep the alias for a library or protocol contract, such as key names or
+cookie attributes. An alias that
+repeats the values of an existing `StrEnum` is left to
+`typing/literal-duplicates-enum`.
+
 ## A fixed set of string values
 
 ```yaml
