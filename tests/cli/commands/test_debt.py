@@ -181,7 +181,6 @@ def test_show_filters_stored_debt_without_analyzing_or_rewriting(
         tmp_path,
         {
             "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n",
-            # Showing the baseline must work with missing/broken analyzed sources.
             "app/broken.py": "def (\n",
         },
     )

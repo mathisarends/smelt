@@ -11,8 +11,6 @@ if TYPE_CHECKING:
 
 
 class _EmptyView(SourceStore):
-    """A view that holds none of the files on disk, as a Git index may."""
-
     def read_bytes(self, path: Path) -> bytes:
         raise FileNotFoundError(path)
 

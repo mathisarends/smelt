@@ -1,5 +1,3 @@
-"""Apply the fixes carried by visible findings: one engine for every rule."""
-
 from __future__ import annotations
 
 import ast
@@ -20,7 +18,6 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
     from smelt.engine.check import CheckOutcome
 
-# A fix that overlaps an applied one is retried after the next check, this often.
 _ROUNDS = 5
 _OVERLAP = "overlaps another fix in the same run; run --fix again"
 _UNSAFE = "behavior-changing fix requires --unsafe-fixes"
@@ -47,16 +44,10 @@ def apply_fixes(
     *,
     unsafe: bool = False,
 ) -> tuple[CheckOutcome, FixReport]:
-    """Write the permitted fixes of visible findings, then check again.
-
-    Visible means after scope, selection, suppressions and accepted debt. A fix
-    that overlaps one already applied waits for the check after the write.
-    """
     report = FixReport()
     failed: list[dict[str, Any]] = []
     for _ in range(_ROUNDS):
         plans = _plan(outcome, unsafe=unsafe)
-        # Skips describe the source as it is after the last write.
         report.skipped = [item for plan in plans for item in plan.skipped]
         deferred = [item for plan in plans for item in plan.deferred]
         wrote = False
@@ -84,10 +75,6 @@ def apply_fixes(
 def fix_diff(
     outcome: CheckOutcome, *, unsafe: bool = False, suggestions: bool = False
 ) -> str:
-    """The permitted fixes of visible findings as a unified diff, without writing.
-
-    `suggestions` adds the display fixes that are never applied, for review.
-    """
     chunks: list[str] = []
     for plan in _plan(outcome, unsafe=unsafe, suggestions=suggestions):
         if plan.edit is None:
@@ -147,7 +134,6 @@ def _plan(
                 _skip(violation, _UNSAFE)
             )
             continue
-        # Several findings can share one repair, such as one ordering section.
         if (path, fix.edits) not in seen:
             seen.add((path, fix.edits))
             by_path[path].append((violation, fix))

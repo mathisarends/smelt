@@ -14,7 +14,6 @@ from tests.helpers import write_project
 
 
 def _fake_smelt(root: Path, body: str) -> Path:
-    """A package whose ``smelt.cli.main`` runs ``body`` instead of an analysis."""
     write_project(
         root,
         {"smelt/__init__.py": "", "smelt/cli.py": f"def main(args):\n{body}"},

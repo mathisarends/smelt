@@ -220,9 +220,7 @@ def test_reports_one_missing_name_at_its_definition_with_mixed_imports(
     root = _project(tmp_path)
     before = (root / "app/browser/__init__.py").read_bytes()
 
-    [finding] = violations(
-        root
-    )  # min_importers_to_export activates the rule without a second switch
+    [finding] = violations(root)
 
     assert finding.code == "api/missing-facade-export"
     assert finding.severity is Severity.HINT

@@ -49,7 +49,6 @@ architecture:
         - smelt.engine.migration
         - smelt.engine.policy_document
         - smelt.engine.rule_renaming
-      reason: Keep round-trip YAML editing in configuration migration.
 
   import_graph:
     type_checking: include
@@ -71,6 +70,9 @@ style:
   imports: absolute
   private_modules: forbid
   future_annotations: when-needed
+  comments: forbid
+  docstrings: interfaces
+  module_docstrings: forbid
   reexports: all
   ordering: {fix: safe-only}
   file_naming:

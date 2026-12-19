@@ -1,9 +1,3 @@
-"""What a check covered and under which policy, for machine readers of a report.
-
-A stored report alone should tell a clean inventory from a clean diff, and say
-which boundaries were exempt or not analyzed at all.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -20,7 +14,6 @@ def effective_coverage(
     *,
     include_inventory: bool = False,
 ) -> dict[str, Any]:
-    """The report's coverage: the analysis facts under the policy that produced them."""
     project = config.project
     architecture = config.architecture
     report = {
@@ -108,9 +101,7 @@ def effective_coverage(
 
 
 def policy_hash(config: SmeltConfig) -> str:
-    """Equal for two reports checked under the same resolved config."""
     policy = config.model_dump(mode="json")
-    # Neutral additive settings preserve policy hashes in released reports.
     if not config.structure.canonical_exports:
         policy["architecture"].pop("canonical_exports", None)
     if config.architecture.import_graph.type_checking_cycles == "include":
@@ -142,7 +133,6 @@ def policy_hash(config: SmeltConfig) -> str:
     return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
-# The inventory summary, as `CoverageIndex.summary` reports it.
 _SUMMARY = (
     "complete",
     "counts",

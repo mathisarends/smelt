@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from smelt.config.source import SourceStore
     from smelt.rules.base import RuleContract, RuleSet
 
-# The test-quality rules, which `smelt evaluate` selects by default.
 TEST_QUALITY_CODES = (
     "tests/private-access",
     "tests/forbidden-mock",
@@ -56,7 +55,7 @@ _CATEGORY_ORDER = [category for category in Category if category is not Category
 
 @dataclass(frozen=True, slots=True)
 class CheckOptions:
-    paths: tuple[str, ...] = ()  # project-relative POSIX paths
+    paths: tuple[str, ...] = ()
     changed: bool = False
     base: str | None = None
     select: tuple[str, ...] = ()
@@ -77,7 +76,6 @@ class CheckOutcome:
     context: AnalysisContext
     rules: RuleSet
     active: list[tuple[RuleContract, Severity]]
-    # every violation after ignores and suppressions, before debt and scoping
     unfiltered: list[Violation] = field(default_factory=list)
     resolved_debt: list[DebtEntry] = field(default_factory=list)
 
@@ -98,8 +96,6 @@ def run_check(
 
 
 def snippet_reader(ctx: AnalysisContext) -> Callable[[Violation], str]:
-    # Fingerprints need source lines, not source discovery. A lightweight
-    # FileIndex decodes them as the analysis does.
     files = ctx.__dict__.get("files") or FileIndex(
         ctx.root, ctx.config, store=ctx.store
     )
@@ -159,7 +155,6 @@ def _run_check(
     settings.validate_packages(ctx)
     if options.paths:
         _validate_scope(ctx, options.paths)
-    # A fix applies only to the text the core judged.
     ctx.files.observe(result.digests)
     violations, suppressed = analyzed.violations, analyzed.suppressed
     unfiltered = list(violations)
@@ -232,8 +227,6 @@ def _run_check(
 
 @dataclass(frozen=True, slots=True)
 class _DebtMatch:
-    """The findings no debt entry records, with what the debt files matched."""
-
     violations: tuple[Violation, ...]
     in_debt: int
     resolved: tuple[DebtEntry, ...]
@@ -255,7 +248,6 @@ def _match_debt(
         _read_quoted_sources(ctx, violations)
     for debt_scope in scopes:
         debt = Debt.load(ctx.root / debt_scope.path, store=ctx.store)
-        # Inactive rules have not been checked; their debt is not resolved.
         scoped_entries = [
             entry
             for entry in debt.entries
@@ -286,7 +278,6 @@ def _match_debt(
 
 
 def _read_quoted_sources(ctx: AnalysisContext, violations: list[Violation]) -> None:
-    """Read the files whose lines debt fingerprints quote in one Git request."""
     ctx.store.prefetch(
         ctx.root / violation.path
         for violation in violations
@@ -325,7 +316,6 @@ def _analysis_context(
 
 
 def _comparison(ctx: AnalysisContext, options: CheckOptions) -> tuple[Path, Comparison]:
-    """The repository and the commit a `--changed` check compares with."""
     if options.comparison is not None and options.repository_root is not None:
         repository, comparison = options.repository_root, options.comparison
     else:

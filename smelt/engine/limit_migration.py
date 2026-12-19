@@ -1,5 +1,3 @@
-"""Move legacy max_* options into the max of their rule entries."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -17,8 +15,6 @@ _LEVELS = ("off", "hint", "warning", "error")
 
 
 class _LimitScope(NamedTuple):
-    """Where limit options are read and the mapping whose rules receive them."""
-
     location: str
     options: Any
     owner: CommentedMap
@@ -31,7 +27,6 @@ def migrate_limits(
     *,
     inherited_rules: frozenset[str],
 ) -> None:
-    """Move each max_* option into the max of its rule entry in the same scope."""
     style = root.get("style")
     scopes = [
         _LimitScope("style", style, root),
@@ -59,7 +54,6 @@ def migrate_limits(
             rules = child_mapping(owner, "rules")
             if key not in rules:
                 entry = CommentedMap()
-                # An inherited severity, including off, still governs a local limit.
                 if key not in configured:
                     rule = catalog.lookup(key)
                     entry["severity"] = (
@@ -87,7 +81,6 @@ def migrate_limits(
 def preserve_limit_caps(
     rules: CommentedMap, catalog: RuleSet, codes: frozenset[str], *, notes: list[str]
 ) -> None:
-    """Name an implicit rule in the base where a cap first applied to it."""
     pending = codes - configured_rules(rules, catalog)
     for rule in catalog.rules:
         if rule.code in pending and _limit_cap(rule, rules) is not None:
@@ -125,7 +118,6 @@ def severity_rank(setting: Any, default: str) -> int:
 
 
 def _limit_severity(rule: RuleContract, *layers: object) -> str:
-    """Keep the caps that applied before the limit's rule was named."""
     default = rule.default_severity.value
     rank = severity_rank(default, default)
     for settings in layers:

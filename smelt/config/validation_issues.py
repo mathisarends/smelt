@@ -1,5 +1,3 @@
-"""Translate schema validation errors into issues at the user's YAML keys."""
-
 from __future__ import annotations
 
 import types
@@ -34,7 +32,6 @@ def issues_from_validation(
         loc = _rule_setting_location((*prefix, *error["loc"]), value=error.get("input"))
         if loc is None:
             continue
-        # Expose YAML keys, not the internal branches of the allowance union.
         if loc[: len(allowance_prefix)] == allowance_prefix and len(loc) > branch_index:
             branch = str(loc[branch_index])
             if branch == "str" and isinstance(error.get("input"), dict):
@@ -92,7 +89,6 @@ _REMOVED_SWITCHES = {
 def _rule_setting_location(
     loc: tuple[str | int, ...], *, value: object
 ) -> tuple[str | int, ...] | None:
-    """Show the supplied severity/object branch at the actual YAML key."""
     for index, branch in enumerate(loc):
         if index < 2 or loc[index - 2] != "rules":  # noqa: PLR2004 - map key and union branch follow rules
             continue

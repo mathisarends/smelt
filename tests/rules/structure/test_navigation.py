@@ -348,7 +348,6 @@ def test_instance_factories_type_class_attributes_they_make(tmp_path: Path) -> N
 
     found = violations(root, OPTIONS)
 
-    # The record of containers is a namespace; the service it injects is not.
     assert [v.expected["stored_path"] for v in found if v.expected] == [
         "self._service.helper"
     ]

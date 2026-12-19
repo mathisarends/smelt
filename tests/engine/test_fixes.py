@@ -555,8 +555,6 @@ def test_diff_previews_permitted_fixes_without_writing(tmp_path: Path) -> None:
 
 @dataclass(frozen=True, slots=True)
 class _Example:
-    """How to turn a rule's documented bad example into its good one."""
-
     config: str = ""
     path: str = "app/service.py"
     files: tuple[tuple[str, str], ...] = ()
@@ -575,7 +573,6 @@ _PACKAGE_API = (
     ("app/observation/models.py", "class Observe: ...\n\n\nclass Snapshot: ...\n"),
 )
 
-# Every rule whose findings carry a fix, with what its doc example needs.
 _EXAMPLES = {
     "layout/definition-order": _Example(ORDER_CONFIG),
     "idioms/fallback-on-falsy-value": _Example(DEFAULT_CONFIG),
@@ -641,7 +638,6 @@ _EXAMPLES = {
 
 
 def _suggested(root: Path, outcome: CheckOutcome) -> int:
-    """Apply the display fixes that --fix never writes, as a reader would."""
     count = 0
     for violation in outcome.report.violations:
         fix = violation.fix

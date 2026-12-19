@@ -6,7 +6,6 @@ DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 
 
 def module_prefixes(module: str) -> Iterator[str]:
-    """Yield a module and its ancestors in most-specific order."""
     while module:
         yield module
         module = module.rpartition(".")[0]
@@ -36,7 +35,6 @@ def _path_regex(pattern: str) -> re.Pattern[str]:
 
 
 def path_matches(pattern: str, path: str) -> bool:
-    """Match a POSIX path against a glob; a match on a directory covers its contents."""
     return _path_regex(pattern.strip("/")).fullmatch(path) is not None
 
 
@@ -53,12 +51,10 @@ def _module_regex(pattern: str) -> re.Pattern[str]:
 
 
 def module_matches(pattern: str, module: str) -> bool:
-    """Match a dotted module name; ``*`` is one segment, ``**`` any number (including none)."""
     return _module_regex(pattern).fullmatch(module) is not None
 
 
 def check_dotted(values: list[str]) -> list[str]:
-    """Reject entries that are not dotted module names, as a field validator."""
     for value in values:
         if not DOTTED_NAME.match(value):
             msg = f'"{value}" is not a dotted module name'

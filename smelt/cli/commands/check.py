@@ -178,7 +178,6 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
             report,
             read_line,
             color=use_color(console.out, disabled=args.no_color),
-            # Hints on the files just changed are few and relevant.
             show_hints=args.show_hints or args.verbose or changed,
             statistics=args.statistics,
             by=args.by,
@@ -196,7 +195,6 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
 def _rule_brief(
     args: argparse.Namespace, outcome: CheckOutcome, loaded: LoadedConfig
 ) -> RuleBrief | None:
-    """The brief of the one rule the check selects; None for any other selection."""
     if args.statistics or args.verbose:
         return None
     codes: set[str] = set()
@@ -223,14 +221,12 @@ def _rule_brief(
         repair=doc.repair,
         group_by=doc.group_by,
         subject=doc.subject,
-        # A rule that is on by default has no entry to add.
         enable=usage.enable if state == "off" and not _activated(rule) else "",
         requires=(usage.requires or "") if state == "needs policy" else "",
     )
 
 
 def _activated(rule: RuleContract) -> bool:
-    """Whether declaring the rule's policy enables it, so no rules entry is needed."""
     activation = getattr(rule, "activation", None)
     return activation is not None and activation.required
 
@@ -242,17 +238,16 @@ def _split_selectors(raw: str | None) -> tuple[str, ...]:
 
 
 def _scope(loaded: LoadedConfig, cwd: Path, raw: list[str]) -> tuple[str, ...]:
-    # Every inherited policy input can affect unchanged production files too.
-    from smelt.config.source import SourceStore  # noqa: PLC0415
+    from smelt.config.source import (  # noqa: PLC0415 -- Load the disk fallback only for path scoping.
+        SourceStore,
+    )
 
     store = loaded.source or SourceStore()
     if not raw and loaded.member is not None:
-        # Started in a workspace member: report that member's files only.
         return (loaded.member,)
     if any(store.resolve(cwd / path) in loaded.inputs for path in raw):
         return ()
     paths = tuple(relative_scope(loaded.root, cwd, p, store=loaded.source) for p in raw)
-    # A changed config can break any file, so it widens the scope to the project.
     config = relative_scope(loaded.root, cwd, str(loaded.path), store=loaded.source)
     return () if config in paths else paths
 

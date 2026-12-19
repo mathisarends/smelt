@@ -1,5 +1,3 @@
-"""Infer the composition root from the first-party symbols it uses."""
-
 from __future__ import annotations
 
 import re
@@ -19,25 +17,20 @@ if TYPE_CHECKING:
 type Node = tuple[str, str | None]
 type Trace = dict[Node, Node | None]
 
-# Symbols followed from one composition root; plenty for hundreds of features.
 _TRACE_LIMIT = 2000
 _SERVER_TARGET = re.compile(r"([A-Za-z_][\w.]*):([A-Za-z_]\w*)")
 
 
 class PackageSymbols:
-    """Every first-party module's symbols, and the modules that define them."""
-
     def __init__(
         self, packages: list[Path], symbols: dict[Path, ModuleSymbols | None]
     ) -> None:
         self.packages = packages
-        # Each first-party module file's symbols, None for one that does not parse.
         self._symbols = symbols
         self._namespaces: dict[str, Namespace | None] = {}
 
     @classmethod
     def read(cls, packages: list[Path]) -> PackageSymbols:
-        """Read every first-party module at once, as the native core does."""
         files: list[tuple[Path, str]] = []
         for package in packages:
             for path in sorted(package.rglob("*.py")):
@@ -48,7 +41,6 @@ class PackageSymbols:
         return cls(packages, read_symbols(files))
 
     def reference(self, root: str, module: str) -> str | None:
-        """How ``root`` refers to ``module``: an import or a ``"module:attr"`` string."""
         if module in self.module_imports(root):
             return "imports"
         for target in self._server_targets(root):
@@ -57,7 +49,6 @@ class PackageSymbols:
         return None
 
     def module_imports(self, module: str) -> set[str]:
-        """Absolute names ``module`` imports; relative ones resolved from its package."""
         path = self.module_file(module)
         if path is None:
             return set()
@@ -76,11 +67,9 @@ class PackageSymbols:
         return None
 
     def file_imports(self, path: Path, package: str) -> set[str]:
-        """Absolute names the module at ``path``, directly inside ``package``, imports."""
         return _imports(self._symbols.get(path), package)
 
     def reaches(self, name: str, targets: list[str]) -> bool:
-        """``name`` is one of ``targets`` or a package facade re-exporting one."""
         seen: set[str] = set()
 
         def visit(module: str, depth: int) -> bool:
@@ -104,11 +93,6 @@ class PackageSymbols:
         return visit(name, 3)
 
     def trace(self, root: str) -> Trace:
-        """Every symbol ``root`` uses, and those their definitions use, by first referrer.
-
-        Each symbol is visited once and the walk stops at ``_TRACE_LIMIT``, so cycles
-        and huge graphs end.
-        """
         start: Node = (root, None)
         parents: Trace = {start: None}
         namespace = self._namespace(root)
@@ -149,7 +133,6 @@ class PackageSymbols:
         return self._namespaces[module]
 
     def _server_targets(self, module: str) -> list[str]:
-        """``"backend.app:app"`` strings naming a first-party module, as uvicorn takes them."""
         path = self.module_file(module)
         found = None if path is None else self._symbols.get(path)
         if found is None:
@@ -163,14 +146,6 @@ class PackageSymbols:
 
 
 def infer_app_factories(inferred: InferredConfig, symbols: PackageSymbols) -> None:
-    """Root-level modules between the entry point and the wiring, like ``app.py``.
-
-    A module counts when a composition root refers to it, by import or as a
-    ``"backend.app:app"`` server target, and it reaches a composition root or
-    wiring module itself: it assembles the app and is part of the root. Package
-    facades count as the wiring they re-export: ``app.py`` importing
-    ``backend.features``, whose ``__init__`` collects the feature providers.
-    """
     roots = list(inferred.composition_root)
     targets = [*roots, *inferred.wiring]
     for package in symbols.packages:
@@ -207,15 +182,6 @@ def infer_app_factories(inferred: InferredConfig, symbols: PackageSymbols) -> No
 def infer_assemblies(
     inferred: InferredConfig, symbols: PackageSymbols
 ) -> dict[str, Trace]:
-    """Modules that assemble wiring for the composition root become wiring too.
-
-    From each composition root, the names it imports are followed to where they are
-    defined and on through the names those definitions use: ``app.py`` imports
-    ``FEATURES`` from the features facade, which lists ``telegram.feature``, defined
-    in ``telegram/feature.py`` from ``TelegramProvider`` in ``telegram/di.py``. A
-    module (not a facade) whose definition refers to wiring builds the app from it,
-    as the wiring itself does. Merely importing a framework type is no assembly.
-    """
     traces: dict[str, Trace] = {}
     for root in list(inferred.composition_root):
         parents = symbols.trace(root)
@@ -241,11 +207,6 @@ def infer_candidates(
     symbols: PackageSymbols,
     modules: set[str],
 ) -> None:
-    """Unclassified packages the composition root uses: proposed, not applied.
-
-    ``app.py`` mounting ``backend.rpc.feature`` suggests that ``backend.rpc`` belongs
-    to the root too, but it may also be an ordinary package missing a layer.
-    """
     container = (
         inferred.features_root or (inferred.features_pattern or "").rsplit(".", 1)[0]
     )
@@ -292,7 +253,6 @@ def infer_candidates(
 
 
 def _first_hit(parents: Trace, targets: list[str]) -> str | None:
-    """The first traced module among ``targets``, with the chain that leads there."""
     for node, parent in parents.items():
         if parent is not None and _within_any(node[0], targets):
             return " → ".join(_chain(parents, node))
@@ -300,7 +260,6 @@ def _first_hit(parents: Trace, targets: list[str]) -> str | None:
 
 
 def _chain(parents: Trace, node: Node) -> list[str]:
-    """``backend.app → backend.features.FEATURES → … → telegram.di.TelegramProvider``."""
     labels: list[str] = []
     current: Node | None = node
     while current is not None:
@@ -315,7 +274,6 @@ def _within_any(module: str, packages: list[str]) -> bool:
 
 
 def _imports(symbols: ModuleSymbols | None, package: str) -> set[str]:
-    """Absolute names a module directly inside ``package`` imports."""
     if symbols is None:
         return set()
     found: set[str] = set()

@@ -37,23 +37,17 @@ def test_repository_policy_reviews_every_opt_in_rule(
     policy = load_config(pytestconfig.rootpath / "smelt.yml")
     settings = RuleSettings(build_rule_set(lazy=True), policy)
 
-    assert (
-        settings.unconfigured_codes()
-        == {
-            "architecture/cross-feature-import",  # Smelt uses layers without feature namespaces.
-            "architecture/member-boundary",  # Member boundaries require a multi-member workspace.
-            "architecture/undeclared-member-dependency",  # The single Python distribution has no member dependencies.
-            "architecture/eager-optional-import",  # The distribution declares no optional extras.
-            "layout/module-docstring-convention",  # Module introductions are useful selectively.
-            "layout/module-logger-name-convention",  # Adopted separately; no source module binds a logger.
-            "layout/forbidden-comment",  # Adopted separately; the sources still explain code in comments.
-            "layout/forbidden-docstring",  # Adopted separately; the sources still document internals.
-            "layout/workspace-layout-convention",  # Smelt is packaged as a single distribution.
-            "modeling/prefer-str-enum-alias",  # Adopted separately after reviewing public configuration types.
-            "meta/unused-allowance",  # No feature namespaces or cross-feature allowances to review.
-            "typing/prefer-named-mapping-key",  # Adopted separately; layers are keyed by layer name, as the field says.
-        }
-    )
+    assert settings.unconfigured_codes() == {
+        "architecture/cross-feature-import",
+        "architecture/member-boundary",
+        "architecture/undeclared-member-dependency",
+        "architecture/eager-optional-import",
+        "layout/module-logger-name-convention",
+        "layout/workspace-layout-convention",
+        "meta/unused-allowance",
+        "modeling/prefer-str-enum-alias",
+        "typing/prefer-named-mapping-key",
+    }
 
 
 @pytest.mark.parametrize("value", ["off", "warning", "hint", "on"])
@@ -713,7 +707,6 @@ def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None
     active = _severities(root)
 
     assert active["architecture/uncovered-source"] == Severity.ERROR
-    # The named rule wins over the broad selectors of its own layer.
     assert active["architecture/forbidden-layer-dependency"] == Severity.ERROR
 
 

@@ -40,13 +40,11 @@ class AnalysisContext:
         *,
         store: SourceStore | None = None,
     ) -> None:
-        # Paths below the root compare with the resolved root the core reports.
         self.store = store if store is not None else SourceStore()
         self.root = self.store.resolve(root)
         self.config = config
 
     def architecture_view(self, scope: ArchitectureScope) -> AnalysisContext:
-        """A view in which one scope's architecture is the project architecture."""
         model = self.model.parts[self.architecture_scopes.index(scope)]
         view = copy(self)
         view.config = scope.config
@@ -55,23 +53,25 @@ class AnalysisContext:
 
     @cached_property
     def files(self) -> FileIndex:
-        # Load indexes only when the selected checks need them.
-        from smelt.analysis.files import FileIndex  # noqa: PLC0415
+        from smelt.analysis.files import (  # noqa: PLC0415 -- Load indexes only for checks that use them.
+            FileIndex,
+        )
 
         return FileIndex.discover(self.root, self.config, store=self.store)
 
     @cached_property
     def architecture_scopes(self) -> tuple[ArchitectureScope, ...]:
-        """The independent architectures of a workspace, including the root."""
-        # Resolve workspace policy only when building the architecture view.
-        from smelt.config.workspace import architecture_scopes  # noqa: PLC0415
+        from smelt.config.workspace import (  # noqa: PLC0415 -- Defer workspace resolution to the architecture view.
+            architecture_scopes,
+        )
 
         return architecture_scopes(self.config)
 
     @cached_property
     def model(self) -> ArchitectureModel:
-        # Keep model construction off the file-discovery path.
-        from smelt.model import ArchitectureModel  # noqa: PLC0415
+        from smelt.model import (  # noqa: PLC0415 -- Keep model imports off the discovery path.
+            ArchitectureModel,
+        )
 
         if not self.architecture_scopes:
             return ArchitectureModel.build(
@@ -92,39 +92,37 @@ class AnalysisContext:
 
     @cached_property
     def coverage(self) -> CoverageIndex:
-        """The policy coverage, which only a native core run inventories."""
-        # Only a direct request for native-only coverage needs this error.
-        from smelt.analysis.errors import AnalysisError  # noqa: PLC0415
+        from smelt.analysis.errors import (  # noqa: PLC0415 -- Only a missing coverage index needs this error.
+            AnalysisError,
+        )
 
         msg = "policy coverage comes from a native core run of the project"
         raise AnalysisError(msg)
 
     @cached_property
     def startup_loads(self) -> tuple[Mapping[str, Any], ...]:
-        """The first-party modules each optional-import entry loads at startup.
-
-        Only a native core run with optional imports reports them; without one
-        no entry is known to load anything.
-        """
         return ()
 
     @cached_property
     def workspace(self) -> WorkspaceIndex:
-        # Load workspace analysis on the first workspace lookup.
-        from smelt.analysis.workspace_policy import WorkspaceIndex  # noqa: PLC0415
+        from smelt.analysis.workspace_policy import (  # noqa: PLC0415 -- Defer workspace analysis until the first lookup.
+            WorkspaceIndex,
+        )
 
         return WorkspaceIndex(self.files)
 
     @cached_property
     def contracts(self) -> ContractIndex:
-        # Load package contracts on the first contract lookup.
-        from smelt.analysis.contracts import ContractIndex  # noqa: PLC0415
+        from smelt.analysis.contracts import (  # noqa: PLC0415 -- Defer contract imports until the first lookup.
+            ContractIndex,
+        )
 
         return ContractIndex(self.files)
 
     @cached_property
     def python_targets(self) -> PythonTargetIndex:
-        # Only version-sensitive checks need packaging's version parser.
-        from smelt.analysis.python_version import PythonTargetIndex  # noqa: PLC0415
+        from smelt.analysis.python_version import (  # noqa: PLC0415 -- Only version checks need the packaging parser.
+            PythonTargetIndex,
+        )
 
         return PythonTargetIndex(self.files, self.store)

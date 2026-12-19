@@ -43,7 +43,6 @@ def repo(tmp_path: Path) -> Path:
             "tests/test_service.py": "from app.service import VALUE\n",
         },
     )
-    # A BOM and Windows line endings decode to the text a disk check reads.
     (tmp_path / "app/windows.py").write_bytes(b"\xef\xbb\xbfVALUE = 2\r\n")
     _git(tmp_path, "init", "-q", "-b", "main")
     _git(tmp_path, "add", ".")
@@ -71,7 +70,6 @@ def test_path_outside_the_snapshot_has_no_identity(repo: Path) -> None:
 
 
 def test_git_snapshot_omits_links_and_keeps_regular_sources(repo: Path) -> None:
-    # Stage the link mode directly so Windows runners need no symlink privileges.
     target = repo / "link-target"
     target.write_text("service.py", encoding="utf-8")
     oid = _git(repo, "hash-object", "-w", "link-target").decode().strip()

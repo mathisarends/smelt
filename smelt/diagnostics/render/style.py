@@ -1,5 +1,3 @@
-"""Colors, wrapping and counts shared by the text renderers."""
-
 import textwrap
 
 from smelt.diagnostics.violation import Severity

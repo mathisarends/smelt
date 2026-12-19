@@ -76,7 +76,6 @@ class TestInitCommand:
         )
         assert (tmp_path / module).read_text(encoding="utf-8") == source
 
-        # Editor artifacts do not participate in analysis or rule activation.
         schema_path.write_text("not a schema", encoding="utf-8")
 
         code, out, err = run_cli(capsys, "check", "--format", "json")
@@ -163,7 +162,6 @@ class TestInitCommand:
             tmp_path,
             {
                 "app/__init__.py": "",
-                # Without --schema-file, init leaves an unrelated file alone.
                 ".smelt.schema.json": '{"title": "my custom schema"}\n',
             },
         )

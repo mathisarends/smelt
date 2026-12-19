@@ -1,11 +1,10 @@
-"""The architecture section of smelt.yml: layers, features, imports and packages."""
-
 import posixpath
 import re
 from dataclasses import dataclass
 from typing import Annotated, Literal, NamedTuple, Self
 
 from pydantic import (
+    ConfigDict,
     Field,
     StringConstraints,
     field_validator,
@@ -120,8 +119,6 @@ class LayerConfig(FrozenInputModel):
 
 
 class FeatureLayerEdge(NamedTuple):
-    """The features and layers on both sides of a cross-feature import."""
-
     source_feature: str
     source_layer: str
     target_feature: str
@@ -149,7 +146,9 @@ class CrossFeatureAllowance(FrozenInputModel):
 
 
 class CrossFeatureConfig(FrozenInputModel):
-    """Imports between features."""
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Imports between features."}
+    )
 
     default: Policy = Field(
         default="deny", description="Whether features may import each other at all."
@@ -205,7 +204,6 @@ class CrossFeatureConfig(FrozenInputModel):
         ]
 
     def entries(self) -> list[dict[str, str | None]]:
-        """Each allowance as fields; a ``None`` feature stands for every feature."""
         found: list[dict[str, str | None]] = []
         for value in self.allow:
             if isinstance(value, CrossFeatureAllowance):
@@ -230,7 +228,9 @@ def _all_cycle_scopes() -> list[CycleScope]:
 
 
 class ImportsConfig(FrozenInputModel):
-    """Which imports the dependency rules look at."""
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Which imports the dependency rules look at."}
+    )
 
     type_checking: TypeCheckingEdges = Field(
         default="include",
@@ -265,7 +265,11 @@ def _member_pattern(value: str) -> str:
 
 
 class MemberBoundaryConfig(FrozenInputModel):
-    """Allowed target members for each matching source member."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Allowed target members for each matching source member."
+        }
+    )
 
     may_depend_on: list[str] = Field(
         default_factory=list,
@@ -297,7 +301,11 @@ class PackageTarget(FrozenInputModel):
 
 
 class PublicSymbols(FrozenInputModel):
-    """Names that callers outside the analyzed code use."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Names that callers outside the analyzed code use."
+        }
+    )
 
     names: list[str] = Field(
         min_length=1,
@@ -314,7 +322,11 @@ class PublicSymbols(FrozenInputModel):
 
 
 class PackageBoundary(PackageTarget):
-    """Public package entry points, required modules and facade thresholds."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Public package entry points, required modules and facade thresholds."
+        }
+    )
 
     required: list[str] = Field(
         default_factory=list,
@@ -449,7 +461,11 @@ class OptionalImports(FrozenInputModel):
 
 
 class ArchitectureConfig(FrozenInputModel):
-    """Features, layers and the modules around them."""
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Features, layers and the modules around them."
+        }
+    )
 
     features: FeaturesConfig | None = Field(
         default=None, description="Where the features (vertical slices) live."
@@ -504,7 +520,6 @@ class ArchitectureConfig(FrozenInputModel):
 
     @property
     def has_layout(self) -> bool:
-        """Whether the file declares local architecture."""
         return bool(
             self.model_fields_set
             - {
@@ -523,7 +538,6 @@ class ArchitectureConfig(FrozenInputModel):
         return any(layer.modules for layer in self.layers.values())
 
     def module_bindings(self) -> list[LayerBinding]:
-        """The explicit bindings and their keys relative to the architecture."""
         return [
             LayerBinding(prefix, layer, f"layers.{layer}.modules[{index}]")
             for layer, spec in self.layers.items()
@@ -552,7 +566,6 @@ class ArchitectureConfig(FrozenInputModel):
         return values
 
     def optional_entries(self, extra: str) -> list[str]:
-        """The entries an extra protects: the shared ones, then its own."""
         policy = self.optional_imports[extra]
         return list(dict.fromkeys([*self.optional_import_entries, *policy.entries]))
 

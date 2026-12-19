@@ -21,7 +21,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _inventory(root: Path, directory: str, pattern: str) -> set[str]:
-    """Files under ``root / directory`` matching ``pattern``, relative to ``root``."""
     return {
         path.relative_to(root).as_posix()
         for path in (root / directory).rglob(pattern)

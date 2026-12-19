@@ -54,6 +54,8 @@ installed skill records the CLI version that installed it.
 - `--select` replaces normal selection and accepts names, families
   and `ALL`. Explicit `off` entries still apply. Once enabled,
   `architecture/uncovered-source` takes precedence over selection and severity settings.
+- For `architecture.importers`, omit `reason` unless it explains an exception,
+  names the API callers should use or documents a constraint beyond `only`.
 - Normal checks are read-only. `--fix` writes permitted source-ordering repairs;
   behavior-changing idioms/fallback-on-falsy-value repairs also need `--unsafe-fixes` and review of falsy
   values. `--unsafe-fixes` alone writes nothing. `--staged` rejects `--fix`.

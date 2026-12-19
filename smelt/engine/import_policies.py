@@ -1,5 +1,3 @@
-"""The import permissions and startup constraints shown by context."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,7 +12,6 @@ if TYPE_CHECKING:
     from smelt.config.architecture import ArchitectureConfig
 
 
-# Startup entry points named in text; JSON lists every one.
 _NAMED_ENTRIES = 4
 
 
@@ -23,9 +20,7 @@ class ImportPolicies:
     _extras: tuple[_OptionalExtra, ...] = ()
     _symbols: tuple[_SymbolAccess, ...] = ()
     _importers: tuple[_Importers, ...] = ()
-    # The module the briefing describes; None lists every policy.
     _module: str | None = None
-    # The entry points that load the module at startup, with the extras each must not load.
     _startup: tuple[_Startup, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
@@ -68,7 +63,6 @@ class ImportPolicies:
         }
 
     def lines(self) -> list[str]:
-        """The policies that concern the module, and a count of the others."""
         extras = [extra for extra in self._extras if self._is_entry(extra)]
         importers = [policy for policy in self._importers if self._may_import(policy)]
         lines = [
@@ -88,7 +82,6 @@ class ImportPolicies:
             )
             if policy.reason:
                 lines.append(f"  {policy.reason}")
-        # Elsewhere, an owner that may be reached indirectly changes what the layer needs.
         reached = [
             policy
             for policy in self._importers
@@ -114,7 +107,6 @@ class ImportPolicies:
         return lines
 
     def _concerns(self, extra: _OptionalExtra) -> bool:
-        """Whether the module is an entry of ``extra`` or loaded by one at startup."""
         return self._is_entry(extra) or any(
             item.extra == extra.extra for item in self._startup
         )
@@ -128,7 +120,6 @@ class ImportPolicies:
         )
 
     def _startup_lines(self) -> list[str]:
-        """The entry points that load the module, then every extra one of them protects."""
         if not self._startup:
             return []
         entries = list(dict.fromkeys(item.entry for item in self._startup))
@@ -154,11 +145,6 @@ def import_policies(
     source: Callable[[str], str],
     startup_loads: Sequence[Mapping[str, Any]] = (),
 ) -> ImportPolicies:
-    """The dependency policies of ``root``, as they concern ``module``.
-
-    ``startup_loads`` holds the first-party modules each optional-import entry
-    loads at startup, as the core reports them.
-    """
     return ImportPolicies(
         tuple(
             _OptionalExtra(
@@ -198,7 +184,6 @@ class _Importers:
 
     @property
     def origin(self) -> str:
-        """The declaring file, with the policy name when it groups dependencies."""
         if self.dependencies == (self.name,):
             return self.source
         return f"importers.{self.name}, {self.source}"
@@ -253,7 +238,6 @@ def _symbol_access(
 
 
 def _loads_at_startup(load: Mapping[str, Any], module: str | None) -> bool:
-    """Whether the entry of ``load`` loads ``module``, another module, at startup."""
     return module is not None and module != load["entry"] and module in load["modules"]
 
 

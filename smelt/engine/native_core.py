@@ -1,10 +1,3 @@
-"""The analysis of a check in the native core.
-
-The core discovers, parses and judges the project itself and returns the
-findings with the coverage facts a report needs. It also checks the staged Git
-index and a base revision, which it writes to a temporary directory.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -39,42 +32,30 @@ _VIOLATIONS = TypeAdapter(list[Violation])
 @dataclass(frozen=True, slots=True)
 class NativeAnalysis:
     analysis: Analysis
-    # The findings the base revision already had, when the run compares with one.
     baseline: Debt | None
-    # The SHA-256 of each text a fixable finding was found in, by path.
     digests: Mapping[str, str]
-    # The sources, packages and tests the core discovered.
     files: Mapping[str, Any]
-    # Each failed `architecture.canonical_exports` declaration, with why.
     ownership_issues: tuple[ConfigIssue, ...]
-    # The first-party modules each optional-import entry loads at startup.
     startup_loads: tuple[Mapping[str, Any], ...]
 
 
 @dataclass(frozen=True, slots=True)
 class Baseline:
-    """The commit a `--changed` check compares with."""
-
     repository: Path
     revision: str
 
 
 @dataclass(frozen=True, slots=True)
 class NativeRun:
-    """What one check asks of the core; `select` and `ignore` hold qualified rule names."""
-
     select: tuple[str, ...]
     ignore: tuple[str, ...]
     strict_coverage: bool
-    # Judge the configuration itself (meta/missing-rule-policy, meta/uncovered-package-facade); a scoped run does not.
     configuration_findings: bool
     baseline: Baseline | None = None
-    # Without rules, the core only describes the files and their coverage.
     rules: bool = True
 
 
 def project_context(loaded: LoadedConfig) -> AnalysisContext:
-    """The project's files and policy coverage as the core finds them, without rules."""
     run = NativeRun(
         select=(),
         ignore=(),
@@ -92,14 +73,6 @@ def project_context(loaded: LoadedConfig) -> AnalysisContext:
 
 
 def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
-    """The findings of one check and the coverage its report describes.
-
-    The core reads the configuration from
-    its file, or from the staged index when `loaded` came from there; the loaded
-    one completes the contracts the core resolved and describes the policy of
-    the coverage. With a baseline, the core also checks that commit with the
-    same configuration.
-    """
     staged = loaded.source if isinstance(loaded.source, GitSourceStore) else None
     request = {
         "config": str(loaded.path),
@@ -120,7 +93,6 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
             if run.baseline
             else None
         ),
-        # Installed packages are found where this interpreter imports them from.
         "search_path": sys.path,
         "rules": run.rules,
     }
@@ -166,7 +138,6 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
 
 
 def _config_error(error: dict[str, Any]) -> ConfigError:
-    """The configuration error the core reported, as the config loader raises it."""
     issues = [
         ConfigIssue(issue["path"], issue["message"], issue["source"])
         for issue in error["issues"]
@@ -175,7 +146,6 @@ def _config_error(error: dict[str, Any]) -> ConfigError:
 
 
 def _known(findings: list[dict[str, object]] | None) -> Debt | None:
-    """The baseline findings as debt, fingerprinted by the lines the core read."""
     if findings is None:
         return None
     lines = [str(finding.pop("snippet")) for finding in findings]

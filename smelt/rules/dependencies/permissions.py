@@ -19,7 +19,7 @@ class ForbiddenImporter(Rule):
         canonical="Import restricted dependencies directly only in their declared adapters",
         config=("architecture.importers", "architecture.import_graph.type_checking"),
         smell="A caller bypasses the module that owns the dependency.",
-        no_smell="If ownership changed, update the exact importer and its reason in the policy.",
+        no_smell="If ownership changed, update the list of allowed importers.",
         repair="Call a permitted adapter or move the integration there.",
         group_by=("dependency",),
         subject="{dependency}",

@@ -45,7 +45,6 @@ def test_locate_takes_the_first_search_path_entry_that_holds_the_file(
 ) -> None:
     for site in ("first", "second", "third"):
         (tmp_path / site / "house_policy").mkdir(parents=True)
-    # A package directory without the file does not hide a later entry.
     (tmp_path / "second/house_policy/base.yml").write_text("", encoding="utf-8")
     (tmp_path / "third/house_policy/base.yml").write_text("", encoding="utf-8")
     for site in ("third", "second", "first"):

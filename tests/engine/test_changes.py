@@ -235,7 +235,6 @@ def test_changed_private_definitions_detect_new_names(
         changed=True, select=("complexity/excess-private-definitions",)
     )
     assert violations(root, options) == []
-    # Moving declarations and adding constants do not add counted definitions.
     write_project(root, {"app/client.py": "_LIMIT = 10\n" + "\n" + source})
     assert violations(root, options) == []
     updated = (

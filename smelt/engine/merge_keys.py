@@ -1,10 +1,3 @@
-"""Round-trip YAML merge keys (``<<``) through a migration of the merged keys.
-
-A migration moves and renames keys. Inherited keys are written out first so each
-step sees the effective mapping; afterwards every mapping inherits again what its
-migrated source still provides unchanged.
-"""
-
 from __future__ import annotations
 
 import re
@@ -19,8 +12,6 @@ if TYPE_CHECKING:
 
 
 class MergeKey(NamedTuple):
-    """A mapping that inherited keys through ``<<`` in the original file."""
-
     mapping: CommentedMap
     sources: tuple[CommentedMap, ...]
     local: tuple[object, ...]
@@ -29,11 +20,6 @@ class MergeKey(NamedTuple):
 
 
 def expand_merge_keys(root: CommentedMap) -> tuple[MergeKey, ...]:
-    """Write inherited keys into each mapping so migration steps can move them.
-
-    ruamel keeps an inherited key in both mappings and fails when a step removes it
-    from the anchored source. Nested sources are expanded before their users.
-    """
     merges: list[MergeKey] = []
     for mapping in _nested_first(root):
         merge = getattr(mapping, merge_attrib, None)
@@ -51,7 +37,6 @@ def expand_merge_keys(root: CommentedMap) -> tuple[MergeKey, ...]:
             )
         )
         for source in sources:
-            # ruamel 0.19 cannot update a detached user and would raise KeyError.
             source._ref.clear()
         delattr(mapping, merge_attrib)
         for key, value in list(mapping.items()):
@@ -61,10 +46,6 @@ def expand_merge_keys(root: CommentedMap) -> tuple[MergeKey, ...]:
 
 
 def restore_merge_keys(root: CommentedMap, merges: Sequence[MergeKey]) -> list[str]:
-    """Inherit again every key the migrated source still provides unchanged.
-
-    Return the paths of mappings that keep their keys written out.
-    """
     paths = _paths(root)
     order = {node: index for index, node in enumerate(paths)}
     anchors = {
@@ -107,7 +88,6 @@ def restore_merge_keys(root: CommentedMap, merges: Sequence[MergeKey]) -> list[s
 
 
 def _detached(value: object) -> object:
-    """Copy an inherited value; the copy must not repeat the source's anchors."""
     copy = deepcopy(value)
     for node in _containers(copy):
         if (anchor := node.yaml_anchor()) is not None and anchor.value:
@@ -116,7 +96,6 @@ def _detached(value: object) -> object:
 
 
 def _merge_nested(local: object, inherited: object, *, anchor: str) -> bool:
-    """Inherit the unchanged keys of a nested mapping, such as an entry's style."""
     if not isinstance(local, CommentedMap) or not isinstance(inherited, CommentedMap):
         return False
     if any(key not in local for key in inherited):
@@ -134,7 +113,6 @@ def _merge_nested(local: object, inherited: object, *, anchor: str) -> bool:
 
 
 def _anchor(source: CommentedMap, key: object, *, anchors: set[str]) -> str:
-    """A new anchor for a nested source mapping, derived from its owner."""
     owner = source.yaml_anchor()
     base = owner.value if owner is not None and owner.value else "merged"
     name = re.sub(r"[^\w-]", "_", f"{base}_{key}")
@@ -166,7 +144,6 @@ def _attach_merge(
 
 
 def _paths(root: CommentedMap) -> dict[int, str]:
-    """The path of each mapping in document order, by object identity."""
     paths: dict[int, str] = {}
     seen: set[int] = set()
     pending: list[tuple[object, str]] = [(root, "")]
@@ -190,7 +167,6 @@ def _paths(root: CommentedMap) -> dict[int, str]:
 
 
 def _nested_first(root: object) -> list[CommentedMap]:
-    """Each mapping of the document once, after the mappings it contains."""
     found: list[CommentedMap] = []
     _collect(root, found, seen=set())
     return found

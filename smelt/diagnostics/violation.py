@@ -25,12 +25,6 @@ class Severity(StrEnum):
 
 
 class Category(StrEnum):
-    """The rule family; every rule name starts with its family and a slash.
-
-    A rule that only reviews code written against one library belongs to the
-    family of that library.
-    """
-
     ARCHITECTURE = "architecture"
     API = "api"
     LAYOUT = "layout"
@@ -76,8 +70,6 @@ class Violation:
     layer: str | None = None
     expected: Mapping[str, Any] | None = None
     hint: str | None = None
-    # The architecture dependency behind an import finding, e.g. "user.domain ->
-    # chat.domain": findings sharing one usually share one decision or fix.
     edge: str | None = None
     docs_url: str | None = None
     category: Category | None = field(default=None, compare=False)
@@ -98,7 +90,6 @@ class Violation:
 
     @property
     def finding_id(self) -> str:
-        """A short id, stable for the same finding at the same place; groups cite it."""
         payload = "\x1f".join(
             [
                 self.code,

@@ -7,10 +7,6 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 def mirror_path(ctx: AnalysisContext, module: str) -> str | None:
-    """The mirrored test path of ``module`` under the test root of its package.
-
-    Segments may be placeholders such as ``<layer>``; they are kept as written.
-    """
     root = module.split(".", 1)[0]
     for test_root in ctx.config.project.test_roots:
         if root in _member_roots(ctx, test_root.strip("/")):
@@ -33,11 +29,6 @@ def _common_depth(ctx: AnalysisContext, root: str, test_root: str) -> int:
 
 
 def _member_roots(ctx: AnalysisContext, test_root: str) -> list[str]:
-    """The root packages a test root belongs to.
-
-    In a workspace, ``libs/agent/tests`` tests the package under ``libs/agent/src``:
-    the source roots sharing the longest leading path with the test root win.
-    """
     roots = ctx.config.project.root_packages
     shared = {root: _common_depth(ctx, root, test_root) for root in roots}
     best = max(shared.values(), default=0)
@@ -47,7 +38,6 @@ def _member_roots(ctx: AnalysisContext, test_root: str) -> list[str]:
 
 
 def _mirror_target(ctx: AnalysisContext, test_root: str, module: str) -> str:
-    """Where tests.mirror puts the test of ``module`` (a module, not a package)."""
     root, *directories, name = module.split(".")
     path = "/".join(directories)
     relative = (

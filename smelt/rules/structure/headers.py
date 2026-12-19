@@ -221,7 +221,6 @@ class _FuturePolicy:
 def _future_policy(
     ctx: AnalysisContext, module: str, path: Path | None
 ) -> _FuturePolicy | None:
-    """The governing future-annotations policy; None when it allows the import."""
     contract = ctx.contracts.policy_for(module, "future_annotations")
     if contract is None:
         return None

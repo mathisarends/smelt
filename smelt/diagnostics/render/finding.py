@@ -1,5 +1,3 @@
-"""Render one finding with its location, snippet, evidence and hint."""
-
 from __future__ import annotations
 
 import itertools
@@ -55,10 +53,6 @@ def render_finding(
 
 
 def _fix_marker(violation: Violation) -> str:
-    """`--fix` applies a safe fix, `--fix --unsafe-fixes` an unsafe one.
-
-    A suggestion is never applied; `--diff --suggestions` shows it.
-    """
     match violation.fix.applicability if violation.fix else None:
         case Applicability.SAFE:
             return "[fix]"
@@ -131,7 +125,6 @@ def _expected(violation: Violation, expected: Mapping[str, Any]) -> list[str]:
 
 
 def _candidate_lines(candidates: list[Mapping[str, Any]]) -> list[str]:
-    """``application/commands/ (ChannelCommands, HelpCommand via ...application)``."""
     lines = ["  Candidates:"]
     for candidate in candidates:
         names = ", ".join(candidate.get("imports", ()))

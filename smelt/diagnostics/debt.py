@@ -53,8 +53,6 @@ class DebtEntry:
 
 
 def fingerprint(violation: Violation, snippet: str, *, legacy: bool = False) -> str:
-    # An import finding is an architecture edge, independent of its spelling.
-    # Multiplicity in Debt.match still detects an additional identical edge.
     normalized = (
         ""
         if violation.target_module and not legacy
@@ -85,14 +83,13 @@ def fingerprint(violation: Violation, snippet: str, *, legacy: bool = False) -> 
 def outdated_violations(
     path: Path, *, store: SourceStore | None = None
 ) -> list[object] | None:
-    """What a baseline of an earlier format records; None for any other file."""
     store = store or SourceStore()
     if not store.is_file(path):
         return None
     try:
         document = json.loads(store.read_text(path))
     except ValueError:
-        return None  # `Debt.load` explains a malformed file.
+        return None
     if not isinstance(document, dict) or document.get("version") == _DEBT_VERSION:
         return None
     violations = document.get("violations")
@@ -108,9 +105,6 @@ def _scope(violation: Violation) -> str | None:
 def _fingerprints(violation: Violation, snippet: str) -> list[str]:
     edges = _semantic_edges(violation)
     if edges:
-        # One baseline token per cyclic architecture edge, independent of the
-        # displayed shortest witness. Subtracting edges is an improvement; adding
-        # an edge or expanding/splitting a component cannot hide behind a witness.
         code = published_rule_name(violation.rule)
         prefix = (
             code
@@ -153,8 +147,6 @@ def _edge_field(violation: Violation) -> str | None:
 
 
 class DebtMatch(NamedTuple):
-    """Violations without debt, those debt accepts, and entries nothing matched."""
-
     new: list[Violation]
     known: list[Violation]
     resolved: list[DebtEntry]
@@ -229,7 +221,6 @@ class Debt:
         path.write_text(json.dumps(self.to_json(), indent=2) + "\n", encoding="utf-8")
 
     def to_json(self) -> dict[str, Any]:
-        """Group repeated metadata, retaining every matching token and its count."""
         groups: dict[_EntryGroup, list[str]] = {}
         for entry in self.entries:
             key = _EntryGroup(entry.path, entry.code, entry.scope, entry.message)
@@ -261,7 +252,6 @@ class Debt:
     def match(
         self, violations: Iterable[Violation], snippet: Callable[[Violation], str]
     ) -> DebtMatch:
-        """Split into (new, known) violations and the resolved entries."""
         available = Counter(entry.fingerprint for entry in self.entries)
         new: list[Violation] = []
         known: list[Violation] = []
@@ -285,7 +275,6 @@ class Debt:
                     and _scope(violation)
                 )
             ):
-                # Existing version-1 debt files used the complete source line.
                 if violation.target_module:
                     text = snippet(violation)
                 key = fingerprint(violation, text, legacy=True)
@@ -295,8 +284,6 @@ class Debt:
             if matched:
                 existing = violation
                 if len(matched) < len(keys):
-                    # Pruning may retain the old part of a growing cycle, but
-                    # must never accept its newly introduced edges as debt.
                     existing = replace(
                         violation,
                         expected={

@@ -52,7 +52,7 @@ class RedundantComment(Rule):
             "source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
             "select layout/redundant-comment."
         ),
-        canonical="Write comments that add a reason or constraint, not ones that restate the name",
+        canonical="Avoid comments and docstrings that only repeat a name",
         config=("rules",),
     )
 

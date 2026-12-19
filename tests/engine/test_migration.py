@@ -133,14 +133,12 @@ rules:
         "tests/excess-patches": {"severity": "error", "max": 0},
     }
     overrides = data["overrides"]
-    # The root enables complexity/excess-positional-parameters, so the override refines only the limit.
     assert overrides["api"]["rules"] == {
         "complexity/excess-positional-parameters": {
             "max": 2,
             "reason": "Handlers take named input.",
         }
     }
-    # The override option enabled complexity/excess-comprehension-steps there, so its entry keeps the default severity.
     assert overrides["jobs"]["rules"] == {
         "complexity/excess-comprehension-steps": {"severity": "hint", "max": 2}
     }
@@ -212,7 +210,6 @@ style:
 """
     )
 
-    # YAML merges one level, so the nested style needs an anchor of its own.
     assert "style: &base_style" in migrated.text
     assert (
         "api: {<<: *base, match: app.api, style: {<<: *base_style, private_modules: allow}}"

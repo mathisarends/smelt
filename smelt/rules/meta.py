@@ -7,8 +7,6 @@ from smelt.rules.base import Rule, RuleDoc
 
 
 class _EngineRule(Rule):
-    """Meta rules are judged after the other findings are filtered."""
-
     category = Category.META
     scope = "project"
     enabled_by_default = True

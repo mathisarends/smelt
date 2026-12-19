@@ -1,5 +1,3 @@
-"""Round-trip legacy policy files into version 3 while preserving comments."""
-
 from __future__ import annotations
 
 from copy import deepcopy
@@ -44,8 +42,6 @@ _CURRENT_VERSION = 3
 
 
 class RuleEnablement(NamedTuple):
-    """A rule a policy enabled implicitly, the rules map path and its severity."""
-
     path: tuple[str, ...]
     name: str
     severity: str
@@ -107,7 +103,6 @@ def migrate_policy(
 
 
 def project_limit_rules(texts: Iterable[str]) -> frozenset[str]:
-    """Identify the legacy limits that implicitly enabled rules project-wide."""
     codes: set[str] = set()
     for text in texts:
         _, root = load_policy(text)
@@ -120,11 +115,6 @@ def project_limit_rules(texts: Iterable[str]) -> frozenset[str]:
 
 
 def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
-    """Add ``name: severity`` to each rules map, at its path, that lacks the rule.
-
-    A declared policy no longer enables its rule, so a migration names every
-    rule the policy used to enable.
-    """
     yaml, root = load_policy(text)
     before = deepcopy(root)
     original = OriginalPolicy(text, before, expand_merge_keys(root))
@@ -142,7 +132,6 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
 
 
 def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
-    """Delete the settings and exceptions of rules that no longer exist."""
     rules = root.get("rules")
     for name in list(rules) if isinstance(rules, dict) else ():
         if isinstance(name, str) and (reason := removal_reason(name)):
@@ -205,7 +194,6 @@ def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) ->
 
 
 def _split_merged_rules(root: CommentedMap) -> None:
-    """Compare a merged v3 name as each v2 rule it stands for."""
     overrides = root.get("overrides")
     scopes = [root, *(overrides.values() if isinstance(overrides, dict) else ())]
     for scope in scopes:
@@ -219,7 +207,6 @@ def _split_merged_rules(root: CommentedMap) -> None:
             if len(sources) > 1:
                 value = rules.pop(name)
                 for source in sources:
-                    # A setting of the former rule stays visible as a conflict.
                     if source not in configured:
                         rules[source] = deepcopy(value)
 
@@ -253,8 +240,6 @@ def _parameter(
         return
     rule, field = destination
     rules = child_mapping(owner, "rules")
-    # The review still needs the original selector to explain its rename.
-    # Attach the parameter to that entry instead of selecting the rule twice.
     if rule not in rules:
         for selector in rules:
             if isinstance(selector, str) and replacement_selectors(selector) == (rule,):
@@ -393,7 +378,6 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
                     key=lambda v: severity_rank(v, rule.default_severity.value),
                 )
                 settings[new] = winner
-                # ruamel attaches inline and following comment lines to the value.
                 if (
                     key == replacements[0]
                     and (comments := settings.ca.items.get(old))

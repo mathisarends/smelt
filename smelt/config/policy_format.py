@@ -1,5 +1,3 @@
-"""Expand version 4 syntax after composition, before validating effective policy."""
-
 from typing import Any, Never
 
 from smelt.config.errors import ConfigError, ConfigIssue
@@ -9,7 +7,6 @@ type _Fields = dict[str, Any]
 
 
 def expand_policy(raw: _Fields, source: str | None) -> _Fields:
-    """Compile each scope independently. Never mutate a YAML alias or inherited input."""
     try:
         version = raw.get("version")
         result = _scope(raw, "") if version == _FORMAT_VERSION else raw.copy()

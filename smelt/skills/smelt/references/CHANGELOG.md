@@ -35,6 +35,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   `Literal` or `StrEnum` of the supported values. Calls with a variable, a
   default or unpacking, escaped or foreign references and subclassed classes
   stay quiet. [#526](https://github.com/mathisarends/smelt/issues/526)
+- The `layout/redundant-comment` writing guide now warns against repeating
+  names without suggesting comments in projects that forbid them.
 - `modeling/anonymous-tuple-record` now reads the parameters of a project's own
   `__init__`, such as `reconnect_backoff: tuple[float, float]`. A finding on a
   parameter names it: `tuple[float, float] in parameter reconnect_backoff
@@ -76,6 +78,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   [#539](https://github.com/mathisarends/smelt/issues/539)
 - `smelt context --guide` names the configured docstring readers that keep
   docstrings under `docstrings: interfaces` and `forbid`.
+- The [importer guide](docs/architecture.md#restrict-direct-importers) and Smelt
+  skill now recommend omitting `reason` when `only` already explains the policy.
+  Import checks are unchanged.
 
 ## [0.27.0] - 2026-12-18
 

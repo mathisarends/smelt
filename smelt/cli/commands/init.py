@@ -1,5 +1,3 @@
-"""smelt init: infer a starter policy and write it."""
-
 from __future__ import annotations
 
 import json
@@ -123,11 +121,6 @@ def _init_workspace(
 
 
 def _init_target(custom: str | None, cwd: Path) -> tuple[Path, str]:
-    """The one file ``init`` writes: ``--config``, else the default config here.
-
-    Only that file is checked and overwritten; a reviewed config elsewhere stays.
-    Without ``--config`` an existing config is the target, not a second file.
-    """
     if custom is not None:
         path = Path(custom)
         return (path if path.is_absolute() else cwd / path), custom
@@ -240,7 +233,6 @@ def _violation_summary(path: Path) -> str:
     checked = sum(
         not getattr(rule, "enabled_by_default", False) for rule, _ in outcome.active
     )
-    # Silence from the baseline checks alone says nothing about the project.
     scope = (
         f"The inferred config checks {checked} rule{'s' * (checked != 1)} beyond the baseline"
         if checked
@@ -257,12 +249,10 @@ def _violation_summary(path: Path) -> str:
 
 
 def _editor_schema(args: argparse.Namespace) -> str:
-    """The schema the modeline names: the local copy or the published one."""
     return LOCAL_SCHEMA if args.schema_file else schema_url(__version__)
 
 
 def _write_schema(root: Path) -> None:
-    """Write the local schema copy, refusing to replace a file Smelt did not write."""
     path = root / LOCAL_SCHEMA
     if path.exists():
         try:

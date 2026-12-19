@@ -1,5 +1,3 @@
-"""Move legacy architecture.modules entries into each layer's modules list."""
-
 from __future__ import annotations
 
 from copy import deepcopy
@@ -21,8 +19,6 @@ if TYPE_CHECKING:
 
 
 class LayerModuleMigration:
-    """Rewrite one architecture per inheritance chain, from base to derived."""
-
     def __init__(self) -> None:
         self._inherited: dict[str, list[str]] = {}
 
@@ -47,7 +43,6 @@ class LayerModuleMigration:
         architecture = _detach_merged_modules(root, architecture)
         legacy = architecture.pop("modules", None)
         if isinstance(legacy, CommentedMap):
-            # Even an empty map declared an architecture in a workspace member.
             child_mapping(architecture, "layers")
             if comment := architecture.ca.items.pop("modules", None):
                 architecture.ca.items.setdefault("layers", comment)
@@ -77,7 +72,6 @@ class LayerModuleMigration:
 def _detach_merged_modules(
     root: CommentedMap, architecture: CommentedMap
 ) -> CommentedMap:
-    # A merged key would still appear through << after removing the local entry.
     if "modules" not in architecture or not any(
         "modules" in base for base in architecture.merge
     ):
@@ -104,7 +98,7 @@ def _legacy_layer_modules(raw: object, *, final: bool) -> dict[str, list[str]]:
         )
     layers = raw.get("layers", {})
     if not isinstance(layers, dict):
-        return {}  # The regular loader diagnoses an invalid layers value.
+        return {}
     converted: dict[str, list[str]] = {}
     for module, layer in legacy.items():
         if layer not in layers:
@@ -117,7 +111,7 @@ def _legacy_layer_modules(raw: object, *, final: bool) -> dict[str, list[str]]:
                         )
                     ]
                 )
-            continue  # A derived config may declare this layer.
+            continue
         spec = layers[layer]
         if not isinstance(spec, dict) or not isinstance(
             explicit := spec.get("modules", []), list
@@ -144,7 +138,6 @@ def _write_layer_modules(
     inherited: list[str],
     legacy: object,
 ) -> None:
-    # A declaration in this file replaces the list, even if the list is empty.
     layers = architecture.get("layers", {})
     spec = layers.get(layer, {}) if isinstance(layers, dict) else {}
     local = spec.get("modules") if isinstance(spec, dict) else None
@@ -158,7 +151,6 @@ def _write_layer_modules(
                 modules.ca.items.setdefault(index, [comments[2], None, None, None])
     destinations = child_mapping(architecture, "layers")
     destination = deepcopy(child_mapping(destinations, layer))
-    # Other layer definitions may use the original mapping through a YAML alias.
     destination.yaml_set_anchor(None)
     destination["modules"] = modules
     destinations[layer] = destination

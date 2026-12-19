@@ -18,7 +18,6 @@ _PROJECT = "version: 3\nextends: [{base}]\nproject: {{root_packages: [app]}}\n"
 
 
 def _installed_policy(root: Path, monkeypatch: pytest.MonkeyPatch, base: str) -> Path:
-    """A project extending ``pkg:house_policy/base.yml`` of house-policy 1.2.0."""
     write_project(
         root,
         {

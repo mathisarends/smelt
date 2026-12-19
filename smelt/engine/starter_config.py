@@ -1,5 +1,3 @@
-"""Render the starter smelt.yml that init writes from an inferred policy."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -21,7 +19,6 @@ def render_config(
     maintainability: bool = False,
     schema: str = LOCAL_SCHEMA,
 ) -> str:
-    """Render the starter config; ``schema`` is the editor schema its modeline names."""
     out = [
         modeline(schema),
         "# Python guardrails for smelt. Reference: `smelt config schema`,",
@@ -78,12 +75,10 @@ def render_config(
 
 
 def modeline(schema: str = LOCAL_SCHEMA) -> str:
-    """The comment that associates a config with its editor schema."""
     return f"# yaml-language-server: $schema={schema}"
 
 
 def maintainability_rules() -> list[str]:
-    """Render a fixed list of named starter choices using current catalog metadata."""
     catalog = build_rule_set(lazy=True).rules
     lines = [
         "# Declared policies already run. Review these additional checks before enabling them.",
@@ -198,7 +193,6 @@ def _architecture(inferred: InferredConfig) -> list[str]:
 
 
 def _allow_lines(inferred: InferredConfig) -> list[str]:
-    """No blanket layer pair: each feature relationship is declared on purpose."""
     layer = next(
         (
             name

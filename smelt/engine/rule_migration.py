@@ -1,5 +1,3 @@
-"""Review the loss of independent settings before migrating a v2 rule catalog."""
-
 from __future__ import annotations
 
 from collections import Counter, defaultdict
@@ -74,13 +72,11 @@ _V2_POLICY = {
 class _ReviewRuleSet(RuleSet):
     def selectors(self) -> dict[str, str]:
         selectors = super().selectors()
-        # Releases before v3 also renamed rules; their last v2 name decides.
         selectors |= {
             key: selectors[name]
             for key in migration_catalog()
             if (name := v2_rule_name(key)) in selectors
         }
-        # Shared bases and reviewed files can already use the new names.
         return selectors | {
             v3_rule_name(name): selectors[name]
             for name in V2_NAMES.values()
@@ -110,8 +106,6 @@ class _ReviewRuleSet(RuleSet):
 def review_rules(loaded: LoadedConfig) -> RuleReview:
     rules = _review_catalog()
     ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-    # Merged names can enable a former rule without its policy. The comparison
-    # leaves that rule out, and the converted file is validated in full.
     settings = RuleSettings(rules, loaded, validate=False)
     settings.validate_packages(ctx)
 
@@ -156,7 +150,6 @@ def review_rules(loaded: LoadedConfig) -> RuleReview:
 
 
 def _review_catalog() -> RuleSet:
-    """Reconstruct v2 selection and activation without shipping its detectors."""
     current = {rule.name: rule for rule in build_rule_set(lazy=True).rules}
     rules: list[RuleContract] = []
     for code, name in V2_NAMES.items():
@@ -180,7 +173,6 @@ class _Scope:
     package: str | None = None
 
     def applies(self, rule: RuleContract, ctx: AnalysisContext) -> bool:
-        # A missing requirement never becomes an implicit choice to turn a rule off.
         if rule.code == "LAY003":
             contract = ctx.contracts.policy_for(self.package or "", "private_modules")
             return bool(contract and contract.spec.private_modules == "forbid")
@@ -201,7 +193,6 @@ class _Scope:
 def _effective_settings(
     settings: RuleSettings, ctx: AnalysisContext, sources: list[RuleContract]
 ) -> Iterator[tuple[str, dict[str, str]]]:
-    """Compare only applicable detectors, omitting settings inherited unchanged."""
     inherited: dict[str, dict[str, str]] = {}
     for scope in _scopes(ctx):
         levels: dict[str, str] = {}
@@ -276,9 +267,9 @@ def _review_exceptions(
             decisions.append(f"{location}: {exception.problem}")
             continue
         if selector in _MERGED:
-            continue  # The new name already accepts every merged finding.
+            continue
         if removed_rule(selector):
-            continue  # After the migration, `smelt check --fix` deletes it.
+            continue
         rule = rules.lookup(selector)
         if rule is None:
             if exception.inline:
@@ -318,7 +309,6 @@ def _changed_selection(selector: str, rules: RuleSet) -> bool:
 def _policies(loaded: LoadedConfig) -> Iterator[str]:
     config = loaded.config
     for scope in debt_scopes(config):
-        # An empty baseline has nothing to review; the migration converts it.
         if outdated_violations(loaded.root / scope.path, store=loaded.source):
             yield (
                 f"debt: the findings in {scope.path} cannot be converted; keep a copy for "

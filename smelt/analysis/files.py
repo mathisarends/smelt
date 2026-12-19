@@ -21,9 +21,9 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class SourceFile:
     module: str
-    path: str  # POSIX, relative to the project root
+    path: str
     absolute: Path
-    is_package: bool  # an ``__init__.py``
+    is_package: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,14 +45,11 @@ class PackageDir:
 
 
 class _SourceReader:
-    """Reads project files through the store, each path and text only once."""
-
     def __init__(self, root: Path, store: SourceStore) -> None:
         self._root = root
         self._store = store
         self._texts: dict[str, str] = {}
         self._lines: dict[str, list[str]] = {}
-        # The SHA-256 of texts another reader checked, by path.
         self._observed: dict[str, str] = {}
         self._relative_paths: dict[Path, str] = {}
         self._resolved_paths: dict[Path, Path] = {}
@@ -74,7 +71,7 @@ class _SourceReader:
             try:
                 relative_path = Path(os.path.relpath(absolute, self._root))
                 relative = relative_path.as_posix()
-            except ValueError:  # different Windows drives
+            except ValueError:
                 relative = absolute.as_posix()
         self._relative_paths[path] = relative
         return relative
@@ -89,7 +86,6 @@ class _SourceReader:
     def read_text(self, path: str) -> str:
         cached = self._texts.get(path)
         if cached is None:
-            # Python accepts a UTF-8 BOM, commonly written by Windows editors.
             try:
                 cached = self._store.read_text(self._root / path, encoding="utf-8-sig")
             except (OSError, UnicodeError) as exc:
@@ -116,12 +112,9 @@ class FileIndex:
     sources: Mapping[str, SourceFile] = field(default_factory=_no_files)
     packages: Mapping[str, PackageDir] = field(default_factory=_no_files)
     tests: Mapping[str, TestFile] = field(default_factory=_no_files)
-    # The other Python files below the test roots, such as shared fakes.
     test_support: Mapping[str, TestFile] = field(default_factory=_no_files)
     missing_root_packages: tuple[str, ...] = ()
-    # YAML files by name alone, listed when a file naming policy reads them.
     yaml_paths: tuple[str, ...] = ()
-    # AGENTS.md and CLAUDE.md files, listed when an instruction budget reads them.
     instruction_paths: tuple[str, ...] = ()
     store: SourceStore = field(default_factory=SourceStore, repr=False)
     _reader: _SourceReader = field(init=False, repr=False, compare=False)
@@ -134,7 +127,6 @@ class FileIndex:
     def discover(
         cls, root: Path, config: SmeltConfig, *, store: SourceStore | None = None
     ) -> FileIndex:
-        """The files the native core finds in the project below `root`."""
         store = store or SourceStore()
         project = config.project
         naming = config.structure.file_naming
@@ -164,7 +156,6 @@ class FileIndex:
         *,
         store: SourceStore | None = None,
     ) -> FileIndex:
-        """Index the sources, packages and tests the native core reported."""
         store = store or SourceStore()
         base = store.resolve(root)
         packages: dict[str, PackageDir] = {}
@@ -216,7 +207,6 @@ class FileIndex:
         return self.by_path.get(path)
 
     def is_test_path(self, path: str) -> bool:
-        """Recognize tests even when a test root overlaps a source package."""
         return path in self.tests or any(
             Path(path).is_relative_to(root) for root in self.config.project.test_roots
         )
@@ -232,7 +222,6 @@ class FileIndex:
         return self._reader.read_text(path)
 
     def observe(self, digests: Mapping[str, str]) -> None:
-        """Record the texts another reader checked, so a later read rejects edits since."""
         self._reader.observe(digests)
 
     def line(self, path: str, number: int) -> str:

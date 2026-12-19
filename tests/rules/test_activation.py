@@ -43,7 +43,6 @@ def _active(
 
 
 def _checked(extra: dict[str, object]) -> set[str]:
-    """The rules a configuration enables beyond the baseline."""
     return _active(extra) - BASELINE
 
 

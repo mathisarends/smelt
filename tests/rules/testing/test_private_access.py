@@ -215,8 +215,6 @@ def test_private_class_import_does_not_repeat_for_every_public_instance_operatio
 def test_a_workspace_test_keeps_its_own_private_names_but_not_its_packages(
     tmp_path: Path,
 ) -> None:
-    # The member directory shares its name with its package, so the test module's
-    # name starts with the source package foo.
     write_project(
         tmp_path,
         {
@@ -353,16 +351,12 @@ def test_instances_from_helpers_new_public_attributes_and_patch_names(
 @pytest.mark.parametrize(
     "body",
     [
-        # A helper with several return shapes or a decorator is not followed.
         "def _either(flag):\n    if flag:\n        return Browser()\n    return object()\n"
         "def test_run():\n    _either(True)._closed",
         "import functools\n@functools.cache\ndef _cached():\n    return Browser()\n"
         "def test_run():\n    _cached()._closed",
-        # A typed attribute's own attributes are not typed again.
         "def test_run():\n    Browser().tabs.inner._secret",
-        # A private constant replaced with a literal swaps a value, not behaviour.
         "import app.browser\ndef test_run(monkeypatch):\n    monkeypatch.setattr(app.browser, '_TIMEOUT', 0.01)",
-        # Builtin reflection and unknown receivers stay out.
         "def test_run():\n    setattr(Browser(), '_closed', True)",
         "def test_run(monkeypatch, thing):\n    monkeypatch.setattr(thing, '_closed', True)",
         "def test_run():\n    Browser.__new__(object)._closed",

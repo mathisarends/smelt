@@ -14,13 +14,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceMember:
-    """A declared uv workspace member and what ``init`` found in it."""
-
-    path: str  # POSIX, relative to the workspace root
+    path: str
     source_root: str | None = None
     packages: tuple[str, ...] = ()
-    namespace: tuple[str, ...] = ()  # the packages without an ``__init__.py``
-    skipped: str | None = None  # why nothing was taken from it
+    namespace: tuple[str, ...] = ()
+    skipped: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -32,8 +30,6 @@ class WorkspaceMember:
 
 
 class ImportRoot(NamedTuple):
-    """A source root, the packages it holds and those without ``__init__.py``."""
-
     base: Path
     packages: list[Path]
     namespaces: list[Path]
@@ -42,12 +38,6 @@ class ImportRoot(NamedTuple):
 def import_root(
     directory: Path, *, store: SourceStore | None = None
 ) -> ImportRoot | None:
-    """The source root of a project or member, its packages and their namespaces.
-
-    ``src/`` wins when it holds a package; it and a project whose build backend
-    declares ``namespace`` or a ``module-name`` may hold namespace packages.
-    Otherwise the directory itself, with regular packages only.
-    """
     store = store or SourceStore()
     declared, namespace = build_package_settings(directory, store=store)
     for base in (directory / "src", directory):
@@ -64,7 +54,6 @@ def import_root(
 def workspace_members(
     root: Path, *, strict: bool = False, store: SourceStore | None = None
 ) -> list[WorkspaceMember]:
-    """Every member ``tool.uv.workspace`` declares, with its packages or why it has none."""
     store = store or SourceStore()
     try:
         directories = member_directories(root, strict=strict, store=store)
