@@ -1,5 +1,5 @@
 //! Statements that can be considered together without executing source code.
-use crate::checker::analysis::nodes::is_constant;
+use crate::checker::analysis::nodes::{is_constant, is_literal, is_upper};
 use crate::checker::analysis::unparse::unparse_statement_line;
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::source::ParsedSource;
@@ -79,6 +79,17 @@ impl<'a> Owner<'a> {
     }
 }
 
+/// How uppercase module constants rank.
+#[derive(Clone, Copy)]
+pub struct Constants<'s> {
+    /// Private uppercase names rank as public definitions.
+    pub exempt: bool,
+    /// Literal constants rank ahead of public and private definitions.
+    pub first: bool,
+    /// Module names bound more than once or declared `global`, never ranked as constants.
+    pub rebound: &'s HashSet<&'s str>,
+}
+
 /// How the target Python evaluates annotations.
 #[derive(Clone, Copy)]
 pub struct Evaluation {
@@ -114,7 +125,7 @@ pub fn build_blocks<'a>(
     parsed: &'a ParsedSource,
     owner: Owner<'a>,
     scope: &str,
-    constants_exempt: bool,
+    constants: Constants<'_>,
     mut aliases: Aliases<'a>,
     evaluation: Evaluation,
 ) -> Built<'a> {
@@ -138,7 +149,7 @@ pub fn build_blocks<'a>(
         let category = if first == 0 && is_string_statement(node) {
             "docstring"
         } else {
-            category(node, in_class, constants_exempt, &aliases)
+            category(node, in_class, constants, &aliases)
         };
         let label = match node {
             Stmt::FunctionDef(function) => function.name.to_string(),
@@ -499,7 +510,7 @@ fn barrier(node: &Stmt, aliases: &Aliases<'_>, evaluation: Evaluation) -> Option
 fn category(
     node: &Stmt,
     in_class: bool,
-    constants_exempt: bool,
+    constants: Constants<'_>,
     aliases: &Aliases<'_>,
 ) -> &'static str {
     match node {
@@ -522,10 +533,15 @@ fn category(
                 "dunder-assignments"
             } else if type_factory(node, aliases) {
                 "type-vars"
-            } else if constants_exempt
+            } else if constants.first
                 && name.is_some_and(|name| {
-                    crate::checker::analysis::nodes::is_upper(name.trim_start_matches('_'))
+                    is_upper(name.trim_start_matches('_')) && !constants.rebound.contains(name)
                 })
+                && assigned_value(node).is_some_and(is_literal)
+            {
+                "constants"
+            } else if constants.exempt
+                && name.is_some_and(|name| is_upper(name.trim_start_matches('_')))
             {
                 "public"
             } else {

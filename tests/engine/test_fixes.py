@@ -19,6 +19,7 @@ from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project
 
 ORDER_CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n"
+FIRST_CONFIG = ORDER_CONFIG.replace("ordering: {}", "ordering: {constants_first: true}")
 ORDER_SOURCE = "def _helper():\n    return 7\n\ndef api():\n    return _helper()\n"
 ORDER = CheckOptions(select=("layout/definition-order",))
 DEFAULT_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
@@ -228,6 +229,114 @@ def test_manual_review_cases_carry_no_fix_and_name_the_reason(
         for v in outcome.report.violations
     )
     assert (root / "app/service.py").read_text() == source
+
+
+def test_constants_first_fix_keeps_comments_header_and_logger(tmp_path: Path) -> None:
+    source = (
+        '"""Chunking."""\n\nimport logging\n\n__all__ = ["chunk_size"]\n\n'
+        "logger = logging.getLogger(__name__)\n\n\n"
+        "def chunk_size(requested: int) -> int:\n"
+        "    return min(requested, _MAX_CHUNK_SIZE, LIMIT)\n\n\n"
+        "# Upper bound the service accepts.\n_MAX_CHUNK_SIZE = 250\nLIMIT = 3\n"
+    )
+    root = _project(tmp_path, source=source, config=FIRST_CONFIG)
+
+    fixed = _fix(root, ORDER)
+
+    assert fixed.files == ["app/service.py"]
+    assert (root / "app/service.py").read_text() == (
+        '"""Chunking."""\n\nimport logging\n\n__all__ = ["chunk_size"]\n\n'
+        "logger = logging.getLogger(__name__)\n\n\n"
+        "# Upper bound the service accepts.\n_MAX_CHUNK_SIZE = 250\nLIMIT = 3\n\n\n"
+        "def chunk_size(requested: int) -> int:\n"
+        "    return min(requested, _MAX_CHUNK_SIZE, LIMIT)\n"
+    )
+    assert not check(root, ORDER).report.violations
+    assert _fix(root, ORDER).files == []
+
+
+def test_constants_first_fix_moves_multiline_strings_unchanged(tmp_path: Path) -> None:
+    constants = (
+        b'_INTRO = """Describe the input.\n\n  Keep  this indentation.  \n"""\n\n'
+        b"_STEPS = '''\n# Not a comment\ndef not_code(): \\\n    pass\n'''\n\n"
+        b'_CLOSING = """State what is unknown: \xc3\xa4\\n {name}"""\n'
+    )
+    function = b"def sections():\n    return [_INTRO, _STEPS, _CLOSING]\n"
+    root = _project(tmp_path, config=FIRST_CONFIG)
+    path = root / "app/service.py"
+    path.write_bytes(b"import textwrap\n\n\n" + function + b"\n\n" + constants)
+
+    [finding] = check(root, ORDER).report.violations
+    fixed = _fix(root, ORDER)
+
+    assert finding.expected is not None
+    assert finding.expected["order"] == ["_INTRO", "_STEPS", "_CLOSING", "sections"]
+    assert fixed.files == ["app/service.py"]
+    assert path.read_bytes() == (
+        b"import textwrap\n\n\n" + constants + b"\n\n" + function
+    )
+    assert not check(root, ORDER).report.violations
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def api(): pass\nclass _Mode: pass\n_DEFAULT: _Mode = None\n",
+        "class _Mode: pass\ndef api(): pass\nclass _Other: pass\n_DEFAULT: _Other = None\n_MODE: _Mode = None\n",
+        "def api(): pass\n_LIMIT = 1\ndef _load(limit=_LIMIT): pass\nNAMES = ('a',)\ndef show(): pass\n",
+        "def api(): pass\n_LIMIT = 1\nregister(api)\ndef show(): pass\n_NAMES = ()\n",
+        "def api(): pass\n_LIMIT = 1\n_LIMIT = 2\nNAME = 'a'\n",
+    ],
+    ids=["prerequisite", "two-prerequisites", "default", "barrier", "rebound"],
+)
+def test_constants_with_prerequisites_settle_after_one_fix(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(tmp_path, source=source, config=FIRST_CONFIG)
+
+    assert _fix(root, ORDER).applied >= 1
+    assert not check(root, ORDER).report.violations
+    assert _fix(root, ORDER).files == []
+
+
+def test_a_blocked_constant_move_is_reported_without_rewriting(
+    tmp_path: Path,
+) -> None:
+    source = "def api():\n    return globals()\n\n_LIMIT = 3\n"
+    root = _project(tmp_path, source=source, config=FIRST_CONFIG)
+
+    reports = [_fix(root, ORDER) for _ in range(2)]
+    [finding] = check(root, ORDER).report.violations
+
+    assert [(report.files, report.applied) for report in reports] == [([], 0)] * 2
+    assert finding.fix is None
+    assert "introspection" in str((finding.expected or {})["fix_reason"])
+    assert (root / "app/service.py").read_text() == source
+
+
+def test_constants_first_and_the_module_logger_fix_converge(tmp_path: Path) -> None:
+    source = (
+        "import logging\n\n_TIMEOUT = 5\n"
+        "logger = logging.getLogger(__name__)\n\n\n"
+        "def fetch():\n    return _TIMEOUT, _RETRIES\n\n\n_RETRIES = 3\n"
+    )
+    options = CheckOptions(
+        select=("layout/definition-order", "layout/misplaced-module-logger")
+    )
+    root = _project(tmp_path, source=source, config=FIRST_CONFIG)
+
+    _fix(root, options)
+    rewritten = (root / "app/service.py").read_text()
+
+    assert (
+        rewritten.index("import logging")
+        < rewritten.index("logger =")
+        < rewritten.index("_TIMEOUT =")
+        < rewritten.index("_RETRIES =")
+        < rewritten.index("def fetch")
+    )
+    assert not check(root, options).report.violations
+    assert _fix(root, options).files == []
 
 
 def test_user_edit_after_check_is_preserved(tmp_path: Path) -> None:

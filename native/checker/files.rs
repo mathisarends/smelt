@@ -713,6 +713,14 @@ fn contains_python(directory: &Path, real: PathBuf) -> bool {
     walk_python(directory, real, |_, _| true)
 }
 
+/// `keyword.kwlist`: the names Python reserves and no binding can take.
+pub const KEYWORDS: [&str; 35] = [
+    "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
+    "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",
+    "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
+    "with", "yield",
+];
+
 /// `str.isidentifier`.
 pub fn is_identifier(name: &str) -> bool {
     let mut chars = name.chars();
