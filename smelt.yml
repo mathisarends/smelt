@@ -137,6 +137,8 @@ rules:
   complexity/duplicate-function: warning
   complexity/duplicate-parameter-group: hint
   complexity/excess-attribute-depth: warning
+  complexity/excess-boolean-nesting: hint
+  complexity/excess-boolean-terms: hint
   # Flattening one nested loop reads fine as a comprehension.
   complexity/excess-comprehension-steps: {severity: hint, max: 2}
   complexity/excess-constructor-decisions: warning

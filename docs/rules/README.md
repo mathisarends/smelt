@@ -28,6 +28,8 @@
 | [complexity/duplicate-function](complexity/duplicate-function.md) | complexity | explicit | warning |
 | [complexity/duplicate-parameter-group](complexity/duplicate-parameter-group.md) | complexity | explicit | hint |
 | [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy | hint |
+| [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit | hint |
+| [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit | hint |
 | [complexity/excess-comprehension-steps](complexity/excess-comprehension-steps.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-decisions](complexity/excess-constructor-decisions.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-parameters](complexity/excess-constructor-parameters.md) | complexity | explicit | hint |

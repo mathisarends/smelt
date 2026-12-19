@@ -272,6 +272,56 @@ def test_native_check_rejects_the_logger_names_python_rejects(
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
 
 
+def test_native_boolean_limits_match_python_and_detect_changed_operands(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    source = "if (\n    enabled and (ready or cached)\n): serve()\n"
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  complexity/excess-boolean-terms: {severity: error, max: 3}
+  complexity/excess-boolean-nesting: hint
+overrides:
+  - match: app.service
+    rules:
+      complexity/excess-boolean-terms: {max: 2}
+      complexity/excess-boolean-nesting: {max: 0}
+""",
+            "app/__init__.py": source,
+            "app/service/__init__.py": source,
+        },
+    )
+    args = ("--format", "json", "--show-coverage")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {(v["rule"], v["path"]) for v in json.loads(report)["violations"]} == {
+        ("complexity/excess-boolean-terms", "app/service/__init__.py"),
+        ("complexity/excess-boolean-nesting", "app/service/__init__.py"),
+    }
+
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "record original conditions")
+    changed = ("--changed", "--format", "json")
+    assert _check(tmp_path, changed, native=True)[0] == 0
+    write_project(
+        tmp_path, {"app/service/__init__.py": source.replace("cached", "fresh")}
+    )
+    code, report, fell_back = _check(tmp_path, changed, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, changed, native=False)[:2]
+    assert len(json.loads(report)["violations"]) == 2
+
+
 def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
