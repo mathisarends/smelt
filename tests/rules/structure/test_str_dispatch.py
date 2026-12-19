@@ -466,15 +466,47 @@ def label(topic: str):
 """
     )
     root = _project(tmp_path, source)
-    first, second = violations(root, SELECT)
-    assert first.expected is not None
-    assert first.expected["evidence"] == {
+    [finding] = violations(root, SELECT)
+    assert finding.line == 2
+    assert finding.expected is not None
+    assert finding.expected["evidence"] == {
         "kind": "dispatch",
         "path": "app/decoder.py",
-        "line": second.line,
+        "line": 13,
     }
-    assert second.expected is not None
-    assert second.expected["evidence"]["line"] == first.line
+    assert finding.expected["other_lines"] == [13]
+    assert finding.hint is not None
+    assert "13" in finding.hint
+
+
+def test_three_matching_functions_share_one_hint_in_source_order(
+    tmp_path: Path,
+) -> None:
+    source = (
+        DECODER
+        + DECODER.replace("route(", "label(")
+        + DECODER.replace("route(", "send(")
+    )
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.line == 2
+    assert finding.expected is not None
+    assert finding.expected["other_lines"] == [13, 24]
+
+
+def test_distinct_sets_in_one_module_get_separate_hints(tmp_path: Path) -> None:
+    source = DECODER + DECODER.replace("route(", "label(").replace("bridge/", "other/")
+    publish = PUBLISHER + PUBLISHER.replace("announce(", "send(").replace(
+        "bridge/", "other/"
+    )
+    root = _project(tmp_path, source, **{"app/publisher.py": publish})
+    assert [finding.line for finding in violations(root, SELECT)] == [2, 13]
+
+
+def test_each_module_keeps_its_own_actionable_location(tmp_path: Path) -> None:
+    root = _project(tmp_path, DECODER, **{"app/view.py": DECODER})
+    findings = violations(root, SELECT)
+    assert {finding.path for finding in findings} == {"app/decoder.py", "app/view.py"}
+    assert len(findings) == 2
 
 
 def test_no_evidence_from_tests_or_other_root_packages(tmp_path: Path) -> None:
@@ -685,3 +717,38 @@ architecture:
         },
     )
     assert len(violations(root, SELECT)) == count
+
+
+def test_first_source_line_wins_even_when_guards_are_collected_before_match(
+    tmp_path: Path,
+) -> None:
+    source = """
+def view(topic, relative):
+    match topic:
+        case "bridge/state": return 1
+        case "bridge/devices": return 2
+        case "bridge/groups": return 3
+    if relative == "bridge/devices": return 4
+    if relative == "bridge/groups": return 5
+    if relative == "bridge/state": return 6
+"""
+    root = _project(tmp_path, source, **{"app/publisher.py": PUBLISHER})
+    [finding] = violations(root, SELECT)
+    assert finding.line == 2
+    assert finding.expected is not None
+    assert finding.expected["other_lines"] == [6]
+
+
+def test_one_match_arm_for_all_topics_is_validation_not_dispatch(
+    tmp_path: Path,
+) -> None:
+    source = """
+def valid(relative: str) -> bool:
+    match relative:
+        case "bridge/state" | "bridge/devices" | "bridge/groups":
+            return True
+        case _:
+            return False
+"""
+    root = _project(tmp_path, source, **{"app/publisher.py": PUBLISHER})
+    assert not violations(root, SELECT)

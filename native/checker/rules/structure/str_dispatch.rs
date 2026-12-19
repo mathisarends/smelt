@@ -64,6 +64,8 @@ pub(super) fn check(
                 found: Vec::new(),
             };
             finder.visit_body(&parsed.module().body);
+            // Guard runs and match statements can be collected in different passes.
+            finder.found.sort_unstable_by_key(|dispatch| dispatch.start);
             (!finder.found.is_empty()).then_some((module, target, finder.found))
         })
         .collect();
@@ -105,12 +107,37 @@ pub(super) fn check(
     for (module, target, dispatches) in &per_module {
         let (file, parsed) = context.sources[*module];
         let package = root(&file.module);
+        // Each module can have different import permissions and rule overrides.
+        let mut seen = HashSet::new();
         for dispatch in dispatches {
-            let peers = &groups[&(package, dispatch.key())];
-            let evidence = dispatch.evidence(context, *module, &enums, peers, &calls);
-            if let Some(evidence) = evidence {
-                found.push(finding(file, parsed, dispatch, target, evidence));
+            let key = (package, dispatch.key());
+            let peers = &groups[&key];
+            if !seen.insert(key) {
+                continue;
             }
+            let Some(evidence) = dispatch.evidence(context, *module, &enums, peers, &calls) else {
+                continue;
+            };
+            let mut result = finding(file, parsed, dispatch, target, evidence);
+            let other_lines: Vec<_> = peers
+                .iter()
+                .filter(|(index, other)| index == module && other.start != dispatch.start)
+                .map(|(_, other)| parsed.text.position(usize::from(other.start)).0)
+                .collect();
+            if !other_lines.is_empty() {
+                let label = if other_lines.len() == 1 {
+                    "line"
+                } else {
+                    "lines"
+                };
+                let lines = other_lines.iter().map(usize::to_string).collect::<Vec<_>>();
+                result.hint.push_str(&format!(
+                    " See also {label} {} in this module.",
+                    lines.join(", ")
+                ));
+                result.expected["other_lines"] = json!(other_lines);
+            }
+            found.push(result);
         }
     }
     found
@@ -470,7 +497,7 @@ impl<'a> Finder<'a, '_> {
                 }
             }
         }
-        if values.len() >= MIN_VALUES && !self.typed(&node.subject) {
+        if branches >= 2 && values.len() >= MIN_VALUES && !self.typed(&node.subject) {
             self.found.push(Dispatch {
                 subject: dotted_name(&node.subject).unwrap_or_default(),
                 values,

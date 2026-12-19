@@ -676,8 +676,9 @@ rules:
 [modeling/prefer-str-enum-dispatch](rules/modeling/prefer-str-enum-dispatch.md)
 reports branches that compare one name or attribute chain with at least three
 distinct string literals: an `if`/`elif` chain, consecutive `if` guards that
-return, raise, continue or break, or a `match` statement. The same root package
-must provide one of the following pieces of evidence.
+return, raise, continue or break, or a `match` statement with string literals
+in at least two cases. One case accepting all values together stays quiet.
+The same root package must provide one of the following pieces of evidence.
 
 - Exactly one `StrEnum` contains all the values. It must be local or already
   available through a direct, unconditional module-level import of the type or
@@ -688,6 +689,11 @@ must provide one of the following pieces of evidence.
   positional argument of the same dotted name in one module and class scope.
   Plain strings and paths such as `f"{base}/bridge/state"` with a common base
   count separately. Matching names do not prove that the callees are identical.
+
+Dispatches on the same set of values in one module share a single hint.
+It points to the first dispatch and lists the other lines in source order.
+Different modules keep their own findings because import permissions and
+rule settings can differ.
 
 A decoder that checks
 `relative == "bridge/devices"` while a publisher spells the same topic drops a

@@ -47,7 +47,8 @@ current configuration and complete rule contracts, see the [README](README.md),
   `"bridge/state"` topics. The hint points to a unique matching `StrEnum`
   already in scope, another dispatch on the same set or calls in another
   module that pass every value in the same argument position. An inaccessible
-  or ambiguous enum suppresses the suggestion.
+  or ambiguous enum suppresses the suggestion. Each module gets one hint per
+  set of values, with the other matching lines listed.
   `Literal` and enum subjects, parameters that
   `typing/prefer-narrow-string-parameter` reports and Python before 3.11 stay
   quiet. [#527](https://github.com/mathisarends/smelt/issues/527)
