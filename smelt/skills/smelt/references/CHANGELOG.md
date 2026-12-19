@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set [`docs.budgets`](docs/configuration.md#document-word-budgets) to enable
+  [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
+  Each matching file gets its own limit. The existing instruction budget
+  still measures what agents load through `@` imports.
+
+- The bundled Smelt skill now points to the project's effective policy and
+  offline guides for rule details. It keeps the commands for editing, reviewing
+  and checking a commit in one short workflow.
+
 - Two opt-in hints review boolean conditions. [`complexity/excess-boolean-terms`](docs/rules/complexity/excess-boolean-terms.md)
   counts terms (default maximum 5). [`complexity/excess-boolean-nesting`](docs/rules/complexity/excess-boolean-nesting.md)
   counts switches between `and` and `or` along one path (default maximum 1).

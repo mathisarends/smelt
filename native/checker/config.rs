@@ -170,16 +170,21 @@ impl Request {
         .find_map(|key| policy["rules"][*key]["max"].as_u64())
         .and_then(|limit| usize::try_from(limit).ok())
         .unwrap_or(2);
+        let max_instruction_words =
+            policy["rules"]["docs/excess-instruction-words"]["max"].as_u64();
         Ok(Self {
             root,
             config_path: loaded.path.clone(),
             origins: loaded.origins.clone(),
             rule_sources: loaded.rule_sources.clone(),
             max_uncovered_facade_callers,
-            max_instruction_words: policy["rules"]["docs/excess-instruction-words"]["max"].as_u64(),
+            max_instruction_words,
             select,
             strict_coverage: load::strict_coverage(policy),
             project: Project {
+                instructions: max_instruction_words.is_some(),
+                document_budgets: serde_json::from_value(policy["docs"]["budgets"].clone())
+                    .map_err(|error| error.to_string())?,
                 root_packages: string_list(policy["project"].get("root_packages")),
                 source_roots: string_list(policy["project"].get("source_roots")),
                 test_roots: string_list(policy["project"].get("test_roots")),
@@ -280,6 +285,8 @@ fn rule_map(rules: &Value) -> Result<RuleMap, String> {
 }
 
 pub struct Project {
+    pub instructions: bool,
+    pub document_budgets: BTreeMap<String, u64>,
     pub root_packages: Vec<String>,
     pub source_roots: Vec<String>,
     pub test_roots: Vec<String>,

@@ -99,6 +99,14 @@ overrides:
     style:
       type_dispatch: {style: match, min_branches: 3}
 
+docs:
+  budgets:
+    AGENTS.md: 300
+    CLAUDE.md: 100
+    "**/SKILL.md": 500
+    CONTRIBUTING.md: 800
+    README.md: 1500
+
 tests:
   layout: mirror
   # Rule tests exercise the checker on real source fixtures.

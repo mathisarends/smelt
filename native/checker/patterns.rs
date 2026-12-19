@@ -5,6 +5,14 @@ pub struct PathPattern(Regex);
 
 impl PathPattern {
     pub fn new(pattern: &str) -> Result<Self, String> {
+        Self::compile(pattern, ")(?:/.*)?$")
+    }
+
+    pub fn file(pattern: &str) -> Result<Self, String> {
+        Self::compile(pattern, ")$")
+    }
+
+    fn compile(pattern: &str, suffix: &str) -> Result<Self, String> {
         let chars: Vec<char> = pattern.trim_matches('/').chars().collect();
         let mut expression = String::from("^(?:");
         let mut index = 0;
@@ -24,7 +32,7 @@ impl PathPattern {
                 index += 1;
             }
         }
-        expression.push_str(")(?:/.*)?$");
+        expression.push_str(suffix);
         Regex::new(&expression)
             .map(Self)
             .map_err(|error| error.to_string())

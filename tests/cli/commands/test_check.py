@@ -248,6 +248,36 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert fell_back == (exit_code == 2)
 
 
+def test_document_budgets_have_the_same_native_and_python_report(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+docs:
+  budgets:
+    "**/SKILL.md": 2
+    README.md: 10
+""",
+            "app/__init__.py": "",
+            "README.md": "One word",
+            ".agents/skills/run/SKILL.md": "One too many",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert json.loads(report)["violations"][0]["path"] == ".agents/skills/run/SKILL.md"
+
+
 @pytest.mark.parametrize("name", ["", "log-ger", "app.logger", "class"])
 def test_native_check_rejects_the_logger_names_python_rejects(
     tmp_path: Path, name: str

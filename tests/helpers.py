@@ -18,6 +18,7 @@ RULES_SINCE_V3 = frozenset(
         "complexity/excess-boolean-terms",
         "complexity/forbidden-generator-unpacking",
         "complexity/unused-definition",
+        "docs/excess-document-words",
         "docs/excess-instruction-words",
         "fastapi/missing-route-contract",
         "fastapi/redundant-router-name",

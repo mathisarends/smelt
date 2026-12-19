@@ -1696,6 +1696,33 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
+fn document_budgets(value: &mut Value) -> Result<(), String> {
+    let mut budgets = Out::new();
+    for (raw, maximum) in value.as_object().into_iter().flatten() {
+        let pattern = relative_glob(raw)
+            .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
+            .ok_or_else(|| {
+                "document budgets need project-relative file globs without '..'".to_owned()
+            })?;
+        if budgets.insert(pattern.clone(), maximum.clone()).is_some() {
+            return Err(format!("duplicate document glob \"{pattern}\""));
+        }
+    }
+    *value = Value::Object(budgets);
+    Ok(())
+}
+
+static DOCS: LazyLock<ModelDef> = LazyLock::new(|| {
+    ModelDef::new(
+        "DocsConfig",
+        vec![with_default(
+            "budgets",
+            checked(dict(Ty::WordLimit), document_budgets),
+            json!({}),
+        )],
+    )
+});
+
 pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "SmeltConfig",
@@ -1709,6 +1736,7 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
             nested("architecture", &ARCHITECTURE),
             nested("style", &STYLE),
             nested("tests", &TESTS),
+            nested("docs", &DOCS),
             with_default("overrides", dict(Ty::Model(&STYLE_OVERRIDE)), json!({})),
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),

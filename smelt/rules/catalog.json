@@ -718,6 +718,26 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.documents:ExcessDocumentWords",
+    "code": "docs/excess-document-words",
+    "name": "docs/excess-document-words",
+    "category": "docs",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A document exceeds the word budget set for its path.",
+    "activation": {
+      "description": "docs.budgets sets at least one file glob and word limit.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.instructions:ExcessInstructionWords",
     "code": "docs/excess-instruction-words",
     "name": "docs/excess-instruction-words",

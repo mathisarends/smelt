@@ -359,6 +359,28 @@ def test_staged_filename_policy_uses_the_index_and_tracks_renames(
     assert not data["violations"]
 
 
+def test_staged_document_budget_reads_the_index(
+    repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(repo, {"smelt.yml": CONFIG, "README.md": "Two words.\n"})
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "short readme")
+    monkeypatch.chdir(repo)
+    staged = CONFIG + "docs:\n  budgets:\n    README.md: 2\n"
+    write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
+    _git(repo, "add", ".")
+    write_project(repo, {"smelt.yml": CONFIG, "README.md": "Short.\n"})
+
+    code, data = _check(repo, capsys)
+
+    assert code == 1
+    assert [
+        (v["rule"], v["path"], v["expected"]["words"]) for v in data["violations"]
+    ] == [
+        ("docs/excess-document-words", "README.md", 3),
+    ]
+
+
 def test_staged_instruction_budget_reads_the_staged_markdown(
     repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

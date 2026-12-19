@@ -144,6 +144,7 @@ def _edge_field(violation: Violation) -> str | None:
         "api/foreign-reexport": "reexport_edges",
         "tests/excess-patches": "patch_edges",
         "tests/duplicate-test-double": "double_edges",
+        "docs/excess-document-words": "word_edges",
         "docs/excess-instruction-words": "word_edges",
     }.get(violation.code)
 
