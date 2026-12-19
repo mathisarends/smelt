@@ -1,5 +1,7 @@
 //! Word budgets: how far a text exceeds its limit, in steps that debt compares.
 
+pub const STEP: usize = 50;
+
 /// The whitespace-separated words of `text`.
 pub fn count(text: &str) -> u64 {
     u64::try_from(text.split_whitespace().count()).unwrap_or(u64::MAX)

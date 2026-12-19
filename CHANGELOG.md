@@ -15,6 +15,19 @@ current configuration and complete rule contracts, see the [README](README.md),
   Name the values in a shared `StrEnum` if the project owns them, and keep the
   alias for a library or protocol contract.
   [#538](https://github.com/mathisarends/smelt/issues/538)
+- Set [`docs.budgets`](docs/configuration.md#document-word-budgets) to enable
+  [`docs/excess-document-words`](docs/rules/docs/excess-document-words.md).
+  Each matching file gets its own limit. The existing instruction budget
+  still measures what agents load through `@` imports.
+
+- The bundled Smelt skill now points to the project's effective policy and
+  offline guides for rule details. It keeps the commands for editing, reviewing
+  and checking a commit in one short workflow.
+
+- Two opt-in hints review boolean conditions. [`complexity/excess-boolean-terms`](docs/rules/complexity/excess-boolean-terms.md)
+  counts terms (default maximum 5). [`complexity/excess-boolean-nesting`](docs/rules/complexity/excess-boolean-nesting.md)
+  counts switches between `and` and `or` along one path (default maximum 1).
+  Each accepts its own `max` in project rules or package overrides.
 - New opt-in [`modeling/excess-literal-key-lookups`](docs/rules/modeling/excess-literal-key-lookups.md)
   reports a call that fills at least three named arguments with `get()` reads of
   three or more fixed keys of one mapping, such as

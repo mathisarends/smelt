@@ -32,7 +32,17 @@ const CATEGORIES: [&str; 15] = [
     "meta",
 ];
 /// The limit option and the rule code of each rule that takes a `max`.
-const LIMIT_RULES: [(&str, &str, &str); 8] = [
+const LIMIT_RULES: [(&str, &str, &str); 10] = [
+    (
+        "max_boolean_terms",
+        "complexity/excess-boolean-terms",
+        "complexity/excess-boolean-terms",
+    ),
+    (
+        "max_boolean_nesting",
+        "complexity/excess-boolean-nesting",
+        "complexity/excess-boolean-nesting",
+    ),
     (
         "max_module_imports",
         "complexity/excess-module-imports",
@@ -1020,10 +1030,10 @@ fn entries(
             match LIMIT_RULES.iter().find(|(_, limit, _)| *limit == code) {
                 None => *issues += 1,
                 Some(_) => {
-                    let minimum = if code == "complexity/excess-comprehension-steps" {
-                        1
-                    } else {
-                        0
+                    let minimum = match code {
+                        "complexity/excess-boolean-terms"
+                        | "complexity/excess-comprehension-steps" => 1,
+                        _ => 0,
                     };
                     if max.as_i64().is_none_or(|max| max < minimum) {
                         *issues += 1;

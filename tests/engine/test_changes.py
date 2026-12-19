@@ -64,17 +64,30 @@ def test_changed_checks_find_new_deep_test_imports(
     assert [(v.code, v.path) for v in found] == [(code, "tests/test_api.py")] * count
 
 
-def test_changed_instruction_budget_reports_growth_of_a_file_over_the_budget(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("code", "path", "policy"),
+    [
+        (
+            "docs/excess-instruction-words",
+            "AGENTS.md",
+            "rules: {docs/excess-instruction-words: {max: 100}}",
+        ),
+        (
+            "docs/excess-document-words",
+            "README.md",
+            "docs: {budgets: {README.md: 100}}",
+        ),
+    ],
+)
+def test_changed_budget_reports_growth_of_a_file_over_the_budget(
+    tmp_path: Path, code: str, path: str, policy: str
 ) -> None:
-    code = "docs/excess-instruction-words"
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-            f"rules: {{{code}: {{max: 100}}}}\n",
+            "smelt.yml": f"version: 3\nproject: {{root_packages: [app]}}\n{policy}\n",
             "app/__init__.py": "",
-            "AGENTS.md": "word " * 160,
+            path: "word " * 160,
         },
     )
     _git(root, "init", "-q", "-b", "main")
@@ -84,10 +97,10 @@ def test_changed_instruction_budget_reports_growth_of_a_file_over_the_budget(
 
     found = {}
     for words in (140, 160, 200, 201):
-        write_project(root, {"AGENTS.md": "word " * words})
+        write_project(root, {path: "word " * words})
         found[words] = [v.path for v in violations(root, options)]
 
-    assert found == {140: [], 160: [], 200: [], 201: ["AGENTS.md"]}
+    assert found == {140: [], 160: [], 200: [], 201: [path]}
 
 
 def test_changed_literal_group_detects_new_sites_after_a_group_is_accepted(

@@ -8,8 +8,6 @@ use std::path::{Path, PathBuf};
 
 /// How many nested `@` imports Claude Code follows from an instruction file.
 const IMPORT_DEPTH: usize = 4;
-/// How many more words a file over the budget may gain before it is a new finding.
-const STEP: usize = 50;
 
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let Some(maximum) = context.max_instruction_words else {
@@ -19,7 +17,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     context
         .files
         .instruction_paths()
-        .iter()
         .filter_map(|path| {
             let loaded = loaded_files(root, path);
             let total = loaded.iter().map(|(_, words)| words).sum();
@@ -52,7 +49,7 @@ fn finding(path: &str, loaded: &[(String, u64)], total: u64, maximum: u64) -> St
             "max_instruction_words": maximum,
             "words": total,
             "files": files,
-            "word_edges": words::overrun(total, maximum, STEP),
+            "word_edges": words::overrun(total, maximum, words::STEP),
         }),
         hint: "Delete what a check, the code or `smelt context` already says, turn a repeated \
                correction into a check, and keep the instructions that need judgment."
