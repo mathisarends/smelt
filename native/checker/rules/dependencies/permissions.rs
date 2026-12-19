@@ -1,5 +1,7 @@
 //! Direct dependency permissions. Transitive consumers never need a grant.
-use super::{GraphContext, ImportFinding, import_violation, skip_import};
+use super::{GraphContext, ImportFinding, boundaries, import_violation, skip_import};
+use crate::checker::analysis::architecture::ArchitectureModel;
+use crate::checker::contracts::Contracts;
 use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
@@ -51,6 +53,43 @@ fn selects(selector: &str, module: &str) -> bool {
         Some(prefix) => is_within(module, prefix),
         None => selector == module,
     }
+}
+
+/// Check a known type against direct import restrictions before recommending it.
+pub(crate) fn permits_reference(
+    model: &ArchitectureModel<'_>,
+    contracts: &Contracts<'_>,
+    importer: &str,
+    qualified: &str,
+) -> bool {
+    let Some((module, symbol)) = qualified.rsplit_once('.') else {
+        return false;
+    };
+    if model
+        .config
+        .importers
+        .iter()
+        .any(|rule| rule.governs(qualified).is_some() && !rule.allows(importer))
+        || !boundaries::permits_dependency(model, importer, module)
+    {
+        return false;
+    }
+    for contract in &contracts.resolved {
+        if !is_within(module, contract.package) {
+            continue;
+        }
+        if !is_within(importer, contract.package) && !contract.exposes(module) {
+            return false;
+        }
+        if contract.spec.symbols.iter().any(|rule| {
+            selects(&rule.consumer, importer)
+                && contract.qualify(&rule.entry) == module
+                && !rule.allowed.iter().any(|allowed| allowed == symbol)
+        }) {
+            return false;
+        }
+    }
+    true
 }
 
 /// A named import is checked at the facade, before the caller's local alias.

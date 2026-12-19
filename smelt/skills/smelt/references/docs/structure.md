@@ -658,9 +658,12 @@ distinct string literals: an `if`/`elif` chain, consecutive `if` guards that
 return, raise, continue or break, or a `match` statement. The same root package
 must provide one of the following pieces of evidence.
 
-- Exactly one `StrEnum` contains all the values. Multiple matches stay quiet.
+- Exactly one `StrEnum` contains all the values. It must be local or already
+  available through a direct, unconditional module-level import of the type or
+  its module. Multiple matches, missing imports and imports blocked by layer,
+  feature, composition, importer or package rules end the search.
 - Another function or module dispatches on the same set, in any order.
-- Calls outside the dispatching function pass every value at the same
+- Calls in a different module pass every value at the same
   positional argument of the same dotted name in one module and class scope.
   Plain strings and paths such as `f"{base}/bridge/state"` with a common base
   count separately. Matching names do not prove that the callees are identical.
@@ -670,7 +673,7 @@ A decoder that checks
 misspelled message into its fallback branch without an error. Name the
 recognized values in a `StrEnum` next to the protocol that owns them, and
 compare with its members. Keep `relative: str` and the fallback branch when the
-input stays open; a member compares equal to its string. When a project
+input stays open. A member compares equal to its string. When a project
 `StrEnum` already holds every compared value, the hint names it.
 
 A run of guards ends at any other statement, test or subject and at a guard

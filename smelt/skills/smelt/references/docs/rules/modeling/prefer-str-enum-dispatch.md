@@ -13,16 +13,18 @@ Branches compare an input with strings also spelled elsewhere in the package.
 
 ## Why
 
-A decoder that checks relative == 'bridge/devices', 'bridge/groups' and 'bridge/state' spells protocol values that a publisher spells again. When one side changes, a typo drops the message into the fallback branch without an error. This opt-in review reports one finding at the first branch when at least three distinct string literals are compared with == against the same name or attribute chain, such as relative or self.kind. It reads one if/elif chain, consecutive if guards without elif or else whose body ends in return, raise, continue or break, and a match statement whose cases spell string literals. Any other statement, test or subject ends a run of guards, and so does a guard that can fall through. The same root package must also contain one StrEnum covering every value, a dispatch on exactly the same set in another function or module, or calls outside this function that pass all the values in one positional slot. Several matching enums are ambiguous and stay quiet. Calls must share a module, enclosing class and dotted callee spelling. A literal or a complete path after the same interpolated base and slash counts. Spelling alone cannot prove the callee or who owns the values. Prefix and suffix tests, membership tests, comparisons with enum members and subjects that are not a name are not counted. A parameter or self attribute annotated with anything but str, such as a Literal or an enum, already names its values and is not reported. Where typing/prefer-narrow-string-parameter reports the compared parameter, that rule gives the advice instead. Declared Python minima before 3.11, which have no StrEnum, are excluded, and tests are not reported.
+A decoder that checks relative == 'bridge/devices', 'bridge/groups' and 'bridge/state' spells protocol values that a publisher spells again. When one side changes, a typo drops the message into the fallback branch without an error. This opt-in review reports one finding at the first branch when at least three distinct string literals are compared with == against the same name or attribute chain, such as relative or self.kind. It reads one if/elif chain, consecutive if guards without elif or else whose body ends in return, raise, continue or break, and a match statement whose cases spell string literals. Any other statement, test or subject ends a run of guards, and so does a guard that can fall through. The same root package must also contain one StrEnum covering every value, a dispatch on exactly the same set in another function or module, or calls in another module that pass all the values in one positional slot. The enum must be local or already available through a direct, unconditional module-level import of the type or its module. Ambiguous matches, missing imports and imports blocked by layer, feature, composition, importer or package rules end the search. Calls must share a module, enclosing class and dotted callee spelling. A literal or a complete path after the same interpolated base and slash counts. Spelling alone cannot prove the callee or who owns the values. Prefix and suffix tests, membership tests, comparisons with enum members and subjects that are not a name are not counted. A parameter or self attribute annotated with anything but str, such as a Literal or an enum, already names its values and is not reported. Where typing/prefer-narrow-string-parameter reports the compared parameter, that rule gives the advice instead. Declared Python minima before 3.11, which have no StrEnum, are excluded, and tests are not reported.
 
 ## Bad
 
 ```python
+# publisher.py
 def subscribe():
     listen('bridge/devices')
     listen('bridge/groups')
     listen('bridge/state')
 
+# decoder.py
 def route(relative: str, payload: bytes) -> list[Event]:
     if relative == 'bridge/devices':
         return devices(payload)
@@ -36,15 +38,22 @@ def route(relative: str, payload: bytes) -> list[Event]:
 ## Good
 
 ```python
+# topics.py
 class BridgeTopic(StrEnum):
     DEVICES = 'bridge/devices'
     GROUPS = 'bridge/groups'
     STATE = 'bridge/state'
 
+# publisher.py
+from .topics import BridgeTopic
+
 def subscribe():
     listen(BridgeTopic.DEVICES)
     listen(BridgeTopic.GROUPS)
     listen(BridgeTopic.STATE)
+
+# decoder.py
+from .topics import BridgeTopic
 
 def route(relative: str, payload: bytes) -> list[Event]:
     match relative:
@@ -59,7 +68,7 @@ def route(relative: str, payload: bytes) -> list[Event]:
 
 ## How to fix
 
-If the project owns these values, name them in a StrEnum next to the protocol or model that owns them, compare with its members and let the code that produces the values use the same members. When the finding names an existing StrEnum that holds every value, compare with its members. Keep the exact strings as member values and keep the parameter a str when it receives open input: StrEnum(value) raises on an unknown value, so keep the branch for other input and the order of the tests. A member compares equal to its string, so the dispatch keeps its behavior. Check the other site before sharing a type. Keep strings when a third-party contract requires them and suppress the finding with a reason. No automatic rewrite is performed.
+If the project owns these values, name them in a StrEnum next to the protocol or model that owns them, compare with its members and let the code that produces the values use the same members. When the finding names an existing StrEnum that holds every value, compare with its members. Keep the exact strings as member values and keep the parameter a str when it receives open input. StrEnum(value) raises on an unknown value, so keep the branch for other input and the order of the tests. A member compares equal to its string, so the dispatch keeps its behavior. Check the other site before sharing a type. Keep strings when a third-party contract requires them. No automatic rewrite is performed.
 
 ## Config
 

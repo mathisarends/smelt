@@ -26,6 +26,7 @@ def route(relative: str, payload: bytes) -> list[str]:
         return []
     return device(relative, payload)
 """
+IMPORTED = "from app.protocol import BridgeTopic\n" + DECODER
 TOPICS = """
 from enum import StrEnum
 
@@ -123,7 +124,7 @@ def test_reports_the_bridge_topic_guards_from_the_issue(tmp_path: Path) -> None:
 
 
 def test_names_a_project_str_enum_that_holds_every_value(tmp_path: Path) -> None:
-    root = _project(tmp_path, DECODER, **{"app/protocol.py": TOPICS})
+    root = _project(tmp_path, IMPORTED, **{"app/protocol.py": TOPICS})
 
     [finding] = violations(root, SELECT)
 
@@ -223,11 +224,13 @@ def test_names_a_project_str_enum_that_holds_every_value(tmp_path: Path) -> None
 def test_reports_chains_guards_and_match_statements(
     tmp_path: Path, source: str, line: int, message: str
 ) -> None:
-    root = _project(tmp_path, source, **{"app/kinds.py": KINDS})
+    root = _project(
+        tmp_path, "from app.kinds import Kind\n" + source, **{"app/kinds.py": KINDS}
+    )
 
     [finding] = violations(root, SELECT)
 
-    assert (finding.line, finding.message) == (line, message)
+    assert (finding.line, finding.message) == (line + 1, message)
 
 
 @pytest.mark.parametrize(
@@ -334,7 +337,9 @@ def test_reports_chains_guards_and_match_statements(
     ],
 )
 def test_ignores_shapes_the_rule_does_not_name(tmp_path: Path, source: str) -> None:
-    root = _project(tmp_path, source, **{"app/kinds.py": KINDS})
+    root = _project(
+        tmp_path, "from app.kinds import Kind\n" + source, **{"app/kinds.py": KINDS}
+    )
 
     assert violations(root, SELECT) == []
 
@@ -358,14 +363,14 @@ def test_accepts_comparisons_with_named_members(tmp_path: Path) -> None:
 
 def test_skips_python_versions_without_str_enum(tmp_path: Path) -> None:
     config = 'version: 4\nproject: {root_packages: [app], python_version: "3.10"}\n'
-    root = _project(tmp_path, DECODER, config=config, **{"app/protocol.py": TOPICS})
+    root = _project(tmp_path, IMPORTED, config=config, **{"app/protocol.py": TOPICS})
 
     assert violations(root, SELECT) == []
 
 
 def test_reports_once_on_python_3_11(tmp_path: Path) -> None:
     config = 'version: 4\nproject: {root_packages: [app], python_version: "3.11"}\n'
-    root = _project(tmp_path, DECODER, config=config, **{"app/protocol.py": TOPICS})
+    root = _project(tmp_path, IMPORTED, config=config, **{"app/protocol.py": TOPICS})
 
     [finding] = violations(root, SELECT)
 
@@ -374,7 +379,11 @@ def test_reports_once_on_python_3_11(tmp_path: Path) -> None:
 
 
 def test_leaves_a_narrowed_parameter_to_the_narrow_string_rule(tmp_path: Path) -> None:
-    root = _project(tmp_path, COVER)
+    root = _project(
+        tmp_path,
+        COVER,
+        **{"app/commands.py": 'send("OPEN")\nsend("CLOSE")\nsend("STOP")'},
+    )
 
     findings = violations(root, CheckOptions(select=(RULE, NARROW)))
 
@@ -384,7 +393,11 @@ def test_leaves_a_narrowed_parameter_to_the_narrow_string_rule(tmp_path: Path) -
 def test_reports_a_narrowed_parameter_while_the_narrow_string_rule_is_off(
     tmp_path: Path,
 ) -> None:
-    root = _project(tmp_path, COVER)
+    root = _project(
+        tmp_path,
+        COVER,
+        **{"app/commands.py": 'send("OPEN")\nsend("CLOSE")\nsend("STOP")'},
+    )
 
     [finding] = violations(root, SELECT)
 
@@ -477,3 +490,198 @@ def test_no_evidence_from_tests_or_other_root_packages(tmp_path: Path) -> None:
         },
     )
     assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "",
+        "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from app.protocol import BridgeTopic\n",
+        "from app.protocol import BridgeTopic\nBridgeTopic = str\n",
+        "def local():\n    from app.protocol import BridgeTopic\n",
+        "import app\n",
+        "from app.protocol import BridgeTopic\nfrom app.other import *\n",
+    ],
+)
+def test_inaccessible_enum_does_not_trigger_a_new_import_or_fall_back_to_calls(
+    tmp_path: Path, extra: str
+) -> None:
+    root = _project(
+        tmp_path,
+        extra + DECODER,
+        **{"app/protocol.py": TOPICS, "app/publisher.py": PUBLISHER},
+    )
+    assert not violations(root, SELECT)
+
+
+@pytest.mark.parametrize("allowed", [True, False])
+def test_existing_enum_import_respects_layer_permissions_even_when_only_dispatch_is_selected(
+    tmp_path: Path, *, allowed: bool
+) -> None:
+    dependencies = "[presentation]" if allowed else "[]"
+    config = (
+        CONFIG
+        + f"""
+architecture:
+  layers:
+    infrastructure:
+      modules: [app.decoder]
+      may_depend_on: {dependencies}
+    presentation:
+      modules: [app.protocol]
+      may_depend_on: []
+"""
+    )
+    root = _project(
+        tmp_path,
+        IMPORTED,
+        config=config,
+        **{"app/protocol.py": TOPICS, "app/publisher.py": PUBLISHER},
+    )
+    assert len(violations(root, SELECT)) == int(allowed)
+
+
+def test_importer_restriction_overrides_an_existing_import(tmp_path: Path) -> None:
+    config = (
+        CONFIG
+        + """
+architecture:
+  importers:
+    app.protocol:
+      only: [app.other]
+"""
+    )
+    root = _project(
+        tmp_path,
+        IMPORTED,
+        config=config,
+        **{"app/protocol.py": TOPICS, "app/other.py": ""},
+    )
+    assert not violations(root, SELECT)
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        "from .protocol import BridgeTopic as Topic\n",
+        "import app.protocol as topics\n",
+        "import app.protocol\n",
+        "from app import protocol\n",
+    ],
+)
+def test_unconditional_imports_supply_an_existing_enum(
+    tmp_path: Path, prefix: str
+) -> None:
+    root = _project(tmp_path, prefix + DECODER, **{"app/protocol.py": TOPICS})
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["enum"] == "app.protocol.BridgeTopic"
+
+
+def test_local_enum_does_not_need_an_import(tmp_path: Path) -> None:
+    root = _project(tmp_path, TOPICS + DECODER)
+    [finding] = violations(root, SELECT)
+    assert finding.expected is not None
+    assert finding.expected["enum"] == "app.decoder.BridgeTopic"
+
+
+def test_forwarding_protocol_strings_within_one_module_is_not_independent(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path, DECODER + PUBLISHER)
+    assert not violations(root, SELECT)
+
+
+def test_private_module_does_not_supply_an_enum_to_an_outside_caller(
+    tmp_path: Path,
+) -> None:
+    config = (
+        CONFIG
+        + """
+architecture:
+  packages:
+    topics:
+      match: app.topics
+      public: [api]
+"""
+    )
+    root = _project(
+        tmp_path,
+        IMPORTED.replace("app.protocol", "app.topics.protocol"),
+        config=config,
+        **{
+            "app/topics/__init__.py": "",
+            "app/topics/api.py": "",
+            "app/topics/protocol.py": TOPICS,
+        },
+    )
+    assert not violations(root, SELECT)
+
+
+def test_composition_root_does_not_supply_an_enum_to_a_decoder(tmp_path: Path) -> None:
+    config = CONFIG + "architecture: {composition_root: [app.protocol]}\n"
+    root = _project(tmp_path, IMPORTED, config=config, **{"app/protocol.py": TOPICS})
+    assert not violations(root, SELECT)
+
+
+@pytest.mark.parametrize("decoder", ["app/shared", "app/features/receiving/domain"])
+def test_decoder_cannot_reuse_an_enum_private_to_another_feature(
+    tmp_path: Path, decoder: str
+) -> None:
+    config = (
+        CONFIG
+        + """
+architecture:
+  features: {root: app.features}
+  shared: [app.shared]
+  layers:
+    domain: {feature_path: domain}
+  cross_feature: {default: deny}
+"""
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": config,
+            "app/__init__.py": "",
+            "app/shared/__init__.py": "",
+            "app/features/__init__.py": "",
+            "app/features/sending/__init__.py": "",
+            "app/features/sending/domain/__init__.py": "",
+            "app/features/sending/domain/protocol.py": TOPICS,
+            "app/features/receiving/__init__.py": "",
+            "app/features/receiving/domain/__init__.py": "",
+            f"{decoder}/decoder.py": IMPORTED.replace(
+                "app.protocol", "app.features.sending.domain.protocol"
+            ),
+        },
+    )
+    assert not violations(root, SELECT)
+
+
+@pytest.mark.parametrize(("symbol", "count"), [("BridgeTopic", 1), ("Other", 0)])
+def test_public_package_can_restrict_access_to_one_enum(
+    tmp_path: Path, symbol: str, count: int
+) -> None:
+    config = (
+        CONFIG
+        + f"""
+architecture:
+  packages:
+    - match: app.topics
+      public: [protocol]
+      symbols:
+        protocol:
+          app.decoder: [{symbol}]
+"""
+    )
+    root = _project(
+        tmp_path,
+        IMPORTED.replace("app.protocol", "app.topics.protocol"),
+        config=config,
+        **{
+            "app/topics/__init__.py": "",
+            "app/topics/protocol.py": TOPICS + "\nclass Other: pass\n",
+        },
+    )
+    assert len(violations(root, SELECT)) == count

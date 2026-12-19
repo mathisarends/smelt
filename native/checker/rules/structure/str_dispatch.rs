@@ -2,9 +2,12 @@
 use super::enum_values::{StringEnum, string_enums};
 use super::narrow_strings::{Narrowed, enumerated, narrowed_parameters};
 use super::{StructureContext, StructureFinding};
-use crate::checker::analysis::bindings::dotted_name;
+use crate::checker::analysis::bindings::{
+    BindingCounts, Coverage, direct_import_bindings, dotted_name,
+};
 use crate::checker::analysis::python_target::PythonTarget;
 use crate::checker::files::SourceFile;
+use crate::checker::rules::dependencies::permits_reference;
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -88,7 +91,6 @@ pub(super) fn check(
             let mut collector = Calls {
                 wanted: &wanted,
                 class: None,
-                function: None,
                 groups: BTreeMap::new(),
             };
             collector.visit_body(&parsed.module().body);
@@ -142,7 +144,10 @@ impl Dispatch {
         });
         if let Some(item) = matching.next() {
             // Do not pick a type arbitrarily or suggest another enum when several fit.
-            return matching.next().is_none().then(|| Evidence {
+            if matching.next().is_some() || !available(context, module, &item.name) {
+                return None;
+            }
+            return Some(Evidence {
                 path: item.path,
                 existing: Some(&item.name),
                 details: json!({"kind": "enum", "path": item.path, "line": item.line}),
@@ -162,17 +167,14 @@ impl Dispatch {
         }
         calls.iter().find_map(|(index, key, sites)| {
             let (source, code) = context.sources[*index];
-            if root(&source.module) != package {
+            if *index == module || root(&source.module) != package {
                 return None;
             }
             let lines = self
                 .values
                 .iter()
                 .map(|value| {
-                    let (_, start) = sites
-                        .get(value.as_str())?
-                        .iter()
-                        .find(|(scope, _)| *index != module || *scope != self.function)?;
+                    let start = sites.get(value.as_str())?;
                     Some(code.text.position(usize::from(*start)).0)
                 })
                 .collect::<Option<Vec<_>>>()?;
@@ -188,6 +190,40 @@ impl Dispatch {
     }
 }
 
+/// A matching set of strings does not justify adding a dependency. Require
+/// the enum or its module to be in scope without adding any imports.
+fn available(context: &StructureContext<'_>, module: usize, qualified: &str) -> bool {
+    let (file, parsed) = context.sources[module];
+    let Some((owner, _)) = qualified.rsplit_once('.') else {
+        return false;
+    };
+    if file.module == owner {
+        return true;
+    }
+    if !permits_reference(context.model, context.contracts, &file.module, qualified) {
+        return false;
+    }
+    let tree = parsed.module();
+    let bindings = direct_import_bindings(tree, &file.module, file.is_package);
+    let counts = BindingCounts::new(tree, Coverage::Full);
+    if counts.get("*") != 0 {
+        return false;
+    }
+    if bindings
+        .iter()
+        .any(|(local, target)| (target == qualified || target == owner) && counts.get(local) == 1)
+    {
+        return true;
+    }
+    // A plain dotted import binds only the first component in the namespace.
+    counts.get(root(owner)) == 1
+        && tree.body.iter().any(|statement| {
+            matches!(statement, Stmt::Import(node) if node.names.iter().any(|alias| {
+                alias.asname.is_none() && alias.name.as_str() == owner
+            }))
+        })
+}
+
 fn root(module: &str) -> &str {
     module.split('.').next().unwrap_or(module)
 }
@@ -201,25 +237,22 @@ struct Slot {
     prefix: Option<String>,
 }
 
-type Sites<'a> = BTreeMap<&'a str, Vec<(Option<TextSize>, TextSize)>>;
+type Sites<'a> = BTreeMap<&'a str, TextSize>;
 
 struct Calls<'a, 'v> {
     wanted: &'v HashSet<&'v str>,
     class: Option<TextSize>,
-    function: Option<TextSize>,
     groups: BTreeMap<Slot, Sites<'a>>,
 }
 
 impl<'a> Visitor<'a> for Calls<'a, '_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        let previous = (self.class, self.function);
-        match stmt {
-            Stmt::ClassDef(node) => self.class = Some(node.start()),
-            Stmt::FunctionDef(node) => self.function = Some(node.start()),
-            _ => {}
+        let previous = self.class;
+        if let Stmt::ClassDef(node) = stmt {
+            self.class = Some(node.start());
         }
         visitor::walk_stmt(self, stmt);
-        (self.class, self.function) = previous;
+        self.class = previous;
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
@@ -242,8 +275,7 @@ impl<'a> Visitor<'a> for Calls<'a, '_> {
                         .entry(key)
                         .or_default()
                         .entry(value)
-                        .or_default()
-                        .push((self.function, arg.start()));
+                        .or_insert(arg.start());
                 }
             }
         }

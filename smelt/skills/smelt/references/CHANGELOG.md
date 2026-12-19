@@ -31,9 +31,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   reports an `if`/`elif` chain, consecutive exiting guards or a `match`
   statement that compares one name with at least three distinct string
   literals, such as a decoder's `"bridge/devices"`, `"bridge/groups"` and
-  `"bridge/state"` topics. The same package must have a unique matching
-  `StrEnum`, another dispatch on the same set, or calls elsewhere that pass
-  every value in the same argument position. The hint points to that evidence.
+  `"bridge/state"` topics. The hint points to a unique matching `StrEnum`
+  already in scope, another dispatch on the same set or calls in another
+  module that pass every value in the same argument position. An inaccessible
+  or ambiguous enum suppresses the suggestion.
   `Literal` and enum subjects, parameters that
   `typing/prefer-narrow-string-parameter` reports and Python before 3.11 stay
   quiet. [#527](https://github.com/mathisarends/smelt/issues/527)
