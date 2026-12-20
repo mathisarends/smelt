@@ -285,6 +285,6 @@ def _add_skill(sub: _Subparsers) -> None:
     install.add_argument(
         "--force",
         action="store_true",
-        help="replace an existing skill directory, including local edits and old references",
+        help="replace the entire skill directory, including local edits",
     )
     install.set_defaults(handler=commands.handler("skill_install"))

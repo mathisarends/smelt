@@ -36,6 +36,7 @@ rules:
   tests/vacuous-assertion: warning
   tests/unbounded-wait: warning
   tests/independent-case-loop: hint
+  tests/bundled-exception-cases: hint
   tests/missing-await-assertion: warning
   tests/parameter-dependent-branch: hint
   tests/inline-cleanup: hint
@@ -52,6 +53,7 @@ rules:
 | tests/vacuous-assertion | Every recognized outcome can be skipped or pass trivially (warning) |
 | tests/unbounded-wait | Known waits without local deadlines or replacement of the asyncio scheduler clock (warning) |
 | tests/independent-case-loop | Small literal loops containing candidate independent cases (hint) |
+| [tests/bundled-exception-cases](rules/tests/bundled-exception-cases.md) | Tests made of several `pytest.raises` blocks with separate calls (hint) |
 | tests/missing-await-assertion | Call-only assertions on known async mocks without corresponding await evidence (warning) |
 | [tests/duplicate-test-double](rules/tests/duplicate-test-double.md) | Explicit doubles of the same project port across test modules in one workspace member (hint) |
 | [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code (hint) |
@@ -189,6 +191,14 @@ from the instance provenance of tests/private-access. Mock receivers, test
 classes, spies that call the original and non-callable values are not reported.
 Findings group by `seam`, the replaced method or private attribute: inject that
 collaborator through the constructor and assert the observable result.
+
+Enable `tests/bundled-exception-cases` to review tests that expect one exception
+after another. When the first input stops raising, the later cases get no result.
+Parametrize cases of the same operation and write separate tests for different
+operations or error contracts. Keep a sequence whose later call depends on the
+first rejection, for example two writes to the same closed queue. Methods of
+existing objects, fixture values, repeated calls and captured exceptions are not
+reported, so most of these sequences need no suppression.
 
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only

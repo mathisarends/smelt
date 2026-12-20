@@ -92,14 +92,11 @@ class TestGeneratedFiles:
     ) -> None:
         write_generated_files(tmp_path)
         assert check_generated_files(tmp_path) == []
-        edited = (
-            tmp_path
-            / "smelt/skills/smelt/references/docs/rules/architecture/forbidden-layer-dependency.md"
-        )
+        edited = tmp_path / "docs/rules/README.md"
         edited.write_text("incorrect rule advice", encoding="utf-8")
         missing = tmp_path / "docs/rules/architecture/forbidden-layer-dependency.md"
         missing.unlink()
-        extra = tmp_path / "smelt/skills/smelt/references/evaluation.json"
+        extra = tmp_path / "docs/rules/evaluation.json"
         extra.write_text("{}", encoding="utf-8")
         retired = tmp_path / "docs/rules/SMT000.md"
         retired.write_text("retired rule", encoding="utf-8")
@@ -118,17 +115,6 @@ class TestGeneratedFiles:
         assert not extra.exists()
         assert not retired.exists()
 
-    def test_skill_reference_inventory_is_current(self, tmp_path: Path) -> None:
-        write_generated_files(tmp_path)
-        references = "smelt/skills/smelt/references"
-
-        found = _inventory(ROOT, references, "*")
-
-        assert found == _inventory(tmp_path, references, "*")
-        assert all(Path(name).suffix == ".md" for name in found)
-        assert not (ROOT / references / "docs/agent-workflow.md").exists()
-        assert not (ROOT / references / "docs/review.md").exists()
-
     def test_generator_cli_checks_without_writing_and_can_repair_drift(
         self, tmp_path: Path
     ) -> None:
@@ -141,10 +127,7 @@ class TestGeneratedFiles:
             [*command, "--check"], capture_output=True, check=False, timeout=30
         )
         assert clean.returncode == 0
-        page = (
-            tmp_path
-            / "smelt/skills/smelt/references/docs/rules/architecture/forbidden-layer-dependency.md"
-        )
+        page = tmp_path / "docs/rules/architecture/forbidden-layer-dependency.md"
         original = page.read_bytes()
         page.write_text("stale advice", encoding="utf-8")
 
@@ -152,29 +135,12 @@ class TestGeneratedFiles:
             [*command, "--check"], capture_output=True, check=False, timeout=30
         )
         assert drift.returncode == 1
-        assert (
-            b"references/docs/rules/architecture/forbidden-layer-dependency.md"
-            in drift.stdout
-        )
+        assert b"docs/rules/architecture/forbidden-layer-dependency.md" in drift.stdout
         assert page.read_text(encoding="utf-8") == "stale advice"
 
         subprocess.run(command, capture_output=True, check=True, timeout=30)  # noqa: S603 - trusted local generator
         assert page.read_bytes() == original
         assert check_generated_files(tmp_path) == []
-
-    def test_skill_links_to_omitted_maintainer_material_use_repository_urls(
-        self,
-    ) -> None:
-        readme = (ROOT / "smelt/skills/smelt/references/README.md").read_text(
-            encoding="utf-8"
-        )
-
-        assert "](CONTRIBUTING.md)" not in readme
-        assert "](docs/agent-workflow.md#" not in readme
-        assert (
-            "https://github.com/mathisarends/smelt/blob/main/CONTRIBUTING.md" in readme
-        )
-        assert "](docs/configuration.md)" in readme
 
     def test_no_leftover_pages(self, tmp_path: Path) -> None:
         write_generated_files(tmp_path)
@@ -182,21 +148,6 @@ class TestGeneratedFiles:
         assert _inventory(ROOT, DOCS_DIR, "*.md") == _inventory(
             tmp_path, DOCS_DIR, "*.md"
         )
-
-    def test_regeneration_removes_obsolete_skill_references(
-        self, tmp_path: Path
-    ) -> None:
-        obsolete = tmp_path / "smelt/skills/smelt/references/docs/rules/SMT000.md"
-        obsolete.parent.mkdir(parents=True)
-        obsolete.write_text("retired rule", encoding="utf-8")
-
-        changed = write_generated_files(tmp_path)
-
-        assert obsolete.relative_to(tmp_path).as_posix() in changed
-        assert not obsolete.exists()
-        assert (
-            obsolete.parent / "architecture/forbidden-layer-dependency.md"
-        ).is_file()
 
 
 class TestSchema:
@@ -216,13 +167,14 @@ class TestSchema:
 
 
 class TestRulePages:
-    def test_every_docs_url_points_at_a_page(self) -> None:
+    def test_every_docs_url_points_at_a_page_with_repair_advice(self) -> None:
         rules = build_rule_set().rules
         assert rules
         for rule in rules:
             url = rule_meta(rule).docs_url
             assert url == f"{DOCS_BASE_URL}/{rule.code}.md"
-            assert (ROOT / DOCS_DIR / f"{rule.code}.md").is_file()
+            page = ROOT / DOCS_DIR / f"{rule.code}.md"
+            assert rule.explain().fix in page.read_text(encoding="utf-8")
 
     def test_page_carries_the_how_to_fix_section(self) -> None:
         page = (ROOT / DOCS_DIR / "tests/misplaced-test.md").read_text(encoding="utf-8")
