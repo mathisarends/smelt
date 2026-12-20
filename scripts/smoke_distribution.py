@@ -47,21 +47,14 @@ def check_version(binary: Path, python: Path, root: Path) -> None:
         raise AssertionError("distribution version differs from release manifest")
 
 
-def check_skill(binary: Path, catalog: Path, root: Path) -> None:
+def check_skill(binary: Path, root: Path) -> None:
     run([str(binary), "skill", "install"], root)
     skill = root / ".agents/skills/smelt"
-    if any(
-        path.suffix != ".md"
-        for path in (skill / "references").rglob("*")
-        if path.is_file()
-    ):
-        raise AssertionError("skill includes non-documentation reference data")
+    if {path.name for path in skill.iterdir()} != {"SKILL.md", "VERSION"}:
+        raise AssertionError("expected only the skill and its version")
     installed_version = (skill / "VERSION").read_text(encoding="utf-8").strip()
     if run([str(binary), "--version"], root).strip() != f"smelt {installed_version}":
         raise AssertionError("skill version differs from installed CLI")
-    for rule in json.loads(catalog.read_text(encoding="utf-8")):
-        if not (skill / f"references/docs/rules/{rule['name']}.md").is_file():
-            raise AssertionError(f"missing packaged skill rule {rule['name']}")
     stale = skill / "obsolete.md"
     stale.write_text("old skill content", encoding="utf-8")
     run([str(binary), "skill", "install", "--force"], root)
@@ -96,6 +89,9 @@ def smoke(directory: Path) -> None:
                     f"smoke test imported outside its wheel: {package}"
                 )
             check_version(binary, python, root)
+            bundled = package.parent / "skills/smelt"
+            if {path.name for path in bundled.iterdir()} != {"SKILL.md"}:
+                raise AssertionError("expected only SKILL.md in the bundled skill")
             catalog = package.parent / "rules/catalog.json"
             if not json.loads(catalog.read_text(encoding="utf-8")):
                 raise AssertionError("missing packaged rule catalog")
@@ -108,7 +104,7 @@ def smoke(directory: Path) -> None:
                 ["config", "schema"],
             ):
                 run([str(binary), *arguments], root)
-            check_skill(binary, catalog, root)
+            check_skill(binary, root)
             project = root / "project"
             package = project / "app/domain"
             package.mkdir(parents=True)

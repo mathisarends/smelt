@@ -35,7 +35,7 @@ python-source = "."
 python-packages = ["smelt"]
 include = [
     { path = "smelt/rules/catalog.json", format = ["sdist", "wheel"] },
-    { path = "smelt/skills/smelt/**/*", format = ["sdist", "wheel"] },
+    { path = "smelt/skills/smelt/SKILL.md", format = ["sdist", "wheel"] },
 ]
 
 [tool.uv]

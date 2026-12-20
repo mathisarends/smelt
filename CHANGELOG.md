@@ -14,6 +14,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   the outcome the assertions check, and search CI files and test selectors for
   the old pytest node ID before renaming.
   [#559](https://github.com/mathisarends/smelt/issues/559)
+- New opt-in [`tests/bundled-exception-cases`](docs/rules/tests/bundled-exception-cases.md)
+  reports a test whose whole body is two or more `pytest.raises` blocks with
+  separate calls, such as `date(2024, 0, 1)` and `date(2024, 13, 1)`. The first
+  failure hides the result of the later cases. The hint names each block and its
+  call target, and tells cases of one operation from different operations.
+  Methods of existing objects, fixture values, repeated calls, captured
+  exceptions and later checks stay quiet.
+  [#557](https://github.com/mathisarends/smelt/issues/557)
+- `smelt skill install` now writes only `SKILL.md` and `VERSION`. Agents can
+  discover rules and examples offline with `smelt rules` and `smelt explain`.
+  Run `smelt skill install --force` to replace an older copy, including its
+  bundled guides and any local edits.
 
 ## [0.28.0] - 2026-12-19
 

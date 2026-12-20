@@ -1,5 +1,6 @@
 //! tests/private-access to tests/nondeterministic-data, tests/echoed-expectation, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
+mod exceptions;
 pub(in crate::checker) mod fixtures;
 mod naming;
 mod skips;
@@ -23,7 +24,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 21] = [
+pub const TEST_RULES: [&str; 22] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -32,6 +33,7 @@ pub const TEST_RULES: [&str; 21] = [
     "tests/vacuous-assertion",
     "tests/unbounded-wait",
     "tests/independent-case-loop",
+    "tests/bundled-exception-cases",
     "tests/missing-await-assertion",
     "tests/nondeterministic-data",
     "tests/missing-skip-reason",
@@ -186,6 +188,7 @@ pub fn check(
         "tests/real-time-wait" => timing::real_time_waits(&report),
         "tests/elapsed-time-assertion" => timing::elapsed_time_assertions(&report),
         "tests/independent-case-loop" => case_loops(&report),
+        "tests/bundled-exception-cases" => exceptions::bundled_cases(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),
         "tests/missing-skip-reason" => untracked_skips(&report, project),

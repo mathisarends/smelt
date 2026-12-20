@@ -14,10 +14,11 @@ a check at each step:
 ## 1. Install the skill
 
 ```bash
-smelt skill install   # .agents/skills/smelt, the offline reference for this release
+smelt skill install   # .agents/skills/smelt
 ```
 
-After upgrading Smelt, run `smelt skill install --force`.
+The skill points agents to the project's CLI for current rules and examples.
+To refresh an existing installation, run `smelt skill install --force`.
 
 ## 2. Add to `AGENTS.md` or `CLAUDE.md`
 
