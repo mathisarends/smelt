@@ -41,6 +41,7 @@ pub type LineReader<'a> = dyn FnMut(&str, u64) -> Result<String, ()> + 'a;
 struct Style {
     color: bool,
     concise: bool,
+    compact: bool,
     /// List the indirect findings a direct finding causes.
     verbose: bool,
 }
@@ -60,12 +61,14 @@ pub fn render(
     read_line: &mut LineReader,
     color: bool,
     concise: bool,
+    compact: bool,
     show_hints: bool,
     verbose: bool,
 ) -> Result<String, ()> {
     let style = Style {
         color,
         concise,
+        compact,
         verbose,
     };
     let shown: Vec<&Finding> = report
@@ -143,7 +146,7 @@ pub fn render(
             .get("architecture_configured")
             .is_none_or(super::pyjson::truthy)
             || coverage.get("mode").and_then(Value::as_str) == Some("strict");
-        if !(concise && complete) && attention {
+        if !((concise || compact) && complete) && attention {
             let counts = coverage.get("counts");
             let count = |key: &str| {
                 counts
@@ -618,14 +621,16 @@ fn render_violation(
         header.push_str(&style.paint(marker, GREEN));
     }
     let mut out = vec![header, format!("  {}", violation.message)];
-    out.extend(snippet(violation, read_line, style)?);
-    out.extend(chain(violation));
-    if let Some(expected) = violation
-        .expected
-        .as_ref()
-        .filter(|expected| !expected.is_empty())
-    {
-        out.extend(expected_lines(violation, expected));
+    if !style.compact {
+        out.extend(snippet(violation, read_line, style)?);
+        out.extend(chain(violation));
+        if let Some(expected) = violation
+            .expected
+            .as_ref()
+            .filter(|expected| !expected.is_empty())
+        {
+            out.extend(expected_lines(violation, expected));
+        }
     }
     if let Some(hint) = hint {
         out.push(wrap("Hint: ", hint));
@@ -931,18 +936,26 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
         tail.push(format!("{} in debt{scope}", report.in_debt));
     }
     tail.push(plural(report.modules as usize, "module") + scope);
+    if style.compact
+        && report
+            .coverage
+            .get("complete")
+            .is_some_and(super::pyjson::truthy)
+        && report.coverage.get("mode").and_then(Value::as_str) == Some("strict")
+    {
+        tail.push(format!("strict coverage complete{scope}"));
+    }
     tail.extend(fixable(&report.violations));
+    if let Some((rule, reason)) = report.skipped {
+        let label = format!("Not evaluated · {rule} · {}", reason.replace('_', " "));
+        if errors == 0 && warnings == 0 && hints == 0 {
+            tail.insert(0, label);
+            return tail.join(" · ");
+        }
+        tail.push(label);
+    }
     if errors == 0 && warnings == 0 {
-        let checks: Vec<String> = report
-            .categories
-            .iter()
-            .map(|category| style.paint(&format!("✓ {category}"), GREEN))
-            .collect();
-        let mut parts = vec![if checks.is_empty() {
-            style.paint("✓ nothing to check", GREEN)
-        } else {
-            checks.join(" ")
-        }];
+        let mut parts = vec![clean_label(report, style, hints)];
         if hints > 0 {
             parts.push(hint_text);
         }
@@ -961,6 +974,34 @@ fn summary(report: &Report, style: &Style, show_hints: bool) -> String {
     ];
     counts.extend(tail);
     format!("{mark} {}", counts.join(" · "))
+}
+
+fn clean_label(report: &Report, style: &Style, hints: usize) -> String {
+    if !style.compact {
+        if report.categories.is_empty() {
+            return style.paint("✓ nothing to check", GREEN);
+        }
+        return report
+            .categories
+            .iter()
+            .map(|category| style.paint(&format!("✓ {category}"), GREEN))
+            .collect::<Vec<_>>()
+            .join(" ");
+    }
+    if hints > 0 {
+        return style.paint("No errors or warnings", GREEN);
+    }
+    if report.rules.is_empty() {
+        return "No active checks".to_owned();
+    }
+    style.paint(
+        if report.comparison.is_some() {
+            "No new findings"
+        } else {
+            "No findings"
+        },
+        GREEN,
+    )
 }
 
 /// `5 errors (1 direct)` when some of them are indirect import findings.

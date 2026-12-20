@@ -165,5 +165,5 @@ def _rule_index(rules: list[RuleContract]) -> str:
             f"| [{rule.name}]({rule.name}.md) | "
             f"{meta.category.value} | {meta.activation.mode} | {meta.default_severity.value} |"
         )
-    lines += ["", "`smelt rules` prints the same catalog in the terminal."]
+    lines += ["", "`smelt rules --all` prints the same catalog in the terminal."]
     return "\n".join(lines) + "\n"

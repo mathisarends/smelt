@@ -16,7 +16,10 @@ class ExcessPositionalParameters(Rule):
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
+        before_edit=True,
         summary="A function accepts more positional parameters than its package allows.",
+        no_smell="Dunder methods, overloads, overrides and test code are exempt. self and cls do not count.",
+        repair="Make parameters beyond the limit keyword-only with * and update all callers.",
         rationale=(
             "Call sites such as connect(user, run, tab, True) do not say which "
             "value is which, and swapping two arguments of the same type still "

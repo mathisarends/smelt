@@ -32,7 +32,8 @@ if TYPE_CHECKING:
 
     from smelt.analysis.files import FileIndex
     from smelt.diagnostics.report import RuleMeta
-    from smelt.rules.base import RuleSet
+    from smelt.engine.rule_settings import ProjectOption, RuleUsage
+    from smelt.rules.base import RuleContract, RuleSet
 
 
 def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -56,12 +57,13 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if rule is None:
         msg = f'unknown rule "{args.rule}"{_suggestion(args.rule, rules)}'
         raise CliError(
-            f"{msg}; `smelt rules` lists them all", option="rule", value=args.rule
+            f"{msg}; `smelt rules --all` lists them all", option="rule", value=args.rule
         )
     doc = rule.explain()
     meta = rule_meta(rule)
     usage = rule_usage(rule)
     status = settings.status(rule) if settings else None
+    project = settings.project_option(rule) if settings else None
     if args.format == "json":
         data = {
             **meta.to_json(),
@@ -70,6 +72,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             "requires_policy": usage.requires,
             "status": _status_json(status) if status else None,
             "status_origin": settings.status_origin(rule) if settings else None,
+            "project_options": {project.key: project.value} if project else {},
             "rationale": doc.rationale,
             "bad": doc.bad,
             "good": doc.good,
@@ -83,31 +86,21 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         }
         console.print(json.dumps(data, indent=2))
         return EXIT_OK
-    lines = [
-        f"{rule.name}  [{rule.category.value}, {meta.default_severity.value}]",
-        doc.summary,
-        "",
-        f"Enable:    {usage.enable}",
-        f"Options:   {', '.join(usage.options) or 'none'}",
-        f"Requires:  {usage.requires or 'nothing'}",
-    ]
-    if settings is not None and status is not None:
-        origin = settings.status_origin(rule)
-        lines.append(f"Status:    {_status_text(status)} {origin}".rstrip())
-    lines.append(f"Guide:     {doc.canonical}")
-    brief = (("Smell", doc.smell), ("No smell", doc.no_smell), ("Fix", doc.repair))
-    lines.extend(f"{label + ':':<10} {text}" for label, text in brief if text)
-    lines.append(f"Findings:  smelt check --select {rule.code}")
-    sections = (
-        ("Why", doc.rationale),
-        ("Bad", doc.bad),
-        ("Good", doc.good),
-        ("How to fix", doc.fix),
-    )
-    for title, text in sections:
-        if text:
-            lines.extend(["", f"{title}:", _indent(text)])
-    lines.extend(["", f"Docs: {meta.docs_url}"])
+    lines = _rule_lines(rule, settings, usage=usage, status=status, project=project)
+    if args.verbose:
+        lines.extend(["", f"Options:   {', '.join(usage.options) or 'none'}"])
+        if doc.repair:
+            lines.append(f"Guide:     {doc.canonical}")
+        sections = (
+            ("Why", doc.rationale),
+            ("Bad", doc.bad),
+            ("Good", doc.good),
+            ("How to fix", doc.fix),
+        )
+        for title, text in sections:
+            if text:
+                lines.extend(["", f"{title}:", _indent(text)])
+        lines.extend(["", f"Docs: {meta.docs_url}"])
     console.print("\n".join(lines))
     return EXIT_OK
 
@@ -127,6 +120,9 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         rule.code: settings.status(rule) if settings else catalog_status(rule)
         for rule in selected
     }
+    if args.format == "text" and not args.all and not args.unconfigured:
+        _print_families(console, statuses, settings)
+        return EXIT_OK
     metas = [rule_meta(rule) for rule in selected]
     counts = (
         _finding_counts(
@@ -224,6 +220,82 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 def config_schema(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     console.print(json.dumps(config_json_schema(), indent=2))
     return EXIT_OK
+
+
+def _rule_lines(
+    rule: RuleContract,
+    settings: RuleSettings | None,
+    *,
+    usage: RuleUsage,
+    status: RuleStatus | None,
+    project: ProjectOption | None,
+) -> list[str]:
+    doc = rule.explain()
+    lines = [rule.name]
+    if settings is not None and status is not None:
+        origin = settings.status_origin(rule)
+        lines.append(f"Status:    {_status_text(status)} {origin}".rstrip())
+        if project:
+            lines.append(
+                f"Project:   {project.key} {json.dumps(project.value, ensure_ascii=False)}"
+            )
+        if status.state == "scoped" or settings.has_package_activation(rule.code):
+            lines.append("Scope:     smelt context PATH --guide for local settings")
+    else:
+        lines.append(f"Default:   {rule.default_severity.value} (catalog)")
+    brief = (
+        ("Smell", doc.smell or doc.summary),
+        ("No smell", doc.no_smell),
+        ("Fix", doc.repair or doc.canonical),
+    )
+    lines.extend(f"{label + ':':<10} {text}" for label, text in brief if text)
+    if usage.requires and (status is None or status.state == "needs policy"):
+        lines.append(f"Requires:  {usage.requires}")
+    elif (
+        settings
+        and settings.global_value(rule) == "off"
+        and status
+        and status.state == "off"
+    ):
+        lines.append("Disabled explicitly. --select respects this setting.")
+    else:
+        if (status is None or status.state == "off") and not usage.requires:
+            lines.append(f"Enable:    {usage.enable}")
+        lines.append(f"Findings:  smelt check --select {rule.code}")
+    return lines
+
+
+_FAMILIES = {
+    Category.ARCHITECTURE: "Layer boundaries, imports and cycles",
+    Category.API: "Package exports and public entry points",
+    Category.LAYOUT: "File names, imports and definition order",
+    Category.VISIBILITY: "Private names and their callers",
+    Category.MODELING: "Domain types, records, enums and exceptions",
+    Category.TYPING: "Annotations and type contracts",
+    Category.COMPLEXITY: "Control flow, signatures and duplication",
+    Category.IDIOMS: "Redundant or ambiguous expressions",
+    Category.DISHKA: "Dependency providers",
+    Category.FASTAPI: "Route contracts and routers",
+    Category.FASTAPI_CANON: "Router and contract separation",
+    Category.PYDANTIC: "Models, settings and secrets",
+    Category.TESTS: "Test layout, isolation and assertions",
+    Category.DOCS: "Document and instruction budgets",
+    Category.META: "Policy gaps, suppressions and debt",
+}
+
+
+def _print_families(
+    console: Console, statuses: dict[str, RuleStatus], settings: RuleSettings | None
+) -> None:
+    for family in Category:
+        console.print(f"{family.value:<14} {_FAMILIES[family]}")
+    counts = Counter(status.state for status in statuses.values())
+    source = settings.source if settings else "catalog defaults"
+    console.print(
+        f"\n{source} · {len(statuses)} rules · {counts['on']} active · "
+        f"{counts['scoped']} scoped · {counts['off']} off · {counts['needs policy']} need policy"
+    )
+    console.print("smelt explain FAMILY · smelt rules --all")
 
 
 _STATUS_LEGEND = (
@@ -328,7 +400,7 @@ def _print_queue(console: Console, metas: list[RuleMeta], counts: _Counts) -> No
     clean = sum(findings[meta.code] == 0 for meta in ready)
     console.print(
         f"\n{clean} of {len(ready)} rules have no findings and can be enabled as they are. "
-        "Adopt the others one rule per change, or record their findings with `smelt debt`. "
+        "Review one with `smelt check --select RULE`. "
         "Counts include hints and ignore recorded debt."
     )
 

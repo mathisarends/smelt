@@ -16,6 +16,7 @@ class ModuleNameConvention(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
+        before_edit=True,
         summary="A module or package violates a declared naming convention.",
         rationale="Generic names such as utils hide responsibility. A separate private_modules policy can also forbid leading underscores on modules and packages. Each restriction applies only where declared. Python entry points keep their reserved names. Private functions and attributes are unaffected.",
         bad="app/utils.py\napp/_service.py",

@@ -73,6 +73,20 @@ class TestIgnoredByPolicy:
 
 
 class TestViolations:
+    def test_compact_report_keeps_severity_and_repair_without_source_evidence(
+        self, report: Report
+    ) -> None:
+        out = render_text(report, read_line, compact=True)
+
+        assert "calls.py:1:1  architecture/forbidden-layer-dependency  [error]" in out
+        assert "domain must not import infrastructure" in out
+        assert "Hint: Depend on a port instead." in out
+        assert "[warning]" in out
+        assert "1 hint (use --show-hints)" in out
+        assert "Chain:" not in out
+        assert "from gw.features" not in out
+        assert len(out.splitlines()) <= 9
+
     def test_member_statistics_include_root_and_unattributed_hints(
         self, report: Report
     ) -> None:
