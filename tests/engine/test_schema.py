@@ -59,9 +59,12 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert settings["patternProperties"][pattern]["$ref"] == "#/$defs/RuleSetting"
     assert settings["patternProperties"][pattern]["properties"]["max"] is False
     for rule in build_rule_set().rules:
-        entry = settings["properties"][rule.name]
+        reference = settings["properties"][rule.name]
+        entry = schema["$defs"][reference["$ref"].removeprefix("#/$defs/")]
+        assert reference.keys() == {"$ref"}
         assert entry["$ref"] == "#/$defs/RuleSetting"
-        assert rule.code in entry["title"]
+        assert entry["title"] == rule.code
+        assert rule.explain().summary in entry["description"]
         assert rule.explain().bad in entry["markdownDescription"]
         assert rule.explain().good in entry["markdownDescription"]
     assert schema["$defs"]["StyleOverride"]["properties"]["rules"] == {
@@ -145,9 +148,43 @@ def test_package_completion_and_runtime_rule_scope_agree() -> None:
     assert "architecture/uncovered-source" not in source
 
 
+def test_editor_documentation_leaves_the_rationale_to_explain() -> None:
+    schema = config_json_schema()
+    rule = next(
+        rule
+        for rule in build_rule_set().rules
+        if rule.name == "visibility/prefer-private-symbol"
+    )
+    reference = schema["$defs"]["RuleSettings"]["properties"][rule.name]
+    entry = schema["$defs"][reference["$ref"].removeprefix("#/$defs/")]
+
+    doc = rule.explain()
+    explain = f"Run `smelt explain {rule.name} --verbose`"
+    assert entry["description"].startswith(f"{doc.summary} {explain}")
+    assert doc.rationale not in entry["markdownDescription"]
+    assert entry["markdownDescription"].startswith(f"{doc.summary}\n\n**Problem**")
+    assert doc.fix in entry["markdownDescription"]
+    assert explain in entry["markdownDescription"]
+
+
+def test_package_completion_reuses_the_rule_definitions() -> None:
+    definitions = config_json_schema()["$defs"]
+    rules = definitions["RuleSettings"]["properties"]
+    source = definitions["SourceRuleSettings"]["properties"]
+
+    shared = {name for name in source if "/" in name}
+    assert shared
+    assert all(source[name] == rules[name] for name in shared)
+    assert all(rules[name].keys() == {"$ref"} for name in shared)
+
+
 def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
     schema = config_json_schema()["$defs"]
-    rules = schema["RuleSettings"]["properties"]
+    rules = {
+        name: schema[entry["$ref"].removeprefix("#/$defs/")]
+        for name, entry in schema["RuleSettings"]["properties"].items()
+        if "/" in name
+    }
     assert "min_keys" not in rules["modeling/anonymous-dict-return"]["properties"]
     assert rules["modeling/anonymous-dict-return"]["properties"]["max"] is False
     assert "max" not in rules["complexity/excess-positional-parameters"]["properties"]

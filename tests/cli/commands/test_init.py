@@ -66,11 +66,9 @@ class TestInitCommand:
         schema_path = tmp_path / ".smelt.schema.json"
         schema = json.loads(schema_path.read_text(encoding="utf-8"))
         properties = schema["$defs"]["RuleSettings"]["properties"]
-        assert "visibility/prefer-private-symbol" in properties
-        assert (
-            "def _normalize"
-            in properties["visibility/prefer-private-symbol"]["markdownDescription"]
-        )
+        reference = properties["visibility/prefer-private-symbol"]["$ref"]
+        definition = schema["$defs"][reference.removeprefix("#/$defs/")]
+        assert "def _normalize" in definition["markdownDescription"]
         assert written.startswith(
             "# yaml-language-server: $schema=.smelt.schema.json\n"
         )

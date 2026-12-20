@@ -779,9 +779,10 @@ Turning a check off in a package does not report its old debt as fixed.
 
 By default, `smelt init` adds a modeline pointing to the schema published with
 the installed release. Workspace roots and members use the same schema.
-Use `--schema-file` for an unpublished checkout to generate the schema locally. Hover content
-includes the precise pattern, a bad/good example, repair advice and analysis
-limits. Completions show canonical problem names and allowed severities; unknown
+Use `--schema-file` for an unpublished checkout to generate the schema locally. Hover and
+completion show what a rule reports, a bad/good example and repair advice;
+`smelt explain <rule> --verbose` adds the rationale and analysis limits.
+Completions show canonical problem names and allowed severities; unknown
 names, old switches and invalid values are flagged. After updating Smelt, change
 the version in the modeline.
 

@@ -24,22 +24,28 @@ def config_json_schema() -> dict[str, Any]:
     rules = build_rule_set().rules
     for rule in rules:
         doc = rule.explain()
-        definition = {
+        details = (
+            f"Run `smelt explain {rule.name} --verbose` "
+            "for the rationale and analysis limits."
+        )
+        key = _definition_key(rule.name)
+        schema["$defs"][key] = {
             "$ref": "#/$defs/RuleSetting",
             "properties": _exclude_parameters(parameters.get(rule.name)),
-            "title": f"{rule.code}: {doc.summary}",
-            "description": f"{doc.summary} {doc.rationale} Repair: {doc.fix}",
+            "title": rule.code,
+            "description": f"{doc.summary} {details}",
             "markdownDescription": (
-                f"**{rule.name}**\n\n{doc.summary}\n\n{doc.rationale}"
+                f"{doc.summary}"
                 f"\n\n**Problem**\n```{doc.example_language}\n{doc.bad}\n```"
                 f"\n\n**Preferred**\n```{doc.example_language}\n{doc.good}\n```"
-                f"\n\n{doc.fix}\n\nRun `smelt explain {rule.name}` for details."
+                f"\n\n{doc.fix}\n\n{details}"
             ),
             "examples": [rule.default_severity.value],
         }
-        properties[rule.name] = definition
+        reference = {"$ref": f"#/$defs/{key}"}
+        properties[rule.name] = reference
         if getattr(rule, "scope", "source") == "source":
-            source_properties[rule.name] = definition
+            source_properties[rule.name] = reference
     for family in Category:
         members = [rule for rule in rules if rule.category == family]
         source_members = [
@@ -97,6 +103,10 @@ def config_json_schema() -> dict[str, Any]:
             "$ref": "#/$defs/SourceRuleSettings"
         }
     return schema
+
+
+def _definition_key(rule: str) -> str:
+    return "Rule." + rule.replace("/", ".")
 
 
 def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
