@@ -27,7 +27,7 @@ from smelt.config.architecture import (
     PackageTarget,
 )
 from smelt.config.input_model import FrozenInputModel
-from smelt.config.patterns import DOTTED_NAME, check_dotted
+from smelt.config.patterns import DOTTED_NAME, check_dotted, document_glob
 
 type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
@@ -144,6 +144,7 @@ LIMIT_RULES = {
     "max_patches_per_test": "tests/excess-patches",
     "max_uncovered_facade_callers": "meta/uncovered-package-facade",
     "max_instruction_words": "docs/excess-instruction-words",
+    "max_paragraph_words": "docs/excess-paragraph-words",
 }
 type _PolicyReason = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -1020,28 +1021,32 @@ class MemberConfig(FrozenInputModel):
 
 
 class DocsConfig(FrozenInputModel):
+    markdown: list[str] = Field(
+        default_factory=lambda: ["**/*.md"],
+        description="Markdown file globs for budget coverage and paragraph limits. File budgets and instruction limits retain their own paths.",
+    )
     budgets: dict[str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]] = Field(
         default_factory=dict,
         description="Project-relative file globs and word limits. The lowest matching limit applies to each file.",
     )
+
+    @field_validator("markdown")
+    @classmethod
+    def _markdown_paths(cls, paths: list[str]) -> list[str]:
+        normalized: list[str] = []
+        for raw in paths:
+            pattern = document_glob(raw)
+            if pattern in normalized:
+                raise ValueError(f'duplicate document glob "{pattern}"')
+            normalized.append(pattern)
+        return normalized
 
     @field_validator("budgets")
     @classmethod
     def _document_patterns(cls, values: dict[str, int]) -> dict[str, int]:
         budgets: dict[str, int] = {}
         for raw, maximum in values.items():
-            glob = raw.strip().replace("\\", "/")
-            pattern = posixpath.normpath(glob)
-            if (
-                pattern == "."
-                or glob.startswith("/")
-                or re.match(r"^[A-Za-z]:", glob)
-                or ".." in glob.split("/")
-                or glob.endswith("/")
-            ):
-                raise ValueError(
-                    "document budgets need project-relative file globs without '..'"
-                )
+            pattern = document_glob(raw)
             if pattern in budgets:
                 raise ValueError(f'duplicate document glob "{pattern}"')
             budgets[pattern] = maximum
@@ -1145,6 +1150,10 @@ class SmeltConfig(FrozenInputModel):
     @property
     def max_patches_per_test(self) -> int | None:
         return _rule_limits(self.rules).get("max_patches_per_test")
+
+    @property
+    def max_paragraph_words(self) -> int | None:
+        return _rule_limits(self.rules).get("max_paragraph_words")
 
     @property
     def max_instruction_words(self) -> int | None:

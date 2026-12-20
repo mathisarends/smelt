@@ -1714,14 +1714,21 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) fn document_glob(raw: &str) -> Result<String, String> {
+    if raw.contains(['[', ']', '{', '}']) {
+        return Err(format!(
+            "document glob \"{raw}\" supports only *, **, **/ and ? as wildcards"
+        ));
+    }
+    relative_glob(raw)
+        .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
+        .ok_or_else(|| "document budgets need project-relative file globs without '..'".to_owned())
+}
+
 fn document_budgets(value: &mut Value) -> Result<(), String> {
     let mut budgets = Out::new();
     for (raw, maximum) in value.as_object().into_iter().flatten() {
-        let pattern = relative_glob(raw)
-            .filter(|pattern| pattern != "." && !raw.trim().ends_with(['/', '\\']))
-            .ok_or_else(|| {
-                "document budgets need project-relative file globs without '..'".to_owned()
-            })?;
+        let pattern = document_glob(raw)?;
         if budgets.insert(pattern.clone(), maximum.clone()).is_some() {
             return Err(format!("duplicate document glob \"{pattern}\""));
         }
@@ -1730,14 +1737,34 @@ fn document_budgets(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+fn markdown_paths(value: &mut Value) -> Result<(), String> {
+    let mut paths = Vec::new();
+    for raw in strings(value) {
+        let path = document_glob(raw)?;
+        if paths.contains(&path) {
+            return Err(format!("duplicate document glob \"{path}\""));
+        }
+        paths.push(path);
+    }
+    *value = json!(paths);
+    Ok(())
+}
+
 static DOCS: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "DocsConfig",
-        vec![with_default(
-            "budgets",
-            checked(dict(Ty::WordLimit), document_budgets),
-            json!({}),
-        )],
+        vec![
+            with_default(
+                "markdown",
+                checked(list(Ty::Str), markdown_paths),
+                json!(["**/*.md"]),
+            ),
+            with_default(
+                "budgets",
+                checked(dict(Ty::WordLimit), document_budgets),
+                json!({}),
+            ),
+        ],
     )
 });
 

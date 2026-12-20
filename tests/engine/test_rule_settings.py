@@ -956,6 +956,12 @@ def test_unknown_selectors_of_an_unvalidated_config() -> None:
             "this limit applies to the whole project",
         ),
         (
+            "rules: {docs/excess-paragraph-words: {max: 75}}\noverrides:\n"
+            "    api: {match: app, rules: {docs/excess-paragraph-words: {max: 1}}}",
+            "overrides.api.rules.docs/excess-paragraph-words.max",
+            "this limit applies to the whole project",
+        ),
+        (
             "rules: {docs/excess-instruction-words: {max: 500}}\noverrides:\n"
             "    api: {match: app, rules: {docs/excess-instruction-words: {max: 1}}}",
             "overrides.api.rules.docs/excess-instruction-words.max",

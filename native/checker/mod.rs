@@ -124,6 +124,8 @@ pub struct Options {
     /// Run the rules; without them the outcome only describes the files and coverage.
     #[serde(default = "run_rules")]
     rules: bool,
+    #[serde(default)]
+    document_targets: Vec<String>,
 }
 
 fn run_rules() -> bool {
@@ -312,6 +314,7 @@ pub fn serve_files() -> i32 {
         .and_then(|request| {
             let project = config::Project {
                 instructions: request.instructions,
+                markdown: Vec::new(),
                 document_budgets: request.document_budgets,
                 root_packages: request.root_packages,
                 source_roots: request.source_roots,
@@ -465,7 +468,8 @@ fn run(options: Options) -> Result<Outcome, Failure> {
         }
         Ok::<_, String>(request)
     };
-    let request = load()?;
+    let mut request = load()?;
+    request.document_targets = options.document_targets;
     let top = index.as_ref().map(Snapshot::tree).or(options
         .baseline
         .as_ref()
@@ -605,13 +609,12 @@ fn with_files<R: Send>(
 
 fn check_files(
     request: &Request,
-    files: FileIndex,
+    mut files: FileIndex,
     ignore: &[String],
     configuration_findings: bool,
     with_rules: bool,
 ) -> Result<Outcome, Failure> {
     let catalog = catalog(&request.plans)?;
-    let contracts = profile::time("resolve contracts", || Contracts::resolve(request, &files))?;
     let settings = Settings::new(&catalog, request);
     let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
     // The meta rules judge the run after filtering instead of checking sources.
@@ -627,6 +630,13 @@ fn check_files(
         .filter(|rule| !ignored(rule))
         .map(|rule| rule.code.as_str())
         .collect();
+    let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
+    if find_active("docs/missing-document-budget").is_some()
+        || find_active("docs/excess-paragraph-words").is_some()
+    {
+        files.include_markdown();
+    }
+    let contracts = profile::time("resolve contracts", || Contracts::resolve(request, &files))?;
     // Conflicting facade thresholds are a configuration error, not a failed rule.
     for (code, policy) in [
         ("api/missing-facade-export", FacadePolicy::Export),
@@ -636,7 +646,6 @@ fn check_files(
             contracts.facade_policies(policy).map_err(Failure::Config)?;
         }
     }
-    let find_active = |code: &str| active.iter().find(|rule| rule.code == code);
     if let Some(required) = find_active(INTERFACE_DOCSTRING)
         && find_active("layout/forbidden-docstring").is_some()
     {
@@ -896,6 +905,9 @@ fn check_files(
         // Internal: what each optional-import entry loads, for `smelt context`.
         let mut startup = Vec::new();
         let mut warnings = Vec::new();
+        if configuration_findings && find_active("docs/excess-document-words").is_some() {
+            warnings.extend(structure::unmatched_budgets(request, &files));
+        }
         if !import_rules.is_empty() || !structure_rules.is_empty() {
             // The package import contracts also judge the imports of test support.
             let imported_tests: Vec<(&SourceFile, &ParsedSource)> = if imports_tests {
@@ -996,6 +1008,7 @@ fn check_files(
                         forbidden_names: &request.forbidden_names,
                         file_naming: &request.file_naming,
                         max_instruction_words: request.max_instruction_words,
+                        max_paragraph_words: request.max_paragraph_words,
                         project: &request.project,
                         targets: &targets,
                         test_policy: &request.tests,
@@ -1298,7 +1311,14 @@ fn check_files(
         paths,
         digests,
         baseline: None,
-        files: files.inventory(request.file_naming.checks_yaml()),
+        files: {
+            let mut inventory = files.inventory(request.file_naming.checks_yaml());
+            if !request.document_targets.is_empty() {
+                inventory["document_briefs"] =
+                    structure::document_briefs(request, &files, &ignores)?;
+            }
+            inventory
+        },
         ownership_issues,
         features,
     })

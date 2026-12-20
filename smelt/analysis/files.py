@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from smelt.analysis import native
 from smelt.analysis.errors import AnalysisError
@@ -105,6 +105,17 @@ def _no_files() -> Mapping[str, Any]:
     return MappingProxyType({})
 
 
+class DocumentBrief(TypedDict):
+    excluded: bool
+    planned: bool
+    markdown: bool
+    words: int | None
+    pattern: str | None
+    max_words: int | None
+    remaining: int | None
+    ignored: list[str]
+
+
 @dataclass(frozen=True)
 class FileIndex:
     root: Path
@@ -116,6 +127,7 @@ class FileIndex:
     missing_root_packages: tuple[str, ...] = ()
     yaml_paths: tuple[str, ...] = ()
     document_paths: tuple[str, ...] = ()
+    document_briefs: Mapping[str, DocumentBrief] = field(default_factory=_no_files)
     import_roots: Mapping[str, frozenset[str]] = field(default_factory=_no_files)
     store: SourceStore = field(default_factory=SourceStore, repr=False)
     _reader: _SourceReader = field(init=False, repr=False, compare=False)
@@ -202,6 +214,7 @@ class FileIndex:
             missing_root_packages=tuple(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             document_paths=tuple(inventory.get("document_paths", ())),
+            document_briefs=MappingProxyType(inventory.get("document_briefs", {})),
             import_roots=MappingProxyType(import_roots),
             store=store,
         )

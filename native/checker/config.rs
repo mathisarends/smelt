@@ -48,6 +48,8 @@ pub struct Request {
     pub max_uncovered_facade_callers: usize,
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
+    pub max_paragraph_words: Option<u64>,
+    pub document_targets: Vec<String>,
     pub ignore_entries: Vec<IgnoreEntry>,
     /// The top-level packages of the workspace root (`""`) and of each member.
     pub workspace_packages: BTreeMap<String, Vec<String>>,
@@ -182,10 +184,13 @@ impl Request {
             rule_sources: loaded.rule_sources.clone(),
             max_uncovered_facade_callers,
             max_instruction_words,
+            max_paragraph_words: policy["rules"]["docs/excess-paragraph-words"]["max"].as_u64(),
+            document_targets: Vec::new(),
             select,
             strict_coverage: load::strict_coverage(policy),
             project: Project {
                 instructions: max_instruction_words.is_some(),
+                markdown: string_list(policy["docs"].get("markdown")),
                 document_budgets: serde_json::from_value(policy["docs"]["budgets"].clone())
                     .map_err(|error| error.to_string())?,
                 root_packages: string_list(policy["project"].get("root_packages")),
@@ -289,6 +294,7 @@ fn rule_map(rules: &Value) -> Result<RuleMap, String> {
 
 pub struct Project {
     pub instructions: bool,
+    pub markdown: Vec<String>,
     pub document_budgets: BTreeMap<String, u64>,
     pub root_packages: Vec<String>,
     pub source_roots: Vec<String>,

@@ -1,3 +1,4 @@
+import posixpath
 import re
 from collections.abc import Iterator
 from functools import cache
@@ -52,6 +53,26 @@ def _module_regex(pattern: str) -> re.Pattern[str]:
 
 def module_matches(pattern: str, module: str) -> bool:
     return _module_regex(pattern).fullmatch(module) is not None
+
+
+def document_glob(raw: str) -> str:
+    if any(char in raw for char in "[]{}"):
+        raise ValueError(
+            f'document glob "{raw}" supports only *, **, **/ and ? as wildcards'
+        )
+    glob = raw.strip().replace("\\", "/")
+    pattern = posixpath.normpath(glob)
+    if (
+        pattern == "."
+        or glob.startswith("/")
+        or re.match(r"^[A-Za-z]:", glob)
+        or ".." in glob.split("/")
+        or glob.endswith("/")
+    ):
+        raise ValueError(
+            "document budgets need project-relative file globs without '..'"
+        )
+    return pattern
 
 
 def check_dotted(values: list[str]) -> list[str]:

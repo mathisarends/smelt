@@ -14,6 +14,18 @@ current configuration and complete rule contracts, see the [README](README.md),
   [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
   counts underscore-separated words in filenames. Its default `max` is 2,
   with package overrides available down to 1.
+- [Markdown coverage](docs/configuration.md#markdown-coverage-and-paragraph-length)
+  adds two opt-in rules. `docs/missing-document-budget` reports pages outside
+  all budgets. `docs/excess-paragraph-words` checks a project-defined paragraph
+  limit. Scope either check using `docs.markdown`. Smelt checks its numbered
+  guides, README and contributing guide with a coverage warning and a 75-word
+  paragraph hint. The House Policy leaves both decisions to each project.
+- **Compatibility** Document globs reject brackets and braces. Full checks warn
+  about local budgets matching no files. Shared budgets inherited through
+  `extends` may remain unused. [#589](https://github.com/mathisarends/smelt/issues/589)
+- `smelt context` accepts existing and planned Markdown files alongside Python
+  targets. It shows the effective budget, words used and remaining, and
+  document rules in text and JSON. [#592](https://github.com/mathisarends/smelt/issues/592)
 
 ## [0.30.0] - 2026-12-20
 

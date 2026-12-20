@@ -107,6 +107,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
     "smelt.rules.structure.file_naming:FileNameConvention",
     "smelt.rules.structure.documents:ExcessDocumentWords",
+    "smelt.rules.structure.documents:ExcessParagraphWords",
+    "smelt.rules.structure.documents:MissingDocumentBudget",
     "smelt.rules.structure.instructions:ExcessInstructionWords",
     "smelt.rules.structure.workspace_layout:WorkspaceLayoutConvention",
     "smelt.rules.structure.callables:PreferCallableInstance",

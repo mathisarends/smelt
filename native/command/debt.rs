@@ -300,6 +300,7 @@ fn edge_field(code: &str) -> Option<&'static str> {
         "api/deep-reexport" | "api/foreign-reexport" => "reexport_edges",
         "tests/excess-patches" => "patch_edges",
         "tests/duplicate-test-double" => "double_edges",
+        "docs/excess-paragraph-words" => "paragraph_edges",
         "docs/excess-document-words" | "docs/excess-instruction-words" => "word_edges",
         _ => return None,
     })

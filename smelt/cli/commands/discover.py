@@ -26,7 +26,12 @@ if TYPE_CHECKING:
 def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     loaded = load_project_config(args.config, cwd)
     try:
-        ctx = project_context(loaded)
+        document_targets = tuple(
+            relative_scope(loaded.root, cwd, raw)
+            for raw in args.targets or ()
+            if raw.endswith(".md")
+        )
+        ctx = project_context(loaded, document_targets=document_targets)
     except ConfigError as exc:
         raise loaded.explain_error(exc) from exc
     issues = missing_paths(ctx)

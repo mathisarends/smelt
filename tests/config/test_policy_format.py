@@ -21,6 +21,8 @@ if TYPE_CHECKING:
         pytest.param({"C:\\docs\\README.md": 10}, id="windows-drive"),
         pytest.param({"docs/": 10}, id="directory"),
         pytest.param({"README.md": -1}, id="negative-limit"),
+        pytest.param({"docs/2[!4]*.md": 100}, id="unsupported-character-class"),
+        pytest.param({"docs/{one,two}.md": 100}, id="unsupported-braces"),
         pytest.param({"README.md": True}, id="boolean-limit"),
         pytest.param({"README.md": "lots"}, id="text-limit"),
         pytest.param({"README.md": 1.5}, id="fractional-limit"),

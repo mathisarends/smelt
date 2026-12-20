@@ -7,7 +7,7 @@ import pytest
 
 from smelt.cli.commands import discover
 from tests.cli.conftest import run_cli
-from tests.helpers import FIXTURES
+from tests.helpers import FIXTURES, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -219,3 +219,116 @@ class TestContext:
 
         assert code == 2
         assert 'did you mean "voice"?' in err
+
+
+def test_markdown_context_shares_check_limits_and_handles_planned_targets(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 4
+project: {root_packages: [app], exclude: {vendor/**: External}}
+docs:
+  budgets:
+    "docs/**/*.md": 10
+    "docs/page.md": 4
+rules:
+  docs/missing-document-budget: warning
+  docs/excess-paragraph-words: {max: 3}
+  docs/excess-instruction-words: {max: 5}
+  layout/definition-order: error
+""",
+            "app/__init__.py": "",
+            "docs/page.md": "one two three",
+            "vendor/page.md": "ignored",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    code, out, err = run_cli(capsys, "context", "docs/page.md")
+    assert (code, err) == (0, "")
+    assert "Budget 4 words (docs/page.md)" in out
+    assert "3 used" in out
+    assert "1 left" in out
+    assert "docs/excess-paragraph-words" in out
+    assert "docs/excess-instruction-words" not in out
+    code, out, err = run_cli(
+        capsys,
+        "context",
+        "docs/page.md",
+        "docs/new.md",
+        "app/__init__.py",
+        "--format",
+        "json",
+    )
+    assert (code, err) == (0, "")
+    page, planned, module = json.loads(out)
+    assert page["scope"] == "document"
+    assert page["document"]["remaining"] == 1
+    assert page["document"]["paragraph_limit"] == 3
+    assert set(page["rules"]) == {
+        "docs/excess-document-words",
+        "docs/missing-document-budget",
+        "docs/excess-paragraph-words",
+    }
+    assert planned["planned"]
+    assert planned["document"]["remaining"] == 10
+    assert planned["document"]["words"] is None
+    assert module["scope"] == "module"
+    code, out, err = run_cli(capsys, "context", "notes.md", "--guide")
+    assert (code, err) == (0, "")
+    assert "No matching budget" in out
+    assert "docs/missing-document-budget" in out
+    assert "within 3 words" in out
+    assert "layout/definition-order" not in out
+    code, out, err = run_cli(
+        capsys, "context", "vendor/page.md", "--guide", "--format", "json"
+    )
+    assert (code, err) == (0, "")
+    assert json.loads(out)["rules"] == []
+
+
+def test_markdown_context_resolves_relative_paths_and_exceptions(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 4
+project: {root_packages: [app]}
+docs:
+  markdown: ["docs/*.md"]
+  budgets: {docs/start.md: 2}
+rules:
+  docs/missing-document-budget: warning
+  docs/excess-paragraph-words: {max: 5}
+ignore:
+  - rule: docs/missing-document-budget
+    paths: [docs/changes.md]
+    reason: Release history grows with every version.
+""",
+            "app/__init__.py": "",
+            "docs/start.md": "one two three",
+        },
+    )
+    monkeypatch.chdir(tmp_path / "docs")
+    code, out, err = run_cli(capsys, "context", "start.md", "--verbose")
+    assert (code, err) == (0, "")
+    assert "docs/start.md" in out
+    assert "3 used" in out
+    assert "1 over" in out
+    code, out, err = run_cli(
+        capsys, "context", "changes.md", "../README.md", "--guide", "--format", "json"
+    )
+    assert (code, err) == (0, "")
+    changes, outside = json.loads(out)
+    assert [rule["rule"] for rule in changes["rules"]] == [
+        "docs/excess-paragraph-words"
+    ]
+    assert outside["rules"] == []

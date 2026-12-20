@@ -1043,3 +1043,24 @@ def test_last_unpack_use_changes_unchanged_declarations(
         ("pydantic/prefer-model", "app/options.py", 2),
         ("meta/unused-suppression", "app/options.py", 3),
     ]
+
+
+def test_staged_markdown_checks_use_index_policy_and_text(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(repo)
+    staged = (
+        CONFIG
+        + "rules:\n  docs/missing-document-budget: error\n  docs/excess-paragraph-words: {max: 2}\n"
+    )
+    write_project(repo, {"smelt.yml": staged, "README.md": "Three staged words.\n"})
+    _git(repo, "add", ".")
+    write_project(repo, {"smelt.yml": CONFIG, "README.md": "Short.\n"})
+    code, data = _check(repo, capsys)
+    assert code == 1
+    assert {(v["rule"], v["path"]) for v in data["violations"]} == {
+        ("docs/missing-document-budget", "README.md"),
+        ("docs/excess-paragraph-words", "README.md"),
+    }

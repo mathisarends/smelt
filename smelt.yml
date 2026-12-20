@@ -100,7 +100,10 @@ overrides:
       type_dispatch: {style: match, min_branches: 3}
 
 docs:
+  # Cover the numbered walkthroughs and the two entry points for contributors.
+  markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
   budgets:
+    "docs/0*.md": 800
     AGENTS.md: 300
     CLAUDE.md: 100
     "**/SKILL.md": 500
@@ -166,6 +169,8 @@ rules:
 
   # Keep the instructions coding agents load short.
   docs/excess-instruction-words: {max: 500}
+  docs/missing-document-budget: warning
+  docs/excess-paragraph-words: {severity: hint, max: 75}
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
