@@ -230,6 +230,7 @@ rules:
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
+  tests/opaque-assertion: hint
   tests/parameter-dependent-branch: {severity: warning, expected_values: true}
   tests/private-access: error
   tests/real-time-wait: warning

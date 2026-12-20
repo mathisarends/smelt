@@ -118,6 +118,7 @@
 | [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
+| [tests/opaque-assertion](tests/opaque-assertion.md) | tests | explicit | hint |
 | [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | policy | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
 | [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |

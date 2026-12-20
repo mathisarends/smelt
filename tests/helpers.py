@@ -34,6 +34,7 @@ RULES_SINCE_V3 = frozenset(
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/missing-case-id",
+        "tests/opaque-assertion",
         "tests/real-time-wait",
         "tests/redundant-parametrization",
         "tests/stubbed-subject",
