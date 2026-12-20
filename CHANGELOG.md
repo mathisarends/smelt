@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [complexity/repeated-numeric-factor](docs/rules/complexity/repeated-numeric-factor.md)
+  is an opt-in hint for factors repeated in at least three calculations
+  across two or more functions in one production module.
+
 - **Compatibility** The House Policy and Smelt now enforce
   [idioms/prefer-explicit-else](docs/rules/idioms/prefer-explicit-else.md)
   as an error. When a bare return separates two final calls, remove the

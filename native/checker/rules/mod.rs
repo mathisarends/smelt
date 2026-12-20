@@ -34,6 +34,7 @@ mod interface_docstrings;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
+mod numeric_factors;
 mod parallel_fields;
 mod parameters;
 mod private_definitions;
@@ -63,7 +64,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 140] = [
+pub const PORTED: [&str; 141] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -88,6 +89,7 @@ pub const PORTED: [&str; 140] = [
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
     "complexity/forbidden-nested-conditional",
+    "complexity/repeated-numeric-factor",
     "complexity/excess-boolean-terms",
     "complexity/excess-boolean-nesting",
     "complexity/excess-comprehension-steps",
@@ -317,6 +319,7 @@ pub fn check(
         "complexity/forbidden-generator-unpacking" => call_arguments::generator_unpacking(&input),
         "complexity/inline-call-argument" => call_arguments::check(&input),
         "complexity/excess-positional-parameters" => parameters::check(&input),
+        "complexity/repeated-numeric-factor" => numeric_factors::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
         "complexity/excess-boolean-terms" => {
             boolean_conditions::check(&input, boolean_conditions::Metric::Terms)

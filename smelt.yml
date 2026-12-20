@@ -159,6 +159,7 @@ rules:
   complexity/forbidden-nested-conditional: warning
   complexity/inline-call-argument: warning
   complexity/inline-constructor-receiver: warning
+  complexity/repeated-numeric-factor: hint
   complexity/unused-definition: warning
 
   # Keep the instructions coding agents load short.

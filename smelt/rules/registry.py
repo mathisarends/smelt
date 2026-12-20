@@ -146,6 +146,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.project_bases:PreferProjectBaseClass",
     "smelt.rules.structure.domain_exceptions:PreferDomainException",
     "smelt.rules.structure.conditional_expressions:NestedConditionalExpression",
+    "smelt.rules.structure.numeric_factors:RepeatedNumericFactor",
     "smelt.rules.structure.boolean_conditions:ExcessBooleanTerms",
     "smelt.rules.structure.boolean_conditions:ExcessBooleanNesting",
     "smelt.rules.structure.comprehensions:ComplexComprehension",

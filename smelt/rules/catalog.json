@@ -684,6 +684,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.numeric_factors:RepeatedNumericFactor",
+    "code": "complexity/repeated-numeric-factor",
+    "name": "complexity/repeated-numeric-factor",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Several functions repeat a numeric factor in at least three calculations.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.members:UnusedDefinition",
     "code": "complexity/unused-definition",
     "name": "complexity/unused-definition",

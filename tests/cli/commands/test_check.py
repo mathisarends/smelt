@@ -900,3 +900,30 @@ def test_keyword_contract_and_final_actions_have_native_parity(tmp_path: Path) -
         ("pydantic/prefer-model", 3),
         ("idioms/prefer-explicit-else", 4),
     ]
+
+
+def test_repeated_numeric_factor_has_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app]}
+                rules: {complexity/repeated-numeric-factor: hint}
+                """,
+            "app/__init__.py": """\
+                def first(x): return x // 1024
+                def second(y): return 1024 * y, y / 1_024
+                """,
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 0
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [item] = json.loads(report)["violations"]
+    assert item["rule"] == "complexity/repeated-numeric-factor"
+    assert item["expected"]["expression_count"] == 3

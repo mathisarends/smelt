@@ -42,6 +42,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit | hint |
 | [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
+| [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit | hint |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
