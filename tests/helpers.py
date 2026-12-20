@@ -24,6 +24,7 @@ RULES_SINCE_V3 = frozenset(
         "fastapi-canon/prefer-empty-response",
         "fastapi/missing-route-contract",
         "fastapi/redundant-router-name",
+        "idioms/inline-dict-lookup",
         "idioms/prefer-explicit-else",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",

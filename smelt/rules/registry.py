@@ -157,6 +157,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.loop_collections:LoopInvariantCollection",
     "smelt.rules.structure.attribute_reflection:RedundantGetattr",
     "smelt.rules.structure.unpacking:ConditionalDictUnpacking",
+    "smelt.rules.structure.inline_dict_lookup:InlineDictLookup",
     "smelt.rules.structure.parameter_groups:DuplicateParameterGroup",
     "smelt.rules.structure.private_definitions:ExcessPrivateDefinitions",
     "smelt.rules.structure.exports:ReexportOnlyModule",

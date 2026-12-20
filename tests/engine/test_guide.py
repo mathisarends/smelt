@@ -318,6 +318,14 @@ def test_case_guide_describes_the_enabled_review(
     assert "tests/redundant-parametrization" not in instructions
 
 
+def test_inline_dictionary_guide(project: Path) -> None:
+    add_rules(project, {"idioms/inline-dict-lookup": "hint"})
+    instructions = _instructions(_guide(project, "app/application/display.py"))
+    assert instructions["idioms/inline-dict-lookup"] == (
+        "Name embedded lookup tables or extract a function that preserves evaluation order"
+    )
+
+
 def test_final_action_guide(project: Path) -> None:
     add_rules(project, {"idioms/prefer-explicit-else": "error"})
     instructions = _instructions(_guide(project, "app/application/send.py"))
