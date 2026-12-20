@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import json
-import posixpath
 import re
 import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import urlsplit
+from urllib.parse import urljoin
 
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.legacy_codes import RENAMED_RULES
@@ -55,33 +54,13 @@ def write_generated_files(
     for name in _unexpected_generated_files(root, generated):
         (root / name).unlink()
         changed.append(name)
-    for path in sorted((root / _SKILL_REFERENCES).rglob("*"), reverse=True):
-        if path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
     return changed
-
-
-_SKILL_REFERENCES = "smelt/skills/smelt/references"
-_SKILL_GUIDES = (
-    "README.md",
-    "CHANGELOG.md",
-    "docs/adoption.md",
-    "docs/architecture.md",
-    "docs/cli.md",
-    "docs/configuration.md",
-    "docs/integrations.md",
-    "docs/rule-selection.md",
-    "docs/structure.md",
-    "docs/testing.md",
-    "docs/upgrading.md",
-)
 
 
 def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[str]:
     return sorted(
         path.relative_to(root).as_posix()
-        for directory in (DOCS_DIR, _SKILL_REFERENCES)
-        for path in (root / directory).rglob("*")
+        for path in (root / DOCS_DIR).rglob("*")
         if path.is_file() and path.relative_to(root).as_posix() not in generated
     )
 
@@ -98,47 +77,21 @@ def _generated_files() -> dict[str, str]:
     files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
     for rule in rules:
         files[f"{DOCS_DIR}/{rule.code}.md"] = _rule_page(rule)
-    root = Path(__file__).resolve().parent.parent
-    manual = {name: (root / name).read_text(encoding="utf-8") for name in _SKILL_GUIDES}
-    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
-        "project"
-    ]["version"]
-    repository = DOCS_BASE_URL.removesuffix("/docs/rules")
-    files["README.pypi.md"] = _reference_links(
-        "README.md",
-        manual["README.md"],
-        bundled=set(),
-        repository=repository.removesuffix("/main") + f"/v{version}",
-    )
-    rule_pages = {
-        name: content for name, content in files.items() if name.startswith(DOCS_DIR)
-    }
-    manual.update(rule_pages)
-    references = {
-        f"{_SKILL_REFERENCES}/{name}": _reference_links(
-            name, content, bundled=set(manual), repository=repository
-        )
-        for name, content in manual.items()
-    }
-    files.update(references)
+    files["README.pypi.md"] = _pypi_readme()
     return files
 
 
-def _reference_links(
-    name: str, content: str, *, bundled: set[str], repository: str
-) -> str:
+def _pypi_readme() -> str:
+    root = Path(__file__).resolve().parent.parent
+    content = (root / "README.md").read_text(encoding="utf-8")
+    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]["version"]
+    release = DOCS_BASE_URL.removesuffix("/main/docs/rules") + f"/v{version}/"
 
     def target(match: re.Match[str]) -> str:
         original = match.group()
-        parsed = urlsplit(original)
-        if parsed.scheme or parsed.netloc or not parsed.path:
-            return original
-        resolved = posixpath.normpath(
-            posixpath.join(posixpath.dirname(name), parsed.path)
-        )
-        if resolved in bundled:
-            return original
-        return f"{repository}/{resolved}{original[len(parsed.path) :]}"
+        return original if original.startswith("#") else urljoin(release, original)
 
     return re.sub(r"(?<=\]\()[^()\s]+(?=\))", target, content)
 

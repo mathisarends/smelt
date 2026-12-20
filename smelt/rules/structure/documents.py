@@ -22,8 +22,8 @@ class ExcessDocumentWords(Rule):
             "links or @imports. Use docs/excess-instruction-words to budget imported instructions "
             "separately. Changed checks and debt track each started block of 50 excess words."
         ),
-        bad='docs:\n  budgets:\n    "**/SKILL.md": 500\n# smelt/skills/smelt/SKILL.md contains 1,643 words.',
-        good='docs:\n  budgets:\n    "**/SKILL.md": 500\n# The skill has 348 words and links to the rule catalog.',
+        bad='docs:\n  budgets:\n    "**/SKILL.md": 500\n# A 1,600-word skill repeats the rule catalog.',
+        good='docs:\n  budgets:\n    "**/SKILL.md": 500\n# A 100-word skill points agents to smelt rules.',
         fix="Remove repeated guidance and move detailed examples into a linked reference. Keep decisions specific to the project.",
         canonical="Keep each document within the word budget for its path",
         config=("docs.budgets", "project.exclude", "ignore"),

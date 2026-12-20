@@ -224,9 +224,10 @@ violation new; an additional identical violating import still counts as new.
 
 ## Agent skill
 
-Every wheel and source distribution includes the official `smelt` skill, its
-offline user guides and complete generated rule reference. No
-source checkout or documentation download is needed:
+The bundled skill uses the project's CLI for rule discovery. `smelt rules`
+shows which rules are active. `smelt explain <family>` lists what each rule
+detects and `smelt explain <rule>` shows examples and repair advice.
+These commands work offline.
 
 ```bash
 smelt skill install
@@ -237,15 +238,15 @@ smelt skill install --destination .codex/skills/smelt --force
 
 `--destination` is the exact skill directory, relative to the current directory
 or absolute; the default is `.agents/skills/smelt`. Installation does not require
-`smelt.yml`. It creates missing parents and writes a `VERSION` file identifying
-the installing CLI release. This is a project-local install by default; choose
-your agent's user-level skill directory explicitly if you want a global install.
+`smelt.yml`. It creates missing parents and writes only `SKILL.md` and a
+`VERSION` file identifying the installing CLI release. For a global install,
+choose your agent's user-level skill directory.
 
 An existing destination is an error unless `--force` is supplied. A forced update
 replaces the whole skill, including local edits and obsolete references, without
 changing sibling skills. It refuses linked destinations and existing paths that
-are not skill directories (a directory containing `SKILL.md`). The new bundle is
-copied before replacement, and a failed replacement restores the previous skill.
+are not skill directories (a directory containing `SKILL.md`). A failed
+replacement restores the previous skill.
 Keep project-specific additions in the project's own instructions.
 
 After upgrading `smelt-cli`, rerun the installation command with `--force` and the
