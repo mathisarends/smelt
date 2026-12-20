@@ -28,6 +28,7 @@ pub(crate) use exports::explicit_exports;
 mod frozen_collections;
 mod generic_syntax;
 mod headers;
+mod inline_dict_lookup;
 pub(in crate::checker) mod integrations;
 mod interface_docstrings;
 mod loop_collections;
@@ -62,7 +63,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 139] = [
+pub const PORTED: [&str; 140] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -111,6 +112,7 @@ pub const PORTED: [&str; 139] = [
     "idioms/loop-invariant-collection",
     "idioms/redundant-getattr",
     "idioms/conditional-dict-unpacking",
+    "idioms/inline-dict-lookup",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
     "typing/implicit-keyword-contract",
@@ -340,6 +342,7 @@ pub fn check(
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),
+        "idioms/inline-dict-lookup" => inline_dict_lookup::check(&input),
         "layout/module-docstring-convention" => headers::check_docstring(&input),
         "layout/definition-order" => definition_order::check(&input),
         "layout/callee-before-caller" => call_order::check(&input),

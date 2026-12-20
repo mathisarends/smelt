@@ -49,6 +49,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
 | [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |
 | [idioms/fallback-on-falsy-value](idioms/fallback-on-falsy-value.md) | idioms | explicit | warning |
+| [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit | hint |
 | [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit | hint |
 | [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit | hint |
 | [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | policy | hint |
