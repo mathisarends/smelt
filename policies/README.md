@@ -16,10 +16,10 @@ house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.30.0",
 ```
 
 The base reports every rule as an error. It also sets the style conventions,
-mirrored tests, module-level import cycles and deny-by-default third-party
-imports for layers. A project adds what only it knows: its roots, layers,
-package APIs and exception base. Three rules read that project policy, so the
-base cannot enable them:
+module-level import cycles and deny-by-default third-party imports for layers,
+so the project needs `version: 4`. A project adds what only it knows: its
+roots, test layout, layers, package APIs and exception base. Three rules read
+that project policy, so the base cannot enable them:
 
 ```yaml
 version: 4
@@ -29,6 +29,9 @@ project:
   source_roots: [.]
   root_packages: [app]
   test_roots: [tests]
+
+tests:
+  layout: mirror
 
 style:
   errors: {base: app.errors.AppError}
@@ -40,7 +43,8 @@ rules:
 ```
 
 The package API rules need `min_imports_to_bundle` and `min_importers_to_export`
-in `architecture.packages`. An entry in the project's own `style`, `tests` or
+in `architecture.packages`. `layout: mirror` runs `tests/misplaced-test` as an
+error. An entry in the project's own `style`, `tests` or
 `rules` replaces the base entry. Mappings such as `style.imports` merge key by
 key; lists replace.
 
@@ -51,7 +55,6 @@ key; lists replace.
 | Absolute imports | `style: {imports: {style: absolute}}` |
 | No postponed annotations | `style: {future_annotations: forbid}` and `rules: {typing/redundant-future-annotations: off}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` and `rules: {idioms/prefer-match-type-dispatch: off}` |
-| Tests organized by behavior | `tests: {layout: none}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {severity: error, max: 350}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return` and `typing/untyped-dict-field` |
 

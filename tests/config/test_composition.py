@@ -182,7 +182,7 @@ def test_repository_house_policy_activates_every_rule_it_names(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 4\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
@@ -195,7 +195,7 @@ def test_repository_house_policy_activates_every_rule_it_names(
     assert outcome.report.configuration_diagnostics == []
 
 
-def test_house_policy_warns_about_ambiguous_pytest_cases(
+def test_house_policy_reports_ambiguous_pytest_cases(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.syspath_prepend(str(_POLICIES))
@@ -243,10 +243,10 @@ def test_house_policy_warns_about_ambiguous_pytest_cases(
     findings = check(tmp_path).report.violations
 
     assert [(item.code, item.severity.value) for item in findings] == [
-        ("tests/missing-case-id", "warning"),
-        ("tests/redundant-parametrization", "warning"),
-        ("tests/parameter-dependent-branch", "warning"),
-        ("tests/bundled-exception-cases", "warning"),
+        ("tests/missing-case-id", "error"),
+        ("tests/redundant-parametrization", "error"),
+        ("tests/parameter-dependent-branch", "error"),
+        ("tests/bundled-exception-cases", "error"),
     ]
 
 
@@ -257,10 +257,10 @@ def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
         tmp_path,
         {
             "smelt.yml": """\
-                version: 3
+                version: 4
                 extends: pkg:house_policy/base.yml
                 project: {root_packages: [app]}
-                architecture: {layers: {inputs: {modules: [app]}}}
+                architecture: {layers: {inputs: {modules: [app], third_party: {allow: [pydantic]}}}}
                 """,
             "app/__init__.py": '''\
                 from pydantic import BaseModel, ConfigDict, Field
@@ -294,7 +294,7 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 4\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -324,9 +324,10 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
             "modeling/anonymous-dict-return",
         }
     } == {
+        "pydantic/prefer-model": "error",
         "idioms/conditional-dict-unpacking": "error",
-        "typing/implicit-keyword-contract": "warning",
-        "modeling/anonymous-dict-return": "warning",
+        "typing/implicit-keyword-contract": "error",
+        "modeling/anonymous-dict-return": "error",
     }
 
 
