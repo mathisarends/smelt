@@ -20,6 +20,7 @@ mod dict_returns;
 mod discriminators;
 mod domain_exceptions;
 mod durations;
+mod empty_response;
 mod enum_styles;
 mod exports;
 mod forbidden_comments;
@@ -42,6 +43,7 @@ mod redundant_comments;
 mod reexport_convention;
 mod route_contracts;
 mod router_names;
+mod routes;
 mod secret_settings;
 mod stateful_dataclasses;
 pub mod structure;
@@ -60,7 +62,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 135] = [
+pub const PORTED: [&str; 136] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -95,6 +97,7 @@ pub const PORTED: [&str; 135] = [
     "pydantic/prefer-secret-type",
     "dishka/redundant-provider",
     "fastapi-canon/contract-in-router",
+    "fastapi-canon/prefer-empty-response",
     "fastapi/missing-route-contract",
     "fastapi/redundant-router-name",
     "pydantic/forbidden-settings-default",
@@ -323,6 +326,7 @@ pub fn check(
         "pydantic/prefer-secret-type" => secret_settings::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
         "pydantic/prefer-model" => pydantic_models::check(&input),
+        "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),

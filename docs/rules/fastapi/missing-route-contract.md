@@ -1,19 +1,19 @@
 # fastapi/missing-route-contract
 
-A FastAPI route does not declare its operation_id, status_code or response_model.
+A plain FastAPI route does not declare its operation_id, status_code or response_model.
 
 - **Category:** fastapi
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Severity when active:** error
 - **Automatic fix:** none; repair by hand
-- **Guide:** Declare operation_id, status_code and response_model on every FastAPI route
+- **Guide:** Declare operation_id, status_code and response_model on published plain FastAPI routes (FastAPI Canon is exempt)
 - **Smell:** Generated clients depend on an operation ID, status or schema that no one wrote down.
-- **No smell:** A route that is not part of the published API; set include_in_schema=False.
+- **No smell:** A FastAPI Canon route or a route excluded from the published schema.
 - **Fix:** Add the missing arguments with the values the route has today, then change them on purpose.
 
 ## Why
 
-These three arguments are the part of the OpenAPI contract that generated clients depend on. FastAPI fills in what is missing: it builds the operation_id from the function name and path, uses status 200 and reads the response model from the return annotation. A refactoring of the function can then change the public API unnoticed. This opt-in convention asks for all three on the decorator, also when response_model repeats the return annotation: the decorator states the contract, the annotation serves the type checker. It reads the HTTP method decorators and api_route on an APIRouter from fastapi or fastapi_canon, or on a FastAPI application, that is assigned once in the module body. response_model=None counts as declared, while None for the other two leaves the default in place. With FastAPI Canon, response= declares the status and content, so only operation_id is needed beside it. Routes outside the schema (include_in_schema=False on the route or its router), decorators with a ** argument, add_api_route calls, websockets, routers imported from another module, router factories and tests are outside scope. The rule does not compare response_model with the return annotation and does not check that an operation_id is unique.
+Generated clients depend on the operation ID, success status and response schema. FastAPI normally derives the ID from the handler and route, defaults to HTTP 200 and infers the model from the return annotation. Refactoring a handler can then change its public API. This opt-in rule asks for all three arguments on HTTP method decorators and api_route on a plain fastapi.APIRouter or fastapi.FastAPI application assigned once at module scope. response_model=None explicitly disables inference. None for either other argument leaves its default in place. FastAPI Canon routers are exempt. Canon can derive an operation ID from the handler name and namespace or use a custom generator. Keep deliberate overrides such as a stable operation ID, a filtering response model or status 201. Routes outside the schema (include_in_schema=False on the route or router), decorators with a ** argument, add_api_route calls, websockets, imported routers, router factories and tests are outside scope. Smelt does not check ID uniqueness or suggest removing declarations.
 
 ## Bad
 

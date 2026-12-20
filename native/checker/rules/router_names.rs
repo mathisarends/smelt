@@ -1,4 +1,5 @@
 //! fastapi/redundant-router-name: a module's only FastAPI router has a name other than `router`.
+use super::routes::{CANON_ROUTERS, FASTAPI_ROUTERS};
 use super::{Finding, RuleInput};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, direct_import_bindings, qualified_name,
@@ -9,12 +10,6 @@ use ruff_python_ast::{Decorator, Expr, ModModule, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::json;
 
-pub(super) const CONSTRUCTORS: [&str; 4] = [
-    "fastapi.APIRouter",
-    "fastapi.routing.APIRouter",
-    "fastapi_canon.APIRouter",
-    "fastapi_canon.routing.api_router.APIRouter",
-];
 const NAME: &str = "router";
 
 struct Router<'a> {
@@ -73,12 +68,12 @@ fn only_router<'a>(
     let mut routers = module.body.iter().filter_map(|statement| {
         let (name, call) = assigned_call(statement)?;
         let constructor = qualified_name(&call.func, &imports)?;
-        CONSTRUCTORS
-            .contains(&constructor.as_str())
-            .then(|| Router {
-                name,
-                start: statement.start(),
-            })
+        (FASTAPI_ROUTERS.contains(&constructor.as_str())
+            || CANON_ROUTERS.contains(&constructor.as_str()))
+        .then(|| Router {
+            name,
+            start: statement.start(),
+        })
     });
     let router = routers.next()?;
     routers.next().is_none().then_some(router)

@@ -45,6 +45,7 @@
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [fastapi-canon/contract-in-router](fastapi-canon/contract-in-router.md) | fastapi-canon | explicit | warning |
+| [fastapi-canon/prefer-empty-response](fastapi-canon/prefer-empty-response.md) | fastapi-canon | explicit | warning |
 | [fastapi/missing-route-contract](fastapi/missing-route-contract.md) | fastapi | explicit | error |
 | [fastapi/redundant-router-name](fastapi/redundant-router-name.md) | fastapi | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
