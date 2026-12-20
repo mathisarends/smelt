@@ -8,12 +8,12 @@ A package that prefers validated models declares a TypedDict.
 - **Automatic fix:** none; repair by hand
 - **Guide:** Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts
 - **Smell:** An input contract relies on unvalidated dictionary fields.
-- **No smell:** Keep TypedDict for Unpack or an external mapping contract and record that reason locally.
+- **No smell:** Keep TypedDict for Unpack. Document external mapping requirements the checker cannot see.
 - **Fix:** Validate the input with a Pydantic model and preserve the external representation.
 
 ## Why
 
-A TypedDict declaration alone provides no runtime input validation. Enable this opt-in review in packages that own validated inputs. It recognizes top-level classes directly inheriting TypedDict and single-name assignments to the functional constructor from typing or typing_extensions, including unshadowed import aliases. It skips indirect bases, dataclasses, ordinary dictionaries and unresolved names. It cannot infer whether a consumer needs a mapping or validates elsewhere.
+A TypedDict declaration alone provides no runtime input validation. Enable this opt-in review in packages that own validated inputs. It recognizes top-level classes directly inheriting TypedDict and single-name assignments to the functional constructor from typing or typing_extensions, including unshadowed import aliases. It skips indirect bases, dataclasses, ordinary dictionaries and unresolved names. A production function with **kwargs: Unpack[Options] requires a TypedDict. The rule skips that declaration even when the consumer is outside the selected package. It follows direct imports, including aliases and qualified names, and accepts Unpack from typing or typing_extensions. Ambiguous bindings, re-exports and dynamic aliases do not establish a contract. Check other mapping requirements manually.
 
 ## Bad
 

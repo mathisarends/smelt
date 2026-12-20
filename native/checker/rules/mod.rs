@@ -57,7 +57,7 @@ use integrations::{
     dishka::providers,
     fastapi::{route_contracts, router_names},
     fastapi_canon::empty_response,
-    pydantic::{models, settings},
+    pydantic::settings,
 };
 use ruff_text_size::TextSize;
 use serde_json::Value;
@@ -328,7 +328,6 @@ pub fn check(
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
-        "pydantic/prefer-model" => models::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),

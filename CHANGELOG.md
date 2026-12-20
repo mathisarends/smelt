@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) skips a
+  TypedDict used in a resolved `**kwargs: Unpack[Options]` annotation, including
+  consumers outside the package where the rule is enabled.
+
 - Browse [library rules](docs/integrations/README.md) with `smelt rules --integrations`.
   The default family overview and `init --maintainability` omit unconfigured
   integrations. `rules --unconfigured` uses parsed source and test imports to

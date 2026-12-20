@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import codes_at, violations, write_project
+from tests.helpers import MEMBER_BOUNDARIES, codes_at, violations, write_project
 
 
 def test_only_selected_input_packages_review_typed_dicts(tmp_path: Path) -> None:
@@ -60,3 +60,120 @@ def test_shadowed_and_foreign_constructors_stay_quiet(tmp_path: Path) -> None:
         },
     )
     assert violations(root, CheckOptions(select=("pydantic/prefer-model",))) == []
+
+
+def test_keyword_contracts_exempt_only_the_resolved_declarations(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app]}
+                overrides:
+                  - match: app.inputs
+                    rules: {pydantic/prefer-model: hint}
+                """,
+            "app/__init__.py": "",
+            "app/inputs/__init__.py": "",
+            "app/inputs/options.py": """\
+                from typing import TypedDict, Unpack
+                class RunOptions(TypedDict, total=False):
+                    timeout: float
+                class UserInput(TypedDict):
+                    name: str
+                Local = TypedDict("Local", {"retry": bool})
+                def send(**fields: Unpack[Local]): ...
+                Remote = TypedDict("Remote", {"path": str})
+                """,
+            "app/inputs/other.py": """\
+                from typing import TypedDict
+                class RunOptions(TypedDict): ...
+                """,
+            "app/agent.py": """\
+                from typing import Unpack as Expand
+                import typing_extensions as te
+                from app.inputs.options import RunOptions as Options
+                from .inputs import options as opts
+                def run(**options: Expand[Options]): ...
+                class Agent:
+                    async def call(self, **kw: te.Unpack[opts.Remote]): ...
+                """,
+        },
+    )
+    assert codes_at(violations(root)) == [
+        ("pydantic/prefer-model", "app/inputs/options.py", 4),
+        ("pydantic/prefer-model", "app/inputs/other.py", 2),
+    ]
+
+
+def test_uncertain_or_non_keyword_uses_do_not_exempt_declarations(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": """\
+                from typing import TypedDict
+                class Options(TypedDict): ...
+                """,
+            "app/other.py": """\
+                from app import Options
+                from typing import Unpack
+                from other import Unpack as Foreign
+                def regular(arg: Unpack[Options], *args: Unpack[Options]): ...
+                def unrelated(**kw: Foreign[Options]): ...
+                def unknown(**kw: Unpack[missing.Options]): ...
+                """,
+            "app/rebound.py": """\
+                from app import Options
+                from typing import Unpack
+                Options = another
+                def send(**kw: Unpack[Options]): ...
+                """,
+            "app/shadow.py": """\
+                from app import Options
+                from typing import Unpack
+                def outer(Unpack):
+                    def send(**kw: Unpack[Options]): ...
+                """,
+        },
+    )
+    assert codes_at(
+        violations(root, CheckOptions(select=("pydantic/prefer-model",)))
+    ) == [
+        ("pydantic/prefer-model", "app/__init__.py", 2),
+    ]
+
+
+def test_workspace_keeps_same_named_contracts_separate(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            **MEMBER_BOUNDARIES,
+            "packages/core/src/core/model.py": """\
+                from typing import TypedDict
+                class Options(TypedDict): ...
+                """,
+            "services/api/src/api/model.py": """\
+                from typing import TypedDict
+                class Options(TypedDict): ...
+                """,
+            "services/api/src/api/http.py": """\
+                import core.model
+                from typing_extensions import Unpack
+                def run(**fields: "Unpack[core.model.Options]"): ...
+                """,
+        },
+    )
+    selected = CheckOptions(select=("pydantic/prefer-model",))
+    assert codes_at(violations(root, selected)) == [
+        ("pydantic/prefer-model", "services/api/src/api/model.py", 2),
+    ]
+    write_project(root, {"services/api/src/api/http.py": "import core.model\n"})
+    assert codes_at(violations(root, selected)) == [
+        ("pydantic/prefer-model", "packages/core/src/core/model.py", 2),
+        ("pydantic/prefer-model", "services/api/src/api/model.py", 2),
+    ]
