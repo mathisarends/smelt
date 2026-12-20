@@ -56,11 +56,6 @@ def test_a_route_declares_its_contract(tmp_path: Path) -> None:
             "operation_id=None, status_code=None, response_model=None",
             ["operation_id", "status_code"],
         ),
-        ("response=CanonResponse.empty()", ["operation_id"]),
-        (
-            "operation_id='create_task', response=None",
-            ["status_code", "response_model"],
-        ),
         (
             "include_in_schema=True, operation_id='create_task', status_code=201",
             ["response_model"],
@@ -82,7 +77,6 @@ def test_only_missing_declarations_are_named(
 @pytest.mark.parametrize(
     "source",
     [
-        HEADER.replace("fastapi", "fastapi_canon") + BARE,
         "from fastapi import FastAPI\nrouter = FastAPI()\n" + BARE,
         "import fastapi as api\nrouter: api.APIRouter = api.APIRouter()\n" + BARE,
         HEADER + BARE.replace("post(", "api_route("),
@@ -101,6 +95,62 @@ def test_every_decorator_of_an_endpoint_is_a_route(tmp_path: Path) -> None:
     assert [finding.line for finding in violations(root, OPTIONS)] == [3, 4]
 
 
+def test_canon_inference_and_explicit_overrides_are_both_valid(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        from fastapi import status
+        from fastapi_canon import APIRouter, CanonResponse
+
+        router = APIRouter(prefix="/sessions")
+
+        @router.post("/{session_id}/star")
+        async def star_session(session_id: UUID) -> SessionResponse: ...
+
+        @router.post("", status_code=status.HTTP_201_CREATED)
+        async def create_session() -> SessionResponse: ...
+
+        @router.delete("/{session_id}", response=CanonResponse.empty())
+        async def delete_session(session_id: UUID) -> None: ...
+
+        @router.get("/{session_id}", operation_id="get_session")
+        async def get_session_by_id(session_id: UUID) -> SessionResponse: ...
+
+        @router.get("", response_model=PublicSessions)
+        def list_sessions() -> InternalSessions: ...
+
+        @router.get("/export", response_model=None)
+        def export_sessions() -> Export: ...
+        """,
+    )
+
+    assert violations(root, OPTIONS) == []
+
+
+def test_only_plain_fastapi_decorators_require_metadata(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        import fastapi_canon as canon
+        from fastapi_canon.routing.api_router import APIRouter as CanonRouter
+        from fastapi import APIRouter, FastAPI
+
+        sessions = canon.APIRouter(namespace="sessions")
+        custom = CanonRouter(generate_unique_id_function=make_id)
+        plain = APIRouter()
+        app = FastAPI()
+
+        @sessions.get("/")
+        @custom.get("/")
+        @plain.get("/")
+        @app.get("/")
+        def read() -> SessionResponse: ...
+        """,
+    )
+
+    assert [finding.line for finding in violations(root, OPTIONS)] == [12, 13]
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -111,10 +161,6 @@ def test_every_decorator_of_an_endpoint_is_a_route(tmp_path: Path) -> None:
         pytest.param(
             _route("operation_id='create_task', status_code=204, response_model=None"),
             id="declared-without-a-body",
-        ),
-        pytest.param(
-            _route("operation_id='create_task', response=CanonResponse.empty()"),
-            id="canon-response",
         ),
         pytest.param(_route("include_in_schema=False"), id="hidden-route"),
         pytest.param(_route("include_in_schema=DEBUG"), id="conditionally-hidden"),

@@ -45,6 +45,7 @@
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [fastapi-canon/contract-in-router](fastapi-canon/contract-in-router.md) | fastapi-canon | explicit | warning |
+| [fastapi-canon/prefer-empty-response](fastapi-canon/prefer-empty-response.md) | fastapi-canon | explicit | warning |
 | [fastapi/missing-route-contract](fastapi/missing-route-contract.md) | fastapi | explicit | error |
 | [fastapi/redundant-router-name](fastapi/redundant-router-name.md) | fastapi | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
@@ -101,6 +102,7 @@
 | [pydantic/forbidden-settings-default](pydantic/forbidden-settings-default.md) | pydantic | explicit | warning |
 | [pydantic/prefer-model](pydantic/prefer-model.md) | pydantic | explicit | hint |
 | [pydantic/prefer-secret-type](pydantic/prefer-secret-type.md) | pydantic | explicit | warning |
+| [tests/bundled-exception-cases](tests/bundled-exception-cases.md) | tests | explicit | hint |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
 | [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
 | [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |

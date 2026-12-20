@@ -169,7 +169,7 @@ pub fn parameter_branches<'a>(
 }
 
 /// Direct `pytest.mark.parametrize` argument names that the test also declares.
-fn parametrized_names<'a>(test: &TestFunction<'a>) -> HashSet<&'a str> {
+pub fn parametrized_names<'a>(test: &TestFunction<'a>) -> HashSet<&'a str> {
     let declared: HashSet<&str> = test
         .node
         .parameters

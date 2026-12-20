@@ -1520,7 +1520,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 135
+        assert len(set(codes)) == len(codes) == 137
         assert "docs/excess-document-words" in codes
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))

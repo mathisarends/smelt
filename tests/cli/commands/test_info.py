@@ -276,11 +276,30 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
     unused = next(line for line in queue if line.startswith("not used here"))
     assert "dishka/redundant-provider" in listed
     assert "fastapi-canon/contract-in-router" not in listed
+    assert "fastapi-canon/prefer-empty-response (fastapi_canon)" in unused
     assert "fastapi-canon/contract-in-router (fastapi_canon)" in unused
     assert "pydantic/prefer-secret-type (pydantic or pydantic_settings)" in unused
     assert found["dishka/redundant-provider"]["framework_imported"] is True
     assert found["pydantic/prefer-model"]["framework_imported"] is False
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
+
+
+def test_canon_import_alone_does_not_recommend_plain_route_contracts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "from fastapi_canon import APIRouter as Router\n",
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["rules", "--unconfigured", "--counts", "--format", "json"]) == 0
+    found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
+    assert found["fastapi/missing-route-contract"]["framework_imported"] is False
+    assert found["fastapi-canon/prefer-empty-response"]["framework_imported"] is True
 
 
 def test_counts_require_the_unconfigured_listing(

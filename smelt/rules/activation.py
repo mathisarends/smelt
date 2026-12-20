@@ -254,7 +254,8 @@ POLICIES = {
 
 FRAMEWORK_IMPORTS = {
     "fastapi-canon/contract-in-router": frozenset({"fastapi_canon"}),
-    "fastapi/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
+    "fastapi-canon/prefer-empty-response": frozenset({"fastapi_canon"}),
+    "fastapi/missing-route-contract": frozenset({"fastapi"}),
     "fastapi/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
     "dishka/redundant-provider": frozenset({"dishka"}),
     "pydantic/prefer-model": frozenset({"pydantic"}),
