@@ -5,6 +5,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from smelt.config.extensions import ExtensionSource
     from smelt.config.models import SmeltConfig
 
 
@@ -13,6 +14,7 @@ def effective_coverage(
     facts: dict[str, Any],
     *,
     include_inventory: bool = False,
+    extensions: tuple[ExtensionSource, ...] = (),
 ) -> dict[str, Any]:
     project = config.project
     architecture = config.architecture
@@ -23,7 +25,7 @@ def effective_coverage(
             or any(member.governs_architecture for member in config.members.values())
         ),
         **{key: facts[key] for key in _SUMMARY},
-        "policy_hash": policy_hash(config),
+        "policy_hash": policy_hash(config, extensions=extensions),
         "rules": config.model_dump(mode="json")["rules"],
         "root_packages": list(project.root_packages),
         "source_roots": list(project.source_roots),
@@ -100,8 +102,14 @@ def effective_coverage(
     return report
 
 
-def policy_hash(config: SmeltConfig) -> str:
+def policy_hash(
+    config: SmeltConfig, *, extensions: tuple[ExtensionSource, ...] = ()
+) -> str:
     policy = config.model_dump(mode="json")
+    if extensions:
+        policy["extension_sources"] = extensions
+    elif not config.extensions:
+        policy.pop("extensions", None)
     if not config.structure.canonical_exports:
         policy["architecture"].pop("canonical_exports", None)
     if config.architecture.import_graph.type_checking_cycles == "include":

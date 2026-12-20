@@ -18,6 +18,7 @@ const OUTDATED_VERSION: &str = "versions 1 and 2 are no longer read; run `smelt 
 
 /// A validated configuration and where its values came from.
 pub struct LoadedConfig {
+    pub plans: Vec<crate::checker::project_rules::Plan>,
     pub config: Value,
     pub path: PathBuf,
     pub warnings: Vec<Issue>,
@@ -154,7 +155,10 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         warnings
     };
     shown.extend(misplaced);
+    let plans = super::extensions::load(&root, &mut config, &mut composed.files)
+        .map_err(|message| ConfigError::one("extensions", message, &name))?;
     Ok(LoadedConfig {
+        plans,
         config,
         path: path.to_path_buf(),
         warnings: shown,
@@ -430,6 +434,7 @@ pub fn dump_model(config: &Value) -> Value {
             "__structure__",
             "__workspace_packages__",
             "__rule_layers__",
+            "__extension_sources__",
             "__workspace_base__",
             "__ignore_keys__",
         ] {

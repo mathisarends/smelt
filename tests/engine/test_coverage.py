@@ -51,6 +51,7 @@ def test_unused_additive_options_preserve_released_policy_hashes(
     legacy["architecture"].pop("members")
     legacy["architecture"]["layers"]["domain"].pop("modules")
     legacy.pop("members")
+    legacy.pop("extensions")
     legacy["project"].pop("workspace")
     expected = (
         "sha256:"

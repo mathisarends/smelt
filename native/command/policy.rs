@@ -5,16 +5,16 @@
 //! the Python CLI reports it instead.
 use super::finding::Severity;
 use super::validate::Inventory;
+pub(crate) use crate::checker::CatalogRule as Rule;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared};
 use crate::checker::config::{models::TEST_PARAMETERS, override_priority};
 use crate::checker::patterns::ModulePattern;
-use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const STRICT_COVERAGE: &str = "architecture/uncovered-source";
 const ALL_RULES: &str = "ALL";
-const CATEGORIES: [&str; 15] = [
+const CATEGORIES: [&str; 16] = [
     "architecture",
     "api",
     "layout",
@@ -29,6 +29,7 @@ const CATEGORIES: [&str; 15] = [
     "pydantic",
     "tests",
     "docs",
+    "project",
     "meta",
 ];
 /// The limit option and the rule code of each rule that takes a `max`.
@@ -91,19 +92,6 @@ const ROOT_LIMITS: [&str; 3] = [
     "docs/excess-instruction-words",
 ];
 
-/// One catalog entry of `smelt/rules/catalog.json`.
-#[derive(Deserialize)]
-pub struct Rule {
-    pub code: String,
-    pub name: String,
-    pub category: String,
-    pub default_severity: String,
-    pub enabled_by_default: bool,
-    pub scope: String,
-    #[serde(default)]
-    pub summary: String,
-}
-
 impl Rule {
     pub fn default_severity(&self) -> Severity {
         Severity::parse(&self.default_severity).unwrap_or(Severity::Error)
@@ -117,8 +105,7 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    pub fn load(text: &str) -> Option<Self> {
-        let rules: Vec<Rule> = serde_json::from_str(text).ok()?;
+    pub fn new(rules: Vec<Rule>) -> Self {
         let mut codes = HashMap::new();
         for rule in &rules {
             codes.insert(rule.code.clone(), rule.code.clone());
@@ -126,7 +113,7 @@ impl Catalog {
         for rule in &rules {
             codes.insert(rule.name.clone(), rule.code.clone());
         }
-        Some(Self { rules, codes })
+        Self { rules, codes }
     }
 
     pub fn by_code(&self, code: &str) -> Option<&Rule> {

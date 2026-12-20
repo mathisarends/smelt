@@ -107,6 +107,7 @@ Run `smelt check --fail-on warning` in CI. See [integrations](docs/integrations.
 | 6 | [Scaling the policy](docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
 Reference: [configuration](docs/configuration.md), [rule catalog](docs/rules/README.md),
+[project rules](docs/project-rules.md),
 [CLI](docs/cli.md), [all docs](docs/README.md), [changelog](CHANGELOG.md),
 [contributing](CONTRIBUTING.md).
 

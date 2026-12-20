@@ -17,6 +17,7 @@ from smelt.config.errors import (
     ConfigError,
     ConfigIssue,
 )
+from smelt.config.extensions import ExtensionSource, extension_files
 from smelt.config.models import RuleSetting, SmeltConfig
 from smelt.config.policy_format import expand_policy
 from smelt.config.source import SourceStore
@@ -80,6 +81,7 @@ class LoadedConfig:
     warnings: tuple[ConfigIssue, ...] = ()
     source: SourceStore | None = None
     inputs: tuple[Path, ...] = ()
+    extensions: tuple[ExtensionSource, ...] = ()
     origins: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
     )
@@ -299,12 +301,17 @@ def _load_selected(
             ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
             for issue in warnings
         )
+    extensions = extension_files(path, config.extensions, view)
     return LoadedConfig(
         config=config,
         path=path,
         warnings=(*warnings, *misplaced),
         source=store,
-        inputs=tuple(composed.files),
+        inputs=(*composed.files, *extensions),
+        extensions=tuple(
+            ExtensionSource(file.relative_to(path.parent).as_posix(), text)
+            for file, text in extensions.items()
+        ),
         origins=types.MappingProxyType(composed.origins),
         member=member,
         rule_sources=tuple(composed.rule_sources),

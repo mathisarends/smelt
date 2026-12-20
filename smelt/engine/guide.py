@@ -93,7 +93,7 @@ def build_guide(
 ) -> Guide:
     ctx, _ = governing_view(ctx, target)
     info = target_info(ctx.model, target)
-    settings = settings or RuleSettings(build_rule_set(), loaded)
+    settings = settings or RuleSettings(build_rule_set(loaded), loaded)
     rules = settings.rules
     test_path = (
         target.path if target.kind is TargetKind.TEST else _mirrored_test(ctx, target)

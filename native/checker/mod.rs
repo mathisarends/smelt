@@ -10,6 +10,7 @@ mod files;
 mod meta;
 pub(crate) mod patterns;
 pub(crate) mod profile;
+pub(crate) mod project_rules;
 pub(crate) mod renames;
 mod rule_policy;
 mod rules;
@@ -19,7 +20,7 @@ mod source;
 mod suppressions;
 mod symbols;
 pub(crate) mod vfs;
-mod violation;
+pub(crate) mod violation;
 
 use analysis::architecture::{ArchitectureModel, Scope};
 use analysis::facade_usage::FacadeUsage;
@@ -45,7 +46,8 @@ use rules::testing::{self, TEST_RULES, TestProject};
 use rules::{CONFIG_ONLY_RULES, TEST_SOURCE_RULES};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use settings::{CatalogRule, Settings};
+pub(crate) use settings::CatalogRule;
+use settings::Settings;
 use snapshot::Snapshot;
 use source::ParsedSource;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -56,7 +58,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use suppressions::Suppression;
 use violation::Violation;
 
-pub(crate) const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
+const CATALOG: &str = include_str!("../../smelt/rules/catalog.json");
 const ANALYSIS_STACK_BYTES: usize = 256 * 1024 * 1024;
 /// The strict-coverage guard, which ignores and suppressions cannot hide.
 /// Meta findings about the configuration rather than a file's findings.
@@ -376,6 +378,22 @@ pub fn serve_symbols() -> i32 {
     }
 }
 
+pub fn serve_project_rules() -> i32 {
+    let output = project_rules::metadata().unwrap_or_else(|error| json!({"error": error}));
+    if write_output(&output.to_string()).is_err() {
+        2
+    } else {
+        0
+    }
+}
+
+pub(crate) fn catalog(plans: &[project_rules::Plan]) -> Result<Vec<CatalogRule>, String> {
+    let mut rules: Vec<CatalogRule> =
+        serde_json::from_str(CATALOG).map_err(|error| error.to_string())?;
+    rules.extend(plans.iter().map(CatalogRule::from));
+    Ok(rules)
+}
+
 /// Load one configuration and print it, or its error, as JSON.
 pub fn serve_config(path: &Path) -> i32 {
     let description = match config::load::load_config(path) {
@@ -580,8 +598,7 @@ fn check_files(
     configuration_findings: bool,
     with_rules: bool,
 ) -> Result<Outcome, Failure> {
-    let catalog: Vec<CatalogRule> =
-        serde_json::from_str(CATALOG).map_err(|error| error.to_string())?;
+    let catalog = catalog(&request.plans)?;
     let contracts = profile::time("resolve contracts", || Contracts::resolve(request, &files))?;
     let settings = Settings::new(&catalog, request);
     let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
@@ -663,6 +680,19 @@ fn check_files(
     let (structure_rules, file_rules): (Vec<&CatalogRule>, Vec<&CatalogRule>) = other_rules
         .into_iter()
         .partition(|rule| STRUCTURE_RULES.contains(&rule.code.as_str()));
+    let (project_rules, file_rules): (Vec<_>, Vec<_>) = file_rules
+        .into_iter()
+        .partition(|rule| rule.category == "project");
+    let plans: Vec<_> = project_rules
+        .into_iter()
+        .filter_map(|rule| {
+            request
+                .plans
+                .iter()
+                .find(|plan| plan.code == rule.code)
+                .map(|plan| (rule, plan))
+        })
+        .collect();
     let analysis = Analysis {
         active: &file_rules,
         project: rules::Project {
@@ -823,6 +853,13 @@ fn check_files(
             ArchitectureModel::combine(&request.architecture, roots, &files, root_packages, parts)
         };
         drop(model_span);
+        if !plans.is_empty() {
+            outcomes.par_extend(source_pairs.par_iter().map(|(source, parsed)| {
+                let info = model.info(&source.module);
+                let layer = info.as_ref().and_then(|info| info.layer.as_deref());
+                project_rules::check(&plans, source, parsed, layer, &files, &analysis)
+            }));
+        }
         // The features each architecture found, by workspace member; "" is the root.
         let features: Vec<(String, Vec<String>)> = if model.parts().is_empty() {
             vec![(
