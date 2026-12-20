@@ -18,6 +18,7 @@ api/prefer-facade-import app/client_copy.py:8:1 hint import these names from the
 api/prefer-facade-import app/client_copy.py:9:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import app/nested/deep/mod_copy.py:1:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/Upper/test_case_copy.py:1:1 hint fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/helpers_copy.py:1:1 hint fix import these names from the existing app.sub package API
 architecture/uncovered-source app/__init__.py:None:None error app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client.py:None:None error app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
 architecture/uncovered-source app/client_copy.py:None:None error app/client_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.

@@ -4,8 +4,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.analysis.errors import AnalysisError
 from smelt.config import load_config
 from smelt.config.errors import ConfigError
+from smelt.engine.check import CheckOptions
 from smelt.engine.guide import build_guide, resolve_guide_target
 from smelt.engine.native_core import project_context
 from tests.helpers import check, violations, write_project
@@ -231,10 +233,41 @@ def test_forbid_reports_interfaces_too(tmp_path: Path) -> None:
     ]
 
 
-def test_an_interface_in_a_test_module_keeps_its_contract(tmp_path: Path) -> None:
-    _project(tmp_path, {"tests/test_ports.py": PORT}, config=INTERFACES)
+@pytest.mark.parametrize("path", ["tests/test_ports.py", "tests/ports.py"])
+def test_an_interface_in_a_test_module_keeps_its_contract(
+    tmp_path: Path, path: str
+) -> None:
+    _project(tmp_path, {path: PORT}, config=INTERFACES)
 
     assert _found(tmp_path) == []
+
+
+def test_test_support_obeys_the_docstring_policy_without_import_rules(
+    tmp_path: Path,
+) -> None:
+    _project(
+        tmp_path,
+        {
+            "tests/lifecycles.py": 'def released_on_exit(gate):\n    """Set the gate on exit."""\n    gate.set()\n'
+        },
+        config=INTERFACES,
+    )
+
+    [finding] = violations(tmp_path, CheckOptions(paths=("tests/lifecycles.py",)))
+
+    assert (finding.code, finding.path, finding.line, finding.source_module) == (
+        "layout/forbidden-docstring",
+        "tests/lifecycles.py",
+        2,
+        None,
+    )
+
+
+def test_unparseable_test_support_cannot_pass_a_docstring_check(tmp_path: Path) -> None:
+    _project(tmp_path, {"tests/fakes.py": "def broken(:\n"}, config=INTERFACES)
+
+    with pytest.raises(AnalysisError, match=r"^tests/fakes\.py:1: syntax error:"):
+        check(tmp_path)
 
 
 REQUIRED = "rules: {layout/missing-interface-docstring: warning}\n"

@@ -315,16 +315,8 @@ def build_briefing(
             for name, detail in rule_details.items()
             if target.document.applies(name) and detail["severity"] != "off"
         }
+    if target.kind in (TargetKind.DOCUMENT, TargetKind.TEST):
         rules = {name: rules[name] for name in rule_details}
-    if target.kind is TargetKind.TEST:
-        rule_details = {
-            name: detail
-            for name, detail in rule_details.items()
-            if detail["scope"] == "test"
-        }
-        rules = {
-            name: severity for name, severity in rules.items() if name in rule_details
-        }
     if info and (info.central or info.kind is ModuleKind.SHARED):
         cross_feature = "none (must not import features)"
     elif exempt:

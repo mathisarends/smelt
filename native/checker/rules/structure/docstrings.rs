@@ -45,7 +45,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         .map(|(file, parsed)| (*file, *parsed, false))
         .chain(
             context
-                .tests
+                .test_sources
                 .iter()
                 .map(|(file, parsed)| (*file, *parsed, true)),
         )
@@ -61,7 +61,7 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     if governed.is_empty() {
         return Vec::new();
     }
-    let project = Project::new(context.sources, context.tests);
+    let project = Project::new(context.sources, context.test_sources);
     governed
         .into_iter()
         .flat_map(|(file, parsed, test)| check_file(context, &project, (file, parsed), test))

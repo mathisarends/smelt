@@ -125,16 +125,17 @@ def test_other_comments_and_strings_are_not_tool_suppressions(
     assert violations(tmp_path, TOOL_REASON) == []
 
 
-def test_test_modules_are_checked(tmp_path: Path) -> None:
+@pytest.mark.parametrize("path", ["tests/test_api.py", "tests/fakes.py"])
+def test_test_modules_are_checked(tmp_path: Path, path: str) -> None:
     _project(
         tmp_path,
         "def test_fetch():\n    assert fetch()  # type: ignore[no-untyped-call]\n",
-        path="tests/test_api.py",
+        path=path,
     )
     [finding] = violations(tmp_path, TOOL_REASON)
     assert (finding.code, finding.path, finding.line, finding.source_module) == (
         "meta/missing-tool-suppression-reason",
-        "tests/test_api.py",
+        path,
         2,
         None,
     )

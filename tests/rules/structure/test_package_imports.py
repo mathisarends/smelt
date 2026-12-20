@@ -23,6 +23,7 @@ CLIENT = (
     "test_path",
     [
         "tests/test_observation.py",
+        "tests/builders.py",
         "backend/tests/conftest.py",
         "app/observation/tests/test_observation.py",
     ],
@@ -233,6 +234,13 @@ def test_missing_private_or_uncertain_exports_are_preserved(
 def test_explicit_public_exports_are_supported(tmp_path: Path, exports: str) -> None:
     [finding] = violations(_project(tmp_path, exports=exports), OPTIONS)
     assert finding.code == "api/prefer-facade-import"
+
+
+def test_test_support_initializers_keep_their_imports(tmp_path: Path) -> None:
+    root = _project(tmp_path, client="")
+    write_project(root, {"tests/__init__.py": CLIENT})
+
+    assert violations(root, OPTIONS) == []
 
 
 def test_internal_imports_do_not_route_through_their_own_initializer(

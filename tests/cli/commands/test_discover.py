@@ -16,6 +16,58 @@ GATEWAY = FIXTURES / "gateway"
 
 
 class TestContext:
+    def test_test_support_shows_only_applicable_conventions(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        write_project(
+            tmp_path,
+            {
+                "smelt.yml": """\
+                    version: 4
+                    project: {root_packages: [app], test_roots: [tests]}
+                    style: {docstrings: interfaces, comments: forbid}
+                    rules:
+                      meta/missing-tool-suppression-reason: error
+                      api/prefer-facade-import: warning
+                      tests/private-access: error
+                      layout/definition-order: error
+                    """,
+                "app/__init__.py": "",
+                "tests/lifecycles.py": "# Wake the waiter.\n",
+            },
+        )
+        monkeypatch.chdir(tmp_path)
+        paths = ("tests/lifecycles.py", "tests/planned.py")
+        expected = {
+            "layout/forbidden-comment",
+            "layout/forbidden-docstring",
+            "meta/missing-tool-suppression-reason",
+            "api/prefer-facade-import",
+        }
+
+        code, out, err = run_cli(capsys, "context", paths[0])
+        assert (code, err) == (0, "")
+        assert "Write no comments" in out
+        assert "Write docstrings only on Protocols" in out
+        assert "Give every noqa" in out
+
+        code, out, err = run_cli(
+            capsys, "context", *paths, "--guide", "--format", "json"
+        )
+        assert (code, err) == (0, "")
+        for guide in json.loads(out):
+            assert {entry["rule"] for entry in guide["rules"]} == expected
+            assert all(entry["applies_to"] == "tests" for entry in guide["rules"])
+
+        code, out, err = run_cli(capsys, "context", paths[0], "--format", "json")
+        assert (code, err) == (0, "")
+        brief = json.loads(out)
+        assert set(brief["rules"]) == expected
+        assert brief["violations"]["rules"] == ["layout/forbidden-comment"]
+
     def test_verbose_test_path_shows_only_test_rules(
         self,
         tmp_path: Path,
