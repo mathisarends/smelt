@@ -16,16 +16,58 @@ use std::collections::{HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::thread::JoinHandle;
 
 const SUFFIXES: [&str; 2] = [".pyi", ".py"];
 
 /// The search path of the interpreter that requested this run, when it sent one.
 static REQUESTED: OnceLock<Vec<PathBuf>> = OnceLock::new();
 
+/// An interpreter that is still being asked for its search path.
+static PENDING: Mutex<Option<Answer>> = Mutex::new(None);
+/// Whether an asked interpreter did not answer, so the core's own path was read.
+static UNANSWERED: AtomicBool = AtomicBool::new(false);
+
+/// An interpreter's search path, `None` when it did not answer.
+pub type Answer = JoinHandle<Option<Vec<PathBuf>>>;
+
 /// Read installed packages from `entries` for the rest of this process.
 pub fn use_search_path(entries: Vec<PathBuf>) {
     let _ = REQUESTED.set(entries);
+}
+
+/// Read installed packages from the path `answer` gives, waiting for it only
+/// when a package is first read.
+pub fn await_search_path(answer: Answer) {
+    if let Ok(mut pending) = PENDING.lock() {
+        *pending = Some(answer);
+    }
+}
+
+/// Whether an awaited interpreter did not answer; the check then read the
+/// core's own search path and its findings must not be reported.
+pub fn search_path_unanswered() -> bool {
+    UNANSWERED.load(Ordering::Relaxed)
+}
+
+/// The requesting interpreter's search path, once it is known.
+fn requested() -> Option<&'static Vec<PathBuf>> {
+    if let Some(entries) = REQUESTED.get() {
+        return Some(entries);
+    }
+    // The lock is held while waiting, so every reader gets the same answer.
+    let mut pending = PENDING.lock().ok()?;
+    if let Some(answer) = pending.take() {
+        match answer.join().ok().flatten() {
+            Some(entries) => {
+                let _ = REQUESTED.set(entries);
+            }
+            None => UNANSWERED.store(true, Ordering::Relaxed),
+        }
+    }
+    REQUESTED.get()
 }
 
 /// The file of an installed package in the first search path entry that holds it.
@@ -34,7 +76,7 @@ pub fn use_search_path(entries: Vec<PathBuf>) {
 /// client searches what its own interpreter would: `PYTHONPATH`, then the
 /// environment that holds this executable. Nothing is imported.
 pub fn locate(package: &str, file: &str) -> Option<PathBuf> {
-    let entries = match REQUESTED.get() {
+    let entries = match requested() {
         Some(requested) => requested.clone(),
         None => own_search_path(),
     };
@@ -416,7 +458,7 @@ fn module_statements(tree: &ModModule) -> Vec<(&Stmt, bool)> {
 
 /// The directories an interpreter of the project's environments would import from.
 fn search_path(project_root: &Path) -> Vec<PathBuf> {
-    if let Some(requested) = REQUESTED.get() {
+    if let Some(requested) = requested() {
         return requested.clone();
     }
     let mut prefixes = Vec::new();

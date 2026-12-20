@@ -25,6 +25,7 @@ pub(crate) mod violation;
 use analysis::architecture::{ArchitectureModel, Scope};
 use analysis::facade_usage::FacadeUsage;
 use analysis::imports::ImportIndex;
+pub(crate) use analysis::installed::{await_search_path, search_path_unanswered};
 use analysis::python_target::PythonTargets;
 use analysis::test_syntax::{self, TestModule};
 use config::Request;

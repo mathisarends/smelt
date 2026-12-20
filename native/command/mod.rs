@@ -21,7 +21,7 @@ mod validate;
 use crate::checker::config::load::{LoadedConfig, load_config, rule_layers};
 use crate::checker::config::paths;
 use crate::checker::config::workspace::member_directories;
-use crate::checker::{check_loaded, profile, vfs};
+use crate::checker::{await_search_path, check_loaded, profile, search_path_unanswered, vfs};
 use args::{Args, Format};
 use finding::{Finding, Severity};
 use policy::{Catalog, Policy, Resolved, Rule};
@@ -454,7 +454,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let active = policy
         .active(&select, &ignore)
         .map_err(|()| "invalid strict coverage")?;
-    // Python startup can modify sys.path through .pth files and sitecustomize.
+    // Python startup can modify sys.path through .pth files and sitecustomize,
+    // so the interpreter names the path the installed packages are read from.
     let structure = &loaded.config["__structure__"];
     if active
         .iter()
@@ -472,7 +473,12 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
                     .is_some_and(|packages| !packages.is_empty())
             })
     {
-        return Err("installed package re-exports that need Python's search path");
+        // The interpreter starts while the check reads and parses the project.
+        let answer = std::thread::Builder::new()
+            .name("interpreter".to_owned())
+            .spawn(|| profile::time("interpreter search path", crate::search_path))
+            .map_err(|_| "an interpreter that cannot be asked for its search path")?;
+        await_search_path(answer);
     }
     let comparison = match &staged {
         Some(staged) => {
@@ -514,6 +520,9 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         baseline,
     )
     .ok_or("an analysis error")?;
+    if search_path_unanswered() {
+        return Err("installed package re-exports without an interpreter's search path");
+    }
     let _span = profile::span("report");
     if !outcome.ownership_issues.is_empty() {
         return Err("unverified canonical exports");

@@ -4,7 +4,7 @@ use std::env;
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process::{self, Command, Stdio};
 
 mod checker;
 mod command;
@@ -48,6 +48,25 @@ fn python() -> io::Result<PathBuf> {
     Err(io::Error::other(
         "cannot find the Python environment beside smelt; set SMELT_PYTHON",
     ))
+}
+
+/// `sys.path` of the interpreter the Python CLI runs in, started as `direct`
+/// starts it; `None` when that interpreter does not answer.
+fn search_path() -> Option<Vec<PathBuf>> {
+    let output = Command::new(python().ok()?)
+        .args([
+            "-P",
+            "-c",
+            "import json, sys; json.dump(sys.path, sys.stdout)",
+        ])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    serde_json::from_slice(&output.stdout).ok()
 }
 
 fn direct(python: &Path, arguments: &[OsString]) -> io::Result<i32> {
