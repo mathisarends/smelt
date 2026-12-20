@@ -8,8 +8,8 @@ mod timing;
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
     StubKind, TestModule, call_only_async_mocks, echoed_expectations, helper_outcome_review,
-    independent_case_loops, inline_cleanups, parameter_branches, repeated_cleanup,
-    stubbed_subjects, unbounded_waits, vacuous_outcomes,
+    independent_case_loops, inline_cleanups, opaque_assertions, parameter_branches,
+    repeated_cleanup, stubbed_subjects, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::config::TestPolicy;
@@ -23,13 +23,14 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 21] = [
+pub const TEST_RULES: [&str; 22] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
     "tests/excess-patches",
     "tests/missing-outcome-check",
     "tests/vacuous-assertion",
+    "tests/opaque-assertion",
     "tests/unbounded-wait",
     "tests/independent-case-loop",
     "tests/bundled-exception-cases",
@@ -179,6 +180,7 @@ pub fn check(
         "tests/excess-patches" => excess_patches(&report, project),
         "tests/missing-outcome-check" => missing_outcomes(&report, project),
         "tests/vacuous-assertion" => vacuous_assertions(&report, project),
+        "tests/opaque-assertion" => opaque_comparisons(&report),
         "tests/echoed-expectation" => echoes(&report, project),
         "tests/unbounded-wait" => unbounded(&report, project),
         "tests/real-time-wait" => timing::real_time_waits(&report),
@@ -502,6 +504,21 @@ fn missing_outcomes(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<V
             }),
             &hint,
         ));
+    }
+    found
+}
+
+fn opaque_comparisons(report: &Report<'_, '_>) -> Vec<Violation> {
+    let mut found = Vec::new();
+    for test in &report.module.tests {
+        for (offset, kind) in opaque_assertions(test) {
+            found.push(report.at_place(
+                format!("{} checks membership with any(), which hides the compared values on failure", test.name),
+                offset,
+                json!({"test": test.name, "kind": kind}),
+                "For a small collection, compare with in or not in on a list of safe fields. Keep short-circuiting where needed and add a diagnostic message.",
+            ));
+        }
     }
     found
 }

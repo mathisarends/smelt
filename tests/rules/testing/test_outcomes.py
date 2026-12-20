@@ -13,6 +13,68 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+def test_membership_comparisons_hide_observed_values(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+            "tests/test_export.py": (
+                "from builtins import any as contains\n"
+                "def test_export(paths, records, expected):\n"
+                "    assert any(p.suffix == '.csv' for p in paths)\n"
+                "    assert not contains(r['key'] == expected for r in records)\n"
+            ),
+        },
+    )
+    assert violations(root) == []
+    found = violations(root, CheckOptions(select=("tests/opaque-assertion",)))
+    assert [(v.line, v.expected) for v in found] == [
+        (3, {"test": "test_export", "kind": "any"}),
+        (4, {"test": "test_export", "kind": "not_any"}),
+    ]
+    assert "'key'" not in str(found)
+
+
+def test_opaque_assertion_leaves_other_contracts_alone(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+            "tests/test_export.py": (
+                "def test_export(paths):\n"
+                "    assert '.csv' in [p.suffix for p in paths]\n"
+                "    assert any(p.suffix == '.csv' for p in paths), 'No CSV'\n"
+                "    assert any(p.suffix == '.csv' for p in paths if p.ready)\n"
+                "    assert any(p.name == p.suffix for p in paths)\n"
+                "    assert any(p.name == expected() for p in paths)\n"
+                "    assert any(p.name == 'a' for p in read_stream())\n"
+                "    assert any(p.name == 'a' for group in paths for p in group)\n"
+                "    assert any(p[key] == 'a' for p in paths)\n"
+                "    assert any(p.name != 'a' for p in paths)\n"
+                "    assert any(p.name == 'a' for p in (f for f in paths))\n"
+                "def test_stream():\n"
+                "    paths = read_stream()\n"
+                "    assert any(p.name == 'a' for p in paths), 'No matching path'\n"
+                "async def test_async(paths):\n"
+                "    assert any(p.name == 'a' async for p in paths)\n"
+                "def test_shadowed(any, paths):\n"
+                "    assert any(p.suffix == '.csv' for p in paths)\n"
+                "def test_universal(paths):\n"
+                "    assert all(p.suffix == '.csv' for p in paths)\n"
+            ),
+            "tests/test_shadowed.py": (
+                "def test_export(paths):\n"
+                "    assert any(p.suffix == '.csv' for p in paths)\n"
+                "def any(values): return next(values)\n"
+            ),
+        },
+    )
+    options = CheckOptions(select=("tests/opaque-assertion", "tests/vacuous-assertion"))
+    assert [v.code for v in violations(root, options)] == ["tests/vacuous-assertion"]
+
+
 @pytest.mark.parametrize(
     ("body", "kinds"),
     [

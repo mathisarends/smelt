@@ -35,7 +35,7 @@ def test_workspace_fixture_keeps_one_graph_with_member_architectures(
         outcome.context.model.part_for("api.features.orders.application.service").layers
     ) == {"domain", "application"}
     visibility = check(root, CheckOptions(select=("visibility",))).report.violations
-    assert not any(finding.member == "packages/core" for finding in visibility)
+    assert "packages/core" not in [finding.member for finding in visibility]
 
 
 def test_init_writes_shared_root_and_independent_member_drafts(

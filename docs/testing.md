@@ -34,6 +34,7 @@ rules:
   tests/string-patch-target: error
   tests/missing-outcome-check: warning
   tests/vacuous-assertion: warning
+  tests/opaque-assertion: hint
   tests/unbounded-wait: warning
   tests/independent-case-loop: hint
   tests/bundled-exception-cases: hint
@@ -51,6 +52,7 @@ rules:
 | tests/excess-patches | Recognized patch calls exceeding the per-test limit, including decorators, patch.object and MonkeyPatch attribute replacement |
 | tests/missing-outcome-check | No recognized explicit outcome assertion (warning by default) |
 | tests/vacuous-assertion | Every recognized outcome can be skipped or pass trivially (warning) |
+| [tests/opaque-assertion](rules/tests/opaque-assertion.md) | A membership comparison inside `any()` hides the observed values on failure (hint) |
 | tests/unbounded-wait | Known waits without local deadlines or replacement of the asyncio scheduler clock (warning) |
 | tests/independent-case-loop | Small literal loops containing candidate independent cases (hint) |
 | [tests/bundled-exception-cases](rules/tests/bundled-exception-cases.md) | Tests made of several `pytest.raises` blocks with separate calls (hint) |
@@ -101,6 +103,13 @@ Positive validation/smoke tests can justify an exception. `assert result`
 still counts: this rule detects missing explicit checks, not assertion quality,
 reachability or correct behavior. Neither a literal threshold nor syntax proves
 that a test protects a requirement.
+
+For small collections, `tests/opaque-assertion` suggests writing
+`assert ".csv" in [p.suffix for p in paths]` so a failure shows the available
+suffixes. It also recognizes negated membership. When a list would read too
+much or disclose sensitive data, keep `any()` and add a safe failure message.
+The hint skips assertions with messages and leaves universal checks to
+`tests/vacuous-assertion`.
 
 tests/vacuous-assertion complements outcome recognition: if every recognized check is inside a
 possibly empty result loop, or is a positive `assert all(...)` over possibly empty

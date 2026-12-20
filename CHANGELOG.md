@@ -43,6 +43,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   discover rules and examples offline with `smelt rules` and `smelt explain`.
   Run `smelt skill install --force` to replace an older copy, including its
   bundled guides and any local edits.
+- [tests/opaque-assertion](docs/rules/tests/opaque-assertion.md) is an opt-in
+  hint for membership checks inside `any()` that hide the observed values
+  when a test fails.
+  [#564](https://github.com/mathisarends/smelt/issues/564)
 
 ## [0.28.0] - 2026-12-19
 

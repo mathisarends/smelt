@@ -229,6 +229,7 @@ rules:
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
+  tests/opaque-assertion: hint
   tests/parameter-dependent-branch: warning
   tests/private-access: error
   tests/real-time-wait: warning

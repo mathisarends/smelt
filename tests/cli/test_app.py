@@ -12,6 +12,7 @@ import yaml
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
+from smelt.rules.registry import build_rule_set
 from tests.helpers import (
     FIXTURES,
     LAYERED_CONFIG,
@@ -1012,10 +1013,8 @@ class TestCheckCommand:
         assert document["coverage"]["mode"] == "strict"
         assert document["coverage"]["complete"] is False
         assert document["violations"][0]["rule"] == "architecture/uncovered-source"
-        assert any(
-            item["path"] == "client/api.py"
-            for item in document["coverage"]["inventory"]
-        )
+        paths = [item["path"] for item in document["coverage"]["inventory"]]
+        assert "client/api.py" in paths
         assert "coverage" not in (root / "smelt.yml").read_text(encoding="utf-8")
 
     @pytest.mark.parametrize("prune", [False, True])
@@ -1515,12 +1514,12 @@ class TestInfoCommands:
     ) -> None:
         code, out, _ = _run(capsys, "rules", "--format", "json")
 
-        codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 137
+        entries = json.loads(out)
+        codes = [rule["name"] for rule in entries]
+        assert codes == sorted({rule.name for rule in build_rule_set().rules})
         assert "docs/excess-document-words" in codes
-        assert codes == sorted(codes)
-        assert all("code" not in entry for entry in json.loads(out))
+        assert all("code" not in entry for entry in entries)
 
     def test_catalog_and_explanation_share_config_metadata(
         self, capsys: pytest.CaptureFixture[str]

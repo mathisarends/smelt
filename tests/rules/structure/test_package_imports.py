@@ -262,7 +262,7 @@ def test_non_direct_reexport_chains_are_not_inferred(tmp_path: Path) -> None:
     root = _project(tmp_path, exports="from .api import Snapshot\n")
     write_project(root, {"app/observation/api.py": "from .models import Snapshot\n"})
     found = violations(root, OPTIONS)
-    assert not any(finding.path == "app/client.py" for finding in found)
+    assert "app/client.py" not in [finding.path for finding in found]
 
 
 @pytest.mark.parametrize("setting", ["include", "ignore"])

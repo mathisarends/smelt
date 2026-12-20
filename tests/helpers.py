@@ -33,6 +33,7 @@ RULES_SINCE_V3 = frozenset(
         "tests/bundled-exception-cases",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
+        "tests/opaque-assertion",
         "tests/real-time-wait",
         "tests/stubbed-subject",
         "typing/prefer-named-mapping-key",

@@ -162,7 +162,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
         helpers: &'s HashMap<usize, &'a StmtFunctionDef>,
         fixtures_only: bool,
     ) -> Self {
-        let env: Env<'a> = ["all", "range", "tuple"]
+        let env: Env<'a> = ["all", "any", "range", "tuple"]
             .into_iter()
             .map(|name| (name, Arc::new(Binding::symbol(&format!("builtins.{name}")))))
             .collect();
@@ -215,6 +215,10 @@ impl<'a, 's> TestVisitor<'a, 's> {
 
     pub fn visit_module(&mut self) {
         let parsed = self.result.parsed;
+        // A test can see a module-level replacement defined after its body.
+        if local_names(&statements(&parsed.module().body)).contains("any") {
+            self.env_mut().remove("any");
+        }
         for statement in &parsed.module().body {
             self.visit_statement(statement);
         }
