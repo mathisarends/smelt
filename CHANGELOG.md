@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- An `off` in a project or a later base now cancels a rule that an earlier base
+  enables, even when the project lacks the rule's required policy. Before, the
+  configuration stayed invalid, so a project could not set
+  `future_annotations: forbid` under a base that enables
+  `typing/redundant-future-annotations`. A base rule that the project only caps
+  through a family still needs its policy.
 - The editor schema is 60% smaller (1.16 MB to 0.46 MB). Each rule is defined
   once and shared by root and package `rules`. Hover and completion keep the
   summary, example and repair; `smelt explain <rule> --verbose` gives the

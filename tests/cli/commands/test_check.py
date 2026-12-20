@@ -998,6 +998,29 @@ def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
     assert "· 1 in debt ·" in report.decode()
 
 
+def test_native_check_lets_a_child_off_cancel_a_base_rule_without_its_policy(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {typing/redundant-future-annotations: error}\n",
+            "smelt.yml": "version: 4\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
+            "style: {future_annotations: forbid}\n"
+            "rules: {typing/redundant-future-annotations: off}\n",
+            "app/__init__.py": "",
+        },
+    )
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, fell_back) == (0, False)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+
+
 def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

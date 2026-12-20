@@ -719,6 +719,46 @@ def test_family_caps_only_active_rules_in_a_base(tmp_path: Path) -> None:
     assert "api/deep-reexport" not in active
 
 
+@pytest.mark.parametrize(
+    "child",
+    [
+        pytest.param("typing/redundant-future-annotations: off", id="rule"),
+        pytest.param("typing: off", id="family"),
+    ],
+)
+def test_a_child_off_cancels_a_base_rule_without_its_policy(
+    tmp_path: Path, child: str
+) -> None:
+    root = _visibility_project(tmp_path, "")
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {typing/redundant-future-annotations: error}\n",
+            "smelt.yml": "extends: base.yml\nversion: 3\n"
+            f"project: {{root_packages: [app]}}\nrules: {{{child}}}\n",
+        },
+    )
+
+    assert "typing/redundant-future-annotations" not in _severities(root)
+
+
+def test_a_child_cap_keeps_a_base_rule_without_its_policy_invalid(
+    tmp_path: Path,
+) -> None:
+    root = _visibility_project(tmp_path, "")
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {typing/redundant-future-annotations: error}\n",
+            "smelt.yml": "extends: base.yml\nversion: 3\n"
+            "project: {root_packages: [app]}\nrules: {typing: hint}\n",
+        },
+    )
+
+    with pytest.raises(ConfigError, match="policy is missing"):
+        check(root)
+
+
 def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None:
     root = _visibility_project(tmp_path, "")
     write_project(
