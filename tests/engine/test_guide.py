@@ -316,3 +316,11 @@ def test_case_guide_describes_the_enabled_review(
     assert instructions["tests/parameter-dependent-branch"] == instruction
     assert "80 characters or bytes" in instructions["tests/missing-case-id"]
     assert "tests/redundant-parametrization" not in instructions
+
+
+def test_final_action_guide(project: Path) -> None:
+    add_rules(project, {"idioms/prefer-explicit-else": "error"})
+    instructions = _instructions(_guide(project, "app/application/send.py"))
+    assert instructions["idioms/prefer-explicit-else"] == (
+        "Use an explicit else for the second of two final actions and remove the bare return"
+    )

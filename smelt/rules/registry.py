@@ -91,6 +91,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.headers:RedundantFutureAnnotations",
     "smelt.rules.structure.ordering:PublicDefinitionsFirst",
     "smelt.rules.structure.assignments:BundledInstanceAssignment",
+    "smelt.rules.structure.explicit_else:PreferExplicitElse",
     "smelt.rules.structure.type_dispatch:PreferMatchTypeDispatch",
     "smelt.rules.structure.members:PreferPrivateSymbol",
     "smelt.rules.structure.members:InternalStaticHelper",

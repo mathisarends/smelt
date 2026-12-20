@@ -51,6 +51,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/fallback-on-falsy-value](idioms/fallback-on-falsy-value.md) | idioms | explicit | warning |
 | [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit | hint |
 | [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit | hint |
+| [idioms/prefer-explicit-else](idioms/prefer-explicit-else.md) | idioms | explicit | warning |
 | [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | policy | hint |
 | [idioms/redundant-getattr](idioms/redundant-getattr.md) | idioms | explicit | hint |
 | [idioms/redundant-name-alias](idioms/redundant-name-alias.md) | idioms | explicit | hint |

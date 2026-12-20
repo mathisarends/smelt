@@ -21,6 +21,7 @@ mod discriminators;
 mod domain_exceptions;
 mod durations;
 mod enum_styles;
+mod explicit_else;
 mod exports;
 mod forbidden_comments;
 pub(crate) use domain_exceptions::is_builtin_exception;
@@ -62,7 +63,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 139] = [
+pub const PORTED: [&str; 140] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -103,6 +104,7 @@ pub const PORTED: [&str; 139] = [
     "pydantic/forbidden-settings-default",
     "pydantic/prefer-model",
     "idioms/bundled-instance-assignment",
+    "idioms/prefer-explicit-else",
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
@@ -332,6 +334,7 @@ pub fn check(
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),
+        "idioms/prefer-explicit-else" => explicit_else::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),

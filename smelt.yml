@@ -202,6 +202,7 @@ rules:
   idioms/duplicate-narrowing-assert: warning
   idioms/fallback-on-falsy-value: error
   idioms/loop-invariant-collection: warning
+  idioms/prefer-explicit-else: error
   idioms/prefer-callable-instance: hint
   idioms/prefer-match-type-dispatch: error
   idioms/redundant-getattr: warning

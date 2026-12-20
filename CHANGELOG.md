@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility** The House Policy and Smelt now enforce
+  [idioms/prefer-explicit-else](docs/rules/idioms/prefer-explicit-else.md)
+  as an error. When a bare return separates two final calls, remove the
+  return and put the second call in an explicit else. Empty guards remain
+  valid. The CLI keeps the rule opt-in.
+
 - [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) skips a
   TypedDict used in a resolved `**kwargs: Unpack[Options]` annotation, including
   consumers outside the package where the rule is enabled.

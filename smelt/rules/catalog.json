@@ -939,6 +939,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.explicit_else:PreferExplicitElse",
+    "code": "idioms/prefer-explicit-else",
+    "name": "idioms/prefer-explicit-else",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A bare return separates two alternative actions at the end of a function.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.type_dispatch:PreferMatchTypeDispatch",
     "code": "idioms/prefer-match-type-dispatch",
     "name": "idioms/prefer-match-type-dispatch",
