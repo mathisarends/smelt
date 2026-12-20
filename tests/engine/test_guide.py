@@ -249,6 +249,39 @@ def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
     assert all(entry.tests for entry in guide.entries)
 
 
+def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project:
+                  root_packages: [app]
+                  test_roots: [specs]
+                  exclude: {specs/generated/**: Generated code.}
+                style: {docstrings: interfaces, comments: forbid}
+                rules: {tests/private-access: error}
+                ignore:
+                  - rule: layout/forbidden-comment
+                    paths: [specs/fakes.py]
+                    reason: Keep the upstream example.
+                """,
+            "app/__init__.py": "",
+            "specs/fakes.py": "",
+        },
+    )
+
+    assert _guide(root, "specs/generated/fakes.py").entries == ()
+    assert set(_instructions(_guide(root, "specs/fakes.py"), tests=True)) == {
+        "layout/forbidden-docstring",
+    }
+    assert set(_instructions(_guide(root, "specs/conftest.py"), tests=True)) == {
+        "layout/forbidden-comment",
+        "layout/forbidden-docstring",
+        "tests/private-access",
+    }
+
+
 @pytest.mark.parametrize(
     ("python_version", "code", "instruction"),
     [

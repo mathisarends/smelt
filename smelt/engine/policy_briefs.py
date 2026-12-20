@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
+from smelt.config.patterns import path_matches
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 
@@ -11,7 +12,18 @@ if TYPE_CHECKING:
     from smelt.analysis.contracts import PolicyOption
     from smelt.config.loader import LoadedConfig
     from smelt.model import ModuleInfo
-    from smelt.rules.base import RuleContract
+    from smelt.rules.base import RuleContract, RuleSet
+
+_TEST_SOURCE_RULES = frozenset(
+    {
+        "api/excess-package-import-paths",
+        "api/forbidden-module-import",
+        "api/prefer-facade-import",
+        "layout/forbidden-comment",
+        "layout/forbidden-docstring",
+        "meta/missing-tool-suppression-reason",
+    }
+)
 
 
 def style_brief(
@@ -47,7 +59,10 @@ def rule_brief(
     policy = RuleSettings(rules, loaded)
     severities: dict[str, str] = {}
     details: dict[str, dict[str, Any]] = {}
-    for rule in rules.rules:
+    applicable = rules.rules
+    if module is None and path and ctx.files.is_test_path(path):
+        applicable = rules_for_test_file(ctx, rules, path)
+    for rule in applicable:
         decision = policy.decision(rule, ctx, module, path=path)
         severity = decision.severity.value if decision.severity else "off"
         severities[rule.name] = severity
@@ -76,6 +91,33 @@ def rule_brief(
             )
         details[rule.name] = entry
     return severities, details
+
+
+def rules_for_test_file(
+    ctx: AnalysisContext, rules: RuleSet, path: str
+) -> list[RuleContract]:
+    if any(
+        path_matches(pattern, path) for pattern in ctx.config.project.exclude_patterns
+    ):
+        return []
+    ignored = {
+        code
+        for entry in ctx.config.ignore
+        if any(path_matches(pattern, path) for pattern in entry.paths)
+        for code in rules.matching_codes(entry.rule)
+    }
+    if path.endswith("/__init__.py"):
+        ignored.add("api/prefer-facade-import")
+    support = ctx.files.is_test_support(path)
+    return [
+        rule
+        for rule in rules.rules
+        if rule.code not in ignored
+        and (
+            rule.code in _TEST_SOURCE_RULES
+            or (not support and getattr(rule, "scope", "source") == "test")
+        )
+    ]
 
 
 def layer_assignment(

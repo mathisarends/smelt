@@ -975,7 +975,7 @@ by default; it does not fail the usual error gate. Choose `public: ['.']` instea
 to require facade-only imports regardless of their count. No facade or import is
 rewritten automatically.
 
-These package API checks also cover discovered tests and `conftest.py` under
+These package API checks also cover tests, `conftest.py` and [test support files](testing.md#test-discovery) under
 `project.test_roots`, for example `backend/tests`. Tests are outside callers even
 when their configured test root is inside the package matched by the policy. Thus
 `public: ['.']` rejects deep test imports with [api/forbidden-module-import](rules/api/forbidden-module-import.md), and
@@ -1186,7 +1186,7 @@ module loggers.
 ## Comments
 
 `comments: forbid` makes [layout/forbidden-comment](rules/layout/forbidden-comment.md)
-report every `#` comment in analyzed production and test modules. The rule does
+report every `#` comment in production modules, tests and test support files. The rule does
 not judge whether a comment is relevant. What a comment says belongs in code: a
 name or type for what a value means, a test named after the reason for a special
 case, a scoped `ignore` entry for an exception to a rule, an issue for open work,
@@ -1247,7 +1247,7 @@ overrides:
   a class deriving from `typing.Protocol` with all its members, and an abstract
   class (deriving from `abc.ABC`, using `abc.ABCMeta` or declaring an
   `abstractmethod`) with its abstract methods. It reports every other class and
-  function docstring in analyzed production and test modules, including the
+  function docstring in production modules, tests and test support files, including the
   concrete methods of an abstract class and the classes that implement an
   interface, so the contract is written once. It also reports every string
   statement outside a docstring position, such as attribute docstrings, the

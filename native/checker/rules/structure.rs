@@ -113,11 +113,12 @@ pub const STRUCTURE_RULES: [&str; 45] = [
     "layout/forbidden-docstring",
 ];
 
-/// The structure rules that read discovered tests.
-pub const TEST_READING_RULES: [&str; 6] = [
-    "api/prefer-facade-import",
+/// Structure rules that check both discovered tests and test support.
+pub const TEST_SOURCE_RULES: [&str; 2] = ["api/prefer-facade-import", "layout/forbidden-docstring"];
+
+/// Structure rules that use discovered tests alone for placement or usage evidence.
+pub const TEST_READING_RULES: [&str; 4] = [
     "complexity/unused-definition",
-    "layout/forbidden-docstring",
     "layout/misplaced-static-helper",
     "tests/misplaced-test",
     "visibility/prefer-private-symbol",
@@ -131,6 +132,8 @@ pub struct StructureContext<'a> {
     pub sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     /// Every discovered test, including those excluded from test-quality rules.
     pub tests: &'a [(&'a SourceFile, &'a ParsedSource)],
+    /// Discovered tests and test support, for conventions independent of test collection.
+    pub test_sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     pub test_roots: &'a [String],
     pub forbidden_names: &'a [String],
     pub file_naming: &'a FileNaming,

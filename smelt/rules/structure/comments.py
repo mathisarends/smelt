@@ -74,7 +74,7 @@ class ForbiddenComment(Rule):
             "a comment is relevant, so this rule does not try: under "
             "comments: forbid every comment is a finding unless it is "
             "recognizably not prose. It reads the # comments of analyzed "
-            "production modules and test modules. Consecutive comment lines on "
+            "production modules, tests and test support files. Consecutive comment lines on "
             "lines of their own are one finding; a trailing comment is its own. "
             "Not reported: a comment that starts with a tool directive in that "
             "tool's own syntax, such as noqa: E501, type: ignore[attr-defined], "

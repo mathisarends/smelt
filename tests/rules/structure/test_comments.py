@@ -300,14 +300,15 @@ def test_a_license_block_is_exempt_only_before_the_first_statement(
     assert _forbidden(violations(tmp_path)) == [("app/orders.py", 2, 2)]
 
 
-def test_test_modules_are_checked_too(tmp_path: Path) -> None:
+@pytest.mark.parametrize("path", ["tests/test_orders.py", "tests/builders.py"])
+def test_test_modules_are_checked_too(tmp_path: Path, path: str) -> None:
     _source(tmp_path, "x = 1\n", config=FORBID)
     write_project(
         tmp_path,
-        {"tests/test_orders.py": "def test_x():\n    # Arrange\n    assert True\n"},
+        {path: "def test_x():\n    # Arrange\n    assert True\n"},
     )
 
-    assert _forbidden(violations(tmp_path)) == [("tests/test_orders.py", 2, 2)]
+    assert _forbidden(violations(tmp_path)) == [(path, 2, 2)]
 
 
 def test_the_rule_needs_the_policy_and_allow_exempts_a_package(

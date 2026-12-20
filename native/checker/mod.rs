@@ -793,20 +793,18 @@ fn check_files(
             );
             ownership_issues = usage.canonical_exports(&request.canonical_exports).1;
         }
-        let imports_tests = import_rules
-            .iter()
-            .any(|rule| TEST_IMPORT_RULES.contains(&rule.code.as_str()));
+        let imports_tests = rules::reads_fact(&import_rules, &TEST_IMPORT_RULES);
         let test_source_rules: Vec<&CatalogRule> = file_rules
             .iter()
             .copied()
             .filter(|rule| TEST_SOURCE_RULES.contains(&rule.code.as_str()))
             .collect();
-        let reads_tests = !test_rules.is_empty()
-            || !test_source_rules.is_empty()
+        let checks_test_sources = !test_source_rules.is_empty()
+            || rules::reads_fact(&structure_rules, &structure::TEST_SOURCE_RULES);
+        let reads_tests = checks_test_sources
             || imports_tests
-            || structure_rules
-                .iter()
-                .any(|rule| TEST_READING_RULES.contains(&rule.code.as_str()));
+            || !test_rules.is_empty()
+            || rules::reads_fact(&structure_rules, &TEST_READING_RULES);
         let parsed_tests = if reads_tests {
             profile::time("parse tests", || parse_all(&all_tests))?
         } else {
@@ -814,21 +812,22 @@ fn check_files(
         };
         let all_test_pairs: Vec<(&SourceFile, &ParsedSource)> =
             all_tests.iter().copied().zip(&parsed_tests).collect();
-        // Test support is read only for its imports and suppressions; a file that
-        // cannot be read or parsed has neither, as tests no rule reads.
-        let parsed_support: Vec<(&SourceFile, ParsedSource)> = if imports_tests {
+        let parsed_support = if checks_test_sources || imports_tests {
             profile::time("parse test support", || {
                 test_support
                     .par_iter()
-                    .filter_map(|file| ParsedSource::read(file).ok().map(|parsed| (*file, parsed)))
-                    .collect()
-            })
+                    .map(|&file| ParsedSource::read(file).map(|parsed| (file, parsed)))
+                    // Import-only scans have always skipped unreadable helpers.
+                    .filter(|result| checks_test_sources || result.is_ok())
+                    .collect::<Result<Vec<_>, _>>()
+            })?
         } else {
             Vec::new()
         };
-        let support_pairs: Vec<(&SourceFile, &ParsedSource)> = parsed_support
+        let test_sources: Vec<_> = all_test_pairs
             .iter()
-            .map(|(file, parsed)| (*file, parsed))
+            .copied()
+            .chain(parsed_support.iter().map(|(file, parsed)| (*file, parsed)))
             .collect();
         let mut outcomes: Vec<Vec<Violation>> =
             profile::time("file rules", || {
@@ -837,7 +836,7 @@ fn check_files(
                     .map(|(source, parsed)| analysis.file(source, parsed))
                     .collect();
                 if !test_source_rules.is_empty() {
-                    outcomes.par_extend(all_test_pairs.par_iter().map(|(test, parsed)| {
+                    outcomes.par_extend(test_sources.par_iter().map(|(test, parsed)| {
                         analysis.test_source(&test_source_rules, test, parsed)
                     }));
                 }
@@ -909,16 +908,6 @@ fn check_files(
             warnings.extend(structure::unmatched_budgets(request, &files));
         }
         if !import_rules.is_empty() || !structure_rules.is_empty() {
-            // The package import contracts also judge the imports of test support.
-            let imported_tests: Vec<(&SourceFile, &ParsedSource)> = if imports_tests {
-                all_test_pairs
-                    .iter()
-                    .chain(&support_pairs)
-                    .copied()
-                    .collect()
-            } else {
-                Vec::new()
-            };
             let imports = if import_rules.is_empty() {
                 None
             } else {
@@ -927,7 +916,7 @@ fn check_files(
                         &files,
                         &request.project.root_packages,
                         &source_pairs,
-                        &imported_tests,
+                        if imports_tests { &test_sources } else { &[] },
                     )
                 })?)
             };
@@ -1004,6 +993,7 @@ fn check_files(
                         contracts: &contracts,
                         sources: &source_pairs,
                         tests: &all_test_pairs,
+                        test_sources: &test_sources,
                         test_roots: &request.project.test_roots,
                         forbidden_names: &request.forbidden_names,
                         file_naming: &request.file_naming,
@@ -1127,8 +1117,7 @@ fn check_files(
         }
         let parsed_by_path: HashMap<&str, &ParsedSource> = source_pairs
             .iter()
-            .chain(&all_test_pairs)
-            .chain(&support_pairs)
+            .chain(&test_sources)
             .map(|(file, parsed)| (file.path.as_str(), *parsed))
             .collect();
         let python_files: Vec<(&SourceFile, Vec<Violation>)> = sources
