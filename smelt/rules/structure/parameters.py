@@ -18,6 +18,7 @@ class ExcessPositionalParameters(Rule):
     doc = RuleDoc(
         before_edit=True,
         summary="A function accepts more positional parameters than its package allows.",
+        smell="A call passes several bare positional values, so it does not show which value is which.",
         no_smell="Dunder methods, overloads, overrides and test code are exempt. self and cls do not count.",
         repair="Make parameters beyond the limit keyword-only with * and update all callers.",
         rationale=(
