@@ -5064,6 +5064,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi-canon/prefer-empty-response: A FastAPI Canon handler builds a bare Response for HTTP 204.",
@@ -7461,6 +7462,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi-canon/prefer-empty-response: A FastAPI Canon handler builds a bare Response for HTTP 204.",
