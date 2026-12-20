@@ -14,6 +14,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Set `expected_values: true` on [tests/parameter-dependent-branch](docs/rules/tests/parameter-dependent-branch.md)
   to review conditional literal expectations in parametrized assertions.
   Existing policies keep their current behavior.
+- New opt-in [`tests/bundled-exception-cases`](docs/rules/tests/bundled-exception-cases.md)
+  reports a test whose whole body is two or more `pytest.raises` blocks with
+  separate calls, such as `date(2024, 0, 1)` and `date(2024, 13, 1)`. The first
+  failure hides the result of the later cases. The hint names each block and its
+  call target, and tells cases of one operation from different operations.
+  Methods of existing objects, fixture values, repeated calls, captured
+  exceptions and later checks stay quiet.
+  [#557](https://github.com/mathisarends/smelt/issues/557)
 
 ## [0.28.0] - 2026-12-19
 

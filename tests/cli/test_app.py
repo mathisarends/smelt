@@ -1520,7 +1520,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 137
+        assert len(set(codes)) == len(codes) == 138
         assert "tests/missing-case-id" in codes
         assert "tests/redundant-parametrization" in codes
         assert "docs/excess-document-words" in codes

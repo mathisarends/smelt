@@ -1727,6 +1727,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.expected_errors:BundledExceptionCases",
+    "code": "tests/bundled-exception-cases",
+    "name": "tests/bundled-exception-cases",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test consists of several pytest.raises blocks with separate calls.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
     "code": "tests/duplicate-test-double",
     "name": "tests/duplicate-test-double",

@@ -6,6 +6,7 @@ mod cleanup;
 mod deadlines;
 mod echoes;
 mod elapsed;
+mod exceptions;
 mod expectations;
 mod helpers;
 mod outcomes;
@@ -22,6 +23,7 @@ pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
 pub use echoes::echoed_expectations;
 pub use elapsed::elapsed_assertions;
+pub use exceptions::{ExceptionCase, bundled_exceptions};
 pub use expectations::conditional_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use parametrization::{CaseReview, case_findings};
@@ -74,6 +76,9 @@ pub struct TestCall<'a> {
     pub provenance: &'static str,
     pub mock_receiver: bool,
     pub helper_line: Option<usize>,
+    /// The target is an imported or local function, a class or a method of a class,
+    /// so no object of the test receives the call.
+    pub without_receiver: bool,
 }
 
 impl TestCall<'_> {
@@ -289,10 +294,14 @@ impl<'a> TestFunction<'a> {
         self.parents.get(&node.key()).copied()
     }
 
-    fn call_name(&self, node: &Expr) -> Option<&str> {
+    fn call(&self, node: &Expr) -> Option<&TestCall<'a>> {
         self.call_names
             .get(&expression_key(node))
-            .map(|index| self.calls[*index].qualified.as_str())
+            .map(|index| self.calls[*index].as_ref())
+    }
+
+    fn call_name(&self, node: &Expr) -> Option<&str> {
+        self.call(node).map(|call| call.qualified.as_str())
     }
 }
 
