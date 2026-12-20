@@ -1952,6 +1952,26 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.naming:TestNameConvention",
+    "code": "tests/name-convention",
+    "name": "tests/name-convention",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test name matches a pattern the project forbids.",
+    "activation": {
+      "description": "rules.tests/name-convention.forbidden_patterns lists at least one name pattern.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.testing.randomness:NondeterministicTestData",
     "code": "tests/nondeterministic-data",
     "name": "tests/nondeterministic-data",

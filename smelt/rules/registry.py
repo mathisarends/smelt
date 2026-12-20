@@ -179,6 +179,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.timing:ElapsedTimeAssertion",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
     "smelt.rules.testing.cases:ParameterDependentBranch",
+    "smelt.rules.testing.naming:TestNameConvention",
     "smelt.rules.testing.cleanup:InlineTestCleanup",
     "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
     "smelt.rules.testing.randomness:NondeterministicTestData",

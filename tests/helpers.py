@@ -31,6 +31,7 @@ RULES_SINCE_V3 = frozenset(
         "modeling/prefer-str-enum-dispatch",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
+        "tests/name-convention",
         "tests/real-time-wait",
         "tests/stubbed-subject",
         "typing/prefer-named-mapping-key",

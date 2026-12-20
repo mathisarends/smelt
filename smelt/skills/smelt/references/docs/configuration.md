@@ -283,6 +283,7 @@ rules:
   tests/missing-skip-reason: {severity: warning, reason_pattern: 'PROJ-\d+'}
   tests/duplicate-test-double: {min_modules: 3}
   tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
+  tests/name-convention: {forbidden_patterns: ['^test_issue_[0-9]+_']}
 
 overrides:
   api:

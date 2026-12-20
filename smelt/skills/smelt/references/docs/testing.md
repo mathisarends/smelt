@@ -57,6 +57,7 @@ rules:
 | [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code (hint) |
 | [tests/stubbed-subject](rules/tests/stubbed-subject.md) | A test replaces a method or private collaborator of the production object it then exercises (warning) |
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
+| [tests/name-convention](rules/tests/name-convention.md) | Test names that match a pattern the project forbids (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
@@ -169,6 +170,23 @@ collaborator through the constructor and assert the observable result.
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
 prepare input and conditional expressions are not reported.
+
+Set `forbidden_patterns` to enable `tests/name-convention`. Smelt ships no
+pattern, because some projects number their regression tests on purpose:
+
+```yaml
+rules:
+  tests/name-convention:
+    severity: hint
+    forbidden_patterns:
+      - '^test_issue_[0-9]+_'
+```
+
+Each entry is a Rust regular expression that starts with `^`. It is compared with
+the function or method name, so `test_issue_42_example` is reported while
+`test_rejects_issue_42_as_input` is not. Read the assertions and name the
+observable outcome and relevant condition. Before renaming, search CI files, test
+selectors and tracked documents for the old pytest node ID.
 
 Enable `tests/echoed-expectation` to find tests that prove nothing: every
 outcome check compares a result with a configured mock return value, or reads

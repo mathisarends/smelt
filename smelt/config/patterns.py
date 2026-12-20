@@ -1,6 +1,10 @@
 import re
 from collections.abc import Iterator
 from functools import cache
+from typing import Annotated
+
+from pydantic import StringConstraints, TypeAdapter
+from pydantic_core import SchemaError
 
 DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
 
@@ -60,3 +64,28 @@ def check_dotted(values: list[str]) -> list[str]:
             msg = f'"{value}" is not a dotted module name'
             raise ValueError(msg)
     return values
+
+
+def check_reason_pattern(value: str) -> str:
+    if not value.strip():
+        raise ValueError("reason_pattern must not be empty")
+    if not _is_rust_regex(value):
+        msg = f'reason_pattern "{value}" is not a valid regular expression'
+        raise ValueError(msg)
+    return value
+
+
+def check_name_pattern(value: str) -> str:
+    if not value.startswith("^"):
+        raise ValueError(f"a forbidden test-name pattern must start with ^: {value!r}")
+    if not _is_rust_regex(value):
+        raise ValueError(f"not a valid regular expression: {value!r}")
+    return value
+
+
+def _is_rust_regex(value: str) -> bool:
+    try:
+        TypeAdapter(Annotated[str, StringConstraints(pattern=value)])
+    except SchemaError:
+        return False
+    return True

@@ -31,8 +31,18 @@ class TestRuleOverride:
             ({"max": 3, "reason": "  "}, "reason must not be blank"),
             ({"reason_pattern": " "}, "reason_pattern must not be empty"),
             ({"reason_pattern": "("}, "is not a valid regular expression"),
+            ({"forbidden_patterns": ["^test_1", "test_2"]}, r"1\n.*must start with \^"),
+            ({"forbidden_patterns": ["^test_("]}, "not a valid regular expression"),
         ],
-        ids=["empty", "severity-only", "blank-reason", "blank-pattern", "bad-pattern"],
+        ids=[
+            "empty",
+            "severity-only",
+            "blank-reason",
+            "blank-pattern",
+            "bad-pattern",
+            "unanchored-name-pattern",
+            "bad-name-pattern",
+        ],
     )
     def test_an_entry_explains_itself_or_sets_a_parameter(
         self, entry: dict[str, object], message: str

@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`tests/name-convention`](docs/rules/tests/name-convention.md)
+  reports tests whose name matches one of your `forbidden_patterns`, for example
+  `'^test_issue_[0-9]+_'` for `test_issue_42_example`. Each pattern must start
+  with `^`. Smelt ships no pattern, and the guide shows the ones you set. Name
+  the outcome the assertions check, and search CI files and test selectors for
+  the old pytest node ID before renaming.
+  [#559](https://github.com/mathisarends/smelt/issues/559)
+
 ## [0.28.0] - 2026-12-19
 
 Entries marked **Compatibility** can change findings under an existing policy.

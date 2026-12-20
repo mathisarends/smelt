@@ -335,6 +335,7 @@ pub struct TestPolicy {
     /// What a quarantine reason must match, such as an issue reference (tests/missing-skip-reason).
     pub skip_reason_pattern: String,
     pub repeated_cleanup_min_tests: Option<usize>,
+    pub forbidden_name_patterns: Vec<String>,
     pub duplicate_test_double_min_modules: usize,
     pub max_patches_per_test: Option<u64>,
 }
@@ -360,6 +361,7 @@ impl TestPolicy {
                 .unwrap_or(DEFAULT_SKIP_REASON_PATTERN)
                 .to_owned(),
             repeated_cleanup_min_tests: limit(&tests["repeated_cleanup"]["min_tests"]),
+            forbidden_name_patterns: string_list(tests.get("forbidden_name_patterns")),
             duplicate_test_double_min_modules: tests["duplicate_test_double_min_modules"]
                 .as_u64()
                 .and_then(|value| usize::try_from(value).ok())

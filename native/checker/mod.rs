@@ -715,6 +715,13 @@ fn check_files(
             .then(|| Regex::new(&request.tests.skip_reason_pattern))
             .transpose()
             .map_err(|error| error.to_string())?,
+        forbidden_names: request
+            .tests
+            .forbidden_name_patterns
+            .iter()
+            .map(|pattern| Regex::new(pattern))
+            .collect::<Result<_, _>>()
+            .map_err(|error| error.to_string())?,
     };
     // A source that does not parse stops the check only when a rule reads syntax.
     let needs_syntax = meta_rule("meta/unused-allowance").is_some()

@@ -223,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 42] = [
+static POLICIES: [(&str, Activation); 43] = [
     (
         "docs/excess-document-words",
         config(|config| truthy(&config["docs"]["budgets"])),
@@ -402,6 +402,10 @@ static POLICIES: [(&str, Activation); 42] = [
     (
         "tests/forbidden-mock",
         config(|config| truthy(&config["tests"]["forbidden_mock_paths"])),
+    ),
+    (
+        "tests/name-convention",
+        config(|config| truthy(&config["tests"]["forbidden_name_patterns"])),
     ),
     ("tests/excess-patches", config(max_patches_per_test)),
     (

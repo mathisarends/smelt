@@ -7,19 +7,18 @@ from dataclasses import dataclass
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     ConfigDict,
     Field,
     PrivateAttr,
     SerializerFunctionWrapHandler,
     StringConstraints,
-    TypeAdapter,
     ValidationError,
     ValidationInfo,
     field_validator,
     model_serializer,
     model_validator,
 )
-from pydantic_core import SchemaError
 
 from smelt.config.architecture import (
     ArchitectureConfig,
@@ -27,7 +26,12 @@ from smelt.config.architecture import (
     PackageTarget,
 )
 from smelt.config.input_model import FrozenInputModel
-from smelt.config.patterns import DOTTED_NAME, check_dotted
+from smelt.config.patterns import (
+    DOTTED_NAME,
+    check_dotted,
+    check_name_pattern,
+    check_reason_pattern,
+)
 
 type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
@@ -46,14 +50,7 @@ _RULE_NAME = re.compile(
 )
 
 
-def _check_pattern(value: str) -> None:
-    if not value.strip():
-        raise ValueError("reason_pattern must not be empty")
-    try:
-        TypeAdapter(Annotated[str, StringConstraints(pattern=value)])
-    except SchemaError:
-        msg = f'reason_pattern "{value}" is not a valid regular expression'
-        raise ValueError(msg) from None
+type NamePattern = Annotated[str, AfterValidator(check_name_pattern)]
 
 
 class RepeatedCleanup(FrozenInputModel):
@@ -79,6 +76,7 @@ class RuleOverride(FrozenInputModel):
     reason_pattern: str | None = None
     min_modules: int | None = Field(default=None, ge=2)
     repeated_cleanup: RepeatedCleanup | None = None
+    forbidden_patterns: list[NamePattern] | None = None
     max: int | None = Field(
         default=None,
         ge=0,
@@ -90,7 +88,7 @@ class RuleOverride(FrozenInputModel):
     @classmethod
     def _valid_pattern(cls, value: str | None) -> str | None:
         if value is not None:
-            _check_pattern(value)
+            check_reason_pattern(value)
         return value
 
     @field_validator("reason")
@@ -109,6 +107,7 @@ class RuleOverride(FrozenInputModel):
                 self.reason_pattern,
                 self.min_modules,
                 self.repeated_cleanup,
+                self.forbidden_patterns,
             )
         ):
             return self
@@ -754,6 +753,7 @@ TEST_PARAMETERS = {
     "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
     "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
     "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
+    "forbidden_name_patterns": ("tests/name-convention", "forbidden_patterns"),
 }
 
 
@@ -781,6 +781,10 @@ class TestsConfig(FrozenInputModel):
     repeated_cleanup: RepeatedCleanup | None = Field(
         default=None,
         description="Group tests/inline-cleanup by repeated resource lifecycle instead of reporting each inline cleanup.",
+    )
+    forbidden_name_patterns: list[str] = Field(
+        default_factory=list,
+        description="Rust regular expressions no test name may match from its start (tests/name-convention).",
     )
 
     layout: Literal["mirror", "none"] = Field(

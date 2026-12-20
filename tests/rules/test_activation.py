@@ -136,6 +136,14 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"rules": {"tests/inline-cleanup": {"repeated_cleanup": {}}}},
             {"tests/inline-cleanup"},
         ),
+        (
+            {
+                "rules": {
+                    "tests/name-convention": {"forbidden_patterns": ["^test_[0-9]"]}
+                }
+            },
+            {"tests/name-convention"},
+        ),
         ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
         ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
         (

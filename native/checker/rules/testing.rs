@@ -1,6 +1,7 @@
 //! tests/private-access to tests/nondeterministic-data, tests/echoed-expectation, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
 pub(in crate::checker) mod doubles;
 pub(in crate::checker) mod fixtures;
+mod naming;
 mod skips;
 mod timing;
 
@@ -22,7 +23,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 20] = [
+pub const TEST_RULES: [&str; 21] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -43,6 +44,7 @@ pub const TEST_RULES: [&str; 20] = [
     "tests/echoed-expectation",
     "tests/real-time-wait",
     "tests/elapsed-time-assertion",
+    "tests/name-convention",
 ];
 
 const GENERATORS: [&str; 19] = [
@@ -91,6 +93,8 @@ pub struct TestProject<'a> {
     pub test_namespaces: &'a HashSet<String>,
     pub forbidden_mocks: &'a [PathPattern],
     pub tracked_skip_reason: Option<Regex>,
+    /// The name patterns a test may not match from its start (tests/name-convention).
+    pub forbidden_names: Vec<Regex>,
     pub mock_ban: Option<&'a CatalogRule>,
 }
 
@@ -185,6 +189,7 @@ pub fn check(
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),
         "tests/missing-skip-reason" => untracked_skips(&report, project),
+        "tests/name-convention" => naming::forbidden_names(&report, &project.forbidden_names),
         "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report, project),
         "tests/stubbed-subject" => stubbed(&report),
         "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),

@@ -114,6 +114,7 @@
 | [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit | hint |
 | [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
+| [tests/name-convention](tests/name-convention.md) | tests | policy | hint |
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
 | [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | explicit | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |

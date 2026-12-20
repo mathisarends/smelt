@@ -238,6 +238,10 @@ POLICIES = {
         lambda config: config.tests.repeated_cleanup is not None,
         required=False,
     ),
+    "tests/name-convention": PolicyActivation(
+        "rules.tests/name-convention.forbidden_patterns lists at least one name pattern.",
+        lambda config: bool(config.tests.forbidden_name_patterns),
+    ),
     "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
