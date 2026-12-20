@@ -21,6 +21,7 @@ mod discriminators;
 mod domain_exceptions;
 mod durations;
 mod enum_styles;
+mod explicit_else;
 mod exports;
 mod forbidden_comments;
 pub(crate) use domain_exceptions::is_builtin_exception;
@@ -34,6 +35,7 @@ mod interface_docstrings;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
+mod numeric_factors;
 mod parallel_fields;
 mod parameters;
 mod private_definitions;
@@ -58,12 +60,12 @@ use integrations::{
     dishka::providers,
     fastapi::{route_contracts, router_names},
     fastapi_canon::empty_response,
-    pydantic::{models, settings},
+    pydantic::settings,
 };
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 140] = [
+pub const PORTED: [&str; 142] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -88,6 +90,7 @@ pub const PORTED: [&str; 140] = [
     "complexity/excess-positional-parameters",
     "complexity/duplicate-function",
     "complexity/forbidden-nested-conditional",
+    "complexity/repeated-numeric-factor",
     "complexity/excess-boolean-terms",
     "complexity/excess-boolean-nesting",
     "complexity/excess-comprehension-steps",
@@ -104,6 +107,7 @@ pub const PORTED: [&str; 140] = [
     "pydantic/forbidden-settings-default",
     "pydantic/prefer-model",
     "idioms/bundled-instance-assignment",
+    "idioms/prefer-explicit-else",
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
@@ -317,6 +321,7 @@ pub fn check(
         "complexity/forbidden-generator-unpacking" => call_arguments::generator_unpacking(&input),
         "complexity/inline-call-argument" => call_arguments::check(&input),
         "complexity/excess-positional-parameters" => parameters::check(&input),
+        "complexity/repeated-numeric-factor" => numeric_factors::check(&input),
         "complexity/forbidden-nested-conditional" => conditional_expressions::check(&input),
         "complexity/excess-boolean-terms" => {
             boolean_conditions::check(&input, boolean_conditions::Metric::Terms)
@@ -330,11 +335,11 @@ pub fn check(
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
-        "pydantic/prefer-model" => models::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),
         "idioms/bundled-instance-assignment" => assignments::check(&input),
+        "idioms/prefer-explicit-else" => explicit_else::check(&input),
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),

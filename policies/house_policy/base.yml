@@ -38,6 +38,7 @@ rules:
   idioms/duplicate-narrowing-assert: error
   typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning
+  idioms/prefer-explicit-else: error
   layout/missing-interface-docstring: warning
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: error

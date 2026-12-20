@@ -324,3 +324,19 @@ def test_inline_dictionary_guide(project: Path) -> None:
     assert instructions["idioms/inline-dict-lookup"] == (
         "Name embedded lookup tables or extract a function that preserves evaluation order"
     )
+
+
+def test_final_action_guide(project: Path) -> None:
+    add_rules(project, {"idioms/prefer-explicit-else": "error"})
+    instructions = _instructions(_guide(project, "app/application/send.py"))
+    assert instructions["idioms/prefer-explicit-else"] == (
+        "Use an explicit else for the second of two final actions and remove the bare return"
+    )
+
+
+def test_repeated_factor_guide(project: Path) -> None:
+    add_rules(project, {"complexity/repeated-numeric-factor": "hint"})
+    instructions = _instructions(_guide(project, "app/application/units.py"))
+    assert instructions["complexity/repeated-numeric-factor"] == (
+        "Review numeric factors repeated in three calculations across multiple functions"
+    )

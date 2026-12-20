@@ -10,7 +10,7 @@ class PreferPydanticModel(Rule):
     code = name
     category = Category.PYDANTIC
     default_severity = Severity.HINT
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A package that prefers validated models declares a TypedDict.",
         rationale=(
@@ -20,7 +20,12 @@ class PreferPydanticModel(Rule):
             "single-name assignments to the functional constructor from typing or "
             "typing_extensions, including unshadowed import aliases. It skips "
             "indirect bases, dataclasses, ordinary dictionaries and unresolved names. "
-            "It cannot infer whether a consumer needs a mapping or validates elsewhere."
+            "A production function with **kwargs: Unpack[Options] requires a "
+            "TypedDict. The rule skips that declaration even when the consumer "
+            "is outside the selected package. It follows direct imports, including "
+            "aliases and qualified names, and accepts Unpack from typing or "
+            "typing_extensions. Ambiguous bindings, re-exports and dynamic aliases "
+            "do not establish a contract. Check other mapping requirements manually."
         ),
         bad="from typing import TypedDict\n\nclass UserInput(TypedDict):\n    name: str",
         good=(
@@ -32,7 +37,7 @@ class PreferPydanticModel(Rule):
         canonical="Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
         config=("rules", "overrides"),
         smell="An input contract relies on unvalidated dictionary fields.",
-        no_smell="Keep TypedDict for Unpack or an external mapping contract and record that reason locally.",
+        no_smell="Keep TypedDict for Unpack. Document external mapping requirements the checker cannot see.",
         repair="Validate the input with a Pydantic model and preserve the external representation.",
         subject="{name}",
     )

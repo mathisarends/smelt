@@ -42,6 +42,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/forbidden-nested-conditional](complexity/forbidden-nested-conditional.md) | complexity | explicit | hint |
 | [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
+| [complexity/repeated-numeric-factor](complexity/repeated-numeric-factor.md) | complexity | explicit | hint |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
@@ -52,6 +53,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit | hint |
 | [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit | hint |
 | [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit | hint |
+| [idioms/prefer-explicit-else](idioms/prefer-explicit-else.md) | idioms | explicit | warning |
 | [idioms/prefer-match-type-dispatch](idioms/prefer-match-type-dispatch.md) | idioms | policy | hint |
 | [idioms/redundant-getattr](idioms/redundant-getattr.md) | idioms | explicit | hint |
 | [idioms/redundant-name-alias](idioms/redundant-name-alias.md) | idioms | explicit | hint |

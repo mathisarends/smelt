@@ -998,3 +998,48 @@ def test_debt_uses_the_captured_index_even_if_another_process_stages_again(
     code, report = _check(repo, capsys)
     assert code == 0
     assert report["summary"]["in_debt"] == 1
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--staged"])
+def test_last_unpack_use_changes_unchanged_declarations(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+) -> None:
+    monkeypatch.chdir(repo)
+    write_project(
+        repo,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app]}
+                rules: {pydantic/prefer-model: error, meta/unused-suppression: error}
+                """,
+            "app/options.py": """\
+                from typing import TypedDict
+                class Before(TypedDict): ...
+                class After(TypedDict): ...  # smelt: ignore[pydantic/prefer-model] -- mapping required
+                """,
+            "app/consumer.py": """\
+                from typing import Unpack
+                from app.options import Before, After
+                def run(**options: Unpack[Before]): ...
+                """,
+        },
+    )
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "keyword contract")
+    consumer = repo / "app/consumer.py"
+    original = consumer.read_text(encoding="utf-8")
+    consumer.write_text(original.replace("[Before]", "[After]"), encoding="utf-8")
+    _git(repo, "add", "app/consumer.py")
+    if mode == "--staged":
+        consumer.write_text(original, encoding="utf-8")
+
+    assert main(["check", mode, "--format", "json"]) == 1
+    findings = json.loads(capsys.readouterr().out)["violations"]
+    assert [(item["rule"], item["path"], item["line"]) for item in findings] == [
+        ("pydantic/prefer-model", "app/options.py", 2),
+        ("meta/unused-suppression", "app/options.py", 3),
+    ]
