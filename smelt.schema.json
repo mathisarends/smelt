@@ -7291,6 +7291,14 @@
             "off"
           ]
         },
+        "project": {
+          "$ref": "#/$defs/BroadRuleSetting",
+          "title": "project: every rule in the project family",
+          "description": "project: every rule in the project family. Members: local declarations in extensions. Disable or cap active rules; individual entries take precedence.",
+          "examples": [
+            "off"
+          ]
+        },
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
@@ -7298,6 +7306,22 @@
           "examples": [
             "off"
           ]
+        }
+      },
+      "patternProperties": {
+        "^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "expected_values": false,
+            "max_string_length": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "polling_loops": false,
+            "exception_loops": false,
+            "min_keys": false
+          }
         }
       },
       "additionalProperties": false
@@ -9481,6 +9505,14 @@
             "off"
           ]
         },
+        "project": {
+          "$ref": "#/$defs/BroadRuleSetting",
+          "title": "project: the source rules in the project family",
+          "description": "project: the source rules in the project family. Members: local declarations in extensions. Disable or cap active rules; individual entries take precedence.",
+          "examples": [
+            "off"
+          ]
+        },
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
@@ -9490,6 +9522,22 @@
           ]
         }
       },
+      "patternProperties": {
+        "^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+          "$ref": "#/$defs/RuleSetting",
+          "properties": {
+            "max": false,
+            "expected_values": false,
+            "max_string_length": false,
+            "reason_pattern": false,
+            "min_modules": false,
+            "repeated_cleanup": false,
+            "polling_loops": false,
+            "exception_loops": false,
+            "min_keys": false
+          }
+        }
+      },
       "additionalProperties": false
     }
   },
@@ -9497,6 +9545,14 @@
   "properties": {
     "version": {
       "$ref": "#/$defs/ConfigVersion"
+    },
+    "extensions": {
+      "description": "Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Extensions",
+      "type": "array"
     },
     "project": {
       "anyOf": [

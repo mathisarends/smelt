@@ -107,6 +107,7 @@ Run `smelt check --fail-on warning` in CI. See [integrations](https://github.com
 | 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
 Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/configuration.md), [rule catalog](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/rules/README.md),
+[project rules](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/project-rules.md),
 [CLI](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/cli.md), [all docs](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.28.0/CHANGELOG.md),
 [contributing](https://github.com/mathisarends/smelt/blob/v0.28.0/CONTRIBUTING.md).
 

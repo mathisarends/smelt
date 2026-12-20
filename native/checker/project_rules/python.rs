@@ -1,0 +1,230 @@
+//! Lower the static subset documented by smelt/rules/__init__.pyi.
+use super::plan::{Names, Plan, Query};
+use ruff_python_ast::{Expr, Stmt};
+use ruff_python_parser::parse_module;
+use ruff_text_size::Ranged;
+use std::collections::HashSet;
+
+const SDK: [&str; 6] = [
+    "forbid", "require", "calls", "classes", "packages", "comments",
+];
+
+pub fn compile(files: &[(String, String)]) -> Result<Vec<Plan>, String> {
+    let mut plans = Vec::new();
+    let mut codes = HashSet::new();
+    for (path, text) in files {
+        let parsed = parse_module(text).map_err(|error| format!("{path}: {error}"))?;
+        let mut imports = HashSet::new();
+        let before = plans.len();
+        for stmt in &parsed.syntax().body {
+            let at = |error: String| {
+                let line = text[..usize::from(stmt.start())]
+                    .bytes()
+                    .filter(|b| *b == b'\n')
+                    .count()
+                    + 1;
+                format!("{path}:{line}: {error}")
+            };
+            match stmt {
+                Stmt::ImportFrom(node)
+                    if node.level == 0 && node.module.as_deref() == Some("smelt.rules") =>
+                {
+                    for alias in &node.names {
+                        let name = alias.name.as_str();
+                        if alias.asname.is_some() || !SDK.contains(&name) {
+                            return Err(at(format!(
+                                "import a supported smelt.rules name without an alias: {name}"
+                            )));
+                        }
+                        imports.insert(name);
+                    }
+                }
+                Stmt::Expr(node) => {
+                    let plan = declaration(&node.value, &imports).map_err(at)?;
+                    if !codes.insert(plan.code.clone()) {
+                        return Err(at(format!("duplicate rule {}", plan.code)));
+                    }
+                    plans.push(plan);
+                }
+                _ => {
+                    return Err(at(
+                        "expected a smelt.rules import or a static forbid/require declaration"
+                            .into(),
+                    ));
+                }
+            }
+        }
+        if plans.len() == before {
+            return Err(format!("{path}: expected at least one rule"));
+        }
+    }
+    Ok(plans)
+}
+
+fn literal(expr: &Expr) -> Result<&str, String> {
+    if let Expr::StringLiteral(text) = expr {
+        let value = text.value.to_str();
+        if !value.trim().is_empty() && !value.contains('\0') {
+            return Ok(value);
+        }
+    }
+    Err("expected a non-empty string literal".into())
+}
+
+fn imported<'a>(expr: &'a Expr, imports: &HashSet<&str>) -> Result<&'a str, String> {
+    if let Expr::Name(name) = expr
+        && imports.contains(name.id.as_str())
+    {
+        return Ok(name.id.as_str());
+    }
+    Err("use a name imported directly from smelt.rules".into())
+}
+
+fn declaration(expr: &Expr, imports: &HashSet<&str>) -> Result<Plan, String> {
+    let Expr::Call(call) = expr else {
+        return Err("expected forbid or require".into());
+    };
+    let verb = imported(&call.func, imports)?;
+    if !matches!(verb, "forbid" | "require") {
+        return Err("expected forbid or require".into());
+    }
+    let ([code, selector], [keyword]) = (&*call.arguments.args, &*call.arguments.keywords) else {
+        return Err(format!("expected {verb}(code, selector, hint=...)"));
+    };
+    if keyword.arg.as_deref() != Some("hint") {
+        return Err("expected hint=...".into());
+    }
+    let hint = literal(&keyword.value)?.to_owned();
+    let code = literal(code)?;
+    let (query, layer) = lower(verb, selector, imports)?;
+    Plan::new(code, hint, layer, query)
+}
+
+fn lower(
+    verb: &str,
+    selector: &Expr,
+    imports: &HashSet<&str>,
+) -> Result<(Query, Option<String>), String> {
+    let mut steps = Vec::new();
+    let mut root = selector;
+    while let Expr::Call(call) = root {
+        let Expr::Attribute(attr) = &*call.func else {
+            return Err("expected a selector method".into());
+        };
+        if !call.arguments.keywords.is_empty() {
+            return Err("selector arguments must be positional string literals".into());
+        }
+        let args = call
+            .arguments
+            .args
+            .iter()
+            .map(literal)
+            .collect::<Result<Vec<_>, _>>()?;
+        steps.push((attr.attr.as_str(), args));
+        root = &attr.value;
+    }
+    let subject = imported(root, imports)?;
+    steps.reverse();
+    let mut chain: Vec<_> = steps
+        .iter()
+        .map(|(name, args)| (*name, args.as_slice()))
+        .collect();
+    let layer = if let Some(position) = chain.iter().position(|(name, _)| *name == "in_layer") {
+        if position != usize::from(subject != "packages") {
+            return Err("put in_layer on a package or directly after a selector".into());
+        }
+        let (_, [layer]) = chain.remove(position) else {
+            return Err("in_layer takes one layer name".into());
+        };
+        Some((*layer).to_owned())
+    } else {
+        None
+    };
+    let query = selector_query(verb, subject, &chain, layer.as_deref())?;
+    Ok((query, layer))
+}
+
+fn selector_query(
+    verb: &str,
+    subject: &str,
+    chain: &[(&str, &[&str])],
+    layer: Option<&str>,
+) -> Result<Query, String> {
+    let strings = |values: &[&str]| values.iter().map(|s| (*s).to_owned()).collect();
+    let query = match (verb, subject, chain) {
+        ("forbid", "comments", [("containing_words", words)]) if !words.is_empty() => {
+            Query::comment_words(words)?
+        }
+        ("forbid", "calls", [("to", [name])])
+            if name.contains('.') && name.split('.').all(identifier) =>
+        {
+            Query::ImportedCall((*name).to_owned())
+        }
+        (_, "classes", [(kind @ ("named" | "name_ends_with"), values), rest @ ..])
+            if !values.is_empty() =>
+        {
+            let names = match *kind {
+                "named" if values.iter().all(|s| identifier(s)) => Names::Exact(strings(values)),
+                "name_ends_with" => Names::Suffix(strings(values)),
+                _ => return Err("named takes Python class names".into()),
+            };
+            let required_async_method = match (verb, rest) {
+                ("forbid", []) => None,
+                ("require", [("method", [method]), ("is_async", [])]) if identifier(method) => {
+                    Some((*method).to_owned())
+                }
+                _ => {
+                    return Err(
+                        "forbid a class selector or require .method('name').is_async()".into(),
+                    );
+                }
+            };
+            Query::Class {
+                names,
+                required_async_method,
+            }
+        }
+        ("require", "packages", [("files", files)]) if layer.is_some() && !files.is_empty() => {
+            if files
+                .iter()
+                .any(|file| !file.strip_suffix(".py").is_some_and(identifier))
+            {
+                return Err("files takes direct Python filenames like 'router.py'".into());
+            }
+            Query::PackageFiles(strings(files))
+        }
+        _ => {
+            return Err(format!(
+                "invalid {verb} selector for {subject}: check the method names and arguments"
+            ));
+        }
+    };
+    Ok(query)
+}
+
+fn identifier(value: &str) -> bool {
+    value.starts_with(|c: char| c == '_' || c.is_alphabetic())
+        && value.chars().all(|c| c == '_' || c.is_alphanumeric())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sdk_lowers_to_a_syntax_independent_plan() {
+        let text = "from smelt.rules import classes, require\nrequire('project/handler', classes.name_ends_with('Handler').in_layer('app').method('handle').is_async(), hint='Use async def.')";
+        assert_eq!(
+            compile(&[("rules.py".into(), text.into())]).unwrap(),
+            vec![Plan {
+                code: "project/handler".into(),
+                hint: "Use async def.".into(),
+                layer: Some("app".into()),
+                query: Query::Class {
+                    names: Names::Suffix(vec!["Handler".into()]),
+                    required_async_method: Some("handle".into())
+                },
+            }]
+        );
+    }
+}

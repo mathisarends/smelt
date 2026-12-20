@@ -139,7 +139,7 @@ def _run_check(
     if options.strict_coverage and not config.strict_coverage:
         config = config.with_strict_coverage()
         loaded = replace(loaded, config=config)
-    rules = build_rule_set(lazy=True)
+    rules = build_rule_set(loaded, lazy=True)
     active = active_rules(rules, loaded, select=options.select, ignore=options.ignore)
     ctx = _analysis_context(loaded, context)
     compared = _comparison(ctx, options) if options.changed else None

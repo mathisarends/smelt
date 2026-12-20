@@ -70,6 +70,11 @@ fn has_layout(architecture: &Value) -> bool {
 pub fn effective(config: &Value, layers: &[Value], strict: bool, mut facts: Value) -> Value {
     let mut dumped = dump_model(config);
     use_field_names(&mut dumped);
+    if let Some(sources) = config.get("__extension_sources__") {
+        dumped["extension_sources"] = sources.clone();
+    } else if let Some(entries) = dumped.as_object_mut() {
+        entries.shift_remove("extensions");
+    }
     // The members that declare their own architecture, with their packages.
     let governing: Map<String, Value> = config["members"]
         .as_object()

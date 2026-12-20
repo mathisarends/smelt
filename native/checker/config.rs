@@ -3,6 +3,7 @@ pub mod architecture;
 pub(crate) mod compose;
 pub(crate) mod discovery;
 pub mod errors;
+mod extensions;
 pub mod load;
 pub mod models;
 pub(crate) mod paths;
@@ -23,6 +24,7 @@ use std::path::{Path, PathBuf};
 pub type RuleMap = BTreeMap<String, RuleSetting>;
 
 pub struct Request {
+    pub plans: Vec<super::project_rules::Plan>,
     pub root: PathBuf,
     /// The loaded config file.
     pub config_path: PathBuf,
@@ -175,6 +177,7 @@ impl Request {
         Ok(Self {
             root,
             config_path: loaded.path.clone(),
+            plans: loaded.plans.clone(),
             origins: loaded.origins.clone(),
             rule_sources: loaded.rule_sources.clone(),
             max_uncovered_facade_callers,

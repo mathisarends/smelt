@@ -11,9 +11,11 @@ from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import RuleSet
+from smelt.rules.project import project_rules
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
+    from smelt.config.loader import LoadedConfig
     from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import GuideTarget, RuleContract, RuleDoc
 
@@ -45,14 +47,18 @@ def catalog_metadata() -> list[dict[str, Any]]:
     ]
 
 
-def build_rule_set(*, lazy: bool = False) -> RuleSet:
+def build_rule_set(
+    loaded: LoadedConfig | None = None, *, lazy: bool = False
+) -> RuleSet:
+    custom = project_rules(loaded) if loaded else []
     if lazy:
         entries = json.loads(
             Path(__file__).with_name("catalog.json").read_text(encoding="utf-8")
         )
-        lazy_rules: list[RuleContract] = [_LazyRule(entry) for entry in entries]
-        return RuleSet(lazy_rules)
-    return RuleSet(sorted(_builtin_rules(), key=lambda rule: rule.code))
+        rules: list[RuleContract] = [_LazyRule(entry) for entry in entries]
+    else:
+        rules = _builtin_rules()
+    return RuleSet(sorted([*rules, *custom], key=lambda rule: rule.code))
 
 
 _IMPLEMENTATIONS = (

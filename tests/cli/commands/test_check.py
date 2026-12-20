@@ -750,6 +750,50 @@ def _git(root: Path, *args: str) -> None:
     )
 
 
+def test_static_rules_run_natively_and_read_the_index(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    file = ".smelt/rules/names.py"
+    declarations = """
+        from smelt.rules import classes, forbid
+        forbid("project/forbidden-name", classes.named("Helper"), hint="Choose a specific name.")
+    """
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 4
+            project: {root_packages: [app]}
+            extensions: [.smelt/rules/*.py]
+            rules: {project/forbidden-name: error}
+        """,
+            "app/__init__.py": "",
+            file: declarations.replace("Helper", "Other"),
+        },
+    )
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    write_project(
+        tmp_path, {file: declarations, "app/__init__.py": "class Helper: pass\n"}
+    )
+    _git(tmp_path, "add", file, "app/__init__.py")
+    args = ("--format", "json", "--show-coverage")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert not fell_back
+    assert code == 1
+    assert b"project/forbidden-name" in report
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+
+    write_project(tmp_path, {file: "raise RuntimeError()"})
+    staged = ("--staged", *args)
+    code, report, fell_back = _check(tmp_path, staged, native=True)
+    assert not fell_back
+    assert code == 1
+    assert b"project/forbidden-name" in report
+    assert (code, report) == _check(tmp_path, staged, native=False)[:2]
+
+
 def test_native_check_reports_unmatched_policy_names_like_python(
     tmp_path: Path,
 ) -> None:

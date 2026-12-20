@@ -174,7 +174,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     loaded = load_project_config(args.config, cwd)
     try:
-        settings = RuleSettings(build_rule_set(lazy=True), loaded)
+        settings = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
         if loaded.config.members or args.sources:
             settings.validate_packages(
                 AnalysisContext(loaded.root, loaded.config, store=loaded.source)
@@ -281,6 +281,7 @@ _FAMILIES = {
     Category.TESTS: "Test layout, isolation and assertions",
     Category.DOCS: "Document and instruction budgets",
     Category.META: "Policy gaps, suppressions and debt",
+    Category.PROJECT: "Project conventions declared in extensions",
 }
 
 
@@ -320,7 +321,7 @@ def _project_settings(
         return None
     try:
         loaded = load_project_config(config, cwd)
-        return RuleSettings(build_rule_set(), loaded)
+        return RuleSettings(build_rule_set(loaded), loaded)
     except (ConfigError, CliError):
         if required:
             raise

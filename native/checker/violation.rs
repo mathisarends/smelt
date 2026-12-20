@@ -6,6 +6,16 @@ use std::fmt::Write;
 
 const DOCS_BASE_URL: &str = "https://github.com/mathisarends/smelt/blob/main/docs/rules";
 
+pub(crate) fn docs_url(code: &str) -> String {
+    if code.starts_with("project/") {
+        return format!(
+            "{}/project-rules.md",
+            DOCS_BASE_URL.trim_end_matches("/rules")
+        );
+    }
+    format!("{DOCS_BASE_URL}/{code}.md")
+}
+
 #[derive(Clone)]
 pub struct ImportLink {
     pub importer: String,
@@ -76,7 +86,7 @@ impl Violation {
             "expected": self.expected,
             "hint": self.hint,
             "fix": self.fix,
-            "docs_url": format!("{DOCS_BASE_URL}/{}.md", self.code),
+            "docs_url": docs_url(&self.code),
         });
         if !self.import_chain.is_empty() {
             let chain: Vec<Value> = self

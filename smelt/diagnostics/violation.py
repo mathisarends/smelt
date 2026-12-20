@@ -40,6 +40,7 @@ class Category(StrEnum):
     TESTS = "tests"
     DOCS = "docs"
     META = "meta"
+    PROJECT = "project"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,4 +131,6 @@ class Violation:
 
 
 def docs_url(code: str) -> str:
+    if code.startswith("project/"):
+        return f"{DOCS_BASE_URL.removesuffix('/rules')}/project-rules.md"
     return f"{DOCS_BASE_URL}/{code}.md"

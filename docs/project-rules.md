@@ -1,0 +1,134 @@
+# Project rules
+
+A project rule gives a local convention its own name, severity and repair
+instruction. Use the built-in settings in [the configuration guide](configuration.md)
+when they already express the convention.
+
+## First rule
+
+Add a file called `.smelt/rules/language.py`.
+
+```python
+from smelt.rules import comments, forbid
+
+forbid(
+    "project/comment-language",
+    comments.containing_words("obviously", "simply", "just"),
+    hint="Explain the constraint that makes the step necessary.",
+)
+```
+
+List the file in the root `smelt.yml` and enable its rule.
+
+```yaml
+version: 4
+project: {root_packages: [app]}
+extensions: [.smelt/rules/*.py]
+rules:
+  project/comment-language: warning
+```
+
+Run `smelt check --select project/comment-language`. The comment
+`# Just retry the operation` produces one warning at the comment. The string
+`"just"`, a docstring and the comment `# adjust the delay` pass. Words are
+case-insensitive sequences of letters, digits and underscores.
+
+Use `smelt rules --all` to see the loaded rules, `smelt explain project/comment-language`
+to read the convention and `smelt context app/service.py --guide` to see
+instructions for a file. A hint should tell the author how to fix the finding.
+
+## Names, calls and package structure
+
+Add another file under the same directory. The following example assumes
+`application` and `presentation` are declared architecture layers.
+
+```python
+from smelt.rules import calls, classes, forbid, packages, require
+
+forbid(
+    "project/generic-class-name",
+    classes.name_ends_with("Manager", "Helper", "Utils"),
+    hint="Name the class after the responsibility it owns.",
+)
+
+forbid(
+    "project/direct-commit",
+    calls.to("db.commit").in_layer("application"),
+    hint="Let the unit of work commit the transaction.",
+)
+
+require(
+    "project/command-handler",
+    classes.name_ends_with("Handler").in_layer("application").method("handle").is_async(),
+    hint="Implement async def handle on each application handler.",
+)
+
+require(
+    "project/presentation-structure",
+    packages.in_layer("presentation").files("router.py", "mapper.py", "schemas.py"),
+    hint="Keep the router, mapper and schemas in separate presentation modules.",
+)
+```
+
+Add the corresponding entries to the existing `rules` mapping.
+
+```yaml
+rules:
+  project/comment-language: warning
+  project/generic-class-name: warning
+  project/direct-commit: error
+  project/command-handler: error
+  project/presentation-structure: error
+```
+
+- `classes.named("Manager", "Helper")` checks exact names. Both class selectors
+  are case-sensitive and inspect class definitions. A required async method
+  must be declared directly in the class body. Inherited methods do not count.
+- `calls.to("db.commit")` matches `import db; db.commit()` and
+  `from db import commit as save; save()`. Smelt skips ambiguous bindings,
+  relative imports and wildcard imports. It does not infer a receiver's type.
+- `packages.in_layer(...).files(...)` checks each source package with an
+  `__init__.py` in the layer, including nested packages. Each required file
+  must be a direct source module in Smelt's inventory. One finding on the
+  initializer lists the missing files. A subpackage called `mapper` cannot
+  satisfy a required `mapper.py`. Namespace packages have no initializer and
+  are skipped.
+- `.in_layer(...)` also scopes a comment or class selector. Omitting it
+  checks all production sources. Test files are outside this first version.
+
+## Loading and compatibility
+
+The SDK syntax is experimental and may change between releases. Editor
+completion and type checking use the installed `smelt.rules` stub. Smelt reads
+the declarations as data. It never imports or executes the file. Do not run
+the declarations with Python.
+
+- List exact files or a final `*.py` under `.smelt/`, relative to the project
+  root. A glob matches one directory. Unlisted files are ignored. An empty
+  match, duplicate rule ID or unsupported statement fails configuration.
+- Import the names directly from `smelt.rules`. Use top-level `forbid` and
+  `require` calls with string literals. Assignments, helper functions, aliases
+  and callbacks are unsupported. Start each ID with `project/` and use a
+  lowercase, hyphenated finding name.
+- Loading a declaration makes it available for selection. Activate it in
+  `rules` or select it explicitly. The default severity for `on` is
+  `warning`. The usual rule overrides, ignores and suppressions apply.
+- Staged checks read the rule files from the Git index. As with other policy
+  changes, a comparison applies the current rules to both revisions. Run
+  a full check to see pre-existing violations of a new rule.
+
+## Extending the checker
+
+The internal contract lives in
+[`plan.rs`](../native/checker/project_rules/plan.rs). The
+[Python frontend](../native/checker/project_rules/python.rs) lowers declarations
+into typed queries. A syntax change can produce the same plan. The
+[source adapter](../native/checker/project_rules/source.rs) supplies facts from
+the existing parse, import bindings, layers and file inventory. The
+[matcher](../native/checker/project_rules/engine.rs) evaluates those facts
+without access to Python syntax or the filesystem.
+
+For a new spelling, update the frontend and type stub and test the resulting
+plan. For a new condition on existing facts, extend the query and matcher.
+Only a new kind of fact needs work in the source adapter. The plan is internal
+and no serialized format is required in a project.
