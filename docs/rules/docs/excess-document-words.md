@@ -21,7 +21,7 @@ A short entry point lets readers find the guidance they need. Set a limit for ea
 docs:
   budgets:
     "**/SKILL.md": 500
-# smelt/skills/smelt/SKILL.md contains 1,643 words.
+# A 1,600-word skill repeats the rule catalog.
 ```
 
 ## Good
@@ -30,7 +30,7 @@ docs:
 docs:
   budgets:
     "**/SKILL.md": 500
-# The skill has 348 words and links to the rule catalog.
+# A 100-word skill points agents to smelt rules.
 ```
 
 ## How to fix
