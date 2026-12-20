@@ -774,6 +774,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.empty_response:PreferEmptyResponse",
+    "code": "fastapi-canon/prefer-empty-response",
+    "name": "fastapi-canon/prefer-empty-response",
+    "category": "fastapi-canon",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A FastAPI Canon handler builds a bare Response for HTTP 204.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.route_contracts:MissingRouteContract",
     "code": "fastapi/missing-route-contract",
     "name": "fastapi/missing-route-contract",
@@ -786,7 +802,7 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "A FastAPI route does not declare its operation_id, status_code or response_model.",
+    "summary": "A plain FastAPI route does not declare its operation_id, status_code or response_model.",
     "activation": null
   },
   {

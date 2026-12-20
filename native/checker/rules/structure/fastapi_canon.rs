@@ -1,4 +1,5 @@
 //! fastapi-canon/contract-in-router: separate FastAPI Canon routers from wire models and errors.
+use super::super::routes::CANON_ROUTERS;
 use super::{StructureContext, StructureFinding, naming};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, direct_import_bindings, qualified_name,
@@ -11,10 +12,6 @@ use ruff_text_size::{Ranged, TextSize};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
 
-const ROUTERS: [&str; 2] = [
-    "fastapi_canon.APIRouter",
-    "fastapi_canon.routing.api_router.APIRouter",
-];
 const ERRORS: [&str; 2] = ["fastapi_canon.Error", "fastapi_canon.error.Error"];
 const MODEL_BASES: [&str; 4] = [
     "pydantic.BaseModel",
@@ -90,7 +87,7 @@ fn router_modules<'a>(
             .body
             .iter()
             .filter_map(assigned_call)
-            .any(|(_, call)| matches_constructor(call, &scope.imports, &ROUTERS))
+            .any(|(_, call)| matches_constructor(call, &scope.imports, &CANON_ROUTERS))
             .then_some((source, parsed, scope))
     })
 }
