@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- The editor schema is 60% smaller (1.16 MB to 0.46 MB). Each rule is defined
+  once and shared by root and package `rules`. Hover and completion keep the
+  summary, example and repair; `smelt explain <rule> --verbose` gives the
+  rationale. Validation is unchanged. Refresh a committed `.smelt.schema.json`
+  with `smelt config schema > .smelt.schema.json`.
 - **Compatibility** [Test support files](docs/testing.md#test-discovery) such as
   shared fakes and builders can now report `layout/forbidden-docstring`,
   `layout/forbidden-comment`, `meta/missing-tool-suppression-reason` and
