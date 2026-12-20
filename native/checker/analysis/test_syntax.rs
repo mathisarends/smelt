@@ -6,8 +6,10 @@ mod cleanup;
 mod deadlines;
 mod echoes;
 mod elapsed;
+mod expectations;
 mod helpers;
 mod outcomes;
+mod parametrization;
 mod scopes;
 mod sleeps;
 mod stubs;
@@ -20,7 +22,9 @@ pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
 pub use echoes::echoed_expectations;
 pub use elapsed::elapsed_assertions;
+pub use expectations::conditional_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
+pub use parametrization::{CaseReview, case_findings};
 pub use sleeps::real_sleeps;
 pub use stubs::stubbed_subjects;
 pub use timing::unbounded_waits;
@@ -230,6 +234,8 @@ pub struct TestFunction<'a> {
     pub node: &'a StmtFunctionDef,
     pub name: String,
     pub calls: Vec<Arc<TestCall<'a>>>,
+    /// A named request or a fixture visible in this scope can depend on the case.
+    fixture_setup: bool,
     pub assertions: Vec<&'a Stmt>,
     pub clock_replacements: Vec<&'a Expr>,
     pub awaited_tasks: Vec<AwaitedTask<'a>>,
@@ -252,6 +258,7 @@ impl<'a> TestFunction<'a> {
             node,
             name,
             calls: Vec::new(),
+            fixture_setup: false,
             assertions: Vec::new(),
             clock_replacements: Vec::new(),
             awaited_tasks: Vec::new(),
@@ -290,6 +297,7 @@ impl<'a> TestFunction<'a> {
 }
 
 pub struct TestModule<'a> {
+    pub custom_ids: bool,
     pub path: &'a str,
     pub parsed: &'a ParsedSource,
     pub imports: Vec<(&'a Stmt, String)>,
@@ -311,6 +319,7 @@ pub struct TestModule<'a> {
 impl<'a> TestModule<'a> {
     fn new(path: &'a str, parsed: &'a ParsedSource) -> Self {
         Self {
+            custom_ids: parametrization::custom_ids(&parsed.module().body),
             path,
             parsed,
             imports: Vec::new(),
@@ -562,6 +571,7 @@ pub fn analyze<'a>(
         .collect();
     conftests.sort_by_key(|(file, _)| (file.path.matches('/').count(), file.path.as_str()));
     let mut scopes: Vec<(String, Fixtures)> = Vec::new();
+    let mut id_hooks = Vec::new();
     for (file, parsed) in conftests {
         let mut inherited = Fixtures::new();
         for (scope, bindings) in &scopes {
@@ -585,6 +595,9 @@ pub fn analyze<'a>(
             .strip_suffix("conftest.py")
             .unwrap_or(&file.path)
             .to_owned();
+        if parametrization::custom_ids(&parsed.module().body) {
+            id_hooks.push(scope.clone());
+        }
         scopes.push((scope, declared));
     }
     scopes.sort_by_key(|(scope, _)| scope.len());
@@ -597,7 +610,9 @@ pub fn analyze<'a>(
                     fixtures.extend(bindings.iter().map(|(k, v)| (k.clone(), Arc::clone(v))));
                 }
             }
-            analyze_module((file, parsed), project, &fixtures, &async_specs)
+            let mut module = analyze_module((file, parsed), project, &fixtures, &async_specs);
+            module.custom_ids |= id_hooks.iter().any(|scope| file.path.starts_with(scope));
+            module
         })
         .collect();
     let uses: Arc<HashSet<String>> = Arc::new(

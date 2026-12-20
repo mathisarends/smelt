@@ -136,6 +136,16 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"rules": {"tests/inline-cleanup": {"repeated_cleanup": {}}}},
             {"tests/inline-cleanup"},
         ),
+        pytest.param(
+            {"rules": {"tests/missing-case-id": {"max_string_length": 100}}},
+            {"tests/missing-case-id"},
+            id="case-id-length",
+        ),
+        pytest.param(
+            {"rules": {"tests/parameter-dependent-branch": {"expected_values": True}}},
+            {"tests/parameter-dependent-branch"},
+            id="conditional-expectations",
+        ),
         ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
         ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
         (

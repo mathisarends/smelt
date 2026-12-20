@@ -3,7 +3,7 @@
 A parametrized test checks an outcome only in a branch on its parameter.
 
 - **Category:** tests
-- **Activation:** explicit — Enable by rule setting or --select.
+- **Activation:** policy — Enabled when rules.tests/parameter-dependent-branch.expected_values configures conditional expectations. Enable by rule setting or --select to check the built-in default.
 - **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep one scenario per parametrized test and pass expectations as parameters
@@ -13,7 +13,7 @@ A parametrized test checks an outcome only in a branch on its parameter.
 
 ## Why
 
-Parametrization promises one scenario with different data. A branch on the parameter turns the test into several scenarios that share one body, so a reader cannot see which checks belong to which case and a check in the branch does not run for the others. This opt-in hint reports a test when an if statement or a match on names from a direct pytest.mark.parametrize decorator encloses a recognized outcome check. The condition may read attributes and items of a parameter, but no other name. Conditional expressions, branches that only prepare input, rebound parameters, indirect parameters, parametrized fixtures and class or module level marks are outside the check.
+Parametrization promises one scenario with different data. A branch on the parameter turns the test into several scenarios that share one body, so a reader cannot see which checks belong to which case and a check in the branch does not run for the others. This opt-in hint reports a test when an if statement or a match on names from a direct pytest.mark.parametrize decorator encloses a recognized outcome check. The condition may read attributes and items of a parameter, but no other name. Branches that only prepare input, rebound parameters, indirect parameters, parametrized fixtures and class or module level marks are outside the check. By default conditional expressions are ignored. Set expected_values to true to also review a top-level assert whose right side selects two distinct scalar literals with a conditional expression. Equality accepts scalar literals, identity accepts True, False and None. The condition must read only direct parameters and constants. A local assigned once before the comparison and read only there also qualifies. An existing guarded check takes precedence.
 
 ## Bad
 
@@ -46,6 +46,7 @@ Pass the differing expectation as a parameter so every case runs the same checks
 ## Config
 
 - `rules`
+- `rules.tests/parameter-dependent-branch.expected_values`
 - `tests.quality_exclude`
 - `tests.assertion_helpers`
 

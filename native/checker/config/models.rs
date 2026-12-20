@@ -311,15 +311,7 @@ fn override_reason(value: &mut Value) -> Result<(), String> {
 
 fn rule_override_after(out: &mut Out) -> Result<(), String> {
     let missing = |key: &str| out.get(key).is_none_or(Value::is_null);
-    if [
-        "min_keys",
-        "reason_pattern",
-        "min_modules",
-        "repeated_cleanup",
-    ]
-    .iter()
-    .any(|key| !missing(key))
-    {
+    if !missing("min_keys") || TEST_PARAMETERS.iter().any(|&(_, _, key)| !missing(key)) {
         return Ok(());
     }
     if missing("max") && missing("severity") {
@@ -346,6 +338,8 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("reason_pattern", checked(Ty::Str, reason_pattern)),
             optional("min_modules", Ty::Int(Some(2))),
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("expected_values", Ty::Bool),
+            optional("max_string_length", Ty::Int(Some(1))),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -1425,7 +1419,17 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 3] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 5] = [
+    (
+        "expected_values",
+        "tests/parameter-dependent-branch",
+        "expected_values",
+    ),
+    (
+        "max_string_length",
+        "tests/missing-case-id",
+        "max_string_length",
+    ),
     (
         "skip_reason_pattern",
         "tests/missing-skip-reason",
@@ -1448,6 +1452,8 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
         "TestsConfig",
         vec![
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("expected_values", Ty::Bool),
+            optional("max_string_length", Ty::Int(Some(1))),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

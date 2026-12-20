@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [tests/missing-case-id](docs/rules/tests/missing-case-id.md) groups unnamed
+  container cases in pytest tables. Set `max_string_length` to include long
+  string and bytes inputs. [tests/redundant-parametrization](docs/rules/tests/redundant-parametrization.md)
+  reviews a single fixed scalar. Both hints are opt-in.
+- Set `expected_values: true` on [tests/parameter-dependent-branch](docs/rules/tests/parameter-dependent-branch.md)
+  to review conditional literal expectations in parametrized assertions.
+  Existing policies keep their current behavior.
+
 ## [0.28.0] - 2026-12-19
 
 Entries marked **Compatibility** can change findings under an existing policy.
