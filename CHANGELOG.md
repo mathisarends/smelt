@@ -12,7 +12,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   summary, example and repair; `smelt explain <rule> --verbose` gives the
   rationale. Validation is unchanged. Refresh a committed `.smelt.schema.json`
   with `smelt config schema > .smelt.schema.json`.
-
+- **Compatibility** [Test support files](docs/testing.md#test-discovery) such as
+  shared fakes and builders can now report `layout/forbidden-docstring`,
+  `layout/forbidden-comment`, `meta/missing-tool-suppression-reason` and
+  `api/prefer-facade-import` under existing policies. When these checks run,
+  a helper that cannot be parsed stops the check. `smelt context` shows
+  the applicable conventions for these files.
+  [#595](https://github.com/mathisarends/smelt/issues/595)
 - Two opt-in hints review production module names.
   [layout/duplicate-module-prefix](docs/rules/layout/duplicate-module-prefix.md)
   reports sibling modules with a shared prefix when a source module outside

@@ -23,8 +23,8 @@ use std::sync::OnceLock;
 
 const UNCOVERED_REASON: &str =
     "Not selected by project.root_packages/source_roots, or not an importable module.";
-const TEST_SUPPORT_REASON: &str = "Test support below a test root: only inline suppressions and \
-     package import contracts are checked, and it mirrors no module.";
+const TEST_SUPPORT_REASON: &str = "Test support below a test root. Smelt checks configured \
+     comment, docstring, suppression and package import rules. Test quality and mirroring do not apply.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Status {

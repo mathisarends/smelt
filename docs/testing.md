@@ -9,7 +9,8 @@ independent of list order. Mirror paths are relative to that root.
 Tests also obey [package API policies](structure.md#suggestions-to-bundle-implementation-imports):
 api/forbidden-module-import enforces declared public entry points, api/excess-package-import-paths reviews configured import
 bundling thresholds, and opt-in api/prefer-facade-import suggests existing package re-exports.
-This includes `conftest.py` and configured test roots inside a source package.
+This includes `conftest.py`, [test support files](#test-discovery) and configured
+test roots inside a source package.
 `tests.quality_exclude` does not exempt these imports; a contract's
 `test_access: mirrored` lets tests that mirror one of its modules import its
 internals. api/missing-facade-export's `count_tests`
@@ -358,13 +359,23 @@ functions use the usual test_ prefix; methods in Test-prefixed classes and direc
 unittest.TestCase/IsolatedAsyncioTestCase subclasses are supported. Custom pytest
 collection settings and inherited tests are not resolved.
 
-Every other Python file below `project.test_roots`, such as shared fakes,
-builders and scenario modules, is test support. Its inline exceptions are
-checked like any other, and `api/forbidden-module-import` and
-`api/excess-package-import-paths` judge its imports. The test-quality rules do
-not read it, it never counts as a mirrored test, and `check --show-coverage`
-lists it with the status `test_support`. `project.exclude` removes a file from
-both groups.
+Other Python files below `project.test_roots`, such as shared fakes, builders
+and scenario modules, are test support. Smelt checks their inline suppressions
+and applies the same configured conventions as in test files.
+
+- `layout/forbidden-docstring`, `layout/forbidden-comment` and
+  `meta/missing-tool-suppression-reason` check docstrings, comments and reasons
+  for tool suppressions.
+- `api/forbidden-module-import`, `api/excess-package-import-paths` and
+  `api/prefer-facade-import` check package imports.
+
+Use `smelt context tests/fakes.py` to see which conventions apply.
+`tests.quality_exclude` leaves these checks in place. Use a scoped `ignore`
+entry for exceptions to `layout/forbidden-comment`, which cannot be suppressed
+inline. `project.exclude` removes a file from discovery altogether.
+
+`check --show-coverage` lists support files as `test_support`. They never
+count as mirrored tests and the test-quality rules skip them.
 
 Transitive fixture and helper effects are not traversed. A fixture
 in a permitted shared conftest can therefore introduce mocking into a domain test

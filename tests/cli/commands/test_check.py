@@ -318,6 +318,60 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert fell_back == (exit_code == 2)
 
 
+def test_test_support_conventions_have_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project:
+                  root_packages: [app]
+                  test_roots: [tests]
+                  exclude: {tests/generated.py: Generated input.}
+                style: {docstrings: interfaces, comments: forbid}
+                tests: {quality_exclude: [tests/lifecycles.py]}
+                rules:
+                  meta/missing-tool-suppression-reason: error
+                  tests/missing-outcome-check: warning
+                ignore:
+                  - rule: layout/forbidden-comment
+                    paths: [tests/fakes.py]
+                    reason: Keep the upstream example.
+                """,
+            "app/__init__.py": "",
+            "tests/lifecycles.py": (
+                "def released_on_exit(gate):\n"
+                '    """Set the gate on exit."""\n'
+                "    # Wake the waiter.\n"
+                "    gate.set()\n"
+                "    gate.reset()  # pylint: disable=no-member\n"
+            ),
+            "tests/fakes.py": (
+                "# Upstream example.\n"
+                "def test_scenario():\n"
+                '    """Scenario."""  # smelt: ignore[layout/forbidden-docstring] -- used by the runner\n'
+                "    run()\n"
+            ),
+            "tests/generated.py": "# Generated.\n",
+        },
+    )
+    args = ("--strict-coverage", "--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {
+        (v["rule"], v["path"], v["line"]) for v in json.loads(report)["violations"]
+    } == {
+        ("layout/forbidden-docstring", "tests/lifecycles.py", 2),
+        ("layout/forbidden-comment", "tests/lifecycles.py", 3),
+        ("meta/missing-tool-suppression-reason", "tests/lifecycles.py", 5),
+    }
+
+
 def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

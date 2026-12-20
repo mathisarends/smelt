@@ -62,6 +62,7 @@ class TestDiscover:
         assert set(index.sources) == {"app", "app.service"}
         assert set(index.tests) == {"tests/test_service.py"}
         assert set(index.test_support) == {"tests/fakes.py"}
+        assert "tests/fakes.py" in index.all_check_paths()
 
     def test_names_root_packages_it_cannot_find(self, tmp_path: Path) -> None:
         index = FileIndex.discover(tmp_path, CONFIG)
@@ -103,6 +104,10 @@ class TestInventory:
 
         assert index.is_test_path("tests/app/test_planned.py")
         assert not index.is_test_path("tests_support/fakes.py")
+        assert index.is_test_support("tests/app/fakes.py")
+        assert not index.is_test_support("tests/app/test_planned.py")
+        assert not index.is_test_support("tests/app/planned_test.py")
+        assert not index.is_test_support("tests/app/conftest.py")
 
     def test_check_paths_add_yaml_files_to_the_python_ones(
         self, tmp_path: Path

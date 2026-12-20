@@ -1,0 +1,73 @@
+name: Measure Smelt latency
+description: Benchmark the current checkout against its base and the published release
+inputs:
+  base:
+    description: Base revision of this change
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: latency
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    - uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/prek
+        key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yml', 'uv.lock') }}
+    - name: Resolve the published release and base
+      id: references
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE: ${{ inputs.base }}
+      run: |
+        tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+        [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        release=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+        base=$(git rev-parse --verify "$BASE^{commit}")
+        echo "Comparing $GITHUB_SHA with $base and $tag ($release)" >> "$GITHUB_STEP_SUMMARY"
+        {
+          echo "BASE_SHA=$base"
+          echo "RELEASE_TAG=$tag"
+          echo "RELEASE_SHA=$release"
+          echo "PREK_HOME=$HOME/.cache/prek"
+          echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target"
+          echo "CARGO_PROFILE_RELEASE_OPT_LEVEL=3"
+          echo "CARGO_PROFILE_RELEASE_LTO=off"
+          echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16"
+        } >> "$GITHUB_ENV"
+    - name: Compare check latency
+      shell: bash
+      run: >-
+        uv run --no-project python scripts/benchmark_check.py
+        --base "$BASE_SHA" --release "$RELEASE_SHA"
+        --installations "$RUNNER_TEMP/installations" --output check-times.json
+    - name: Compare staged edit latency
+      if: ${{ !cancelled() && steps.references.outcome == 'success' }}
+      shell: bash
+      run: >-
+        uv run --no-project python scripts/benchmark_staged_edits.py
+        --base "$BASE_SHA" --release "$RELEASE_SHA"
+        --installations "$RUNNER_TEMP/installations" --output hook-times.json
+    - name: Record samples for the main branch history
+      if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('check-times.json') != '' && hashFiles('hook-times.json') != '' }}
+      shell: bash
+      run: |
+        jq -cn --slurpfile checks check-times.json --slurpfile hooks hook-times.json '{
+          timestamp: (now | todateiso8601), commit: env.GITHUB_SHA, base: env.BASE_SHA,
+          release: env.RELEASE_TAG, release_commit: env.RELEASE_SHA,
+          run: env.GITHUB_RUN_ID, attempt: env.GITHUB_RUN_ATTEMPT,
+          seconds: ($checks[0].times + $hooks[0])
+        }' > latency.json
+    - uses: actions/upload-artifact@v7
+      if: always()
+      with:
+        name: latency
+        path: |
+          *-times.json
+          latency.json

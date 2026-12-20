@@ -1,6 +1,6 @@
 """Time `smelt check` end to end on the repository and on synthetic projects.
 
-Each workload runs a fixed number of times per installation, alternating the
+Each workload runs a fixed number of times per installation, rotating the
 order. The synthetic project has layered packages, cross-module imports and
 mirrored tests with access to their package, so discovery, the import graph,
 coverage, package contracts and test rules all scale with `--modules`. A fixed
@@ -15,7 +15,6 @@ import argparse
 import json
 import os
 import random
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -23,13 +22,8 @@ import time
 from pathlib import Path
 
 from benchmark_installs import git, install, isolated_env
+from benchmark_latency import PARAMETER_GROUPS, report, revisions, sample_order
 
-# A candidate regresses when its median exceeds the base by both margins.
-_MIN_REGRESSION_SECONDS = 0.1
-_MAX_REGRESSION_RATIO = 1.25
-_PARAMETER_GROUPS = "synthetic: overlapping parameter groups"
-# A fixed corpus also catches slowdowns accumulated across several PRs.
-_PARAMETER_GROUP_BUDGET_SECONDS = 0.25
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _CONFIG = """\
 version: {version}
@@ -308,7 +302,7 @@ def workloads(
         ),
         "synthetic: full check": (corpora, [], False),
         # Text output of one selected rule is the Python rule view; time the check.
-        _PARAMETER_GROUPS: (
+        PARAMETER_GROUPS: (
             parameter_groups,
             [
                 "--select",
@@ -351,8 +345,7 @@ def benchmark(
                     edited = _edit(corpus, i)
                     if "--staged" in args:
                         git(corpus, "add", "--", str(edited.relative_to(corpus)))
-            order = list(reversed(smelts)) if i % 2 else list(smelts)
-            for name in order:
+            for name in sample_order(list(smelts), i):
                 elapsed, _ = run_check(smelts[name], roots[name], args, env=env)
                 if i:
                     samples[name].append(elapsed)
@@ -369,50 +362,13 @@ def benchmark(
     return times, profiles
 
 
-def summarize(
-    times: dict[str, dict[str, list[float]]], names: list[str]
-) -> tuple[str, list[str]]:
-    """A Markdown table of the medians, and the workloads the last name regressed."""
-    base, candidate = names[0], names[-1]
-    lines = [
-        "## Check latency",
-        "",
-        "Median seconds per workload.",
-        "",
-        "| Workload | " + " | ".join(names) + " | Change |",
-        "| --- |" + " ---: |" * len(names) + " ---: |",
-    ]
-    failures = []
-    for workload, samples in times.items():
-        medians = {name: statistics.median(samples[name]) for name in names}
-        change = medians[candidate] - medians[base]
-        cells = " | ".join(f"{medians[name]:.3f}" for name in names)
-        lines.append(
-            f"| {workload} | {cells} | {change:+.3f} s ({change / medians[base]:+.1%}) |"
-        )
-        relative_regression = (
-            change > _MIN_REGRESSION_SECONDS
-            and medians[candidate] > medians[base] * _MAX_REGRESSION_RATIO
-        )
-        over_budget = (
-            workload == _PARAMETER_GROUPS
-            and medians[candidate] > _PARAMETER_GROUP_BUDGET_SECONDS
-        )
-        if relative_regression or over_budget:
-            failures.append(workload)
-    lines.extend(
-        [
-            "",
-            f"Overlapping parameter groups budget: {_PARAMETER_GROUP_BUDGET_SECONDS:.3f} s.",
-        ]
-    )
-    return "\n".join(lines) + "\n", failures
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument(
+        "--release", help="also compare against this published revision"
+    )
     parser.add_argument(
         "--smelt",
         action="append",
@@ -434,6 +390,8 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=7)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if args.smelt and args.release is not None:
+        parser.error("--release needs revision installs, omit --smelt")
     if args.repeats < 1 or args.modules < len(_LAYERS):
         parser.error("repeats must be positive and modules at least one per layer")
     repo = Path(__file__).resolve().parents[1]
@@ -448,7 +406,7 @@ def main() -> None:
         else:
             self_roots = install(
                 repo,
-                {"base": args.base, "candidate": args.candidate},
+                revisions(args.base, args.candidate, release=args.release),
                 parent=args.installations or parent,
                 env=isolated_env(repo),
             )
@@ -482,13 +440,13 @@ def main() -> None:
         json.dumps({"times": times, "profiles": profiles}, indent=2) + "\n",
         encoding="utf-8",
     )
-    table, failures = summarize(times, list(smelts))
-    sys.stdout.write(table)
-    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
-        with Path(summary_path).open("a", encoding="utf-8") as output:
-            output.write(table)
-    if failures and (not args.smelt or args.enforce):
-        sys.exit("Check latency regressed: " + ", ".join(failures))
+    report(
+        times,
+        list(smelts),
+        hooks=False,
+        compare_release=args.release is not None,
+        enforce=not args.smelt or args.enforce,
+    )
 
 
 if __name__ == "__main__":

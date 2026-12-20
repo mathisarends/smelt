@@ -232,9 +232,28 @@ class FileIndex:
     def source_for_path(self, path: str) -> SourceFile | None:
         return self.by_path.get(path)
 
-    def is_test_path(self, path: str) -> bool:
-        return path in self.tests or any(
-            Path(path).is_relative_to(root) for root in self.config.project.test_roots
+    def is_test_path(self, path: str | None) -> bool:
+        if path is None or not path.endswith(".py"):
+            return False
+        return (
+            path in self.tests
+            or path in self.test_support
+            or any(
+                Path(path).is_relative_to(root)
+                for root in self.config.project.test_roots
+            )
+        )
+
+    def is_test_support(self, path: str) -> bool:
+        if path in self.test_support:
+            return True
+        if path in self.tests or not self.is_test_path(path):
+            return False
+        name = path.rsplit("/", 1)[-1]
+        return (
+            name != "conftest.py"
+            and not name.startswith("test_")
+            and not name.endswith("_test.py")
         )
 
     def path_for_module(self, module: str) -> str | None:
@@ -256,6 +275,7 @@ class FileIndex:
     def all_python_paths(self) -> Iterator[str]:
         yield from (source.path for source in self.sources.values())
         yield from self.tests
+        yield from self.test_support
 
     def all_check_paths(self) -> Iterator[str]:
         yield from self.all_python_paths()

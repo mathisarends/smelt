@@ -24,6 +24,7 @@ api/prefer-facade-import app/sub/checks/test_relative.py:3:1 hint fix import the
 api/prefer-facade-import tests/Upper/test_case.py:1:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/conftest.py:1:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/excluded/test_excluded.py:1:1 hint fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/helpers.py:1:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/test_client.py:2:1 hint fix import these names from the existing app.sub package API
 api/prefer-facade-import tests/test_client.py:3:1 hint fix import these names from the existing app package API
 api/prefer-facade-import tests/test_client.py:4:1 hint fix import these names from the existing pydantic package API

@@ -15,6 +15,7 @@ from smelt.engine.briefing import (
     target_info,
 )
 from smelt.engine.document_context import DocumentContext
+from smelt.engine.policy_briefs import rules_for_test_file
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.base import GuideTarget
 from smelt.rules.registry import build_rule_set
@@ -94,7 +95,7 @@ def resolve_guide_target(ctx: AnalysisContext, raw: str | None) -> Target:
         return Target(
             TargetKind.DOCUMENT, path=path, planned=document.planned, document=document
         )
-    if path.endswith(".py") and ctx.files.is_test_path(path):
+    if ctx.files.is_test_path(path):
         return Target(
             TargetKind.TEST, path=path, planned=not ctx.store.exists(ctx.root / path)
         )
@@ -142,7 +143,11 @@ def build_guide(
                 target=GuideTarget(module or "", target.path, info),
             )
         )
-    test_rules = [rule for rule in rules.rules if _scope(rule) == "test"]
+    test_rules = (
+        rules_for_test_file(ctx, rules, test_path)
+        if target.kind is TargetKind.TEST and test_path
+        else [rule for rule in rules.rules if _scope(rule) == "test"]
+    )
     entries.extend(
         _entries(
             ctx,
@@ -248,6 +253,7 @@ def _entries(
     document: DocumentContext | None = None,
 ) -> list[GuideEntry]:
     found: list[GuideEntry] = []
+    test_file = not target.module and ctx.files.is_test_path(target.path)
     for rule in rules:
         decision = settings.decision(rule, ctx, target.module or None, path=target.path)
         if decision.severity is None:
@@ -264,8 +270,10 @@ def _entries(
                 family=rule.category.value,
                 severity=decision.severity,
                 instruction=instruction,
-                tests=_scope(rule) == "test",
-                before_edit=document is not None or rule.explain().before_edit,
+                tests=test_file or _scope(rule) == "test",
+                before_edit=document is not None
+                or rule.explain().before_edit
+                or (test_file and _scope(rule) != "test"),
             )
         )
     return found

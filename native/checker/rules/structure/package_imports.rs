@@ -23,8 +23,8 @@ pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let include_guarded = context.model.config.import_graph.include_type_checking;
     let mut installed = InstalledPackages::new(&context.files.root);
     let mut found = Vec::new();
-    for (source, parsed) in context.sources.iter().chain(context.tests) {
-        if source.is_package {
+    for (source, parsed) in context.sources.iter().chain(context.test_sources) {
+        if source.is_package || source.path.ends_with("/__init__.py") {
             continue;
         }
         let from_test = context.files.tests.contains_key(&source.path)
