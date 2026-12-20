@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Browse [library rules](docs/integrations/README.md) with `smelt rules --integrations`.
+  The default family overview and `init --maintainability` omit unconfigured
+  integrations. `rules --unconfigured` uses parsed source and test imports to
+  suggest applicable rules. `rules --all` and `rules --format json` retain the
+  full catalog. Existing rule names and activation settings still work.
+
 - Set `rules.tests/unbounded-wait.polling_loops` to review loops such as
   `while not batch.finished: await asyncio.sleep(0)` in
   [`tests/unbounded-wait`](docs/rules/tests/unbounded-wait.md). If the work

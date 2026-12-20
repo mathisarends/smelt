@@ -8,7 +8,7 @@ Smelt runs default checks and checks the constraints you declare. For example,
 `tests.layout: mirror` activates `tests/misplaced-test`. Use `rules` to add
 reviews, change a severity or turn a check off. Use `--select` for one run.
 See [rule activation and migration](rule-selection.md) and the
-[full catalog](rules/README.md) for the decisions and precedence rules.
+[core rules](rules/README.md) and [library integrations](integrations/README.md) for the decisions and precedence rules.
 
 Use `smelt explain visibility` to list the visibility family. Select individual
 checks by full name, such as `visibility/prefer-private-symbol`.
@@ -36,7 +36,9 @@ smelt check --diff --suggestions                  # also show suggested edits --
 smelt context app/orders/refund.py app/orders/pay.py  # shared conventions and differences
 smelt context app/orders/refund.py --guide   # one instruction per active rule
 smelt context app/orders/refund.py --verbose # architecture and current findings
-smelt rules                          # families and project totals
+smelt rules                          # core and configured rules by family
+smelt rules --integrations           # every library rule, grouped by library
+smelt explain pytest                 # list pytest rules with their tests/ names
 smelt rules --all                    # every rule, status and severity
 smelt explain architecture           # what each rule detects
 smelt explain architecture/forbidden-layer-dependency  # status, smell and repair
@@ -251,8 +253,10 @@ violation new; an additional identical violating import still counts as new.
 ## Agent skill
 
 The bundled skill uses the project's CLI for rule discovery. `smelt rules`
-shows families and totals. `smelt rules --all` and `smelt rules --format json`
-list individual rules. `smelt explain <family>` lists what each rule detects.
+shows core families, configured integrations and loaded project rules. Totals
+cover the visible rules. `smelt rules --integrations` groups the library catalog
+by integration. `smelt rules --all` and `smelt rules --format json` keep the full
+catalog. Library entries include `integration` and `import_roots` in JSON. `smelt explain <family>` lists what each rule detects.
 `smelt explain <rule>` gives the project status, smell and repair. For active
 limits and style policies it shows project values (`project_options` in JSON). Check local
 overrides with `smelt context PATH --guide`. Add `--verbose` to an explanation

@@ -702,7 +702,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.providers:RedundantDishkaProvider",
+    "target": "smelt.rules.integrations.dishka.providers:RedundantDishkaProvider",
     "code": "dishka/redundant-provider",
     "name": "dishka/redundant-provider",
     "category": "dishka",
@@ -715,7 +715,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
-    "activation": null
+    "activation": null,
+    "integration": "dishka",
+    "import_roots": [
+      "dishka"
+    ]
   },
   {
     "target": "smelt.rules.structure.documents:ExcessDocumentWords",
@@ -758,7 +762,7 @@
     }
   },
   {
-    "target": "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
+    "target": "smelt.rules.integrations.fastapi_canon.contract_in_router:FastapiCanonContractInRouter",
     "code": "fastapi-canon/contract-in-router",
     "name": "fastapi-canon/contract-in-router",
     "category": "fastapi-canon",
@@ -771,10 +775,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A FastAPI Canon router defines a wire model or HTTP error.",
-    "activation": null
+    "activation": null,
+    "integration": "fastapi-canon",
+    "import_roots": [
+      "fastapi_canon"
+    ]
   },
   {
-    "target": "smelt.rules.structure.empty_response:PreferEmptyResponse",
+    "target": "smelt.rules.integrations.fastapi_canon.empty_response:PreferEmptyResponse",
     "code": "fastapi-canon/prefer-empty-response",
     "name": "fastapi-canon/prefer-empty-response",
     "category": "fastapi-canon",
@@ -787,10 +795,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A FastAPI Canon handler builds a bare Response for HTTP 204.",
-    "activation": null
+    "activation": null,
+    "integration": "fastapi-canon",
+    "import_roots": [
+      "fastapi_canon"
+    ]
   },
   {
-    "target": "smelt.rules.structure.route_contracts:MissingRouteContract",
+    "target": "smelt.rules.integrations.fastapi.route_contracts:MissingRouteContract",
     "code": "fastapi/missing-route-contract",
     "name": "fastapi/missing-route-contract",
     "category": "fastapi",
@@ -803,10 +815,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A plain FastAPI route does not declare its operation_id, status_code or response_model.",
-    "activation": null
+    "activation": null,
+    "integration": "fastapi",
+    "import_roots": [
+      "fastapi"
+    ]
   },
   {
-    "target": "smelt.rules.structure.router_names:RedundantRouterName",
+    "target": "smelt.rules.integrations.fastapi.router_names:RedundantRouterName",
     "code": "fastapi/redundant-router-name",
     "name": "fastapi/redundant-router-name",
     "category": "fastapi",
@@ -819,7 +835,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module's only FastAPI router has a name other than router.",
-    "activation": null
+    "activation": null,
+    "integration": "fastapi",
+    "import_roots": [
+      "fastapi",
+      "fastapi_canon"
+    ]
   },
   {
     "target": "smelt.rules.structure.assignments:BundledInstanceAssignment",
@@ -1695,7 +1716,7 @@
     }
   },
   {
-    "target": "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
+    "target": "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",
     "code": "pydantic/forbidden-settings-default",
     "name": "pydantic/forbidden-settings-default",
     "category": "pydantic",
@@ -1708,10 +1729,15 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An environment-backed settings field declares a fallback value.",
-    "activation": null
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic",
+      "pydantic_settings"
+    ]
   },
   {
-    "target": "smelt.rules.structure.pydantic_models:PreferPydanticModel",
+    "target": "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "code": "pydantic/prefer-model",
     "name": "pydantic/prefer-model",
     "category": "pydantic",
@@ -1724,10 +1750,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A package that prefers validated models declares a TypedDict.",
-    "activation": null
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
   },
   {
-    "target": "smelt.rules.structure.settings:SecretSettingsField",
+    "target": "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
     "code": "pydantic/prefer-secret-type",
     "name": "pydantic/prefer-secret-type",
     "category": "pydantic",
@@ -1740,10 +1770,15 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
-    "activation": null
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic",
+      "pydantic_settings"
+    ]
   },
   {
-    "target": "smelt.rules.testing.expected_errors:BundledExceptionCases",
+    "target": "smelt.rules.integrations.pytest.expected_errors:BundledExceptionCases",
     "code": "tests/bundled-exception-cases",
     "name": "tests/bundled-exception-cases",
     "category": "tests",
@@ -1756,7 +1791,11 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test consists of several pytest.raises blocks with separate calls.",
-    "activation": null
+    "activation": null,
+    "integration": "pytest",
+    "import_roots": [
+      "pytest"
+    ]
   },
   {
     "target": "smelt.rules.testing.mocking:DuplicateTestDouble",
@@ -1827,7 +1866,7 @@
     }
   },
   {
-    "target": "smelt.rules.testing.fixtures:DuplicateFixtureName",
+    "target": "smelt.rules.integrations.pytest.fixtures:DuplicateFixtureName",
     "code": "tests/fixture-shadowing",
     "name": "tests/fixture-shadowing",
     "category": "tests",
@@ -1840,7 +1879,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A module-level test fixture shadows an ancestor conftest fixture.",
-    "activation": null
+    "activation": null,
+    "integration": "pytest",
+    "import_roots": [
+      "pytest",
+      "pytest_asyncio"
+    ]
   },
   {
     "target": "smelt.rules.testing.mocking:ForbiddenTestMock",
@@ -1940,7 +1984,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.cases:MissingCaseId",
+    "target": "smelt.rules.integrations.pytest.parametrization:MissingCaseId",
     "code": "tests/missing-case-id",
     "name": "tests/missing-case-id",
     "category": "tests",
@@ -1957,7 +2001,11 @@
       "description": "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
       "option": null,
       "required": false
-    }
+    },
+    "integration": "pytest",
+    "import_roots": [
+      "pytest"
+    ]
   },
   {
     "target": "smelt.rules.testing.mocking:MissingMockSpec",
@@ -2040,7 +2088,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.cases:ParameterDependentBranch",
+    "target": "smelt.rules.integrations.pytest.parametrization:ParameterDependentBranch",
     "code": "tests/parameter-dependent-branch",
     "name": "tests/parameter-dependent-branch",
     "category": "tests",
@@ -2057,7 +2105,11 @@
       "description": "rules.tests/parameter-dependent-branch.expected_values configures conditional expectations.",
       "option": null,
       "required": false
-    }
+    },
+    "integration": "pytest",
+    "import_roots": [
+      "pytest"
+    ]
   },
   {
     "target": "smelt.rules.testing.private_access:PrivateTestAccess",
@@ -2092,7 +2144,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.testing.cases:RedundantParametrization",
+    "target": "smelt.rules.integrations.pytest.parametrization:RedundantParametrization",
     "code": "tests/redundant-parametrization",
     "name": "tests/redundant-parametrization",
     "category": "tests",
@@ -2105,7 +2157,11 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A pytest decorator supplies a single fixed scalar to one parameter.",
-    "activation": null
+    "activation": null,
+    "integration": "pytest",
+    "import_roots": [
+      "pytest"
+    ]
   },
   {
     "target": "smelt.rules.testing.mocking:StringPatchTarget",

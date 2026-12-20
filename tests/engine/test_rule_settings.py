@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.analysis.files import FileIndex
 from smelt.config import ConfigError, load_config, parse_config
 from smelt.config.errors import UPGRADE_GUIDE_URL
 from smelt.diagnostics.debt import Debt
@@ -42,13 +43,41 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "architecture/member-boundary",
         "architecture/undeclared-member-dependency",
         "architecture/eager-optional-import",
+        "dishka/redundant-provider",
+        "fastapi-canon/contract-in-router",
         "fastapi-canon/prefer-empty-response",
+        "fastapi/missing-route-contract",
+        "fastapi/redundant-router-name",
         "layout/module-logger-name-convention",
         "layout/workspace-layout-convention",
         "meta/unused-allowance",
         "modeling/prefer-str-enum-alias",
         "typing/prefer-named-mapping-key",
     }
+
+
+def test_repository_policy_covers_the_integrations_smelt_uses(
+    pytestconfig: pytest.Config,
+) -> None:
+    policy = load_config(pytestconfig.rootpath / "smelt.yml")
+    rules = build_rule_set(lazy=True)
+    undecided = RuleSettings(rules, policy).unconfigured_codes()
+    files = FileIndex.discover(
+        policy.root, policy.config, store=policy.source, include_imports=True
+    )
+    used = {
+        rule.code
+        for rule in rules.rules
+        if rule.integration is not None
+        and rule.import_roots & files.import_roots[getattr(rule, "scope", "source")]
+    }
+    configured = {
+        rule.code
+        for rule in rules.rules
+        if rule.integration is not None and rule.code not in undecided
+    }
+
+    assert configured == used
 
 
 @pytest.mark.parametrize("value", ["off", "warning", "hint", "on"])

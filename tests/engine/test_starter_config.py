@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class TestRenderConfig:
-    def test_maintainability_starter_lists_every_explicit_rule_once(
+    def test_maintainability_starter_lists_only_explicit_core_rules(
         self, tmp_path: Path
     ) -> None:
         write_project(tmp_path, {"app/__init__.py": "", "app/alpha.py": ""})
@@ -24,13 +24,16 @@ class TestRenderConfig:
 
         text = render_config(inferred, maintainability=True)
 
+        rules = build_rule_set(lazy=True).rules
         explicit = [
             rule.name
-            for rule in build_rule_set(lazy=True).rules
-            if getattr(rule, "activation", None) is None
+            for rule in rules
+            if rule.integration is None
+            and getattr(rule, "activation", None) is None
             and not getattr(rule, "enabled_by_default", False)
         ]
         assert all(text.count(f"{name}:") == 1 for name in explicit)
+        assert all(rule.name not in text for rule in rules if rule.integration)
         assert "idioms/fallback-on-falsy-value: warning" in text
         assert "meta/unused-suppression" not in text
         assert "\n# rules:\n" not in text

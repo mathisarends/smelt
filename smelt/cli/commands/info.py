@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import yaml
 
 from smelt.analysis.context import AnalysisContext
+from smelt.analysis.files import FileIndex
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
@@ -22,7 +22,7 @@ from smelt.engine.rule_settings import (
     rule_usage,
 )
 from smelt.engine.schema import config_json_schema
-from smelt.rules.activation import FRAMEWORK_IMPORTS
+from smelt.rules.base import Integration
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import retired_hint
 
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
-    from smelt.analysis.files import FileIndex
+    from smelt.config.loader import LoadedConfig
     from smelt.diagnostics.report import RuleMeta
     from smelt.engine.rule_settings import ProjectOption, RuleUsage
     from smelt.rules.base import RuleContract, RuleSet
@@ -39,19 +39,25 @@ if TYPE_CHECKING:
 def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     settings = _project_settings(args, cwd, required=False)
     rules = settings.rules if settings else build_rule_set()
-    if (family := rules.family_codes(args.rule)) is not None:
-        members = [
-            rule_meta(rule).to_json() for rule in rules.rules if rule.code in family
-        ]
-        name = args.rule.strip().lower().removesuffix("/")
-        if args.format == "json":
-            console.print(json.dumps({"family": name, "rules": members}, indent=2))
+    name = args.rule.strip().lower().removesuffix("/")
+    family = rules.family_codes(name)
+    if family is not None or name in Integration:
+        if family is None:
+            group = "integration"
+            heading = f"{name} [integration]"
+            selected = [rule for rule in rules.rules if rule.integration == name]
         else:
-            console.print(
-                f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
-            )
+            group = "family"
+            heading = f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
+            selected = [rule for rule in rules.rules if rule.code in family]
+        members = [rule_meta(rule) for rule in selected]
+        if args.format == "json":
+            entries = [member.to_json() for member in members]
+            console.print(json.dumps({group: name, "rules": entries}, indent=2))
+        else:
+            console.print(heading)
             for member in members:
-                console.print(f"  {member['name']}  {member['summary']}")
+                console.print(f"  {member.name}  {member.summary}")
         return EXIT_OK
     rule = rules.lookup(args.rule)
     if rule is None:
@@ -110,31 +116,48 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise CliError("--counts requires --unconfigured", option="--counts")
     settings = _project_settings(args, cwd, required=args.unconfigured)
     rule_set = settings.rules if settings else build_rule_set()
-    codes = (
-        settings.unconfigured_codes()
-        if settings is not None and args.unconfigured
-        else {rule.code for rule in rule_set.rules}
-    )
-    selected = [rule for rule in rule_set.rules if rule.code in codes]
+    selected = rule_set.rules
+    unused: set[str] = set()
+    if args.integrations:
+        selected = [rule for rule in selected if rule.integration is not None]
+    elif args.unconfigured and settings is not None:
+        undecided = settings.unconfigured_codes()
+        selected = [rule for rule in selected if rule.code in undecided]
+        unused = _unused_integrations(settings.loaded, selected)
+        if args.format != "json" or not args.counts:
+            selected = [rule for rule in selected if rule.code not in unused]
+    elif not args.all and args.format == "text":
+        undecided = (
+            settings.unconfigured_codes()
+            if settings
+            else {rule.code for rule in selected}
+        )
+        selected = [
+            rule
+            for rule in selected
+            if rule.integration is None or rule.code not in undecided
+        ]
     statuses = {
         rule.code: settings.status(rule) if settings else catalog_status(rule)
         for rule in selected
     }
-    if args.format == "text" and not args.all and not args.unconfigured:
-        _print_families(console, statuses, settings)
+    if args.format == "text" and not (
+        args.all or args.unconfigured or args.integrations
+    ):
+        families = {rule.category for rule in selected}
+        _print_families(console, statuses, settings, families=families)
         return EXIT_OK
     metas = [rule_meta(rule) for rule in selected]
     counts = (
         _finding_counts(
-            args,
-            cwd,
+            settings.loaded,
             {
                 code
                 for code, status in statuses.items()
                 if status.state != "needs policy"
             },
         )
-        if args.counts
+        if args.counts and settings is not None
         else None
     )
     if args.format == "json":
@@ -143,31 +166,22 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             entry = meta.to_json()
             entry.update(_status_json(statuses[meta.code]))
             if counts is not None:
-                entry["findings"] = counts.findings.get(meta.code)
-                if meta.code in FRAMEWORK_IMPORTS:
-                    entry["framework_imported"] = meta.code not in counts.unused
+                entry["findings"] = counts.get(meta.code)
+                if meta.integration is not None:
+                    entry["framework_imported"] = meta.code not in unused
             entries.append(entry)
         console.print(json.dumps(entries, indent=2))
         return EXIT_OK
     if counts is not None and settings is not None:
         _print_queue(console, metas, counts)
         return EXIT_OK
-    width = max((len(meta.name) for meta in metas), default=0)
-    console.print(f"  {'rule':<{width}} {'status':<12} severity")
-    for family in Category:
-        members = [meta for meta in metas if meta.category is family]
-        if not members:
-            continue
-        console.print(f"{family.value}:")
-        for meta in members:
-            status = statuses[meta.code]
-            severity = status.severity or meta.default_severity.value
-            console.print(f"  {meta.name:<{width}} {status.state:<12} {severity}")
-    states = {status.state for status in statuses.values()}
-    scope = f"in {settings.source}" if settings else "without a smelt.yml"
-    legend = [text for state, text in _STATUS_LEGEND if state in states]
-    if legend:
-        console.print(f"\nstatus {scope}:\n" + "\n".join(legend))
+    _print_listing(
+        console,
+        metas,
+        statuses,
+        integrations=args.integrations,
+        source=settings.source if settings else None,
+    )
     return EXIT_OK
 
 
@@ -285,10 +299,51 @@ _FAMILIES = {
 }
 
 
+def _print_listing(
+    console: Console,
+    metas: list[RuleMeta],
+    statuses: dict[str, RuleStatus],
+    *,
+    integrations: bool,
+    source: str | None,
+) -> None:
+    width = max((len(meta.name) for meta in metas), default=0)
+    console.print(f"  {'rule':<{width}} {'status':<12} severity")
+    groups = (
+        [item.value for item in Integration]
+        if integrations
+        else [family.value for family in Category]
+    )
+    for group in groups:
+        members = [
+            meta
+            for meta in metas
+            if (meta.integration if integrations else meta.category) == group
+        ]
+        if not members:
+            continue
+        console.print(f"{group}:")
+        for meta in members:
+            status = statuses[meta.code]
+            severity = status.severity or meta.default_severity.value
+            console.print(f"  {meta.name:<{width}} {status.state:<12} {severity}")
+    states = {status.state for status in statuses.values()}
+    scope = f"in {source}" if source else "without a smelt.yml"
+    legend = [text for state, text in _STATUS_LEGEND if state in states]
+    if legend:
+        console.print(f"\nstatus {scope}:\n" + "\n".join(legend))
+
+
 def _print_families(
-    console: Console, statuses: dict[str, RuleStatus], settings: RuleSettings | None
+    console: Console,
+    statuses: dict[str, RuleStatus],
+    settings: RuleSettings | None,
+    *,
+    families: set[Category],
 ) -> None:
     for family in Category:
+        if family not in families:
+            continue
         console.print(f"{family.value:<14} {_FAMILIES[family]}")
     counts = Counter(status.state for status in statuses.values())
     source = settings.source if settings else "catalog defaults"
@@ -296,7 +351,9 @@ def _print_families(
         f"\n{source} · {len(statuses)} rules · {counts['on']} active · "
         f"{counts['scoped']} scoped · {counts['off']} off · {counts['needs policy']} need policy"
     )
-    console.print("smelt explain FAMILY · smelt rules --all")
+    console.print(
+        "smelt explain FAMILY · smelt rules --integrations · smelt rules --all"
+    )
 
 
 _STATUS_LEGEND = (
@@ -328,51 +385,37 @@ def _project_settings(
         return None
 
 
-class _Counts(NamedTuple):
-    findings: dict[str, int]
-    unused: frozenset[str]
+def _unused_integrations(loaded: LoadedConfig, rules: list[RuleContract]) -> set[str]:
+    if not any(rule.integration for rule in rules):
+        return set()
+    files = FileIndex.discover(
+        loaded.root, loaded.config, store=loaded.source, include_imports=True
+    )
+    return {
+        rule.code
+        for rule in rules
+        if rule.integration is not None
+        and rule.import_roots.isdisjoint(
+            files.import_roots[getattr(rule, "scope", "source")]
+        )
+    }
 
 
-def _finding_counts(args: argparse.Namespace, cwd: Path, codes: set[str]) -> _Counts:
-    loaded = load_project_config(getattr(args, "config", None), cwd)
+def _finding_counts(loaded: LoadedConfig, codes: set[str]) -> dict[str, int]:
+    if not codes:
+        return {}
     outcome = run_check(
         loaded, CheckOptions(select=tuple(sorted(codes)), use_debt=False)
     )
     found = Counter(v.code for v in outcome.unfiltered if v.code in codes)
-    findings = {code: found[code] for code in codes}
-    imported = _imported_roots(outcome.context.files)
-    unused = frozenset(
-        code
-        for code in codes
-        if (roots := FRAMEWORK_IMPORTS.get(code)) and not roots & imported
-    )
-    return _Counts(findings, unused)
+    return {code: found[code] for code in codes}
 
 
-_IMPORT = re.compile(
-    r"^[ \t]*(?:from[ \t]+([A-Za-z_]\w*)|import[ \t]+([\w. \t,]+))", re.MULTILINE
-)
-
-
-def _imported_roots(files: FileIndex) -> set[str]:
-    roots: set[str] = set()
-    for source in files.sources.values():
-        for match in _IMPORT.finditer(files.read_text(source.path)):
-            names = [match[1]] if match[1] else match[2].split(",")
-            roots.update(
-                words[0].split(".")[0] for name in names if (words := name.split())
-            )
-    return roots
-
-
-def _print_queue(console: Console, metas: list[RuleMeta], counts: _Counts) -> None:
-    findings = counts.findings
+def _print_queue(
+    console: Console, metas: list[RuleMeta], findings: dict[str, int]
+) -> None:
     ready = sorted(
-        (
-            meta
-            for meta in metas
-            if meta.code in findings and meta.code not in counts.unused
-        ),
+        (meta for meta in metas if meta.code in findings),
         key=lambda meta: (findings[meta.code], meta.code),
     )
     width = max((len(meta.name) for meta in ready), default=0)
@@ -381,15 +424,6 @@ def _print_queue(console: Console, metas: list[RuleMeta], counts: _Counts) -> No
         console.print(
             f"  {findings[meta.code]:>8}  {meta.name:<{width}} "
             f"{meta.default_severity.value}"
-        )
-    unused = [meta for meta in metas if meta.code in counts.unused]
-    if unused:
-        console.print(
-            "\nnot used here (no source module imports the library it reviews): "
-            + ", ".join(
-                f"{meta.name} ({' or '.join(sorted(FRAMEWORK_IMPORTS[meta.code]))})"
-                for meta in unused
-            )
         )
     waiting = [meta for meta in metas if meta.code not in findings]
     if waiting:

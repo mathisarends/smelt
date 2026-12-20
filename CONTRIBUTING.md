@@ -30,7 +30,7 @@ uv run prek install
   `uv run python scripts/compare_rust_config.py`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
   read sees unstaged content during a staged check.
-- `docs/rules/`, `smelt.schema.json`, `README.pypi.md` and the JSON catalogs in
+- `docs/rules/`, `docs/integrations/`, `smelt.schema.json`, `README.pypi.md` and the JSON catalogs in
   `smelt/rules/` are generated. Edit their sources, then run
   `uv run python scripts/generate.py`.
 
@@ -49,7 +49,13 @@ qualifier: `redundant-`, `missing-`, `forbidden-`, `excess-`, `misplaced-`,
 `duplicate-`, `unused-`, `prefer-<alternative>` or the suffix `-convention`. Set
 `code = name`.
 
-A rule that only reviews code written against one library goes in the family
+Keep library-specific checks under `integrations/<library>/` in `smelt/rules/`,
+`native/checker/rules/` and `tests/rules/`. Set `integration` and `import_roots`
+on the rule. Use `scope = "test"` for checks of tests. Shared analysis goes in
+`native/checker/analysis/`. Retain published selectors, including `tests/` for
+pytest checks. General rules that also understand a library stay in the core.
+
+A new rule that only reviews code written against one library goes in the family
 of that library (`fastapi/`, `pydantic/`), without the library in the finding.
 Add a new family to `Category` and to `CATEGORIES` in `native/command/`.
 

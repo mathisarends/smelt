@@ -88,6 +88,31 @@ impl ImportIndex {
         })
     }
 
+    /// Use the same resolver for discovery, including external imports in test support.
+    pub fn external_roots(
+        files: &FileIndex,
+        roots: &[String],
+        sources: &[&SourceFile],
+    ) -> Result<BTreeSet<String>, String> {
+        let resolver = Resolver::new(files, roots);
+        sources
+            .par_iter()
+            .map(|source| {
+                let parsed = ParsedSource::read(source)?;
+                Ok(resolver
+                    .details(source, &parsed)
+                    .details
+                    .into_iter()
+                    .filter(|edge| edge.external)
+                    .map(|edge| edge.top_level().to_owned())
+                    .collect::<BTreeSet<_>>())
+            })
+            .try_reduce(BTreeSet::new, |mut left, right| {
+                left.extend(right);
+                Ok(left)
+            })
+    }
+
     /// Analyzed modules in lexical order.
     pub fn modules(&self) -> &[String] {
         &self.modules

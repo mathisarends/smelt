@@ -19,8 +19,10 @@ smelt rules --unconfigured --counts
 
 Enable the rules with no findings in one change. Adopt each other rule in its
 own change: fix its findings, or record them with `smelt debt`. A rule marked
-`needs policy` runs once you declare the policy it checks. Framework rules for a
-library that no source module imports appear under `not used here`.
+`needs policy` runs once you declare the policy it checks. The list omits library rules without a matching
+external import in the relevant source or test files. Use `smelt rules --integrations`
+to see them all. For automation, `--unconfigured --counts --format json` retains
+all undecided rules and reports `framework_imported` for library rules.
 
 ## 2. Decide edges, not findings
 

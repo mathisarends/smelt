@@ -10,6 +10,7 @@ from smelt.config.schema import SCHEMA_ID
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
     DOCS_DIR,
+    INTEGRATIONS_DIR,
     SCHEMA_FILE,
     check_generated_files,
     write_generated_files,
@@ -182,10 +183,25 @@ class TestRulePages:
         assert "## How to fix\n\nMove or rename the file" in page
         assert page.startswith("# tests/misplaced-test\n")
 
-    def test_index_lists_every_rule(self) -> None:
+    def test_indexes_separate_core_rules_from_integrations(self) -> None:
         index = (ROOT / DOCS_DIR / "README.md").read_text(encoding="utf-8")
 
         rules = build_rule_set().rules
         assert rules
         for rule in rules:
-            assert f"| [{rule.code}]({rule.code}.md) |" in index
+            if rule.integration is None:
+                assert f"| [{rule.code}]({rule.code}.md) |" in index
+                continue
+            assert rule.code not in index
+            folder = ROOT / INTEGRATIONS_DIR / rule.integration.value
+            overview = (folder / "README.md").read_text(encoding="utf-8")
+            filename = rule.code.split("/", 1)[1] + ".md"
+            assert f"| [{rule.code}]({filename}) |" in overview
+            assert rule.explain().rationale in (folder / filename).read_text(
+                encoding="utf-8"
+            )
+            legacy = ROOT / DOCS_DIR / f"{rule.code}.md"
+            assert (
+                f"../../integrations/{rule.integration.value}/{filename}"
+                in legacy.read_text(encoding="utf-8")
+            )

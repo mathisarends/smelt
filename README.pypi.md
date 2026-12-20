@@ -69,6 +69,7 @@ Version 3 files still work. For older files, see the [version 3 migration](https
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Plan an edit | `smelt context src/shop/application/refunds.py` |
 | Browse rule families | `smelt rules` |
+| Browse library rules | `smelt rules --integrations` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |
@@ -106,7 +107,7 @@ Run `smelt check --fail-on warning` in CI. See [integrations](https://github.com
 | 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
 | 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
-Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/configuration.md), [rule catalog](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/rules/README.md),
+Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/rules/README.md), [library integrations](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/integrations/README.md),
 [project rules](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/project-rules.md),
 [CLI](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/cli.md), [all docs](https://github.com/mathisarends/smelt/blob/v0.28.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.28.0/CHANGELOG.md),
 [contributing](https://github.com/mathisarends/smelt/blob/v0.28.0/CONTRIBUTING.md).

@@ -10,7 +10,7 @@ const NON_PLURAL_ENDINGS: [&str; 9] =
     ["ss", "us", "is", "ies", "ses", "xes", "zes", "ches", "shes"];
 
 /// A finding about a named module or package, placed in its architecture role.
-pub(super) fn named(
+pub(in crate::checker::rules) fn named(
     context: &StructureContext<'_>,
     module: &str,
     path: String,

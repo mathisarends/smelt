@@ -294,6 +294,8 @@ struct FilesRequest {
     /// Also report the imports between uv workspace members, as `member_edges`.
     #[serde(default)]
     member_edges: bool,
+    #[serde(default)]
+    import_roots: bool,
 }
 
 /// Discover the files of the project stdin describes and print the inventory.
@@ -324,6 +326,16 @@ pub fn serve_files() -> i32 {
             let mut inventory = files.inventory(request.yaml);
             if request.member_edges {
                 inventory["member_edges"] = json!(member_edges(&files, &project.root_packages)?);
+            }
+            if request.import_roots {
+                let sources: Vec<_> = files.sources.values().collect();
+                let tests: Vec<_> = files.tests.values().chain(files.test_support.values()).collect();
+                inventory["import_roots"] = with_analysis_pool(|| -> Result<Value, String> {
+                    Ok(json!({
+                        "source": ImportIndex::external_roots(&files, &project.root_packages, &sources)?,
+                        "test": ImportIndex::external_roots(&files, &project.root_packages, &tests)?,
+                    }))
+                })??;
             }
             Ok(inventory)
         });
@@ -1068,7 +1080,7 @@ fn check_files(
             .iter()
             .find(|rule| rule.code == "tests/fixture-shadowing")
         {
-            outcomes.push(testing::fixtures::fixture_shadows(
+            outcomes.push(rules::integrations::pytest::fixtures::fixture_shadows(
                 rule,
                 &all_test_pairs,
                 &test_pairs,

@@ -129,7 +129,7 @@ class RuleSettings:
             *(scope.config for scope in architecture_scopes(self.config)[1:]),
         )
         self.source = loaded.path.name
-        self._loaded = loaded
+        self.loaded = loaded
         self.rules = rules
         self.codes = _rule_codes(rules)
         self._defaults = {
@@ -195,7 +195,7 @@ class RuleSettings:
                 if not setting.broad or setting.value == "off" or updated != value:
                     winner = setting
                 value = updated
-        display = self._loaded.display_source
+        display = self.loaded.display_source
         if winner is not None:
             return f"in {display(winner.source)}"
         if rule.code in self._implied:
@@ -332,7 +332,7 @@ class RuleSettings:
         }
 
     def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
-        loaded = self._loaded
+        loaded = self.loaded
         for index, layer in enumerate(loaded.config.rule_layers):
             source = (
                 loaded.rule_sources[index] if index < len(loaded.rule_sources) else None
@@ -375,7 +375,7 @@ class RuleSettings:
     def _validate_settings(self, pending: list[ConfigIssue], *, validate: bool) -> None:
         pending.extend(self._scoped_root_limit_issues())
         if validate:
-            self._validate_root_broad(self._loaded, pending)
+            self._validate_root_broad(self.loaded, pending)
         pending.extend(self._unknown_ignore_issues())
         if pending:
             raise ConfigError(pending, self.source)
@@ -479,7 +479,7 @@ class RuleSettings:
     def _policy_source(self, rule: RuleContract) -> str | None:
         for pattern in rule.explain().config:
             key = pattern.split("<", maxsplit=1)[0].rstrip(".")
-            if (source := self._loaded.source_for(key)) is not None:
+            if (source := self.loaded.source_for(key)) is not None:
                 return source
         return None
 

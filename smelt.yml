@@ -207,13 +207,9 @@ rules:
   idioms/redundant-getattr: warning
   idioms/redundant-name-alias: warning
 
-  # Check framework contracts when their imports are present.
-  fastapi-canon/contract-in-router: warning
+  # Smelt uses Pydantic for its configuration models.
   pydantic/forbidden-settings-default: warning
-  fastapi/missing-route-contract: error
   pydantic/prefer-secret-type: warning
-  dishka/redundant-provider: warning
-  fastapi/redundant-router-name: error
 
   # Keep tests deterministic and check observable behavior.
   tests/bundled-exception-cases: warning

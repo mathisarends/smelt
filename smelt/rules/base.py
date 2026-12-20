@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol, runtime_checkable
 
 from smelt.diagnostics.fixes import Fix, FixAvailability
@@ -49,6 +50,14 @@ class GuideTarget:
         return root / self.path if self.path else None
 
 
+class Integration(StrEnum):
+    DISHKA = "dishka"
+    FASTAPI = "fastapi"
+    FASTAPI_CANON = "fastapi-canon"
+    PYDANTIC = "pydantic"
+    PYTEST = "pytest"
+
+
 @runtime_checkable
 class RuleContract(Protocol):
     """Rule metadata and guidance, including lazy rule implementations.
@@ -61,6 +70,8 @@ class RuleContract(Protocol):
     category: Category
     default_severity: Severity
     requires: frozenset[Index]
+    integration: Integration | None
+    import_roots: frozenset[str]
 
     def explain(self) -> RuleDoc:
         """Return the documentation shown by `smelt explain` and the rule pages."""
@@ -75,6 +86,8 @@ class Rule:
     category: Category
     default_severity: Severity = Severity.ERROR
     requires: frozenset[Index] = frozenset()
+    integration: Integration | None = None
+    import_roots: frozenset[str] = frozenset()
     enabled_by_default: ClassVar[bool] = False
     activation: ClassVar[PolicyActivation | None] = None
     scope: ClassVar[str] = "source"

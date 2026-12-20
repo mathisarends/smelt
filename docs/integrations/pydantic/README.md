@@ -1,0 +1,18 @@
+# pydantic
+
+Browse these rules with `smelt explain pydantic`. The imports below control discovery in `smelt rules --unconfigured`. Checks run only when configured or explicitly selected.
+
+| Rule | Reviewed files | Import (any) | Severity |
+| --- | --- | --- | --- |
+| [pydantic/forbidden-settings-default](forbidden-settings-default.md) | source | `pydantic`, `pydantic_settings` | warning |
+| [pydantic/prefer-model](prefer-model.md) | source | `pydantic` | hint |
+| [pydantic/prefer-secret-type](prefer-secret-type.md) | source | `pydantic`, `pydantic_settings` | warning |
+
+## Enable one rule
+
+```yaml
+rules:
+  pydantic/forbidden-settings-default: on
+```
+
+[All integrations](../README.md)
