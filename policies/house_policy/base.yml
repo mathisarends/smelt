@@ -1,6 +1,8 @@
 # Shared conventions and rule settings for the maintainer's Python projects.
 # A project extends it with `extends: [pkg:house_policy/base.yml]` and adds
-# its own layers, packages and test layout; its own style and rules entries win.
+# its own roots, test layout, layers, packages and error base; its own entries win.
+# Every rule reports an error. Rules that a declared policy enables at error,
+# such as architecture/forbidden-layer-dependency, need no entry here.
 
 style:
   # Code explains itself. Only license headers, tool directives and the contracts
@@ -8,107 +10,139 @@ style:
   comments: forbid
   docstrings: interfaces
   module_docstrings: forbid
+  attribute_docstring_readers: []
+  dataclass_options: [frozen, slots]
+  file_naming: {yaml_extension: yml}
+  forbidden_class_affixes: [Base, Abstract, Impl]
+  forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff]
+  future_annotations: when-needed
+  imports: {style: relative, max_relative_level: 1}
+  module_logger_name: logger
+  ordering: {constants_first: true}
+  private_modules: forbid
+  reexports: all
+  str_enum_values: explicit
+  type_dispatch: {style: match, min_branches: 2}
+
+architecture:
+  default_third_party: deny
+  import_graph:
+    cycles: [modules]
 
 rules:
-  # Import cycles and complete source classification.
+  api/deep-reexport: error
+  api/foreign-reexport: error
+  api/misplaced-dunder-all: error
+  api/prefer-facade-import: error
+  api/reexport-convention: error
+  api/reexport-only-module: error
   architecture/import-cycle: error
   architecture/unclassified-module: error
   architecture/uncovered-source: error
-
-  # Keep decisions and collaborator calls readable.
-  complexity/duplicate-function: warning
-  complexity/duplicate-parameter-group: hint
-  complexity/excess-attribute-depth: warning
-  complexity/excess-comprehension-steps: {severity: warning, max: 1}
-  complexity/excess-constructor-decisions: {severity: hint, max: 2}
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  complexity/duplicate-function: error
+  complexity/duplicate-parameter-group: error
+  complexity/excess-attribute-depth: error
+  complexity/excess-boolean-nesting: error
+  complexity/excess-boolean-terms: error
+  complexity/excess-comprehension-steps: {severity: error, max: 1}
+  complexity/excess-constructor-decisions: {severity: error, max: 2}
+  complexity/excess-constructor-parameters: error
+  complexity/excess-module-imports: {severity: error, max: 10}
+  complexity/excess-positional-parameters: {severity: error, max: 3}
+  complexity/excess-private-definitions: {severity: error, max: 12}
+  complexity/forbidden-generator-unpacking: error
   complexity/forbidden-nested-conditional: error
   complexity/inline-call-argument: error
-  complexity/inline-constructor-receiver: warning
+  complexity/inline-constructor-receiver: error
+  complexity/repeated-numeric-factor: error
   complexity/unused-definition: error
-
-  # Framework checks apply where their imports are present.
-  # Enable pydantic/prefer-model in validated input packages.
-  pydantic/prefer-secret-type: error
-
-  # Prefer explicit control flow and interface contracts.
+  docs/excess-instruction-words: {severity: error, max: 250}
   idioms/bundled-instance-assignment: error
   idioms/conditional-dict-unpacking: error
-  idioms/inline-dict-lookup: hint
   idioms/duplicate-narrowing-assert: error
-  typing/implicit-keyword-contract: warning
-  idioms/loop-invariant-collection: warning
+  idioms/fallback-on-falsy-value: error
+  idioms/inline-dict-lookup: error
+  idioms/loop-invariant-collection: error
+  idioms/prefer-callable-instance: error
   idioms/prefer-explicit-else: error
-  layout/missing-interface-docstring: warning
-  idioms/redundant-getattr: warning
+  idioms/prefer-match-type-dispatch: error
+  idioms/redundant-getattr: error
   idioms/redundant-name-alias: error
-
-  # Import through the owning package where it exposes an API.
-  complexity/excess-module-imports: {severity: hint, max: 10}
-  api/prefer-facade-import: error
-
-  # File names, definition order and module organization.
+  layout/callee-before-caller: error
   layout/definition-order: error
   layout/misplaced-module-logger: error
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: error
-  layout/redundant-comment: warning
+  layout/missing-interface-docstring: error
+  layout/redundant-comment: error
   layout/redundant-module-name: error
-  api/reexport-only-module: error
-
-  # Explain suppressions so reviewers can reevaluate them.
+  meta/missing-rule-policy: error
   meta/missing-tool-suppression-reason: error
-
-  # Consistent model contracts and explicit serialized enum values.
+  meta/resolved-debt: error
+  meta/uncovered-package-facade: error
+  meta/unused-allowance: error
+  meta/unused-suppression: error
+  modeling/anonymous-dict-return: error
+  modeling/anonymous-tuple-record: error
   modeling/dataclass-field-mutation: error
   modeling/duplicate-class-name: error
+  modeling/excess-literal-key-lookups: error
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
+  modeling/missing-dataclass-option: error
   modeling/mutable-field-in-frozen-dataclass: error
+  modeling/parallel-mapping-fields: error
   modeling/parallel-record-fields: error
   modeling/prefer-error-name: error
+  modeling/prefer-str-enum-alias: error
   modeling/prefer-str-enum-discriminator: error
+  modeling/prefer-str-enum-dispatch: error
   modeling/redundant-str-enum-value: error
   modeling/str-enum-value-convention: error
-
-  # Deterministic tests with observable outcomes.
-  tests/bundled-exception-cases: warning
-  tests/echoed-expectation: warning
-  tests/fixture-shadowing: hint
-  tests/excess-patches: {severity: error, max: 3}
-  tests/independent-case-loop: warning
-  tests/inline-cleanup: hint
+  tests/bundled-exception-cases: error
+  tests/duplicate-test-double: error
+  tests/echoed-expectation: error
+  tests/elapsed-time-assertion: error
+  tests/excess-patches: {severity: error, max: 2}
+  tests/fixture-shadowing: error
+  tests/independent-case-loop: {severity: error, exception_loops: true}
+  tests/inline-cleanup: error
   tests/missing-await-assertion: error
-  tests/missing-case-id: {severity: warning, max_string_length: 100}
-  tests/missing-mock-spec: hint
+  tests/missing-case-id: {severity: error, max_string_length: 100}
+  tests/missing-mock-spec: error
   tests/missing-outcome-check: error
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
-  tests/parameter-dependent-branch: {severity: warning, expected_values: true}
+  tests/opaque-assertion: error
+  tests/parameter-dependent-branch: {severity: error, expected_values: true}
   tests/private-access: error
-  tests/redundant-parametrization: warning
+  tests/real-time-wait: error
+  tests/redundant-parametrization: error
   tests/string-patch-target: error
-  tests/stubbed-subject: warning
-  tests/unbounded-wait: error
+  tests/stubbed-subject: error
+  tests/unbounded-wait: {severity: error, polling_loops: true}
   tests/vacuous-assertion: error
-
-  # Precise, named types.
-  # Enable typing/untyped-dict-return and typing/untyped-dict-field in packages
-  # that own no wire format.
-  modeling/anonymous-dict-return: warning
-  modeling/anonymous-tuple-record: error
   typing/deprecated-async-contextmanager-return: error
-  typing/literal-duplicates-enum: hint
   typing/duplicate-literal-type: error
-  idioms/fallback-on-falsy-value: error
-  typing/prefer-unquoted-annotations: error
+  typing/implicit-keyword-contract: error
+  typing/literal-duplicates-enum: error
   typing/prefer-inline-type-parameters: error
-
-  # Keep implementation details private and exports deliberate.
-  api/deep-reexport: error
-  complexity/excess-private-definitions: {severity: warning, max: 12}
+  typing/prefer-named-mapping-key: error
+  typing/prefer-narrow-string-parameter: error
+  typing/prefer-unquoted-annotations: error
+  typing/redundant-future-annotations: error
+  typing/untyped-dict-field: error
+  typing/untyped-dict-return: error
   visibility/foreign-private-access: error
   visibility/prefer-private-symbol: error
-  api/misplaced-dunder-all: error
   visibility/redundant-private-delegate: error
-  api/reexport-convention: error
+
+  # Library checks apply only where the library is imported.
+  dishka/redundant-provider: error
+  fastapi-canon/contract-in-router: error
+  fastapi-canon/prefer-empty-response: error
+  fastapi/missing-route-contract: error
+  fastapi/redundant-router-name: error
+  pydantic/forbidden-settings-default: error
+  pydantic/prefer-model: error
+  pydantic/prefer-secret-type: error

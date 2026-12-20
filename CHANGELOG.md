@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility** The [House Policy](policies/README.md) reports every rule
+  as an error. It adds the boolean, constructor, mapping, `StrEnum`, test
+  timing, test double, suppression and library rules that its projects enabled
+  one by one. It also sets their shared style: relative imports one level deep,
+  frozen slotted dataclasses, `match` for type dispatch, explicit `StrEnum`
+  values, `__all__` re-exports, a `logger` per module and forbidden generic
+  names. Cycles are checked between modules and layers deny undeclared
+  third-party imports, so a project that extends it needs `version: 4`. Such
+  projects can delete these entries; the README lists the entries for other
+  conventions.
 - An `off` in a project or a later base now cancels a rule that an earlier base
   enables, even when the project lacks the rule's required policy. Before, the
   configuration stayed invalid, so a project could not set
