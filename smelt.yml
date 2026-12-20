@@ -112,6 +112,8 @@ docs:
 
 tests:
   layout: mirror
+  # Benchmarks live in scripts/ outside the installed smelt package.
+  mirror_exclude: [tests/test_benchmarks.py]
   # Rule tests exercise the checker on real source fixtures.
   forbidden_mock_paths: ['tests/rules/**']
 
