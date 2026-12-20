@@ -90,6 +90,22 @@ def test_planned_module_guide_renders_the_governing_policy(project: Path) -> Non
     )
 
 
+def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> None:
+    add_rules(
+        project,
+        {
+            "fastapi/missing-route-contract": "error",
+            "fastapi-canon/prefer-empty-response": "warning",
+        },
+    )
+    instructions = _instructions(_guide(project, "app/application/router.py"))
+
+    assert "plain FastAPI" in instructions["fastapi/missing-route-contract"]
+    assert (
+        "CanonResponse.empty()" in instructions["fastapi-canon/prefer-empty-response"]
+    )
+
+
 def test_boolean_guides_use_the_matching_package_limits(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,

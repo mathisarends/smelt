@@ -7,6 +7,16 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`fastapi-canon/prefer-empty-response`](docs/rules/fastapi-canon/prefer-empty-response.md)
+  warns when a handler returns a bare HTTP 204 response. Declare
+  `response=CanonResponse.empty()` once on the route and let the handler
+  return `None`. Mixed returns and responses with extra arguments stay quiet.
+  [#570](https://github.com/mathisarends/smelt/issues/570)
+- **Compatibility** [`fastapi/missing-route-contract`](docs/rules/fastapi/missing-route-contract.md)
+  now checks only plain FastAPI routers and applications. FastAPI Canon routes
+  may rely on inferred values or override them explicitly. The independent
+  `fastapi-canon/contract-in-router` check is unchanged.
+  [#571](https://github.com/mathisarends/smelt/issues/571)
 - New opt-in [`tests/bundled-exception-cases`](docs/rules/tests/bundled-exception-cases.md)
   reports a test whose whole body is two or more `pytest.raises` blocks with
   separate calls, such as `date(2024, 0, 1)` and `date(2024, 13, 1)`. The first
