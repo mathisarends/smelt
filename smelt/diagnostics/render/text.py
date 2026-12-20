@@ -31,6 +31,7 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     read_line: LineReader,
     *,
     color: bool = False,
+    compact: bool = False,
     show_hints: bool = False,
     statistics: bool = False,
     by: str = "rule",
@@ -39,7 +40,7 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     return _render(
         report,
         read_line,
-        TextStyle(color, statistics_by=by, verbose=verbose),
+        TextStyle(color, compact=compact, statistics_by=by, verbose=verbose),
         show_hints=show_hints,
         statistics=statistics,
     )
@@ -154,16 +155,17 @@ def _render(
             "Usage limits: excluded files (including maintainer scripts), unselected "
             "packages and external/dynamic consumers were not assessed; review them before renaming."
         )
+    coverage = report.coverage or {}
+    attention = (
+        coverage.get("architecture_configured", True)
+        or coverage.get("mode") == "strict"
+    )
+    hide_complete = style.concise or style.compact
     if (
-        report.coverage is not None
-        and "complete" in report.coverage
-        and not (style.concise and report.coverage["complete"])
-        and (
-            report.coverage.get("architecture_configured", True)
-            or report.coverage.get("mode") == "strict"
-        )
+        "complete" in coverage
+        and attention
+        and not (hide_complete and coverage["complete"])
     ):
-        coverage = report.coverage
         counts = coverage.get("counts", {})
         state = "complete" if coverage["complete"] else "incomplete"
         label = (
@@ -325,11 +327,22 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
     if report.in_debt:
         tail.append(f"{report.in_debt} in debt{scope}")
     tail.append(plural(report.modules, "module") + scope)
+    if (
+        style.compact
+        and report.coverage
+        and report.coverage.get("complete")
+        and report.coverage.get("mode") == "strict"
+    ):
+        tail.append(f"strict coverage complete{scope}")
     tail.extend(fixable_summary(report.violations))
 
+    if report.skipped:
+        label = f"Not evaluated · {report.skipped.rule} · {report.skipped.reason.replace('_', ' ')}"
+        if not (errors or warnings or hints):
+            return " · ".join([label, *tail])
+        tail.append(label)
     if errors == 0 and warnings == 0:
-        checks = " ".join(style(f"✓ {c.value}", GREEN) for c in report.categories)
-        parts = [checks or style("✓ nothing to check", GREEN)]
+        parts = [_clean_label(report, style, hints)]
         if hints:
             parts.append(hint_text)
         return " · ".join([*parts, *tail])
@@ -345,3 +358,14 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
             count += f" ({total - indirect[severity]} direct)"
         counts.append(count)
     return f"{mark} " + " · ".join([*counts, hint_text, *tail])
+
+
+def _clean_label(report: Report, style: TextStyle, hints: int) -> str:
+    if not style.compact:
+        checks = " ".join(style(f"✓ {c.value}", GREEN) for c in report.categories)
+        return checks or style("✓ nothing to check", GREEN)
+    if hints:
+        return style("No errors or warnings", GREEN)
+    if not report.rules:
+        return "No active checks"
+    return style("No new findings" if report.comparison else "No findings", GREEN)

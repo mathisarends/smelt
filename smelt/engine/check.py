@@ -22,7 +22,12 @@ from smelt.diagnostics.violation import (
 from smelt.engine import native_core
 from smelt.engine.changes import Comparison, resolve_comparison
 from smelt.engine.paths import missing_paths, project_metadata
-from smelt.engine.rule_selection import active_rules, rule_meta, selected_codes
+from smelt.engine.rule_selection import (
+    active_rules,
+    rule_meta,
+    selected_codes,
+    skipped_rule,
+)
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.meta import (
     ResolvedDebt,
@@ -204,6 +209,7 @@ def _run_check(
         modules=analyzed.modules,
         categories=active_categories,
         rules=selected_rules,
+        skipped=skipped_rule(settings, options.select, active),
         fail_on=options.fail_on,
         suppressed=suppressed,
         ignored=analyzed.ignored,

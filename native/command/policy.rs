@@ -6,7 +6,7 @@
 use super::finding::Severity;
 use super::validate::Inventory;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared};
-use crate::checker::config::override_priority;
+use crate::checker::config::{models::TEST_PARAMETERS, override_priority};
 use crate::checker::patterns::ModulePattern;
 use serde::Deserialize;
 use serde_json::Value;
@@ -372,9 +372,9 @@ impl<'a> Policy<'a> {
             );
         for rules in refinements {
             for (key, value) in rules.as_object().into_iter().flatten() {
-                if ["min_modules", "repeated_cleanup", "reason_pattern"]
+                if TEST_PARAMETERS
                     .iter()
-                    .any(|&field| !value[field].is_null())
+                    .any(|&(_, _, field)| !value[field].is_null())
                 {
                     issues += 1;
                 }
@@ -575,6 +575,22 @@ impl<'a> Policy<'a> {
             codes.extend(matches);
         }
         Ok(codes)
+    }
+
+    /// Why an explicitly requested single rule could not run, even if a
+    /// separate mandatory coverage check did run.
+    pub fn skip_reason(&self, code: &str, active: &[(&Rule, Severity)]) -> Option<&'static str> {
+        let rule = self.catalog.by_code(code)?;
+        if !active.iter().any(|(item, _)| item.code == code) {
+            return Some(if self.global_value(rule).as_deref() == Some("off") {
+                "disabled"
+            } else {
+                "ignored"
+            });
+        }
+        (Activation::of(code).is_some_and(|activation| activation.required)
+            && !self.declared.iter().any(|policy| policy.code == code))
+        .then_some("missing_policy")
     }
 
     /// `_resolve_active_rules`: each active rule with its severity.
@@ -1011,12 +1027,11 @@ fn entries(
         return result;
     };
     for (key, value) in raw {
-        for (field, rule) in [
-            ("min_keys", "modeling/anonymous-dict-return"),
-            ("min_modules", "tests/duplicate-test-double"),
-            ("repeated_cleanup", "tests/inline-cleanup"),
-            ("reason_pattern", "tests/missing-skip-reason"),
-        ] {
+        for (field, rule) in TEST_PARAMETERS
+            .iter()
+            .map(|&(_, rule, field)| (field, rule))
+            .chain([("min_keys", "modeling/anonymous-dict-return")])
+        {
             if !value[field].is_null() && key != rule {
                 *issues += 1;
             }

@@ -22,7 +22,8 @@ PROJECTS = sorted(
     if (path / "smelt.yml").is_file()
 )
 VARIANTS = {
-    "text": ("--show-hints",),
+    "default": ("--show-hints",),
+    "text": ("--format", "text", "--show-hints"),
     "concise": ("--format", "concise", "--select", "ALL"),
     "json": (
         "--format",
@@ -126,6 +127,36 @@ def test_other_selections_and_verbose_keep_the_finding_report(
     assert 'exception class "ParseException" ends in Exception' in out
 
 
+@pytest.mark.parametrize(
+    ("rule", "reason"),
+    [
+        (
+            "layout/module-logger-name-convention",
+            "Missing policy. Requires: style or a package override sets module_logger_name",
+        ),
+        ("modeling/prefer-error-name", "Disabled explicitly in smelt.yml"),
+    ],
+)
+def test_unchecked_rule_never_looks_clean(
+    exceptions_project: Path,
+    capsys: pytest.CaptureFixture[str],
+    rule: str,
+    *,
+    reason: str,
+) -> None:
+    config = exceptions_project / "smelt.yml"
+    config.write_text(
+        "version: 3\nproject: {root_packages: [app]}\n"
+        "rules: {modeling/prefer-error-name: off}\n",
+        encoding="utf-8",
+    )
+    assert main(["--config", str(config), "check", "--select", rule]) == 0
+    out = capsys.readouterr().out
+    assert f"Not evaluated · {reason}" in out
+    assert "0 findings" not in out
+    assert "Enable it" not in out
+
+
 def test_an_enabled_rule_without_findings_names_no_entry_to_add(
     exceptions_project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -159,6 +190,34 @@ def test_an_enabled_rule_without_findings_names_no_entry_to_add(
         "No typing/prefer-unquoted-annotations findings.",
         "Details: smelt explain typing/prefer-unquoted-annotations · evidence per finding: --verbose",
     ]
+
+
+@pytest.mark.parametrize(
+    ("rule", "reason"),
+    [
+        ("layout/module-logger-name-convention", "missing_policy"),
+        ("modeling/prefer-error-name", "disabled"),
+        ("layout/definition-order", "ignored"),
+    ],
+)
+def test_native_and_python_name_the_skipped_rule_in_json(
+    exceptions_project: Path, rule: str, reason: str
+) -> None:
+    config = exceptions_project / "smelt.yml"
+    config.write_text(
+        "version: 3\nproject: {root_packages: [app]}\n"
+        "rules: {modeling/prefer-error-name: off}\n",
+        encoding="utf-8",
+    )
+    args = ("--select", rule, "--ignore", "layout/definition-order", "--format", "json")
+    code, report, fell_back = _check(exceptions_project, args, native=True)
+    assert not fell_back
+    assert (code, report) == _check(exceptions_project, args, native=False)[:2]
+    assert code == 0
+    assert json.loads(report)["scope"]["not_evaluated"] == {
+        "rule": rule,
+        "reason": reason,
+    }
 
 
 def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -> None:

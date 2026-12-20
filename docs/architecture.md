@@ -144,7 +144,7 @@ apply to the adapter.
 Omit `reason` when it would just repeat `only`. Add it to explain an exception,
 name the API callers should use, or describe a constraint. For example,
 `reason: Use app.skills.files.read_document to preserve source locations.`
-Smelt shows the reason in `smelt context` for allowed importers and in the
+Smelt shows the reason in `smelt context TARGET --verbose` for allowed importers and in the
 hint for a forbidden import.
 
 When one integration owns several import roots, name the policy and list them
@@ -179,7 +179,7 @@ A layer that reaches `yaml` only through an allowed importer then needs no
 grant. Direct imports stay checked by the importer's own layer and by
 architecture/forbidden-importer, and a path that avoids every allowed importer is
 still reported, with that path as its chain. architecture/eager-optional-import
-is unaffected. `smelt context` shows modules outside the owner that they may
+is unaffected. `smelt context TARGET --verbose` shows modules outside the owner that they may
 reach the dependency only through it.
 
 A misspelled dependency would switch the policy off. After a complete check,
@@ -210,7 +210,7 @@ nothing are reported as for [importers](#restrict-direct-importers).
 
 When several extras protect the same public entry points, declare them once.
 Use `add_entries` to extend the defaults or `entries` to replace them for
-one extra. `smelt context` lists the effective entries per extra.
+one extra. `smelt context TARGET --verbose` lists the effective entries per extra.
 
 ```yaml
 architecture:
@@ -229,7 +229,7 @@ Direct literal loader calls in expressions and assignments count. Conditions,
 fallbacks, deferred bodies and unresolved loaders are outside this analysis.
 Smelt does not simulate calls, implicit parent initialization or import order.
 Keep smoke tests for package imports and CLI help in an installation without
-the extra. Check the protected entries with `smelt context`.
+the extra. Check the protected entries with `smelt context TARGET --verbose`.
 
 ### Restrict names on a public entry point
 
@@ -256,7 +256,7 @@ static re-exports and includes verified canonical ownership where available.
 A module alias, submodule, star import, dynamic attribute or ambiguous
 re-export provides no evidence of a particular symbol use. This check covers
 production imports and respects the type-only setting. It never grants access
-through another boundary. Inspect matching policies with `smelt context`.
+through another boundary. Inspect matching policies with `smelt context TARGET --verbose`.
 
 ### Review cross-feature permissions
 
@@ -282,7 +282,7 @@ The starter leaves `cross_feature.allow` empty; declare intended
 feature relationships explicitly. A global `application -> application` pair permits
 that dependency between **every** feature.
 
-`smelt context` describes the policy that applies to its target, including wiring and
+`smelt context TARGET --verbose` describes the policy that applies to its target, including wiring and
 composition-root exceptions, third-party defaults and direct/transitive coverage. It
 accepts feature names, dotted module names and source paths, including planned `.py`
 files under existing source packages. For a new feature, context projects the feature

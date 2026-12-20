@@ -65,6 +65,7 @@ class ForbiddenComment(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
+        before_edit=True,
         summary="A comment where the package's comments convention forbids it.",
         rationale=(
             "Comments are where code explains or excuses itself. A comment that "

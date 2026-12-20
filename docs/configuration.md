@@ -283,6 +283,7 @@ rules:
   tests/missing-skip-reason: {severity: warning, reason_pattern: 'PROJ-\d+'}
   tests/duplicate-test-double: {min_modules: 3}
   tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
+  tests/independent-case-loop: {exception_loops: true}
 
 overrides:
   api:
@@ -305,7 +306,7 @@ keys. Other packages still use four. For the default import depth write
 (matches for broad selectors). A workspace adds `workspace_members` containing
 the settings from each member file. Use `--format json` for structured output.
 Defaults and discovered package names have no declared origin. Use
-`smelt context PATH` to see which values, rules and reasons govern a particular
+`smelt context PATH --verbose` to see which values, rules and reasons govern a particular
 module, including a planned path.
 
 Every check reloads policy inputs before analysis reuse. Staged checks read every
@@ -444,7 +445,7 @@ architecture:
   allowlists. Package APIs and import graph checks can use the workspace graph.
 - `architecture.import_graph` (which imports count) and `architecture.members`
   (boundaries between members) are set once in the workspace root.
-- `smelt context` for a member feature or path shows the member's layers. In
+- `smelt context TARGET --verbose` for a member feature or path shows the member's layers. In
   strict coverage mode, architecture/uncovered-source and architecture/unclassified-module use the architecture that governs each
   module, and `coverage.member_architectures` lists the packages each member
   architecture governs.
@@ -484,7 +485,7 @@ needs no reason. Member `style` inherits root conventions, and `overrides` inher
 any matching member value before falling back to the root. A matching value or
 an option left open by the surrounding policy needs no reason.
 Root style also accepts the inline form. Existing `reasons` maps can still
-be read. `smelt context` shows the effective value, source and reason.
+be read. `smelt context TARGET --verbose` shows the effective value, source and reason.
 
 ```yaml
 # packages/legacy/smelt.yml

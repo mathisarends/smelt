@@ -28,13 +28,21 @@ class _Parser(argparse.ArgumentParser):
 def build_parser() -> argparse.ArgumentParser:
     parser = _Parser(
         prog="smelt",
-        description="Static guardrails for Python architecture.",
+        description="Check Python code against the project's conventions.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Find a rule      smelt rules  →  smelt explain FAMILY  →  smelt explain RULE\n"
+            "Try it           smelt check --select RULE\n"
+            "Before editing   smelt context PATH [PATH ...]\n"
+            "Verify edits     smelt check --changed  →  smelt check --staged\n"
+            "Review policy    smelt rules --unconfigured --counts  →  smelt check"
+        ),
     )
     parser.add_argument("--version", action="version", version=f"smelt {__version__}")
     parser.add_argument("--config", metavar="PATH", help="path to smelt.yml")
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
-    _add_check(sub)
     _add_discovery(sub)
+    _add_check(sub)
     _add_maintenance(sub)
     _add_config(sub)
     _add_skill(sub)
@@ -81,7 +89,7 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument(
         "--format",
         choices=["text", "concise", "json", "sarif", "github"],
-        default="text",
+        help="compact by default, text for source evidence, concise for one line per finding",
     )
     check.add_argument("--fail-on", choices=["error", "warning"], default="error")
     check.add_argument(
@@ -159,14 +167,13 @@ def _add_check(sub: _Subparsers) -> None:
 
 
 def _add_discovery(sub: _Subparsers) -> None:
-    explain = sub.add_parser("explain", help="explain a rule or rule family")
-    explain.add_argument("rule", metavar="CODE|NAME|FAMILY")
-    explain.add_argument("--format", choices=["text", "json"], default="text")
-    explain.set_defaults(handler=commands.handler("explain"))
-
-    rules = sub.add_parser("rules", help="list all rules")
+    rules = sub.add_parser("rules", help="browse rule families and project status")
     rules.add_argument("--format", choices=["text", "json"], default="text")
-    rules.add_argument(
+    listing = rules.add_mutually_exclusive_group()
+    listing.add_argument(
+        "--all", action="store_true", help="list every rule and its status"
+    )
+    listing.add_argument(
         "--unconfigured",
         action="store_true",
         help="list rules without an explicit setting or policy activation",
@@ -178,13 +185,31 @@ def _add_discovery(sub: _Subparsers) -> None:
     )
     rules.set_defaults(handler=commands.handler("rules"))
 
+    explain = sub.add_parser(
+        "explain", help="find a smell in a family or see how to fix it"
+    )
+    explain.add_argument("rule", metavar="RULE|FAMILY")
+    explain.add_argument("--format", choices=["text", "json"], default="text")
+    explain.add_argument(
+        "--verbose",
+        action="store_true",
+        help="include rationale, examples and configuration",
+    )
+    explain.set_defaults(handler=commands.handler("explain"))
+
     context = sub.add_parser(
         "context",
-        help="architecture briefing for a feature, module or planned source path",
+        help="show conventions before writing or moving code",
     )
-    context.add_argument("target", nargs="?", metavar="FEATURE|MODULE|PATH")
+    context.add_argument("targets", nargs="*", metavar="FEATURE|MODULE|PATH")
     context.add_argument("--format", choices=["text", "json"], default="text")
-    context.add_argument(
+    detail = context.add_mutually_exclusive_group()
+    detail.add_argument(
+        "--verbose",
+        action="store_true",
+        help="analyze current findings and show the full architecture briefing",
+    )
+    detail.add_argument(
         "--guide",
         action="store_true",
         help="print one instruction per active rule for writing the target "

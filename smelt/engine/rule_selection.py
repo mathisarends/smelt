@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from smelt.analysis.errors import InvalidOptionError
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.report import RuleActivation, RuleMeta
+from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
 from smelt.diagnostics.violation import Severity, docs_url
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.renames import retired_hint
@@ -33,7 +33,7 @@ def active_rules(
             if not matches:
                 msg = (
                     f'unknown rule selector "{prefix}" for --{key}{retired_hint(prefix, {}) or did_you_mean(prefix, sorted(known))}; '
-                    "`smelt rules` lists valid names"
+                    "`smelt rules --all` lists valid names"
                 )
                 raise InvalidOptionError(msg, option=f"--{key}", value=prefix)
             selectors.extend(matches)
@@ -63,6 +63,27 @@ def active_rules(
             continue
         active.append((rule, severity))
     return active
+
+
+def skipped_rule(
+    settings: RuleSettings,
+    select: tuple[str, ...],
+    active: list[tuple[RuleContract, Severity]],
+) -> SkippedRule | None:
+    codes = set(selected_codes(settings.rules, select))
+    if len(codes) != 1:
+        return None
+    code = codes.pop()
+    rule = settings.rules.by_code(code)
+    if rule is None:
+        return None
+    if not any(item.code == code for item, _level in active):
+        return SkippedRule(
+            code, "disabled" if settings.global_value(rule) == "off" else "ignored"
+        )
+    if settings.status(rule).state == "needs policy":
+        return SkippedRule(code, "missing_policy")
+    return None
 
 
 def selected_codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:

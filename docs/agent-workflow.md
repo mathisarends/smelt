@@ -101,7 +101,7 @@ Names are relative to the matched package: `module.symbol`, `module.Class.member
 or a name the package initializer defines. A declared name only counts as public
 evidence for visibility/prefer-private-symbol and as use for
 complexity/unused-definition; the module's other symbols and every other rule
-are still checked. `smelt context` lists the declarations with their
+are still checked. `smelt context TARGET --verbose` lists the declarations with their
 reason, and a complete check warns about a name that no analyzed module defines.
 
 By default meta/missing-suppression-reason reports missing reasons, and meta/unused-suppression reports obsolete exceptions.

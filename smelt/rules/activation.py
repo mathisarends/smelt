@@ -238,6 +238,11 @@ POLICIES = {
         lambda config: config.tests.repeated_cleanup is not None,
         required=False,
     ),
+    "tests/independent-case-loop": PolicyActivation(
+        "rules.tests/independent-case-loop.exception_loops is true.",
+        lambda config: config.tests.exception_loops is True,
+        required=False,
+    ),
     "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,

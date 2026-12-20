@@ -49,6 +49,7 @@ class ExcessiveTestPatches(Rule):
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A collected test exceeds its configured number of recognized patch calls.",
         rationale="Many replacements can indicate a test coupled to construction and internal calls. Count patch operations in decorators and the test body once per syntactic call, including patch.object. Nested helper bodies, fixtures and transitive calls are not attributed to callers. The limit is a configurable convention, not a proof that a test is bad.",
         bad='def test_run(mocker):\n    mocker.patch("app.one")\n    mocker.patch("app.two")',

@@ -33,10 +33,14 @@ smelt check --select complexity/excess-attribute-depth --verbose # the evidence 
 smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes  # use None-only defaults after review
 smelt check --diff                                # preview the safe fixes
 smelt check --diff --suggestions                  # also show suggested edits --fix never applies
-smelt context user                   # what applies to a feature, module or path
-smelt context app/orders/refund.py --guide  # how to write it: one instruction per active rule
-smelt explain architecture/forbidden-layer-dependency                 # how to enable it, options, status, rationale and examples
-smelt rules                          # full catalog with project status and severity
+smelt context app/orders/refund.py app/orders/pay.py  # shared conventions and differences
+smelt context app/orders/refund.py --guide   # one instruction per active rule
+smelt context app/orders/refund.py --verbose # architecture and current findings
+smelt rules                          # families and project totals
+smelt rules --all                    # every rule, status and severity
+smelt explain architecture           # what each rule detects
+smelt explain architecture/forbidden-layer-dependency  # status, smell and repair
+smelt explain architecture/forbidden-layer-dependency --verbose  # examples and rationale
 smelt rules --unconfigured --counts  # undecided rules, fewest findings first
 smelt debt                           # record today's violations as known debt
 smelt debt --prune                   # drop debt entries that were fixed
@@ -60,7 +64,12 @@ new member scope. Workspace-wide `debt --show --format json` returns one object
 with a `files` map when several baselines are selected; one selected file retains
 the normal version-3 document. Stored paths remain workspace-relative.
 
-Normal checks are read-only. A finding can carry a fix: concrete text edits
+Normal checks are read-only. The default report shows location, rule, severity,
+message and repair. Use `--format text` for source excerpts, import chains and
+evidence. `--verbose` also expands hints and indirect findings. Clean summaries
+distinguish a full run from a comparison and retain suppression and debt counts.
+
+A finding can carry a fix: concrete text edits
 with an applicability. `--fix` applies the `safe` fixes of visible findings,
 `--fix --unsafe-fixes` also applies `unsafe` ones, and `display` fixes are
 suggestions that are never applied. `--diff` prints the same fixes as a unified
@@ -113,6 +122,13 @@ Done when this command reports no findings. Then enable it: rules: {modeling/pre
 Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose
 ```
 
+A single selected rule that lacks its required policy, is explicitly disabled
+or is excluded by `--ignore` reports `Not evaluated` with the reason in this view.
+An unconfigured rule that can run with defaults is evaluated for this invocation.
+For a skipped single-rule selection, JSON adds `scope.not_evaluated` with
+`rule` and `reason` (`missing_policy`, `disabled` or `ignored`). Exit codes
+still reflect findings and configuration errors.
+
 The view lists hints too. Findings that share a decision form a group, each file
 is named once, and the number before a finding is its line. Advice that every
 finding repeats is printed once as `Fix`. Accepted debt stays hidden; the counts
@@ -124,7 +140,8 @@ and lists hints and the indirect import findings that the usual report counts
 under their direct cause. `--format concise`, `--statistics`, the machine formats and a
 selection of several rules are unchanged.
 
-Exit codes: `0` clean, `1` violations at or above `--fail-on`, `2` config or usage error.
+Smelt exits with `1` for findings at or above `--fail-on`, `2` for a configuration
+or usage error and `0` otherwise. A skipped selection can therefore exit with `0`.
 A config entry that points at nothing (a mistyped package, a missing test root) is a
 config error, not a silently disabled rule.
 Explicit check paths must exist and contain analyzed source or test files; unknown
@@ -150,10 +167,18 @@ root files, or `null` outside a workspace or for findings without a file locatio
 In text and concise output, `--statistics --by member` counts every finding,
 including hints, under its member. Unattributed findings use `<project>`.
 `--by member` requires `--statistics`; the default is `--by rule`.
-`smelt context TARGET --format json` carries the same import settings,
+`smelt context TARGET [TARGET ...]` shows placement, the mirrored test path
+and selected instructions for decisions before writing. It resolves policy
+without running a check. A target can be a feature, module, existing file or
+planned Python path. Shared instructions appear once with the targets they
+cover. Differences in severity, source or test scope, and local limits stay
+separate. Use `--guide` for every instruction or `--verbose` for the full
+architecture briefing and current findings.
+
+`smelt context TARGET --format json` retains the full briefing with the same import settings,
 allowances and hash. `style` describes effective source conventions for the
 target. `rule_details` describes resolved rules, including their severity,
-activation source and any exception reason. For production targets, the text
+activation source and any exception reason. For production targets, the `--verbose`
 view focuses on the source policy. It presents package APIs separately from
 style settings. Of the dependency policies it lists only those that concern the
 target: the `architecture.importers` entries whose `only` list matches it, the
@@ -170,10 +195,11 @@ import, its positional-parameter limit, the required dataclass options and so
 on. Rules whose policy does not reach the target are left out. Errors, warnings
 and hints are listed separately; hints are review prompts that apply only where
 their case occurs. A source target also lists the rules for its mirrored test
-file, and a test path lists only test rules. `--format json` returns `target`,
+file, and a test path lists only test rules. `--guide --format json` returns `target`,
 `layer`, `test_path` and `rules`, each with `rule`, `family`,
 `severity`, `applies_to` (`source` or `tests`) and `instruction`.
-With `--format json`, an exit `2` prints a JSON document as well, so an agent needs no
+With multiple targets, each JSON mode returns an array in argument order.
+One target still returns an object. With `--format json`, an exit `2` prints a JSON document as well, so an agent needs no
 text parser: `{"schema_version": 3, "status": "error", "error": {...}}` with `kind`
 (`usage`, `config` or `analysis`), `message`, the rejected `input` (`option`, `value`)
 and, for config errors, the `config` file with each issue's YAML `location`. That covers
@@ -225,8 +251,12 @@ violation new; an additional identical violating import still counts as new.
 ## Agent skill
 
 The bundled skill uses the project's CLI for rule discovery. `smelt rules`
-shows which rules are active. `smelt explain <family>` lists what each rule
-detects and `smelt explain <rule>` shows examples and repair advice.
+shows families and totals. `smelt rules --all` and `smelt rules --format json`
+list individual rules. `smelt explain <family>` lists what each rule detects.
+`smelt explain <rule>` gives the project status, smell and repair. For active
+limits and style policies it shows project values (`project_options` in JSON). Check local
+overrides with `smelt context PATH --guide`. Add `--verbose` to an explanation
+for examples, rationale and configuration details.
 These commands work offline.
 
 ```bash
