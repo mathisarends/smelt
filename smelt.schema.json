@@ -2233,6 +2233,18 @@
           ],
           "default": null
         },
+        "exception_loops": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exception Loops"
+        },
         "max": {
           "anyOf": [
             {
@@ -2287,6 +2299,11 @@
         {
           "required": [
             "repeated_cleanup"
+          ]
+        },
+        {
+          "required": [
+            "exception_loops"
           ]
         },
         {
@@ -4308,6 +4325,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           }
         }
@@ -4324,6 +4342,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/deep-reexport: A package initializer re-exports a name through a deeper import path.",
@@ -4340,6 +4359,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/excess-package-import-paths: One caller spreads a package API across several import paths.",
@@ -4356,6 +4376,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/forbidden-module-import: Code outside a contracted package imports a private implementation module.",
@@ -4372,6 +4393,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/forbidden-symbol-import: A consumer imports a name outside its public entry point contract.",
@@ -4388,6 +4410,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/foreign-reexport: A package initializer re-exports a name defined outside its package.",
@@ -4404,6 +4427,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/misplaced-dunder-all: An ordinary module declares __all__ outside a package initializer.",
@@ -4420,6 +4444,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/missing-facade-export: A public implementation name has many outside importers but no package export.",
@@ -4436,6 +4461,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/missing-required-module: A package is missing a required module or public entry point.",
@@ -4452,6 +4478,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/prefer-facade-import: Prefer an existing package re-export over an implementation import.",
@@ -4468,6 +4495,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/reexport-convention: A package initializer spells a re-export against its configured convention.",
@@ -4484,6 +4512,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/reexport-only-module: An ordinary module consists entirely of explicit re-exports.",
@@ -4500,6 +4529,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/composition-root-leak: A module imports the composition root or a declared wiring module.",
@@ -4516,6 +4546,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/cross-feature-import: A feature imports another feature outside the allowed layer pairs.",
@@ -4532,6 +4563,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/eager-optional-import: Loading an entry module eagerly imports an optional dependency.",
@@ -4548,6 +4580,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
@@ -4564,6 +4597,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/forbidden-layer-dependency: A layer imports a forbidden internal or third-party dependency.",
@@ -4580,6 +4614,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/import-cycle: Import cycles between architecture nodes or explicitly selected concrete modules.",
@@ -4596,6 +4631,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/member-boundary: A workspace member imports a member outside its may_depend_on allowlist.",
@@ -4612,6 +4648,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/shared-imports-feature: A shared or central module imports a feature module.",
@@ -4628,6 +4665,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/unclassified-module: A module maps to no feature, layer, shared set or composition root.",
@@ -4644,6 +4682,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/uncovered-source: Strict coverage found source outside the architecture policy or an exclusion without a reason.",
@@ -4660,6 +4699,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/undeclared-member-dependency: A workspace member imports another member without declaring a direct project dependency.",
@@ -4676,6 +4716,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/unknown-layer: A feature contains a package or module outside the declared layers.",
@@ -4692,6 +4733,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/duplicate-function: A function or method repeats another one's code.",
@@ -4708,6 +4750,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/duplicate-parameter-group: A group of parameter names travels together through several functions.",
@@ -4724,6 +4767,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-attribute-depth: Review a method call reached through multiple instance attributes.",
@@ -4739,6 +4783,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-boolean-nesting: A condition switches between and/or operators too often on one path.",
@@ -4754,6 +4799,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-boolean-terms: A condition combines more terms than the configured limit.",
@@ -4769,6 +4815,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-comprehension-steps: A comprehension combines too many iteration or decision steps.",
@@ -4784,6 +4831,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-constructor-decisions: A constructor contains more decisions than the configured limit.",
@@ -4799,6 +4847,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-constructor-parameters: An explicit constructor takes more parameters than the configured limit.",
@@ -4814,6 +4863,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-module-imports: A module imports more project modules than its policy allows.",
@@ -4829,6 +4879,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-positional-parameters: A function accepts more positional parameters than its package allows.",
@@ -4844,6 +4895,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-private-definitions: A module contains more private definitions than the configured limit.",
@@ -4860,6 +4912,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/forbidden-generator-unpacking: A call unpacks a generator expression into positional arguments.",
@@ -4876,6 +4929,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/forbidden-nested-conditional: A conditional expression directly contains another result conditional.",
@@ -4892,6 +4946,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/inline-call-argument: An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
@@ -4908,6 +4963,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/inline-constructor-receiver: A method is called directly on a newly constructed instance.",
@@ -4924,6 +4980,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/unused-definition: A function, method, class, constant or type alias has no observed use.",
@@ -4940,6 +4997,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "dishka/redundant-provider: A Dishka provider method only forwards typed dependencies to a constructor.",
@@ -4956,6 +5014,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "docs/excess-document-words: A document exceeds the word budget set for its path.",
@@ -4971,6 +5030,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "docs/excess-instruction-words: An agent instruction file loads more words at session start than the budget allows.",
@@ -4987,6 +5047,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi-canon/contract-in-router: A FastAPI Canon router defines a wire model or HTTP error.",
@@ -5019,6 +5080,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi/missing-route-contract: A plain FastAPI route does not declare its operation_id, status_code or response_model.",
@@ -5035,6 +5097,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi/redundant-router-name: A module's only FastAPI router has a name other than router.",
@@ -5051,6 +5114,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/bundled-instance-assignment: An assignment writes multiple direct instance attributes under a separate-assignment convention.",
@@ -5067,6 +5131,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/conditional-dict-unpacking: A dictionary unpacks a conditional expression with **.",
@@ -5083,6 +5148,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/duplicate-narrowing-assert: Several methods of a class assert the same narrowing of a self attribute.",
@@ -5099,6 +5165,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/fallback-on-falsy-value: An optional parameter with a None default uses truthiness to choose a fallback.",
@@ -5115,6 +5182,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/loop-invariant-collection: A membership lookup set is rebuilt in a loop from stable immutable inputs.",
@@ -5131,6 +5199,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/prefer-callable-instance: Review __call__ and an operation-based class name for a single public method.",
@@ -5147,6 +5216,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/prefer-match-type-dispatch: Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",
@@ -5163,6 +5233,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/redundant-getattr: A literal getattr or hasattr reads an attribute that the receiver's declared project type always has.",
@@ -5179,6 +5250,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/redundant-name-alias: A module-level name only repeats another class or function name.",
@@ -5195,6 +5267,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/callee-before-caller: A direct caller appears after same-visibility helpers it calls.",
@@ -5211,6 +5284,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/definition-order: Definitions are out of public-first order within modeled execution boundaries.",
@@ -5227,6 +5301,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/file-name-convention: A YAML or Compose filename differs from the project's canonical spelling.",
@@ -5243,6 +5318,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
@@ -5259,6 +5335,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/forbidden-docstring: A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
@@ -5275,6 +5352,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/import-style-convention: An import does not follow the package's declared relative/absolute style.",
@@ -5291,6 +5369,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-module-logger: A module logger is declared outside the block immediately after imports.",
@@ -5307,6 +5386,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-private-constant: A private literal constant is declared on an ordinary class instead of its module.",
@@ -5323,6 +5403,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-static-helper: An internal static helper can be reviewed for extraction to a private module function.",
@@ -5339,6 +5420,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/missing-interface-docstring: An abstract or Protocol method has a placeholder body and no docstring.",
@@ -5355,6 +5437,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-docstring-convention: A module docstring is missing or present against the package's module_docstrings convention.",
@@ -5371,6 +5454,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-logger-name-convention: A module logger is bound to a name other than the configured module_logger_name.",
@@ -5387,6 +5471,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-name-convention: A module or package violates a declared naming convention.",
@@ -5403,6 +5488,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/redundant-comment: A comment or docstring only restates the name it documents.",
@@ -5419,6 +5505,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/redundant-module-name: A module filename repeats context already supplied by an ancestor package.",
@@ -5435,6 +5522,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/workspace-layout-convention: A top-level package deviates from the uv workspace's folder layout.",
@@ -5451,6 +5539,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/missing-rule-policy: An explicitly enabled rule is missing the policy it needs in its scope.",
@@ -5467,6 +5556,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/missing-suppression-reason: An inline suppression without a `-- reason`.",
@@ -5483,6 +5573,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/missing-tool-suppression-reason: A noqa, type: ignore or other tool suppression without a reason.",
@@ -5499,6 +5590,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/resolved-debt: A debt entry that no longer matches any violation.",
@@ -5514,6 +5606,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/uncovered-package-facade: A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
@@ -5530,6 +5623,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/unused-allowance: No observed cross-feature dependency uses a default-deny allowance.",
@@ -5546,6 +5640,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/unused-suppression: An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier.",
@@ -5561,7 +5656,8 @@
             "max": false,
             "reason_pattern": false,
             "min_modules": false,
-            "repeated_cleanup": false
+            "repeated_cleanup": false,
+            "exception_loops": false
           },
           "title": "modeling/anonymous-dict-return: A function returns an anonymous dictionary with fixed fields.",
           "description": "A function returns an anonymous dictionary with fixed fields. Fixed fields can be hard to discover and type-check when they only appear as string keys in a dictionary literal. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. The function can return the literal directly or return a name assigned that literal in the same block. Only simple standalone calls with name arguments can intervene, such as save_user(user). A call on the dictionary itself stops the lookup. Called code may still mutate it. The rule checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return and local types, dict comprehensions, dunder methods, common serializers including to_json and to_dict, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a frozen dataclass for an internal value, a Pydantic model for validation or a TypedDict for a required dictionary interface. Preserve the serialized representation.",
@@ -5577,6 +5673,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/anonymous-tuple-record: A fixed-length tuple type leaves its fields unnamed.",
@@ -5593,6 +5690,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/dataclass-field-mutation: A dataclass mutates its own fields after construction.",
@@ -5609,6 +5707,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/duplicate-class-name: Two modules of one package define a public class with the same name.",
@@ -5625,6 +5724,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/excess-literal-key-lookups: A call fills three or more named arguments with get() reads of one mapping.",
@@ -5641,6 +5741,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/forbidden-class-affix: A class definition uses a prefix or suffix forbidden by the naming policy.",
@@ -5657,6 +5758,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/implicit-duration-unit: A numeric duration is named without its unit or written as an inline number.",
@@ -5673,6 +5775,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/missing-dataclass-option: A dataclass does not set an option its package requires.",
@@ -5689,6 +5792,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/mutable-field-in-frozen-dataclass: A frozen dataclass directly declares a mutable collection field.",
@@ -5705,6 +5809,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/parallel-mapping-fields: Mapping fields of one class share a key and are changed by the same methods.",
@@ -5721,6 +5826,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/parallel-record-fields: Stored sequence fields of one instance are paired by position.",
@@ -5737,6 +5843,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-domain-exception: Production code raises a builtin exception instead of the project hierarchy.",
@@ -5753,6 +5860,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-error-name: An exception class or module is named with Exception instead of Error.",
@@ -5769,6 +5877,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-project-base-class: A class inherits an outside base directly instead of the project base.",
@@ -5785,6 +5894,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-alias: One module supplies a raw value of a Literal alias and another compares a different value.",
@@ -5801,6 +5911,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-discriminator: Prefer StrEnum members for single-string class discriminator fields.",
@@ -5817,6 +5928,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-dispatch: Branches compare an input with strings also spelled elsewhere in the package.",
@@ -5833,6 +5945,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/redundant-str-enum-value: Review .value on a known StrEnum member for direct use of the member.",
@@ -5849,6 +5962,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/str-enum-value-convention: A StrEnum spells its values against the configured auto/explicit convention.",
@@ -5865,6 +5979,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/forbidden-settings-default: An environment-backed settings field declares a fallback value.",
@@ -5881,6 +5996,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/prefer-model: A package that prefers validated models declares a TypedDict.",
@@ -5897,6 +6013,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/prefer-secret-type: A secret-named settings field accepts an unwrapped str or bytes value.",
@@ -5913,6 +6030,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/bundled-exception-cases: A test consists of several pytest.raises blocks with separate calls.",
@@ -5928,6 +6046,7 @@
             "max": false,
             "reason_pattern": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/duplicate-test-double: Several test modules in one member define doubles of the same project port.",
@@ -5944,6 +6063,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/echoed-expectation: Every outcome check in a test compares a result with a value the test configured itself.",
@@ -5960,6 +6080,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/elapsed-time-assertion: A test asserts how long the code took.",
@@ -5975,6 +6096,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/excess-patches: A collected test exceeds its configured number of recognized patch calls.",
@@ -5991,6 +6113,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/fixture-shadowing: A module-level test fixture shadows an ancestor conftest fixture.",
@@ -6007,6 +6130,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/forbidden-mock: A recognized mocking operation occurs in a test path that forbids mocks.",
@@ -6026,8 +6150,8 @@
             "min_keys": false
           },
           "title": "tests/independent-case-loop: A small literal loop repeats a candidate independent arrange/action/assert case.",
-          "description": "A small literal loop repeats a candidate independent arrange/action/assert case. A failure in the first independent case prevents later loop iterations from running and obscures case selection. This opt-in review aid considers top-level loops over 2-12 literal list/tuple cases with per-iteration construction/action and assertions. It excludes branches, context managers, control transfers, accumulated state, attribute writes and calls on pre-existing receivers. These exclusions preserve common replay, ownership-handoff and transaction/stream lifecycles. Independence cannot be proven syntactically; repeated calls alone and line counts are not smells. Repair: Review whether cases are independent, then use pytest.mark.parametrize with meaningful IDs. Retain loops when later actions depend on earlier state.",
-          "markdownDescription": "**tests/independent-case-loop**\n\nA small literal loop repeats a candidate independent arrange/action/assert case.\n\nA failure in the first independent case prevents later loop iterations from running and obscures case selection. This opt-in review aid considers top-level loops over 2-12 literal list/tuple cases with per-iteration construction/action and assertions. It excludes branches, context managers, control transfers, accumulated state, attribute writes and calls on pre-existing receivers. These exclusions preserve common replay, ownership-handoff and transaction/stream lifecycles. Independence cannot be proven syntactically; repeated calls alone and line counts are not smells.\n\n**Problem**\n```python\ndef test_select():\n    for path in ['app/a.py', 'app/b.py']:\n        selected = select(path)\n        assert selected == ['app']\n```\n\n**Preferred**\n```python\n@pytest.mark.parametrize('path', ['app/a.py', 'app/b.py'], ids=['a', 'b'])\ndef test_select(path):\n    assert select(path) == ['app']\n```\n\nReview whether cases are independent, then use pytest.mark.parametrize with meaningful IDs. Retain loops when later actions depend on earlier state.\n\nRun `smelt explain tests/independent-case-loop` for details.",
+          "description": "A small literal loop repeats a candidate independent arrange/action/assert case. A failure in the first independent case prevents later loop iterations from running and obscures case selection. This opt-in review aid considers top-level loops over 2-12 literal list/tuple cases with per-iteration construction/action and assertions. It excludes branches, context managers, control transfers, accumulated state, attribute writes and calls on pre-existing receivers. These exclusions preserve common replay, ownership-handoff and transaction/stream lifecycles. Independence cannot be proven syntactically; repeated calls alone and line counts are not smells. Set rules.tests/independent-case-loop.exception_loops to true to also review such a loop when its whole body is one pytest.raises block with a single call that reads the loop variable. The call must name a function, a constructor or a class method of a project class, and its arguments must be built from literals, loop variables, parametrized arguments and further calls of this kind. Methods of existing objects, values from setup or fixtures, captured exceptions and cases that are not literals stay out. Repair: Review whether cases are independent, then use pytest.mark.parametrize with meaningful IDs. Retain loops when later actions depend on earlier state. When an exception loop shares its test with setup or later checks, move it into its own test first, so that work does not run once per case. Keep the exception type and match.",
+          "markdownDescription": "**tests/independent-case-loop**\n\nA small literal loop repeats a candidate independent arrange/action/assert case.\n\nA failure in the first independent case prevents later loop iterations from running and obscures case selection. This opt-in review aid considers top-level loops over 2-12 literal list/tuple cases with per-iteration construction/action and assertions. It excludes branches, context managers, control transfers, accumulated state, attribute writes and calls on pre-existing receivers. These exclusions preserve common replay, ownership-handoff and transaction/stream lifecycles. Independence cannot be proven syntactically; repeated calls alone and line counts are not smells. Set rules.tests/independent-case-loop.exception_loops to true to also review such a loop when its whole body is one pytest.raises block with a single call that reads the loop variable. The call must name a function, a constructor or a class method of a project class, and its arguments must be built from literals, loop variables, parametrized arguments and further calls of this kind. Methods of existing objects, values from setup or fixtures, captured exceptions and cases that are not literals stay out.\n\n**Problem**\n```python\ndef test_select():\n    for path in ['app/a.py', 'app/b.py']:\n        selected = select(path)\n        assert selected == ['app']\n```\n\n**Preferred**\n```python\n@pytest.mark.parametrize('path', ['app/a.py', 'app/b.py'], ids=['a', 'b'])\ndef test_select(path):\n    assert select(path) == ['app']\n```\n\nReview whether cases are independent, then use pytest.mark.parametrize with meaningful IDs. Retain loops when later actions depend on earlier state. When an exception loop shares its test with setup or later checks, move it into its own test first, so that work does not run once per case. Keep the exception type and match.\n\nRun `smelt explain tests/independent-case-loop` for details.",
           "examples": [
             "hint"
           ]
@@ -6038,6 +6162,7 @@
             "max": false,
             "reason_pattern": false,
             "min_modules": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/inline-cleanup: A test runs cleanup in the finally block of its own try statement.",
@@ -6054,6 +6179,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/misplaced-test: A test file does not live where tests.layout expects it.",
@@ -6070,6 +6196,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/missing-await-assertion: A known async mock is checked for calls without corresponding await evidence.",
@@ -6086,6 +6213,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/missing-mock-spec: A mock stands in for an object without specifying its interface.",
@@ -6102,6 +6230,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/missing-outcome-check: A collected test has no recognized explicit outcome assertion.",
@@ -6117,6 +6246,7 @@
             "max": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/missing-skip-reason: A test is skipped, expected to fail or rerun without a tracked reason.",
@@ -6133,6 +6263,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/nondeterministic-data: A test module calls a known random or time-derived data generator, or reads the wall clock.",
@@ -6149,6 +6280,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/parameter-dependent-branch: A parametrized test checks an outcome only in a branch on its parameter.",
@@ -6165,6 +6297,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/private-access: A test imports or reads a private production name through a known module or instance.",
@@ -6181,6 +6314,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/real-time-wait: A test or fixture sleeps for a fixed time.",
@@ -6197,6 +6331,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/string-patch-target: A recognized patch call or decorator uses a literal string target.",
@@ -6213,6 +6348,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/stubbed-subject: A test replaces a method or a private collaborator of the production object it exercises.",
@@ -6229,6 +6365,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/unbounded-wait: A known test wait has no local deadline, or the scheduler clock is replaced.",
@@ -6245,6 +6382,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "tests/vacuous-assertion: Every recognized outcome can be skipped or pass trivially on empty input.",
@@ -6261,6 +6399,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/deprecated-async-contextmanager-return: An @asynccontextmanager function annotates its return as AsyncIterator[T].",
@@ -6277,6 +6416,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/duplicate-literal-type: Review repeated multi-value Literal types for a shared type alias.",
@@ -6293,6 +6433,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/forbidden-future-annotations: The annotations future import violates a package or Python-version policy.",
@@ -6309,6 +6450,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/implicit-keyword-contract: A definition or call site hides its keyword contract.",
@@ -6325,6 +6467,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/literal-duplicates-enum: A multi-value Literal type repeats the values of a project StrEnum.",
@@ -6341,6 +6484,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-inline-type-parameters: A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
@@ -6357,6 +6501,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-named-mapping-key: Mappings of one project class use str keys in three or more modules.",
@@ -6373,6 +6518,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-narrow-string-parameter: A private method branches on a str parameter that only receives literals.",
@@ -6389,6 +6535,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-unquoted-annotations: An annotation is quoted where deferred evaluation makes quotes unnecessary.",
@@ -6405,6 +6552,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/redundant-future-annotations: Review an annotations future import with no detected postponement need.",
@@ -6421,6 +6569,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/untyped-dict-field: A record declares a dictionary without field types as one of its fields.",
@@ -6437,6 +6586,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/untyped-dict-return: A function declares a dictionary without field types as its result.",
@@ -6453,6 +6603,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/foreign-private-access: Production code uses a private symbol or private attribute owned by another project module.",
@@ -6469,6 +6620,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/prefer-private-symbol: A public symbol has no observed production use beyond its visibility boundary.",
@@ -6485,6 +6637,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/redundant-private-delegate: A method only forwards its parameters to a private method used nowhere else.",
@@ -6636,6 +6789,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/deep-reexport: A package initializer re-exports a name through a deeper import path.",
@@ -6652,6 +6806,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/excess-package-import-paths: One caller spreads a package API across several import paths.",
@@ -6668,6 +6823,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/forbidden-module-import: Code outside a contracted package imports a private implementation module.",
@@ -6684,6 +6840,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/forbidden-symbol-import: A consumer imports a name outside its public entry point contract.",
@@ -6700,6 +6857,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/foreign-reexport: A package initializer re-exports a name defined outside its package.",
@@ -6716,6 +6874,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/misplaced-dunder-all: An ordinary module declares __all__ outside a package initializer.",
@@ -6732,6 +6891,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/missing-facade-export: A public implementation name has many outside importers but no package export.",
@@ -6748,6 +6908,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/missing-required-module: A package is missing a required module or public entry point.",
@@ -6764,6 +6925,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/prefer-facade-import: Prefer an existing package re-export over an implementation import.",
@@ -6780,6 +6942,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/reexport-convention: A package initializer spells a re-export against its configured convention.",
@@ -6796,6 +6959,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "api/reexport-only-module: An ordinary module consists entirely of explicit re-exports.",
@@ -6812,6 +6976,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/composition-root-leak: A module imports the composition root or a declared wiring module.",
@@ -6828,6 +6993,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/cross-feature-import: A feature imports another feature outside the allowed layer pairs.",
@@ -6844,6 +7010,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/eager-optional-import: Loading an entry module eagerly imports an optional dependency.",
@@ -6860,6 +7027,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/forbidden-importer: A module imports a dependency reserved for other direct importers.",
@@ -6876,6 +7044,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/forbidden-layer-dependency: A layer imports a forbidden internal or third-party dependency.",
@@ -6892,6 +7061,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/import-cycle: Import cycles between architecture nodes or explicitly selected concrete modules.",
@@ -6908,6 +7078,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/member-boundary: A workspace member imports a member outside its may_depend_on allowlist.",
@@ -6924,6 +7095,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/shared-imports-feature: A shared or central module imports a feature module.",
@@ -6940,6 +7112,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/unclassified-module: A module maps to no feature, layer, shared set or composition root.",
@@ -6956,6 +7129,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/undeclared-member-dependency: A workspace member imports another member without declaring a direct project dependency.",
@@ -6972,6 +7146,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "architecture/unknown-layer: A feature contains a package or module outside the declared layers.",
@@ -6988,6 +7163,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/duplicate-function: A function or method repeats another one's code.",
@@ -7004,6 +7180,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/duplicate-parameter-group: A group of parameter names travels together through several functions.",
@@ -7020,6 +7197,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-attribute-depth: Review a method call reached through multiple instance attributes.",
@@ -7035,6 +7213,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-boolean-nesting: A condition switches between and/or operators too often on one path.",
@@ -7050,6 +7229,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-boolean-terms: A condition combines more terms than the configured limit.",
@@ -7065,6 +7245,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-comprehension-steps: A comprehension combines too many iteration or decision steps.",
@@ -7080,6 +7261,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-constructor-decisions: A constructor contains more decisions than the configured limit.",
@@ -7095,6 +7277,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-constructor-parameters: An explicit constructor takes more parameters than the configured limit.",
@@ -7110,6 +7293,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-module-imports: A module imports more project modules than its policy allows.",
@@ -7125,6 +7309,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-positional-parameters: A function accepts more positional parameters than its package allows.",
@@ -7140,6 +7325,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/excess-private-definitions: A module contains more private definitions than the configured limit.",
@@ -7156,6 +7342,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/forbidden-generator-unpacking: A call unpacks a generator expression into positional arguments.",
@@ -7172,6 +7359,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/forbidden-nested-conditional: A conditional expression directly contains another result conditional.",
@@ -7188,6 +7376,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/inline-call-argument: An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
@@ -7204,6 +7393,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/inline-constructor-receiver: A method is called directly on a newly constructed instance.",
@@ -7220,6 +7410,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "complexity/unused-definition: A function, method, class, constant or type alias has no observed use.",
@@ -7236,6 +7427,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "dishka/redundant-provider: A Dishka provider method only forwards typed dependencies to a constructor.",
@@ -7252,6 +7444,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi-canon/contract-in-router: A FastAPI Canon router defines a wire model or HTTP error.",
@@ -7284,6 +7477,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi/missing-route-contract: A plain FastAPI route does not declare its operation_id, status_code or response_model.",
@@ -7300,6 +7494,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "fastapi/redundant-router-name: A module's only FastAPI router has a name other than router.",
@@ -7316,6 +7511,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/bundled-instance-assignment: An assignment writes multiple direct instance attributes under a separate-assignment convention.",
@@ -7332,6 +7528,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/conditional-dict-unpacking: A dictionary unpacks a conditional expression with **.",
@@ -7348,6 +7545,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/duplicate-narrowing-assert: Several methods of a class assert the same narrowing of a self attribute.",
@@ -7364,6 +7562,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/fallback-on-falsy-value: An optional parameter with a None default uses truthiness to choose a fallback.",
@@ -7380,6 +7579,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/loop-invariant-collection: A membership lookup set is rebuilt in a loop from stable immutable inputs.",
@@ -7396,6 +7596,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/prefer-callable-instance: Review __call__ and an operation-based class name for a single public method.",
@@ -7412,6 +7613,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/prefer-match-type-dispatch: Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",
@@ -7428,6 +7630,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/redundant-getattr: A literal getattr or hasattr reads an attribute that the receiver's declared project type always has.",
@@ -7444,6 +7647,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "idioms/redundant-name-alias: A module-level name only repeats another class or function name.",
@@ -7460,6 +7664,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/callee-before-caller: A direct caller appears after same-visibility helpers it calls.",
@@ -7476,6 +7681,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/definition-order: Definitions are out of public-first order within modeled execution boundaries.",
@@ -7492,6 +7698,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/forbidden-comment: A comment where the package's comments convention forbids it.",
@@ -7508,6 +7715,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/forbidden-docstring: A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
@@ -7524,6 +7732,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/import-style-convention: An import does not follow the package's declared relative/absolute style.",
@@ -7540,6 +7749,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-module-logger: A module logger is declared outside the block immediately after imports.",
@@ -7556,6 +7766,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-private-constant: A private literal constant is declared on an ordinary class instead of its module.",
@@ -7572,6 +7783,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/misplaced-static-helper: An internal static helper can be reviewed for extraction to a private module function.",
@@ -7588,6 +7800,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/missing-interface-docstring: An abstract or Protocol method has a placeholder body and no docstring.",
@@ -7604,6 +7817,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-docstring-convention: A module docstring is missing or present against the package's module_docstrings convention.",
@@ -7620,6 +7834,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-logger-name-convention: A module logger is bound to a name other than the configured module_logger_name.",
@@ -7636,6 +7851,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/module-name-convention: A module or package violates a declared naming convention.",
@@ -7652,6 +7868,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/redundant-comment: A comment or docstring only restates the name it documents.",
@@ -7668,6 +7885,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "layout/redundant-module-name: A module filename repeats context already supplied by an ancestor package.",
@@ -7684,6 +7902,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "meta/missing-tool-suppression-reason: A noqa, type: ignore or other tool suppression without a reason.",
@@ -7699,7 +7918,8 @@
             "max": false,
             "reason_pattern": false,
             "min_modules": false,
-            "repeated_cleanup": false
+            "repeated_cleanup": false,
+            "exception_loops": false
           },
           "title": "modeling/anonymous-dict-return: A function returns an anonymous dictionary with fixed fields.",
           "description": "A function returns an anonymous dictionary with fixed fields. Fixed fields can be hard to discover and type-check when they only appear as string keys in a dictionary literal. This opt-in hint requires at least three distinct literal string keys by default, with no unpacking or computed keys. The function can return the literal directly or return a name assigned that literal in the same block. Only simple standalone calls with name arguments can intervene, such as save_user(user). A call on the dictionary itself stops the lookup. Called code may still mutate it. The rule checks unannotated functions and conventional dictionary or mapping return annotations with string keys. It skips named or quoted return and local types, dict comprehensions, dunder methods, common serializers including to_json and to_dict, and recognized override and overload decorators. A broad dict[str, Any] annotation alone is insufficient evidence of a fixed record. Use a package rule override for other serialization boundaries. Repair: Use a frozen dataclass for an internal value, a Pydantic model for validation or a TypedDict for a required dictionary interface. Preserve the serialized representation.",
@@ -7715,6 +7935,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/anonymous-tuple-record: A fixed-length tuple type leaves its fields unnamed.",
@@ -7731,6 +7952,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/dataclass-field-mutation: A dataclass mutates its own fields after construction.",
@@ -7747,6 +7969,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/duplicate-class-name: Two modules of one package define a public class with the same name.",
@@ -7763,6 +7986,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/excess-literal-key-lookups: A call fills three or more named arguments with get() reads of one mapping.",
@@ -7779,6 +8003,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/forbidden-class-affix: A class definition uses a prefix or suffix forbidden by the naming policy.",
@@ -7795,6 +8020,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/implicit-duration-unit: A numeric duration is named without its unit or written as an inline number.",
@@ -7811,6 +8037,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/missing-dataclass-option: A dataclass does not set an option its package requires.",
@@ -7827,6 +8054,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/mutable-field-in-frozen-dataclass: A frozen dataclass directly declares a mutable collection field.",
@@ -7843,6 +8071,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/parallel-mapping-fields: Mapping fields of one class share a key and are changed by the same methods.",
@@ -7859,6 +8088,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/parallel-record-fields: Stored sequence fields of one instance are paired by position.",
@@ -7875,6 +8105,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-domain-exception: Production code raises a builtin exception instead of the project hierarchy.",
@@ -7891,6 +8122,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-error-name: An exception class or module is named with Exception instead of Error.",
@@ -7907,6 +8139,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-project-base-class: A class inherits an outside base directly instead of the project base.",
@@ -7923,6 +8156,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-alias: One module supplies a raw value of a Literal alias and another compares a different value.",
@@ -7939,6 +8173,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-discriminator: Prefer StrEnum members for single-string class discriminator fields.",
@@ -7955,6 +8190,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/prefer-str-enum-dispatch: Branches compare an input with strings also spelled elsewhere in the package.",
@@ -7971,6 +8207,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/redundant-str-enum-value: Review .value on a known StrEnum member for direct use of the member.",
@@ -7987,6 +8224,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "modeling/str-enum-value-convention: A StrEnum spells its values against the configured auto/explicit convention.",
@@ -8003,6 +8241,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/forbidden-settings-default: An environment-backed settings field declares a fallback value.",
@@ -8019,6 +8258,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/prefer-model: A package that prefers validated models declares a TypedDict.",
@@ -8035,6 +8275,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "pydantic/prefer-secret-type: A secret-named settings field accepts an unwrapped str or bytes value.",
@@ -8051,6 +8292,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/deprecated-async-contextmanager-return: An @asynccontextmanager function annotates its return as AsyncIterator[T].",
@@ -8067,6 +8309,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/duplicate-literal-type: Review repeated multi-value Literal types for a shared type alias.",
@@ -8083,6 +8326,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/forbidden-future-annotations: The annotations future import violates a package or Python-version policy.",
@@ -8099,6 +8343,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/implicit-keyword-contract: A definition or call site hides its keyword contract.",
@@ -8115,6 +8360,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/literal-duplicates-enum: A multi-value Literal type repeats the values of a project StrEnum.",
@@ -8131,6 +8377,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-inline-type-parameters: A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
@@ -8147,6 +8394,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-named-mapping-key: Mappings of one project class use str keys in three or more modules.",
@@ -8163,6 +8411,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-narrow-string-parameter: A private method branches on a str parameter that only receives literals.",
@@ -8179,6 +8428,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/prefer-unquoted-annotations: An annotation is quoted where deferred evaluation makes quotes unnecessary.",
@@ -8195,6 +8445,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/redundant-future-annotations: Review an annotations future import with no detected postponement need.",
@@ -8211,6 +8462,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/untyped-dict-field: A record declares a dictionary without field types as one of its fields.",
@@ -8227,6 +8479,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "typing/untyped-dict-return: A function declares a dictionary without field types as its result.",
@@ -8243,6 +8496,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/foreign-private-access: Production code uses a private symbol or private attribute owned by another project module.",
@@ -8259,6 +8513,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/prefer-private-symbol: A public symbol has no observed production use beyond its visibility boundary.",
@@ -8275,6 +8530,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "exception_loops": false,
             "min_keys": false
           },
           "title": "visibility/redundant-private-delegate: A method only forwards its parameters to a private method used nowhere else.",

@@ -183,7 +183,7 @@ pub fn check(
         "tests/unbounded-wait" => unbounded(&report, project),
         "tests/real-time-wait" => timing::real_time_waits(&report),
         "tests/elapsed-time-assertion" => timing::elapsed_time_assertions(&report),
-        "tests/independent-case-loop" => case_loops(&report),
+        "tests/independent-case-loop" => case_loops(&report, project.policy.exception_loops),
         "tests/bundled-exception-cases" => exceptions::bundled_cases(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),
@@ -630,16 +630,12 @@ fn unbounded(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violatio
     found
 }
 
-fn case_loops(report: &Report<'_, '_>) -> Vec<Violation> {
+fn case_loops(report: &Report<'_, '_>, exception_loops: bool) -> Vec<Violation> {
     let module = report.module;
     let mut found = Vec::new();
     for test in &module.tests {
         for candidate in independent_case_loops(test) {
-            let cases = match candidate.iter.as_ref() {
-                Expr::List(item) => item.elts.len(),
-                Expr::Tuple(item) => item.elts.len(),
-                _ => 0,
-            };
+            let cases = exceptions::case_count(candidate);
             found.push(report.at_line(
                 format!(
                     "{} repeats candidate independent cases in a literal loop",
@@ -649,6 +645,9 @@ fn case_loops(report: &Report<'_, '_>) -> Vec<Violation> {
                 json!({"test": test.name, "cases": cases}),
                 "Review parametrization with descriptive IDs; preserve stateful lifecycles.",
             ));
+        }
+        if exception_loops {
+            found.extend(exceptions::case_loops(report, test));
         }
     }
     found

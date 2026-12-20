@@ -25,6 +25,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   Methods of existing objects, fixture values, repeated calls, captured
   exceptions and later checks stay quiet.
   [#557](https://github.com/mathisarends/smelt/issues/557)
+- Set `rules.tests/independent-case-loop.exception_loops` to let
+  [`tests/independent-case-loop`](docs/rules/tests/independent-case-loop.md)
+  also review a literal loop whose whole body is one `pytest.raises` block. The
+  hint asks you to move the loop into its own test first when the test does
+  more. Without the option findings are unchanged.
+  [#557](https://github.com/mathisarends/smelt/issues/557)
 - `smelt skill install` now writes only `SKILL.md` and `VERSION`. Agents can
   discover rules and examples offline with `smelt rules` and `smelt explain`.
   Run `smelt skill install --force` to replace an older copy, including its
