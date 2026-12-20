@@ -6,6 +6,14 @@ from smelt.cli.parser import ParseError, build_parser
 
 
 class TestCommands:
+    def test_help_shows_how_to_discover_and_verify_a_rule(self) -> None:
+        help_text = build_parser().format_help()
+        assert "smelt explain FAMILY" in help_text
+        assert "smelt check --select RULE" in help_text
+        assert "smelt context PATH [PATH ...]" in help_text
+        assert "smelt check --staged" in help_text
+        assert len(help_text.split()) < 180
+
     @pytest.mark.parametrize(
         "argv",
         [

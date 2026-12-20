@@ -6,16 +6,21 @@ from typing import TYPE_CHECKING
 from smelt.analysis.errors import AnalysisError
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError
-from smelt.engine.briefing import TargetError, build_briefing, resolve_target
+from smelt.engine.briefing import TargetError, build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, relative_scope, run_check
-from smelt.engine.guide import build_guide, render_guide, resolve_guide_target
+from smelt.engine.guide import build_guide, render_guides, resolve_guide_target
 from smelt.engine.native_core import project_context
 from smelt.engine.paths import missing_paths
+from smelt.engine.rule_settings import RuleSettings
+from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
     import argparse
     from pathlib import Path
+
+    from smelt.analysis.context import AnalysisContext
+    from smelt.engine.briefing import Target
 
 
 def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -27,35 +32,52 @@ def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     issues = missing_paths(ctx)
     if issues:
         raise loaded.explain_error(ConfigError(issues, loaded.path.name))
-    raw = args.target
+    targets = [_resolve(ctx, cwd, raw) for raw in args.targets or [None]]
+    if args.guide or (args.format == "text" and not args.verbose):
+        settings = RuleSettings(build_rule_set(), loaded)
+        guides = [
+            build_guide(ctx, target, loaded, settings=settings) for target in targets
+        ]
+        if args.format == "json":
+            documents = [guide.to_json() for guide in guides]
+            console.print(
+                json.dumps(documents[0] if len(documents) == 1 else documents, indent=2)
+            )
+        else:
+            for warning in loaded.warnings:
+                console.print(f"Configuration warning: {warning}")
+            console.print(render_guides(guides, full=args.guide), end="")
+        return EXIT_OK
+    error = None
+    report = None
+    try:
+        report = run_check(loaded, CheckOptions(), context=ctx).report
+    except (AnalysisError, ConfigError) as exc:
+        error = str(exc)
+    briefings = [
+        build_briefing(ctx, target, report, analysis_error=error, loaded=loaded)
+        for target in targets
+    ]
+    if args.format == "json":
+        documents = [briefing.to_json() for briefing in briefings]
+        console.print(
+            json.dumps(documents[0] if len(documents) == 1 else documents, indent=2)
+        )
+    else:
+        for briefing in briefings:
+            console.print(render_briefing(briefing, ctx), end="")
+    return EXIT_OK
+
+
+def _resolve(ctx: AnalysisContext, cwd: Path, raw: str | None) -> Target:
+    original = raw
     if (
         raw is not None
         and raw not in ctx.model.features
         and ctx.files.path_for_module(raw) is None
     ):
-        raw = relative_scope(loaded.root, cwd, raw)
-    resolve = resolve_guide_target if args.guide else resolve_target
+        raw = relative_scope(ctx.root, cwd, raw)
     try:
-        target = resolve(ctx, raw)
+        return resolve_guide_target(ctx, raw)
     except TargetError as exc:
-        raise CliError(str(exc), option="target", value=args.target) from exc
-    if args.guide:
-        guide = build_guide(ctx, target, loaded)
-        if args.format == "json":
-            console.print(json.dumps(guide.to_json(), indent=2))
-        else:
-            console.print(render_guide(guide), end="")
-        return EXIT_OK
-    try:
-        outcome = run_check(loaded, CheckOptions(), context=ctx)
-    except (AnalysisError, ConfigError) as exc:
-        briefing = build_briefing(
-            ctx, target, None, analysis_error=str(exc), loaded=loaded
-        )
-    else:
-        briefing = build_briefing(ctx, target, outcome.report, loaded=loaded)
-    if args.format == "json":
-        console.print(json.dumps(briefing.to_json(), indent=2))
-    else:
-        console.print(render_briefing(briefing, ctx), end="")
-    return EXIT_OK
+        raise CliError(str(exc), option="target", value=original) from exc

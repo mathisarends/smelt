@@ -98,6 +98,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
     "smelt.rules.structure.pydantic_models:PreferPydanticModel",
     "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
+    "smelt.rules.structure.empty_response:PreferEmptyResponse",
     "smelt.rules.structure.route_contracts:MissingRouteContract",
     "smelt.rules.structure.router_names:RedundantRouterName",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",

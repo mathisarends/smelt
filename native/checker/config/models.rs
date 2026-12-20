@@ -340,6 +340,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
+            optional("exception_loops", Ty::Bool),
             optional("max", Ty::Int(Some(0))),
             with_default(
                 "reason",
@@ -1419,7 +1420,7 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 5] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 6] = [
     (
         "expected_values",
         "tests/parameter-dependent-branch",
@@ -1445,6 +1446,11 @@ pub const TEST_PARAMETERS: [(&str, &str, &str); 5] = [
         "tests/inline-cleanup",
         "repeated_cleanup",
     ),
+    (
+        "exception_loops",
+        "tests/independent-case-loop",
+        "exception_loops",
+    ),
 ];
 
 static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
@@ -1454,6 +1460,7 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
+            optional("exception_loops", Ty::Bool),
             with_default("layout", Ty::Lit(&["mirror", "none"]), json!("none")),
             with_default(
                 "mirror",

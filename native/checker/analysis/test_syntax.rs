@@ -23,7 +23,7 @@ pub use cases::{independent_case_loops, parameter_branches};
 pub use cleanup::{inline_cleanups, repeated_cleanup};
 pub use echoes::echoed_expectations;
 pub use elapsed::elapsed_assertions;
-pub use exceptions::{ExceptionCase, bundled_exceptions};
+pub use exceptions::{ExceptionCase, bundled_exceptions, exception_case_loops};
 pub use expectations::conditional_expectations;
 pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use parametrization::{CaseReview, case_findings};

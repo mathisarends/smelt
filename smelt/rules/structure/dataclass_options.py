@@ -16,6 +16,7 @@ class MissingDataclassOption(Rule):
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
+        before_edit=True,
         summary="A dataclass does not set an option its package requires.",
         rationale=(
             "Whether a dataclass is frozen, uses slots or takes keyword-only "

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
@@ -34,9 +35,17 @@ class TargetError(ValueError):
     pass
 
 
+class TargetKind(StrEnum):
+    PROJECT = "project"
+    FEATURE = "feature"
+    PACKAGE = "package"
+    MODULE = "module"
+    TEST = "test"
+
+
 @dataclass(frozen=True, slots=True)
 class Target:
-    kind: str
+    kind: TargetKind
     feature: str | None = None
     module: str | None = None
     path: str | None = None
@@ -174,10 +183,10 @@ class Briefing:
 
 def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
     if raw is None or raw.strip("/") in ("", "."):
-        return Target("project")
+        return Target(TargetKind.PROJECT)
     model = ctx.model
     if raw in model.features:
-        return Target("feature", feature=raw)
+        return Target(TargetKind.FEATURE, feature=raw)
     path = raw.strip("/")
     files = ctx.files
     module_path = files.path_for_module(raw)
@@ -187,12 +196,14 @@ def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
     if source is not None:
         info = model.info(source.module)
         feature = info.feature if info else None
-        return Target("module", feature=feature, module=source.module, path=path)
+        return Target(
+            TargetKind.MODULE, feature=feature, module=source.module, path=path
+        )
     for package in files.packages.values():
         if package.path == path:
             info = model.info(package.module)
             feature = info.feature if info else None
-            return Target("package", feature, package.module, path)
+            return Target(TargetKind.PACKAGE, feature, package.module, path)
     inventory = next(
         (
             entry
@@ -202,7 +213,7 @@ def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
         None,
     )
     if inventory is not None:
-        return Target("module", module=inventory.module, path=inventory.path)
+        return Target(TargetKind.MODULE, module=inventory.module, path=inventory.path)
     planned = PurePosixPath(path)
     if not ctx.store.exists(ctx.root / path) and planned.suffix == ".py":
         for parent in planned.parents:
@@ -218,7 +229,11 @@ def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
                 module = ".".join((ancestor.module, *relative))
                 info = model.planned_info(module, is_package=is_package)
                 return Target(
-                    "module", info.feature if info else None, module, path, planned=True
+                    TargetKind.MODULE,
+                    info.feature if info else None,
+                    module,
+                    path,
+                    planned=True,
                 )
     candidates = [*model.features, *(p.path for p in files.packages.values())]
     msg = (
@@ -262,7 +277,7 @@ def build_briefing(
     )
     exempt = bool(info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT))
     cross_feature = _cross_feature(model) if model.has_features else None
-    coverage = _coverage_brief(ctx, target, info=info)
+    coverage = coverage_brief(ctx, target, info=info)
     target_path = target.path or ctx.files.path_for_module(package or "")
     module = target.module or package
     policy_file = (
@@ -277,6 +292,15 @@ def build_briefing(
     rules, rule_details = rule_brief(
         ctx, policy_file, module=module, path=target_path, style=style
     )
+    if target.kind is TargetKind.TEST:
+        rule_details = {
+            name: detail
+            for name, detail in rule_details.items()
+            if detail["scope"] == "test"
+        }
+        rules = {
+            name: severity for name, severity in rules.items() if name in rule_details
+        }
     if info and (info.central or info.kind is ModuleKind.SHARED):
         cross_feature = "none (must not import features)"
     elif exempt:
@@ -395,6 +419,38 @@ class WorkspacePolicy:
     rules: tuple[str, ...]
 
 
+def coverage_brief(
+    ctx: AnalysisContext, target: Target, *, info: ModuleInfo | None
+) -> dict[str, Any]:
+    mode = "strict" if ctx.config.strict_coverage else "configured"
+    if target.planned:
+        governed = is_governed(info, layers_declared=bool(ctx.model.layers))
+        return {
+            "mode": mode,
+            "status": "planned",
+            "policy_status": "governed" if governed else "unclassified",
+            "reason": "Planned placement; no source has been analyzed at this path yet.",
+        }
+    if target.path:
+        entry = ctx.coverage.for_path(target.path)
+        if entry is not None:
+            return {"mode": mode, **entry.to_json()}
+    entries = [
+        entry
+        for entry in ctx.coverage.entries
+        if target.feature is None or entry.feature == target.feature
+    ]
+    return {
+        "mode": mode,
+        "complete": ctx.coverage.complete
+        if target.feature is None
+        else all(
+            entry.status in ("governed", "facade", "excluded") for entry in entries
+        ),
+        "files": len(entries),
+    }
+
+
 def _workspace_sources(
     ctx: AnalysisContext,
     path: str | None,
@@ -436,38 +492,6 @@ def _workspace_sources(
     return WorkspacePolicy(member, architecture, tuple(sources))
 
 
-def _coverage_brief(
-    ctx: AnalysisContext, target: Target, *, info: ModuleInfo | None
-) -> dict[str, Any]:
-    mode = "strict" if ctx.config.strict_coverage else "configured"
-    if target.planned:
-        governed = is_governed(info, layers_declared=bool(ctx.model.layers))
-        return {
-            "mode": mode,
-            "status": "planned",
-            "policy_status": "governed" if governed else "unclassified",
-            "reason": "Planned placement; no source has been analyzed at this path yet.",
-        }
-    if target.path:
-        entry = ctx.coverage.for_path(target.path)
-        if entry is not None:
-            return {"mode": mode, **entry.to_json()}
-    entries = [
-        entry
-        for entry in ctx.coverage.entries
-        if target.feature is None or entry.feature == target.feature
-    ]
-    return {
-        "mode": mode,
-        "complete": ctx.coverage.complete
-        if target.feature is None
-        else all(
-            entry.status in ("governed", "facade", "excluded") for entry in entries
-        ),
-        "files": len(entries),
-    }
-
-
 def _covered_policy(info: ModuleInfo | None, coverage: dict[str, Any]) -> str:
     if coverage.get("status") == "uncovered":
         return "This file is outside the analyzed packages. Select its package and source root, then assign an architecture role before implementing here."
@@ -486,7 +510,7 @@ def _covered_policy(info: ModuleInfo | None, coverage: dict[str, Any]) -> str:
 def _violation_in(ctx: AnalysisContext, path: str | None, target: Target) -> bool:
     if path is None:
         return False
-    if target.kind == "project":
+    if target.kind is TargetKind.PROJECT:
         return True
     if target.path is not None:
         return path == target.path or path.startswith(f"{target.path}/")
@@ -561,7 +585,7 @@ def _tests(ctx: AnalysisContext, target: Target) -> tuple[str, ...]:
         path = mirror_path(ctx, f"{package}.<layer>.<module>")
         if path:
             return (f"mirror at {path}",)
-    if target.kind == "package" and target.module:
+    if target.kind is TargetKind.PACKAGE and target.module:
         path = mirror_path(ctx, f"{target.module}.<module>")
         if path:
             return (f"mirror at {path}",)

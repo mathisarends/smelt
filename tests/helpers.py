@@ -20,6 +20,7 @@ RULES_SINCE_V3 = frozenset(
         "complexity/unused-definition",
         "docs/excess-document-words",
         "docs/excess-instruction-words",
+        "fastapi-canon/prefer-empty-response",
         "fastapi/missing-route-contract",
         "fastapi/redundant-router-name",
         "layout/forbidden-comment",

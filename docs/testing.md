@@ -191,6 +191,25 @@ first rejection, for example two writes to the same closed queue. Methods of
 existing objects, fixture values, repeated calls and captured exceptions are not
 reported, so most of these sequences need no suppression.
 
+Set `exception_loops` to find the same problem in a loop:
+
+```yaml
+rules:
+  tests/independent-case-loop: {severity: hint, exception_loops: true}
+```
+
+```python
+def test_invalid_months():
+    for month in (0, 13):  # reported: 13 gets no result when 0 stops raising
+        with pytest.raises(ValueError, match="month"):
+            date(2024, month, 1)
+```
+
+The loop must run over 2 to 12 literal cases, and its only statement must be a
+`pytest.raises` block with one call that reads the loop variable. If the test
+also has setup or later checks, move the loop into its own test before you
+parametrize it.
+
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
 prepare input and conditional expressions are ignored by default.
@@ -319,7 +338,7 @@ their intended behavior.
 
 Patch-count comparisons track individual syntactic calls, including multiplicity,
 so accepted debt cannot hide an added or replaced patch. JSON includes policy,
-operation locations and a test-quality coverage summary; `smelt context` exposes
+operation locations and a test-quality coverage summary; `smelt context TARGET --format json` exposes
 the test policy before files are written. No automatic patch or test rewrites occur.
 
 ## Evaluate a test-quality change

@@ -55,7 +55,7 @@ more with `smelt rules --unconfigured`, or try a family for one run with
 ## Read the findings
 
 ```bash
-smelt check
+smelt check --format text
 ```
 
 ```text
@@ -73,10 +73,10 @@ tests/test_checkout.py  tests/misplaced-test  [error]
 ✗ 2 errors · 1 warning · 0 hints · 7 modules
 ```
 
-Each finding has a location, a qualified rule name such as
-`idioms/fallback-on-falsy-value`, evidence and a repair hint. `smelt check`
-fails on errors; add `--fail-on warning` to fail on warnings too.
-`smelt explain idioms/fallback-on-falsy-value` prints the reasoning and a good and a bad example.
+`smelt check` shows the location, rule, severity, message and repair hint.
+The `--format text` option adds the evidence shown above. Checks fail on errors
+by default. Add `--fail-on warning` to fail on warnings too.
+`smelt explain idioms/fallback-on-falsy-value --verbose` shows the reasoning and examples.
 
 ## Act on a finding
 

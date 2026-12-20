@@ -16,6 +16,7 @@ class ForbiddenLayerDependency(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A layer imports a forbidden internal or third-party dependency.",
         rationale=(
             "Layers only stay replaceable and testable when dependencies point in one "

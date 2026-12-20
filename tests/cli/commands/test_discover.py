@@ -16,6 +16,65 @@ GATEWAY = FIXTURES / "gateway"
 
 
 class TestContext:
+    def test_verbose_test_path_shows_only_test_rules(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        (tmp_path / "app").mkdir()
+        (tmp_path / "app/__init__.py").write_text("")
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "smelt.yml").write_text(
+            "version: 4\nproject: {root_packages: [app], test_roots: [tests]}\n"
+            "rules: {tests/private-access: warning, layout/definition-order: error}\n"
+        )
+        monkeypatch.chdir(tmp_path)
+        code, out, err = run_cli(capsys, "context", "tests/test_store.py", "--verbose")
+        assert (code, err) == (0, "")
+        assert out.startswith("Test: tests/test_store.py [planned]")
+        assert "tests/private-access" in out
+        assert "layout/definition-order" not in out
+        assert "Current violations:" in out
+
+    def test_planned_paths_share_instructions_without_analysis(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        clean_project: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        def unexpected_check(*args: object, **kwargs: object) -> None:
+            pytest.fail("the short context ran a check")
+
+        monkeypatch.setattr(discover, "run_check", unexpected_check)
+        monkeypatch.chdir(clean_project)
+        paths = ("app/domain/a.py", "app/domain/b.py", "app/application/c.py")
+        code, out, err = run_cli(capsys, "context", *paths)
+        assert (code, err) == (0, "")
+        assert out.count("From layer domain, import no other layer") == 1
+        assert "From layer application, import only domain" in out
+        assert out.count("[planned]") == 3
+        assert "--guide" in out
+        assert len(out.split()) < 130
+        code, data, err = run_cli(
+            capsys, "context", *paths, "--guide", "--format", "json"
+        )
+        assert (code, err) == (0, "")
+        assert [item["target"]["path"] for item in json.loads(data)] == list(paths)
+
+    def test_invalid_second_path_returns_one_error_without_partial_output(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        clean_project: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.chdir(clean_project)
+        code, data, err = run_cli(
+            capsys, "context", "app.domain", "unknown", "--format", "json"
+        )
+        assert (code, err) == (2, "")
+        assert json.loads(data)["error"]["input"]["value"] == "unknown"
+
     def test_places_a_planned_file_and_dotted_module(
         self,
         capsys: pytest.CaptureFixture[str],
@@ -125,12 +184,17 @@ class TestContext:
         assert "broken.py" in data["analysis_error"]
         assert (
             "Current violations: unavailable"
-            in run_cli(capsys, "context", "app.domain")[1]
+            in run_cli(capsys, "context", "app.domain", "--verbose")[1]
         )
 
     def test_describes_a_feature(self, capsys: pytest.CaptureFixture[str]) -> None:
         code, out, _ = run_cli(
-            capsys, "--config", str(GATEWAY / "smelt.yml"), "context", "voice"
+            capsys,
+            "--config",
+            str(GATEWAY / "smelt.yml"),
+            "context",
+            "voice",
+            "--verbose",
         )
 
         assert code == 0

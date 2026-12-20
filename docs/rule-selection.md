@@ -138,7 +138,7 @@ rules:
   where its policy is missing.
 - Enabling a rule whose policy is required but missing is a configuration
   error, for example `architecture/forbidden-layer-dependency` without `architecture.layers`.
-  `smelt explain` names each rule's policy, and `smelt rules` lists what the
+  `smelt explain` names each rule's policy, and `smelt rules --all` lists what the
   configuration enables.
 
 Some rules have built-in defaults and run without their option, for example a

@@ -337,6 +337,7 @@ pub struct TestPolicy {
     pub expected_values: bool,
     pub max_string_length: Option<usize>,
     pub repeated_cleanup_min_tests: Option<usize>,
+    pub exception_loops: bool,
     pub duplicate_test_double_min_modules: usize,
     pub max_patches_per_test: Option<u64>,
 }
@@ -364,6 +365,7 @@ impl TestPolicy {
             expected_values: tests["expected_values"].as_bool().unwrap_or(false),
             max_string_length: limit(&tests["max_string_length"]),
             repeated_cleanup_min_tests: limit(&tests["repeated_cleanup"]["min_tests"]),
+            exception_loops: tests["exception_loops"].as_bool().unwrap_or(false),
             duplicate_test_double_min_modules: tests["duplicate_test_double_min_modules"]
                 .as_u64()
                 .and_then(|value| usize::try_from(value).ok())

@@ -171,6 +171,11 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="mirror-layout",
         ),
         pytest.param(
+            {"rules": {"tests/independent-case-loop": {"exception_loops": True}}},
+            {"tests/independent-case-loop"},
+            id="exception-loops",
+        ),
+        pytest.param(
             {"rules": {"tests/private-access": "error"}},
             {"tests/private-access"},
             id="private-access",

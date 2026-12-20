@@ -81,6 +81,7 @@ class RuleOverride(FrozenInputModel):
     repeated_cleanup: RepeatedCleanup | None = None
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
+    exception_loops: bool | None = None
     max: int | None = Field(
         default=None,
         ge=0,
@@ -113,6 +114,7 @@ class RuleOverride(FrozenInputModel):
                 self.repeated_cleanup,
                 self.expected_values,
                 self.max_string_length,
+                self.exception_loops,
             )
         ):
             return self
@@ -760,6 +762,7 @@ TEST_PARAMETERS = {
     "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
     "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
     "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
+    "exception_loops": ("tests/independent-case-loop", "exception_loops"),
 }
 
 
@@ -790,6 +793,7 @@ class TestsConfig(FrozenInputModel):
     )
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
+    exception_loops: bool | None = None
 
     layout: Literal["mirror", "none"] = Field(
         default="none",
