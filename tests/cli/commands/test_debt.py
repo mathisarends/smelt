@@ -40,8 +40,11 @@ def test_member_debt_records_only_its_findings_and_prunes_without_accepting_new(
     assert api_debt.read_bytes() == before_api
     [entry] = Debt.load(root / "packages/core/.smelt/debt.json").entries
     assert entry.path == "packages/core/src/core/domain/task.py"
-    assert check(root).report.in_debt == 1
-    assert all(v.member == "services/api" for v in check(root).report.violations)
+    report = check(root).report
+    assert report.in_debt == 1
+    assert [(v.member, v.path) for v in report.violations] == [
+        ("services/api", "services/api/src/api/features/orders/domain/bad.py"),
+    ]
 
     write_project(
         root,
@@ -53,10 +56,8 @@ def test_member_debt_records_only_its_findings_and_prunes_without_accepting_new(
     assert main(["debt", "--prune"]) == 0
     assert "Removed 1 resolved entry" in capsys.readouterr().out
     assert Debt.load(root / "packages/core/.smelt/debt.json").entries == []
-    assert any(
-        v.path == "packages/core/src/core/domain/new.py"
-        for v in check(root).report.violations
-    )
+    paths = [v.path for v in check(root).report.violations]
+    assert "packages/core/src/core/domain/new.py" in paths
 
 
 def test_workspace_debt_and_show_use_separate_member_files(
