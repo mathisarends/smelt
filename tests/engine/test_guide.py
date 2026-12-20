@@ -9,7 +9,7 @@ from smelt.diagnostics.violation import Severity
 from smelt.engine.guide import (
     Guide,
     build_guide,
-    render_guide,
+    render_guides,
     resolve_guide_target,
 )
 from smelt.engine.native_core import project_context
@@ -104,6 +104,24 @@ def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> 
     assert (
         "CanonResponse.empty()" in instructions["fastapi-canon/prefer-empty-response"]
     )
+
+
+@pytest.mark.parametrize("full", [True, False])
+def test_shared_guidance_preserves_package_limits(project: Path, *, full: bool) -> None:
+    guides = [
+        _guide(project, path)
+        for path in (
+            "app/domain/order.py",
+            "app/domain/cart.py",
+            "app/application/pay.py",
+        )
+    ]
+    out = render_guides(guides, full=full)
+    assert out.count("Declare dataclasses") == 1
+    assert out.count("Accept at most 1 positional parameter") == 1
+    assert "Accept at most 5 positional parameters" in out
+    assert "tests/domain/test_cart.py" in out
+    assert ("modeling/anonymous-tuple-record" in out) == full
 
 
 def test_boolean_guides_use_the_matching_package_limits(tmp_path: Path) -> None:
@@ -245,7 +263,9 @@ def test_future_annotation_guide_follows_the_python_target(
 
 
 def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
-    rendered = render_guide(_guide(project, "app/application/new_service.py"))
+    rendered = render_guides(
+        [_guide(project, "app/application/new_service.py")], full=True
+    )
 
     assert rendered.startswith(
         "Guide: app.application.new_service (app/application/new_service.py) "

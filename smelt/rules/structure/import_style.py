@@ -16,6 +16,7 @@ class ImportStyle(Rule):
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
+        before_edit=True,
         summary="An import does not follow the package's declared relative/absolute style.",
         rationale=(
             "A predictable import style makes ownership easier to read. With relative "

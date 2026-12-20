@@ -77,7 +77,7 @@ stays a collaborator.
 `architecture.packages` sets `required`, `public`, `min_imports_to_bundle`,
 `min_importers_to_export` and `count_tests`. Use `overrides` for
 conventions and package-level `rules`. Top-level `rules` set project-wide
-severities. `smelt context` shows the source of each effective option.
+severities. `smelt context TARGET --verbose` shows the source of each effective option.
 
 ## Limits
 
@@ -176,7 +176,7 @@ responsibility of tests/private-access. Unresolved receivers are skipped.
 attribute cooperation within the same immediate Python package, including its
 initializer. Private module symbols always use the module boundary.
 Subpackages remain separate boundaries. Set the option under `style` or in a
-style override, and `smelt context` shows the effective value.
+style override, and `smelt context TARGET --verbose` shows the effective value.
 No automatic rewrite is performed. Review the documented inference limits before
 depending on the review as an error gate.
 
@@ -234,7 +234,7 @@ Findings give the expected path. Rename deliberately, resolve existing target
 files and update references in CI, scripts, `extends` and `docker compose -f`
 arguments. Smelt does not rename files or update references automatically.
 Use reasoned `ignore.paths` entries for required external filenames.
-`smelt context` includes the declared filename policy; path-scoped, changed and
+`smelt context TARGET --verbose` includes the declared filename policy; path-scoped, changed and
 staged checks apply to these files too.
 
 The [pre-commit benchmark](agent-workflow.md#canonical-configuration-filenames)
@@ -318,7 +318,7 @@ callers, while the facade can deliberately re-export symbols from it.
   presence alone does not establish a useful implementation; choose required modules
   that reflect an intentional design, rather than creating empty template files.
 
-`smelt context` shows the applicable package APIs, including required/public
+`smelt context TARGET --verbose` shows the applicable package APIs, including required/public
 modules, missing entries and the visibility of the target module. Check JSON includes
 resolved package policies under `coverage.contracts`. `smelt explain api/forbidden-module-import`
 and `smelt explain api/missing-required-module` describe the rules.
@@ -345,7 +345,7 @@ Zero requires all ordinary parameters to be keyword-only. `self`/`cls`, variadic
 arguments, dunders, overload/override definitions and tests are exempt.
 Enabling complexity/excess-positional-parameters without a `max` uses a limit of 5; the closest style
 override's `max` wins.
-`smelt context` exposes the effective limit, including for planned paths.
+`smelt context PATH` exposes the effective limit, including for planned paths.
 Update every caller and partial application; keep externally dictated callback
 signatures with a reasoned local exception. There is no automatic rewrite.
 
@@ -858,7 +858,7 @@ from .models import Event as Event
 ```
 
 A package can choose a different style or allow either spelling when maintaining
-an exact runtime export list. `smelt context app.plugins` shows the effective
+an exact runtime export list. `smelt context app.plugins --verbose` shows the effective
 value and the reason for the override.
 
 ```yaml
@@ -1461,7 +1461,7 @@ method accesses are excluded. Neither rule performs automatic changes.
 Both named rules use the closest explicit package rule setting. They are advisory:
 unknown same-named attribute access outside a class conservatively preserves its
 methods, and external users or dynamic reflection cannot be ruled out. Review
-the intended API before renaming or extracting a helper. `smelt context` includes
+the intended API before renaming or extracting a helper. `smelt context TARGET --verbose` includes
 the effective policies even for planned files.
 
 ## Internal public module constants and type aliases

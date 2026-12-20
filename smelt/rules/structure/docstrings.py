@@ -13,6 +13,7 @@ class ForbiddenDocstring(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
+        before_edit=True,
         summary="A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
         rationale=(
             "A docstring is a comment the interpreter keeps. Agents write one for "

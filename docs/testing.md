@@ -275,7 +275,7 @@ their intended behavior.
 
 Patch-count comparisons track individual syntactic calls, including multiplicity,
 so accepted debt cannot hide an added or replaced patch. JSON includes policy,
-operation locations and a test-quality coverage summary; `smelt context` exposes
+operation locations and a test-quality coverage summary; `smelt context TARGET --format json` exposes
 the test policy before files are written. No automatic patch or test rewrites occur.
 
 ## Evaluate a test-quality change

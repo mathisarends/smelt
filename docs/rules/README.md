@@ -140,4 +140,4 @@
 | [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy | warning |
 | [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit | hint |
 
-`smelt rules` prints the same catalog in the terminal.
+`smelt rules --all` prints the same catalog in the terminal.

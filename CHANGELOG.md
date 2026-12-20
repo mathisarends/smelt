@@ -17,6 +17,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   may rely on inferred values or override them explicitly. The independent
   `fastapi-canon/contract-in-router` check is unchanged.
   [#571](https://github.com/mathisarends/smelt/issues/571)
+- Shorter CLI defaults. `smelt rules` shows families, `smelt explain RULE` shows
+  the project decision and `smelt context PATH ...` shares instructions across
+  targets without running a check. Use `rules --all`, `explain RULE --verbose`
+  and `context PATH --verbose` for details. `context PATH --guide` still lists
+  every instruction. Single-target JSON remains an object.
+- `smelt check` keeps the location, severity and repair visible. Use
+  `--format text` for the previous evidence view. The single-rule view
+  distinguishes missing policy and disabled checks from a clean result.
 - New opt-in [`tests/bundled-exception-cases`](docs/rules/tests/bundled-exception-cases.md)
   reports a test whose whole body is two or more `pytest.raises` blocks with
   separate calls, such as `date(2024, 0, 1)` and `date(2024, 13, 1)`. The first

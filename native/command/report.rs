@@ -42,6 +42,7 @@ pub struct Report<'a> {
     pub modules: u64,
     pub categories: Vec<&'a str>,
     pub rules: Vec<&'a Rule>,
+    pub skipped: Option<(&'a str, &'static str)>,
     pub fail_on: Severity,
     pub suppressed: u64,
     /// The findings YAML `ignore` entries hid.
@@ -162,6 +163,9 @@ pub fn render_json(report: &Report, show_coverage: bool) -> String {
     });
     if report.workspace_totals() {
         scope["totals"] = json!("workspace");
+    }
+    if let Some((rule, reason)) = report.skipped {
+        scope["not_evaluated"] = json!({"rule": rule, "reason": reason});
     }
     document.insert("scope".into(), scope);
     document.insert("comparison".into(), report.comparison_json());

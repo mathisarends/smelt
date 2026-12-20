@@ -198,18 +198,16 @@ class TestClosing:
             "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose",
         ]
 
-    def test_a_clean_rule_without_its_policy_names_the_requirement(self) -> None:
-        brief = replace(BRIEF, enable="", requires="architecture.layers is declared.")
+    def test_a_rule_without_its_policy_is_not_reported_as_clean(self) -> None:
+        brief = replace(
+            BRIEF, enable="", skipped="Missing policy. Requires: architecture.layers."
+        )
 
         out = render_rule_view(_report(), brief, read_line)
 
-        assert out.splitlines()[-5:] == [
-            "0 findings",
-            "",
-            "No modeling/prefer-error-name findings.",
-            "Requires: architecture.layers is declared.",
-            "Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose",
-        ]
+        assert "Not evaluated · Missing policy. Requires: architecture.layers." in out
+        assert "0 findings" not in out
+        assert "Enable it" not in out
 
     def test_counts_name_hidden_debt_scope_and_comparison(self) -> None:
         report = replace(

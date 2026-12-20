@@ -4,6 +4,7 @@ import json
 from typing import TYPE_CHECKING
 
 from smelt.cli import main
+from smelt.diagnostics.violation import Category
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -67,12 +68,26 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
     assert "modeling/anonymous-tuple-record" in found
 
 
+def test_family_index_is_short_and_covers_the_catalog(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["rules"]) == 0
+    index = capsys.readouterr().out
+    rows = index.split("\n\n")[0].splitlines()
+    assert [row.split()[0] for row in rows] == [family.value for family in Category]
+    assert "catalog defaults" in index
+    assert "smelt explain FAMILY" in index
+    assert "smelt rules --all" in index
+    assert len(index.split()) < 150
+
+
 def test_rule_listing_explains_its_columns_without_a_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    assert main(["rules"]) == 0
+    assert main(["rules", "--all"]) == 0
 
     out = capsys.readouterr().out
     assert out.splitlines()[0].split() == ["rule", "status", "severity"]
@@ -106,6 +121,51 @@ def test_rule_listing_reports_the_status_in_the_project(
     ) == ("off", None)
 
 
+def test_explain_uses_the_project_enum_convention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {str_enum_values: auto}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    assert main(["explain", "modeling/str-enum-value-convention"]) == 0
+    assert 'Project:   style.str_enum_values "auto"' in capsys.readouterr().out
+
+
+def test_explain_shows_the_inherited_project_limit_before_catalog_examples(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rule = "complexity/excess-positional-parameters"
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": "",
+            "base.yml": f"rules:\n  {rule}: {{severity: error, max: 0}}\n",
+            "smelt.yml": "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    assert main(["explain", rule]) == 0
+    out = capsys.readouterr().out
+    assert "Status:    on (error) in base.yml" in out
+    assert "Project:   max 0" in out
+    assert "Enable:" not in out
+    assert "Why:" not in out
+    assert "default 5" not in out
+    assert len(out.split()) < 110
+    assert main(["explain", rule, "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out)["project_options"] == {"max": 0}
+    assert main(["explain", rule, "--verbose"]) == 0
+    details = capsys.readouterr().out
+    assert "Why:" in details
+    assert "Good:" in details
+    assert "How to fix:" in details
+
+
 def test_explain_shows_how_to_enable_and_the_project_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -120,15 +180,19 @@ def test_explain_shows_how_to_enable_and_the_project_status(
 
     assert main(["explain", "architecture/forbidden-layer-dependency"]) == 0
 
-    lines = capsys.readouterr().out.splitlines()
-    assert lines[3:7] == [
-        "Enable:    rules: {architecture/forbidden-layer-dependency: error}",
-        "Options:   architecture.layers.<layer>.may_depend_on, "
-        "architecture.layers.<layer>.modules, architecture.import_graph.transitive, "
-        "architecture.import_graph.type_checking",
-        "Requires:  architecture.layers defines layer dependencies.",
-        "Status:    needs policy",
-    ]
+    out = capsys.readouterr().out
+    assert "Status:    needs policy" in out
+    assert "Requires:  architecture.layers defines layer dependencies." in out
+    assert "Enable:" not in out
+    assert "Findings:" not in out
+    assert "Options:" not in out
+    assert (
+        main(["explain", "architecture/forbidden-layer-dependency", "--verbose"]) == 0
+    )
+    assert (
+        "Options:   architecture.layers.<layer>.may_depend_on"
+        in capsys.readouterr().out
+    )
 
 
 def test_explain_names_the_file_that_decides_the_status(

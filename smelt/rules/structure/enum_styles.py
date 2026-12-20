@@ -23,6 +23,7 @@ class StrEnumValueConvention(Rule):
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
+        before_edit=True,
         summary="A StrEnum spells its values against the configured auto/explicit convention.",
         rationale=(
             "StrEnum values follow one project convention, chosen with "

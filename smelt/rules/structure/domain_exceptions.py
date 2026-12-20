@@ -15,6 +15,7 @@ class PreferDomainException(Rule):
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
+        before_edit=True,
         summary="Production code raises a builtin exception instead of the project hierarchy.",
         rationale=(
             "A project exception hierarchy lets callers tell a domain failure "

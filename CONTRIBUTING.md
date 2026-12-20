@@ -39,6 +39,9 @@ uv run prek install
 1. Add a test with the failing example and one with a valid neighbor.
 2. Implement the decision in the Rust core.
 3. Describe the rule in a metadata class with a `RuleDoc` and register it.
+   Set `before_edit=True` for decisions the author needs up front, such as a
+   layer boundary or a public signature limit. All instructions remain available
+   through `smelt context PATH --guide`.
 4. Regenerate the documentation.
 
 Name a rule `<family>/<finding>` after the problem, not the fix. Reuse a
