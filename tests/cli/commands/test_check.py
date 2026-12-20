@@ -857,3 +857,23 @@ def test_debt_recorded_before_a_rename_still_matches(tmp_path: Path) -> None:
     assert not fell_back
     assert code == 0
     assert "· 1 in debt ·" in report.decode()
+
+
+def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nrules: {idioms/inline-dict-lookup: hint}\n",
+            "app/__init__.py": "rate = amount * {'': 1, 'k': 1000, 'm': 1000000}[scale]\n",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 0
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [item] = json.loads(report)["violations"]
+    assert item["rule"] == "idioms/inline-dict-lookup"
+    assert item["expected"] == {"form": "subscript", "entries": 3}

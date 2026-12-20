@@ -34,6 +34,7 @@ rules:
   # Prefer explicit control flow and interface contracts.
   idioms/bundled-instance-assignment: error
   idioms/conditional-dict-unpacking: error
+  idioms/inline-dict-lookup: hint
   idioms/duplicate-narrowing-assert: error
   typing/implicit-keyword-contract: warning
   idioms/loop-invariant-collection: warning

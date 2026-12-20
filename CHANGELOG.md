@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [idioms/inline-dict-lookup](docs/rules/idioms/inline-dict-lookup.md) suggests
+  naming tables of three or more entries read immediately inside an expression.
+  Direct returns stay quiet. The House Policy and Smelt enable this opt-in hint.
+
 ## [0.29.0] - 2026-12-20
 
 Entries marked **Compatibility** can change findings under an existing policy.
