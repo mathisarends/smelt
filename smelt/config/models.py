@@ -828,7 +828,7 @@ class TestsConfig(FrozenInputModel):
     )
     timeout_helpers: list[str] = Field(
         default_factory=list,
-        description="Qualified context/wrapper helpers known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
+        description="Qualified context managers, wrappers or test decorators known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
     )
     skip_reason_pattern: str = Field(
         default=r"#\d+|https?://\S+",

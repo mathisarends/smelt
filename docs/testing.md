@@ -147,7 +147,17 @@ operation inside the helper and include its name and call line in JSON. An async
 deadline around the caller guards async waits, while synchronous subprocesses
 still need their own timeout. Arguments, arbitrary callbacks and transitive
 helper execution are not inferred.
-External runner deadlines and general task/fixture flow are not resolved.
+
+A deadline can also decorate the test:
+
+- `@pytest.mark.timeout(5)` on the test, its class or in the module's
+  `pytestmark` bounds every wait of the test, including subprocesses. The
+  nearest mark wins; `timeout(0)` and `timeout(None)` set no deadline. The mark
+  needs the pytest-timeout plugin, which Smelt does not check.
+- A decorator listed in `timeout_helpers` bounds the async waits of the test.
+
+Marks inherited from a base class, a `timeout` in the pytest configuration or on
+the command line, and general task/fixture flow are not resolved.
 This rule allows bounded real-boundary polling, a single `asyncio.sleep(0)` and
 positive sleeps.
 

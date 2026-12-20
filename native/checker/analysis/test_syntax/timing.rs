@@ -68,7 +68,20 @@ pub fn unbounded_waits<'a>(
     module: &TestModule<'a>,
     policy: WaitPolicy<'_>,
 ) -> Vec<TestWait<'a>> {
+    // The runner ends the whole test, including a synchronous subprocess.
+    if test.runner_deadline.or(module.runner_deadline) == Some(true) {
+        return Vec::new();
+    }
+    waits_without_deadline(test, module, policy)
+}
+
+fn waits_without_deadline<'a>(
+    test: &TestFunction<'a>,
+    module: &TestModule<'a>,
+    policy: WaitPolicy<'_>,
+) -> Vec<TestWait<'a>> {
     let helpers = policy.timeout_helpers;
+    let decorated = test.decorators.iter().any(|name| helpers.contains(name));
     let mut waits: Vec<TestWait<'a>> = test
         .calls
         .iter()
@@ -107,7 +120,7 @@ pub fn unbounded_waits<'a>(
             continue;
         }
         let deadline = async_deadline(wait.node, test, helpers);
-        if deadline.awaited && !deadline.bounded {
+        if deadline.awaited && !deadline.bounded && !decorated {
             unbounded.push(wait);
         }
     }
@@ -120,10 +133,10 @@ pub fn unbounded_waits<'a>(
         let function = &module.helpers[&helper.line];
         let outer = async_deadline(helper.node, test, helpers);
         let call_line = module.line(helper.node.start());
-        for wait in unbounded_waits(function, module, policy) {
+        for wait in waits_without_deadline(function, module, policy) {
             // A caller's async deadline can guard an awaited coroutine's waits,
             // but cannot interrupt a synchronous subprocess inside that helper.
-            if !PROCESS_WAITS.contains(&wait.qualified.as_str()) && outer.bounded {
+            if !PROCESS_WAITS.contains(&wait.qualified.as_str()) && (outer.bounded || decorated) {
                 continue;
             }
             let key = expression_key(wait.node);

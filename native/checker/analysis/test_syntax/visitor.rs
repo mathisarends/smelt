@@ -3,6 +3,7 @@ use super::binding::{
     Binding, Kind, MONKEYPATCH, annotation_target, fixture_binding, is_mock_call,
     is_mock_constructor, is_patch_call,
 };
+use super::deadlines::marker_sets_deadline;
 use super::scopes::{expression_bindings, local_names, stored_names};
 use super::subprocesses::checked_python_assertions;
 use super::{
@@ -17,8 +18,8 @@ use crate::checker::analysis::repr::int_repr;
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::analysis::walk::{TreeNode, children, expression_key, nodes_below};
 use ruff_python_ast::{
-    Arguments, Comprehension, ElifElseClause, ExceptHandler, Expr, ExprAttribute, ExprCall,
-    ExprContext, Number, Parameters, Stmt, StmtClassDef, StmtFunctionDef, UnaryOp,
+    Arguments, Comprehension, Decorator, ElifElseClause, ExceptHandler, Expr, ExprAttribute,
+    ExprCall, ExprContext, Number, Parameters, Stmt, StmtClassDef, StmtFunctionDef, UnaryOp,
 };
 use ruff_text_size::Ranged;
 use std::cmp::Ordering;
@@ -149,9 +150,24 @@ pub struct TestVisitor<'a, 's> {
     depth: usize,
     class_name: Option<&'a str>,
     unittest: bool,
+    /// What a `pytest.mark.timeout` on the enclosing classes sets.
+    class_deadline: Option<bool>,
     fixtures_only: bool,
     /// Local names bound to a `SimpleNamespace` that holds a mock or lambda.
     namespace_names: HashMap<&'a str, &'a Expr>,
+}
+
+/// The callable a decorator names, whether or not it takes arguments.
+fn decorator_target(decorator: &Decorator) -> &Expr {
+    match &decorator.expression {
+        Expr::Call(call) => &call.func,
+        other => other,
+    }
+}
+
+/// The decorators of a test or class as marks, nearest first: Python applies them upwards.
+fn applied_marks(decorators: &[Decorator]) -> impl Iterator<Item = &Expr> {
+    decorators.iter().rev().map(|item| &item.expression)
 }
 
 impl<'a, 's> TestVisitor<'a, 's> {
@@ -184,6 +200,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
             depth: 0,
             class_name: None,
             unittest: false,
+            class_deadline: None,
             fixtures_only,
             namespace_names: HashMap::new(),
         }
@@ -221,6 +238,52 @@ impl<'a, 's> TestVisitor<'a, 's> {
         }
         for statement in &parsed.module().body {
             self.visit_statement(statement);
+        }
+        self.result.runner_deadline = self.body_deadline(&parsed.module().body);
+    }
+
+    /// What the first `pytest.mark.timeout` among these marks, nearest first, sets.
+    fn marked_deadline(&self, marks: impl IntoIterator<Item = &'a Expr>) -> Option<bool> {
+        marks.into_iter().find_map(|mark| {
+            let Expr::Call(call) = mark else {
+                return None;
+            };
+            (self.qualified(&call.func).as_deref() == Some("pytest.mark.timeout"))
+                .then(|| marker_sets_deadline(call))
+        })
+    }
+
+    /// What the `pytestmark` of a module or class body sets for its tests.
+    fn body_deadline(&self, body: &'a [Stmt]) -> Option<bool> {
+        let marks = body.iter().rev().find_map(|statement| match statement {
+            Stmt::Assign(assign) => match assign.targets.as_slice() {
+                [Expr::Name(target)] if target.id.as_str() == "pytestmark" => {
+                    Some(assign.value.as_ref())
+                }
+                _ => None,
+            },
+            _ => None,
+        })?;
+        match marks {
+            Expr::List(item) => self.marked_deadline(&item.elts),
+            Expr::Tuple(item) => self.marked_deadline(&item.elts),
+            mark => self.marked_deadline([mark]),
+        }
+    }
+
+    /// Record which decorators wrap a test and which runner deadline applies to it.
+    fn bind_decorators(&mut self, node: &'a StmtFunctionDef) {
+        let deadline = self
+            .marked_deadline(applied_marks(&node.decorator_list))
+            .or(self.class_deadline);
+        let decorators = node
+            .decorator_list
+            .iter()
+            .filter_map(|decorator| self.qualified(decorator_target(decorator)))
+            .collect();
+        if let Some(test) = self.current_test() {
+            test.decorators = decorators;
+            test.runner_deadline = deadline;
         }
     }
 
@@ -1189,6 +1252,11 @@ impl<'a, 's> TestVisitor<'a, 's> {
 
     fn visit_class(&mut self, node: &'a StmtClassDef) {
         let (class_name, unittest) = (self.class_name, self.unittest);
+        let class_deadline = self.class_deadline;
+        self.class_deadline = self
+            .body_deadline(&node.body)
+            .or_else(|| self.marked_deadline(applied_marks(&node.decorator_list)))
+            .or(class_deadline);
         for decorator in &node.decorator_list {
             self.visit_expression(&decorator.expression);
         }
@@ -1211,6 +1279,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
         self.envs.pop();
         self.class_name = class_name;
         self.unittest = unittest;
+        self.class_deadline = class_deadline;
         self.env_mut().remove(node.name.as_str());
         let qualified = format!("{}.{}", self.module_name, node.name);
         if self.specs.contains(&qualified) {
@@ -1230,12 +1299,8 @@ impl<'a, 's> TestVisitor<'a, 's> {
         let outer_yielded = self.yielded;
         let line = self.result.function_line(node);
         let fixture = node.decorator_list.iter().any(|decorator| {
-            let target = match &decorator.expression {
-                Expr::Call(call) => call.func.as_ref(),
-                other => other,
-            };
             matches!(
-                self.qualified(target).as_deref(),
+                self.qualified(decorator_target(decorator)).as_deref(),
                 Some("pytest.fixture" | "pytest_asyncio.fixture")
             )
         });
@@ -1253,6 +1318,9 @@ impl<'a, 's> TestVisitor<'a, 's> {
         // Nested defaults and decorators run while defining the helper, before any
         // later call-site deadline. Only its body belongs to its summary.
         self.test = if collected { function } else { outer_test };
+        if collected {
+            self.bind_decorators(node);
+        }
         for decorator in &node.decorator_list {
             self.visit_expression(&decorator.expression);
         }

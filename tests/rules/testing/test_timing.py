@@ -957,6 +957,118 @@ def test_polling_helper_is_bounded_by_its_caller(
         assert finding.expected["yield_location"] == {"line": 4, "column": 15}
 
 
+MARKED_TEST = """\
+async def test_job(job):
+    ready = asyncio.Event()
+    await ready.wait()
+    await until_done(job)
+    assert job.result
+"""
+
+
+def module_waiting_directly_and_in_helper(marked: str) -> str:
+    test = marked.format(test=MARKED_TEST, method=indent(MARKED_TEST, "    "))
+    return (
+        "import asyncio\nimport subprocess\nimport app\nimport pytest\n"
+        "from pytest import mark\nfrom tests.timing import deadline, retry\n"
+        "LIMIT = 5\n"
+        "async def until_done(job):\n"
+        "    while not job.done:\n        await asyncio.sleep(0)\n"
+        f"    subprocess.run(job.command)\n{test}"
+    )
+
+
+def operation(finding: Violation) -> object:
+    assert finding.expected is not None
+    return finding.expected["operation"]
+
+
+@pytest.mark.parametrize(
+    "marked",
+    [
+        pytest.param("@pytest.mark.timeout(5)\n{test}", id="function"),
+        pytest.param("@pytest.mark.timeout(timeout=5)\n{test}", id="keyword"),
+        pytest.param("@pytest.mark.timeout(LIMIT)\n{test}", id="named-limit"),
+        pytest.param("@pytest.mark.slow\n@mark.timeout(5)\n{test}", id="among-others"),
+        pytest.param("pytestmark = pytest.mark.timeout(5)\n{test}", id="module"),
+        pytest.param(
+            "pytestmark = [pytest.mark.slow, pytest.mark.timeout(5)]\n{test}",
+            id="module-list",
+        ),
+        pytest.param(
+            "@pytest.mark.timeout(5)\nclass TestJob:\n{method}", id="class-decorator"
+        ),
+        pytest.param(
+            "class TestJob:\n    pytestmark = pytest.mark.timeout(5)\n{method}",
+            id="class-attribute",
+        ),
+    ],
+)
+def test_timeout_mark_bounds_every_wait_of_the_test(
+    tmp_path: Path, marked: str
+) -> None:
+    assert (
+        polling_findings(tmp_path, module_waiting_directly_and_in_helper(marked)) == []
+    )
+
+
+@pytest.mark.parametrize(
+    "marked",
+    [
+        pytest.param("{test}", id="unmarked"),
+        pytest.param("@pytest.mark.timeout(0)\n{test}", id="disabled"),
+        pytest.param("@pytest.mark.timeout(None)\n{test}", id="none"),
+        pytest.param("@pytest.mark.timeout\n{test}", id="without-limit"),
+        pytest.param("@pytest.mark.slow(5)\n{test}", id="other-mark"),
+        pytest.param("@app.mark.timeout(5)\n{test}", id="other-library"),
+        pytest.param(
+            "pytestmark = pytest.mark.timeout(5)\n@pytest.mark.timeout(0)\n{test}",
+            id="disabled-for-this-test",
+        ),
+        pytest.param(
+            "@pytest.mark.timeout(5)\n@pytest.mark.timeout(0)\n{test}",
+            id="nearest-decorator-wins",
+        ),
+        pytest.param(
+            "class TestOther:\n    pytestmark = pytest.mark.timeout(5)\n{test}",
+            id="mark-of-another-class",
+        ),
+    ],
+)
+def test_waits_stay_reported_without_an_effective_timeout_mark(
+    tmp_path: Path, marked: str
+) -> None:
+    found = polling_findings(tmp_path, module_waiting_directly_and_in_helper(marked))
+
+    assert [operation(finding) for finding in found] == [
+        "asyncio.sleep",
+        "subprocess.run",
+        "asyncio.Event.wait",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("decorator", "operations"),
+    [
+        pytest.param("@deadline", ["subprocess.run"], id="bare"),
+        pytest.param("@deadline(5)", ["subprocess.run"], id="called"),
+        pytest.param(
+            "@retry(5)",
+            ["asyncio.sleep", "subprocess.run", "asyncio.Event.wait"],
+            id="not-configured",
+        ),
+    ],
+)
+def test_configured_decorator_bounds_async_waits_only(
+    tmp_path: Path, decorator: str, operations: list[str]
+) -> None:
+    found = polling_findings(
+        tmp_path, module_waiting_directly_and_in_helper(f"{decorator}\n{{test}}")
+    )
+
+    assert [operation(finding) for finding in found] == operations
+
+
 @pytest.mark.parametrize(
     ("entry", "instruction"),
     [

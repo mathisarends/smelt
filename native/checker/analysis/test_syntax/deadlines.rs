@@ -1,5 +1,6 @@
 //! Local async deadline facts shared by outcome and timing review.
 use super::TestFunction;
+use super::echoes::is_zero;
 use crate::checker::analysis::walk::{TreeNode, expression_key};
 use ruff_python_ast::{Expr, ExprCall, Stmt};
 
@@ -103,12 +104,23 @@ fn is_helper(wrapper: Option<&str>, helpers: &[String]) -> bool {
 }
 
 pub fn has_timeout(call: &ExprCall, name: &str, position: Option<usize>) -> bool {
-    let value = call
-        .arguments
+    timeout_value(call, name, position).is_some_and(|value| !value.is_none_literal_expr())
+}
+
+/// Whether a `pytest.mark.timeout` mark ends the test: zero switches the timeout off.
+pub fn marker_sets_deadline(call: &ExprCall) -> bool {
+    has_timeout(call, "timeout", Some(0))
+        && !matches!(
+            timeout_value(call, "timeout", Some(0)),
+            Some(Expr::NumberLiteral(number)) if is_zero(&number.value)
+        )
+}
+
+fn timeout_value<'a>(call: &'a ExprCall, name: &str, position: Option<usize>) -> Option<&'a Expr> {
+    call.arguments
         .keywords
         .iter()
         .find(|keyword| keyword.arg.as_ref().is_some_and(|arg| arg.as_str() == name))
         .map(|keyword| &keyword.value)
-        .or_else(|| position.and_then(|index| call.arguments.args.get(index)));
-    value.is_some_and(|value| !value.is_none_literal_expr())
+        .or_else(|| position.and_then(|index| call.arguments.args.get(index)))
 }
