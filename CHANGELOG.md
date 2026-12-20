@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility** The [House Policy](policies/README.md) and Smelt's own
+  checks warn about unnamed pytest cases (including single-column strings
+  and bytes over 100), redundant parametrization, parameter-dependent checks
+  including conditional expected values, and bundled exception cases.
+  Projects using the shared policy with `--fail-on warning` may need to
+  update their tests. The CLI defaults are unchanged.
 - [tests/missing-case-id](docs/rules/tests/missing-case-id.md) groups unnamed
   container cases in pytest tables. Set `max_string_length` to include long
   string and bytes inputs. [tests/redundant-parametrization](docs/rules/tests/redundant-parametrization.md)

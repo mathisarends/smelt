@@ -53,6 +53,13 @@ Add a new family to `Category` and to `CATEGORIES` in `native/command/`.
 Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).
 
+For each new or changed rule, decide whether it applies across the Python
+projects that share the [House Policy](policies/README.md). Enable broadly
+applicable conventions in `policies/house_policy/base.yml` and use the same
+settings in Smelt's own `smelt.yml` where applicable. In the PR, give both
+policies' severities and options and explain any differences or exclusions.
+Keep the CLI defaults independent of these decisions.
+
 Published names stay taken. Record a renamed or removed rule in
 `smelt/rules/renames.py` and `docs/upgrading.md`.
 
