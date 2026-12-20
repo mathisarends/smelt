@@ -1754,6 +1754,7 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
             with_default("rules", rules_ty(), json!({})),
             with_default("ignore", list(Ty::Model(&IGNORE_ENTRY)), json!([])),
             optional("debt", Ty::Str),
+            with_default("extensions", list(Ty::Str), json!([])),
             with_default("members", dict(Ty::Model(&MEMBER)), json!({})),
         ],
     )

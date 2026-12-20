@@ -21,7 +21,7 @@ mod validate;
 use crate::checker::config::load::{LoadedConfig, load_config, rule_layers};
 use crate::checker::config::paths;
 use crate::checker::config::workspace::member_directories;
-use crate::checker::{CATALOG, check_loaded, profile, vfs};
+use crate::checker::{check_loaded, profile, vfs};
 use args::{Args, Format};
 use finding::{Finding, Severity};
 use policy::{Catalog, Policy, Resolved, Rule};
@@ -40,7 +40,7 @@ const RESOLVED_DEBT: &str = "meta/resolved-debt";
 /// The rule that imports installed packages from the interpreter's search path.
 const INSTALLED_PACKAGES: &str = "api/prefer-facade-import";
 /// The report's category order; meta findings judge the run, not a category.
-const CATEGORIES: [&str; 14] = [
+const CATEGORIES: [&str; 15] = [
     "architecture",
     "api",
     "layout",
@@ -55,6 +55,7 @@ const CATEGORIES: [&str; 14] = [
     "pydantic",
     "tests",
     "docs",
+    "project",
 ];
 const EXIT_OK: i32 = 0;
 const EXIT_VIOLATIONS: i32 = 1;
@@ -420,7 +421,9 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             loaded.member = owner;
         }
     }
-    let catalog = Catalog::load(CATALOG).ok_or("an unreadable rule catalog")?;
+    let catalog = Catalog::new(
+        crate::checker::catalog(&loaded.plans).map_err(|_| "an unreadable rule catalog")?,
+    );
     let root = loaded.path.parent().ok_or("no project root")?.to_path_buf();
     let scope =
         scope(&loaded, &root, &here, &args.paths).ok_or("a check path outside the project")?;

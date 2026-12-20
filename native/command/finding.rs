@@ -4,12 +4,7 @@ use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::fmt::Write;
 
-pub const DOCS_BASE_URL: &str = "https://github.com/mathisarends/smelt/blob/main/docs/rules";
-
-/// `docs_url`: the rule's documentation page.
-pub fn docs_url(code: &str) -> String {
-    format!("{DOCS_BASE_URL}/{code}.md")
-}
+pub(crate) use crate::checker::violation::docs_url;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub enum Severity {

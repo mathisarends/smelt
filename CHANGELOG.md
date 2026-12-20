@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Declare project-specific checks in `.smelt/` with the experimental
+  [project rule SDK](docs/project-rules.md). List files under `extensions`
+  and enable each `project/name` name in `rules`. Rust reads the declarations
+  statically and checks comment words, class names, imported calls, async
+  methods and package files without executing project code.
+
 - **Compatibility** The [House Policy](policies/README.md) and Smelt's own
   checks warn about unnamed pytest cases (including single-column strings
   and bytes over 100), redundant parametrization, parameter-dependent checks

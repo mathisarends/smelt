@@ -99,7 +99,7 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     files = _migrate_files(path)
     bases = _InstalledBases(migrate_policy)
     loaded = load_config(path, store=_preview(files, bases))
-    rules = build_rule_set(lazy=True)
+    rules = build_rule_set(loaded, lazy=True)
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))
     enablements = [
@@ -144,7 +144,7 @@ def _finish(
             )
     store = _preview(files, bases)
     loaded = load_config(path, store=store)
-    policy = RuleSettings(build_rule_set(lazy=True), loaded)
+    policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
     policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
     for source in sorted(bases.outdated):
         console.print(

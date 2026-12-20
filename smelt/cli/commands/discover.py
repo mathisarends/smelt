@@ -34,7 +34,7 @@ def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise loaded.explain_error(ConfigError(issues, loaded.path.name))
     targets = [_resolve(ctx, cwd, raw) for raw in args.targets or [None]]
     if args.guide or (args.format == "text" and not args.verbose):
-        settings = RuleSettings(build_rule_set(), loaded)
+        settings = RuleSettings(build_rule_set(loaded), loaded)
         guides = [
             build_guide(ctx, target, loaded, settings=settings) for target in targets
         ]

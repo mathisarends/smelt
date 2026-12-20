@@ -345,7 +345,9 @@ def build_briefing(
         }
         if model.has_features
         else None,
-        policy_hash=policy_hash(ctx.config),
+        policy_hash=policy_hash(
+            ctx.config, extensions=loaded.extensions if loaded else ()
+        ),
         analysis_error=analysis_error,
         violations=MappingProxyType(
             {

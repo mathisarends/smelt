@@ -119,7 +119,9 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         _VIOLATIONS.validate_python(data["violations"]),
         data["suppressed"],
         data["ignored"],
-        effective_coverage(loaded.config, facts, include_inventory=True),
+        effective_coverage(
+            loaded.config, facts, include_inventory=True, extensions=loaded.extensions
+        ),
         data["modules"],
         data["paths"],
         data.get("configuration_warnings", []),

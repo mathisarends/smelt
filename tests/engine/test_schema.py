@@ -1,3 +1,5 @@
+import re
+
 from smelt.diagnostics.violation import Category
 from smelt.engine.schema import config_json_schema
 from smelt.rules.registry import build_rule_set
@@ -50,7 +52,12 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         | {"ALL"}
     )
     assert settings["additionalProperties"] is False
-    assert "patternProperties" not in settings
+    (pattern,) = settings["patternProperties"]
+    assert re.fullmatch(pattern, "project/forbidden-comment-language")
+    assert not re.fullmatch(pattern, "project/bad_name")
+    assert not re.fullmatch(pattern, "api/typo")
+    assert settings["patternProperties"][pattern]["$ref"] == "#/$defs/RuleSetting"
+    assert settings["patternProperties"][pattern]["properties"]["max"] is False
     for rule in build_rule_set().rules:
         entry = settings["properties"][rule.name]
         assert entry["$ref"] == "#/$defs/RuleSetting"
@@ -123,7 +130,11 @@ def test_package_completion_and_runtime_rule_scope_agree() -> None:
     assert set(source) == (
         {rule.name for rule in source_rules}
         | {rule.category.value for rule in source_rules}
-        | {"ALL"}
+        | {"ALL", "project"}
+    )
+    assert (
+        schema["$defs"]["SourceRuleSettings"]["patternProperties"]
+        == schema["$defs"]["RuleSettings"]["patternProperties"]
     )
     assert "tests" not in source
     assert "tests/unbounded-wait" not in source["ALL"]["description"]

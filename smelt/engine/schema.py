@@ -50,7 +50,7 @@ def config_json_schema() -> dict[str, Any]:
             members,
         )
         properties[family.value] = definition
-        if source_members:
+        if source_members or family is Category.PROJECT:
             source_properties[family.value] = _selection(
                 f"{family.value}: the source rules in the {family.value} family",
                 source_members,
@@ -77,6 +77,12 @@ def config_json_schema() -> dict[str, Any]:
         "type": "object",
         "description": "Enable individual checks by name. Families and ALL can disable or cap active rules.",
         "properties": properties,
+        "patternProperties": {
+            r"^project/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$": {
+                "$ref": "#/$defs/RuleSetting",
+                "properties": _exclude_parameters(),
+            }
+        },
         "additionalProperties": False,
     }
     schema["$defs"]["RuleSettings"] = rule_settings
@@ -98,7 +104,9 @@ def _exclude_parameters(allowed: str | None = None) -> dict[str, bool]:
 
 
 def _selection(title: str, members: Sequence[RuleContract]) -> dict[str, Any]:
-    names = ", ".join(rule.name for rule in members)
+    names = (
+        ", ".join(rule.name for rule in members) or "local declarations in extensions"
+    )
     return {
         "$ref": "#/$defs/BroadRuleSetting",
         "title": title,
