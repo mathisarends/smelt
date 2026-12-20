@@ -83,10 +83,9 @@ uv run smelt check --strict-coverage --fail-on warning
 Add user-visible changes to [CHANGELOG.md](CHANGELOG.md) under `Unreleased`.
 
 PR CI does not run every platform. For changes to paths, processes or Git access,
-start the full matrix: `gh workflow run full.yml --ref <branch>`. CI also compares
-latency with the base; `scripts/benchmark_staged_edits.py` and
-`scripts/benchmark_check.py` reproduce it with
-`--base origin/main --output times.json`.
+start the full matrix with `gh workflow run full.yml --ref <branch>`.
+The required [latency check](docs/benchmarks/README.md) compares the candidate
+with its base, the published release and fixed time budgets.
 
 ## Release
 

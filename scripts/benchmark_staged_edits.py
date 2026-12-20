@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import statistics
 import sys
 import tempfile
 import time
 from pathlib import Path
 
 from benchmark_installs import command, git, install, isolated_env
+from benchmark_latency import report, revisions, sample_order
 
 # Change executable Python in existing, independently passing files. A missing
 # anchor is a broken workload and must fail rather than time an unchanged check.
-_MIN_REGRESSION_SECONDS = 0.35
 _EDITS = {
     "test body": (
         "tests/engine/test_git_source.py",
@@ -39,18 +37,18 @@ def benchmark(
     hooks = ["uv", "run", "--frozen", "prek", "run"]
     roots = install(
         repo,
-        {"base": args.base, "candidate": args.candidate},
+        revisions(args.base, args.candidate, release=args.release),
         parent=parent,
         env=env,
     )
-    full_check: dict[str, list[float]] = {"base": [], "candidate": []}
+    full_check: dict[str, list[float]] = {name: [] for name in roots}
     times = {"strict full check after test edit": full_check}
     for scenario, (path, anchor, replacement) in _EDITS.items():
-        samples: dict[str, list[float]] = {"base": [], "candidate": []}
+        samples: dict[str, list[float]] = {name: [] for name in roots}
         times[scenario] = samples
         originals = {name: (root / path).read_bytes() for name, root in roots.items()}
         for i in range(args.repeats + 1):
-            for name in reversed(roots) if i % 2 else roots:
+            for name in sample_order(list(roots), i):
                 root = roots[name]
                 original = originals[name]
                 if original.count(anchor.encode()) != 1:
@@ -103,6 +101,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument(
+        "--release", help="also compare against this published revision"
+    )
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument(
         "--installations",
@@ -116,31 +117,12 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="smelt-hook-edits-") as temporary:
         samples = benchmark(args, args.installations or Path(temporary))
     args.output.write_text(json.dumps(samples, indent=2) + "\n", encoding="utf-8")
-    summary = [
-        "## Staged edit latency",
-        "",
-        f"Median of {args.repeats} fresh edits per revision, in seconds.",
-        "",
-        "| Workload | Base | Candidate | Time saved |",
-        "| --- | ---: | ---: | ---: |",
-    ]
-    failures = []
-    for workload, pair in samples.items():
-        base = statistics.median(pair["base"])
-        candidate = statistics.median(pair["candidate"])
-        saved = base - candidate
-        summary.append(
-            f"| {workload} | {base:.2f} | {candidate:.2f} | {saved:+.2f} s ({saved / base:+.1%}) |"
-        )
-        if candidate - base > _MIN_REGRESSION_SECONDS and candidate > base * 1.25:
-            failures.append(workload)
-    table = "\n".join(summary) + "\n"
-    sys.stdout.write(table)
-    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
-        with Path(summary_path).open("a", encoding="utf-8") as output:
-            output.write(table)
-    if failures:
-        sys.exit("Hook latency regressed: " + ", ".join(failures))
+    report(
+        samples,
+        list(samples["test body"]),
+        hooks=True,
+        compare_release=args.release is not None,
+    )
 
 
 if __name__ == "__main__":

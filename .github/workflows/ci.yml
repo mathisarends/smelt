@@ -118,41 +118,42 @@ jobs:
   latency:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # Both revisions use this profile, so their ratio stays meaningful.
-      CARGO_PROFILE_RELEASE_OPT_LEVEL: "3"
-      # The installations share compiled dependencies with the cached target.
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-      BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+          persist-credentials: false
+      - uses: ./.github/actions/latency
         with:
-          shared-key: latency
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/prek
-          key: ${{ runner.os }}-prek-${{ hashFiles('.pre-commit-config.yml', 'uv.lock') }}
-      # A known hook cache spares the benchmarks a third build, of this checkout.
-      - run: echo "PREK_HOME=$HOME/.cache/prek" >> "$GITHUB_ENV"
-      - name: Compare check latency against the base
-        run: >-
-          uv run --no-project python scripts/benchmark_check.py --base "$BASE_SHA"
-          --installations "$RUNNER_TEMP/installations" --output check-times.json
-      - name: Compare staged edit latency against the base
-        if: ${{ !cancelled() }}
-        run: >-
-          uv run --no-project python scripts/benchmark_staged_edits.py --base "$BASE_SHA"
-          --installations "$RUNNER_TEMP/installations" --output hook-times.json
-      - uses: actions/upload-artifact@v7
-        if: always()
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  latency-history:
+    needs: latency
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: latency
-          path: "*-times.json"
+          path: ${{ runner.temp }}/measurements
+      - name: Append completed measurements, including regressions
+        run: |
+          record="$RUNNER_TEMP/measurements/latency.json"
+          jq -e '.commit == env.GITHUB_SHA and (.seconds | length > 0)' "$record"
+          if git ls-remote --exit-code origin refs/heads/latency-history; then
+            git fetch --depth=1 origin refs/heads/latency-history
+            git switch -c latency-history FETCH_HEAD
+          else
+            git switch --orphan latency-history
+          fi
+          file="$(date -u +%Y-%m).jsonl"
+          cat "$record" >> "$file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$file"
+          git commit -m "Record latency for $GITHUB_SHA"
+          git push origin HEAD:refs/heads/latency-history
