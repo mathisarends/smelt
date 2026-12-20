@@ -46,6 +46,18 @@ def _checked(extra: dict[str, object]) -> set[str]:
     return _active(extra) - BASELINE
 
 
+def test_markdown_rules_have_independent_activation() -> None:
+    docs = {"markdown": ["docs/*.md"], "budgets": {"README.md": 200}}
+    assert _checked({"docs": docs}) == {"docs/excess-document-words"}
+    assert _checked({"docs": {"markdown": ["docs/*.md"]}}) == set()
+    assert _checked({"rules": {"docs/excess-paragraph-words": {"max": 0}}}) == {
+        "docs/excess-paragraph-words",
+    }
+    assert _checked({"rules": {"docs/missing-document-budget": "warning"}}) == {
+        "docs/missing-document-budget",
+    }
+
+
 def test_minimal_configuration_runs_only_the_small_baseline() -> None:
     assert _active({}) == BASELINE
     assert not Rule.enabled_by_default

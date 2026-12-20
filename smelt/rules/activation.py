@@ -266,6 +266,10 @@ POLICIES = {
         "docs.budgets sets at least one file glob and word limit.",
         lambda config: bool(config.docs.budgets),
     ),
+    "docs/excess-paragraph-words": PolicyActivation(
+        "The docs/excess-paragraph-words entry sets max, including zero.",
+        lambda config: config.max_paragraph_words is not None,
+    ),
     "docs/excess-instruction-words": PolicyActivation(
         "The docs/excess-instruction-words entry sets max, including zero.",
         lambda config: config.max_instruction_words is not None,

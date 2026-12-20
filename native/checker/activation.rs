@@ -223,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 46] = [
+static POLICIES: [(&str, Activation); 47] = [
     (
         "docs/excess-document-words",
         config(|config| truthy(&config["docs"]["budgets"])),
@@ -407,6 +407,10 @@ static POLICIES: [(&str, Activation); 46] = [
     (
         "docs/excess-instruction-words",
         config(max_instruction_words),
+    ),
+    (
+        "docs/excess-paragraph-words",
+        config(|config| is_set(&config["rules"]["docs/excess-paragraph-words"]["max"])),
     ),
     (
         "tests/missing-case-id",

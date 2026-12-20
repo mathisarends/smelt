@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import textwrap
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +14,7 @@ from smelt.engine.briefing import (
     resolve_target,
     target_info,
 )
+from smelt.engine.document_context import DocumentContext
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.base import GuideTarget
 from smelt.rules.registry import build_rule_set
@@ -42,12 +43,18 @@ class GuideEntry:
     tests: bool = False
     before_edit: bool = False
 
+    @property
+    def applies_to(self) -> str:
+        if self.family == "docs":
+            return "document"
+        return "tests" if self.tests else "source"
+
     def to_json(self) -> dict[str, Any]:
         return {
             "rule": self.name,
             "family": self.family,
             "severity": self.severity.value,
-            "applies_to": "tests" if self.tests else "source",
+            "applies_to": self.applies_to,
             "instruction": self.instruction,
         }
 
@@ -61,7 +68,7 @@ class Guide:
     placement: str = ""
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "target": {
                 "kind": self.target.kind,
                 "feature": self.target.feature,
@@ -73,10 +80,20 @@ class Guide:
             "test_path": self.test_path,
             "rules": [entry.to_json() for entry in self.entries],
         }
+        if self.target.document is not None:
+            data["document"] = asdict(self.target.document)
+        return data
 
 
 def resolve_guide_target(ctx: AnalysisContext, raw: str | None) -> Target:
     path = (raw or "").strip("/")
+    if (
+        path.endswith(".md")
+        and (document := DocumentContext.for_path(ctx, path)) is not None
+    ):
+        return Target(
+            TargetKind.DOCUMENT, path=path, planned=document.planned, document=document
+        )
     if path.endswith(".py") and ctx.files.is_test_path(path):
         return Target(
             TargetKind.TEST, path=path, planned=not ctx.store.exists(ctx.root / path)
@@ -95,6 +112,18 @@ def build_guide(
     info = target_info(ctx.model, target)
     settings = settings or RuleSettings(build_rule_set(loaded), loaded)
     rules = settings.rules
+    if target.document is not None:
+        document_rules = [
+            rule for rule in rules.rules if target.document.applies(rule.name)
+        ]
+        applicable = _entries(
+            ctx,
+            settings,
+            rules=document_rules,
+            target=GuideTarget("", target.path),
+            document=target.document,
+        )
+        return Guide(target, None, None, tuple(applicable), target.document.summary())
     test_path = (
         target.path if target.kind is TargetKind.TEST else _mirrored_test(ctx, target)
     )
@@ -120,7 +149,6 @@ def build_guide(
             settings,
             rules=test_rules,
             target=GuideTarget("", test_path),
-            tests=True,
         )
     )
     placement = ""
@@ -195,6 +223,8 @@ def _instructions(entries: list[GuideEntry], *, full: bool) -> list[str]:
 
 def _full_guide(guide: Guide) -> str:
     lines = [_heading(guide)]
+    if guide.target.document is not None:
+        lines.append(guide.placement)
     if guide.layer:
         lines.append(f"Layer: {guide.layer}")
     source = [entry for entry in guide.entries if not entry.tests]
@@ -215,7 +245,7 @@ def _entries(
     *,
     rules: list[RuleContract],
     target: GuideTarget,
-    tests: bool = False,
+    document: DocumentContext | None = None,
 ) -> list[GuideEntry]:
     found: list[GuideEntry] = []
     for rule in rules:
@@ -225,6 +255,8 @@ def _entries(
         instruction = rule.guide(ctx, target)
         if instruction is None:
             continue
+        if document is not None:
+            instruction = document.instruction(rule.name, instruction)
         found.append(
             GuideEntry(
                 code=rule.code,
@@ -232,8 +264,8 @@ def _entries(
                 family=rule.category.value,
                 severity=decision.severity,
                 instruction=instruction,
-                tests=tests,
-                before_edit=rule.explain().before_edit,
+                tests=_scope(rule) == "test",
+                before_edit=document is not None or rule.explain().before_edit,
             )
         )
     return found
@@ -254,7 +286,9 @@ def _section_lines(entries: list[GuideEntry], *, full: bool = True) -> list[str]
                 textwrap.wrap(
                     entry.instruction,
                     _WIDTH,
-                    initial_indent=f"  {entry.code}  " if full else "  ",
+                    initial_indent=f"  {entry.code}  "
+                    if full or entry.family == "docs"
+                    else "  ",
                     subsequent_indent=" " * (10 if full else 4),
                     break_on_hyphens=False,
                 )
@@ -270,6 +304,8 @@ def _heading(guide: Guide) -> str:
             return "Guide: project"
         case TargetKind.FEATURE:
             return f"Guide: feature {target.feature}"
+        case TargetKind.DOCUMENT:
+            return f"Guide: document {target.path}{planned}"
         case TargetKind.TEST:
             return f"Guide: test {target.path}{planned}"
         case _:

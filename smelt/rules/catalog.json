@@ -778,6 +778,42 @@
     }
   },
   {
+    "target": "smelt.rules.structure.documents:ExcessParagraphWords",
+    "code": "docs/excess-paragraph-words",
+    "name": "docs/excess-paragraph-words",
+    "category": "docs",
+    "default_severity": "hint",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A Markdown paragraph exceeds the configured word limit.",
+    "activation": {
+      "description": "The docs/excess-paragraph-words entry sets max, including zero.",
+      "option": null,
+      "required": true
+    }
+  },
+  {
+    "target": "smelt.rules.structure.documents:MissingDocumentBudget",
+    "code": "docs/missing-document-budget",
+    "name": "docs/missing-document-budget",
+    "category": "docs",
+    "default_severity": "error",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "project",
+    "fix_availability": "none",
+    "summary": "A Markdown file has no matching word budget.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.integrations.fastapi_canon.contract_in_router:FastapiCanonContractInRouter",
     "code": "fastapi-canon/contract-in-router",
     "name": "fastapi-canon/contract-in-router",

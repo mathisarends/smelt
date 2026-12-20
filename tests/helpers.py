@@ -20,6 +20,8 @@ RULES_SINCE_V3 = frozenset(
         "complexity/repeated-numeric-factor",
         "complexity/unused-definition",
         "docs/excess-document-words",
+        "docs/excess-paragraph-words",
+        "docs/missing-document-budget",
         "docs/excess-instruction-words",
         "fastapi-canon/prefer-empty-response",
         "fastapi/missing-route-contract",

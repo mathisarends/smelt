@@ -172,10 +172,17 @@ including hints, under its member. Unattributed findings use `<project>`.
 `smelt context TARGET [TARGET ...]` shows placement, the mirrored test path
 and selected instructions for decisions before writing. It resolves policy
 without running a check. A target can be a feature, module, existing file or
-planned Python path. Shared instructions appear once with the targets they
+planned Python or Markdown path. Shared instructions appear once with the targets they
 cover. Differences in severity, source or test scope, and local limits stay
 separate. Use `--guide` for every instruction or `--verbose` for the full
 architecture briefing and current findings.
+
+Use `smelt context README.md docs/new.md app/main.py` to plan a mixed edit.
+A Markdown target shows its matching [word budget](configuration.md#document-word-budgets),
+current count, remaining allowance and active document rules. If no budget
+matches, the output says so. `--guide` includes the writing instructions.
+In JSON, `document.words` is null for a planned file and `document.remaining`
+is negative when the file is over budget. An excluded file is marked as such.
 
 `smelt context TARGET --format json` retains the full briefing with the same import settings,
 allowances and hash. `style` describes effective source conventions for the

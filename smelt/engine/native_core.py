@@ -53,15 +53,19 @@ class NativeRun:
     configuration_findings: bool
     baseline: Baseline | None = None
     rules: bool = True
+    document_targets: tuple[str, ...] = ()
 
 
-def project_context(loaded: LoadedConfig) -> AnalysisContext:
+def project_context(
+    loaded: LoadedConfig, *, document_targets: tuple[str, ...] = ()
+) -> AnalysisContext:
     run = NativeRun(
         select=(),
         ignore=(),
         strict_coverage=False,
         configuration_findings=False,
         rules=False,
+        document_targets=document_targets,
     )
     result = analyze(loaded, run)
     ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
@@ -95,6 +99,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         ),
         "search_path": sys.path,
         "rules": run.rules,
+        "document_targets": run.document_targets,
     }
     data = native.request("--internal-check", request)
     if "config" in data:

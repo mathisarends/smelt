@@ -19,7 +19,7 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         for warning in briefing.configuration_warnings
     )
     lines.append("")
-    if briefing.target.kind is TargetKind.TEST:
+    if briefing.target.kind in (TargetKind.TEST, TargetKind.DOCUMENT):
         lines.extend(_rule_lines(briefing))
         lines.extend(("", _violation_line(briefing)))
         return "\n".join(lines) + "\n"
@@ -215,6 +215,11 @@ def _header(briefing: Briefing, ctx: AnalysisContext) -> list[str]:
     target = briefing.target
     lines: list[str] = []
     match target.kind:
+        case TargetKind.DOCUMENT:
+            planned = " [planned]" if target.planned else ""
+            lines.append(f"Document: {target.path}{planned}")
+            if target.document is not None:
+                lines.append(target.document.summary())
         case TargetKind.TEST:
             planned = " [planned]" if target.planned else ""
             lines.append(f"Test: {target.path}{planned}")

@@ -17,12 +17,13 @@ by how many findings each would report:
 smelt rules --unconfigured --counts
 ```
 
-Enable the rules with no findings in one change. Adopt each other rule in its
-own change: fix its findings, or record them with `smelt debt`. A rule marked
-`needs policy` runs once you declare the policy it checks. The list omits library rules without a matching
-external import in the relevant source or test files. Use `smelt rules --integrations`
-to see them all. For automation, `--unconfigured --counts --format json` retains
-all undecided rules and reports `framework_imported` for library rules.
+Enable clean rules together. Adopt the others individually by fixing findings
+or recording them with `smelt debt`. For `needs policy`, declare the policy first.
+
+The list shows library rules only for matching source or test imports.
+Use `smelt rules --integrations` for all libraries. For automation,
+`--unconfigured --counts --format json` includes every undecided rule and
+reports `framework_imported` for library rules.
 
 ## 2. Decide edges, not findings
 

@@ -9,7 +9,7 @@ A document exceeds the word budget set for its path.
 - **Guide:** Keep each document within the word budget for its path
 - **Smell:** A short guide has grown past its configured limit.
 - **No smell:** Documents with no matching budget or at the limit pass.
-- **Fix:** Cut repeated text or link to a focused reference.
+- **Fix:** Cut repetition first. Link to an existing reference for detail.
 
 ## Why
 
@@ -35,7 +35,7 @@ docs:
 
 ## How to fix
 
-Remove repeated guidance and move detailed examples into a linked reference. Keep decisions specific to the project.
+Cut repetition and obsolete examples first. Link to a focused reference when readers need the detail.
 
 ## Config
 

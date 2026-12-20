@@ -46,6 +46,8 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
+| [docs/excess-paragraph-words](docs/excess-paragraph-words.md) | docs | policy | hint |
+| [docs/missing-document-budget](docs/missing-document-budget.md) | docs | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
 | [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |

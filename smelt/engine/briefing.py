@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config.architecture import ThirdPartyPolicy
     from smelt.diagnostics.report import Report
+    from smelt.engine.document_context import DocumentContext
     from smelt.model import ArchitectureModel, ModuleInfo
 
 
@@ -41,6 +42,7 @@ class TargetKind(StrEnum):
     PACKAGE = "package"
     MODULE = "module"
     TEST = "test"
+    DOCUMENT = "document"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +52,7 @@ class Target:
     module: str | None = None
     path: str | None = None
     planned: bool = False
+    document: DocumentContext | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +124,20 @@ class Briefing:
         )
 
     def to_json(self) -> dict[str, Any]:
+        if self.target.document is not None:
+            return {
+                "schema_version": 1,
+                "scope": self.target.kind,
+                "path": self.target.path,
+                "planned": self.target.planned,
+                "document": asdict(self.target.document),
+                "rules": dict(self.rules),
+                "rule_details": dict(self.rule_details),
+                "analysis_error": self.analysis_error,
+                "violations": None
+                if self.analysis_error
+                else {**self.violations, "rules": list(self.violation_codes)},
+            }
         return {
             "schema_version": 1,
             "scope": self.target.kind,
@@ -292,6 +309,13 @@ def build_briefing(
     rules, rule_details = rule_brief(
         ctx, policy_file, module=module, path=target_path, style=style
     )
+    if target.document is not None:
+        rule_details = {
+            name: detail
+            for name, detail in rule_details.items()
+            if target.document.applies(name) and detail["severity"] != "off"
+        }
+        rules = {name: rules[name] for name in rule_details}
     if target.kind is TargetKind.TEST:
         rule_details = {
             name: detail

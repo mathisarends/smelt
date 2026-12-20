@@ -37,6 +37,7 @@ _ROOT_LIMITS = frozenset(
         "max_patches_per_test",
         "max_uncovered_facade_callers",
         "max_instruction_words",
+        "max_paragraph_words",
     )
 )
 _LIMIT_OPTIONS = {code: option for option, code in LIMIT_RULES.items()}

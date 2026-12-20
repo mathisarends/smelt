@@ -382,6 +382,39 @@ docs:
     assert json.loads(report)["violations"][0]["path"] == ".agents/skills/run/SKILL.md"
 
 
+def test_markdown_rules_have_the_same_native_and_python_report(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+version: 4
+project: {root_packages: [app]}
+docs:
+  markdown: ["docs/**/*.md"]
+  budgets: {"old/*.md": 10}
+rules:
+  docs/missing-document-budget: error
+  docs/excess-paragraph-words: {max: 2}
+""",
+            "app/__init__.py": "",
+            "docs/guide.md": "# Heading\n\nThree words here.",
+            "other.md": "Out of scope.",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert code == 1
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {(v["rule"], v["path"]) for v in json.loads(report)["violations"]} == {
+        ("docs/missing-document-budget", "docs/guide.md"),
+        ("docs/excess-paragraph-words", "docs/guide.md"),
+    }
+    assert b"matches no file" in report
+
+
 @pytest.mark.parametrize("name", ["", "log-ger", "app.logger", "class"])
 def test_native_check_rejects_the_logger_names_python_rejects(
     tmp_path: Path, name: str

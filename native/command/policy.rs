@@ -33,7 +33,7 @@ const CATEGORIES: [&str; 16] = [
     "meta",
 ];
 /// The limit option and the rule code of each rule that takes a `max`.
-const LIMIT_RULES: [(&str, &str, &str); 11] = [
+const LIMIT_RULES: [(&str, &str, &str); 12] = [
     (
         "max_boolean_terms",
         "complexity/excess-boolean-terms",
@@ -85,16 +85,22 @@ const LIMIT_RULES: [(&str, &str, &str); 11] = [
         "meta/uncovered-package-facade",
     ),
     (
+        "max_paragraph_words",
+        "docs/excess-paragraph-words",
+        "docs/excess-paragraph-words",
+    ),
+    (
         "max_instruction_words",
         "docs/excess-instruction-words",
         "docs/excess-instruction-words",
     ),
 ];
 /// Project-wide limits that package and member entries cannot refine.
-const ROOT_LIMITS: [&str; 3] = [
+const ROOT_LIMITS: [&str; 4] = [
     "tests/excess-patches",
     "meta/uncovered-package-facade",
     "docs/excess-instruction-words",
+    "docs/excess-paragraph-words",
 ];
 
 impl Rule {

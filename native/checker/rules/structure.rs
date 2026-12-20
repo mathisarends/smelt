@@ -25,6 +25,7 @@ mod naming;
 mod narrow_strings;
 mod navigation;
 pub mod package_imports;
+mod paragraphs;
 mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
@@ -58,14 +59,17 @@ use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 pub use declared_public::stale as stale_public_symbols;
+pub(in crate::checker) use documents::{briefs as document_briefs, unmatched as unmatched_budgets};
 pub(super) use naming::{module_name_parts, named};
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 43] = [
+pub const STRUCTURE_RULES: [&str; 45] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
+    "docs/excess-paragraph-words",
+    "docs/missing-document-budget",
     "architecture/unknown-layer",
     "architecture/unclassified-module",
     "architecture/uncovered-source",
@@ -132,6 +136,7 @@ pub struct StructureContext<'a> {
     pub file_naming: &'a FileNaming,
     /// The max of the root `docs/excess-instruction-words` entry.
     pub max_instruction_words: Option<u64>,
+    pub max_paragraph_words: Option<u64>,
     pub project: &'a Project,
     /// The declared minimum Python version of each source.
     pub targets: &'a PythonTargets,
@@ -269,6 +274,8 @@ fn rule_findings<'r>(
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),
+            "docs/missing-document-budget" => documents::missing(context),
+            "docs/excess-paragraph-words" => paragraphs::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
             "fastapi-canon/contract-in-router" => {
                 let mut findings = contract_in_router::check_models(context);

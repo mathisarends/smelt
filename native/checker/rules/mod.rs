@@ -65,9 +65,11 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 144] = [
+pub const PORTED: [&str; 146] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
+    "docs/excess-paragraph-words",
+    "docs/missing-document-budget",
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",

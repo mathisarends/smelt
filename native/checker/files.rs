@@ -40,7 +40,7 @@ struct Portion {
 
 pub struct DocumentBudget {
     pub glob: String,
-    pattern: PathPattern,
+    pub(crate) pattern: PathPattern,
     pub maximum: u64,
 }
 
@@ -77,7 +77,9 @@ pub struct FileIndex {
     root_packages: Vec<String>,
     yaml_paths: OnceLock<Vec<String>>,
     instructions: bool,
-    document_budgets: Vec<DocumentBudget>,
+    pub(crate) document_budgets: Vec<DocumentBudget>,
+    markdown: Vec<PathPattern>,
+    include_markdown: bool,
     document_paths: OnceLock<Vec<String>>,
 }
 
@@ -174,6 +176,12 @@ impl FileIndex {
             root_packages: project.root_packages.clone(),
             yaml_paths: OnceLock::new(),
             instructions: project.instructions,
+            markdown: project
+                .markdown
+                .iter()
+                .map(|pattern| PathPattern::file(pattern))
+                .collect::<Result<_, _>>()?,
+            include_markdown: false,
             document_budgets: project
                 .document_budgets
                 .iter()
@@ -307,13 +315,36 @@ impl FileIndex {
         })
     }
 
+    pub fn include_markdown(&mut self) {
+        self.include_markdown = true;
+        self.document_paths.take();
+    }
+
+    pub fn is_markdown(&self, path: &str) -> bool {
+        path.ends_with(".md") && self.markdown.iter().any(|pattern| pattern.matches(path))
+    }
+
+    pub fn markdown_paths(&self) -> impl Iterator<Item = &String> {
+        self.document_paths()
+            .iter()
+            .filter(|path| self.is_markdown(path))
+    }
+
+    pub fn excluded_document(&self, path: &str) -> bool {
+        self.exclude.iter().any(|pattern| pattern.matches(path))
+            || path
+                .split('/')
+                .any(|part| SKIP_DIRS.contains(&part) || TOOL_DIRS.contains(&part))
+    }
+
     pub fn document_paths(&self) -> &[String] {
-        if !self.instructions && self.document_budgets.is_empty() {
+        if !self.instructions && !self.include_markdown && self.document_budgets.is_empty() {
             return &[];
         }
         self.document_paths.get_or_init(|| {
             self.discover_paths(|path, relative| {
                 (self.instructions && INSTRUCTION_FILES.contains(&file_name(path)))
+                    || (self.include_markdown && self.is_markdown(relative))
                     || self.document_budget(relative).is_some()
             })
         })

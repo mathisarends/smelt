@@ -488,9 +488,13 @@ def _format_cases() -> Iterator[Case]:
         project
         + """\
 docs:
+  markdown: [README.md, "docs/**/*.md"]
   budgets:
     README.md: 0
     "**/SKILL.md": 500
+rules:
+  docs/excess-paragraph-words: {max: 75}
+  docs/missing-document-budget: warning
 architecture:
   features: {root: app.features}
   layer_root: app
@@ -532,6 +536,8 @@ overrides:
         '{"../a.md": 2}',
         '{"a.md": 3, "./a.md": 2}',
         '{"docs/": 100}',
+        '{"docs/[ab].md": 100}',
+        '{"docs/{a,b}.md": 100}',
     ):
         yield Case(
             f"document budgets {budgets}",
