@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Checks of projects with many package contracts and of uv workspaces are
+  faster. `api/excess-package-import-paths` and `api/forbidden-module-import`
+  compare an import only with the contracts of its packages,
+  `architecture/member-boundary` compiles each member pattern once, workspace
+  members are judged in parallel, and transitive import chains are searched
+  only for the rules that read them. In a workspace of 2,000 modules and 21
+  members a `--staged` check took 5.7 instead of 11.7 seconds. Findings are
+  unchanged. `SMELT_PROFILE=1` now also times `boundary imports` and
+  `graph facts`.
 - `smelt check` no longer starts the Python CLI when
   `api/prefer-facade-import` reads installed packages listed in
   `third_party_reexports`. It asks the interpreter for its search path and

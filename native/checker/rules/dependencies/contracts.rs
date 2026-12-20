@@ -3,7 +3,6 @@ use super::{GraphContext, ImportFinding, import_violation_at, join_or, skip_impo
 use crate::checker::analysis::imports::ImportDetail;
 use crate::checker::analysis::namespace::resolve_dotted;
 use crate::checker::contracts::{FacadePolicy, ResolvedContract};
-use crate::checker::patterns::is_within;
 use crate::checker::settings::CatalogRule;
 use crate::checker::violation::Violation;
 use serde_json::{Value, json};
@@ -20,15 +19,16 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
     if contracts.is_empty() {
         return Vec::new();
     }
+    let by_package = contracts_by_package(contracts.iter().map(|(contract, _)| *contract));
     let mut found = Vec::new();
     for (path, detail) in context.package_api_imports() {
         if detail.external || skip_import(context, detail) {
             continue;
         }
         for target in module_targets(context, detail) {
-            for (contract, public) in &contracts {
-                if !is_within(&target, contract.package)
-                    || context.inside_contract(path, &detail.importer, contract)
+            for index in contracts_holding(&by_package, &target) {
+                let (contract, public) = &contracts[index];
+                if context.inside_contract(path, &detail.importer, contract)
                     || contract.exposes(&target)
                 {
                     continue;
@@ -70,6 +70,33 @@ pub fn check_private_modules(rule: &CatalogRule, context: &GraphContext<'_>) -> 
     found
 }
 
+/// The positions of the contracts on each package, so an import meets only
+/// the contracts of the packages that hold its target.
+fn contracts_by_package<'c>(
+    contracts: impl Iterator<Item = &'c ResolvedContract<'c>>,
+) -> HashMap<&'c str, Vec<usize>> {
+    let mut by_package: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (index, contract) in contracts.enumerate() {
+        by_package.entry(contract.package).or_default().push(index);
+    }
+    by_package
+}
+
+/// The contracts whose package holds `module`, in contract order.
+fn contracts_holding(by_package: &HashMap<&str, Vec<usize>>, module: &str) -> Vec<usize> {
+    let mut holding = Vec::new();
+    let mut package = module;
+    loop {
+        holding.extend(by_package.get(package).into_iter().flatten());
+        match package.rsplit_once('.') {
+            Some((parent, _)) => package = parent,
+            None => break,
+        }
+    }
+    holding.sort_unstable();
+    holding
+}
+
 /// Keep symbol re-exports public, but resolve explicit module-valued aliases.
 fn module_targets(context: &GraphContext<'_>, detail: &ImportDetail) -> Vec<String> {
     let imported = context.bound_module(detail).to_owned();
@@ -91,32 +118,36 @@ pub fn check_bundles(
     context: &GraphContext<'_>,
 ) -> Result<Vec<Violation>, String> {
     let mut found = Vec::new();
-    let contracts = context
+    let contracts: Vec<(&ResolvedContract<'_>, usize)> = context
         .contracts
         .facade_policies(FacadePolicy::Bundle)
-        .map_err(|error| error.render())?;
-    for contract in contracts {
-        let Some(threshold) = contract.spec.min_imports_to_bundle else {
+        .map_err(|error| error.render())?
+        .into_iter()
+        .filter_map(|contract| Some((contract, contract.spec.min_imports_to_bundle?)))
+        .collect();
+    if contracts.is_empty() {
+        return Ok(found);
+    }
+    let by_package = contracts_by_package(contracts.iter().map(|(contract, _)| *contract));
+    // Each caller's targets keep their first import, in import order.
+    let mut callers: Vec<BTreeMap<&str, Vec<(&str, &ImportDetail)>>> =
+        vec![BTreeMap::new(); contracts.len()];
+    for (path, detail) in context.package_api_imports() {
+        if detail.external || skip_import(context, detail) {
             continue;
-        };
-        // Each caller's targets keep their first import, in import order.
-        let mut callers: BTreeMap<&str, Vec<(&str, &ImportDetail)>> = BTreeMap::new();
-        for (path, detail) in context.package_api_imports() {
-            if detail.external
-                || skip_import(context, detail)
-                || context.inside_contract(path, &detail.importer, contract)
-            {
+        }
+        let imported = context.bound_module(detail);
+        for index in contracts_holding(&by_package, imported) {
+            if context.inside_contract(path, &detail.importer, contracts[index].0) {
                 continue;
             }
-            let imported = context.bound_module(detail);
-            if !is_within(imported, contract.package) {
-                continue;
-            }
-            let targets = callers.entry(path).or_default();
+            let targets = callers[index].entry(path).or_default();
             if !targets.iter().any(|(module, _)| *module == imported) {
                 targets.push((imported, detail));
             }
         }
+    }
+    for (&(contract, threshold), callers) in contracts.iter().zip(callers) {
         for (path, targets) in callers {
             if targets.len() < threshold {
                 continue;
