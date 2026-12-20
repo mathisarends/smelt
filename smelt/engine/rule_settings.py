@@ -559,6 +559,40 @@ class RuleSettings:
             )
         return result
 
+    def _validate_policies(self) -> None:
+        issues = []
+        for rule in self.rules.rules:
+            activation = getattr(rule, "activation", None)
+            if activation is None or not activation.required:
+                continue
+            root_enabled = self._apply_layers(rule.code, None) not in (None, "off")
+            root_layers = self._layers if root_enabled else []
+            location = next(
+                (
+                    setting.location
+                    for layer in (
+                        *root_layers,
+                        *self._members.values(),
+                        *self._packages.values(),
+                    )
+                    if (setting := layer.get(rule.code)) is not None and setting.enables
+                ),
+                None,
+            )
+            if location is None or any(
+                activation.matches(policy) for policy in self._policies
+            ):
+                continue
+            issues.append(
+                ConfigIssue(
+                    location,
+                    f"{rule.name} is enabled but its policy is missing; it requires that "
+                    f"{activation.description[0].lower()}{activation.description[1:]}",
+                )
+            )
+        if issues:
+            raise ConfigError(issues, self.source)
+
     def _apply_layers(
         self, code: str, value: str | None, *, upto: int | None = None
     ) -> str | None:
@@ -697,38 +731,6 @@ class RuleSettings:
                             source=None,
                         )
         return implied
-
-    def _validate_policies(self) -> None:
-        issues = []
-        for rule in self.rules.rules:
-            activation = getattr(rule, "activation", None)
-            if activation is None or not activation.required:
-                continue
-            location = next(
-                (
-                    setting.location
-                    for layer in (
-                        *self._layers,
-                        *self._members.values(),
-                        *self._packages.values(),
-                    )
-                    if (setting := layer.get(rule.code)) is not None and setting.enables
-                ),
-                None,
-            )
-            if location is None or any(
-                activation.matches(policy) for policy in self._policies
-            ):
-                continue
-            issues.append(
-                ConfigIssue(
-                    location,
-                    f"{rule.name} is enabled but its policy is missing; it requires that "
-                    f"{activation.description[0].lower()}{activation.description[1:]}",
-                )
-            )
-        if issues:
-            raise ConfigError(issues, self.source)
 
     def _entries(
         self,

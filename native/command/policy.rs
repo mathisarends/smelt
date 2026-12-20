@@ -552,13 +552,19 @@ impl<'a> Policy<'a> {
             if !Activation::of(&rule.code).is_some_and(|activation| activation.required) {
                 return false;
             }
-            let enabled = self
-                .layers
+            let enables = |layer: &Entries| layer.get(&rule.code).is_some_and(Setting::enables);
+            // A later root layer can turn off a rule that an earlier base enabled.
+            let root = self
+                .apply_layers(&rule.code, None, usize::MAX)
+                .is_some_and(|value| value != "off")
+                && self.layers.iter().any(enables);
+            let scoped = self
+                .members
                 .iter()
-                .chain(self.members.iter().map(|(_, entries)| entries))
+                .map(|(_, entries)| entries)
                 .chain(self.packages.iter().map(|(_, entries)| entries))
-                .any(|layer| layer.get(&rule.code).is_some_and(Setting::enables));
-            enabled && !self.declared.iter().any(|policy| policy.code == rule.code)
+                .any(enables);
+            (root || scoped) && !self.declared.iter().any(|policy| policy.code == rule.code)
         })
     }
 
