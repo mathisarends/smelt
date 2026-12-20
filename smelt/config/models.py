@@ -133,6 +133,7 @@ type RuleSetting = RuleSeverity | RuleOverride
 UNCOVERED_SOURCE = "architecture/uncovered-source"
 LIMIT_RULES = {
     "max_module_imports": "complexity/excess-module-imports",
+    "max_module_name_parts": "layout/excess-module-name-parts",
     "max_positional_parameters": "complexity/excess-positional-parameters",
     "max_boolean_terms": "complexity/excess-boolean-terms",
     "max_boolean_nesting": "complexity/excess-boolean-nesting",
@@ -568,6 +569,7 @@ class RuleLimits(FrozenInputModel):
         description="Minimum distinct fixed string keys in a dictionary return literal (modeling/anonymous-dict-return). Omitted means three.",
     )
     max_module_imports: int | None = None
+    max_module_name_parts: int | None = None
     max_positional_parameters: int | None = None
     max_boolean_terms: int | None = None
     max_boolean_nesting: int | None = None
@@ -592,6 +594,7 @@ def _rule_limits(rules: Mapping[str, RuleSetting]) -> dict[str, int]:
 @dataclass(frozen=True, slots=True)
 class PolicyDefaults:
     max_module_imports: int = 20
+    max_module_name_parts: int = 2
     module_import_exemptions: tuple[ModuleImportExemption, ...] = (
         "facades",
         "composition_root",

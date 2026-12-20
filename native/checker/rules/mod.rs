@@ -65,7 +65,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 142] = [
+pub const PORTED: [&str; 144] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -137,6 +137,8 @@ pub const PORTED: [&str; 142] = [
     "layout/file-name-convention",
     "layout/misplaced-private-constant",
     "layout/redundant-module-name",
+    "layout/duplicate-module-prefix",
+    "layout/excess-module-name-parts",
     "api/reexport-only-module",
     "layout/misplaced-module-logger",
     "layout/module-logger-name-convention",

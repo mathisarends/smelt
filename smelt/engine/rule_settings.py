@@ -29,6 +29,7 @@ _RANK = {"off": 0, "hint": 1, "warning": 2, "error": 3}
 _MINIMUM_MAX = {
     "complexity/excess-boolean-terms": 1,
     "complexity/excess-comprehension-steps": 1,
+    "layout/excess-module-name-parts": 1,
 }
 _ROOT_LIMITS = frozenset(
     LIMIT_RULES[option]

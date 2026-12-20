@@ -25,7 +25,7 @@ const NON_LAYOUT: [&str; 7] = [
     "members",
 ];
 /// The policy options `describe_contract` lists when a contract sets them.
-const DESCRIBED_OPTIONS: [&str; 23] = [
+const DESCRIBED_OPTIONS: [&str; 24] = [
     "module_docstrings",
     "module_logger_name",
     "comments",
@@ -39,6 +39,7 @@ const DESCRIBED_OPTIONS: [&str; 23] = [
     "private_attribute_boundary",
     "max_positional_parameters",
     "max_module_imports",
+    "max_module_name_parts",
     "module_import_exemptions",
     "max_boolean_terms",
     "max_boolean_nesting",

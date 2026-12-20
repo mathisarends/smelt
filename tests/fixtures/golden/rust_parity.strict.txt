@@ -1570,6 +1570,21 @@ layout/definition-order parity/stateful.py:13:None error definitions in module.A
 layout/definition-order parity/test_support/service.py:46:None error fix definitions in module have 1 avoidable ordering inversion(s)
 layout/definition-order parity/unit_durations.py:18:None error fix definitions in module have 1 avoidable ordering inversion(s)
 layout/definition-order parity/unit_durations.py:30:None error fix definitions in module have 9 avoidable ordering inversion(s)
+layout/excess-module-name-parts parity/async_contexts/kept_by_string.py:None:None hint module name "kept_by_string" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/async_contexts/name_in_fstring.py:None:None hint module name "name_in_fstring" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/call_order_eof.py:None:None hint module name "call_order_eof" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/call_order_star.py:None:None hint module name "call_order_star" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/call_order_tight.py:None:None hint module name "call_order_tight" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/class_constants_eof.py:None:None hint module name "class_constants_eof" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/doc_policy/forbidden/indented_after_comment.py:None:None hint module name "indented_after_comment" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/enum_styles/derived/no_import_line.py:None:None hint module name "no_import_line" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/module_loggers/same_line_after.py:None:None hint module name "same_line_after" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/module_loggers/try_handler_code.py:None:None hint module name "try_handler_code" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/ordering/local_namespace_global.py:None:None hint module name "local_namespace_global" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/ordering/local_namespace_shadowed.py:None:None hint module name "local_namespace_shadowed" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/ordering/single_line_class.py:None:None hint module name "single_line_class" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/quoted_annotations/decorated_class_first.py:None:None hint module name "decorated_class_first" has 3 parts (limit 2)
+layout/excess-module-name-parts parity/quoted_annotations/docstring_only_code.py:None:None hint module name "docstring_only_code" has 3 parts (limit 2)
 layout/misplaced-module-logger parity/module_loggers/after_logger.py:5:1 warning fix place module logger other immediately after imports
 layout/misplaced-module-logger parity/module_loggers/aliased.py:4:1 warning fix place module logger _logger immediately after imports
 layout/misplaced-module-logger parity/module_loggers/annotated.py:5:1 warning fix place module logger _logger immediately after imports

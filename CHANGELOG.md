@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Two opt-in hints review production module names.
+  [layout/duplicate-module-prefix](docs/rules/layout/duplicate-module-prefix.md)
+  reports sibling modules with a shared prefix when a source module outside
+  package initializers imports them together.
+  [layout/excess-module-name-parts](docs/rules/layout/excess-module-name-parts.md)
+  counts underscore-separated words in filenames. Its default `max` is 2,
+  with package overrides available down to 1.
+
 ## [0.30.0] - 2026-12-20
 
 Entries marked **Compatibility** can change findings under an existing policy.

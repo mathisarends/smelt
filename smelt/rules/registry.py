@@ -112,6 +112,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.callables:PreferCallableInstance",
     "smelt.rules.structure.constants:PrivateClassConstant",
     "smelt.rules.structure.naming:RedundantModuleName",
+    "smelt.rules.structure.naming:DuplicateModulePrefix",
+    "smelt.rules.structure.naming:ExcessModuleNameParts",
     "smelt.rules.structure.context_managers:DeprecatedAsyncContextmanagerReturn",
     "smelt.rules.structure.literal_types:DuplicateLiteralType",
     "smelt.rules.structure.literal_types:DuplicateEnumLiteral",

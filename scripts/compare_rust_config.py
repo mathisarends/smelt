@@ -256,6 +256,8 @@ _SINGLE: dict[str, Any] = {
     "rules": {
         "complexity/excess-positional-parameters": {"severity": "warning", "max": 4},
         "complexity/excess-module-imports": {"max": 10, "reason": "large facade"},
+        "layout/excess-module-name-parts": {"severity": "hint", "max": 2},
+        "layout/duplicate-module-prefix": "hint",
         "architecture/uncovered-source": "error",
         "modeling": "off",
         "modeling/anonymous-dict-return": {"min_keys": 4},

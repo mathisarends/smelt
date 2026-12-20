@@ -134,6 +134,8 @@ rules:
   # Keep definitions and modules easy to navigate.
   layout/callee-before-caller: warning
   layout/definition-order: error
+  layout/duplicate-module-prefix: hint
+  layout/excess-module-name-parts: {severity: hint, max: 2}
   layout/misplaced-module-logger: warning
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: warning

@@ -8,6 +8,7 @@ mod fanout;
 mod members;
 mod optional;
 mod permissions;
+mod prefixes;
 mod unmatched;
 
 pub use optional::startup_loads;
@@ -35,7 +36,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
-pub const IMPORT_RULES: [&str; 14] = [
+pub const IMPORT_RULES: [&str; 15] = [
     "architecture/forbidden-layer-dependency",
     "architecture/cross-feature-import",
     "architecture/import-cycle",
@@ -50,6 +51,7 @@ pub const IMPORT_RULES: [&str; 14] = [
     "architecture/eager-optional-import",
     "api/excess-package-import-paths",
     "complexity/excess-module-imports",
+    "layout/duplicate-module-prefix",
 ];
 
 /// The import rules that read the project imports of discovered tests.
@@ -101,9 +103,10 @@ pub struct GraphContext<'a> {
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
-const NAMESPACE_RULES: [&str; 2] = [
+const NAMESPACE_RULES: [&str; 3] = [
     "api/forbidden-module-import",
     "api/excess-package-import-paths",
+    "layout/duplicate-module-prefix",
 ];
 const FACADE_USAGE_RULES: [&str; 3] = [
     "api/missing-facade-export",
@@ -313,6 +316,7 @@ fn rule_findings<'r>(
             }
             "api/excess-package-import-paths" => contracts::check_bundles(rule, context)?,
             "complexity/excess-module-imports" => fanout::check(rule, context),
+            "layout/duplicate-module-prefix" => prefixes::check(rule, context),
             _ => Vec::new(),
         };
         for mut violation in raised {

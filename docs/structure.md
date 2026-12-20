@@ -109,6 +109,7 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 | [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) | 2 |
 | [complexity/excess-constructor-parameters](rules/complexity/excess-constructor-parameters.md) | 8 |
 | [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) | 12 |
+| [layout/excess-module-name-parts](rules/layout/excess-module-name-parts.md) | 2 (minimum 1) |
 | [tests/excess-patches](rules/tests/excess-patches.md) | required; project-wide only |
 | [docs/excess-instruction-words](rules/docs/excess-instruction-words.md) | required; project-wide only |
 
@@ -575,6 +576,34 @@ app/testing.py
    `smelt context app/testing.py --guide` then lists it under `Expected:`:
    "Declare accepted keywords explicitly and pass arguments by name instead of
    unpacking a mapping".
+
+## Short module names
+
+These two hints can be enabled independently. This example allows two parts
+in a filename and sets a tighter limit for presentation modules.
+
+```yaml
+rules:
+  layout/duplicate-module-prefix: hint
+  layout/excess-module-name-parts: {severity: hint, max: 2}
+overrides:
+  - match: backend.features.*.presentation
+    rules:
+      layout/excess-module-name-parts: {max: 1}
+```
+
+With the project limit, [layout/excess-module-name-parts](rules/layout/excess-module-name-parts.md)
+flags `oauth_state_cookies.py` and allows `oauth_popup.py`. Only nonempty words
+separated by underscores count. Package names, dunder modules and tests are
+outside both checks.
+
+If `router.py` imports both files from the same package,
+[layout/duplicate-module-prefix](rules/layout/duplicate-module-prefix.md)
+reports the shared `oauth_` prefix once. Imports in `__init__.py` or tests
+alone do not trigger it. The report lists which callers import which files.
+First remove any context already supplied by the package. If the definitions
+fit together, keep them in `oauth.py`. If they need separate files, consider
+`oauth/popup.py` and `oauth/cookies.py`. Neither check moves files.
 
 ## Module names without private prefixes
 

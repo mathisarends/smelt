@@ -124,6 +124,31 @@ def test_shared_guidance_preserves_package_limits(project: Path, *, full: bool) 
     assert ("modeling/anonymous-tuple-record" in out) == full
 
 
+def test_module_name_guides_use_the_matching_package_limit(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  layout/duplicate-module-prefix: hint
+  layout/excess-module-name-parts: hint
+overrides:
+  - match: app.domain
+    rules:
+      layout/excess-module-name-parts: {max: 1}
+""",
+            **SOURCES,
+        },
+    )
+    local = _instructions(_guide(root, "app/domain/order_entry.py"))
+    assert "1 part" in local["layout/excess-module-name-parts"]
+    assert "prefix" in local["layout/duplicate-module-prefix"]
+    other = _instructions(_guide(root, "app/application/service.py"))
+    assert "2 parts" in other["layout/excess-module-name-parts"]
+
+
 def test_boolean_guides_use_the_matching_package_limits(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,

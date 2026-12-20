@@ -97,6 +97,16 @@ layout/definition-order shop/tools/shapes/many/copy_0.py:7:None error imports ap
 layout/definition-order shop/tools/shapes/many/copy_3.py:7:None error imports appear after later definition groups
 layout/definition-order shop/tools/shapes/many/copy_6.py:7:None error imports appear after later definition groups
 layout/definition-order shop/tools/typed_left.py:8:None error imports appear after later definition groups
+layout/excess-module-name-parts shop/features/billing/infra/_billing_client_copy.py:None:None hint module name "_billing_client_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/features/orders/application/order_service_copy.py:None:None hint module name "order_service_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/_tools/tools_inner_copy.py:None:None hint module name "tools_inner_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/address/address_book_copy.py:None:None hint module name "address_book_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/bus/bu_stop_copy.py:None:None hint module name "bu_stop_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/ring_b_copy.py:None:None hint module name "ring_b_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/shapes/many/copy_1_copy.py:None:None hint module name "copy_1_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/shapes/many/copy_4_copy.py:None:None hint module name "copy_4_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/status/statu_line_copy.py:None:None hint module name "statu_line_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/typed_right_copy.py:None:None hint module name "typed_right_copy" has 3 parts (limit 2)
 layout/import-style-convention shop/features/billing/providers_copy.py:1:1 error fix style expects a relative import of shop.features.billing.infra.gateway
 layout/import-style-convention shop/main_copy.py:1:1 error fix style expects a relative import of shop.features.billing.providers
 layout/import-style-convention shop/main_copy.py:2:1 error fix style expects a relative import of shop.features.orders.providers
