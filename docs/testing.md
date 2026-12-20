@@ -34,10 +34,13 @@ rules:
   tests/string-patch-target: error
   tests/missing-outcome-check: warning
   tests/vacuous-assertion: warning
+  tests/opaque-assertion: hint
   tests/unbounded-wait: warning
   tests/independent-case-loop: hint
   tests/bundled-exception-cases: hint
   tests/missing-await-assertion: warning
+  tests/missing-case-id: hint
+  tests/redundant-parametrization: hint
   tests/parameter-dependent-branch: hint
   tests/inline-cleanup: hint
   visibility/prefer-private-symbol: warning
@@ -51,6 +54,7 @@ rules:
 | tests/excess-patches | Recognized patch calls exceeding the per-test limit, including decorators, patch.object and MonkeyPatch attribute replacement |
 | tests/missing-outcome-check | No recognized explicit outcome assertion (warning by default) |
 | tests/vacuous-assertion | Every recognized outcome can be skipped or pass trivially (warning) |
+| [tests/opaque-assertion](rules/tests/opaque-assertion.md) | A membership comparison inside `any()` hides the observed values on failure (hint) |
 | tests/unbounded-wait | Known waits without local deadlines or replacement of the asyncio scheduler clock (warning) |
 | tests/independent-case-loop | Small literal loops containing candidate independent cases (hint) |
 | [tests/bundled-exception-cases](rules/tests/bundled-exception-cases.md) | Tests made of several `pytest.raises` blocks with separate calls (hint) |
@@ -59,6 +63,8 @@ rules:
 | [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code (hint) |
 | [tests/stubbed-subject](rules/tests/stubbed-subject.md) | A test replaces a method or private collaborator of the production object it then exercises (warning) |
 | [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
+| [tests/missing-case-id](rules/tests/missing-case-id.md) | Multiple unnamed container rows in one pytest table (hint) |
+| [tests/redundant-parametrization](rules/tests/redundant-parametrization.md) | A single fixed scalar passed through a pytest decorator (hint) |
 | [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
 | [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
 | [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
@@ -101,6 +107,13 @@ Positive validation/smoke tests can justify an exception. `assert result`
 still counts: this rule detects missing explicit checks, not assertion quality,
 reachability or correct behavior. Neither a literal threshold nor syntax proves
 that a test protects a requirement.
+
+For small collections, `tests/opaque-assertion` suggests writing
+`assert ".csv" in [p.suffix for p in paths]` so a failure shows the available
+suffixes. It also recognizes negated membership. When a list would read too
+much or disclose sensitive data, keep `any()` and add a safe failure message.
+The hint skips assertions with messages and leaves universal checks to
+`tests/vacuous-assertion`.
 
 tests/vacuous-assertion complements outcome recognition: if every recognized check is inside a
 possibly empty result loop, or is a positive `assert all(...)` over possibly empty
@@ -192,6 +205,17 @@ classes, spies that call the original and non-callable values are not reported.
 Findings group by `seam`, the replaced method or private attribute: inject that
 collaborator through the constructor and assert the observable result.
 
+Use `tests/missing-case-id` to identify tables with at least two unnamed
+rows containing only lists, tuples, dictionaries or sets. Give each row a
+scenario name such as `pytest.param([], id="empty")`. A table with a single
+string argument name treats a tuple as one value. A sequence of argument
+names unpacks the row. Explicit IDs and visible `pytest_make_parametrize_id`
+hooks take precedence. External plugins may also affect collection.
+
+Use `tests/redundant-parametrization` to review a single scalar in a one-row
+table. Move it to its use when the decorator serves no other purpose.
+Check saved pytest node IDs before either change.
+
 Enable `tests/bundled-exception-cases` to review tests that expect one exception
 after another. When the first input stops raising, the later cases get no result.
 Parametrize cases of the same operation and write separate tests for different
@@ -221,7 +245,36 @@ parametrize it.
 
 Enable `tests/parameter-dependent-branch` to review parametrized tests whose
 `if` or `match` on a parameter encloses an outcome check. Branches that only
-prepare input and conditional expressions are not reported.
+prepare input and conditional expressions are ignored by default.
+
+Two options extend these reviews independently.
+
+```yaml
+rules:
+  tests/missing-case-id: {severity: hint, max_string_length: 100}
+  tests/parameter-dependent-branch: {severity: hint, expected_values: true}
+```
+
+The example counts single-column strings longer than 100 characters and bytes
+literals longer than 100 bytes as candidates for explicit IDs. Pick a limit
+that suits the project's pytest output.
+
+With `expected_values`, an assertion such as
+`assert code == (0 if fail_on == "error" else 1)` can also trigger a hint.
+Put the expected value beside its input. Keep independent dimensions such as
+the output format in their own decorators so every combination still runs.
+
+```python
+@pytest.mark.parametrize(("fail_on", "expected_code"), [("error", 0), ("warning", 1)])
+@pytest.mark.parametrize("output_format", ["text", "json"])
+def test_exit_code(fail_on, expected_code, output_format):
+    assert run(fail_on, output_format) == expected_code
+```
+
+The extra check covers a direct comparison or a single-use local assigned
+before it in the test's outer suite. Calls, attributes and subscripts in the
+condition, computed alternatives and multiple reads stay out. A guarded
+outcome takes precedence so each test gets at most one branch finding.
 
 Enable `tests/echoed-expectation` to find tests that prove nothing: every
 outcome check compares a result with a configured mock return value, or reads

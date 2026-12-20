@@ -137,14 +137,36 @@ def test_tracked_and_dynamic_reasons_are_accepted(tmp_path: Path, source: str) -
 @pytest.mark.parametrize(
     "source",
     [
-        'import sys\nimport pytest\n\n@pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX signals")\ndef test_signals(): ...\n',
-        'import pytest\n\nHAS_NUMPY = False\n\n@pytest.mark.skipif(not HAS_NUMPY, reason="needs numpy")\ndef test_array(): ...\n',
-        'import pytest\n\n@pytest.mark.xfail(strict=True, reason="rounds half to even")\ndef test_round(): ...\n',
-        'import sys\nimport pytest\n\ndef test_signals():\n    if sys.platform == "win32":\n        pytest.skip("needs POSIX signals")\n',
-        'import pytest\n\ntry:\n    import numpy\nexcept ImportError:\n    pytest.skip("needs numpy", allow_module_level=True)\n',
-        'import unittest\nimport sys\n\n@unittest.skipIf(sys.platform == "win32", "needs POSIX signals")\ndef test_signals(): ...\n',
-        'import pytest\n\nnumpy = pytest.importorskip("numpy")\n',
-        "def test_skip_name(skip):\n    assert skip\n",
+        pytest.param(
+            'import sys\nimport pytest\n\n@pytest.mark.skipif(sys.platform == "win32", reason="needs POSIX signals")\ndef test_signals(): ...\n',
+            id="platform-mark",
+        ),
+        pytest.param(
+            'import pytest\n\nHAS_NUMPY = False\n\n@pytest.mark.skipif(not HAS_NUMPY, reason="needs numpy")\ndef test_array(): ...\n',
+            id="feature-mark",
+        ),
+        pytest.param(
+            'import pytest\n\n@pytest.mark.xfail(strict=True, reason="rounds half to even")\ndef test_round(): ...\n',
+            id="strict-xfail",
+        ),
+        pytest.param(
+            'import sys\nimport pytest\n\ndef test_signals():\n    if sys.platform == "win32":\n        pytest.skip("needs POSIX signals")\n',
+            id="runtime-skip",
+        ),
+        pytest.param(
+            'import pytest\n\ntry:\n    import numpy\nexcept ImportError:\n    pytest.skip("needs numpy", allow_module_level=True)\n',
+            id="module-skip",
+        ),
+        pytest.param(
+            'import unittest\nimport sys\n\n@unittest.skipIf(sys.platform == "win32", "needs POSIX signals")\ndef test_signals(): ...\n',
+            id="unittest-decorator",
+        ),
+        pytest.param(
+            'import pytest\n\nnumpy = pytest.importorskip("numpy")\n', id="importorskip"
+        ),
+        pytest.param(
+            "def test_skip_name(skip):\n    assert skip\n", id="unrelated-name"
+        ),
     ],
 )
 def test_environment_limits_with_a_reason_are_accepted(

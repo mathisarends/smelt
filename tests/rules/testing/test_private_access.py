@@ -48,8 +48,14 @@ def test_private_production_access(tmp_path: Path, source: str, flagged: bool) -
 @pytest.mark.parametrize(
     "source",
     [
-        "from app.service import (\n    _first as first,  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n    _second as second,\n)\n",
-        "import app._first as first, \\\n    app._second as second  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n",
+        pytest.param(
+            "from app.service import (\n    _first as first,  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n    _second as second,\n)\n",
+            id="parenthesized-from-import",
+        ),
+        pytest.param(
+            "import app._first as first, \\\n    app._second as second  # smelt: ignore[tests/private-access] -- Deliberate parser boundary test.\n",
+            id="continued-import",
+        ),
     ],
 )
 def test_multiline_import_exceptions_cover_only_the_named_alias(
@@ -351,15 +357,33 @@ def test_instances_from_helpers_new_public_attributes_and_patch_names(
 @pytest.mark.parametrize(
     "body",
     [
-        "def _either(flag):\n    if flag:\n        return Browser()\n    return object()\n"
-        "def test_run():\n    _either(True)._closed",
-        "import functools\n@functools.cache\ndef _cached():\n    return Browser()\n"
-        "def test_run():\n    _cached()._closed",
-        "def test_run():\n    Browser().tabs.inner._secret",
-        "import app.browser\ndef test_run(monkeypatch):\n    monkeypatch.setattr(app.browser, '_TIMEOUT', 0.01)",
-        "def test_run():\n    setattr(Browser(), '_closed', True)",
-        "def test_run(monkeypatch, thing):\n    monkeypatch.setattr(thing, '_closed', True)",
-        "def test_run():\n    Browser.__new__(object)._closed",
+        pytest.param(
+            "def _either(flag):\n    if flag:\n        return Browser()\n    return object()\n"
+            "def test_run():\n    _either(True)._closed",
+            id="ambiguous-return",
+        ),
+        pytest.param(
+            "import functools\n@functools.cache\ndef _cached():\n    return Browser()\n"
+            "def test_run():\n    _cached()._closed",
+            id="cached-helper",
+        ),
+        pytest.param(
+            "def test_run():\n    Browser().tabs.inner._secret", id="nested-attribute"
+        ),
+        pytest.param(
+            "import app.browser\ndef test_run(monkeypatch):\n    monkeypatch.setattr(app.browser, '_TIMEOUT', 0.01)",
+            id="module-patch",
+        ),
+        pytest.param(
+            "def test_run():\n    setattr(Browser(), '_closed', True)", id="setattr"
+        ),
+        pytest.param(
+            "def test_run(monkeypatch, thing):\n    monkeypatch.setattr(thing, '_closed', True)",
+            id="unknown-target",
+        ),
+        pytest.param(
+            "def test_run():\n    Browser.__new__(object)._closed", id="explicit-new"
+        ),
     ],
 )
 def test_ambiguous_helpers_deep_chains_and_constant_patches_are_excluded(

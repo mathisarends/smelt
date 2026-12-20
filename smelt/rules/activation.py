@@ -233,6 +233,16 @@ POLICIES = {
         "tests.forbidden_mock_paths contains test path patterns.",
         lambda config: bool(config.tests.forbidden_mock_paths),
     ),
+    "tests/missing-case-id": PolicyActivation(
+        "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
+        lambda config: config.tests.max_string_length is not None,
+        required=False,
+    ),
+    "tests/parameter-dependent-branch": PolicyActivation(
+        "rules.tests/parameter-dependent-branch.expected_values configures conditional expectations.",
+        lambda config: config.tests.expected_values is not None,
+        required=False,
+    ),
     "tests/inline-cleanup": PolicyActivation(
         "rules.tests/inline-cleanup.repeated_cleanup selects review of repeated lifecycle code.",
         lambda config: config.tests.repeated_cleanup is not None,

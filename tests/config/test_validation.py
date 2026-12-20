@@ -59,45 +59,102 @@ class TestPackageContracts:
     @pytest.mark.parametrize(
         "spec",
         [
-            {"match": "gateway.*", "required": ["api", "core.models"]},
-            {"match": "gateway", "public": ["."]},
-            {"match": "gateway", "public": []},
-            {"match": "*.*", "public": ["api.**", "commands.*"]},
-            {"match": "gateway", "imports": {"style": "absolute"}},
-            {
-                "match": "gateway",
-                "imports": {"style": "relative", "max_relative_level": 2},
-            },
-            {"match": "gateway", "min_imports_to_bundle": 3},
-            {"match": "gateway", "module_docstrings": "forbid"},
-            {"match": "gateway", "future_annotations": "when-needed"},
-            {"match": "gateway", "private_modules": "forbid"},
-            {"match": "gateway", "private_modules": "allow"},
-            {
-                "match": "gateway",
-                "ordering": {},
-                "rules": {"layout/definition-order": "error"},
-            },
-            {
-                "match": "gateway",
-                "rules": {"idioms/bundled-instance-assignment": "error"},
-            },
-            {
-                "match": "gateway",
-                "rules": {"idioms/bundled-instance-assignment": "off"},
-            },
-            {"match": "gateway", "type_dispatch": {}},
-            {"match": "gateway", "type_dispatch": {"style": "allow"}},
-            {"match": "gateway", "bases": {"pydantic.BaseModel": "gateway.Model"}},
-            {"match": "gateway", "bases": {}},
-            {"match": "gateway", "errors": {"base": "gateway.errors.GatewayError"}},
-            {"match": "gateway", "errors": {"base": "app.E", "allow": ["TypeError"]}},
-            {"match": "gateway", "errors": {}},
-            {
-                "match": "gateway",
-                "ordering": {},
-                "rules": {"layout/definition-order": "off"},
-            },
+            pytest.param(
+                {"match": "gateway.*", "required": ["api", "core.models"]},
+                id="required-submodules",
+            ),
+            pytest.param(
+                {"match": "gateway", "public": ["."]}, id="package-root-public"
+            ),
+            pytest.param({"match": "gateway", "public": []}, id="no-public-modules"),
+            pytest.param(
+                {"match": "*.*", "public": ["api.**", "commands.*"]},
+                id="public-wildcards",
+            ),
+            pytest.param(
+                {"match": "gateway", "imports": {"style": "absolute"}},
+                id="absolute-imports",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "imports": {"style": "relative", "max_relative_level": 2},
+                },
+                id="bounded-relative-imports",
+            ),
+            pytest.param(
+                {"match": "gateway", "min_imports_to_bundle": 3}, id="bundle-threshold"
+            ),
+            pytest.param(
+                {"match": "gateway", "module_docstrings": "forbid"},
+                id="forbid-docstrings",
+            ),
+            pytest.param(
+                {"match": "gateway", "future_annotations": "when-needed"},
+                id="conditional-future-annotations",
+            ),
+            pytest.param(
+                {"match": "gateway", "private_modules": "forbid"},
+                id="forbid-private-modules",
+            ),
+            pytest.param(
+                {"match": "gateway", "private_modules": "allow"},
+                id="allow-private-modules",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "ordering": {},
+                    "rules": {"layout/definition-order": "error"},
+                },
+                id="enforce-ordering",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "rules": {"idioms/bundled-instance-assignment": "error"},
+                },
+                id="enforce-bundled-assignment",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "rules": {"idioms/bundled-instance-assignment": "off"},
+                },
+                id="disable-bundled-assignment",
+            ),
+            pytest.param(
+                {"match": "gateway", "type_dispatch": {}}, id="default-type-dispatch"
+            ),
+            pytest.param(
+                {"match": "gateway", "type_dispatch": {"style": "allow"}},
+                id="allow-type-dispatch",
+            ),
+            pytest.param(
+                {"match": "gateway", "bases": {"pydantic.BaseModel": "gateway.Model"}},
+                id="replace-base",
+            ),
+            pytest.param({"match": "gateway", "bases": {}}, id="clear-bases"),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "gateway.errors.GatewayError"}},
+                id="error-base",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "errors": {"base": "app.E", "allow": ["TypeError"]},
+                },
+                id="allowed-exception",
+            ),
+            pytest.param({"match": "gateway", "errors": {}}, id="clear-errors"),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "ordering": {},
+                    "rules": {"layout/definition-order": "off"},
+                },
+                id="disable-ordering",
+            ),
         ],
     )
     def test_valid_contracts(self, spec: dict[str, object]) -> None:
@@ -108,51 +165,124 @@ class TestPackageContracts:
     @pytest.mark.parametrize(
         "spec",
         [
-            {"match": "gateway"},
-            {"match": "gateway.**", "public": []},
-            {"match": "gateway.prefix*", "public": []},
-            {"match": "gateway", "required": ["../api"]},
-            {"match": "gateway", "required": ["api.py/"]},
-            {"match": "gateway", "required": ["api.*"]},
-            {"match": "gateway", "public": ["api.*impl"]},
-            {"match": "gateway", "public": [""]},
-            {"match": "gateway", "public": ["/api"]},
-            {"match": "other", "public": []},
-            {"match": "gateway", "imports": {"style": "sometimes"}},
-            {
-                "match": "gateway",
-                "rules": {"idioms/bundled-instance-assignment": "sometimes"},
-            },
-            {"match": "gateway", "type_dispatch": {"style": "sometimes"}},
-            {"match": "gateway", "type_dispatch": {"min_branches": 1}},
-            {"match": "gateway", "imports": {"max_relative_level": 0}},
-            {"match": "gateway", "min_imports_to_bundle": 1},
-            {"match": "gateway", "module_docstrings": "sometimes"},
-            {"match": "gateway", "future_annotations": "always"},
-            {"match": "gateway", "private_modules": "sometimes"},
-            {"match": "gateway", "bases": {"BaseModel": "gateway.Model"}},
-            {"match": "gateway", "bases": {"pydantic.BaseModel": "gateway..Model"}},
-            {"match": "gateway", "bases": {"gateway.Model": "gateway.Model"}},
-            {"match": "gateway", "errors": {"base": "GatewayError"}},
-            {"match": "gateway", "errors": {"base": "app..Error"}},
-            {"match": "gateway", "errors": {"base": "app.E", "allow": ["Nope"]}},
-            {"match": "gateway", "errors": {"base": "app.E", "allow": ["len"]}},
-            {"match": "gateway", "errors": {"base": "app.E", "raise": "x"}},
-            {
-                "match": "gateway",
-                "ordering": {"module": ["public", "private"]},
-                "rules": {"layout/definition-order": "error"},
-            },
-            {
-                "match": "gateway",
-                "ordering": {"class": ["init", "public", "private"]},
-                "rules": {"layout/definition-order": "error"},
-            },
-            {
-                "match": "gateway",
-                "ordering": {"fix": "unsafe"},
-                "rules": {"layout/definition-order": "error"},
-            },
+            pytest.param({"match": "gateway"}, id="match-only"),
+            pytest.param({"match": "gateway.**", "public": []}, id="recursive-match"),
+            pytest.param(
+                {"match": "gateway.prefix*", "public": []}, id="partial-wildcard"
+            ),
+            pytest.param(
+                {"match": "gateway", "required": ["../api"]}, id="parent-module"
+            ),
+            pytest.param({"match": "gateway", "required": ["api.py/"]}, id="file-path"),
+            pytest.param(
+                {"match": "gateway", "required": ["api.*"]}, id="required-wildcard"
+            ),
+            pytest.param(
+                {"match": "gateway", "public": ["api.*impl"]},
+                id="partial-public-wildcard",
+            ),
+            pytest.param(
+                {"match": "gateway", "public": [""]}, id="blank-public-module"
+            ),
+            pytest.param(
+                {"match": "gateway", "public": ["/api"]}, id="absolute-public-module"
+            ),
+            pytest.param({"match": "other", "public": []}, id="outside-root"),
+            pytest.param(
+                {"match": "gateway", "imports": {"style": "sometimes"}},
+                id="unknown-import-style",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "rules": {"idioms/bundled-instance-assignment": "sometimes"},
+                },
+                id="unknown-rule-severity",
+            ),
+            pytest.param(
+                {"match": "gateway", "type_dispatch": {"style": "sometimes"}},
+                id="unknown-dispatch-style",
+            ),
+            pytest.param(
+                {"match": "gateway", "type_dispatch": {"min_branches": 1}},
+                id="single-dispatch-branch",
+            ),
+            pytest.param(
+                {"match": "gateway", "imports": {"max_relative_level": 0}},
+                id="zero-relative-level",
+            ),
+            pytest.param(
+                {"match": "gateway", "min_imports_to_bundle": 1},
+                id="single-import-bundle",
+            ),
+            pytest.param(
+                {"match": "gateway", "module_docstrings": "sometimes"},
+                id="unknown-docstring-policy",
+            ),
+            pytest.param(
+                {"match": "gateway", "future_annotations": "always"},
+                id="always-future-annotations",
+            ),
+            pytest.param(
+                {"match": "gateway", "private_modules": "sometimes"},
+                id="unknown-private-policy",
+            ),
+            pytest.param(
+                {"match": "gateway", "bases": {"BaseModel": "gateway.Model"}},
+                id="unqualified-base",
+            ),
+            pytest.param(
+                {"match": "gateway", "bases": {"pydantic.BaseModel": "gateway..Model"}},
+                id="malformed-replacement",
+            ),
+            pytest.param(
+                {"match": "gateway", "bases": {"gateway.Model": "gateway.Model"}},
+                id="identical-bases",
+            ),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "GatewayError"}},
+                id="unqualified-error",
+            ),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "app..Error"}},
+                id="malformed-error",
+            ),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "app.E", "allow": ["Nope"]}},
+                id="unknown-exception",
+            ),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "app.E", "allow": ["len"]}},
+                id="non-exception-builtin",
+            ),
+            pytest.param(
+                {"match": "gateway", "errors": {"base": "app.E", "raise": "x"}},
+                id="unknown-error-key",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "ordering": {"module": ["public", "private"]},
+                    "rules": {"layout/definition-order": "error"},
+                },
+                id="incomplete-module-order",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "ordering": {"class": ["init", "public", "private"]},
+                    "rules": {"layout/definition-order": "error"},
+                },
+                id="incomplete-class-order",
+            ),
+            pytest.param(
+                {
+                    "match": "gateway",
+                    "ordering": {"fix": "unsafe"},
+                    "rules": {"layout/definition-order": "error"},
+                },
+                id="unsafe-ordering-fix",
+            ),
         ],
     )
     def test_invalid_contracts_fail_explicitly(self, spec: dict[str, object]) -> None:
@@ -295,11 +425,15 @@ class TestCentralModules:
 @pytest.mark.parametrize(
     "policy",
     [
-        {"quality_exclude": [""]},
-        {"forbidden_mock_paths": ["../other/tests"]},
-        {"forbidden_mock_paths": ["C:/tests/**"]},
-        {"quality_exclude": ["/tests/**"]},
-        {"assertion_helpers": ["not a callable"]},
+        pytest.param({"quality_exclude": [""]}, id="empty-exclusion"),
+        pytest.param(
+            {"forbidden_mock_paths": ["../other/tests"]}, id="mock-parent-traversal"
+        ),
+        pytest.param({"forbidden_mock_paths": ["C:/tests/**"]}, id="mock-drive-path"),
+        pytest.param({"quality_exclude": ["/tests/**"]}, id="absolute-exclusion"),
+        pytest.param(
+            {"assertion_helpers": ["not a callable"]}, id="invalid-assertion-helper"
+        ),
     ],
 )
 def test_invalid_test_quality_policy_is_rejected(policy: dict[str, object]) -> None:

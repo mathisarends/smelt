@@ -91,14 +91,38 @@ def test_unproven_namespaces_include_evidence_for_agent_review(
 @pytest.mark.parametrize(
     "source",
     [
-        "import sdk as api\nclass Controller:\n    def __init__(self): self.api = api\n    def run(self): self.api.chat.completions.create()",
-        "from types import ModuleType as Module\nclass Controller:\n    def __init__(self, api: Module): self.api = api\n    def run(self): self.api.chat.completions.create()",
-        "from types import SimpleNamespace as NS\nclass Controller:\n    def __init__(self): self.api = NS(chat=NS(completions=NS()))\n    def run(self): self.api.chat.completions.create()",
-        "from dataclasses import dataclass as record\n@record\nclass State:\n    calls: list[str]\nclass Controller:\n    def __init__(self, state: State): self.state = state\n    def run(self): self.state.calls.append('run')",
-        "from dataclasses import dataclass\n@dataclass\nclass State:\n    path: str\nclass Controller:\n    state: 'State | None'\n    def run(self): self.state.path.removesuffix('.py').replace('/', '.')",
-        "from pathlib import Path\nclass Controller:\n    path: Path\n    def run(self): self.path.parent.mkdir(parents=True)",
-        "import subprocess as processes\nclass Controller:\n    def __init__(self): self.process = processes.Popen([])\n    def run(self): self.process.stdin.write(b'run')",
-        "from dataclasses import dataclass\nfrom functools import cached_property\n@dataclass\nclass State:\n    calls: list[str]\nclass Controller:\n    @cached_property\n    def state(self) -> State: ...\n    def run(self): self.state.calls.append('run')",
+        pytest.param(
+            "import sdk as api\nclass Controller:\n    def __init__(self): self.api = api\n    def run(self): self.api.chat.completions.create()",
+            id="imported-module",
+        ),
+        pytest.param(
+            "from types import ModuleType as Module\nclass Controller:\n    def __init__(self, api: Module): self.api = api\n    def run(self): self.api.chat.completions.create()",
+            id="module-annotation",
+        ),
+        pytest.param(
+            "from types import SimpleNamespace as NS\nclass Controller:\n    def __init__(self): self.api = NS(chat=NS(completions=NS()))\n    def run(self): self.api.chat.completions.create()",
+            id="namespace-annotation",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass as record\n@record\nclass State:\n    calls: list[str]\nclass Controller:\n    def __init__(self, state: State): self.state = state\n    def run(self): self.state.calls.append('run')",
+            id="dataclass-collection",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass\nclass State:\n    path: str\nclass Controller:\n    state: 'State | None'\n    def run(self): self.state.path.removesuffix('.py').replace('/', '.')",
+            id="dataclass-string",
+        ),
+        pytest.param(
+            "from pathlib import Path\nclass Controller:\n    path: Path\n    def run(self): self.path.parent.mkdir(parents=True)",
+            id="path-parent",
+        ),
+        pytest.param(
+            "import subprocess as processes\nclass Controller:\n    def __init__(self): self.process = processes.Popen([])\n    def run(self): self.process.stdin.write(b'run')",
+            id="subprocess-stream",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\nfrom functools import cached_property\n@dataclass\nclass State:\n    calls: list[str]\nclass Controller:\n    @cached_property\n    def state(self) -> State: ...\n    def run(self): self.state.calls.append('run')",
+            id="cached-property",
+        ),
     ],
 )
 def test_statically_evidenced_namespaces_and_value_apis_are_allowed(
@@ -110,17 +134,50 @@ def test_statically_evidenced_namespaces_and_value_apis_are_allowed(
 @pytest.mark.parametrize(
     "source",
     [
-        "class Controller:\n    def run(self): self.api.chat.completions.create()",
-        "class Service:\n    calls: list[str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.calls.append('run')",
-        "from dataclasses import dataclass\nclass Service: pass\n@dataclass\nclass State:\n    service: Service\nclass Controller:\n    state: State\n    def run(self): self.state.service.run()",
-        "from types import SimpleNamespace as NS\nclass Service: pass\nclass Controller:\n    def __init__(self): self.api = NS(service=Service())\n    def run(self): self.api.service.run()",
-        "import sdk as api\napi = object()\nclass Controller:\n    def __init__(self): self.api = api\n    def run(self): self.api.chat.run()",
-        "import sdk as api\nclass Controller:\n    def __init__(self, api): self.api = api\n    def run(self): self.api.chat.run()",
-        "import sdk as api\nclass Controller:\n    def __init__(self):\n        api = service\n        self.api = api\n    def run(self): self.api.chat.run()",
-        "import sdk as api\nclass Controller:\n    def __init__(self): self.api = api\n    def change(self, service): self.api = service\n    def run(self): self.api.chat.run()",
-        "from types import SimpleNamespace as NS\nclass Controller:\n    def __init__(self, NS): self.api = NS(chat=NS())\n    def run(self): self.api.chat.run()",
-        "from types import ModuleType\nclass Controller:\n    @staticmethod\n    def prepare(other): other.api: ModuleType\n    def run(self): self.api.chat.run()",
-        "import sdk as api\nclass Controller:\n    def __init__(self):\n        self = other\n        self.api = api\n    def run(self): self.api.chat.run()",
+        pytest.param(
+            "class Controller:\n    def run(self): self.api.chat.completions.create()",
+            id="unknown-receiver",
+        ),
+        pytest.param(
+            "class Service:\n    calls: list[str]\nclass Controller:\n    def __init__(self, service: Service): self.service = service\n    def run(self): self.service.calls.append('run')",
+            id="service-collection",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\nclass Service: pass\n@dataclass\nclass State:\n    service: Service\nclass Controller:\n    state: State\n    def run(self): self.state.service.run()",
+            id="nested-service",
+        ),
+        pytest.param(
+            "from types import SimpleNamespace as NS\nclass Service: pass\nclass Controller:\n    def __init__(self): self.api = NS(service=Service())\n    def run(self): self.api.service.run()",
+            id="namespace-service",
+        ),
+        pytest.param(
+            "import sdk as api\napi = object()\nclass Controller:\n    def __init__(self): self.api = api\n    def run(self): self.api.chat.run()",
+            id="rebound-import",
+        ),
+        pytest.param(
+            "import sdk as api\nclass Controller:\n    def __init__(self, api): self.api = api\n    def run(self): self.api.chat.run()",
+            id="shadowing-parameter",
+        ),
+        pytest.param(
+            "import sdk as api\nclass Controller:\n    def __init__(self):\n        api = service\n        self.api = api\n    def run(self): self.api.chat.run()",
+            id="local-rebinding",
+        ),
+        pytest.param(
+            "import sdk as api\nclass Controller:\n    def __init__(self): self.api = api\n    def change(self, service): self.api = service\n    def run(self): self.api.chat.run()",
+            id="reassigned-attribute",
+        ),
+        pytest.param(
+            "from types import SimpleNamespace as NS\nclass Controller:\n    def __init__(self, NS): self.api = NS(chat=NS())\n    def run(self): self.api.chat.run()",
+            id="overwritten-namespace",
+        ),
+        pytest.param(
+            "from types import ModuleType\nclass Controller:\n    @staticmethod\n    def prepare(other): other.api: ModuleType\n    def run(self): self.api.chat.run()",
+            id="other-receiver",
+        ),
+        pytest.param(
+            "import sdk as api\nclass Controller:\n    def __init__(self):\n        self = other\n        self.api = api\n    def run(self): self.api.chat.run()",
+            id="rebound-self",
+        ),
     ],
 )
 def test_namespace_spelling_services_shadowing_and_rebinding_do_not_exempt_calls(
@@ -222,38 +279,41 @@ def test_nested_arguments_are_checked_without_duplicate_receiver_findings(
 
 
 @pytest.mark.parametrize(
-    ("expression", "depth"),
+    ("expression", "depth", "expected_findings"),
     [
-        ("self.platform.browser.input.motor()", 3),
-        ("self.browser.input.motor().aim().finish()", 2),
-        ("wrap(self.browser.input.motor())", 2),
-        ("self.browser.input.motor(width=self.options.values.read())", 2),
+        pytest.param("self.platform.browser.input.motor()", 3, 1, id="deep-chain"),
+        pytest.param(
+            "self.browser.input.motor().aim().finish()", 2, 1, id="fluent-call"
+        ),
+        pytest.param("wrap(self.browser.input.motor())", 2, 1, id="wrapped-call"),
+        pytest.param(
+            "self.browser.input.motor(width=self.options.values.read())",
+            2,
+            2,
+            id="nested-keyword",
+        ),
     ],
 )
 def test_deeper_chains_wrappers_and_keyword_arguments(
-    tmp_path: Path, expression: str, depth: int
+    tmp_path: Path, expression: str, depth: int, expected_findings: int
 ) -> None:
     source = f"class Controller:\n    def run(self):\n        {expression}"
     found = violations(_project(tmp_path, source), OPTIONS)
-    assert len(found) == (2 if "width=" in expression else 1)
+    assert len(found) == expected_findings
     assert found[0].expected is not None
     assert found[0].expected["stored_depth"] == depth
 
 
-@pytest.mark.parametrize(
-    "selection",
-    ["complexity/excess-attribute-depth"],
-)
-def test_explicit_selection_enables_the_opt_in_hint(
-    tmp_path: Path, selection: str
-) -> None:
+def test_explicit_selection_enables_the_opt_in_hint(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "class Controller:\n    def run(self):\n        self.browser.input.motor()",
         BASE_CONFIG,
     )
     assert violations(root) == []
-    [finding] = violations(root, CheckOptions(select=(selection,)))
+    [finding] = violations(
+        root, CheckOptions(select=("complexity/excess-attribute-depth",))
+    )
     assert finding.severity.value == "hint"
 
 

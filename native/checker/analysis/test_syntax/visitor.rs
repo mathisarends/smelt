@@ -162,7 +162,7 @@ impl<'a, 's> TestVisitor<'a, 's> {
         helpers: &'s HashMap<usize, &'a StmtFunctionDef>,
         fixtures_only: bool,
     ) -> Self {
-        let env: Env<'a> = ["all", "range", "tuple"]
+        let env: Env<'a> = ["all", "any", "range", "tuple"]
             .into_iter()
             .map(|name| (name, Arc::new(Binding::symbol(&format!("builtins.{name}")))))
             .collect();
@@ -215,6 +215,10 @@ impl<'a, 's> TestVisitor<'a, 's> {
 
     pub fn visit_module(&mut self) {
         let parsed = self.result.parsed;
+        // A test can see a module-level replacement defined after its body.
+        if local_names(&statements(&parsed.module().body)).contains("any") {
+            self.env_mut().remove("any");
+        }
         for statement in &parsed.module().body {
             self.visit_statement(statement);
         }
@@ -1326,6 +1330,12 @@ impl<'a, 's> TestVisitor<'a, 's> {
                 name
             };
             let has_fixture = self.fixtures.contains_key(key);
+            if collected
+                && (has_fixture || name == "request")
+                && let Some(test) = self.current_test()
+            {
+                test.fixture_setup = true;
+            }
             let written = argument.annotation();
             let annotation = written.and_then(|item| annotation_target(item, self.env()));
             if injected && let Some(binding) = self.fixtures.get(key).cloned() {

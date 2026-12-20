@@ -334,6 +334,8 @@ pub struct TestPolicy {
     pub timeout_helpers: Vec<String>,
     /// What a quarantine reason must match, such as an issue reference (tests/missing-skip-reason).
     pub skip_reason_pattern: String,
+    pub expected_values: bool,
+    pub max_string_length: Option<usize>,
     pub repeated_cleanup_min_tests: Option<usize>,
     pub polling_loops: bool,
     pub exception_loops: bool,
@@ -361,6 +363,8 @@ impl TestPolicy {
                 .as_str()
                 .unwrap_or(DEFAULT_SKIP_REASON_PATTERN)
                 .to_owned(),
+            expected_values: tests["expected_values"].as_bool().unwrap_or(false),
+            max_string_length: limit(&tests["max_string_length"]),
             repeated_cleanup_min_tests: limit(&tests["repeated_cleanup"]["min_tests"]),
             polling_loops: tests["polling_loops"].as_bool().unwrap_or(false),
             exception_loops: tests["exception_loops"].as_bool().unwrap_or(false),

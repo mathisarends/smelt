@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-@pytest.mark.parametrize("scoped", [False, True])
+@pytest.mark.parametrize(("scoped", "expected_groups"), [(False, 2), (True, 3)])
 def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
-    tmp_path: Path, scoped: bool
+    tmp_path: Path, scoped: bool, expected_groups: int
 ) -> None:
     path = tmp_path / "debt.json"
     items = [
@@ -58,7 +58,7 @@ def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
     debt.write(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data["version"] == 3
-    assert len(data["violations"]) == (3 if scoped else 2)
+    assert len(data["violations"]) == expected_groups
     [duplicates] = [
         item for item in data["violations"] if item["fingerprints"] == ["same", "same"]
     ]
@@ -72,10 +72,26 @@ def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
 @pytest.mark.parametrize(
     "group",
     [
-        {"rule": "api/missing-facade-export", "fingerprints": []},
-        {"rule": "api/missing-facade-export", "fingerprints": [7]},
-        {"rule": "api/missing-facade-export", "fingerprints": ["ok"], "unknown": True},
-        {"rule": "api/missing-facade-export", "fingerprint": "singular"},
+        pytest.param(
+            {"rule": "api/missing-facade-export", "fingerprints": []},
+            id="empty-fingerprints",
+        ),
+        pytest.param(
+            {"rule": "api/missing-facade-export", "fingerprints": [7]},
+            id="numeric-fingerprint",
+        ),
+        pytest.param(
+            {
+                "rule": "api/missing-facade-export",
+                "fingerprints": ["ok"],
+                "unknown": True,
+            },
+            id="unknown-key",
+        ),
+        pytest.param(
+            {"rule": "api/missing-facade-export", "fingerprint": "singular"},
+            id="singular-fingerprint",
+        ),
     ],
 )
 def test_malformed_grouped_baselines_fail_with_file_context(
@@ -88,10 +104,11 @@ def test_malformed_grouped_baselines_fail_with_file_context(
 
 
 @pytest.mark.parametrize(
-    "code", ["api/missing-facade-export", "layout/definition-order"]
+    ("code", "expected_fingerprints"),
+    [("api/missing-facade-export", 3), ("layout/definition-order", 2)],
 )
 def test_grouped_edges_detect_replacement_and_prune_without_accepting_it(
-    tmp_path: Path, code: str
+    tmp_path: Path, code: str, expected_fingerprints: int
 ) -> None:
     if code == "api/missing-facade-export":
         config = "architecture:\n  packages:\n    api: {match: app.api, min_importers_to_export: 2}\n"
@@ -127,9 +144,7 @@ def test_grouped_edges_detect_replacement_and_prune_without_accepting_it(
     debt.write(root / "debt.json")
     data = json.loads((root / "debt.json").read_text(encoding="utf-8"))
     assert len(data["violations"]) == 1
-    assert len(data["violations"][0]["fingerprints"]) == (
-        3 if code == "api/missing-facade-export" else 2
-    )
+    assert len(data["violations"][0]["fingerprints"]) == expected_fingerprints
     assert check(root, options).report.violations == []
     write_project(root, changed)
     current = check(root, options)
@@ -232,9 +247,9 @@ def test_constructor_baseline_does_not_hide_an_added_decision(tmp_path: Path) ->
     assert finding.expected["count"] == 2
 
 
-@pytest.mark.parametrize("change", ["append", "replace"])
+@pytest.mark.parametrize(("change", "expected_count"), [("append", 3), ("replace", 2)])
 def test_private_definition_baseline_does_not_hide_new_names(
-    tmp_path: Path, change: str
+    tmp_path: Path, change: str, expected_count: int
 ) -> None:
     source = "class _First: pass\nclass _Second: pass\n"
     root = write_project(
@@ -261,7 +276,7 @@ def test_private_definition_baseline_does_not_hide_new_names(
     assert finding.code == "complexity/excess-private-definitions"
     assert finding.expected is not None
     assert "class:_Added" in finding.expected["definition_edges"]
-    assert finding.expected["count"] == (3 if change == "append" else 2)
+    assert finding.expected["count"] == expected_count
 
 
 def test_identical_optional_occurrences_keep_their_multiplicity(tmp_path: Path) -> None:

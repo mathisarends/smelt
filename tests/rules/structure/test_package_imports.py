@@ -262,7 +262,7 @@ def test_non_direct_reexport_chains_are_not_inferred(tmp_path: Path) -> None:
     root = _project(tmp_path, exports="from .api import Snapshot\n")
     write_project(root, {"app/observation/api.py": "from .models import Snapshot\n"})
     found = violations(root, OPTIONS)
-    assert not any(finding.path == "app/client.py" for finding in found)
+    assert "app/client.py" not in [finding.path for finding in found]
 
 
 @pytest.mark.parametrize("setting", ["include", "ignore"])
@@ -286,10 +286,9 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-@pytest.mark.parametrize("name", ["api/prefer-facade-import"])
-def test_explicit_settings_enable_the_rule(tmp_path: Path, name: str) -> None:
+def test_explicit_settings_enable_the_rule(tmp_path: Path) -> None:
     [finding] = violations(
-        _project(tmp_path, config=CONFIG + f"rules: {{{name}: hint}}")
+        _project(tmp_path, config=CONFIG + "rules: {api/prefer-facade-import: hint}")
     )
     assert finding.code == "api/prefer-facade-import"
 

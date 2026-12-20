@@ -118,10 +118,19 @@ def test_reviews_both_constructor_methods(tmp_path: Path, method: str) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        "self.value = value if value is not None else default()",
-        "self.value = validate(value)",
-        "def normalize():\n            if value:\n                for x in value:\n                    raise ValueError(x)\n        self.value = normalize()",
-        "class Nested:\n            if value:\n                for x in value:\n                    raise ValueError(x)\n        self.value = Nested()",
+        pytest.param(
+            "self.value = value if value is not None else default()",
+            id="conditional-default",
+        ),
+        pytest.param("self.value = validate(value)", id="validation-call"),
+        pytest.param(
+            "def normalize():\n            if value:\n                for x in value:\n                    raise ValueError(x)\n        self.value = normalize()",
+            id="nested-function",
+        ),
+        pytest.param(
+            "class Nested:\n            if value:\n                for x in value:\n                    raise ValueError(x)\n        self.value = Nested()",
+            id="nested-class",
+        ),
     ],
 )
 def test_accepts_fallback_guard_helper_and_nested_scopes(

@@ -195,6 +195,61 @@ def test_repository_house_policy_activates_every_rule_it_names(
     assert outcome.report.configuration_diagnostics == []
 
 
+def test_house_policy_warns_about_ambiguous_pytest_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(_POLICIES))
+    at_limit = ["a" * 100, "b" * 100]
+    over_limit = ["a" * 101, "b" * 101]
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                extends: pkg:house_policy/base.yml
+                project: {root_packages: [app], test_roots: [tests]}
+                """,
+            "app/__init__.py": "",
+            "tests/test_values.py": f"""
+                from datetime import date
+
+                import pytest
+
+                @pytest.mark.parametrize("value", {at_limit!r})
+                def test_short_values(value):
+                    assert len(value) == 100
+
+                @pytest.mark.parametrize("value", {over_limit!r})
+                def test_long_values(value):
+                    assert len(value) == 101
+
+                @pytest.mark.parametrize("month", [1])
+                def test_january(month):
+                    assert date(2026, month, 1).month == 1
+
+                @pytest.mark.parametrize("month", [1, 2])
+                def test_weekday(month):
+                    assert date(2026, month, 1).weekday() == (3 if month == 1 else 6)
+
+                def test_invalid_months():
+                    with pytest.raises(ValueError):
+                        date(2026, 0, 1)
+                    with pytest.raises(ValueError):
+                        date(2026, 13, 1)
+                """,
+        },
+    )
+
+    findings = check(tmp_path).report.violations
+
+    assert [(item.code, item.severity.value) for item in findings] == [
+        ("tests/missing-case-id", "warning"),
+        ("tests/redundant-parametrization", "warning"),
+        ("tests/parameter-dependent-branch", "warning"),
+        ("tests/bundled-exception-cases", "warning"),
+    ]
+
+
 def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -80,6 +80,8 @@ class RuleOverride(FrozenInputModel):
     min_modules: int | None = Field(default=None, ge=2)
     repeated_cleanup: RepeatedCleanup | None = None
     polling_loops: bool | None = None
+    expected_values: bool | None = None
+    max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
     max: int | None = Field(
         default=None,
@@ -112,6 +114,8 @@ class RuleOverride(FrozenInputModel):
                 self.min_modules,
                 self.repeated_cleanup,
                 self.polling_loops,
+                self.expected_values,
+                self.max_string_length,
                 self.exception_loops,
             )
         ):
@@ -755,6 +759,8 @@ class StructureConfig(_ProjectStyle, RuleLimits):
 
 
 TEST_PARAMETERS = {
+    "expected_values": ("tests/parameter-dependent-branch", "expected_values"),
+    "max_string_length": ("tests/missing-case-id", "max_string_length"),
     "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
     "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
     "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
@@ -789,6 +795,8 @@ class TestsConfig(FrozenInputModel):
         description="Group tests/inline-cleanup by repeated resource lifecycle instead of reporting each inline cleanup.",
     )
     polling_loops: bool | None = None
+    expected_values: bool | None = None
+    max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
 
     layout: Literal["mirror", "none"] = Field(

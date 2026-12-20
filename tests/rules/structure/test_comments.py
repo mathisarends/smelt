@@ -140,8 +140,14 @@ def test_required_module_docstring_is_reported_with_a_better_docstring_hint(
 @pytest.mark.parametrize(
     "source",
     [
-        'from typing import Protocol\n\nclass Store(Protocol):\n    def save_order(self, order):\n        """Save the order."""\n',
-        'from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def save_order(self, order):\n        """Save the order."""\n',
+        pytest.param(
+            'from typing import Protocol\n\nclass Store(Protocol):\n    def save_order(self, order):\n        """Save the order."""\n',
+            id="protocol",
+        ),
+        pytest.param(
+            'from abc import ABC, abstractmethod\n\nclass Store(ABC):\n    @abstractmethod\n    def save_order(self, order):\n        """Save the order."""\n',
+            id="abstract-method",
+        ),
     ],
 )
 def test_required_interface_docstring_points_to_a_better_docstring(

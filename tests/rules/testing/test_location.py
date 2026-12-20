@@ -32,7 +32,11 @@ def _mirror(tmp_path: Path, tests: dict[str, str], options: str = "") -> Path:
 
 class TestMirrorLayout:
     @pytest.mark.parametrize(
-        "test_roots", [["tests", "tests/unit"], ["tests/unit", "tests"]]
+        "test_roots",
+        [
+            pytest.param(["tests", "tests/unit"], id="parent-first"),
+            pytest.param(["tests/unit", "tests"], id="child-first"),
+        ],
     )
     def test_overlapping_roots_use_the_most_specific_root(
         self, tmp_path: Path, test_roots: list[str]

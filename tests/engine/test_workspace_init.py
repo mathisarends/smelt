@@ -35,7 +35,7 @@ def test_workspace_fixture_keeps_one_graph_with_member_architectures(
         outcome.context.model.part_for("api.features.orders.application.service").layers
     ) == {"domain", "application"}
     visibility = check(root, CheckOptions(select=("visibility",))).report.violations
-    assert not any(finding.member == "packages/core" for finding in visibility)
+    assert "packages/core" not in [finding.member for finding in visibility]
 
 
 def test_init_writes_shared_root_and_independent_member_drafts(
@@ -181,13 +181,16 @@ def test_init_checks_all_outputs_before_writing(
     assert (root / "services/api/smelt.yml").read_bytes() == before
 
 
-@pytest.mark.parametrize("clash", [False, True])
+@pytest.mark.parametrize(
+    ("clash", "expected_layout"), [(False, "mirror"), (True, "none")]
+)
 def test_workspace_init_drafts_mirror_and_defers_incomplete_layers(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     *,
     clash: bool,
+    expected_layout: str,
 ) -> None:
     second = "sync" if clash else "launch"
     root = write_project(
@@ -208,7 +211,7 @@ def test_workspace_init_drafts_mirror_and_defers_incomplete_layers(
     assert main(["init"]) == 0
     output = capsys.readouterr().out
     config = load_config(root / "smelt.yml").config
-    assert config.tests.layout == ("none" if clash else "mirror")
+    assert config.tests.layout == expected_layout
     assert ("mirror not enabled because pytest" in output) is clash
     assert ("apps/worker/tests/jobs/test_sync.py" in output) is clash
     assert ("apps/runner/tests/adapters/test_sync.py" in output) is clash

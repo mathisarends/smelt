@@ -26,6 +26,22 @@ The base sets the comment conventions below, rule severities and limits. Each
 project still declares its own project roots, layers, packages and test layout,
 and an entry in its own `style` or `rules` replaces the base entry.
 
+## Pytest cases
+
+The shared policy reports four test conventions as warnings. With
+`smelt check --fail-on warning`, these findings fail the check.
+
+- `tests/missing-case-id` asks for scenario names when at least two unnamed
+  rows contain only containers. Single-column strings and bytes longer than
+  100 characters or bytes also qualify. Use `pytest.param(..., id="empty")`.
+- `tests/redundant-parametrization` flags a single fixed scalar that can be
+  moved into the test.
+- `tests/parameter-dependent-branch` also checks conditional literal
+  expectations (`expected_values: true`). Put each expected value beside
+  its input and keep independent parameters separate.
+- `tests/bundled-exception-cases` asks for separate cases when a series of
+  independent `pytest.raises` blocks would stop at the first failure.
+
 ## Comments and docstrings
 
 | Kept | Reported |

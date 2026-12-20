@@ -106,10 +106,21 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 @pytest.mark.parametrize(
     "args",
     [
-        ("--select", "modeling/prefer-error-name", "--verbose"),
-        ("--select", "modeling/prefer-error-name", "--format", "concise"),
-        ("--select", "modeling/prefer-error-name,typing/prefer-unquoted-annotations"),
-        ("--select", "modeling"),
+        pytest.param(
+            ("--select", "modeling/prefer-error-name", "--verbose"), id="verbose"
+        ),
+        pytest.param(
+            ("--select", "modeling/prefer-error-name", "--format", "concise"),
+            id="concise",
+        ),
+        pytest.param(
+            (
+                "--select",
+                "modeling/prefer-error-name,typing/prefer-unquoted-annotations",
+            ),
+            id="multiple-rules",
+        ),
+        pytest.param(("--select", "modeling"), id="whole-family"),
     ],
 )
 def test_other_selections_and_verbose_keep_the_finding_report(
@@ -305,6 +316,40 @@ def test_native_check_agrees_with_python_on_skip_reason_patterns(
     assert code == exit_code
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
     assert fell_back == (exit_code == 2)
+
+
+def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    source = (
+        "def test_export(paths):\n    assert any(p.suffix == '.csv' for p in paths)\n"
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                "tests: {quality_exclude: ['tests/excluded/**']}\n"
+                "rules: {tests/opaque-assertion: hint}\n"
+            ),
+            "app/__init__.py": "",
+            "tests/test_export.py": source,
+            "tests/excluded/test_export.py": source,
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert code == 0
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [finding] = json.loads(report)["violations"]
+    assert finding["rule"] == "tests/opaque-assertion"
+    assert finding["path"] == "tests/test_export.py"
+    assert finding["severity"] == "hint"
+    assert (finding["line"], finding["column"]) == (2, 5)
+    assert finding["fix"] is None
+    assert b".csv" not in report
 
 
 def test_document_budgets_have_the_same_native_and_python_report(
@@ -635,7 +680,14 @@ def test_native_staged_check_writes_the_python_report(
     assert not fell_back
 
 
-@pytest.mark.parametrize("scope", [("--changed",), ("--staged",), ("app/orders",)])
+@pytest.mark.parametrize(
+    "scope",
+    [
+        pytest.param(("--changed",), id="changed"),
+        pytest.param(("--staged",), id="staged"),
+        pytest.param(("app/orders",), id="path-filter"),
+    ],
+)
 def test_partial_checks_leave_allowances_unassessed(
     tmp_path: Path, scope: tuple[str, ...]
 ) -> None:

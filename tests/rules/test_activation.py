@@ -55,27 +55,31 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
 @pytest.mark.parametrize(
     ("extra", "expected"),
     [
-        (
+        pytest.param(
             {"architecture": {"layers": {"domain": {"path": "domain"}}}},
             {"architecture/forbidden-layer-dependency"},
+            id="layers",
         ),
-        (
+        pytest.param(
             {"architecture": {"features": {"root": "app.features"}}},
             {"architecture/cross-feature-import"},
+            id="features",
         ),
-        (
+        pytest.param(
             {
                 "architecture": {
                     "layers": {"domain": {"path": "domain", "third_party": "deny"}}
                 }
             },
             {"architecture/forbidden-layer-dependency"},
+            id="deny-third-party",
         ),
-        (
+        pytest.param(
             {"architecture": {"importers": {"yaml": {"only": []}}}},
             {"architecture/forbidden-importer"},
+            id="restricted-importer",
         ),
-        (
+        pytest.param(
             {
                 "architecture": {
                     "optional_imports": {
@@ -84,12 +88,14 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
                 }
             },
             {"architecture/eager-optional-import"},
+            id="optional-imports",
         ),
-        (
+        pytest.param(
             {"architecture": {"shared": ["app.shared"]}},
             {"architecture/shared-imports-feature"},
+            id="shared-modules",
         ),
-        (
+        pytest.param(
             {
                 "architecture": {
                     "layers": {"infrastructure": {"modules": ["app.platform"]}}
@@ -99,89 +105,135 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
                 "architecture/forbidden-layer-dependency",
                 "architecture/shared-imports-feature",
             },
+            id="layers-with-shared-modules",
         ),
-        (
+        pytest.param(
             {"architecture": {"composition_root": ["app.main"]}},
             {"architecture/composition-root-leak"},
+            id="composition-root",
         ),
-        (
+        pytest.param(
             {"architecture": {"wiring": ["app.di"]}},
             {"architecture/composition-root-leak"},
+            id="wiring",
         ),
-        ({"style": {"forbidden_names": ["utils"]}}, {"layout/module-name-convention"}),
-        (
+        pytest.param(
+            {"style": {"forbidden_names": ["utils"]}},
+            {"layout/module-name-convention"},
+            id="forbidden-names",
+        ),
+        pytest.param(
             {"style": {"module_import_exemptions": []}},
             {"complexity/excess-module-imports"},
+            id="module-import-exemptions",
         ),
-        (
+        pytest.param(
             {"style": {"file_naming": {"yaml_extension": "yaml"}}},
             {"layout/file-name-convention"},
+            id="yaml-extension",
         ),
-        (
+        pytest.param(
             {"style": {"file_naming": {"compose_basename": "compose"}}},
             {"layout/file-name-convention"},
+            id="compose-filename",
         ),
-        (
+        pytest.param(
             {"project": {"workspace": "uv", "workspace_layout": "src"}},
             {
                 "architecture/undeclared-member-dependency",
                 "layout/workspace-layout-convention",
             },
+            id="workspace-layout",
         ),
-        (
+        pytest.param(
             {"rules": {"architecture/uncovered-source": "error"}},
             {"architecture/uncovered-source"},
+            id="uncovered-source",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/inline-cleanup": {"repeated_cleanup": {}}}},
             {"tests/inline-cleanup"},
+            id="repeated-cleanup",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/unbounded-wait": {"polling_loops": True}}},
             {"tests/unbounded-wait"},
+            id="polling-loops",
         ),
-        (
+        pytest.param(
+            {"rules": {"tests/missing-case-id": {"max_string_length": 100}}},
+            {"tests/missing-case-id"},
+            id="case-id-length",
+        ),
+        pytest.param(
+            {"rules": {"tests/parameter-dependent-branch": {"expected_values": True}}},
+            {"tests/parameter-dependent-branch"},
+            id="conditional-expectations",
+        ),
+        pytest.param(
+            {"tests": {"layout": "mirror"}},
+            {"tests/misplaced-test"},
+            id="mirror-layout",
+        ),
+        pytest.param(
             {"rules": {"tests/independent-case-loop": {"exception_loops": True}}},
             {"tests/independent-case-loop"},
+            id="exception-loops",
         ),
-        ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
-        ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
-        (
+        pytest.param(
+            {"rules": {"tests/private-access": "error"}},
+            {"tests/private-access"},
+            id="private-access",
+        ),
+        pytest.param(
             {"tests": {"forbidden_mock_paths": ["tests/domain/**"]}},
             {"tests/forbidden-mock"},
+            id="forbidden-mocks",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/string-patch-target": "error"}},
             {"tests/string-patch-target"},
+            id="string-patch",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/excess-patches": {"severity": "error", "max": 0}}},
             {"tests/excess-patches"},
+            id="patch-limit",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/missing-outcome-check": "warning"}},
             {"tests/missing-outcome-check"},
+            id="missing-outcome",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/vacuous-assertion": "warning"}},
             {"tests/vacuous-assertion"},
+            id="vacuous-assertion",
         ),
-        ({"rules": {"tests/unbounded-wait": "warning"}}, {"tests/unbounded-wait"}),
-        (
+        pytest.param(
+            {"rules": {"tests/unbounded-wait": "warning"}},
+            {"tests/unbounded-wait"},
+            id="unbounded-wait",
+        ),
+        pytest.param(
             {"rules": {"tests/independent-case-loop": "hint"}},
             {"tests/independent-case-loop"},
+            id="independent-loop",
         ),
-        (
+        pytest.param(
             {"rules": {"tests/missing-await-assertion": "warning"}},
             {"tests/missing-await-assertion"},
+            id="missing-await",
         ),
-        (
+        pytest.param(
             {"rules": {"visibility/prefer-private-symbol": "warning"}},
             {"visibility/prefer-private-symbol"},
+            id="private-symbol",
         ),
-        (
+        pytest.param(
             {"rules": {"complexity/excess-attribute-depth": "hint"}},
             {"complexity/excess-attribute-depth"},
+            id="attribute-depth",
         ),
     ],
 )
@@ -194,59 +246,100 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
 @pytest.mark.parametrize(
     ("policy", "expected"),
     [
-        ({"public": []}, {"api/forbidden-module-import"}),
-        (
+        pytest.param(
+            {"public": []}, {"api/forbidden-module-import"}, id="empty-public-api"
+        ),
+        pytest.param(
             {"public": ["."], "symbols": {".": {"app.consumer": []}}},
             {
                 "api/forbidden-module-import",
                 "api/missing-required-module",
                 "api/forbidden-symbol-import",
             },
+            id="symbol-contract",
         ),
-        (
+        pytest.param(
             {"public": ["."]},
             {"api/forbidden-module-import", "api/missing-required-module"},
+            id="public-root",
         ),
-        ({"required": ["api"]}, {"api/missing-required-module"}),
-        ({"min_imports_to_bundle": 3}, {"api/excess-package-import-paths"}),
-        (
+        pytest.param(
+            {"required": ["api"]}, {"api/missing-required-module"}, id="required-module"
+        ),
+        pytest.param(
+            {"min_imports_to_bundle": 3},
+            {"api/excess-package-import-paths"},
+            id="bundle-threshold",
+        ),
+        pytest.param(
             {"module_import_exemptions": ["facades"]},
             {"complexity/excess-module-imports"},
+            id="import-exemptions",
         ),
-        ({"min_importers_to_export": 3}, {"api/missing-facade-export"}),
-        ({"imports": {"style": "absolute"}}, {"layout/import-style-convention"}),
-        ({"module_docstrings": "forbid"}, {"layout/module-docstring-convention"}),
-        ({"future_annotations": "forbid"}, {"typing/forbidden-future-annotations"}),
-        (
+        pytest.param(
+            {"min_importers_to_export": 3},
+            {"api/missing-facade-export"},
+            id="export-threshold",
+        ),
+        pytest.param(
+            {"imports": {"style": "absolute"}},
+            {"layout/import-style-convention"},
+            id="absolute-imports",
+        ),
+        pytest.param(
+            {"module_docstrings": "forbid"},
+            {"layout/module-docstring-convention"},
+            id="forbid-docstrings",
+        ),
+        pytest.param(
+            {"future_annotations": "forbid"},
+            {"typing/forbidden-future-annotations"},
+            id="forbid-future",
+        ),
+        pytest.param(
             {"future_annotations": "when-needed"},
             {
                 "typing/forbidden-future-annotations",
                 "typing/redundant-future-annotations",
             },
+            id="conditional-future",
         ),
-        ({"private_modules": "forbid"}, {"layout/module-name-convention"}),
-        (
+        pytest.param(
+            {"private_modules": "forbid"},
+            {"layout/module-name-convention"},
+            id="forbid-private-modules",
+        ),
+        pytest.param(
             {"ordering": {}, "rules": {"layout/definition-order": "error"}},
             {"layout/definition-order"},
+            id="definition-order",
         ),
-        (
+        pytest.param(
             {"rules": {"idioms/bundled-instance-assignment": "error"}},
             {"idioms/bundled-instance-assignment"},
+            id="bundled-assignment",
         ),
-        ({"type_dispatch": {}}, {"idioms/prefer-match-type-dispatch"}),
-        (
+        pytest.param(
+            {"type_dispatch": {}},
+            {"idioms/prefer-match-type-dispatch"},
+            id="type-dispatch",
+        ),
+        pytest.param(
             {"rules": {"visibility/prefer-private-symbol": "warning"}},
             {"visibility/prefer-private-symbol"},
+            id="private-symbol",
         ),
-        (
+        pytest.param(
             {"rules": {"layout/misplaced-static-helper": "hint"}},
             {"layout/misplaced-static-helper"},
+            id="static-helper",
         ),
-        (
+        pytest.param(
             {"rules": {"complexity/excess-attribute-depth": "hint"}},
             {"complexity/excess-attribute-depth"},
+            id="attribute-depth",
         ),
-        (
+        pytest.param(
             {
                 "module_docstrings": "allow",
                 "future_annotations": "allow",
@@ -261,6 +354,7 @@ def test_a_project_policy_or_a_rules_entry_enables_its_rule(
                 },
             },
             set(),
+            id="permissive-settings",
         ),
     ],
 )
@@ -324,9 +418,12 @@ def test_a_single_rule_option_enables_its_rule(
 @pytest.mark.parametrize(
     "policy",
     [
-        {"ordering": {"fix": "off"}},
-        {"module_docstrings": "allow", "type_dispatch": {"style": "allow"}},
-        {"reexports": "allow"},
+        pytest.param({"ordering": {"fix": "off"}}, id="ordering-fix-only"),
+        pytest.param(
+            {"module_docstrings": "allow", "type_dispatch": {"style": "allow"}},
+            id="explicit-allow",
+        ),
+        pytest.param({"reexports": "allow"}, id="allow-reexports"),
     ],
 )
 def test_modifiers_and_allow_values_declare_no_policy(

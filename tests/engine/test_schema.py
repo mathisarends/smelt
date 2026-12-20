@@ -70,6 +70,8 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert schema["$defs"]["RuleOverride"]["anyOf"] == [
         {"required": ["max"]},
         {"required": ["min_keys"]},
+        {"required": ["expected_values"]},
+        {"required": ["max_string_length"]},
         {"required": ["reason_pattern"]},
         {"required": ["min_modules"]},
         {"required": ["repeated_cleanup"]},
@@ -140,4 +142,10 @@ def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
     assert "max" not in rules["complexity/excess-positional-parameters"]["properties"]
     assert rules["tests/inline-cleanup"]["properties"]["min_keys"] is False
     assert "repeated_cleanup" not in rules["tests/inline-cleanup"]["properties"]
+    branches = rules["tests/parameter-dependent-branch"]["properties"]
+    ids = rules["tests/missing-case-id"]["properties"]
+    assert "expected_values" not in branches
+    assert branches["max_string_length"] is False
+    assert "max_string_length" not in ids
+    assert ids["expected_values"] is False
     assert schema["BroadRuleSetting"]["anyOf"][1]["properties"]["min_keys"] is False

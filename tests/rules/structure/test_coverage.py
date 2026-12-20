@@ -437,9 +437,8 @@ class TestStrictCoverage:
         outcome = check(root)
 
         assert outcome.report.failed
-        assert any(
-            v.code == "architecture/uncovered-source" for v in outcome.report.violations
-        )
+        codes = [v.code for v in outcome.report.violations]
+        assert "architecture/uncovered-source" in codes
         assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
