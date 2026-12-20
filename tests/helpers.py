@@ -29,6 +29,7 @@ RULES_SINCE_V3 = frozenset(
         "modeling/parallel-mapping-fields",
         "modeling/prefer-str-enum-alias",
         "modeling/prefer-str-enum-dispatch",
+        "tests/bundled-exception-cases",
         "tests/echoed-expectation",
         "tests/elapsed-time-assertion",
         "tests/real-time-wait",
