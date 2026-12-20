@@ -71,19 +71,34 @@ def test_reports_public_method_forwarding_to_private_generator(
 @pytest.mark.parametrize(
     "methods",
     [
-        (FORWARD, TARGET),
-        (
-            'def events(self, run_id):\n    """Docs."""\n    return self._events(run_id)\n',
-            TARGET,
+        pytest.param((FORWARD, TARGET), id="positional"),
+        pytest.param(
+            (
+                'def events(self, run_id):\n    """Docs."""\n    return self._events(run_id)\n',
+                TARGET,
+            ),
+            id="documented",
         ),
-        ("def events(self, run_id):\n    return self._events(run_id=run_id)\n", TARGET),
-        (
-            "def events(self, *args, **kwargs):\n    return self._events(*args, **kwargs)\n",
-            "def _events(self, *args, **kwargs):\n    return args\n",
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self._events(run_id=run_id)\n",
+                TARGET,
+            ),
+            id="keyword",
         ),
-        (
-            "def events(self):\n    return self.__events()\n",
-            "def __events(self):\n    return 1\n",
+        pytest.param(
+            (
+                "def events(self, *args, **kwargs):\n    return self._events(*args, **kwargs)\n",
+                "def _events(self, *args, **kwargs):\n    return args\n",
+            ),
+            id="variadic",
+        ),
+        pytest.param(
+            (
+                "def events(self):\n    return self.__events()\n",
+                "def __events(self):\n    return 1\n",
+            ),
+            id="name-mangled",
         ),
     ],
 )
@@ -110,38 +125,80 @@ def test_reports_classes_without_external_bases(tmp_path: Path, header: str) -> 
 @pytest.mark.parametrize(
     "methods",
     [
-        (
-            "def events(self, run_id):\n    if not run_id:\n        raise ValueError(run_id)\n    return self._events(run_id)\n",
-            TARGET,
+        pytest.param(
+            (
+                "def events(self, run_id):\n    if not run_id:\n        raise ValueError(run_id)\n    return self._events(run_id)\n",
+                TARGET,
+            ),
+            id="validation",
         ),
-        (FORWARD, TARGET, "def again(self):\n    return self._events(1)\n"),
-        (FORWARD, TARGET, "def name(self):\n    return getattr(self, '_events')\n"),
-        (
-            "def events(self, run_id):\n    return self._events(run_id, 1)\n",
-            "def _events(self, run_id, limit):\n    return limit\n",
+        pytest.param(
+            (FORWARD, TARGET, "def again(self):\n    return self._events(1)\n"),
+            id="second-caller",
         ),
-        ("def events(self, run_id):\n    return self._events(str(run_id))\n", TARGET),
-        (
-            "def events(self, run_id):\n    return self._events(run_id)\n",
-            "def _events(self, other):\n    return other\n",
+        pytest.param(
+            (FORWARD, TARGET, "def name(self):\n    return getattr(self, '_events')\n"),
+            id="dynamic-lookup",
         ),
-        (
-            "def events(self, run_id):\n    return self._events(run_id)\n",
-            "def _events(self, *, run_id):\n    return run_id\n",
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self._events(run_id, 1)\n",
+                "def _events(self, run_id, limit):\n    return limit\n",
+            ),
+            id="extra-argument",
         ),
-        (
-            "@property\ndef events(self):\n    return self._events()\n",
-            "def _events(self):\n    return 1\n",
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self._events(str(run_id))\n",
+                TARGET,
+            ),
+            id="converted-argument",
         ),
-        (FORWARD, "@staticmethod\ndef _events(run_id):\n    return [run_id]\n"),
-        (
-            "def __iter__(self):\n    return self._iter()\n",
-            "def _iter(self):\n    yield 1\n",
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self._events(run_id)\n",
+                "def _events(self, other):\n    return other\n",
+            ),
+            id="renamed-parameter",
         ),
-        ("def events(self, run_id):\n    return self.source._events(run_id)\n", TARGET),
-        (
-            "def events(self, run_id):\n    return self.events_public(run_id)\n",
-            "def events_public(self, run_id):\n    return run_id\n",
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self._events(run_id)\n",
+                "def _events(self, *, run_id):\n    return run_id\n",
+            ),
+            id="keyword-only-target",
+        ),
+        pytest.param(
+            (
+                "@property\ndef events(self):\n    return self._events()\n",
+                "def _events(self):\n    return 1\n",
+            ),
+            id="property",
+        ),
+        pytest.param(
+            (FORWARD, "@staticmethod\ndef _events(run_id):\n    return [run_id]\n"),
+            id="static-target",
+        ),
+        pytest.param(
+            (
+                "def __iter__(self):\n    return self._iter()\n",
+                "def _iter(self):\n    yield 1\n",
+            ),
+            id="iterator",
+        ),
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self.source._events(run_id)\n",
+                TARGET,
+            ),
+            id="other-receiver",
+        ),
+        pytest.param(
+            (
+                "def events(self, run_id):\n    return self.events_public(run_id)\n",
+                "def events_public(self, run_id):\n    return run_id\n",
+            ),
+            id="public-target",
         ),
     ],
 )

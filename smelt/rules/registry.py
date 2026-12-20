@@ -179,6 +179,8 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.timing:RealTimeWait",
     "smelt.rules.testing.timing:ElapsedTimeAssertion",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
+    "smelt.rules.testing.cases:MissingCaseId",
+    "smelt.rules.testing.cases:RedundantParametrization",
     "smelt.rules.testing.expected_errors:BundledExceptionCases",
     "smelt.rules.testing.cases:ParameterDependentBranch",
     "smelt.rules.testing.cleanup:InlineTestCleanup",

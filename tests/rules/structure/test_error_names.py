@@ -153,9 +153,8 @@ def test_tests_are_outside_scope(tmp_path: Path) -> None:
     assert violations(root) == []
 
 
-@pytest.mark.parametrize("selector", ["modeling/prefer-error-name"])
 def test_default_is_off_and_explicit_selection_activates_the_rule(
-    tmp_path: Path, selector: str
+    tmp_path: Path,
 ) -> None:
     root = _project(
         tmp_path,
@@ -164,7 +163,9 @@ def test_default_is_off_and_explicit_selection_activates_the_rule(
     )
 
     assert violations(root) == []
-    assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
+    assert codes_at(
+        violations(root, CheckOptions(select=("modeling/prefer-error-name",)))
+    ) == [
         ("modeling/prefer-error-name", "app/exceptions.py", None),
         ("modeling/prefer-error-name", "app/exceptions.py", 1),
     ]

@@ -90,19 +90,55 @@ def test_reports_each_mutable_field_not_classvars_or_initvars(tmp_path: Path) ->
 @pytest.mark.parametrize(
     "source",
     [
-        "from dataclasses import dataclass\n@dataclass\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\n@dataclass(frozen=False)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\n@dataclass(frozen=FLAG)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\n@dataclass(frozen=True, **opts)\nclass C:\n    x: list[int]",
-        "class C:\n    x: list[int]",
-        "from custom import dataclass\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
-        "from . import dataclasses\n@dataclasses.dataclass(frozen=True)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\ndataclass = custom\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\nclass list: pass\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\nfrom custom import *\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
-        "from dataclasses import dataclass\ntype Items = list[int]\n@dataclass(frozen=True)\nclass C:\n    x: Items",
-        "from dataclasses import dataclass\n@dataclass(frozen=True)\nclass C[list]:\n    x: list[int]",
-        "def factory():\n    from dataclasses import dataclass\n    @dataclass(frozen=True)\n    class C:\n        x: list[int]",
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass\nclass C:\n    x: list[int]",
+            id="default-mutable",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass(frozen=False)\nclass C:\n    x: list[int]",
+            id="explicitly-mutable",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass(frozen=FLAG)\nclass C:\n    x: list[int]",
+            id="dynamic-frozen-flag",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass(frozen=True, **opts)\nclass C:\n    x: list[int]",
+            id="unpacked-options",
+        ),
+        pytest.param("class C:\n    x: list[int]", id="plain-class"),
+        pytest.param(
+            "from custom import dataclass\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
+            id="custom-decorator",
+        ),
+        pytest.param(
+            "from . import dataclasses\n@dataclasses.dataclass(frozen=True)\nclass C:\n    x: list[int]",
+            id="relative-import",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\ndataclass = custom\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
+            id="rebound-decorator",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\nclass list: pass\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
+            id="shadowed-list",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\nfrom custom import *\n@dataclass(frozen=True)\nclass C:\n    x: list[int]",
+            id="star-import",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\ntype Items = list[int]\n@dataclass(frozen=True)\nclass C:\n    x: Items",
+            id="type-alias",
+        ),
+        pytest.param(
+            "from dataclasses import dataclass\n@dataclass(frozen=True)\nclass C[list]:\n    x: list[int]",
+            id="generic-shadowing",
+        ),
+        pytest.param(
+            "def factory():\n    from dataclasses import dataclass\n    @dataclass(frozen=True)\n    class C:\n        x: list[int]",
+            id="local-dataclass",
+        ),
     ],
 )
 def test_skips_unfrozen_or_uncertain_declarations(tmp_path: Path, source: str) -> None:

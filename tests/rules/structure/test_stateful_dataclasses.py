@@ -149,25 +149,43 @@ def test_reports_mutations_of_self(
 @pytest.mark.parametrize(
     "source",
     [
-        "@dataclass(frozen=True)\nclass Point:\n    x: int\n\n"
-        "    def moved(self, dx: int) -> Point:\n"
-        "        return Point(self.x + dx)\n",
-        "@dataclass\nclass Span:\n    start: int\n    end: int = 0\n\n"
-        "    def __post_init__(self) -> None:\n"
-        "        self.end = max(self.end, self.start)\n",
-        "class Buffer:\n    def __init__(self) -> None:\n        self._lines: list[str] = []\n\n"
-        "    def push(self, line: str) -> None:\n        self._lines.append(line)\n",
-        "@dataclass\nclass Report:\n    lines: tuple[str, ...]\n    sink: object\n\n"
-        "    def render(self) -> list[str]:\n"
-        "        lines = list(self.lines)\n        lines.append('end')\n"
-        "        self.sink.update(lines)\n        return lines\n",
-        "@dataclass\nclass Registry:\n    names: list[str]\n\n"
-        "    @staticmethod\n    def build(self: Registry) -> None:\n"
-        "        self.names.append('x')\n\n"
-        "    @classmethod\n    def empty(cls) -> Registry:\n"
-        "        cls.names = []\n        return cls([])\n",
-        "@dataclass\nclass Node:\n    value: int\n\n"
-        "    def copy_to(self, other: Node) -> None:\n        other.value = self.value\n",
+        pytest.param(
+            "@dataclass(frozen=True)\nclass Point:\n    x: int\n\n"
+            "    def moved(self, dx: int) -> Point:\n"
+            "        return Point(self.x + dx)\n",
+            id="immutable-copy",
+        ),
+        pytest.param(
+            "@dataclass\nclass Span:\n    start: int\n    end: int = 0\n\n"
+            "    def __post_init__(self) -> None:\n"
+            "        self.end = max(self.end, self.start)\n",
+            id="post-init",
+        ),
+        pytest.param(
+            "class Buffer:\n    def __init__(self) -> None:\n        self._lines: list[str] = []\n\n"
+            "    def push(self, line: str) -> None:\n        self._lines.append(line)\n",
+            id="plain-class",
+        ),
+        pytest.param(
+            "@dataclass\nclass Report:\n    lines: tuple[str, ...]\n    sink: object\n\n"
+            "    def render(self) -> list[str]:\n"
+            "        lines = list(self.lines)\n        lines.append('end')\n"
+            "        self.sink.update(lines)\n        return lines\n",
+            id="local-mutation",
+        ),
+        pytest.param(
+            "@dataclass\nclass Registry:\n    names: list[str]\n\n"
+            "    @staticmethod\n    def build(self: Registry) -> None:\n"
+            "        self.names.append('x')\n\n"
+            "    @classmethod\n    def empty(cls) -> Registry:\n"
+            "        cls.names = []\n        return cls([])\n",
+            id="static-and-class-methods",
+        ),
+        pytest.param(
+            "@dataclass\nclass Node:\n    value: int\n\n"
+            "    def copy_to(self, other: Node) -> None:\n        other.value = self.value\n",
+            id="other-instance",
+        ),
     ],
 )
 def test_accepts_value_like_dataclasses(tmp_path: Path, source: str) -> None:

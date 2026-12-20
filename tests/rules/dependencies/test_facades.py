@@ -485,9 +485,9 @@ def test_invalid_export_policies_fail_clearly(tmp_path: Path, policy: str) -> No
         violations(root, OPTIONS)
 
 
-@pytest.mark.parametrize("threshold", [2, 4])
+@pytest.mark.parametrize(("threshold", "expected_findings"), [(2, 1), (4, 0)])
 def test_export_threshold_uses_the_exact_contract_once(
-    tmp_path: Path, threshold: int
+    tmp_path: Path, threshold: int, expected_findings: int
 ) -> None:
     config = (
         CONFIG.replace("match: app.browser", "match: app.*")
@@ -495,7 +495,7 @@ def test_export_threshold_uses_the_exact_contract_once(
     )
     root = _project(tmp_path, config=config)
     found = violations(root, OPTIONS)
-    assert len(found) == (1 if threshold == 2 else 0)
+    assert len(found) == expected_findings
     if found:
         assert found[0].expected is not None
         assert found[0].expected["contract"] == "exact"

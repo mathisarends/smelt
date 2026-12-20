@@ -229,16 +229,37 @@ def test_repeated_cleanup_groups_local_resources_at_the_first_test(
 @pytest.mark.parametrize(
     "neighbor",
     [
-        "",
-        "async def test_fixture(server):\n    try: assert server.ready\n    finally: await server.close()\n",
-        _frames(1)
-        .replace("stream_0", "different")
-        .replace("start_server", "open_socket"),
-        "async def test_lifecycle():\n    server = await start_server()\n    try: await server.read()\n    finally: await server.close()\n    assert server.closed\n",
-        "async def test_assertion():\n    server = await start_server()\n    try: await server.read()\n    finally: assert await server.close()\n",
-        "async def test_handled():\n    server = await start_server()\n    try: await server.read()\n    except TimeoutError: pass\n    finally: await server.close()\n",
-        "async def test_rebound():\n    server = await start_server()\n    try: server = other\n    finally: await server.close()\n",
-        "async def test_cancel():\n    server = await start_server()\n    try: await server.read()\n    finally:\n        server.cancel()\n        await server\n",
+        pytest.param("", id="no-neighbor"),
+        pytest.param(
+            "async def test_fixture(server):\n    try: assert server.ready\n    finally: await server.close()\n",
+            id="fixture-cleanup",
+        ),
+        pytest.param(
+            _frames(1)
+            .replace("stream_0", "different")
+            .replace("start_server", "open_socket"),
+            id="different-resource",
+        ),
+        pytest.param(
+            "async def test_lifecycle():\n    server = await start_server()\n    try: await server.read()\n    finally: await server.close()\n    assert server.closed\n",
+            id="post-cleanup-assertion",
+        ),
+        pytest.param(
+            "async def test_assertion():\n    server = await start_server()\n    try: await server.read()\n    finally: assert await server.close()\n",
+            id="cleanup-assertion",
+        ),
+        pytest.param(
+            "async def test_handled():\n    server = await start_server()\n    try: await server.read()\n    except TimeoutError: pass\n    finally: await server.close()\n",
+            id="handled-error",
+        ),
+        pytest.param(
+            "async def test_rebound():\n    server = await start_server()\n    try: server = other\n    finally: await server.close()\n",
+            id="reassigned-resource",
+        ),
+        pytest.param(
+            "async def test_cancel():\n    server = await start_server()\n    try: await server.read()\n    finally:\n        server.cancel()\n        await server\n",
+            id="task-cancellation",
+        ),
     ],
 )
 def test_two_frames_and_unrelated_cleanup_stay_quiet(

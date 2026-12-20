@@ -1,10 +1,11 @@
 //! Narrow candidates for independent literal test cases, never lifecycle replay,
 //! and branches of a parametrized test that depend only on its parameters.
 use super::outcomes::Evidence;
+use super::parametrization::parametrized_names;
 use super::{TestFunction, TestModule};
 use crate::checker::analysis::nodes::is_constant;
 use crate::checker::analysis::walk::{TreeNode, children, nodes_below};
-use ruff_python_ast::{Expr, ExprContext, ExprList, ExprTuple, Stmt, StmtFor};
+use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFor};
 use ruff_text_size::{Ranged, TextRange};
 use std::collections::{BTreeSet, HashSet};
 
@@ -142,7 +143,7 @@ pub fn parameter_branches<'a>(
     module: &TestModule<'a>,
     assertion_helpers: &[String],
 ) -> Vec<ParameterBranch<'a>> {
-    let mut names = parametrized_names(test);
+    let mut names = parametrized_names(test, false);
     for node in nodes_below(TreeNode::Statement(test.statement)) {
         if let TreeNode::Expression(Expr::Name(name)) = node
             && name.ctx != ExprContext::Load
@@ -173,59 +174,6 @@ pub fn parameter_branches<'a>(
         branch.guards_outcome = outcomes.iter().any(|item| guarded.contains_range(*item));
     }
     branches
-}
-
-/// Direct `pytest.mark.parametrize` argument names that the test also declares.
-pub fn parametrized_names<'a>(test: &TestFunction<'a>) -> HashSet<&'a str> {
-    let declared: HashSet<&str> = test
-        .node
-        .parameters
-        .iter_non_variadic_params()
-        .map(|item| item.parameter.name.as_str())
-        .collect();
-    let mut names = HashSet::new();
-    for decorator in &test.node.decorator_list {
-        let Expr::Call(call) = &decorator.expression else {
-            continue;
-        };
-        if test.call_name(&decorator.expression) != Some("pytest.mark.parametrize") {
-            continue;
-        }
-        let keyword = |name: &str| {
-            call.arguments
-                .keywords
-                .iter()
-                .find(|item| item.arg.as_ref().is_some_and(|arg| arg == name))
-                .map(|item| &item.value)
-        };
-        // An indirect parameter reaches the test as its fixture's value.
-        if keyword("indirect")
-            .is_some_and(|value| !matches!(value, Expr::BooleanLiteral(flag) if !flag.value))
-        {
-            continue;
-        }
-        let Some(argnames) = call.arguments.args.first().or_else(|| keyword("argnames")) else {
-            continue;
-        };
-        match argnames {
-            Expr::StringLiteral(text) => names.extend(
-                text.value
-                    .to_str()
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|name| !name.is_empty()),
-            ),
-            Expr::List(ExprList { elts, .. }) | Expr::Tuple(ExprTuple { elts, .. }) => {
-                names.extend(elts.iter().filter_map(|item| match item {
-                    Expr::StringLiteral(text) => Some(text.value.to_str()),
-                    _ => None,
-                }));
-            }
-            _ => {}
-        }
-    }
-    names.retain(|name| declared.contains(name));
-    names
 }
 
 fn collect_branches<'a>(
@@ -270,7 +218,10 @@ fn collect_nested<'a>(
 }
 
 /// The parameters a condition reads, when it reads no other name.
-fn parameters_read<'a>(condition: &'a Expr, names: &HashSet<&'a str>) -> Option<BTreeSet<&'a str>> {
+pub(super) fn parameters_read<'a>(
+    condition: &'a Expr,
+    names: &HashSet<&'a str>,
+) -> Option<BTreeSet<&'a str>> {
     let mut read = BTreeSet::new();
     for node in nodes_below(TreeNode::Expression(condition)) {
         if let TreeNode::Expression(Expr::Name(name)) = node {

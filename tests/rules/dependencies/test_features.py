@@ -594,15 +594,20 @@ def test_allowance_usage_follows_graph_and_is_read_only_by_default(
 @pytest.mark.parametrize(
     ("extra", "paths"),
     [
-        ({}, ("gw/features/voice",)),
-        ({"gw/features/voice/application/dynamic.py": "__import__(name)\n"}, ()),
-        (
+        pytest.param({}, ("gw/features/voice",), id="partial-selection"),
+        pytest.param(
+            {"gw/features/voice/application/dynamic.py": "__import__(name)\n"},
+            (),
+            id="dynamic-import",
+        ),
+        pytest.param(
             {
                 "gw/features/voice/application/missing.py": "import gw.features.billing.application.unknown\n"
             },
             (),
+            id="unresolved-import",
         ),
-        ({"gw/unclassified.py": "x = 1\n"}, ()),
+        pytest.param({"gw/unclassified.py": "x = 1\n"}, (), id="unclassified-module"),
     ],
 )
 def test_incomplete_analysis_cannot_establish_unused_allowance(

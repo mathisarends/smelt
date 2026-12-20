@@ -1,4 +1,5 @@
 //! tests/private-access to tests/nondeterministic-data, tests/echoed-expectation, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
+mod cases;
 pub(in crate::checker) mod doubles;
 mod exceptions;
 pub(in crate::checker) mod fixtures;
@@ -7,9 +8,9 @@ mod timing;
 
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
-    StubKind, TestModule, call_only_async_mocks, echoed_expectations, helper_outcome_review,
-    independent_case_loops, inline_cleanups, parameter_branches, repeated_cleanup,
-    stubbed_subjects, unbounded_waits, vacuous_outcomes,
+    CaseReview, StubKind, TestModule, call_only_async_mocks, echoed_expectations,
+    helper_outcome_review, independent_case_loops, inline_cleanups, parameter_branches,
+    repeated_cleanup, stubbed_subjects, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::config::TestPolicy;
@@ -23,7 +24,7 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 21] = [
+pub const TEST_RULES: [&str; 23] = [
     "tests/private-access",
     "tests/forbidden-mock",
     "tests/string-patch-target",
@@ -40,6 +41,8 @@ pub const TEST_RULES: [&str; 21] = [
     "tests/missing-mock-spec",
     "tests/stubbed-subject",
     "tests/fixture-shadowing",
+    "tests/missing-case-id",
+    "tests/redundant-parametrization",
     "tests/parameter-dependent-branch",
     "tests/inline-cleanup",
     "tests/echoed-expectation",
@@ -190,6 +193,13 @@ pub fn check(
         "tests/missing-skip-reason" => untracked_skips(&report, project),
         "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report, project),
         "tests/stubbed-subject" => stubbed(&report),
+        "tests/missing-case-id" => cases::review(
+            &report,
+            CaseReview::MissingId {
+                max_string_length: project.policy.max_string_length,
+            },
+        ),
+        "tests/redundant-parametrization" => cases::review(&report, CaseReview::Redundant),
         "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),
         "tests/inline-cleanup" => match project.policy.repeated_cleanup_min_tests {
             Some(minimum) => repeated_cleanups(&report, minimum),
@@ -662,6 +672,11 @@ fn parameter_dependent_branches(
     for test in &module.tests {
         let branches = parameter_branches(test, module, &project.policy.assertion_helpers);
         let Some(first) = branches.iter().find(|branch| branch.guards_outcome) else {
+            if project.policy.expected_values
+                && let Some(finding) = cases::expected_values(report, test)
+            {
+                found.push(finding);
+            }
             continue;
         };
         let parameters: BTreeSet<&str> = branches

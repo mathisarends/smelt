@@ -279,3 +279,40 @@ def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
         "  architecture/forbidden-layer-dependency  From layer application, import only domain;"
         in rendered
     )
+
+
+@pytest.mark.parametrize(
+    ("setting", "instruction"),
+    [
+        pytest.param(
+            "hint",
+            "Keep one scenario per parametrized test and pass expectations as parameters",
+            id="default",
+        ),
+        pytest.param(
+            "{expected_values: true}",
+            "Run the same checks for every case and pass conditional expected values beside their inputs",
+            id="expected-values",
+        ),
+    ],
+)
+def test_case_guide_describes_the_enabled_review(
+    tmp_path: Path, setting: str, instruction: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"""
+                version: 4
+                project: {{root_packages: [app]}}
+                rules:
+                  tests/parameter-dependent-branch: {setting}
+                  tests/missing-case-id: {{max_string_length: 80}}
+            """,
+            **SOURCES,
+        },
+    )
+    instructions = _instructions(_guide(root, "tests/test_values.py"), tests=True)
+    assert instructions["tests/parameter-dependent-branch"] == instruction
+    assert "80 characters or bytes" in instructions["tests/missing-case-id"]
+    assert "tests/redundant-parametrization" not in instructions

@@ -237,7 +237,14 @@ def test_show_missing_baseline_is_empty_and_does_not_enable_debt(
     assert not (tmp_path / ".smelt").exists()
 
 
-@pytest.mark.parametrize("args", [["--show", "--prune"], ["app"], ["--format", "json"]])
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param(["--show", "--prune"], id="show-with-prune"),
+        pytest.param(["app"], id="positional-path"),
+        pytest.param(["--format", "json"], id="unsupported-format"),
+    ],
+)
 def test_invalid_inspection_arguments_never_write_debt(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

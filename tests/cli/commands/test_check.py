@@ -106,10 +106,21 @@ def test_one_selected_rule_reports_its_brief_and_grouped_findings(
 @pytest.mark.parametrize(
     "args",
     [
-        ("--select", "modeling/prefer-error-name", "--verbose"),
-        ("--select", "modeling/prefer-error-name", "--format", "concise"),
-        ("--select", "modeling/prefer-error-name,typing/prefer-unquoted-annotations"),
-        ("--select", "modeling"),
+        pytest.param(
+            ("--select", "modeling/prefer-error-name", "--verbose"), id="verbose"
+        ),
+        pytest.param(
+            ("--select", "modeling/prefer-error-name", "--format", "concise"),
+            id="concise",
+        ),
+        pytest.param(
+            (
+                "--select",
+                "modeling/prefer-error-name,typing/prefer-unquoted-annotations",
+            ),
+            id="multiple-rules",
+        ),
+        pytest.param(("--select", "modeling"), id="whole-family"),
     ],
 )
 def test_other_selections_and_verbose_keep_the_finding_report(
@@ -635,7 +646,14 @@ def test_native_staged_check_writes_the_python_report(
     assert not fell_back
 
 
-@pytest.mark.parametrize("scope", [("--changed",), ("--staged",), ("app/orders",)])
+@pytest.mark.parametrize(
+    "scope",
+    [
+        pytest.param(("--changed",), id="changed"),
+        pytest.param(("--staged",), id="staged"),
+        pytest.param(("app/orders",), id="path-filter"),
+    ],
+)
 def test_partial_checks_leave_allowances_unassessed(
     tmp_path: Path, scope: tuple[str, ...]
 ) -> None:

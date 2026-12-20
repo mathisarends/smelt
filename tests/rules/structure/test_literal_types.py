@@ -324,15 +324,29 @@ def test_keeps_literals_with_other_value_sets(tmp_path: Path, orders: str) -> No
 @pytest.mark.parametrize(
     "sides",
     [
-        'from enum import Enum\nclass OrderSide(Enum):\n    BUY = "buy"\n    SELL = "sell"\n',
-        'class OrderSide:\n    BUY = "buy"\n    SELL = "sell"\n',
-        'from enum import StrEnum\nclass OrderSide(StrEnum):\n    BUY = "buy"\n',
-        "from enum import StrEnum\nclass OrderSide(StrEnum):\n"
-        '    BUY = "buy"\n    SELL = "sell"\n    HOLD = label()\n',
-        "from enum import StrEnum, auto\nclass OrderSide(StrEnum):\n"
-        "    def _generate_next_value_(name, start, count, last_values):\n"
-        "        return name.upper()\n"
-        "    BUY = auto()\n    SELL = auto()\n",
+        pytest.param(
+            'from enum import Enum\nclass OrderSide(Enum):\n    BUY = "buy"\n    SELL = "sell"\n',
+            id="plain-enum",
+        ),
+        pytest.param(
+            'class OrderSide:\n    BUY = "buy"\n    SELL = "sell"\n', id="plain-class"
+        ),
+        pytest.param(
+            'from enum import StrEnum\nclass OrderSide(StrEnum):\n    BUY = "buy"\n',
+            id="missing-member",
+        ),
+        pytest.param(
+            "from enum import StrEnum\nclass OrderSide(StrEnum):\n"
+            '    BUY = "buy"\n    SELL = "sell"\n    HOLD = label()\n',
+            id="computed-value",
+        ),
+        pytest.param(
+            "from enum import StrEnum, auto\nclass OrderSide(StrEnum):\n"
+            "    def _generate_next_value_(name, start, count, last_values):\n"
+            "        return name.upper()\n"
+            "    BUY = auto()\n    SELL = auto()\n",
+            id="custom-auto",
+        ),
     ],
 )
 def test_keeps_literals_without_a_matching_string_enum(

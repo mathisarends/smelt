@@ -543,7 +543,9 @@ class TestCheckCommand:
         assert "tests/test_smoke.py:1:1 tests/missing-outcome-check" in out
         assert "Expected" not in out
 
-    @pytest.mark.parametrize("fail_on", ["error", "warning"])
+    @pytest.mark.parametrize(
+        ("fail_on", "expected_exit_code"), [("error", 0), ("warning", 1)]
+    )
     @pytest.mark.parametrize(
         "output_format", ["json", "sarif", "github", "text", "concise"]
     )
@@ -553,6 +555,7 @@ class TestCheckCommand:
         cyclic_layer_policy: Path,
         *,
         fail_on: str,
+        expected_exit_code: int,
         output_format: str,
     ) -> None:
         code, out, err = _run(
@@ -567,7 +570,7 @@ class TestCheckCommand:
             "--select",
             "meta/unused-suppression",
         )
-        assert code == (0 if fail_on == "error" else 1)
+        assert code == expected_exit_code
         assert "cyclic may_depend_on" in out
         assert not err
 
@@ -1269,7 +1272,13 @@ class TestCheckCommand:
             in _run(capsys, "check", "app/application")[1]
         )
 
-    @pytest.mark.parametrize("args", [("check",), ("config", "show")])
+    @pytest.mark.parametrize(
+        "args",
+        [
+            pytest.param(("check",), id="check"),
+            pytest.param(("config", "show"), id="config-show"),
+        ],
+    )
     def test_config_option_after_subcommand(
         self,
         capsys: pytest.CaptureFixture[str],
@@ -1517,7 +1526,9 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 137
+        assert len(set(codes)) == len(codes) == 139
+        assert "tests/missing-case-id" in codes
+        assert "tests/redundant-parametrization" in codes
         assert "docs/excess-document-words" in codes
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))

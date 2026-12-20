@@ -17,7 +17,14 @@ from smelt.config.architecture import (
 
 class TestFeaturesConfig:
     @pytest.mark.parametrize(
-        "spec", [{}, {"root": "app.features", "pattern": "app.{feature}"}]
+        "spec",
+        [
+            pytest.param({}, id="neither-root-nor-pattern"),
+            pytest.param(
+                {"root": "app.features", "pattern": "app.{feature}"},
+                id="both-root-and-pattern",
+            ),
+        ],
     )
     def test_exactly_one_of_root_or_pattern_is_required(
         self, spec: dict[str, str]

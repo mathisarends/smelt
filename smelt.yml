@@ -225,13 +225,15 @@ rules:
   tests/independent-case-loop: warning
   tests/inline-cleanup: warning
   tests/missing-await-assertion: warning
+  tests/missing-case-id: {severity: warning, max_string_length: 100}
   tests/missing-mock-spec: warning
   tests/missing-outcome-check: warning
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
-  tests/parameter-dependent-branch: warning
+  tests/parameter-dependent-branch: {severity: warning, expected_values: true}
   tests/private-access: error
   tests/real-time-wait: warning
+  tests/redundant-parametrization: warning
   tests/string-patch-target: error
   tests/stubbed-subject: warning
   tests/unbounded-wait: error

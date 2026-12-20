@@ -137,11 +137,26 @@ def test_follows_project_bases_and_reexports(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        "from pydantic import BaseModel\nclass Settings(BaseModel):\n    port: int = 80\n",
-        "from elsewhere import BaseSettings\nclass Settings(BaseSettings):\n    port: int = 80\n",
-        "from pydantic_settings import BaseSettings\nBaseSettings = object\nclass Settings(BaseSettings):\n    port: int = 80\n",
-        "from pydantic_settings import BaseSettings\nfrom other import *\nclass Settings(BaseSettings):\n    port: int = 80\n",
-        "class BaseSettings: ...\nclass Settings(BaseSettings):\n    port: int = 80\n",
+        pytest.param(
+            "from pydantic import BaseModel\nclass Settings(BaseModel):\n    port: int = 80\n",
+            id="base-model",
+        ),
+        pytest.param(
+            "from elsewhere import BaseSettings\nclass Settings(BaseSettings):\n    port: int = 80\n",
+            id="unrelated-settings",
+        ),
+        pytest.param(
+            "from pydantic_settings import BaseSettings\nBaseSettings = object\nclass Settings(BaseSettings):\n    port: int = 80\n",
+            id="rebound-base",
+        ),
+        pytest.param(
+            "from pydantic_settings import BaseSettings\nfrom other import *\nclass Settings(BaseSettings):\n    port: int = 80\n",
+            id="wildcard-import",
+        ),
+        pytest.param(
+            "class BaseSettings: ...\nclass Settings(BaseSettings):\n    port: int = 80\n",
+            id="local-base",
+        ),
     ],
 )
 def test_keeps_other_models_and_uncertain_bindings(tmp_path: Path, source: str) -> None:
