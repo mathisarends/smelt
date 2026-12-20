@@ -67,7 +67,8 @@ Version 3 files still work. For older files, see the [version 3 migration](docs/
 | Check the project | `smelt check --fail-on warning` |
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged --fail-on warning` |
-| Get the rules for a file before writing it | `smelt context src/shop/application/refunds.py --guide` |
+| Plan an edit | `smelt context src/shop/application/refunds.py` |
+| Browse rule families | `smelt rules` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |

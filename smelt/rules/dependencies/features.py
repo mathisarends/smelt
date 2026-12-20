@@ -16,6 +16,7 @@ class CrossFeatureImport(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A feature imports another feature outside the allowed layer pairs.",
         rationale=(
             "Features are independent slices. Direct imports between them couple release "
@@ -54,6 +55,7 @@ class SharedImportsFeature(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
+        before_edit=True,
         summary=("A shared or central module imports a feature module."),
         rationale=(
             "Shared code and central layers such as a platform package are importable by "

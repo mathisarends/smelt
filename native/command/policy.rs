@@ -577,6 +577,22 @@ impl<'a> Policy<'a> {
         Ok(codes)
     }
 
+    /// Why an explicitly requested single rule could not run, even if a
+    /// separate mandatory coverage check did run.
+    pub fn skip_reason(&self, code: &str, active: &[(&Rule, Severity)]) -> Option<&'static str> {
+        let rule = self.catalog.by_code(code)?;
+        if !active.iter().any(|(item, _)| item.code == code) {
+            return Some(if self.global_value(rule).as_deref() == Some("off") {
+                "disabled"
+            } else {
+                "ignored"
+            });
+        }
+        (Activation::of(code).is_some_and(|activation| activation.required)
+            && !self.declared.iter().any(|policy| policy.code == code))
+        .then_some("missing_policy")
+    }
+
     /// `_resolve_active_rules`: each active rule with its severity.
     pub fn active(
         &self,

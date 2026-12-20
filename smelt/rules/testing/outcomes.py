@@ -11,6 +11,7 @@ class TestWithoutOutcomeCheck(Rule):
     default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A collected test has no recognized explicit outcome assertion.",
         rationale=(
             "A test that merely calls production code can pass when its result is wrong. This opt-in syntactic check accepts assert (except literal assert True), pytest.raises/warns/deprecated_call, unittest.TestCase assertions, known Mock/AsyncMock interaction assertion methods, awaited typed Event.wait observations bounded by wait_for or timeout contexts that raise on expiry, and configured qualified helpers. A move_on_after scope or a configured timeout helper alone does not establish outcome evidence. Mock receivers come from recognized constructors, aliases, patch results or explicit fixture annotations, never arbitrary assert_* method names. It also follows one direct call to an unambiguous, undecorated, non-generator helper in the same file, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Uncalled definitions, unexecuted coroutines, imported helper bodies, fixture execution, callbacks and further helper calls are not inferred. Possibly swallowed helper assertions supply no evidence; known raising timeout contexts retain it. It neither proves assertions execute nor judges their strength; a frozen scheduler clock can also defeat a timeout. Positive validation/smoke tests can be intentional exceptions."

@@ -263,6 +263,7 @@ _SINGLE: dict[str, Any] = {
         "tests/missing-skip-reason": {"reason_pattern": "#[0-9]+"},
         "tests/duplicate-test-double": {"min_modules": 2},
         "tests/unbounded-wait": {"polling_loops": True},
+        "tests/independent-case-loop": {"exception_loops": True},
     },
     "ignore": [
         {

@@ -4,6 +4,7 @@ import textwrap
 from typing import TYPE_CHECKING, Any
 
 from smelt.diagnostics.violation import Category
+from smelt.engine.briefing import TargetKind
 from smelt.model import ModuleKind
 
 if TYPE_CHECKING:
@@ -18,6 +19,10 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         for warning in briefing.configuration_warnings
     )
     lines.append("")
+    if briefing.target.kind is TargetKind.TEST:
+        lines.extend(_rule_lines(briefing))
+        lines.extend(("", _violation_line(briefing)))
+        return "\n".join(lines) + "\n"
     lines.append(
         textwrap.fill(
             briefing.boundary_policy,
@@ -157,7 +162,7 @@ def _rule_lines(briefing: Briefing) -> list[str]:
         for name, detail in briefing.rule_details.items()
         if (detail["severity"] != "off" or detail.get("reason"))
         and (
-            briefing.target.kind == "project"
+            briefing.target.kind in (TargetKind.PROJECT, TargetKind.TEST)
             or (detail["scope"] != "test" and detail["family"] != Category.META)
         )
     ]
@@ -210,9 +215,12 @@ def _header(briefing: Briefing, ctx: AnalysisContext) -> list[str]:
     target = briefing.target
     lines: list[str] = []
     match target.kind:
-        case "feature":
+        case TargetKind.TEST:
+            planned = " [planned]" if target.planned else ""
+            lines.append(f"Test: {target.path}{planned}")
+        case TargetKind.FEATURE:
             lines.append(f"Feature: {target.feature}   ({briefing.package})")
-        case "project":
+        case TargetKind.PROJECT:
             roots = ", ".join(ctx.config.project.root_packages)
             lines.append(f"Project: {roots}")
             if briefing.features:

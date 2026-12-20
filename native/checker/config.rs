@@ -336,6 +336,7 @@ pub struct TestPolicy {
     pub skip_reason_pattern: String,
     pub repeated_cleanup_min_tests: Option<usize>,
     pub polling_loops: bool,
+    pub exception_loops: bool,
     pub duplicate_test_double_min_modules: usize,
     pub max_patches_per_test: Option<u64>,
 }
@@ -362,6 +363,7 @@ impl TestPolicy {
                 .to_owned(),
             repeated_cleanup_min_tests: limit(&tests["repeated_cleanup"]["min_tests"]),
             polling_loops: tests["polling_loops"].as_bool().unwrap_or(false),
+            exception_loops: tests["exception_loops"].as_bool().unwrap_or(false),
             duplicate_test_double_min_modules: tests["duplicate_test_double_min_modules"]
                 .as_u64()
                 .and_then(|value| usize::try_from(value).ok())

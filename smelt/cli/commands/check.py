@@ -36,7 +36,6 @@ if TYPE_CHECKING:
     from smelt.diagnostics.report import LineReader
     from smelt.engine.check import CheckOutcome
     from smelt.engine.staged import StagedProject
-    from smelt.rules.base import RuleContract
 
 
 def check(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -111,7 +110,7 @@ def _check_loaded(
             outcome, partial(run_check, loaded, options), unsafe=args.unsafe_fixes
         )
         outcome.report.fixes = fixes.to_json()
-        if args.format == "text":
+        if args.format in (None, "text"):
             console.print(
                 f"Fixed {_plural(fixes.applied, 'finding')} in {_plural(len(fixes.files), 'file')}; {len(fixes.skipped)} skipped."
             )
@@ -178,6 +177,7 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
             report,
             read_line,
             color=use_color(console.out, disabled=args.no_color),
+            compact=args.format is None and not args.verbose and not args.show_coverage,
             show_hints=args.show_hints or args.verbose or changed,
             statistics=args.statistics,
             by=args.by,
@@ -211,6 +211,15 @@ def _rule_brief(
         (level for active, level in outcome.active if active.code == rule.code),
         rule.default_severity,
     )
+    skipped = ""
+    if outcome.report.skipped:
+        match outcome.report.skipped.reason:
+            case "disabled":
+                skipped = f"Disabled explicitly {settings.status_origin(rule)}".rstrip()
+            case "ignored":
+                skipped = "Excluded by --ignore"
+            case "missing_policy":
+                skipped = f"Missing policy. Requires: {usage.requires}"
     return RuleBrief(
         code=rule.code,
         name=rule.name,
@@ -221,14 +230,9 @@ def _rule_brief(
         repair=doc.repair,
         group_by=doc.group_by,
         subject=doc.subject,
-        enable=usage.enable if state == "off" and not _activated(rule) else "",
-        requires=(usage.requires or "") if state == "needs policy" else "",
+        enable=usage.enable if state == "off" and not usage.requires else "",
+        skipped=skipped,
     )
-
-
-def _activated(rule: RuleContract) -> bool:
-    activation = getattr(rule, "activation", None)
-    return activation is not None and activation.required
 
 
 def _split_selectors(raw: str | None) -> tuple[str, ...]:

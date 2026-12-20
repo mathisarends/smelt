@@ -49,6 +49,11 @@ def render_json(report: Report, *, show_coverage: bool = False) -> str:
     }
     if report.workspace_totals:
         report_scope["totals"] = "workspace"
+    if report.skipped:
+        report_scope["not_evaluated"] = {
+            "rule": report.skipped.rule,
+            "reason": report.skipped.reason,
+        }
     document = {
         "schema_version": _JSON_SCHEMA_VERSION,
         "status": report.status,

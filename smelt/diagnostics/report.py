@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity, Violation
@@ -22,6 +22,12 @@ class ConfigurationDiagnostic:
             "message": self.message,
             "severity": self.severity.value,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class SkippedRule:
+    rule: str
+    reason: Literal["disabled", "ignored", "missing_policy"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +76,7 @@ class Report:
     modules: int
     categories: list[Category]
     rules: list[RuleMeta] = field(default_factory=list)
+    skipped: SkippedRule | None = None
     fail_on: Severity = Severity.ERROR
     suppressed: int = 0
     ignored: int = 0

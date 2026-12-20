@@ -1876,7 +1876,11 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A small literal loop repeats a candidate independent arrange/action/assert case.",
-    "activation": null
+    "activation": {
+      "description": "rules.tests/independent-case-loop.exception_loops is true.",
+      "option": null,
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.testing.cleanup:InlineTestCleanup",

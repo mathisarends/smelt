@@ -73,7 +73,7 @@ architecture:
   more literal segments win, then the later declaration. Review ties when
   moving to v4.
 
-Compare `smelt context` for representative modules and run `smelt check`
+Compare `smelt context MODULE --verbose` for representative modules and run `smelt check`
 before and after the edit. Review changes in the reported import paths and
 optional entry points as well as the finding count.
 
@@ -287,7 +287,7 @@ order before introducing a local variable.
    repeat a declared policy at the catalog severity, such as
    `architecture/layer-boundary: error` beside `architecture.layers`, are no
    longer needed; keep them when you want the list in one place.
-   `smelt rules` shows which rules the configuration enables.
+   `smelt rules --all` shows which rules the configuration enables.
 4. Optionally replace a committed `.smelt.schema.json` with the published
    schema. Change the modeline and delete the file:
 

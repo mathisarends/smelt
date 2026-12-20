@@ -28,7 +28,7 @@ class RuleBrief:
     group_by: tuple[str, ...] = ()
     subject: str = ""
     enable: str = ""
-    requires: str = ""
+    skipped: str = ""
 
 
 def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) -> str:
@@ -36,18 +36,25 @@ def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) ->
     if brief.repair:
         findings = [replace(v, hint=None) for v in findings]
     common = _common_hint(findings)
-    lines = [
-        *_brief_lines(brief, brief.repair or common),
-        "",
-        _counts(report, findings, brief),
-        *_listing(findings, brief, common),
-        "",
-        *_closing(report, brief, resolved=not findings),
-    ]
+    if brief.skipped and not findings:
+        lines = [
+            brief.name,
+            f"Not evaluated · {brief.skipped}",
+            f"Details: smelt explain {brief.code}",
+        ]
+    else:
+        lines = [
+            *_brief_lines(brief, brief.repair or common),
+            "",
+            _counts(report, findings, brief),
+            *_listing(findings, brief, common),
+            "",
+            *_closing(report, brief, resolved=not findings),
+        ]
     others = [v for v in report.violations if v.code != brief.code]
     if others or report.configuration_diagnostics:
         rest = render_text(
-            replace(report, violations=others), read_line, show_hints=True
+            replace(report, violations=others, skipped=None), read_line, show_hints=True
         )
         lines.extend(["", "Other findings in this run:", rest.rstrip("\n")])
     return "\n".join(lines) + "\n"
@@ -115,8 +122,6 @@ def _closing(report: Report, brief: RuleBrief, *, resolved: bool) -> list[str]:
         state = "Done when this command reports no findings."
         enable = f" Then enable it: {brief.enable}" if brief.enable else ""
     lines.append(state + enable)
-    if brief.requires:
-        lines.append(f"Requires: {brief.requires}")
     lines.append(
         f"Details: smelt explain {brief.code}{_SEPARATOR}evidence per finding: --verbose"
     )

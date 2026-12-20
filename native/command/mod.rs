@@ -644,6 +644,14 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         .filter(|path| scope.is_empty() || validate::under_any(Some(path), &scope))
         .count();
     let report = Report {
+        skipped: if distinct.len() == 1 {
+            let code = select[0];
+            policy
+                .skip_reason(code, &active)
+                .map(|reason| (code, reason))
+        } else {
+            None
+        },
         violations,
         modules: outcome.modules as u64,
         categories,
@@ -676,6 +684,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             &mut |path, line| lines.line(path, line),
             false,
             true,
+            false,
             // Hints on the files just changed are few and relevant.
             show_hints,
             args.verbose,
@@ -690,6 +699,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
                 &mut |path, line| lines.line(path, line),
                 color,
                 false,
+                args.format.is_none() && !args.verbose && !args.show_coverage,
                 show_hints,
                 args.verbose,
             )

@@ -223,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 43] = [
+static POLICIES: [(&str, Activation); 44] = [
     (
         "docs/excess-document-words",
         config(|config| truthy(&config["docs"]["budgets"])),
@@ -420,6 +420,13 @@ static POLICIES: [(&str, Activation); 43] = [
         Activation {
             required: false,
             condition: Condition::Config(|config| config["tests"]["polling_loops"] == true),
+        },
+    ),
+    (
+        "tests/independent-case-loop",
+        Activation {
+            required: false,
+            condition: Condition::Config(|config| config["tests"]["exception_loops"] == true),
         },
     ),
 ];

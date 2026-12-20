@@ -6,7 +6,14 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from smelt.diagnostics.violation import Severity
-from smelt.engine.briefing import Target, governing_view, resolve_target, target_info
+from smelt.engine.briefing import (
+    Target,
+    TargetKind,
+    coverage_brief,
+    governing_view,
+    resolve_target,
+    target_info,
+)
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.base import GuideTarget
 from smelt.rules.registry import build_rule_set
@@ -33,6 +40,7 @@ class GuideEntry:
     severity: Severity
     instruction: str
     tests: bool = False
+    before_edit: bool = False
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -50,6 +58,7 @@ class Guide:
     layer: str | None
     test_path: str | None
     entries: tuple[GuideEntry, ...]
+    placement: str = ""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -69,20 +78,32 @@ class Guide:
 def resolve_guide_target(ctx: AnalysisContext, raw: str | None) -> Target:
     path = (raw or "").strip("/")
     if path.endswith(".py") and ctx.files.is_test_path(path):
-        return Target("test", path=path, planned=not ctx.store.exists(ctx.root / path))
+        return Target(
+            TargetKind.TEST, path=path, planned=not ctx.store.exists(ctx.root / path)
+        )
     return resolve_target(ctx, raw)
 
 
-def build_guide(ctx: AnalysisContext, target: Target, loaded: LoadedConfig) -> Guide:
+def build_guide(
+    ctx: AnalysisContext,
+    target: Target,
+    loaded: LoadedConfig,
+    *,
+    settings: RuleSettings | None = None,
+) -> Guide:
     ctx, _ = governing_view(ctx, target)
     info = target_info(ctx.model, target)
-    rules = build_rule_set()
-    settings = RuleSettings(rules, loaded)
-    test_path = target.path if target.kind == "test" else _mirrored_test(ctx, target)
+    settings = settings or RuleSettings(build_rule_set(), loaded)
+    rules = settings.rules
+    test_path = (
+        target.path if target.kind is TargetKind.TEST else _mirrored_test(ctx, target)
+    )
     entries: list[GuideEntry] = []
-    if target.kind != "test":
+    if target.kind is not TargetKind.TEST:
         module = target.module or _feature_package(ctx, target)
-        excluded = {"test"} if target.kind == "project" else {"test", "project"}
+        excluded = (
+            {"test"} if target.kind is TargetKind.PROJECT else {"test", "project"}
+        )
         source_rules = [rule for rule in rules.rules if _scope(rule) not in excluded]
         entries.extend(
             _entries(
@@ -102,17 +123,84 @@ def build_guide(ctx: AnalysisContext, target: Target, loaded: LoadedConfig) -> G
             tests=True,
         )
     )
-    return Guide(target, info.layer if info else None, test_path, tuple(entries))
+    placement = ""
+    if target.kind is TargetKind.MODULE:
+        coverage = coverage_brief(ctx, target, info=info)
+        placement = coverage.get("policy_status") or coverage.get("status", "")
+        if placement in ("excluded", "uncovered", "unclassified"):
+            placement += (
+                f" · {coverage.get('reason') or 'Review placement with --verbose'}"
+            )
+    return Guide(
+        target, info.layer if info else None, test_path, tuple(entries), placement
+    )
 
 
-def render_guide(guide: Guide) -> str:
+def render_guides(guides: list[Guide], *, full: bool) -> str:
+    if full and len(guides) == 1:
+        return _full_guide(guides[0])
+    lines: list[str] = []
+    owners: dict[GuideEntry, list[int]] = {}
+    for index, guide in enumerate(guides, 1):
+        prefix = f"[{index}] " if len(guides) > 1 else ""
+        lines.append(prefix + _summary(guide))
+        for entry in guide.entries:
+            if full or entry.before_edit:
+                owners.setdefault(entry, []).append(index)
+    groups: dict[tuple[int, ...], list[GuideEntry]] = {}
+    for entry, targets in owners.items():
+        groups.setdefault(tuple(targets), []).append(entry)
+    for indices in sorted(groups, key=lambda group: (-len(group), group)):
+        if len(guides) > 1:
+            label = "All targets"
+            if len(indices) < len(guides):
+                noun = "Target" if len(indices) == 1 else "Targets"
+                label = f"{noun} " + ", ".join(map(str, indices))
+            lines.extend(("", label))
+        lines.extend(_instructions(groups[indices], full=full))
+    if not full:
+        lines.extend(
+            (
+                "",
+                "--guide lists all instructions · --verbose shows architecture and findings",
+            )
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _summary(guide: Guide) -> str:
+    target = guide.target
+    label = target.path or target.feature or "project"
+    parts = [label + (" [planned]" if target.planned else "")]
+    if guide.layer:
+        parts.append(f"layer {guide.layer}")
+    if guide.placement:
+        parts.append(guide.placement)
+    if guide.test_path and target.kind is not TargetKind.TEST:
+        parts.append(f"tests {guide.test_path}")
+    total = len(guide.entries)
+    parts.append(f"{total} rule" if total == 1 else f"{total} rules")
+    return " · ".join(parts)
+
+
+def _instructions(entries: list[GuideEntry], *, full: bool) -> list[str]:
+    source = [entry for entry in entries if not entry.tests]
+    tests = [entry for entry in entries if entry.tests]
+    lines = _section_lines(source, full=full)
+    if tests:
+        lines.extend(("", "Tests"))
+        lines.extend(_section_lines(tests, full=full))
+    return lines
+
+
+def _full_guide(guide: Guide) -> str:
     lines = [_heading(guide)]
     if guide.layer:
         lines.append(f"Layer: {guide.layer}")
     source = [entry for entry in guide.entries if not entry.tests]
     tests = [entry for entry in guide.entries if entry.tests]
     lines.extend(_section_lines(source))
-    if tests and guide.target.kind != "test":
+    if tests and guide.target.kind is not TargetKind.TEST:
         title = f"Tests ({guide.test_path})" if guide.test_path else "Tests"
         lines.extend(("", title))
     lines.extend(_section_lines(tests))
@@ -145,12 +233,13 @@ def _entries(
                 severity=decision.severity,
                 instruction=instruction,
                 tests=tests,
+                before_edit=rule.explain().before_edit,
             )
         )
     return found
 
 
-def _section_lines(entries: list[GuideEntry]) -> list[str]:
+def _section_lines(entries: list[GuideEntry], *, full: bool = True) -> list[str]:
     lines: list[str] = []
     for severity, title in _SECTIONS:
         matching = sorted(
@@ -165,8 +254,8 @@ def _section_lines(entries: list[GuideEntry]) -> list[str]:
                 textwrap.wrap(
                     entry.instruction,
                     _WIDTH,
-                    initial_indent=f"  {entry.code}  ",
-                    subsequent_indent=" " * 10,
+                    initial_indent=f"  {entry.code}  " if full else "  ",
+                    subsequent_indent=" " * (10 if full else 4),
                     break_on_hyphens=False,
                 )
             )
@@ -177,18 +266,18 @@ def _heading(guide: Guide) -> str:
     target = guide.target
     planned = " [planned]" if target.planned else ""
     match target.kind:
-        case "project":
+        case TargetKind.PROJECT:
             return "Guide: project"
-        case "feature":
+        case TargetKind.FEATURE:
             return f"Guide: feature {target.feature}"
-        case "test":
+        case TargetKind.TEST:
             return f"Guide: test {target.path}{planned}"
         case _:
             return f"Guide: {target.module} ({target.path}){planned}"
 
 
 def _mirrored_test(ctx: AnalysisContext, target: Target) -> str | None:
-    if ctx.config.tests.layout != "mirror" or target.kind != "module":
+    if ctx.config.tests.layout != "mirror" or target.kind is not TargetKind.MODULE:
         return None
     if target.module is None or target.path is None:
         return None

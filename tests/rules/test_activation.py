@@ -140,6 +140,10 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             {"rules": {"tests/unbounded-wait": {"polling_loops": True}}},
             {"tests/unbounded-wait"},
         ),
+        (
+            {"rules": {"tests/independent-case-loop": {"exception_loops": True}}},
+            {"tests/independent-case-loop"},
+        ),
         ({"tests": {"layout": "mirror"}}, {"tests/misplaced-test"}),
         ({"rules": {"tests/private-access": "error"}}, {"tests/private-access"}),
         (

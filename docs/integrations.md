@@ -15,9 +15,9 @@ the compiled core.
 Add this to your `AGENTS.md` or `CLAUDE.md`:
 
 ```md
-Before implementing, run `smelt context <feature-or-path>` to see what applies
-and `smelt context <path> --guide` for the instructions to write the file by.
-After editing, run `smelt check --changed --format concise` and fix new findings.
+Before implementing, run `smelt context PATH [PATH ...]` for shared conventions
+and local differences. Add `--guide` for all rules or `--verbose` for architecture.
+After editing, run `smelt check --changed` and fix new findings.
 Use `smelt explain <rule>` when unsure, then run focused tests. Stage the intended
 changes and run `smelt check --staged --fail-on warning` and `prek run --all-files`.
 If a hook changes files or fails, inspect its output,

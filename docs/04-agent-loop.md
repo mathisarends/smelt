@@ -5,8 +5,8 @@ a check at each step:
 
 | When | Command |
 | --- | --- |
-| Before writing a file | `smelt context <path> --guide` |
-| After an edit | `smelt check --changed --format concise` |
+| Before writing files | `smelt context PATH [PATH ...]` |
+| After an edit | `smelt check --changed` |
 | When stuck | `smelt explain <rule>` |
 | At commit | the staged prek hook |
 | In CI | `smelt check --fail-on warning` |
@@ -23,31 +23,25 @@ To refresh an existing installation, run `smelt skill install --force`.
 ## 2. Add to `AGENTS.md` or `CLAUDE.md`
 
 ```md
-Before editing, run `smelt context <feature-or-path>` to read the applicable policy
-and `smelt context <path> --guide` for the instructions to write the file by.
-After editing, run `smelt check --changed --format concise` and address new findings.
+Before editing, run `smelt context PATH [PATH ...]` for shared conventions
+and local differences. Add `--guide` for all rules or `--verbose` for architecture.
+After editing, run `smelt check --changed` and address new findings.
 Use `smelt explain <rule>` for the rule's intent and repair advice.
 Run focused tests, stage your changes, then run `prek run --all-files`.
 Inspect and stage any hook fixes, and rerun until the checks pass.
 Do not disable rules or record debt just to pass a check.
 ```
 
-## 3. Before: the rules for one file
+## 3. Check related files together
 
 ```bash
-smelt context src/shop/application/refunds.py --guide
+smelt context src/shop/application/refunds.py src/shop/application/checkout.py
 ```
 
-```text
-Layer: application
-Required:
-  architecture/forbidden-layer-dependency  From layer application, import only domain; reach other layers through a port
-Expected:
-  idioms/fallback-on-falsy-value  Check optional parameters with is not None, not truthiness, before falling back
-Tests (tests/application/test_refunds.py)
-```
-
-Works for files and features that don't exist yet.
+Smelt shows where each file belongs, then prints shared instructions once.
+Local limits and test conventions stay separate. Planned paths work too.
+To see every rule with its name, run
+`smelt context src/shop/application/refunds.py --guide`.
 
 ## 4. After: only what the edit introduced
 
