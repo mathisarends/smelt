@@ -27,7 +27,8 @@ def skill_install(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         )
         staged, backup = temporary / "skill", temporary / "previous"
         try:
-            shutil.copytree(source, staged)
+            staged.mkdir()
+            shutil.copyfile(source / "SKILL.md", staged / "SKILL.md")
             (staged / "VERSION").write_text(__version__ + "\n", encoding="utf-8")
             _validate_destination(destination, force=args.force)
             if destination.exists():

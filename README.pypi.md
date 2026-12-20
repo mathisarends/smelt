@@ -71,7 +71,7 @@ Version 3 files still work. For older files, see the [version 3 migration](https
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |
-| Give agents the offline reference | `smelt skill install` |
+| Install the Smelt agent skill | `smelt skill install` |
 
 ## Enforce it at commit time
 

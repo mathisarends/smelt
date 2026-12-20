@@ -1,4 +1,4 @@
-"""Synchronize or check generated schema, catalog, rule pages and skill references."""
+"""Synchronize or check the schema, catalogs, rule pages and PyPI README."""
 
 import argparse
 import sys
