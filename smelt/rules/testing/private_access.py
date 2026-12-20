@@ -10,6 +10,7 @@ class PrivateTestAccess(Rule):
     category = Category.TESTS
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A test imports or reads a private production name through a known module or instance.",
         rationale=(
             "Testing an observable public contract lets internal helpers change without rewriting tests. This opt-in convention checks imports, module-qualified accesses and direct instance reads/calls into analyzed production modules. "

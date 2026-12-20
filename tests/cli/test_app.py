@@ -370,7 +370,7 @@ def test_context_names_the_governing_workspace_files(
         source,
         rule_sources,
     )
-    _, output, _ = _run(capsys, *args)
+    _, output, _ = _run(capsys, *args, "--verbose")
     assert "Member: services/api" in output
     assert f"Architecture: {source or 'no local layout declared'}" in output
     assert f"Rules: {' < '.join(rule_sources)}" in output
@@ -431,7 +431,7 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
         "services/api/smelt.yaml",
         "Plugin entry points.",
     )
-    _, output, _ = _run(capsys, *args)
+    _, output, _ = _run(capsys, *args, "--verbose")
     assert "Package API services/api:legacy" in output
     assert "Match generated driver calls." in output
     assert "Plugin entry points." in output
@@ -1299,10 +1299,7 @@ class TestCheckCommand:
         code, out, _ = _run(capsys, "check")
 
         assert code == 0
-        assert out == (
-            "Policy coverage: complete (configured); 0 uncovered, 0 unclassified sources\n"
-            "✓ architecture · 4 modules\n"
-        )
+        assert out == "No findings · 4 modules\n"
 
     def test_json_document(self, capsys: pytest.CaptureFixture[str]) -> None:
         code, out, _ = _run(
@@ -1520,7 +1517,7 @@ class TestInfoCommands:
 
         codes = [rule["name"] for rule in json.loads(out)]
         assert code == 0
-        assert len(set(codes)) == len(codes) == 137
+        assert len(set(codes)) == len(codes) == 138
         assert "docs/excess-document-words" in codes
         assert codes == sorted(codes)
         assert all("code" not in entry for entry in json.loads(out))
@@ -1552,9 +1549,8 @@ class TestInfoCommands:
         )
 
         assert code == 0
-        assert out.startswith(
-            "architecture/forbidden-layer-dependency  [architecture, error]\n"
-        )
+        assert out.startswith("architecture/forbidden-layer-dependency\n")
+        assert "Smell:" in out
 
     def test_explain_unknown_rule(self, capsys: pytest.CaptureFixture[str]) -> None:
         code, _, err = _run(capsys, "explain", "SMT10")
@@ -1585,7 +1581,7 @@ class TestInfoCommands:
 
         assert code == 2
         assert err.strip() == (
-            f'error: unknown rule "{raw}"{suggestion}; `smelt rules` lists them all'
+            f'error: unknown rule "{raw}"{suggestion}; `smelt rules --all` lists them all'
         )
 
     def test_explain_accepts_a_known_rule_code(

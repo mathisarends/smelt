@@ -14,6 +14,7 @@ class PreferProjectBaseClass(Rule):
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
+        before_edit=True,
         summary="A class inherits an outside base directly instead of the project base.",
         rationale=(
             "Projects often wrap a framework base in their own base class to "

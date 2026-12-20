@@ -242,6 +242,11 @@ POLICIES = {
         "rules.tests/name-convention.forbidden_patterns lists at least one name pattern.",
         lambda config: bool(config.tests.forbidden_name_patterns),
     ),
+    "tests/independent-case-loop": PolicyActivation(
+        "rules.tests/independent-case-loop.exception_loops is true.",
+        lambda config: config.tests.exception_loops is True,
+        required=False,
+    ),
     "tests/excess-patches": PolicyActivation(
         "The tests/excess-patches entry sets max, including zero.",
         lambda config: config.max_patches_per_test is not None,
@@ -258,7 +263,8 @@ POLICIES = {
 
 FRAMEWORK_IMPORTS = {
     "fastapi-canon/contract-in-router": frozenset({"fastapi_canon"}),
-    "fastapi/missing-route-contract": frozenset({"fastapi", "fastapi_canon"}),
+    "fastapi-canon/prefer-empty-response": frozenset({"fastapi_canon"}),
+    "fastapi/missing-route-contract": frozenset({"fastapi"}),
     "fastapi/redundant-router-name": frozenset({"fastapi", "fastapi_canon"}),
     "dishka/redundant-provider": frozenset({"dishka"}),
     "pydantic/prefer-model": frozenset({"pydantic"}),

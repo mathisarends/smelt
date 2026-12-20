@@ -13,6 +13,7 @@ class CompositionRootLeak(Rule):
     default_severity = Severity.ERROR
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(
+        before_edit=True,
         summary="A module imports the composition root or a declared wiring module.",
         rationale=(
             "Wiring belongs in one place. When features reach for the container or the "

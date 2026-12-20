@@ -36,6 +36,7 @@ class RuleDoc:
     repair: str = ""
     group_by: tuple[str, ...] = ()
     subject: str = ""
+    before_edit: bool = False
 
 
 @dataclass(frozen=True, slots=True)

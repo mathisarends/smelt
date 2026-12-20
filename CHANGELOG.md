@@ -14,6 +14,24 @@ current configuration and complete rule contracts, see the [README](README.md),
   the outcome the assertions check, and search CI files and test selectors for
   the old pytest node ID before renaming.
   [#559](https://github.com/mathisarends/smelt/issues/559)
+- New opt-in [`fastapi-canon/prefer-empty-response`](docs/rules/fastapi-canon/prefer-empty-response.md)
+  warns when a handler returns a bare HTTP 204 response. Declare
+  `response=CanonResponse.empty()` once on the route and let the handler
+  return `None`. Mixed returns and responses with extra arguments stay quiet.
+  [#570](https://github.com/mathisarends/smelt/issues/570)
+- **Compatibility** [`fastapi/missing-route-contract`](docs/rules/fastapi/missing-route-contract.md)
+  now checks only plain FastAPI routers and applications. FastAPI Canon routes
+  may rely on inferred values or override them explicitly. The independent
+  `fastapi-canon/contract-in-router` check is unchanged.
+  [#571](https://github.com/mathisarends/smelt/issues/571)
+- Shorter CLI defaults. `smelt rules` shows families, `smelt explain RULE` shows
+  the project decision and `smelt context PATH ...` shares instructions across
+  targets without running a check. Use `rules --all`, `explain RULE --verbose`
+  and `context PATH --verbose` for details. `context PATH --guide` still lists
+  every instruction. Single-target JSON remains an object.
+- `smelt check` keeps the location, severity and repair visible. Use
+  `--format text` for the previous evidence view. The single-rule view
+  distinguishes missing policy and disabled checks from a clean result.
 - New opt-in [`tests/bundled-exception-cases`](docs/rules/tests/bundled-exception-cases.md)
   reports a test whose whole body is two or more `pytest.raises` blocks with
   separate calls, such as `date(2024, 0, 1)` and `date(2024, 13, 1)`. The first
@@ -21,6 +39,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   call target, and tells cases of one operation from different operations.
   Methods of existing objects, fixture values, repeated calls, captured
   exceptions and later checks stay quiet.
+  [#557](https://github.com/mathisarends/smelt/issues/557)
+- Set `rules.tests/independent-case-loop.exception_loops` to let
+  [`tests/independent-case-loop`](docs/rules/tests/independent-case-loop.md)
+  also review a literal loop whose whole body is one `pytest.raises` block. The
+  hint asks you to move the loop into its own test first when the test does
+  more. Without the option findings are unchanged.
   [#557](https://github.com/mathisarends/smelt/issues/557)
 - `smelt skill install` now writes only `SKILL.md` and `VERSION`. Agents can
   discover rules and examples offline with `smelt rules` and `smelt explain`.

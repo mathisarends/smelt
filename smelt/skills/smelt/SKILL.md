@@ -11,7 +11,8 @@ Discover commands with `smelt --help` and rules with `smelt rules`.
 Use `smelt explain <family>` to find the rule for a code smell.
 Try `smelt check --select <rule>` before enabling it.
 
-Run `smelt context <path> --guide` before writing or moving code.
+Run `smelt context <path>...` before writing or moving code. Add `--guide`
+for all rules or `--verbose` for architecture and findings.
 Run `smelt check --changed` after edits, `smelt check --staged` before
 committing and a full `smelt check` after policy changes.
 

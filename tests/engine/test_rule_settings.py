@@ -42,6 +42,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "architecture/member-boundary",
         "architecture/undeclared-member-dependency",
         "architecture/eager-optional-import",
+        "fastapi-canon/prefer-empty-response",
         "layout/module-logger-name-convention",
         "layout/workspace-layout-convention",
         "meta/unused-allowance",

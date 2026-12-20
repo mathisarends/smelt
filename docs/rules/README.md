@@ -45,6 +45,7 @@
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
 | [fastapi-canon/contract-in-router](fastapi-canon/contract-in-router.md) | fastapi-canon | explicit | warning |
+| [fastapi-canon/prefer-empty-response](fastapi-canon/prefer-empty-response.md) | fastapi-canon | explicit | warning |
 | [fastapi/missing-route-contract](fastapi/missing-route-contract.md) | fastapi | explicit | error |
 | [fastapi/redundant-router-name](fastapi/redundant-router-name.md) | fastapi | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
@@ -108,7 +109,7 @@
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
-| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | explicit | hint |
+| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy | hint |
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
 | [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |
@@ -140,4 +141,4 @@
 | [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy | warning |
 | [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit | hint |
 
-`smelt rules` prints the same catalog in the terminal.
+`smelt rules --all` prints the same catalog in the terminal.

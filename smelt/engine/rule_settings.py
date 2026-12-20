@@ -72,6 +72,12 @@ class RuleStatus:
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectOption:
+    key: str
+    value: object
+
+
+@dataclass(frozen=True, slots=True)
 class RuleUsage:
     enable: str
     options: tuple[str, ...]
@@ -281,6 +287,27 @@ class RuleSettings:
                 if (setting := self._packages[name].get(rule.code)) is not None:
                     severity = setting.apply(severity)
         return severity or default
+
+    def project_option(self, rule: RuleContract) -> ProjectOption | None:
+        if self.global_value(rule) in (None, "off"):
+            return None
+        structure = self.config.structure
+        option = _LIMIT_OPTIONS.get(rule.code)
+        if option:
+            source = self.config if option in _ROOT_LIMITS else structure
+            limit = getattr(source, option, None)
+            if limit is None:
+                limit = getattr(POLICY_DEFAULTS, option, None)
+            return ProjectOption("max", limit) if limit is not None else None
+        activation = getattr(rule, "activation", None)
+        if activation is None or not activation.option:
+            return None
+        name = activation.option
+        style = structure.model_dump(mode="json", include={name})
+        value = style.get(name)
+        if value is None:
+            value = getattr(POLICY_DEFAULTS, name, None)
+        return ProjectOption(f"style.{name}", value) if value is not None else None
 
     def global_value(self, rule: RuleContract) -> str | None:
         default = rule.default_severity.value if self._default_enabled(rule) else None

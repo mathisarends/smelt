@@ -7,6 +7,8 @@ A function accepts more positional parameters than its package allows.
 - **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Keep positional parameters within the package limit; make the rest keyword-only with *
+- **No smell:** Dunder methods, overloads, overrides and test code are exempt. self and cls do not count.
+- **Fix:** Make parameters beyond the limit keyword-only with * and update all callers.
 
 ## Why
 

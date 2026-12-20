@@ -74,6 +74,7 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         {"required": ["min_modules"]},
         {"required": ["repeated_cleanup"]},
         {"required": ["forbidden_patterns"]},
+        {"required": ["exception_loops"]},
         {"required": ["severity", "reason"]},
     ]
 

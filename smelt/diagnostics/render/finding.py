@@ -43,10 +43,11 @@ def render_finding(
     if marker:
         header += f" {style(marker, GREEN)}"
     out = [header, f"  {violation.message}"]
-    out.extend(_snippet(violation, read_line, style))
-    out.extend(_chain(violation))
-    if violation.expected:
-        out.extend(_expected(violation, violation.expected))
+    if not style.compact:
+        out.extend(_snippet(violation, read_line, style))
+        out.extend(_chain(violation))
+        if violation.expected:
+            out.extend(_expected(violation, violation.expected))
     if shown_hint:
         out.append(wrap("Hint: ", shown_hint))
     return "\n".join(out)

@@ -1,9 +1,12 @@
 //! `with pytest.raises(...)` blocks that can stand as a test case of their own.
-use super::cases::parametrized_names;
+use super::cases::{literal_loops, parametrized_names};
 use super::{TestCall, TestFunction};
-use crate::checker::analysis::nodes::has_docstring;
+use crate::checker::analysis::nodes::{has_docstring, is_literal};
+use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use ruff_python_ast::comparable::ComparableExpr;
-use ruff_python_ast::{Expr, ExprCall, InterpolatedStringElement, Stmt, StmtWith};
+use ruff_python_ast::{
+    Expr, ExprCall, ExprContext, InterpolatedStringElement, Stmt, StmtFor, StmtWith,
+};
 use std::collections::HashSet;
 
 const MIN_CASES: usize = 2;
@@ -40,6 +43,55 @@ pub fn bundled_exceptions<'a>(test: &TestFunction<'a>) -> Vec<ExceptionCase<'a>>
             })
         })
         .unwrap_or_default()
+}
+
+/// A literal loop that expects one exception per case.
+pub struct ExceptionLoop<'a> {
+    pub node: &'a StmtFor,
+    pub case: ExceptionCase<'a>,
+    /// The test does nothing besides this loop.
+    pub standalone: bool,
+}
+
+/// The literal loops whose whole body is one exception case that reads the loop variable.
+pub fn exception_case_loops<'a>(test: &TestFunction<'a>) -> Vec<ExceptionLoop<'a>> {
+    let body = &test.node.body[usize::from(has_docstring(&test.node.body))..];
+    let mut parameters = parametrized_names(test);
+    parameters.retain(|name| !rebinds(test, name));
+    literal_loops(test, is_literal)
+        .filter_map(|node| {
+            let [statement] = node.body.as_slice() else {
+                return None;
+            };
+            let targets = names_in(&node.target);
+            let names = &parameters | &targets;
+            let case = exception_case(statement, test, &names)?;
+            (!targets.is_disjoint(&names_in(case.action))).then_some(ExceptionLoop {
+                node,
+                case,
+                standalone: body.len() == 1,
+            })
+        })
+        .collect()
+}
+
+fn rebinds(test: &TestFunction<'_>, name: &str) -> bool {
+    nodes_below(TreeNode::Statement(test.statement))
+        .into_iter()
+        .any(|node| {
+            matches!(node, TreeNode::Expression(Expr::Name(item))
+                if item.id == name && item.ctx != ExprContext::Load)
+        })
+}
+
+fn names_in(node: &Expr) -> HashSet<&str> {
+    nodes_below(TreeNode::Expression(node))
+        .into_iter()
+        .filter_map(|child| match child {
+            TreeNode::Expression(Expr::Name(name)) => Some(name.id.as_str()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// A block with one fresh call: a known target, and arguments that nothing else holds.
