@@ -7,20 +7,21 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-20
+
+Entries marked **Compatibility** can change findings under an existing policy.
+
 - [complexity/repeated-numeric-factor](docs/rules/complexity/repeated-numeric-factor.md)
   is an opt-in hint for factors repeated in at least three calculations
   across two or more functions in one production module.
-
 - **Compatibility** The House Policy and Smelt now enforce
   [idioms/prefer-explicit-else](docs/rules/idioms/prefer-explicit-else.md)
   as an error. When a bare return separates two final calls, remove the
   return and put the second call in an explicit else. Empty guards remain
   valid. The CLI keeps the rule opt-in.
-
 - [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) skips a
   TypedDict used in a resolved `**kwargs: Unpack[Options]` annotation, including
   consumers outside the package where the rule is enabled.
-
 - [idioms/inline-dict-lookup](docs/rules/idioms/inline-dict-lookup.md) suggests
   naming tables of three or more entries read immediately inside an expression.
   Direct returns stay quiet. The House Policy and Smelt enable this opt-in hint.
@@ -2560,7 +2561,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/mathisarends/smelt/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/mathisarends/smelt/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/mathisarends/smelt/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/mathisarends/smelt/compare/v0.26.0...v0.27.0
