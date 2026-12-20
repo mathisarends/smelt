@@ -21,6 +21,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   hint asks you to move the loop into its own test first when the test does
   more. Without the option findings are unchanged.
   [#557](https://github.com/mathisarends/smelt/issues/557)
+- `smelt skill install` now writes only `SKILL.md` and `VERSION`. Agents can
+  discover rules and examples offline with `smelt rules` and `smelt explain`.
+  Run `smelt skill install --force` to replace an older copy, including its
+  bundled guides and any local edits.
 
 ## [0.28.0] - 2026-12-19
 

@@ -6,10 +6,9 @@ import pytest
 
 from smelt import __version__
 from smelt.cli import main
-from smelt.rules.registry import build_rule_set
 
 
-def test_install_without_policy_ships_every_rule_and_version(
+def test_install_without_policy_writes_only_the_skill_and_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
@@ -17,13 +16,9 @@ def test_install_without_policy_ships_every_rule_and_version(
     assert main(["skill", "install"]) == 0
 
     skill = tmp_path / ".agents/skills/smelt"
-    assert (skill / "SKILL.md").is_file()
+    assert {path.name for path in skill.iterdir()} == {"SKILL.md", "VERSION"}
+    assert "name: smelt" in (skill / "SKILL.md").read_text(encoding="utf-8")
     assert (skill / "VERSION").read_text(encoding="utf-8").strip() == __version__
-    for rule in build_rule_set().rules:
-        page = skill / f"references/docs/rules/{rule.code}.md"
-        assert rule.explain().fix in page.read_text(encoding="utf-8")
-    assert (skill / "references/docs/cli.md").is_file()
-    assert (skill / "references/docs/configuration.md").is_file()
     assert not (tmp_path / "smelt.yml").exists()
     assert __version__ in capsys.readouterr().out
 
@@ -37,7 +32,8 @@ def test_existing_skill_requires_force_and_replacement_removes_old_files(
     assert main(arguments) == 0
     entrypoint = destination / "SKILL.md"
     entrypoint.write_text("local edits", encoding="utf-8")
-    stale = destination / "references/removed.md"
+    stale = destination / "references/docs/cli.md"
+    stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text("obsolete", encoding="utf-8")
     sibling = destination.parent / "other/SKILL.md"
     sibling.parent.mkdir()
@@ -49,7 +45,7 @@ def test_existing_skill_requires_force_and_replacement_removes_old_files(
 
     assert main([*arguments, "--force"]) == 0
     assert "name: smelt" in entrypoint.read_text(encoding="utf-8")
-    assert not stale.exists()
+    assert not (destination / "references").exists()
     assert sibling.read_text(encoding="utf-8") == "keep"
     assert sorted(path.name for path in destination.parent.iterdir()) == [
         "other",

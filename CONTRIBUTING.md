@@ -30,9 +30,9 @@ uv run prek install
   `uv run python scripts/compare_rust_config.py`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
   read sees unstaged content during a staged check.
-- `docs/rules/`, `smelt.schema.json`, `README.pypi.md`, the JSON catalogs in
-  `smelt/rules/` and the skill's `references/` are generated. Edit their sources,
-  then run `uv run python scripts/generate.py`.
+- `docs/rules/`, `smelt.schema.json`, `README.pypi.md` and the JSON catalogs in
+  `smelt/rules/` are generated. Edit their sources, then run
+  `uv run python scripts/generate.py`.
 
 ## Add or change a rule
 
