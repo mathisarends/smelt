@@ -67,11 +67,16 @@ class TestLayerConfig:
         with pytest.raises(ValidationError, match="a layer requires path or modules"):
             LayerConfig()
 
-    def test_paths_and_modules_are_dotted_names(self) -> None:
-        with pytest.raises(ValidationError):
-            LayerConfig(path="domain/models")
-        with pytest.raises(ValidationError):
-            LayerConfig(modules=["app..db"])
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            pytest.param({"path": "domain/models"}, id="slash-in-path"),
+            pytest.param({"modules": ["app..db"]}, id="empty-module-segment"),
+        ],
+    )
+    def test_paths_and_modules_are_dotted_names(self, spec: dict[str, object]) -> None:
+        with pytest.raises(ValidationError, match="is not a dotted module name"):
+            LayerConfig.model_validate(spec)
 
 
 class TestCrossFeatureConfig:

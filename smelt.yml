@@ -216,6 +216,7 @@ rules:
   fastapi/redundant-router-name: error
 
   # Keep tests deterministic and check observable behavior.
+  tests/bundled-exception-cases: warning
   tests/duplicate-test-double: hint
   tests/echoed-expectation: warning
   tests/elapsed-time-assertion: warning
