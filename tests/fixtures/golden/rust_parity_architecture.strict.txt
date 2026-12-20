@@ -330,6 +330,8 @@ complexity/unused-definition shop/tools/style/sibling.py:39:1 warning function f
 complexity/unused-definition shop/tools/style/sibling.py:45:1 warning class Holder has no observed use
 complexity/unused-definition shop/tools/typed_left.py:4:1 warning function later has no observed use
 idioms/prefer-callable-instance shop/tools/shapes/one.py:78:1 hint review Holder.method_is_ignored as __call__ with an operation-based class name
+layout/duplicate-module-prefix shop/tools/ring_a.py:None:None hint sibling modules share the prefix "ring_". shop.tools.fan imports ring_a, ring_b, ring_c, ring_d. shop.tools.ring_a imports ring_b, ring_d
+layout/duplicate-module-prefix shop/tools/typed_right.py:None:None hint sibling modules share the prefix "typed_". shop.tools.typed_left imports typed_right, typed_third
 layout/file-name-convention .config/tool.yml:None:None error filename must use .yaml: .config/tool.yml
 layout/file-name-convention deploy/compose.yml:None:None error filename must use .yaml: deploy/compose.yml
 layout/file-name-convention deploy/docker-compose.override.yaml:None:None error filename must use compose: deploy/docker-compose.override.yaml

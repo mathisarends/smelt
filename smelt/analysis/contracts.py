@@ -31,6 +31,7 @@ type PolicyOption = Literal[
     "type_dispatch",
     "max_positional_parameters",
     "max_module_imports",
+    "max_module_name_parts",
     "module_import_exemptions",
     "max_boolean_terms",
     "max_boolean_nesting",
@@ -166,6 +167,7 @@ class ContractIndex:
         module: str,
         policy: Literal[
             "max_module_imports",
+            "max_module_name_parts",
             "max_positional_parameters",
             "max_boolean_terms",
             "max_boolean_nesting",
@@ -303,6 +305,7 @@ def describe_contract(
         "private_attribute_boundary",
         "max_positional_parameters",
         "max_module_imports",
+        "max_module_name_parts",
         "module_import_exemptions",
         "max_boolean_terms",
         "max_boolean_nesting",

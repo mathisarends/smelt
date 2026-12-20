@@ -1072,6 +1072,38 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.naming:DuplicateModulePrefix",
+    "code": "layout/duplicate-module-prefix",
+    "name": "layout/duplicate-module-prefix",
+    "category": "layout",
+    "default_severity": "hint",
+    "requires": [
+      "imports"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A caller imports sibling modules with the same filename prefix.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.naming:ExcessModuleNameParts",
+    "code": "layout/excess-module-name-parts",
+    "name": "layout/excess-module-name-parts",
+    "category": "layout",
+    "default_severity": "hint",
+    "requires": [
+      "files"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module filename has more underscore-separated parts than allowed.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.file_naming:FileNameConvention",
     "code": "layout/file-name-convention",
     "name": "layout/file-name-convention",

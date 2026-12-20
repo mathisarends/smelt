@@ -68,4 +68,6 @@ complexity/unused-definition src/shop/facades/other_name/__init___copy.py:1:1 wa
 complexity/unused-definition src/shop/main_copy.py:1:1 warning function run has no observed use
 complexity/unused-definition src/shop/orders/tests/test_orders_copy.py:1:1 warning function test_orders has no observed use
 complexity/unused-definition src/shop/wiring_copy.py:1:1 warning function wire has no observed use
+layout/excess-module-name-parts src/shop/checks/test_shop_copy.py:None:None hint module name "test_shop_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" has 3 parts (limit 2)
 layout/redundant-module-name src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" repeats "test" from package "shop.orders.tests"

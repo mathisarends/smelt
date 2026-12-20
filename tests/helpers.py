@@ -26,6 +26,8 @@ RULES_SINCE_V3 = frozenset(
         "fastapi/redundant-router-name",
         "idioms/inline-dict-lookup",
         "idioms/prefer-explicit-else",
+        "layout/duplicate-module-prefix",
+        "layout/excess-module-name-parts",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
         "layout/module-logger-name-convention",

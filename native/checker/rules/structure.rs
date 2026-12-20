@@ -58,12 +58,12 @@ use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 pub use declared_public::stale as stale_public_symbols;
-pub(super) use naming::named;
+pub(super) use naming::{module_name_parts, named};
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 42] = [
+pub const STRUCTURE_RULES: [&str; 43] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/unknown-layer",
@@ -84,6 +84,7 @@ pub const STRUCTURE_RULES: [&str; 42] = [
     "layout/misplaced-static-helper",
     "layout/file-name-convention",
     "layout/redundant-module-name",
+    "layout/excess-module-name-parts",
     "layout/workspace-layout-convention",
     "modeling/redundant-str-enum-value",
     "modeling/forbidden-class-affix",
@@ -291,6 +292,7 @@ fn rule_findings<'r>(
             ),
             "layout/file-name-convention" => file_naming::check(context),
             "layout/redundant-module-name" => naming::check_redundant_names(context),
+            "layout/excess-module-name-parts" => naming::check_name_parts(context),
             "layout/workspace-layout-convention" => workspace_layout::check(context)?,
             "modeling/redundant-str-enum-value" => enum_values::check(context),
             "modeling/forbidden-class-affix" => naming::check_class_affixes(context),

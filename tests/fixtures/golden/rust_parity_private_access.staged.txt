@@ -25,6 +25,7 @@ idioms/prefer-callable-instance app/service_copy.py:19:1 hint review Images.reta
 layout/definition-order app/service_copy.py:20:None error fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
 layout/definition-order app/service_copy.py:44:None error fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
 layout/definition-order app/service_copy.py:6:None error fix definitions in module have 8 avoidable ordering inversion(s)
+layout/excess-module-name-parts app/_private_module_copy.py:None:None hint module name "_private_module_copy" has 3 parts (limit 2)
 modeling/duplicate-class-name app/pkg/__init__.py:4:1 warning Class Local is also defined in app.pkg.__init___copy:4
 modeling/duplicate-class-name app/pkg/__init___copy.py:4:1 warning Class Local is also defined in app.pkg:4
 modeling/duplicate-class-name app/service.py:19:1 warning Class Images is also defined in app.service_copy:19

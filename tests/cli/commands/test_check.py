@@ -406,6 +406,58 @@ def test_native_check_rejects_the_logger_names_python_rejects(
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
 
 
+def test_native_module_names_match_python_and_detect_staged_imports(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  layout/excess-module-name-parts: {severity: error, max: 2}
+overrides:
+  - match: app.auth
+    rules:
+      layout/duplicate-module-prefix: warning
+      layout/excess-module-name-parts: {max: 1}
+""",
+            "app/auth/oauth_popup.py": "",
+            "app/auth/oauth_state.py": "",
+            "app/router.py": "import app.auth.oauth_popup\n",
+        },
+    )
+    args = ("--format", "json", "--show-coverage")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert (code, fell_back) == (1, False)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {(v["rule"], v["path"]) for v in json.loads(report)["violations"]} == {
+        ("layout/excess-module-name-parts", "app/auth/oauth_popup.py"),
+        ("layout/excess-module-name-parts", "app/auth/oauth_state.py"),
+    }
+
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "import only the popup")
+    write_project(
+        tmp_path, {"app/router.py": "from app.auth import oauth_popup, oauth_state\n"}
+    )
+    _git(tmp_path, "add", "app/router.py")
+    write_project(tmp_path, {"app/router.py": ""})
+    staged = ("--staged", "--format", "json", "--fail-on", "warning")
+    code, report, fell_back = _check(tmp_path, staged, native=True)
+    assert (code, fell_back) == (1, False)
+    assert (code, report) == _check(tmp_path, staged, native=False)[:2]
+    [finding] = json.loads(report)["violations"]
+    assert (finding["rule"], finding["severity"]) == (
+        "layout/duplicate-module-prefix",
+        "warning",
+    )
+
+
 def test_native_boolean_limits_match_python_and_detect_changed_operands(
     tmp_path: Path,
 ) -> None:

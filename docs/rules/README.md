@@ -59,6 +59,8 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/redundant-name-alias](idioms/redundant-name-alias.md) | idioms | explicit | hint |
 | [layout/callee-before-caller](layout/callee-before-caller.md) | layout | explicit | hint |
 | [layout/definition-order](layout/definition-order.md) | layout | explicit | error |
+| [layout/duplicate-module-prefix](layout/duplicate-module-prefix.md) | layout | explicit | hint |
+| [layout/excess-module-name-parts](layout/excess-module-name-parts.md) | layout | explicit | hint |
 | [layout/file-name-convention](layout/file-name-convention.md) | layout | policy | error |
 | [layout/forbidden-comment](layout/forbidden-comment.md) | layout | policy | error |
 | [layout/forbidden-docstring](layout/forbidden-docstring.md) | layout | policy | error |

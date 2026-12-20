@@ -578,6 +578,164 @@ class TestBaseClassPrefix:
             violations(root)
 
 
+PREFIX = "layout/duplicate-module-prefix"
+PARTS = "layout/excess-module-name-parts"
+NAME_HINTS_CONFIG = """version: 4
+project: {root_packages: [app], test_roots: [tests]}
+"""
+
+
+class TestModuleNameParts:
+    def test_counts_nonempty_parts_of_source_stems_only(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG,
+                "app/oauth_state_cookies.py": "",
+                "app/_oauth__popup_.py": "",
+                "app/__main__.py": "",
+                "app/__special_module_name__.py": "",
+                "app/very_long_package/__init__.py": "",
+                "app/very_long_package/short.py": "",
+                "tests/test_oauth_state_cookies.py": "",
+            },
+        )
+
+        assert violations(root) == []
+        [finding] = violations(root, CheckOptions(select=(PARTS,)))
+        assert codes_at([finding]) == [(PARTS, "app/oauth_state_cookies.py", None)]
+        assert finding.severity.value == "hint"
+        assert finding.expected == {
+            "max_module_name_parts": 2,
+            "count": 3,
+            "automatic_rename": False,
+        }
+        assert finding.fix is None
+
+    def test_package_limit_inherits_severity(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG
+                + f"""rules:
+  {PARTS}: {{severity: warning, max: 3}}
+overrides:
+  - match: app.presentation
+    rules: {{{PARTS}: {{max: 1}}}}
+  - match: app.presentation.legacy
+    rules: {{{PARTS}: off}}
+""",
+                "app/oauth_state_cookies.py": "",
+                "app/presentation/oauth_popup.py": "",
+                "app/presentation/legacy/oauth_popup.py": "",
+                "app/presentation/cookies.py": "",
+            },
+        )
+
+        [finding] = violations(root)
+        assert codes_at([finding]) == [(PARTS, "app/presentation/oauth_popup.py", None)]
+        assert finding.severity.value == "warning"
+        assert finding.expected is not None
+        assert finding.expected["max_module_name_parts"] == 1
+
+    def test_rejects_zero_parts(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG
+                + f"rules: {{{PARTS}: {{severity: hint, max: 0}}}}\n",
+                "app/model.py": "",
+            },
+        )
+        with pytest.raises(ConfigError, match="max must be at least 1"):
+            violations(root)
+
+
+class TestDuplicateModulePrefix:
+    @pytest.mark.parametrize(("policy", "count"), [("include", 1), ("ignore", 0)])
+    def test_import_graph_type_checking_policy(
+        self, tmp_path: Path, policy: str, count: int
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG
+                + f"architecture:\n  import_graph: {{type_checking: {policy}}}\n",
+                "app/_agent_input.py": "",
+                "app/agent_events.py": "",
+                "app/runner.py": (
+                    "from typing import TYPE_CHECKING\n"
+                    "import app._agent_input\n"
+                    "if TYPE_CHECKING:\n    import app.agent_events\n"
+                ),
+            },
+        )
+
+        assert len(violations(root, CheckOptions(select=(PREFIX,)))) == count
+
+    def test_one_hint_per_prefix_with_direct_import_evidence(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG,
+                "app/auth/oauth_popup.py": "class Popup: pass\n",
+                "app/auth/oauth_state_cookies.py": "",
+                "app/auth/oauth_alone.py": "",
+                "app/auth/router.py": (
+                    "from .oauth_popup import Popup as Response\n"
+                    "from . import oauth_state_cookies as cookies\n"
+                    "import app.auth.oauth_popup\n"
+                ),
+                "app/second.py": "from app.auth import oauth_state_cookies, oauth_popup\n",
+                "app/other.py": "import app.auth.oauth_alone\n",
+            },
+        )
+
+        assert violations(root) == []
+        [finding] = violations(root, CheckOptions(select=(PREFIX,)))
+        assert codes_at([finding]) == [(PREFIX, "app/auth/oauth_popup.py", None)]
+        assert finding.severity.value == "hint"
+        assert finding.source_module == "app.auth.oauth_popup"
+        modules = ["app.auth.oauth_popup", "app.auth.oauth_state_cookies"]
+        assert finding.expected == {
+            "prefix": "oauth",
+            "imports_by_importer": {"app.auth.router": modules, "app.second": modules},
+            "automatic_rename": False,
+        }
+        assert "app.auth.router" in finding.message
+        assert "oauth_state_cookies" in finding.message
+        assert finding.fix is None
+
+    def test_requires_distinct_siblings_and_a_shared_source_importer(
+        self, tmp_path: Path
+    ) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": NAME_HINTS_CONFIG + f"rules: {{{PREFIX}: hint}}\n",
+                "app/export_pdf.py": "",
+                "app/export_spotify.py": "",
+                "app/export_json/__init__.py": "",
+                "app/exported_pdf.py": "",
+                "app/export.py": "",
+                "app/other/export_html.py": "",
+                "app/__init__.py": "from . import export_pdf, export_spotify\n",
+                "app/a.py": (
+                    "import app.export_pdf as pdf\n"
+                    "from app import export_pdf, export_json, exported_pdf, export\n"
+                    "from app.other import export_html\n"
+                    "import external.export_spotify\n"
+                ),
+                "app/b.py": "import app.export_spotify\n",
+                "tests/test_exports.py": "from app import export_pdf, export_spotify\n",
+            },
+        )
+
+        assert violations(root) == []
+
+
 REDUNDANT_CONFIG = """version: 3
 project: {root_packages: [backend]}
 rules: {layout/redundant-module-name: hint}

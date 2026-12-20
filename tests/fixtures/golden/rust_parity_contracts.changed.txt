@@ -29,6 +29,7 @@ layout/definition-order app/features/users/application/update_user.py:5:None err
 layout/definition-order app/orders/service.py:8:None error imports appear after later definition groups
 layout/definition-order app/shop/__init__.py:7:None error imports appear after later definition groups
 layout/definition-order app/shop/public.py:6:None error imports appear after later definition groups
+layout/excess-module-name-parts app/features/users/application/delete_user_copy.py:None:None hint module name "delete_user_copy" has 3 parts (limit 2)
 modeling/duplicate-class-name app/billing/storage.py:1:1 warning Class Store is also defined in app.billing.storage_copy:1
 modeling/duplicate-class-name app/billing/storage_copy.py:1:1 warning Class Store is also defined in app.billing.storage:1
 modeling/duplicate-class-name app/features/teams/application/remove.py:1:1 warning Class RemoveTeam is also defined in app.features.teams.application.remove_copy:1

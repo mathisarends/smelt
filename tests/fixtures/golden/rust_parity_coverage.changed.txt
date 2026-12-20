@@ -80,4 +80,6 @@ layout/definition-order src/shop/facades/version_nested/__init__.py:7:None error
 layout/definition-order src/shop/orders/application/__init__.py:5:None error imports appear after later definition groups
 layout/definition-order src/shop/orders/helpers.py:5:None error imports appear after later definition groups
 layout/definition-order src/shop/platform/auth.py:4:None error imports appear after later definition groups
+layout/excess-module-name-parts src/shop/checks/test_shop_copy.py:None:None hint module name "test_shop_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" has 3 parts (limit 2)
 layout/redundant-module-name src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" repeats "test" from package "shop.orders.tests"

@@ -106,6 +106,80 @@ class ForbiddenClassAffix(Rule):
         return f"Name classes after their responsibility without these prefixes or suffixes: {names}"
 
 
+class DuplicateModulePrefix(Rule):
+    name = "layout/duplicate-module-prefix"
+    code = name
+    category = Category.LAYOUT
+    default_severity = Severity.HINT
+    requires = frozenset({Index.IMPORTS})
+    doc = RuleDoc(
+        before_edit=True,
+        summary="A caller imports sibling modules with the same filename prefix.",
+        rationale=(
+            "A repeated first word can name a responsibility that belongs in one "
+            "module or package. Smelt groups source files in the same package by "
+            "their first underscore-separated word, case-sensitively. Each name "
+            "must have at least two nonempty parts. A production module other "
+            "than __init__.py must directly import at least two distinct members. "
+            "The import graph resolves aliases and relative imports and respects "
+            "architecture.import_graph.type_checking. Tests, transitive imports, "
+            "package names and dunder filenames do not count. Smelt reports one "
+            "hint per package and prefix on the first participating module in "
+            "lexical order. The evidence lists each caller and its imports. "
+            "Shared callers alone cannot establish that the modules belong together."
+        ),
+        bad=(
+            "app/auth/oauth_popup.py\napp/auth/oauth_state_cookies.py\n"
+            "app/auth/router.py  (imports both)"
+        ),
+        good="app/auth/oauth.py\napp/auth/router.py",
+        fix=(
+            "Drop redundant context first. Keep related definitions together in "
+            "one module when practical. If they need separate files, consider "
+            "a package such as oauth/popup.py and oauth/cookies.py. Check imports "
+            "and public exports before moving code. No files are moved automatically."
+        ),
+        canonical="Review a shared filename prefix when callers import sibling modules together",
+        config=("rules", "overrides", "architecture.import_graph.type_checking"),
+        example_language="text",
+    )
+
+
+class ExcessModuleNameParts(Rule):
+    name = "layout/excess-module-name-parts"
+    code = name
+    category = Category.LAYOUT
+    default_severity = Severity.HINT
+    requires = frozenset({Index.FILES})
+    doc = RuleDoc(
+        before_edit=True,
+        summary="A module filename has more underscore-separated parts than allowed.",
+        rationale=(
+            "A long name may repeat context from the package or describe several "
+            "responsibilities. Smelt counts nonempty parts of the filename stem. "
+            "Leading, trailing and repeated underscores add no parts. For example, "
+            "_oauth_popup.py has two parts. Packages, dunder modules and separately "
+            "discovered tests are outside scope."
+        ),
+        bad="app/oauth/oauth_state_cookies.py",
+        good="app/oauth/cookies.py",
+        fix=(
+            "Remove context already supplied by the package. Combine related "
+            "definitions in one module, or group separate responsibilities in "
+            "a package. Keep names descriptive and update imports and exports. "
+            "Set max on the rule or in a package override (default 2, minimum 1)."
+        ),
+        canonical="Keep module filenames within the configured part limit",
+        config=("rules", "overrides"),
+        example_language="text",
+    )
+
+    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
+        limit, _ = ctx.contracts.threshold(target.module, "max_module_name_parts")
+        noun = "part" if limit == 1 else "parts"
+        return f"Use at most {limit} {noun} in module filenames, counting words separated by underscores"
+
+
 class RedundantModuleName(Rule):
     name = "layout/redundant-module-name"
     code = name

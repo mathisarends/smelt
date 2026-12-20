@@ -48,6 +48,7 @@ complexity/unused-definition app/shop/cart_copy.py:1:1 warning class Cart has no
 complexity/unused-definition app/shop/cart_copy.py:21:1 warning class _Secret has no observed use
 complexity/unused-definition app/shop/cart_copy.py:5:1 warning class Basket has no observed use
 complexity/unused-definition app/shop/cart_copy.py:9:1 warning class Bag has no observed use
+layout/excess-module-name-parts app/features/users/application/delete_user_copy.py:None:None hint module name "delete_user_copy" has 3 parts (limit 2)
 modeling/duplicate-class-name app/billing/storage.py:1:1 warning Class Store is also defined in app.billing.storage_copy:1
 modeling/duplicate-class-name app/billing/storage_copy.py:1:1 warning Class Store is also defined in app.billing.storage:1
 modeling/duplicate-class-name app/features/teams/application/remove.py:1:1 warning Class RemoveTeam is also defined in app.features.teams.application.remove_copy:1

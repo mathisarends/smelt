@@ -1,10 +1,11 @@
-//! layout/module-name-convention, layout/redundant-module-name and modeling/forbidden-class-affix: names that say too little or repeat themselves.
+//! Naming conventions for modules, packages and classes.
 use super::{StructureContext, StructureFinding, last_segment};
 use crate::checker::analysis::nodes::all_classes;
-use crate::checker::files::{KEYWORDS, is_identifier};
+use crate::checker::files::{KEYWORDS, SourceFile, is_identifier};
 use serde_json::json;
 use std::collections::BTreeSet;
 
+const DEFAULT_MAX_MODULE_NAME_PARTS: usize = 2;
 const MIN_PLURAL_LENGTH: usize = 4;
 const NON_PLURAL_ENDINGS: [&str; 9] =
     ["ss", "us", "is", "ies", "ses", "xes", "zes", "ches", "shes"];
@@ -109,6 +110,48 @@ pub fn check_private_modules(context: &StructureContext<'_>) -> Vec<StructureFin
             ),
             ..named(context, name, path)
         });
+    }
+    found
+}
+
+pub(in crate::checker::rules) fn module_name_parts(
+    source: &SourceFile,
+) -> impl Iterator<Item = &str> {
+    let name = last_segment(&source.module);
+    let skip = source.is_package || (name.starts_with("__") && name.ends_with("__"));
+    name.split('_')
+        .filter(move |part| !skip && !part.is_empty())
+}
+
+pub fn check_name_parts(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let mut found = Vec::new();
+    for (module, source) in &context.files.sources {
+        let count = module_name_parts(source).count();
+        if count < 2 {
+            continue;
+        }
+        let limit = context.contracts.threshold(
+            module,
+            "max_module_name_parts",
+            DEFAULT_MAX_MODULE_NAME_PARTS,
+        );
+        if count > limit {
+            found.push(StructureFinding {
+                message: format!(
+                    "module name \"{}\" has {count} parts (limit {limit})",
+                    last_segment(module)
+                ),
+                expected: json!({
+                    "max_module_name_parts": limit,
+                    "count": count,
+                    "automatic_rename": false,
+                }),
+                hint: "Remove context supplied by the package. Combine related definitions in one \
+                       module or group separate responsibilities in a package. Update imports and exports."
+                    .to_owned(),
+                ..named(context, module, source.path.clone())
+            });
+        }
     }
     found
 }
