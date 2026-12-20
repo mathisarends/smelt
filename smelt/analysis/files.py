@@ -116,6 +116,7 @@ class FileIndex:
     missing_root_packages: tuple[str, ...] = ()
     yaml_paths: tuple[str, ...] = ()
     document_paths: tuple[str, ...] = ()
+    import_roots: Mapping[str, frozenset[str]] = field(default_factory=_no_files)
     store: SourceStore = field(default_factory=SourceStore, repr=False)
     _reader: _SourceReader = field(init=False, repr=False, compare=False)
 
@@ -125,7 +126,12 @@ class FileIndex:
 
     @classmethod
     def discover(
-        cls, root: Path, config: SmeltConfig, *, store: SourceStore | None = None
+        cls,
+        root: Path,
+        config: SmeltConfig,
+        *,
+        store: SourceStore | None = None,
+        include_imports: bool = False,
     ) -> FileIndex:
         store = store or SourceStore()
         project = config.project
@@ -140,6 +146,7 @@ class FileIndex:
                 "exclude": list(project.exclude_patterns),
                 "yaml": naming.yaml_extension is not None
                 or naming.compose_basename is not None,
+                "import_roots": include_imports,
                 "instructions": config.max_instruction_words is not None,
                 "document_budgets": config.docs.budgets,
             },
@@ -181,6 +188,10 @@ class FileIndex:
             }
             for key in ("tests", "test_support")
         )
+        import_roots = {
+            scope: frozenset(roots)
+            for scope, roots in inventory.get("import_roots", {}).items()
+        }
         return cls(
             root=base,
             config=config,
@@ -191,6 +202,7 @@ class FileIndex:
             missing_root_packages=tuple(inventory["missing_root_packages"]),
             yaml_paths=tuple(inventory["yaml_paths"]),
             document_paths=tuple(inventory.get("document_paths", ())),
+            import_roots=MappingProxyType(import_roots),
             store=store,
         )
 

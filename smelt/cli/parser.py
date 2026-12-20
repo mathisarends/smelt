@@ -174,6 +174,11 @@ def _add_discovery(sub: _Subparsers) -> None:
         "--all", action="store_true", help="list every rule and its status"
     )
     listing.add_argument(
+        "--integrations",
+        action="store_true",
+        help="list library-specific rules by integration",
+    )
+    listing.add_argument(
         "--unconfigured",
         action="store_true",
         help="list rules without an explicit setting or policy activation",

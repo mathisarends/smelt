@@ -8,6 +8,7 @@ description: Configure and enforce Python coding conventions with Smelt.
 Use the project's pinned CLI and follow its `smelt.yml`.
 
 Discover commands with `smelt --help` and rules with `smelt rules`.
+Browse library checks with `smelt rules --integrations` and the complete catalog with `smelt rules --all`.
 Use `smelt explain <family>` to find the rule for a code smell.
 Try `smelt check --select <rule>` before enabling it.
 

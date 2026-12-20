@@ -53,9 +53,11 @@ class RuleMeta:
     config: tuple[str, ...] = ()
     scope: str = "source"
     fix: FixAvailability = FixAvailability.NONE
+    integration: str | None = None
+    import_roots: tuple[str, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "name": self.name,
             "category": self.category.value,
             "default_severity": self.default_severity.value,
@@ -68,6 +70,10 @@ class RuleMeta:
             "scope": self.scope,
             "fix": self.fix.value,
         }
+        if self.integration is not None:
+            data["integration"] = self.integration
+            data["import_roots"] = list(self.import_roots)
+        return data
 
 
 @dataclass(slots=True)

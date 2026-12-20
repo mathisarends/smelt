@@ -46,6 +46,19 @@ class TestBuiltins:
 
         assert problems == []
 
+    def test_integration_metadata_matches_its_package(self) -> None:
+        rules = build_rule_set().rules
+        assert rules
+        for rule in rules:
+            module = type(rule).__module__
+            if rule.integration is None:
+                assert ".integrations." not in module
+                assert not rule.import_roots
+                continue
+            package = rule.integration.value.replace("-", "_")
+            assert module.startswith(f"smelt.rules.integrations.{package}.")
+            assert rule.import_roots
+
     def test_codes_are_unique(self) -> None:
         codes = [rule.code for rule in build_rule_set().rules]
 
@@ -73,6 +86,8 @@ def test_lazy_selection_preserves_catalog_metadata() -> None:
             "default_severity",
             "requires",
             "scope",
+            "integration",
+            "import_roots",
             "enabled_by_default",
             "activation",
         ):

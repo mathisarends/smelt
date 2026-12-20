@@ -13,6 +13,21 @@ rules:
   tests/missing-await-assertion: warning
 ```
 
+## Library integrations
+
+`smelt rules` shows the core catalog and rules configured in this project.
+`smelt rules --integrations` lists every [library rule](integrations/README.md).
+`smelt rules --all` also includes the core rules and loaded project rules.
+An integration groups rules for discovery. Rule names, selectors and severities
+keep their existing meaning. For example, `smelt explain pytest` lists pytest
+checks, and `smelt check --select tests/missing-case-id` tries one of them.
+
+`smelt rules --unconfigured` uses the import resolver to find external imports
+in production sources for source rules and in tests and test support for test
+rules. An import never enables a check. A configured rule stays in scope even
+if the project has no matching import. An explicit `--select` also works before
+the first import is added.
+
 ## Families
 
 Every rule name starts with its family. A rule that only reviews code written
@@ -190,4 +205,5 @@ without duplicate entries in `rules`.
 Both report how many rules run beyond the baseline. The complete small-project
 API, package exceptions, editor setup and removed-field/name mapping are in
 [configuration and migration](configuration.md). See the
-[generated catalog](rules/README.md) for every rule's activation decision.
+[core catalog](rules/README.md) and [integrations](integrations/README.md)
+for each rule's activation decision.

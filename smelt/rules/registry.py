@@ -10,7 +10,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import RuleSet
+from smelt.rules.base import Integration, RuleSet
 from smelt.rules.project import project_rules
 
 if TYPE_CHECKING:
@@ -21,8 +21,9 @@ if TYPE_CHECKING:
 
 
 def catalog_metadata() -> list[dict[str, Any]]:
-    return [
-        {
+    entries = []
+    for rule in sorted(_builtin_rules(), key=lambda rule: rule.code):
+        entry: dict[str, Any] = {
             "target": f"{type(rule).__module__}:{type(rule).__name__}",
             "code": rule.code,
             "name": rule.name,
@@ -43,8 +44,11 @@ def catalog_metadata() -> list[dict[str, Any]]:
             "summary": rule.explain().summary,
             "activation": _activation_metadata(POLICIES.get(rule.code)),
         }
-        for rule in sorted(_builtin_rules(), key=lambda rule: rule.code)
-    ]
+        if rule.integration is not None:
+            entry["integration"] = rule.integration.value
+            entry["import_roots"] = sorted(rule.import_roots)
+        entries.append(entry)
+    return entries
 
 
 def build_rule_set(
@@ -99,14 +103,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.error_names:PreferErrorName",
     "smelt.rules.structure.discriminators:PreferStrEnumDiscriminator",
     "smelt.rules.structure.call_order:CallerBeforeCallee",
-    "smelt.rules.structure.providers:RedundantDishkaProvider",
-    "smelt.rules.structure.settings:SecretSettingsField",
-    "smelt.rules.structure.settings_defaults:SettingsFieldDefault",
-    "smelt.rules.structure.pydantic_models:PreferPydanticModel",
-    "smelt.rules.structure.fastapi_canon:FastapiCanonContractInRouter",
-    "smelt.rules.structure.empty_response:PreferEmptyResponse",
-    "smelt.rules.structure.route_contracts:MissingRouteContract",
-    "smelt.rules.structure.router_names:RedundantRouterName",
     "smelt.rules.structure.exports:PackageOnlyDunderAll",
     "smelt.rules.structure.file_naming:FileNameConvention",
     "smelt.rules.structure.documents:ExcessDocumentWords",
@@ -186,15 +182,23 @@ _IMPLEMENTATIONS = (
     "smelt.rules.testing.timing:RealTimeWait",
     "smelt.rules.testing.timing:ElapsedTimeAssertion",
     "smelt.rules.testing.cases:IndependentTestCaseLoop",
-    "smelt.rules.testing.cases:MissingCaseId",
-    "smelt.rules.testing.cases:RedundantParametrization",
-    "smelt.rules.testing.expected_errors:BundledExceptionCases",
-    "smelt.rules.testing.cases:ParameterDependentBranch",
     "smelt.rules.testing.cleanup:InlineTestCleanup",
     "smelt.rules.testing.awaits:AsyncMockWithoutAwaitCheck",
     "smelt.rules.testing.randomness:NondeterministicTestData",
     "smelt.rules.testing.skips:MissingSkipReason",
-    "smelt.rules.testing.fixtures:DuplicateFixtureName",
+    "smelt.rules.integrations.dishka.providers:RedundantDishkaProvider",
+    "smelt.rules.integrations.fastapi.route_contracts:MissingRouteContract",
+    "smelt.rules.integrations.fastapi.router_names:RedundantRouterName",
+    "smelt.rules.integrations.fastapi_canon.contract_in_router:FastapiCanonContractInRouter",
+    "smelt.rules.integrations.fastapi_canon.empty_response:PreferEmptyResponse",
+    "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
+    "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
+    "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",
+    "smelt.rules.integrations.pytest.expected_errors:BundledExceptionCases",
+    "smelt.rules.integrations.pytest.fixtures:DuplicateFixtureName",
+    "smelt.rules.integrations.pytest.parametrization:MissingCaseId",
+    "smelt.rules.integrations.pytest.parametrization:ParameterDependentBranch",
+    "smelt.rules.integrations.pytest.parametrization:RedundantParametrization",
     "smelt.rules.meta:UnusedAllowance",
     "smelt.rules.meta:UnusedSuppression",
     "smelt.rules.meta:SuppressionWithoutReason",
@@ -215,6 +219,10 @@ class _LazyRule:
         self.code = str(metadata["code"])
         self.name = str(metadata["name"])
         self.category = Category(metadata["category"])
+        self.integration = (
+            Integration(metadata["integration"]) if "integration" in metadata else None
+        )
+        self.import_roots = frozenset(metadata.get("import_roots", ()))
         self.default_severity = Severity(metadata["default_severity"])
         self.requires = frozenset(Index(value) for value in metadata["requires"])
         self.scope = str(metadata["scope"])

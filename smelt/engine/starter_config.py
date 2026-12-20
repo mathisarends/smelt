@@ -87,7 +87,7 @@ def maintainability_rules() -> list[str]:
     for family in Category:
         family_lines = []
         for rule in catalog:
-            if rule.category is not family:
+            if rule.category is not family or rule.integration is not None:
                 continue
             severity = rule.default_severity
             if rule.name in _STARTER_RULES:

@@ -20,7 +20,6 @@ mod dict_returns;
 mod discriminators;
 mod domain_exceptions;
 mod durations;
-mod empty_response;
 mod enum_styles;
 mod exports;
 mod forbidden_comments;
@@ -29,6 +28,7 @@ pub(crate) use exports::explicit_exports;
 mod frozen_collections;
 mod generic_syntax;
 mod headers;
+pub(in crate::checker) mod integrations;
 mod interface_docstrings;
 mod loop_collections;
 mod narrowing_asserts;
@@ -37,14 +37,8 @@ mod parallel_fields;
 mod parameters;
 mod private_definitions;
 mod project_bases;
-mod providers;
-mod pydantic_models;
 mod redundant_comments;
 mod reexport_convention;
-mod route_contracts;
-mod router_names;
-mod routes;
-mod secret_settings;
 mod stateful_dataclasses;
 pub mod structure;
 pub mod testing;
@@ -59,6 +53,12 @@ use super::files::SourceFile;
 use super::settings::CatalogRule;
 use super::source::ParsedSource;
 use super::violation::Violation;
+use integrations::{
+    dishka::providers,
+    fastapi::{route_contracts, router_names},
+    fastapi_canon::empty_response,
+    pydantic::{models, settings},
+};
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
@@ -326,9 +326,9 @@ pub fn check(
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
-        "pydantic/prefer-secret-type" => secret_settings::check(&input),
+        "pydantic/prefer-secret-type" => settings::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
-        "pydantic/prefer-model" => pydantic_models::check(&input),
+        "pydantic/prefer-model" => models::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
         "fastapi/redundant-router-name" => router_names::check(&input),

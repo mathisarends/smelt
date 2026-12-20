@@ -6,7 +6,7 @@ from smelt.analysis.context import Index
 from smelt.analysis.native import request
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import RuleDoc
+from smelt.rules.base import Integration, RuleDoc
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
@@ -40,6 +40,8 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
 
 class ProjectRule:
     category = Category.PROJECT
+    integration: Integration | None = None
+    import_roots: frozenset[str] = frozenset()
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
 

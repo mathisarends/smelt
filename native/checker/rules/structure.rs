@@ -9,7 +9,6 @@ mod documents;
 mod duplicate_functions;
 mod enum_values;
 mod error_names;
-mod fastapi_canon;
 mod file_naming;
 mod foreign_reexports;
 mod import_style;
@@ -30,7 +29,6 @@ mod parallel_mappings;
 mod parameter_groups;
 mod private_access;
 mod required_modules;
-mod settings_defaults;
 mod str_dispatch;
 mod test_location;
 mod untyped_fields;
@@ -38,6 +36,7 @@ mod untyped_returns;
 mod words;
 mod workspace_layout;
 
+use super::integrations::{fastapi_canon::contract_in_router, pydantic::settings_defaults};
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
@@ -56,6 +55,7 @@ use crate::checker::settings::CatalogRule;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 pub use declared_public::stale as stale_public_symbols;
+pub(super) use naming::named;
 use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -208,22 +208,22 @@ impl<'a> StructureContext<'a> {
 
 /// The parts of a structure finding that differ between rules.
 #[derive(Default)]
-struct StructureFinding {
-    message: String,
-    path: String,
+pub(super) struct StructureFinding {
+    pub(super) message: String,
+    pub(super) path: String,
     /// The 1-based line and column of a finding inside a file.
-    position: Option<(usize, usize)>,
-    end_line: Option<usize>,
-    end_column: Option<usize>,
+    pub(super) position: Option<(usize, usize)>,
+    pub(super) end_line: Option<usize>,
+    pub(super) end_column: Option<usize>,
     /// A finding on a line that reports no column.
-    column_less: bool,
-    source_module: Option<String>,
-    target_module: Option<String>,
-    feature: Option<String>,
-    layer: Option<String>,
-    expected: Value,
-    hint: String,
-    fix: Option<Value>,
+    pub(super) column_less: bool,
+    pub(super) source_module: Option<String>,
+    pub(super) target_module: Option<String>,
+    pub(super) feature: Option<String>,
+    pub(super) layer: Option<String>,
+    pub(super) expected: Value,
+    pub(super) hint: String,
+    pub(super) fix: Option<Value>,
 }
 
 /// Every finding of `rules` at its resolved severity, in the order of `rules`.
@@ -266,8 +266,8 @@ fn rule_findings<'r>(
             "docs/excess-document-words" => documents::check(context),
             "docs/excess-instruction-words" => instructions::check(context),
             "fastapi-canon/contract-in-router" => {
-                let mut findings = fastapi_canon::check_models(context);
-                findings.extend(fastapi_canon::check_errors(context));
+                let mut findings = contract_in_router::check_models(context);
+                findings.extend(contract_in_router::check_errors(context));
                 findings
             }
             "pydantic/forbidden-settings-default" => settings_defaults::check(context),

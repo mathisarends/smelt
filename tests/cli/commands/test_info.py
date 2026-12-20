@@ -34,6 +34,8 @@ def test_maintainability_init_lists_individual_rules_and_optional_hints(
     assert "visibility/prefer-private-symbol: warning" in config
     assert "visibility/prefer-private-symbol: warning" in config
     assert "# typing/duplicate-literal-type: hint" in config
+    assert "fastapi" not in config
+    assert "tests/missing-case-id" not in config
 
 
 def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
@@ -68,14 +70,24 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
     assert "modeling/anonymous-tuple-record" in found
 
 
-def test_family_index_is_short_and_covers_the_catalog(
+def test_family_index_is_short_and_shows_core_by_default(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["rules"]) == 0
     index = capsys.readouterr().out
     rows = index.split("\n\n")[0].splitlines()
-    assert [row.split()[0] for row in rows] == [family.value for family in Category]
+    hidden = {
+        Category.PROJECT,
+        Category.DISHKA,
+        Category.FASTAPI,
+        Category.FASTAPI_CANON,
+        Category.PYDANTIC,
+    }
+    assert [row.split()[0] for row in rows] == [
+        family.value for family in Category if family not in hidden
+    ]
+    assert "smelt rules --integrations" in index
     assert "catalog defaults" in index
     assert "smelt explain FAMILY" in index
     assert "smelt rules --all" in index
@@ -337,12 +349,9 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
     found = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
 
     listed = {line.split()[1] for line in queue if line.strip()[:1].isdigit()}
-    unused = next(line for line in queue if line.startswith("not used here"))
+    assert all("fastapi" not in line and "pydantic" not in line for line in queue)
     assert "dishka/redundant-provider" in listed
     assert "fastapi-canon/contract-in-router" not in listed
-    assert "fastapi-canon/prefer-empty-response (fastapi_canon)" in unused
-    assert "fastapi-canon/contract-in-router (fastapi_canon)" in unused
-    assert "pydantic/prefer-secret-type (pydantic or pydantic_settings)" in unused
     assert found["dishka/redundant-provider"]["framework_imported"] is True
     assert found["pydantic/prefer-model"]["framework_imported"] is False
     assert "framework_imported" not in found["idioms/redundant-name-alias"]
@@ -373,3 +382,64 @@ def test_counts_require_the_unconfigured_listing(
 
     assert main(["rules", "--counts"]) == 2
     assert "--counts requires --unconfigured" in capsys.readouterr().err
+
+
+def test_integration_listing_preserves_rule_families(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["rules", "--integrations"]) == 0
+    listing = capsys.readouterr().out
+    assert "pytest:" in listing
+    assert "tests/missing-case-id" in listing
+    assert "tests/missing-skip-reason" not in listing
+    assert main(["rules", "--integrations", "--format", "json"]) == 0
+    catalog = json.loads(capsys.readouterr().out)
+    assert {row["integration"] for row in catalog} == {
+        "dishka",
+        "pytest",
+        "fastapi",
+        "fastapi-canon",
+        "pydantic",
+    }
+    case = next(row for row in catalog if row["name"] == "tests/missing-case-id")
+    assert case["category"] == "tests"
+    assert case["status"] == "off"
+    assert case["import_roots"] == ["pytest"]
+    assert main(["explain", "pytest"]) == 0
+    assert "tests/missing-case-id" in capsys.readouterr().out
+    assert main(["rules", "--all"]) == 0
+    full = capsys.readouterr().out
+    assert "fastapi-canon/contract-in-router" in full
+    assert "tests/independent-case-loop" in full
+
+
+def test_discovery_uses_source_and_test_imports_without_enabling_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "app/__init__.py": '"""\nfrom fastapi_canon import APIRouter\n"""\nimport pytest\n',
+            "app/endpoints.py": "from fastapi import APIRouter as Router\n",
+            "tests/test_endpoint.py": "import dishka\ndef test_endpoint(): ...\n",
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nrules: {pydantic/prefer-model: hint}\n",
+        },
+    )
+    monkeypatch.chdir(tmp_path)
+    assert main(["rules"]) == 0
+    default = capsys.readouterr().out
+    assert "pydantic" in default
+    assert "fastapi" not in default
+    assert main(["rules", "--unconfigured", "--format", "json"]) == 0
+    entries = {
+        row["name"]: row["status"] for row in json.loads(capsys.readouterr().out)
+    }
+    assert entries["fastapi/missing-route-contract"] == "off"
+    assert "fastapi-canon/contract-in-router" not in entries
+    assert "tests/missing-case-id" not in entries
+    assert "dishka/redundant-provider" not in entries
+    assert "tests/missing-skip-reason" in entries
+    (tmp_path / "tests/test_endpoint.py").write_text("import pytest as pt\n")
+    assert main(["rules", "--unconfigured"]) == 0
+    assert "tests/missing-case-id" in capsys.readouterr().out

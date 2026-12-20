@@ -12,6 +12,7 @@ from smelt.diagnostics.legacy_codes import RENAMED_RULES
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.engine.rule_selection import rule_meta
 from smelt.engine.schema import config_json_schema
+from smelt.rules.base import Integration
 from smelt.rules.registry import build_rule_set, catalog_metadata
 from smelt.rules.renames import migration_catalog, removal_catalog
 
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
 
 SCHEMA_FILE = "smelt.schema.json"
 DOCS_DIR = "docs/rules"
+INTEGRATIONS_DIR = "docs/integrations"
 
 
 def check_generated_files(
@@ -60,7 +62,8 @@ def write_generated_files(
 def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[str]:
     return sorted(
         path.relative_to(root).as_posix()
-        for path in (root / DOCS_DIR).rglob("*")
+        for directory in (DOCS_DIR, INTEGRATIONS_DIR)
+        for path in (root / directory).rglob("*")
         if path.is_file() and path.relative_to(root).as_posix() not in generated
     )
 
@@ -74,10 +77,64 @@ def _generated_files() -> dict[str, str]:
     files["smelt/rules/renames.json"] = json.dumps(RENAMED_RULES, indent=2) + "\n"
     files["smelt/rules/removals.json"] = json.dumps(removal_catalog(), indent=2) + "\n"
     files["smelt/rules/catalog.json"] = json.dumps(catalog_metadata(), indent=2) + "\n"
-    files[f"{DOCS_DIR}/README.md"] = _rule_index(rules)
-    for rule in rules:
+    core = [rule for rule in rules if rule.integration is None]
+    files[f"{DOCS_DIR}/README.md"] = _rule_index(core)
+    for rule in core:
         files[f"{DOCS_DIR}/{rule.code}.md"] = _rule_page(rule)
+    files.update(_integration_pages(rules))
     files["README.pypi.md"] = _pypi_readme()
+    return files
+
+
+def _integration_pages(rules: list[RuleContract]) -> dict[str, str]:
+    files = {}
+    index = [
+        "# Library integrations",
+        "",
+        "Use `smelt rules --integrations` to browse library rules. An import never enables a check.",
+        "Add rules individually to `smelt.yml`. See also the [core catalog](../rules/README.md).",
+        "",
+    ]
+    for integration in Integration:
+        members = [rule for rule in rules if rule.integration is integration]
+        directory = f"{INTEGRATIONS_DIR}/{integration.value}"
+        index.append(f"- [{integration.value}]({integration.value}/README.md)")
+        lines = [
+            f"# {integration.value}",
+            "",
+            f"Browse these rules with `smelt explain {integration.value}`. "
+            "The imports below control discovery in `smelt rules --unconfigured`. "
+            "Checks run only when configured or explicitly selected.",
+            "",
+            "| Rule | Reviewed files | Import (any) | Severity |",
+            "| --- | --- | --- | --- |",
+        ]
+        for rule in members:
+            filename = rule.code.split("/", 1)[1] + ".md"
+            imports = ", ".join(f"`{root}`" for root in sorted(rule.import_roots))
+            lines.append(
+                f"| [{rule.name}]({filename}) | {rule_meta(rule).scope} | {imports} | {rule.default_severity.value} |"
+            )
+            files[f"{directory}/{filename}"] = _rule_page(rule)
+            files[f"{DOCS_DIR}/{rule.code}.md"] = (
+                f"# {rule.name}\n\n[Full rule and examples](../../integrations/{integration.value}/{filename})\n\n"
+                f"## How to fix\n\n{rule.explain().fix}\n"
+            )
+        lines.extend(
+            [
+                "",
+                "## Enable one rule",
+                "",
+                "```yaml",
+                "rules:",
+                f"  {members[0].name}: on",
+                "```",
+                "",
+                "[All integrations](../README.md)",
+            ]
+        )
+        files[f"{directory}/README.md"] = "\n".join(lines) + "\n"
+    files[f"{INTEGRATIONS_DIR}/README.md"] = "\n".join(index) + "\n"
     return files
 
 
@@ -154,7 +211,9 @@ _FIX_AVAILABILITY = {
 
 def _rule_index(rules: list[RuleContract]) -> str:
     lines = [
-        "# Rules",
+        "# Core rules",
+        "",
+        "See [library integrations](../integrations/README.md) and [project rules](../project-rules.md).",
         "",
         "| Rule | Category | Activation | Severity |",
         "| --- | --- | --- | --- |",
@@ -165,5 +224,8 @@ def _rule_index(rules: list[RuleContract]) -> str:
             f"| [{rule.name}]({rule.name}.md) | "
             f"{meta.category.value} | {meta.activation.mode} | {meta.default_severity.value} |"
         )
-    lines += ["", "`smelt rules --all` prints the same catalog in the terminal."]
+    lines += [
+        "",
+        "`smelt rules --all` includes all integrations and loaded project rules.",
+    ]
     return "\n".join(lines) + "\n"

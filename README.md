@@ -69,6 +69,7 @@ Version 3 files still work. For older files, see the [version 3 migration](docs/
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Plan an edit | `smelt context src/shop/application/refunds.py` |
 | Browse rule families | `smelt rules` |
+| Browse library rules | `smelt rules --integrations` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
 | Find rules you haven't decided on, cheapest first | `smelt rules --unconfigured --counts` |
 | Accept existing findings | `smelt debt` |
@@ -106,7 +107,7 @@ Run `smelt check --fail-on warning` in CI. See [integrations](docs/integrations.
 | 5 | [Existing codebases](docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
 | 6 | [Scaling the policy](docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
-Reference: [configuration](docs/configuration.md), [rule catalog](docs/rules/README.md),
+Reference: [configuration](docs/configuration.md), [core rules](docs/rules/README.md), [library integrations](docs/integrations/README.md),
 [project rules](docs/project-rules.md),
 [CLI](docs/cli.md), [all docs](docs/README.md), [changelog](CHANGELOG.md),
 [contributing](CONTRIBUTING.md).

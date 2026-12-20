@@ -1,16 +1,14 @@
 //! tests/private-access to tests/nondeterministic-data, tests/echoed-expectation, tests/missing-skip-reason, tests/parameter-dependent-branch and tests/inline-cleanup: test-quality rules over the analyzed test modules.
-mod cases;
 pub(in crate::checker) mod doubles;
-mod exceptions;
-pub(in crate::checker) mod fixtures;
 mod skips;
 mod timing;
 
+use super::integrations::pytest::{expected_errors, parametrization};
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
     CaseReview, StubKind, TestModule, WaitPolicy, call_only_async_mocks, echoed_expectations,
     helper_outcome_review, independent_case_loops, inline_cleanups, opaque_assertions,
-    parameter_branches, repeated_cleanup, stubbed_subjects, unbounded_waits, vacuous_outcomes,
+    repeated_cleanup, stubbed_subjects, unbounded_waits, vacuous_outcomes,
 };
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::config::TestPolicy;
@@ -100,9 +98,9 @@ pub struct TestProject<'a> {
     pub mock_ban: Option<&'a CatalogRule>,
 }
 
-struct Report<'r, 'a> {
+pub(super) struct Report<'r, 'a> {
     rule: &'r CatalogRule,
-    module: &'r TestModule<'a>,
+    pub(super) module: &'r TestModule<'a>,
 }
 
 struct TestFinding {
@@ -139,7 +137,13 @@ impl Report<'_, '_> {
         }
     }
 
-    fn at_line(&self, message: String, line: usize, expected: Value, hint: &str) -> Violation {
+    pub(super) fn at_line(
+        &self,
+        message: String,
+        line: usize,
+        expected: Value,
+        hint: &str,
+    ) -> Violation {
         self.violation(TestFinding {
             message,
             line,
@@ -150,7 +154,7 @@ impl Report<'_, '_> {
         })
     }
 
-    fn at_place(
+    pub(super) fn at_place(
         &self,
         message: String,
         offset: TextSize,
@@ -189,20 +193,24 @@ pub fn check(
         "tests/real-time-wait" => timing::real_time_waits(&report),
         "tests/elapsed-time-assertion" => timing::elapsed_time_assertions(&report),
         "tests/independent-case-loop" => case_loops(&report, project.policy.exception_loops),
-        "tests/bundled-exception-cases" => exceptions::bundled_cases(&report),
+        "tests/bundled-exception-cases" => expected_errors::bundled_cases(&report),
         "tests/missing-await-assertion" => missing_awaits(&report),
         "tests/nondeterministic-data" => nondeterministic(&report),
         "tests/missing-skip-reason" => untracked_skips(&report, project),
         "tests/missing-mock-spec" if !mock_banned => doubles::missing_mock_specs(&report, project),
         "tests/stubbed-subject" => stubbed(&report),
-        "tests/missing-case-id" => cases::review(
+        "tests/missing-case-id" => parametrization::review(
             &report,
             CaseReview::MissingId {
                 max_string_length: project.policy.max_string_length,
             },
         ),
-        "tests/redundant-parametrization" => cases::review(&report, CaseReview::Redundant),
-        "tests/parameter-dependent-branch" => parameter_dependent_branches(&report, project),
+        "tests/redundant-parametrization" => {
+            parametrization::review(&report, CaseReview::Redundant)
+        }
+        "tests/parameter-dependent-branch" => {
+            parametrization::parameter_dependent_branches(&report, project)
+        }
         "tests/inline-cleanup" => match project.policy.repeated_cleanup_min_tests {
             Some(minimum) => repeated_cleanups(&report, minimum),
             None => cleanups(&report),
@@ -678,7 +686,7 @@ fn case_loops(report: &Report<'_, '_>, exception_loops: bool) -> Vec<Violation> 
     let mut found = Vec::new();
     for test in &module.tests {
         for candidate in independent_case_loops(test) {
-            let cases = exceptions::case_count(candidate);
+            let cases = expected_errors::case_count(candidate);
             found.push(report.at_line(
                 format!(
                     "{} repeats candidate independent cases in a literal loop",
@@ -690,55 +698,8 @@ fn case_loops(report: &Report<'_, '_>, exception_loops: bool) -> Vec<Violation> 
             ));
         }
         if exception_loops {
-            found.extend(exceptions::case_loops(report, test));
+            found.extend(expected_errors::case_loops(report, test));
         }
-    }
-    found
-}
-
-fn parameter_dependent_branches(
-    report: &Report<'_, '_>,
-    project: &TestProject<'_>,
-) -> Vec<Violation> {
-    let module = report.module;
-    let mut found = Vec::new();
-    for test in &module.tests {
-        let branches = parameter_branches(test, module, &project.policy.assertion_helpers);
-        let Some(first) = branches.iter().find(|branch| branch.guards_outcome) else {
-            if project.policy.expected_values
-                && let Some(finding) = cases::expected_values(report, test)
-            {
-                found.push(finding);
-            }
-            continue;
-        };
-        let parameters: BTreeSet<&str> = branches
-            .iter()
-            .filter(|branch| branch.guards_outcome)
-            .flat_map(|branch| branch.parameters.iter().copied())
-            .collect();
-        let listed: Vec<Value> = branches
-            .iter()
-            .map(|branch| {
-                json!({
-                    "line": module.line(branch.statement.start()),
-                    "kind": if branch.statement.is_match_stmt() { "match" } else { "if" },
-                    "parameters": branch.parameters,
-                    "guards_outcome": branch.guards_outcome,
-                })
-            })
-            .collect();
-        let names: Vec<&str> = parameters.iter().copied().collect();
-        found.push(report.at_line(
-            format!(
-                "{} checks an outcome only in a branch on its parameter {}",
-                test.name,
-                names.join(", ")
-            ),
-            module.line(first.statement.start()),
-            json!({"test": test.name, "parameters": parameters, "branches": listed}),
-            "Split the cases into separate tests, or pass the differing expectation as a parameter.",
-        ));
     }
     found
 }

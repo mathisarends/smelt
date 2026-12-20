@@ -107,6 +107,8 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         code=rule.code,
         name=rule.name,
         category=rule.category,
+        integration=rule.integration,
+        import_roots=tuple(sorted(rule.import_roots)),
         default_severity=rule.default_severity,
         enabled_by_default=default,
         summary=rule.explain().summary,

@@ -1,4 +1,6 @@
-# Rules
+# Core rules
+
+See [library integrations](../integrations/README.md) and [project rules](../project-rules.md).
 
 | Rule | Category | Activation | Severity |
 | --- | --- | --- | --- |
@@ -41,13 +43,8 @@
 | [complexity/inline-call-argument](complexity/inline-call-argument.md) | complexity | explicit | hint |
 | [complexity/inline-constructor-receiver](complexity/inline-constructor-receiver.md) | complexity | explicit | hint |
 | [complexity/unused-definition](complexity/unused-definition.md) | complexity | explicit | warning |
-| [dishka/redundant-provider](dishka/redundant-provider.md) | dishka | explicit | hint |
 | [docs/excess-document-words](docs/excess-document-words.md) | docs | policy | error |
 | [docs/excess-instruction-words](docs/excess-instruction-words.md) | docs | policy | error |
-| [fastapi-canon/contract-in-router](fastapi-canon/contract-in-router.md) | fastapi-canon | explicit | warning |
-| [fastapi-canon/prefer-empty-response](fastapi-canon/prefer-empty-response.md) | fastapi-canon | explicit | warning |
-| [fastapi/missing-route-contract](fastapi/missing-route-contract.md) | fastapi | explicit | error |
-| [fastapi/redundant-router-name](fastapi/redundant-router-name.md) | fastapi | explicit | error |
 | [idioms/bundled-instance-assignment](idioms/bundled-instance-assignment.md) | idioms | explicit | error |
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
 | [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |
@@ -99,30 +96,22 @@
 | [modeling/prefer-str-enum-dispatch](modeling/prefer-str-enum-dispatch.md) | modeling | explicit | hint |
 | [modeling/redundant-str-enum-value](modeling/redundant-str-enum-value.md) | modeling | explicit | hint |
 | [modeling/str-enum-value-convention](modeling/str-enum-value-convention.md) | modeling | policy | hint |
-| [pydantic/forbidden-settings-default](pydantic/forbidden-settings-default.md) | pydantic | explicit | warning |
-| [pydantic/prefer-model](pydantic/prefer-model.md) | pydantic | explicit | hint |
-| [pydantic/prefer-secret-type](pydantic/prefer-secret-type.md) | pydantic | explicit | warning |
-| [tests/bundled-exception-cases](tests/bundled-exception-cases.md) | tests | explicit | hint |
 | [tests/duplicate-test-double](tests/duplicate-test-double.md) | tests | explicit | hint |
 | [tests/echoed-expectation](tests/echoed-expectation.md) | tests | explicit | warning |
 | [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
-| [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
 | [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy | hint |
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
 | [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |
-| [tests/missing-case-id](tests/missing-case-id.md) | tests | policy | hint |
 | [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit | hint |
 | [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
 | [tests/opaque-assertion](tests/opaque-assertion.md) | tests | explicit | hint |
-| [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | policy | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
 | [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |
-| [tests/redundant-parametrization](tests/redundant-parametrization.md) | tests | explicit | hint |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
 | [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | policy | warning |
@@ -143,4 +132,4 @@
 | [visibility/prefer-private-symbol](visibility/prefer-private-symbol.md) | visibility | policy | warning |
 | [visibility/redundant-private-delegate](visibility/redundant-private-delegate.md) | visibility | explicit | hint |
 
-`smelt rules --all` prints the same catalog in the terminal.
+`smelt rules --all` includes all integrations and loaded project rules.
