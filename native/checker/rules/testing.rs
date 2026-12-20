@@ -8,7 +8,7 @@ mod timing;
 
 use crate::checker::analysis::dump::dump_expr;
 use crate::checker::analysis::test_syntax::{
-    CaseReview, StubKind, TestModule, call_only_async_mocks, echoed_expectations,
+    CaseReview, StubKind, TestModule, WaitPolicy, call_only_async_mocks, echoed_expectations,
     helper_outcome_review, independent_case_loops, inline_cleanups, opaque_assertions,
     parameter_branches, repeated_cleanup, stubbed_subjects, unbounded_waits, vacuous_outcomes,
 };
@@ -612,16 +612,40 @@ fn echoes(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> 
 
 fn unbounded(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> {
     let module = report.module;
+    let policy = WaitPolicy {
+        timeout_helpers: &project.policy.timeout_helpers,
+        polling_loops: project.policy.polling_loops,
+    };
     let mut found = Vec::new();
     for test in &module.tests {
-        for wait in unbounded_waits(test, module, &project.policy.timeout_helpers) {
-            let (line, column) = module.place(wait.node.start());
+        for wait in unbounded_waits(test, module, policy) {
+            let (line, column) = module.place(wait.start());
             let mut expected = json!({
                 "test": test.name,
                 "kind": "unbounded-wait",
                 "operation": wait.qualified,
                 "provenance": wait.provenance,
             });
+            let (message, hint) = if wait.polling.is_some() {
+                let (line, column) = module.place(wait.node.start());
+                expected["kind"] = json!("polling-loop");
+                expected["yield_location"] = json!({"line": line, "column": column});
+                (
+                    format!(
+                        "{} yields while waiting for a state change without a visible local deadline",
+                        test.name
+                    ),
+                    "Await a completion signal or bound the loop, within a deadline chosen for this test.",
+                )
+            } else {
+                (
+                    format!(
+                        "{} has no recognized deadline for {}",
+                        test.name, wait.qualified
+                    ),
+                    "Bound this operation locally or review the independently enforced test deadline.",
+                )
+            };
             if let Some(helper) = &wait.helper {
                 expected["operation_location"] = json!({"line": line, "column": column});
                 expected["helper"] = json!({
@@ -631,15 +655,7 @@ fn unbounded(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violatio
                     "call_lines": wait.helper_call_lines,
                 });
             }
-            found.push(report.at_line(
-                format!(
-                    "{} has no recognized deadline for {}",
-                    test.name, wait.qualified
-                ),
-                line,
-                expected,
-                "Bound this operation locally or review the independently enforced test deadline.",
-            ));
+            found.push(report.at_line(message, line, expected, hint));
         }
         for node in &test.clock_replacements {
             found.push(report.at_line(

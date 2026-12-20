@@ -125,7 +125,7 @@
 | [tests/redundant-parametrization](tests/redundant-parametrization.md) | tests | explicit | hint |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
 | [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
-| [tests/unbounded-wait](tests/unbounded-wait.md) | tests | explicit | warning |
+| [tests/unbounded-wait](tests/unbounded-wait.md) | tests | policy | warning |
 | [tests/vacuous-assertion](tests/vacuous-assertion.md) | tests | explicit | warning |
 | [typing/deprecated-async-contextmanager-return](typing/deprecated-async-contextmanager-return.md) | typing | explicit | warning |
 | [typing/duplicate-literal-type](typing/duplicate-literal-type.md) | typing | explicit | hint |

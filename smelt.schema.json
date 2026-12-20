@@ -2233,6 +2233,18 @@
           ],
           "default": null
         },
+        "polling_loops": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Polling Loops"
+        },
         "expected_values": {
           "anyOf": [
             {
@@ -2334,6 +2346,11 @@
         {
           "required": [
             "repeated_cleanup"
+          ]
+        },
+        {
+          "required": [
+            "polling_loops"
           ]
         },
         {
@@ -3758,7 +3775,7 @@
           "type": "array"
         },
         "timeout_helpers": {
-          "description": "Qualified context/wrapper helpers known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
+          "description": "Qualified context managers, wrappers or test decorators known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
           "items": {
             "type": "string"
           },
@@ -4362,6 +4379,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           }
@@ -4381,6 +4399,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4400,6 +4419,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4419,6 +4439,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4438,6 +4459,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4457,6 +4479,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4476,6 +4499,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4495,6 +4519,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4514,6 +4539,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4533,6 +4559,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4552,6 +4579,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4571,6 +4599,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4590,6 +4619,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4609,6 +4639,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4628,6 +4659,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4647,6 +4679,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4666,6 +4699,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4685,6 +4719,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4704,6 +4739,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4723,6 +4759,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4742,6 +4779,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4761,6 +4799,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4780,6 +4819,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4799,6 +4839,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4818,6 +4859,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4837,6 +4879,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4856,6 +4899,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4874,6 +4918,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4892,6 +4937,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4910,6 +4956,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4928,6 +4975,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4946,6 +4994,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4964,6 +5013,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -4982,6 +5032,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5000,6 +5051,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5019,6 +5071,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5038,6 +5091,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5057,6 +5111,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5076,6 +5131,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5095,6 +5151,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5114,6 +5171,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5133,6 +5191,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5151,6 +5210,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5170,6 +5230,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5189,6 +5250,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5208,6 +5270,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5227,6 +5290,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5246,6 +5310,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5265,6 +5330,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5284,6 +5350,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5303,6 +5370,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5322,6 +5390,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5341,6 +5410,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5360,6 +5430,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5379,6 +5450,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5398,6 +5470,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5417,6 +5490,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5436,6 +5510,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5455,6 +5530,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5474,6 +5550,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5493,6 +5570,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5512,6 +5590,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5531,6 +5610,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5550,6 +5630,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5569,6 +5650,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5588,6 +5670,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5607,6 +5690,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5626,6 +5710,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5645,6 +5730,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5664,6 +5750,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5683,6 +5770,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5702,6 +5790,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5721,6 +5810,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5740,6 +5830,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5759,6 +5850,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5778,6 +5870,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5796,6 +5889,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5815,6 +5909,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5834,6 +5929,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5853,6 +5949,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false
           },
           "title": "modeling/anonymous-dict-return: A function returns an anonymous dictionary with fixed fields.",
@@ -5871,6 +5968,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5890,6 +5988,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5909,6 +6008,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5928,6 +6028,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5947,6 +6048,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5966,6 +6068,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -5985,6 +6088,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6004,6 +6108,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6023,6 +6128,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6042,6 +6148,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6061,6 +6168,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6080,6 +6188,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6099,6 +6208,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6118,6 +6228,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6137,6 +6248,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6156,6 +6268,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6175,6 +6288,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6194,6 +6308,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6213,6 +6328,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6232,6 +6348,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6251,6 +6368,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6270,6 +6388,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6288,6 +6407,7 @@
             "max_string_length": false,
             "reason_pattern": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6307,6 +6427,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6326,6 +6447,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6344,6 +6466,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6363,6 +6486,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6382,6 +6506,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6401,6 +6526,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "min_keys": false
           },
           "title": "tests/independent-case-loop: A small literal loop repeats a candidate independent arrange/action/assert case.",
@@ -6418,6 +6544,7 @@
             "max_string_length": false,
             "reason_pattern": false,
             "min_modules": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6437,6 +6564,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6456,6 +6584,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6474,6 +6603,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6493,6 +6623,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6512,6 +6643,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6530,6 +6662,7 @@
             "max_string_length": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6549,6 +6682,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6568,6 +6702,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6586,6 +6721,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6605,6 +6741,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6624,6 +6761,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6643,6 +6781,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6662,6 +6801,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6681,6 +6821,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6704,8 +6845,8 @@
             "min_keys": false
           },
           "title": "tests/unbounded-wait: A known test wait has no local deadline, or the scheduler clock is replaced.",
-          "description": "A known test wait has no local deadline, or the scheduler clock is replaced. A wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, external test-runner deadlines and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and sleep(0) yields are not prohibited. Repair: Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.",
-          "markdownDescription": "**tests/unbounded-wait**\n\nA known test wait has no local deadline, or the scheduler clock is replaced.\n\nA wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, external test-runner deadlines and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and sleep(0) yields are not prohibited.\n\n**Problem**\n```python\ndef test_import():\n    subprocess.run([sys.executable, '-c', 'import app'], check=True)\n```\n\n**Preferred**\n```python\ndef test_import():\n    result = subprocess.run([sys.executable, '-c', 'import app'], capture_output=True, timeout=10, check=False)\n    assert result.returncode == 0, result.stderr\n```\n\nUse a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.\n\nRun `smelt explain tests/unbounded-wait` for details.",
+          "description": "A known test wait has no local deadline, or the scheduler clock is replaced. A wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards, also as a decorator of the test. A pytest.mark.timeout with a limit on the test, its class or in the module's pytestmark bounds every wait of the test, including a synchronous subprocess. The nearest mark wins, and timeout(0) or timeout(None) sets no deadline. The mark needs the pytest-timeout plugin, which is not checked. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, marks inherited from a base class, runner deadlines configured outside the test file and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and a single sleep(0) yield are not prohibited. Set rules.tests/unbounded-wait.polling_loops to true to also review a while loop whose only statement is an awaited asyncio.sleep(0) and whose condition reads a state: a name, attribute, item or length, alone, negated, compared or combined with and/or. When the awaited work fails before it changes that state, such a loop never ends. Ordering against anything but a literal can be a deadline and stays quiet, as do conditions with other calls, endless loops, loops with another statement and positive sleeps. Repair: Use a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.",
+          "markdownDescription": "**tests/unbounded-wait**\n\nA known test wait has no local deadline, or the scheduler clock is replaced.\n\nA wedged subprocess or known Event.wait can hang a suite. This opt-in review aid checks subprocess.run/call/check_call/check_output and typed Popen wait/communicate calls for their own timeout, and awaited asyncio Event/Task/Future or subprocess Process waits for enclosing wait_for or timeout contexts. Async processes come from awaited create_subprocess_exec/shell factories or explicit Process annotations, including known fixture returns. Each wait/communicate needs its own guard; an earlier bounded read or a preceding kill does not bound a later exit wait. Configured qualified timeout helpers can supply guards, also as a decorator of the test. A pytest.mark.timeout with a limit on the test, its class or in the module's pytestmark bounds every wait of the test, including a synchronous subprocess. The nearest mark wins, and timeout(0) or timeout(None) sets no deadline. The mark needs the pytest-timeout plugin, which is not checked. One direct call to an unambiguous, undecorated, non-generator same-file helper is followed, including nested helpers and async helpers explicitly awaited or passed to asyncio.run. Findings identify the operation inside that helper and its caller. An enclosing caller deadline can bound async waits but never a synchronous subprocess. Uncalled definitions, unexecuted coroutines, callbacks, imported helper bodies, further helper calls, fixture execution, marks inherited from a base class, runner deadlines configured outside the test file and general task flow remain outside inference. Replacing the time method on a known running asyncio loop is reported separately because deadlines on that same clock can stop too. Controlled domain clocks, positive sleeps and a single sleep(0) yield are not prohibited. Set rules.tests/unbounded-wait.polling_loops to true to also review a while loop whose only statement is an awaited asyncio.sleep(0) and whose condition reads a state: a name, attribute, item or length, alone, negated, compared or combined with and/or. When the awaited work fails before it changes that state, such a loop never ends. Ordering against anything but a literal can be a deadline and stays quiet, as do conditions with other calls, endless loops, loops with another statement and positive sleeps.\n\n**Problem**\n```python\ndef test_import():\n    subprocess.run([sys.executable, '-c', 'import app'], check=True)\n```\n\n**Preferred**\n```python\ndef test_import():\n    result = subprocess.run([sys.executable, '-c', 'import app'], capture_output=True, timeout=10, check=False)\n    assert result.returncode == 0, result.stderr\n```\n\nUse a timeout at the blocking process boundary or around a known async wait. When replacing the scheduler clock, retain an independent real-time guard such as a parent-process timeout. For a polling loop, await a public completion signal within a deadline chosen for the test, or put the loop inside that deadline. Do not expose private state to get a signal. Preserve bounded polling at real external boundaries. Findings sharing the same helper operation and diagnosis form a shared_helper presentation group with one repair and every affected test call site. JSON retains individual findings and identities; grouping does not change suppression, debt, severity totals or changed/staged scope.\n\nRun `smelt explain tests/unbounded-wait` for details.",
           "examples": [
             "warning"
           ]
@@ -6719,6 +6860,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6738,6 +6880,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6757,6 +6900,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6776,6 +6920,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6795,6 +6940,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6814,6 +6960,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6833,6 +6980,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6852,6 +7000,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6871,6 +7020,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6890,6 +7040,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6909,6 +7060,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6928,6 +7080,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6947,6 +7100,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6966,6 +7120,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -6985,6 +7140,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7004,6 +7160,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7161,6 +7318,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           }
@@ -7181,6 +7339,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7200,6 +7359,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7219,6 +7379,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7238,6 +7399,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7257,6 +7419,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7276,6 +7439,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7295,6 +7459,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7314,6 +7479,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7333,6 +7499,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7352,6 +7519,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7371,6 +7539,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7390,6 +7559,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7409,6 +7579,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7428,6 +7599,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7447,6 +7619,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7466,6 +7639,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7485,6 +7659,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7504,6 +7679,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7523,6 +7699,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7542,6 +7719,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7561,6 +7739,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7580,6 +7759,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7599,6 +7779,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7618,6 +7799,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7637,6 +7819,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7655,6 +7838,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7673,6 +7857,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7691,6 +7876,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7709,6 +7895,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7727,6 +7914,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7745,6 +7933,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7763,6 +7952,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7781,6 +7971,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7800,6 +7991,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7819,6 +8011,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7838,6 +8031,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7857,6 +8051,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7876,6 +8071,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7895,6 +8091,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7914,6 +8111,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7933,6 +8131,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7952,6 +8151,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7971,6 +8171,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -7990,6 +8191,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8009,6 +8211,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8028,6 +8231,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8047,6 +8251,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8066,6 +8271,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8085,6 +8291,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8104,6 +8311,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8123,6 +8331,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8142,6 +8351,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8161,6 +8371,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8180,6 +8391,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8199,6 +8411,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8218,6 +8431,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8237,6 +8451,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8256,6 +8471,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8275,6 +8491,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8294,6 +8511,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8313,6 +8531,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8332,6 +8551,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8351,6 +8571,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8370,6 +8591,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8389,6 +8611,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8408,6 +8631,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8427,6 +8651,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8446,6 +8671,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false
           },
           "title": "modeling/anonymous-dict-return: A function returns an anonymous dictionary with fixed fields.",
@@ -8464,6 +8690,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8483,6 +8710,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8502,6 +8730,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8521,6 +8750,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8540,6 +8770,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8559,6 +8790,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8578,6 +8810,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8597,6 +8830,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8616,6 +8850,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8635,6 +8870,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8654,6 +8890,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8673,6 +8910,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8692,6 +8930,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8711,6 +8950,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8730,6 +8970,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8749,6 +8990,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8768,6 +9010,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8787,6 +9030,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8806,6 +9050,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8825,6 +9070,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8844,6 +9090,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8863,6 +9110,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8882,6 +9130,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8901,6 +9150,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8920,6 +9170,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8939,6 +9190,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8958,6 +9210,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8977,6 +9230,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -8996,6 +9250,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9015,6 +9270,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9034,6 +9290,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9053,6 +9310,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9072,6 +9330,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9091,6 +9350,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9110,6 +9370,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9129,6 +9390,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           },
@@ -9270,6 +9532,7 @@
             "reason_pattern": false,
             "min_modules": false,
             "repeated_cleanup": false,
+            "polling_loops": false,
             "exception_loops": false,
             "min_keys": false
           }

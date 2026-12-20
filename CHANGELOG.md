@@ -7,6 +7,19 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set `rules.tests/unbounded-wait.polling_loops` to review loops such as
+  `while not batch.finished: await asyncio.sleep(0)` in
+  [`tests/unbounded-wait`](docs/rules/tests/unbounded-wait.md). If the work
+  fails before it changes the state, the loop never ends. The finding points at
+  the `while`; the JSON adds the location of the yield. A loop inside an
+  effective deadline, a finite loop and a single yield stay quiet. Without the
+  option the loops are not reported.
+  [#558](https://github.com/mathisarends/smelt/issues/558)
+- **Compatibility** [`tests/unbounded-wait`](docs/rules/tests/unbounded-wait.md)
+  recognizes deadlines that decorate a test. `@pytest.mark.timeout(5)` on the
+  test, its class or in `pytestmark` bounds every wait of the test. A decorator
+  listed in `tests.timeout_helpers` bounds its async waits. Findings in such
+  tests disappear, so their suppressions and debt entries can be removed.
 - Declare project-specific checks in `.smelt/` with the experimental
   [project rule SDK](docs/project-rules.md). List files under `extensions`
   and enable each `project/name` name in `rules`. Rust reads the declarations

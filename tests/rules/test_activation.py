@@ -156,6 +156,11 @@ def test_minimal_configuration_runs_only_the_small_baseline() -> None:
             id="repeated-cleanup",
         ),
         pytest.param(
+            {"rules": {"tests/unbounded-wait": {"polling_loops": True}}},
+            {"tests/unbounded-wait"},
+            id="polling-loops",
+        ),
+        pytest.param(
             {"rules": {"tests/missing-case-id": {"max_string_length": 100}}},
             {"tests/missing-case-id"},
             id="case-id-length",

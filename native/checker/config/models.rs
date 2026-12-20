@@ -338,6 +338,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
             optional("reason_pattern", checked(Ty::Str, reason_pattern)),
             optional("min_modules", Ty::Int(Some(2))),
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("polling_loops", Ty::Bool),
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),
@@ -1420,7 +1421,7 @@ static REPEATED_CLEANUP: LazyLock<ModelDef> = LazyLock::new(|| {
     )
 });
 
-pub const TEST_PARAMETERS: [(&str, &str, &str); 6] = [
+pub const TEST_PARAMETERS: [(&str, &str, &str); 7] = [
     (
         "expected_values",
         "tests/parameter-dependent-branch",
@@ -1446,6 +1447,7 @@ pub const TEST_PARAMETERS: [(&str, &str, &str); 6] = [
         "tests/inline-cleanup",
         "repeated_cleanup",
     ),
+    ("polling_loops", "tests/unbounded-wait", "polling_loops"),
     (
         "exception_loops",
         "tests/independent-case-loop",
@@ -1458,6 +1460,7 @@ static TESTS: LazyLock<ModelDef> = LazyLock::new(|| {
         "TestsConfig",
         vec![
             optional("repeated_cleanup", Ty::Model(&REPEATED_CLEANUP)),
+            optional("polling_loops", Ty::Bool),
             optional("expected_values", Ty::Bool),
             optional("max_string_length", Ty::Int(Some(1))),
             optional("exception_loops", Ty::Bool),

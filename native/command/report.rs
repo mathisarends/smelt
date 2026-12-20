@@ -586,7 +586,10 @@ fn shared_helper_key(violation: &Finding) -> Option<String> {
         .expected_get("operation_location")
         .filter(|location| location.is_object())?;
     if violation.code != "tests/unbounded-wait"
-        || violation.expected_get("kind").and_then(Value::as_str) != Some("unbounded-wait")
+        || !matches!(
+            violation.expected_get("kind").and_then(Value::as_str),
+            Some("unbounded-wait" | "polling-loop")
+        )
     {
         return None;
     }

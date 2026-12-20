@@ -79,6 +79,7 @@ class RuleOverride(FrozenInputModel):
     reason_pattern: str | None = None
     min_modules: int | None = Field(default=None, ge=2)
     repeated_cleanup: RepeatedCleanup | None = None
+    polling_loops: bool | None = None
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
@@ -112,6 +113,7 @@ class RuleOverride(FrozenInputModel):
                 self.reason_pattern,
                 self.min_modules,
                 self.repeated_cleanup,
+                self.polling_loops,
                 self.expected_values,
                 self.max_string_length,
                 self.exception_loops,
@@ -762,6 +764,7 @@ TEST_PARAMETERS = {
     "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
     "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
     "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
+    "polling_loops": ("tests/unbounded-wait", "polling_loops"),
     "exception_loops": ("tests/independent-case-loop", "exception_loops"),
 }
 
@@ -791,6 +794,7 @@ class TestsConfig(FrozenInputModel):
         default=None,
         description="Group tests/inline-cleanup by repeated resource lifecycle instead of reporting each inline cleanup.",
     )
+    polling_loops: bool | None = None
     expected_values: bool | None = None
     max_string_length: int | None = Field(default=None, ge=1)
     exception_loops: bool | None = None
@@ -824,7 +828,7 @@ class TestsConfig(FrozenInputModel):
     )
     timeout_helpers: list[str] = Field(
         default_factory=list,
-        description="Qualified context/wrapper helpers known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
+        description="Qualified context managers, wrappers or test decorators known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
     )
     skip_reason_pattern: str = Field(
         default=r"#\d+|https?://\S+",

@@ -12,6 +12,7 @@ mod helpers;
 mod opaque;
 mod outcomes;
 mod parametrization;
+mod polling;
 mod scopes;
 mod sleeps;
 mod stubs;
@@ -31,7 +32,7 @@ pub use outcomes::{helper_outcome_review, vacuous_outcomes};
 pub use parametrization::{CaseReview, case_findings};
 pub use sleeps::real_sleeps;
 pub use stubs::stubbed_subjects;
-pub use timing::unbounded_waits;
+pub use timing::{WaitPolicy, unbounded_waits};
 
 use super::class_attributes::ClassAttributes;
 use super::namespace::{Namespace, namespace_of, resolve_dotted};
@@ -243,6 +244,10 @@ pub struct TestFunction<'a> {
     pub calls: Vec<Arc<TestCall<'a>>>,
     /// A named request or a fixture visible in this scope can depend on the case.
     fixture_setup: bool,
+    /// The callables that decorate the test.
+    decorators: Vec<String>,
+    /// Whether the nearest `pytest.mark.timeout` on the test or its class sets a deadline.
+    runner_deadline: Option<bool>,
     pub assertions: Vec<&'a Stmt>,
     pub clock_replacements: Vec<&'a Expr>,
     pub awaited_tasks: Vec<AwaitedTask<'a>>,
@@ -266,6 +271,8 @@ impl<'a> TestFunction<'a> {
             name,
             calls: Vec::new(),
             fixture_setup: false,
+            decorators: Vec::new(),
+            runner_deadline: None,
             assertions: Vec::new(),
             clock_replacements: Vec::new(),
             awaited_tasks: Vec::new(),
@@ -309,6 +316,8 @@ impl<'a> TestFunction<'a> {
 
 pub struct TestModule<'a> {
     pub custom_ids: bool,
+    /// Whether a `pytest.mark.timeout` in the module's `pytestmark` sets a deadline.
+    runner_deadline: Option<bool>,
     pub path: &'a str,
     pub parsed: &'a ParsedSource,
     pub imports: Vec<(&'a Stmt, String)>,
@@ -331,6 +340,7 @@ impl<'a> TestModule<'a> {
     fn new(path: &'a str, parsed: &'a ParsedSource) -> Self {
         Self {
             custom_ids: parametrization::custom_ids(&parsed.module().body),
+            runner_deadline: None,
             path,
             parsed,
             imports: Vec::new(),

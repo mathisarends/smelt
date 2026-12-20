@@ -284,6 +284,7 @@ rules:
   tests/missing-skip-reason: {severity: warning, reason_pattern: 'PROJ-\d+'}
   tests/duplicate-test-double: {min_modules: 3}
   tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
+  tests/unbounded-wait: {polling_loops: true}
   tests/independent-case-loop: {exception_loops: true}
 
 overrides:
