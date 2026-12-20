@@ -7,12 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-20
+
+Entries marked **Compatibility** can change findings under an existing policy.
+
 - Browse [library rules](docs/integrations/README.md) with `smelt rules --integrations`.
   The default family overview and `init --maintainability` omit unconfigured
   integrations. `rules --unconfigured` uses parsed source and test imports to
   suggest applicable rules. `rules --all` and `rules --format json` retain the
   full catalog. Existing rule names and activation settings still work.
-
 - Set `rules.tests/unbounded-wait.polling_loops` to review loops such as
   `while not batch.finished: await asyncio.sleep(0)` in
   [`tests/unbounded-wait`](docs/rules/tests/unbounded-wait.md). If the work
@@ -31,7 +34,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   and enable each `project/name` name in `rules`. Rust reads the declarations
   statically and checks comment words, class names, imported calls, async
   methods and package files without executing project code.
-
 - **Compatibility** The [House Policy](policies/README.md) and Smelt's own
   checks warn about unnamed pytest cases (including single-column strings
   and bytes over 100), redundant parametrization, parameter-dependent checks
@@ -2540,7 +2542,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/mathisarends/smelt/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/mathisarends/smelt/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/mathisarends/smelt/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/mathisarends/smelt/compare/v0.25.0...v0.26.0
