@@ -963,6 +963,8 @@ def test_text_feedback_names_the_decision_and_shows_the_staged_source(
                 str(repo / "smelt.yml"),
                 "--fail-on",
                 "warning",
+                "--format",
+                "text",
                 "--no-color",
             ]
         )
