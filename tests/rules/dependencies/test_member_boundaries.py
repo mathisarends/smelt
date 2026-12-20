@@ -121,7 +121,13 @@ def test_missing_declaration_is_separate_from_allowed_boundary(tmp_path: Path) -
 
 
 @pytest.mark.parametrize(
-    "selection", [(), ("architecture/undeclared-member-dependency",)]
+    "selection",
+    [
+        pytest.param((), id="all-rules"),
+        pytest.param(
+            ("architecture/undeclared-member-dependency",), id="explicit-selection"
+        ),
+    ],
 )
 def test_forbidden_dependency_repair_does_not_recommend_declaring_it(
     tmp_path: Path, selection: tuple[str, ...]

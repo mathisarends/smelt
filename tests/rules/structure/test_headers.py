@@ -527,14 +527,10 @@ def test_required_docstring_reports_missing_or_blank_introduction(
     assert (tmp_path / "app/module.py").read_bytes() == before
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        '"""Module introduction."""',
-    ],
-)
-def test_required_docstring_accepts_initial_text(tmp_path: Path, source: str) -> None:
-    _project(tmp_path, source, policy="module_docstrings: require")
+def test_required_docstring_accepts_initial_text(tmp_path: Path) -> None:
+    _project(
+        tmp_path, '"""Module introduction."""', policy="module_docstrings: require"
+    )
 
     assert violations(tmp_path, OPTIONS) == []
 
@@ -653,14 +649,13 @@ def test_conflicting_docstring_conventions_are_configuration_errors(
         check(tmp_path, OPTIONS)
 
 
-@pytest.mark.parametrize(
-    "setting",
-    [
-        "rules: {layout/module-docstring-convention: off}\n",
-    ],
-)
-def test_required_docstring_respects_explicit_off(tmp_path: Path, setting: str) -> None:
-    _project(tmp_path, "VALUE = 1", policy="module_docstrings: require", extra=setting)
+def test_required_docstring_respects_explicit_off(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        "VALUE = 1",
+        policy="module_docstrings: require",
+        extra="rules: {layout/module-docstring-convention: off}\n",
+    )
 
     assert violations(tmp_path, OPTIONS) == []
 
@@ -709,16 +704,10 @@ def test_review_hint_for_plain_boilerplate(tmp_path: Path, source: str) -> None:
     assert found[0].severity.value == "hint"
 
 
-@pytest.mark.parametrize(
-    "source",
-    [
-        "def f(value: Later): pass\nclass Later: pass",
-    ],
-)
-def test_314_flags_future_even_with_typing_signals(tmp_path: Path, source: str) -> None:
+def test_314_flags_future_even_with_typing_signals(tmp_path: Path) -> None:
     _project(
         tmp_path,
-        "from __future__ import annotations\n" + source,
+        "from __future__ import annotations\ndef f(value: Later): pass\nclass Later: pass",
         policy="future_annotations: when-needed",
         version="3.14",
     )

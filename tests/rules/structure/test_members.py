@@ -395,19 +395,58 @@ class Query{base}:
 @pytest.mark.parametrize(
     "source",
     [
-        "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\nBrowser.normalize('a')",
-        "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\ncallback = Browser.normalize",
-        "class Browser:\n    @staticmethod\n    @register\n    def normalize(value): return value.strip()",
-        "class Browser:\n    @staticmethod\n    def normalize(value): return __class__.prefix + value",
-        "class Browser:\n    @staticmethod\n    def normalize(value): return super().normalize(value)",
-        "class Browser:\n    prefix = 'x'\n    @staticmethod\n    def normalize(value=prefix): return value",
-        "class Browser:\n    prefix = 'x'\n    @staticmethod\n    def normalize(value): return Browser.prefix + value",
-        "class Browser(Base):\n    @staticmethod\n    def normalize(value): return value.strip()",
-        "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\nclass Child(Browser): pass",
-        "staticmethod = custom\nclass Browser:\n    @staticmethod\n    def normalize(value): return value.strip()",
-        "class Browser:\n    staticmethod = custom\n    @staticmethod\n    def normalize(value): return value.strip()",
-        "class Browser[T]:\n    @staticmethod\n    def normalize(value: T): return value",
-        "class Browser:\n    class Options: pass\n    @staticmethod\n    def normalize(value: Options): return value",
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\nBrowser.normalize('a')",
+            id="public-call",
+        ),
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\ncallback = Browser.normalize",
+            id="callback",
+        ),
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    @register\n    def normalize(value): return value.strip()",
+            id="additional-decorator",
+        ),
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    def normalize(value): return __class__.prefix + value",
+            id="class-cell",
+        ),
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    def normalize(value): return super().normalize(value)",
+            id="super-call",
+        ),
+        pytest.param(
+            "class Browser:\n    prefix = 'x'\n    @staticmethod\n    def normalize(value=prefix): return value",
+            id="class-default",
+        ),
+        pytest.param(
+            "class Browser:\n    prefix = 'x'\n    @staticmethod\n    def normalize(value): return Browser.prefix + value",
+            id="class-reference",
+        ),
+        pytest.param(
+            "class Browser(Base):\n    @staticmethod\n    def normalize(value): return value.strip()",
+            id="inherited-class",
+        ),
+        pytest.param(
+            "class Browser:\n    @staticmethod\n    def normalize(value): return value.strip()\nclass Child(Browser): pass",
+            id="subclass",
+        ),
+        pytest.param(
+            "staticmethod = custom\nclass Browser:\n    @staticmethod\n    def normalize(value): return value.strip()",
+            id="module-shadowing",
+        ),
+        pytest.param(
+            "class Browser:\n    staticmethod = custom\n    @staticmethod\n    def normalize(value): return value.strip()",
+            id="class-shadowing",
+        ),
+        pytest.param(
+            "class Browser[T]:\n    @staticmethod\n    def normalize(value: T): return value",
+            id="type-parameter",
+        ),
+        pytest.param(
+            "class Browser:\n    class Options: pass\n    @staticmethod\n    def normalize(value: Options): return value",
+            id="nested-annotation",
+        ),
     ],
 )
 def test_static_apis_decorators_class_dependencies_and_shadowed_decorators_are_preserved(
@@ -568,15 +607,32 @@ def test_findings_expose_scope_locations_and_collision_safe_names(
 @pytest.mark.parametrize(
     "extra",
     [
-        {"app/caller.py": "from app.models import MIN_LENGTH, Payload"},
-        {"app/caller.py": "import app.models as models\nconsume(models)"},
-        {"app/caller.py": "from app.models import *"},
-        {"tests/test_models.py": "from app.models import MIN_LENGTH, Payload"},
-        {"app/__init__.py": "from .models import MIN_LENGTH, Payload as PublicPayload"},
-        {
-            "app/api.py": "from .models import MIN_LENGTH as LIMIT, Payload as Value",
-            "app/caller.py": "from .api import LIMIT, Value",
-        },
+        pytest.param(
+            {"app/caller.py": "from app.models import MIN_LENGTH, Payload"},
+            id="direct-import",
+        ),
+        pytest.param(
+            {"app/caller.py": "import app.models as models\nconsume(models)"},
+            id="module-escape",
+        ),
+        pytest.param({"app/caller.py": "from app.models import *"}, id="star-import"),
+        pytest.param(
+            {"tests/test_models.py": "from app.models import MIN_LENGTH, Payload"},
+            id="test-import",
+        ),
+        pytest.param(
+            {
+                "app/__init__.py": "from .models import MIN_LENGTH, Payload as PublicPayload"
+            },
+            id="public-reexport",
+        ),
+        pytest.param(
+            {
+                "app/api.py": "from .models import MIN_LENGTH as LIMIT, Payload as Value",
+                "app/caller.py": "from .api import LIMIT, Value",
+            },
+            id="transitive-alias",
+        ),
     ],
 )
 def test_imports_tests_facades_and_escaped_modules_preserve_names(
@@ -1024,12 +1080,30 @@ def test_public_instance_state_is_not_justified_by_a_test_read(tmp_path: Path) -
 @pytest.mark.parametrize(
     "test",
     [
-        "from app.worker import Worker as W\ndef test_run(): assert W().pending == []",
-        "import app.worker as w\ndef test_run(): assert w.Worker().pending == []",
-        "from app.worker import Worker\ndef test_run(worker: Worker): assert worker.pending == []",
-        "from app.worker import Worker\ndef test_run(worker: 'Worker'): assert worker.pending == []",
-        "import pytest\nfrom app.worker import Worker\n@pytest.fixture\ndef worker(): return Worker()\ndef test_run(worker): assert worker.pending == []",
-        "from app.worker import Worker\ndef test_run():\n    worker = Worker()\n    alias = worker\n    assert alias.pending == []",
+        pytest.param(
+            "from app.worker import Worker as W\ndef test_run(): assert W().pending == []",
+            id="class-alias",
+        ),
+        pytest.param(
+            "import app.worker as w\ndef test_run(): assert w.Worker().pending == []",
+            id="module-alias",
+        ),
+        pytest.param(
+            "from app.worker import Worker\ndef test_run(worker: Worker): assert worker.pending == []",
+            id="annotated-parameter",
+        ),
+        pytest.param(
+            "from app.worker import Worker\ndef test_run(worker: 'Worker'): assert worker.pending == []",
+            id="forward-annotation",
+        ),
+        pytest.param(
+            "import pytest\nfrom app.worker import Worker\n@pytest.fixture\ndef worker(): return Worker()\ndef test_run(worker): assert worker.pending == []",
+            id="fixture-return",
+        ),
+        pytest.param(
+            "from app.worker import Worker\ndef test_run():\n    worker = Worker()\n    alias = worker\n    assert alias.pending == []",
+            id="local-alias",
+        ),
     ],
 )
 def test_known_constructor_annotation_fixture_and_alias_reads(
@@ -1865,21 +1939,46 @@ def test_unused_class_is_one_finding_and_private_methods_need_a_caller(
 @pytest.mark.parametrize(
     "files",
     [
-        {"app/consumer.py": "from app.service import Report"},
-        {"app/consumer.py": "import app.service as service\nservice.Report()"},
-        {"app/consumer.py": "from app.service import *"},
-        {"tests/test_service.py": "from app.service import Report"},
-        {
-            "app/child.py": "from app.service import Report\nclass Child(Report): pass\nChild()"
-        },
-        {"app/registry.py": "RULES = ['app.service:Report']\nprint(RULES)"},
-        {"app/registry.py": "RULES = ['app.service.Report']\nprint(RULES)"},
-        {
-            "pyproject.toml": "[project]\nname = 'app'\n[project.scripts]\nreport = 'app.service:Report'\n"
-        },
-        {
-            "pyproject.toml": "[project]\nname = 'app'\n[project.entry-points.plugins]\nreport = 'app.service:Report'\n"
-        },
+        pytest.param(
+            {"app/consumer.py": "from app.service import Report"}, id="direct-import"
+        ),
+        pytest.param(
+            {"app/consumer.py": "import app.service as service\nservice.Report()"},
+            id="module-access",
+        ),
+        pytest.param(
+            {"app/consumer.py": "from app.service import *"}, id="star-import"
+        ),
+        pytest.param(
+            {"tests/test_service.py": "from app.service import Report"},
+            id="test-import",
+        ),
+        pytest.param(
+            {
+                "app/child.py": "from app.service import Report\nclass Child(Report): pass\nChild()"
+            },
+            id="subclass",
+        ),
+        pytest.param(
+            {"app/registry.py": "RULES = ['app.service:Report']\nprint(RULES)"},
+            id="colon-reference",
+        ),
+        pytest.param(
+            {"app/registry.py": "RULES = ['app.service.Report']\nprint(RULES)"},
+            id="dotted-reference",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": "[project]\nname = 'app'\n[project.scripts]\nreport = 'app.service:Report'\n"
+            },
+            id="console-script",
+        ),
+        pytest.param(
+            {
+                "pyproject.toml": "[project]\nname = 'app'\n[project.entry-points.plugins]\nreport = 'app.service:Report'\n"
+            },
+            id="plugin-entry-point",
+        ),
     ],
 )
 def test_uses_outside_the_module_preserve_a_definition(
@@ -1896,17 +1995,37 @@ def test_uses_outside_the_module_preserve_a_definition(
 @pytest.mark.parametrize(
     "source",
     [
-        "class Report: pass\ndef build() -> 'Report': ...\nbuild()",
-        "class Report: pass\nHANDLERS = {'report': Report}\nprint(HANDLERS)",
-        "__all__ = ['Report']\nclass Report: pass",
-        "class Report: pass\nprint(globals()['Report'])",
-        "@register\nclass Report: pass",
-        "@register\ndef report(): pass",
-        "import pydantic\nclass Report(pydantic.BaseModel): pass",
-        "class Report(metaclass=Registry): pass",
-        "class Plugin:\n    def __init_subclass__(cls): REGISTRY.append(cls)\nclass Report(Plugin): pass\nREGISTRY = []\nprint(REGISTRY)",
-        "class Report:\n    def render(self, kind): return getattr(self, 'render_' + kind)()\n    def render_text(self): return 1\nReport().render('text')",
-        "class Report:\n    def __str__(self): return 'report'\nReport()",
+        pytest.param(
+            "class Report: pass\ndef build() -> 'Report': ...\nbuild()",
+            id="forward-reference",
+        ),
+        pytest.param(
+            "class Report: pass\nHANDLERS = {'report': Report}\nprint(HANDLERS)",
+            id="registry",
+        ),
+        pytest.param("__all__ = ['Report']\nclass Report: pass", id="explicit-export"),
+        pytest.param(
+            "class Report: pass\nprint(globals()['Report'])", id="globals-lookup"
+        ),
+        pytest.param("@register\nclass Report: pass", id="class-decorator"),
+        pytest.param("@register\ndef report(): pass", id="function-decorator"),
+        pytest.param(
+            "import pydantic\nclass Report(pydantic.BaseModel): pass",
+            id="pydantic-model",
+        ),
+        pytest.param("class Report(metaclass=Registry): pass", id="metaclass"),
+        pytest.param(
+            "class Plugin:\n    def __init_subclass__(cls): REGISTRY.append(cls)\nclass Report(Plugin): pass\nREGISTRY = []\nprint(REGISTRY)",
+            id="subclass-hook",
+        ),
+        pytest.param(
+            "class Report:\n    def render(self, kind): return getattr(self, 'render_' + kind)()\n    def render_text(self): return 1\nReport().render('text')",
+            id="dynamic-dispatch",
+        ),
+        pytest.param(
+            "class Report:\n    def __str__(self): return 'report'\nReport()",
+            id="special-method",
+        ),
     ],
 )
 def test_registration_reflection_and_exports_preserve_a_definition(

@@ -226,15 +226,12 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "modeling/prefer-str-enum-discriminator",
-    ],
-)
-def test_explicit_rule_settings_enable_the_hint(tmp_path: Path, name: str) -> None:
+def test_explicit_rule_settings_enable_the_hint(tmp_path: Path) -> None:
     [finding] = violations(
-        _project(tmp_path, config=CONFIG + f"rules: {{{name}: hint}}\n")
+        _project(
+            tmp_path,
+            config=CONFIG + "rules: {modeling/prefer-str-enum-discriminator: hint}\n",
+        )
     )
 
     assert finding.code == "modeling/prefer-str-enum-discriminator"

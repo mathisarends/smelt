@@ -15,16 +15,18 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize(
     "budgets",
     [
-        {"../README.md": 10},
-        {"/README.md": 10},
-        {" ": 10},
-        {"C:\\docs\\README.md": 10},
-        {"docs/": 10},
-        {"README.md": -1},
-        {"README.md": True},
-        {"README.md": "lots"},
-        {"README.md": 1.5},
-        {"./README.md": 2, "README.md": 3},
+        pytest.param({"../README.md": 10}, id="parent-traversal"),
+        pytest.param({"/README.md": 10}, id="absolute-path"),
+        pytest.param({" ": 10}, id="blank-path"),
+        pytest.param({"C:\\docs\\README.md": 10}, id="windows-drive"),
+        pytest.param({"docs/": 10}, id="directory"),
+        pytest.param({"README.md": -1}, id="negative-limit"),
+        pytest.param({"README.md": True}, id="boolean-limit"),
+        pytest.param({"README.md": "lots"}, id="text-limit"),
+        pytest.param({"README.md": 1.5}, id="fractional-limit"),
+        pytest.param(
+            {"./README.md": 2, "README.md": 3}, id="duplicate-normalized-path"
+        ),
     ],
 )
 def test_document_budgets_reject_invalid_limits_and_paths(

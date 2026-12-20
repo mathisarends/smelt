@@ -229,11 +229,26 @@ def test_is_opt_in_and_supports_package_overrides_and_suppression(
 @pytest.mark.parametrize(
     "source",
     [
-        "def check(items: tuple[str, ...]):\n    while ready:\n        if name in {item for item in items}:\n            pass\n",
-        "def check(items: tuple[str, ...]):\n    for name in items:\n        copy = {item for item in items}\n",
-        "from external import Turn\ndef check(items: tuple[Turn, ...], names: tuple[str, ...]):\n    for name in names:\n        if name in {item.id for item in items}:\n            pass\n",
-        "type Names = tuple[str, ...]\ndef check(items: Names, names: tuple[str, ...]):\n    for name in names:\n        if name in {item for item in items}:\n            pass\n",
-        "def check(items: tuple[str, ...], groups: tuple[tuple[str, ...], ...]):\n    for group in groups:\n        if 'name' in {item for item in group}:\n            pass\n",
+        pytest.param(
+            "def check(items: tuple[str, ...]):\n    while ready:\n        if name in {item for item in items}:\n            pass\n",
+            id="while-loop",
+        ),
+        pytest.param(
+            "def check(items: tuple[str, ...]):\n    for name in items:\n        copy = {item for item in items}\n",
+            id="assignment",
+        ),
+        pytest.param(
+            "from external import Turn\ndef check(items: tuple[Turn, ...], names: tuple[str, ...]):\n    for name in names:\n        if name in {item.id for item in items}:\n            pass\n",
+            id="external-attribute",
+        ),
+        pytest.param(
+            "type Names = tuple[str, ...]\ndef check(items: Names, names: tuple[str, ...]):\n    for name in names:\n        if name in {item for item in items}:\n            pass\n",
+            id="type-alias",
+        ),
+        pytest.param(
+            "def check(items: tuple[str, ...], groups: tuple[tuple[str, ...], ...]):\n    for group in groups:\n        if 'name' in {item for item in group}:\n            pass\n",
+            id="loop-dependent-input",
+        ),
     ],
 )
 def test_keeps_unsupported_or_non_membership_patterns_quiet(

@@ -118,24 +118,49 @@ def test_reports_placeholder_bodies(
 @pytest.mark.parametrize(
     "source",
     [
-        "class Port(ABC):\n    @abstractmethod\n    def load(self) -> None:\n"
-        '        """Load the state."""\n        ...\n',
-        "class Port(ABC):\n    @abstractmethod\n    def load(self) -> int:\n"
-        "        return 0\n",
-        "class Clock(Protocol):\n    def now(self) -> float:\n        return 0.0\n",
-        "class Service:\n    def load(self) -> None: ...\n",
-        "class Port(ABC):\n    def load(self) -> None: ...\n",
-        "from typing import overload\n\nclass Clock(Protocol):\n"
-        "    @overload\n    def at(self, x: int) -> int: ...\n"
-        "    @overload\n    def at(self, x: str) -> str: ...\n"
-        '    def at(self, x: int | str) -> int | str:\n        """Look up x."""\n',
-        "from typing import override\n\nclass Child(Port):\n"
-        "    @override\n    @abstractmethod\n    def load(self) -> None: ...\n",
-        "class Clock(Protocol):\n    def __enter__(self) -> Clock: ...\n",
-        "class Clock(Protocol):\n    @property\n    def zone(self) -> str:\n"
-        '        """The IANA zone."""\n\n'
-        "    @zone.setter\n    def zone(self, value: str) -> None: ...\n",
-        "class Clock(Protocol):\n    zone: str\n",
+        pytest.param(
+            "class Port(ABC):\n    @abstractmethod\n    def load(self) -> None:\n"
+            '        """Load the state."""\n        ...\n',
+            id="documented-abstract-method",
+        ),
+        pytest.param(
+            "class Port(ABC):\n    @abstractmethod\n    def load(self) -> int:\n"
+            "        return 0\n",
+            id="abstract-implementation",
+        ),
+        pytest.param(
+            "class Clock(Protocol):\n    def now(self) -> float:\n        return 0.0\n",
+            id="protocol-implementation",
+        ),
+        pytest.param(
+            "class Service:\n    def load(self) -> None: ...\n", id="concrete-stub"
+        ),
+        pytest.param(
+            "class Port(ABC):\n    def load(self) -> None: ...\n", id="nonabstract-stub"
+        ),
+        pytest.param(
+            "from typing import overload\n\nclass Clock(Protocol):\n"
+            "    @overload\n    def at(self, x: int) -> int: ...\n"
+            "    @overload\n    def at(self, x: str) -> str: ...\n"
+            '    def at(self, x: int | str) -> int | str:\n        """Look up x."""\n',
+            id="overloads",
+        ),
+        pytest.param(
+            "from typing import override\n\nclass Child(Port):\n"
+            "    @override\n    @abstractmethod\n    def load(self) -> None: ...\n",
+            id="override",
+        ),
+        pytest.param(
+            "class Clock(Protocol):\n    def __enter__(self) -> Clock: ...\n",
+            id="dunder",
+        ),
+        pytest.param(
+            "class Clock(Protocol):\n    @property\n    def zone(self) -> str:\n"
+            '        """The IANA zone."""\n\n'
+            "    @zone.setter\n    def zone(self, value: str) -> None: ...\n",
+            id="property-setter",
+        ),
+        pytest.param("class Clock(Protocol):\n    zone: str\n", id="attribute"),
     ],
 )
 def test_accepts_documented_implemented_and_dictated_members(

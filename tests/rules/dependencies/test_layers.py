@@ -162,9 +162,15 @@ class TestTransitive:
         assert [link.line for link in found.import_chain] == [1, 3]
 
     @pytest.mark.parametrize("guarded_hop", ["first", "middle", "last"])
-    @pytest.mark.parametrize("type_checking", ["include", "ignore"])
+    @pytest.mark.parametrize(
+        ("type_checking", "expected_findings"), [("include", 1), ("ignore", 0)]
+    )
     def test_type_checking_policy_applies_to_every_hop(
-        self, tmp_path: Path, guarded_hop: str, type_checking: str
+        self,
+        tmp_path: Path,
+        guarded_hop: str,
+        type_checking: str,
+        expected_findings: int,
     ) -> None:
         statements = {
             "first": ("app/application/service.py", "from app import helpers\n"),
@@ -185,7 +191,7 @@ class TestTransitive:
 
         found = violations(root, ONLY_ARC001)
 
-        assert len(found) == (1 if type_checking == "include" else 0)
+        assert len(found) == expected_findings
         if found:
             assert [link.line for link in found[0].import_chain] == [
                 3 if hop == guarded_hop else 1 for hop in statements
@@ -453,32 +459,37 @@ class TestDefaultDeny:
         assert found.column == 1
 
     @pytest.mark.parametrize(
-        "source",
+        ("source", "expected_module", "expected_name"),
         [
-            "from requests import Session; from pydantic import BaseModel\n",
-            "import requests; from pydantic import BaseModel\n",
-            "from sqlalchemy import text; from sqlalchemy.orm import Mapped\n",
+            pytest.param(
+                "from requests import Session; from pydantic import BaseModel\n",
+                "requests",
+                "Session",
+                id="from-import",
+            ),
+            pytest.param(
+                "import requests; from pydantic import BaseModel\n",
+                "requests",
+                "requests",
+                id="module-import",
+            ),
+            pytest.param(
+                "from sqlalchemy import text; from sqlalchemy.orm import Mapped\n",
+                "sqlalchemy",
+                "text",
+                id="same-package",
+            ),
         ],
     )
     def test_imports_on_the_same_line_keep_their_own_names(
-        self, tmp_path: Path, source: str
+        self, tmp_path: Path, source: str, expected_module: str, expected_name: str
     ) -> None:
         root = _third_party_project(tmp_path, self.policy, source)
 
         [found] = violations(root, ONLY_ARC003)
 
-        assert found.target_module == (
-            "sqlalchemy" if "sqlalchemy" in source else "requests"
-        )
-        assert (
-            found.column
-            == source.index(
-                "text"
-                if "sqlalchemy" in source
-                else ("Session" if "Session" in source else "requests")
-            )
-            + 1
-        )
+        assert found.target_module == expected_module
+        assert found.column == source.index(expected_name) + 1
 
     def test_repeated_imports_on_the_same_line_count_individually(
         self, tmp_path: Path

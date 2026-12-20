@@ -40,14 +40,10 @@ def test_reports_once_at_outermost_direct_nesting(
     assert finding.expected == {"automatic_rewrite": False}
 
 
-@pytest.mark.parametrize(
-    "expression",
-    [
-        "supplied if supplied is not None else default",
-    ],
-)
-def test_accepts_separate_simple_conditionals(tmp_path: Path, expression: str) -> None:
-    assert violations(_project(tmp_path, f"value = {expression}\n"), SELECT) == []
+def test_accepts_a_simple_fallback(tmp_path: Path) -> None:
+    root = _project(tmp_path, "value = supplied if supplied is not None else default\n")
+
+    assert violations(root, SELECT) == []
 
 
 def test_reports_independent_nested_expression_inside_lambda(tmp_path: Path) -> None:

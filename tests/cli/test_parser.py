@@ -9,16 +9,16 @@ class TestCommands:
     @pytest.mark.parametrize(
         "argv",
         [
-            ["check"],
-            ["explain", "layout/definition-order"],
-            ["rules"],
-            ["context", "app"],
-            ["init"],
-            ["debt"],
-            ["config", "show"],
-            ["config", "migrate"],
-            ["config", "schema"],
-            ["skill", "install"],
+            pytest.param(["check"], id="check"),
+            pytest.param(["explain", "layout/definition-order"], id="explain"),
+            pytest.param(["rules"], id="rules"),
+            pytest.param(["context", "app"], id="context"),
+            pytest.param(["init"], id="init"),
+            pytest.param(["debt"], id="debt"),
+            pytest.param(["config", "show"], id="config-show"),
+            pytest.param(["config", "migrate"], id="config-migrate"),
+            pytest.param(["config", "schema"], id="config-schema"),
+            pytest.param(["skill", "install"], id="skill-install"),
         ],
     )
     def test_every_command_dispatches_to_a_handler(self, argv: list[str]) -> None:

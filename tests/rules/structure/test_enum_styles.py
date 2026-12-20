@@ -72,10 +72,10 @@ def test_auto_style_spells_auto_members_in_classes_with_custom_values(
 @pytest.mark.parametrize(
     "members",
     [
-        ("A = auto()", "B = auto()"),
-        ('MOVED = "mouseMoved"', 'WHEEL = "wheel"'),
-        ("A = auto()", "B = A"),
-        ("A = auto()", '_ignore_ = "a"'),
+        pytest.param(("A = auto()", "B = auto()"), id="auto-values"),
+        pytest.param(('MOVED = "mouseMoved"', 'WHEEL = "wheel"'), id="custom-values"),
+        pytest.param(("A = auto()", "B = A"), id="member-alias"),
+        pytest.param(("A = auto()", '_ignore_ = "a"'), id="ignored-name"),
     ],
 )
 def test_auto_style_accepts_auto_and_custom_classes(
@@ -101,7 +101,10 @@ def test_explicit_style_reports_auto_members(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "members",
-    [('A = "a"', 'B = "custom"'), ('A = "a"', "B = A")],
+    [
+        pytest.param(('A = "a"', 'B = "custom"'), id="mixed-values"),
+        pytest.param(('A = "a"', "B = A"), id="member-alias"),
+    ],
 )
 def test_explicit_style_accepts_explicit_classes(
     tmp_path: Path, members: tuple[str, ...]

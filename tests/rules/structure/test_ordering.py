@@ -188,15 +188,41 @@ def test_builtin_unions_remain_unknown_without_a_supported_declared_target(
 @pytest.mark.parametrize(
     "source",
     [
-        "from other import Text\ndef _helper(value: Text | bytes): pass\ndef api(): pass\n",
-        "class Text: pass\ndef _helper(value: Text | bytes): pass\ndef api(): pass\n",
-        "str = custom\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
-        "def _helper(value=str | bytes): pass\ndef api(): pass\n",
-        "def _helper(value: str | 1): pass\ndef api(): pass\n",
-        "def _helper(value: None | None | int): pass\ndef api(): pass\n",
-        "class Service:\n    str = custom\n    def _helper(self, value: str | bytes): pass\n    def api(self): pass\n",
-        "def _replace():\n    global str\n    str = custom\n_replace()\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
-        "import builtins as b\ndef _replace():\n    b.str = custom\n_replace()\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
+        pytest.param(
+            "from other import Text\ndef _helper(value: Text | bytes): pass\ndef api(): pass\n",
+            id="imported-type",
+        ),
+        pytest.param(
+            "class Text: pass\ndef _helper(value: Text | bytes): pass\ndef api(): pass\n",
+            id="local-type",
+        ),
+        pytest.param(
+            "str = custom\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
+            id="shadowed-builtin",
+        ),
+        pytest.param(
+            "def _helper(value=str | bytes): pass\ndef api(): pass\n",
+            id="default-expression",
+        ),
+        pytest.param(
+            "def _helper(value: str | 1): pass\ndef api(): pass\n", id="literal-operand"
+        ),
+        pytest.param(
+            "def _helper(value: None | None | int): pass\ndef api(): pass\n",
+            id="repeated-none",
+        ),
+        pytest.param(
+            "class Service:\n    str = custom\n    def _helper(self, value: str | bytes): pass\n    def api(self): pass\n",
+            id="class-shadowing",
+        ),
+        pytest.param(
+            "def _replace():\n    global str\n    str = custom\n_replace()\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
+            id="global-rebinding",
+        ),
+        pytest.param(
+            "import builtins as b\ndef _replace():\n    b.str = custom\n_replace()\ndef _helper(value: str | bytes): pass\ndef api(): pass\n",
+            id="patched-builtin",
+        ),
     ],
 )
 def test_unknown_union_operands_shadowing_and_defaults_stay_pinned(

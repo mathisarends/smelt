@@ -178,14 +178,38 @@ def test_clock_reads_in_fixtures_and_helpers_are_reviewed(tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     "source",
     [
-        "from datetime import datetime\nfrom freezegun import freeze_time\n\ndef test_expired():\n    with freeze_time('2026-01-01'):\n        assert datetime.now()\n",
-        "from datetime import datetime\nimport freezegun\n\n@freezegun.freeze_time('2026-01-01')\ndef test_expired():\n    assert datetime.now()\n",
-        "from datetime import datetime\nfrom freezegun import freeze_time\n\n@freeze_time('2026-01-01')\nclass TestLease:\n    def test_expired(self):\n        assert datetime.now()\n",
-        "import time\nimport time_machine\n\nasync def test_expired():\n    async with time_machine.travel(0):\n        assert time.time()\n",
-        "from datetime import datetime\nimport pytest\n\n@pytest.mark.freeze_time('2026-01-01')\ndef test_expired():\n    assert datetime.now()\n",
-        "from datetime import datetime\n\ndef test_expired(freezer):\n    assert datetime.now()\n",
-        "import time\n\ndef test_deadline():\n    deadline = time.monotonic() + 5\n    assert time.perf_counter() < deadline\n",
-        "from datetime import UTC, datetime\n\ndef test_expired():\n    assert datetime(2026, 1, 1, tzinfo=UTC)\n",
+        pytest.param(
+            "from datetime import datetime\nfrom freezegun import freeze_time\n\ndef test_expired():\n    with freeze_time('2026-01-01'):\n        assert datetime.now()\n",
+            id="freeze-time-context",
+        ),
+        pytest.param(
+            "from datetime import datetime\nimport freezegun\n\n@freezegun.freeze_time('2026-01-01')\ndef test_expired():\n    assert datetime.now()\n",
+            id="freeze-time-decorator",
+        ),
+        pytest.param(
+            "from datetime import datetime\nfrom freezegun import freeze_time\n\n@freeze_time('2026-01-01')\nclass TestLease:\n    def test_expired(self):\n        assert datetime.now()\n",
+            id="frozen-class",
+        ),
+        pytest.param(
+            "import time\nimport time_machine\n\nasync def test_expired():\n    async with time_machine.travel(0):\n        assert time.time()\n",
+            id="async-travel",
+        ),
+        pytest.param(
+            "from datetime import datetime\nimport pytest\n\n@pytest.mark.freeze_time('2026-01-01')\ndef test_expired():\n    assert datetime.now()\n",
+            id="freeze-time-mark",
+        ),
+        pytest.param(
+            "from datetime import datetime\n\ndef test_expired(freezer):\n    assert datetime.now()\n",
+            id="freezer-fixture",
+        ),
+        pytest.param(
+            "import time\n\ndef test_deadline():\n    deadline = time.monotonic() + 5\n    assert time.perf_counter() < deadline\n",
+            id="monotonic-deadline",
+        ),
+        pytest.param(
+            "from datetime import UTC, datetime\n\ndef test_expired():\n    assert datetime(2026, 1, 1, tzinfo=UTC)\n",
+            id="fixed-datetime",
+        ),
     ],
 )
 def test_frozen_clocks_deadlines_and_fixed_instants_are_preserved(

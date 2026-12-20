@@ -44,7 +44,13 @@ class TestUnknownKeys:
             )
         ]
 
-    @pytest.mark.parametrize("modules", [[], ["tools/rules.py"]])
+    @pytest.mark.parametrize(
+        "modules",
+        [
+            pytest.param([], id="empty-modules"),
+            pytest.param(["tools/rules.py"], id="custom-module"),
+        ],
+    )
     def test_removed_project_rules_say_what_to_delete(self, modules: list[str]) -> None:
         [(path, message)] = _issues({"plugins": modules})
 
