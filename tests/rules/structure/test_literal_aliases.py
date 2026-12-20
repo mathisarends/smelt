@@ -130,18 +130,54 @@ def test_supported_alias_definitions(tmp_path: Path, contracts: str) -> None:
 @pytest.mark.parametrize(
     "display",
     [
-        'from app.contracts import ExportState\ndef f(state: "ExportState") -> None: ...',
-        "from app.contracts import ExportState\ndef f(state: ExportState | None) -> None: ...",
-        "from app.contracts import ExportState\ndef f() -> list[ExportState]: ...",
-        "from typing import Optional\nfrom app.contracts import ExportState\nstate: Optional[ExportState] = None",
-        'from typing import Annotated\nfrom app.contracts import ExportState\nstate: Annotated[ExportState, "meta"]',
-        "from app import contracts\ndef f(*states: contracts.ExportState) -> None: ...",
-        "import app.contracts\ndef f(**states: app.contracts.ExportState) -> None: ...",
-        "from app.contracts import ExportState as State\ndef f(state: State) -> None: ...",
-        "from app.contracts import ExportState\ntype MaybeState = ExportState | None",
-        "from typing import TypeAlias\nfrom app.contracts import ExportState\nStates: TypeAlias = list[ExportState]",
-        "from collections.abc import Callable\nfrom app.contracts import ExportState\ndef f(show: Callable[[ExportState], None]) -> None: ...",
-        "from app.contracts import ExportState\nclass View:\n    def show(self, state: ExportState) -> None: ...",
+        pytest.param(
+            'from app.contracts import ExportState\ndef f(state: "ExportState") -> None: ...',
+            id="forward-reference",
+        ),
+        pytest.param(
+            "from app.contracts import ExportState\ndef f(state: ExportState | None) -> None: ...",
+            id="optional-union",
+        ),
+        pytest.param(
+            "from app.contracts import ExportState\ndef f() -> list[ExportState]: ...",
+            id="return-container",
+        ),
+        pytest.param(
+            "from typing import Optional\nfrom app.contracts import ExportState\nstate: Optional[ExportState] = None",
+            id="optional-annotation",
+        ),
+        pytest.param(
+            'from typing import Annotated\nfrom app.contracts import ExportState\nstate: Annotated[ExportState, "meta"]',
+            id="annotated",
+        ),
+        pytest.param(
+            "from app import contracts\ndef f(*states: contracts.ExportState) -> None: ...",
+            id="module-varargs",
+        ),
+        pytest.param(
+            "import app.contracts\ndef f(**states: app.contracts.ExportState) -> None: ...",
+            id="qualified-kwargs",
+        ),
+        pytest.param(
+            "from app.contracts import ExportState as State\ndef f(state: State) -> None: ...",
+            id="imported-alias",
+        ),
+        pytest.param(
+            "from app.contracts import ExportState\ntype MaybeState = ExportState | None",
+            id="type-statement",
+        ),
+        pytest.param(
+            "from typing import TypeAlias\nfrom app.contracts import ExportState\nStates: TypeAlias = list[ExportState]",
+            id="explicit-type-alias",
+        ),
+        pytest.param(
+            "from collections.abc import Callable\nfrom app.contracts import ExportState\ndef f(show: Callable[[ExportState], None]) -> None: ...",
+            id="callable-parameter",
+        ),
+        pytest.param(
+            "from app.contracts import ExportState\nclass View:\n    def show(self, state: ExportState) -> None: ...",
+            id="method-parameter",
+        ),
     ],
 )
 def test_supported_uses(tmp_path: Path, display: str) -> None:

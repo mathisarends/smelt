@@ -476,18 +476,53 @@ def test_staticmethod_parameter_named_self_is_not_an_own_receiver(
 @pytest.mark.parametrize(
     "source",
     [
-        "def persist(log):\n    return log._images\n",
-        "from app.session import SessionLog\ndef persist():\n    log = factory()\n    return log._images\n",
-        "from app.session import SessionLog\ndef factory() -> SessionLog:\n    return SessionLog()\ndef persist():\n    return factory()._images\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog):\n    if condition:\n        log = unknown()\n    return log._images\n",
-        "from app.session import SessionLog\ndef persist():\n    SessionLog = factory\n    return SessionLog()._images\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return log.__dict__\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return log._unknown\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog | Other):\n    return log._images\n",
-        "from app.session import SessionLog\ndef persist(log: list[SessionLog]):\n    return log._images\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return [log._images for log in values]\n",
-        "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return lambda log: log._images\n",
-        "from app.session import SessionLog\ndef persist():\n    from somewhere import SessionLog\n    return SessionLog()._images\n",
+        pytest.param(
+            "def persist(log):\n    return log._images\n", id="untyped-receiver"
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist():\n    log = factory()\n    return log._images\n",
+            id="unknown-factory",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef factory() -> SessionLog:\n    return SessionLog()\ndef persist():\n    return factory()._images\n",
+            id="annotated-factory",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog):\n    if condition:\n        log = unknown()\n    return log._images\n",
+            id="conditional-rebinding",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist():\n    SessionLog = factory\n    return SessionLog()._images\n",
+            id="shadowed-class",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return log.__dict__\n",
+            id="dunder",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return log._unknown\n",
+            id="unknown-member",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog | Other):\n    return log._images\n",
+            id="union",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: list[SessionLog]):\n    return log._images\n",
+            id="collection",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return [log._images for log in values]\n",
+            id="comprehension-shadowing",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist(log: SessionLog):\n    return lambda log: log._images\n",
+            id="lambda-shadowing",
+        ),
+        pytest.param(
+            "from app.session import SessionLog\ndef persist():\n    from somewhere import SessionLog\n    return SessionLog()._images\n",
+            id="local-import",
+        ),
     ],
 )
 def test_skips_unresolved_shadowed_rebound_dynamic_and_dunder_accesses(

@@ -240,9 +240,9 @@ def test_bundling_hints_are_disabled_without_explicit_threshold(tmp_path: Path) 
     assert violations(tmp_path, OPTIONS) == []
 
 
-@pytest.mark.parametrize("exact_threshold", [2, 4])
+@pytest.mark.parametrize(("exact_threshold", "expected_findings"), [(2, 1), (4, 0)])
 def test_exact_contract_overrides_wildcard_without_duplicate_findings(
-    tmp_path: Path, exact_threshold: int
+    tmp_path: Path, exact_threshold: int, expected_findings: int
 ) -> None:
     config = (
         CONFIG.replace("match: app.user.application", "match: app.user.*")
@@ -258,7 +258,7 @@ def test_exact_contract_overrides_wildcard_without_duplicate_findings(
         config=config,
     )
     found = violations(tmp_path, OPTIONS)
-    assert len(found) == (1 if exact_threshold == 2 else 0)
+    assert len(found) == expected_findings
     if found:
         assert found[0].expected is not None
         assert found[0].expected["contract"] == "exact"
@@ -284,9 +284,11 @@ def test_identical_thresholds_are_deduplicated_and_equal_rank_conflicts_are_erro
         violations(tmp_path, OPTIONS)
 
 
-@pytest.mark.parametrize("cycle", [False, True])
+@pytest.mark.parametrize(
+    ("cycle", "expected_check"), [(False, "no-cycle-found"), (True, "cycle")]
+)
 def test_mixed_facade_and_error_imports_propose_one_api_without_known_cycles(
-    tmp_path: Path, cycle: bool
+    tmp_path: Path, cycle: bool, expected_check: str
 ) -> None:
     _project(
         tmp_path,
@@ -309,7 +311,7 @@ def test_mixed_facade_and_error_imports_propose_one_api_without_known_cycles(
 
     assert finding.expected is not None
     assert finding.expected["count"] == 2
-    assert finding.expected["cycle_check"] == ("cycle" if cycle else "no-cycle-found")
+    assert finding.expected["cycle_check"] == expected_check
     destination = "blocked_exports" if cycle else "proposed_exports"
     other_destination = "proposed_exports" if cycle else "blocked_exports"
     exports = finding.expected[destination]

@@ -1330,6 +1330,12 @@ impl<'a, 's> TestVisitor<'a, 's> {
                 name
             };
             let has_fixture = self.fixtures.contains_key(key);
+            if collected
+                && (has_fixture || name == "request")
+                && let Some(test) = self.current_test()
+            {
+                test.fixture_setup = true;
+            }
             let written = argument.annotation();
             let annotation = written.and_then(|item| annotation_target(item, self.env()));
             if injected && let Some(binding) = self.fixtures.get(key).cloned() {

@@ -7,6 +7,19 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility** The [House Policy](policies/README.md) and Smelt's own
+  checks warn about unnamed pytest cases (including single-column strings
+  and bytes over 100), redundant parametrization, parameter-dependent checks
+  including conditional expected values, and bundled exception cases.
+  Projects using the shared policy with `--fail-on warning` may need to
+  update their tests. The CLI defaults are unchanged.
+- [tests/missing-case-id](docs/rules/tests/missing-case-id.md) groups unnamed
+  container cases in pytest tables. Set `max_string_length` to include long
+  string and bytes inputs. [tests/redundant-parametrization](docs/rules/tests/redundant-parametrization.md)
+  reviews a single fixed scalar. Both hints are opt-in.
+- Set `expected_values: true` on [tests/parameter-dependent-branch](docs/rules/tests/parameter-dependent-branch.md)
+  to review conditional literal expectations in parametrized assertions.
+  Existing policies keep their current behavior.
 - New opt-in [`fastapi-canon/prefer-empty-response`](docs/rules/fastapi-canon/prefer-empty-response.md)
   warns when a handler returns a bare HTTP 204 response. Declare
   `response=CanonResponse.empty()` once on the route and let the handler

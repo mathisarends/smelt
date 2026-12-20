@@ -70,18 +70,21 @@ rules:
   modeling/str-enum-value-convention: error
 
   # Deterministic tests with observable outcomes.
+  tests/bundled-exception-cases: warning
   tests/echoed-expectation: warning
   tests/fixture-shadowing: hint
   tests/excess-patches: {severity: error, max: 3}
   tests/independent-case-loop: warning
   tests/inline-cleanup: hint
   tests/missing-await-assertion: error
+  tests/missing-case-id: {severity: warning, max_string_length: 100}
   tests/missing-mock-spec: hint
   tests/missing-outcome-check: error
   tests/missing-skip-reason: error
   tests/nondeterministic-data: error
-  tests/parameter-dependent-branch: hint
+  tests/parameter-dependent-branch: {severity: warning, expected_values: true}
   tests/private-access: error
+  tests/redundant-parametrization: warning
   tests/string-patch-target: error
   tests/stubbed-subject: warning
   tests/unbounded-wait: error

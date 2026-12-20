@@ -291,11 +291,26 @@ def test_monkeypatch_dotted_target_overloads(
 @pytest.mark.parametrize(
     "source",
     [
-        "def test_run(monkeypatch):\n    replacement = monkeypatch\n    replacement.setattr('app.service', fake)",
-        "import pytest\ndef test_run(mp: pytest.MonkeyPatch): mp.setattr('app.service', fake)",
-        "from pytest import MonkeyPatch as MP\ndef test_run():\n    mp = MP()\n    mp.delattr('app.service')",
-        "def test_run(monkeypatch):\n    with monkeypatch.context() as mp:\n        mp.setattr('app.service', fake)",
-        "from pytest import MonkeyPatch\ndef test_run():\n    with MonkeyPatch.context() as mp:\n        mp.setattr('app.service', fake)",
+        pytest.param(
+            "def test_run(monkeypatch):\n    replacement = monkeypatch\n    replacement.setattr('app.service', fake)",
+            id="fixture-alias",
+        ),
+        pytest.param(
+            "import pytest\ndef test_run(mp: pytest.MonkeyPatch): mp.setattr('app.service', fake)",
+            id="annotated-parameter",
+        ),
+        pytest.param(
+            "from pytest import MonkeyPatch as MP\ndef test_run():\n    mp = MP()\n    mp.delattr('app.service')",
+            id="constructor-alias",
+        ),
+        pytest.param(
+            "def test_run(monkeypatch):\n    with monkeypatch.context() as mp:\n        mp.setattr('app.service', fake)",
+            id="fixture-context",
+        ),
+        pytest.param(
+            "from pytest import MonkeyPatch\ndef test_run():\n    with MonkeyPatch.context() as mp:\n        mp.setattr('app.service', fake)",
+            id="class-context",
+        ),
     ],
 )
 def test_monkeypatch_aliases_types_and_context_are_counted(
@@ -319,10 +334,22 @@ def test_monkeypatch_aliases_types_and_context_are_counted(
 @pytest.mark.parametrize(
     "source",
     [
-        "def helper(monkeypatch): monkeypatch.setattr('app.service', fake)",
-        "def test_run(monkeypatch):\n    monkeypatch = unrelated\n    monkeypatch.setattr('app.service', fake)",
-        "import pytest\n@pytest.fixture\ndef monkeypatch(): return unrelated\ndef test_run(monkeypatch): monkeypatch.setattr('app.service', fake)",
-        "def test_run(monkeypatch):\n    monkeypatch.setenv('NAME', 'value')\n    monkeypatch.delenv('NAME')\n    monkeypatch.setitem(mapping, 'key', 'value')\n    monkeypatch.chdir(directory)",
+        pytest.param(
+            "def helper(monkeypatch): monkeypatch.setattr('app.service', fake)",
+            id="non-test-helper",
+        ),
+        pytest.param(
+            "def test_run(monkeypatch):\n    monkeypatch = unrelated\n    monkeypatch.setattr('app.service', fake)",
+            id="rebound-fixture",
+        ),
+        pytest.param(
+            "import pytest\n@pytest.fixture\ndef monkeypatch(): return unrelated\ndef test_run(monkeypatch): monkeypatch.setattr('app.service', fake)",
+            id="custom-fixture",
+        ),
+        pytest.param(
+            "def test_run(monkeypatch):\n    monkeypatch.setenv('NAME', 'value')\n    monkeypatch.delenv('NAME')\n    monkeypatch.setitem(mapping, 'key', 'value')\n    monkeypatch.chdir(directory)",
+            id="environment-only",
+        ),
     ],
 )
 def test_unrelated_monkeypatch_and_environment_setup_are_not_mocks(
@@ -485,14 +512,38 @@ def test_stubbed_subject_reports_methods_and_private_collaborators(
 @pytest.mark.parametrize(
     "body",
     [
-        "    tab = Tab('t1')\n    tab.layout_changed = Mock()\n    tab.layout_changed()\n",
-        "    tab = Mock(spec=Tab)\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
-        "    class LocalTab(Tab): ...\n    tab = LocalTab('t1')\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
-        "    pages = Pages(Client('t'))\n    monkeypatch.setattr(pages, '_retries', 0)\n    pages.create('Plan')\n",
-        "    tab = Tab('t1')\n    tab.name = Mock()\n    tab.handle('resize')\n",
-        "    tab = Tab('t1')\n    tab.layout_changed = Mock(wraps=tab.layout_changed)\n    tab.handle('resize')\n",
-        "    tab = Tab('t1')\n    original = tab.layout_changed\n    def spy():\n        original()\n    tab.layout_changed = spy\n    tab.handle('resize')\n",
-        "    monkeypatch.setattr(Tab, 'layout_changed', lambda self: None)\n    render(Tab('t1'))\n",
+        pytest.param(
+            "    tab = Tab('t1')\n    tab.layout_changed = Mock()\n    tab.layout_changed()\n",
+            id="direct-call",
+        ),
+        pytest.param(
+            "    tab = Mock(spec=Tab)\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
+            id="mock-receiver",
+        ),
+        pytest.param(
+            "    class LocalTab(Tab): ...\n    tab = LocalTab('t1')\n    tab.layout_changed = Mock()\n    tab.handle('resize')\n",
+            id="local-subclass",
+        ),
+        pytest.param(
+            "    pages = Pages(Client('t'))\n    monkeypatch.setattr(pages, '_retries', 0)\n    pages.create('Plan')\n",
+            id="noncallable-value",
+        ),
+        pytest.param(
+            "    tab = Tab('t1')\n    tab.name = Mock()\n    tab.handle('resize')\n",
+            id="unrelated-attribute",
+        ),
+        pytest.param(
+            "    tab = Tab('t1')\n    tab.layout_changed = Mock(wraps=tab.layout_changed)\n    tab.handle('resize')\n",
+            id="wraps",
+        ),
+        pytest.param(
+            "    tab = Tab('t1')\n    original = tab.layout_changed\n    def spy():\n        original()\n    tab.layout_changed = spy\n    tab.handle('resize')\n",
+            id="manual-spy",
+        ),
+        pytest.param(
+            "    monkeypatch.setattr(Tab, 'layout_changed', lambda self: None)\n    render(Tab('t1'))\n",
+            id="class-patch",
+        ),
     ],
 )
 def test_stubbed_subject_excludes_doubles_values_and_spies(

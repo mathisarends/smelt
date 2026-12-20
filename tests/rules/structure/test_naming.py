@@ -416,16 +416,10 @@ def test_suffix_checks_nested_and_local_definitions_but_not_tests(
 
 
 class TestBaseClassPrefix:
-    @pytest.mark.parametrize(
-        "name",
-        [
-            "BaseService",
-        ],
-    )
     def test_definitions_are_reported_at_the_class_without_renaming(
-        self, tmp_path: Path, name: str
+        self, tmp_path: Path
     ) -> None:
-        source = f"@decorate\nclass {name}:\n    pass\n"
+        source = "@decorate\nclass BaseService:\n    pass\n"
         root = _module_project(tmp_path, {"app/service.py": source}, CLASS_CONFIG)
 
         found = violations(root)
@@ -438,20 +432,16 @@ class TestBaseClassPrefix:
         assert found[0].expected == {
             "forbidden_affix": "Base",
             "position": "prefix",
-            "class": name,
+            "class": "BaseService",
             "automatic_rename": False,
         }
         assert (root / "app/service.py").read_text(encoding="utf-8") == source
 
-    @pytest.mark.parametrize(
-        "name",
-        [
-            "Service",
-        ],
-    )
-    def test_nearby_names_are_valid(self, tmp_path: Path, name: str) -> None:
+    def test_service_without_the_forbidden_prefix_is_valid(
+        self, tmp_path: Path
+    ) -> None:
         root = _module_project(
-            tmp_path, {"app/service.py": f"class {name}: pass\n"}, CLASS_CONFIG
+            tmp_path, {"app/service.py": "class Service: pass\n"}, CLASS_CONFIG
         )
 
         assert violations(root) == []
@@ -490,9 +480,8 @@ class TestBaseClassPrefix:
 
         assert violations(root) == []
 
-    @pytest.mark.parametrize("selector", ["modeling/forbidden-class-affix"])
     def test_default_is_off_and_explicit_selection_activates_the_rule(
-        self, tmp_path: Path, selector: str
+        self, tmp_path: Path
     ) -> None:
         root = _module_project(
             tmp_path,
@@ -501,9 +490,9 @@ class TestBaseClassPrefix:
         )
 
         assert violations(root) == []
-        assert codes_at(violations(root, CheckOptions(select=(selector,)))) == [
-            ("modeling/forbidden-class-affix", "app/service.py", 1)
-        ]
+        assert codes_at(
+            violations(root, CheckOptions(select=("modeling/forbidden-class-affix",)))
+        ) == [("modeling/forbidden-class-affix", "app/service.py", 1)]
 
     def test_closest_package_off_override_and_reactivation(
         self, tmp_path: Path

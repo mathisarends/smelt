@@ -1940,6 +1940,26 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.testing.cases:MissingCaseId",
+    "code": "tests/missing-case-id",
+    "name": "tests/missing-case-id",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "At least two container cases in a pytest table lack explicit IDs.",
+    "activation": {
+      "description": "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
+      "option": null,
+      "required": false
+    }
+  },
+  {
     "target": "smelt.rules.testing.mocking:MissingMockSpec",
     "code": "tests/missing-mock-spec",
     "name": "tests/missing-mock-spec",
@@ -2033,7 +2053,11 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A parametrized test checks an outcome only in a branch on its parameter.",
-    "activation": null
+    "activation": {
+      "description": "rules.tests/parameter-dependent-branch.expected_values configures conditional expectations.",
+      "option": null,
+      "required": false
+    }
   },
   {
     "target": "smelt.rules.testing.private_access:PrivateTestAccess",
@@ -2065,6 +2089,22 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test or fixture sleeps for a fixed time.",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.testing.cases:RedundantParametrization",
+    "code": "tests/redundant-parametrization",
+    "name": "tests/redundant-parametrization",
+    "category": "tests",
+    "default_severity": "hint",
+    "requires": [
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A pytest decorator supplies a single fixed scalar to one parameter.",
     "activation": null
   },
   {

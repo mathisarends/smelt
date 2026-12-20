@@ -113,14 +113,16 @@
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
 | [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |
+| [tests/missing-case-id](tests/missing-case-id.md) | tests | policy | hint |
 | [tests/missing-mock-spec](tests/missing-mock-spec.md) | tests | explicit | hint |
 | [tests/missing-outcome-check](tests/missing-outcome-check.md) | tests | explicit | warning |
 | [tests/missing-skip-reason](tests/missing-skip-reason.md) | tests | explicit | warning |
 | [tests/nondeterministic-data](tests/nondeterministic-data.md) | tests | explicit | warning |
 | [tests/opaque-assertion](tests/opaque-assertion.md) | tests | explicit | hint |
-| [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | explicit | hint |
+| [tests/parameter-dependent-branch](tests/parameter-dependent-branch.md) | tests | policy | hint |
 | [tests/private-access](tests/private-access.md) | tests | explicit | error |
 | [tests/real-time-wait](tests/real-time-wait.md) | tests | explicit | warning |
+| [tests/redundant-parametrization](tests/redundant-parametrization.md) | tests | explicit | hint |
 | [tests/string-patch-target](tests/string-patch-target.md) | tests | explicit | error |
 | [tests/stubbed-subject](tests/stubbed-subject.md) | tests | explicit | warning |
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | explicit | warning |

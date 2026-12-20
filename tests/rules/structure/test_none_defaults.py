@@ -128,27 +128,14 @@ def test_optional_annotations_report_the_defaulting_expression(
     }
 
 
-@pytest.mark.parametrize(
-    "signature",
-    [
-        "options: Options | None = None, /",
-    ],
-)
-def test_positional_keyword_and_method_parameters(
-    tmp_path: Path, signature: str
-) -> None:
-    assert (
-        len(
-            violations(
-                _project(
-                    tmp_path,
-                    f"async def create({signature}):\n    return options or Options()\n",
-                ),
-                OPTIONS,
-            )
-        )
-        == 1
+def test_flags_a_positional_only_parameter(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "async def create(options: Options | None = None, /):\n"
+        "    return options or Options()\n",
     )
+
+    assert len(violations(root, OPTIONS)) == 1
 
 
 @pytest.mark.parametrize(

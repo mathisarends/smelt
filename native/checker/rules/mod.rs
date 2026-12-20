@@ -62,7 +62,7 @@ use super::violation::Violation;
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 137] = [
+pub const PORTED: [&str; 139] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "architecture/forbidden-layer-dependency",
@@ -176,6 +176,8 @@ pub const PORTED: [&str; 137] = [
     "tests/missing-mock-spec",
     "tests/stubbed-subject",
     "tests/fixture-shadowing",
+    "tests/missing-case-id",
+    "tests/redundant-parametrization",
     "tests/parameter-dependent-branch",
     "tests/inline-cleanup",
     "tests/echoed-expectation",

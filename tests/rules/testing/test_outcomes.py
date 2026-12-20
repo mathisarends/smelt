@@ -589,37 +589,66 @@ def test_echoed_expectations_are_reported_by_kind(
 @pytest.mark.parametrize(
     "body",
     [
-        "client = Mock(spec=Client)\n"
-        "client.create_page.return_value = 'page-1'\n"
-        "assert Pages(client).create(title='Plan') == 'page-1'\n"
-        "assert len(Pages(client).create(title='Plan')) == 6",
-        "user = User(name=' Ada ')\nassert user.name == 'Ada'",
-        "user = Mock(name='Ada')\nassert user.name == 'Ada'",
-        "account = Account(balance=100)\naccount.withdraw(0)\nassert account.balance == 100",
-        "client = Mock(spec=Client)\n"
-        "client.create_page.return_value = None\n"
-        "assert Pages(client).create(title='Plan') is None",
-        "client = Mock(spec=Client)\n"
-        "client.create_page.return_value = 'page-1'\n"
-        "with pytest.raises(TypeError):\n"
-        "    Pages(client).create()\n"
-        "assert Pages(client).create(title='Plan') == 'page-1'",
-        "client = Mock(spec=Client)\n"
-        "Pages(client).create(title='Plan')\n"
-        "client.create_page.assert_called_once_with(title='Plan')",
-        "client = Mock(spec=Client)\n"
-        "client.create_page.return_value = 'first'\n"
-        "first = Pages(client).create(title='Plan')\n"
-        "client.create_page.return_value = 'second'\n"
-        "assert first == 'first'",
-        "clock = Mock()\n"
-        "clock.now.return_value = 1.5\n"
-        "assert Pages(clock).client.now() == 1.5",
-        "class Fake:\n"
-        "    def __init__(self, name):\n"
-        "        self.name = name\n"
-        "fake = Fake(name='Ada')\n"
-        "assert fake.name == 'Ada'",
+        pytest.param(
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = 'page-1'\n"
+            "assert Pages(client).create(title='Plan') == 'page-1'\n"
+            "assert len(Pages(client).create(title='Plan')) == 6",
+            id="transformed-result",
+        ),
+        pytest.param(
+            "user = User(name=' Ada ')\nassert user.name == 'Ada'",
+            id="normalized-value",
+        ),
+        pytest.param(
+            "user = Mock(name='Ada')\nassert user.name == 'Ada'", id="mock-name"
+        ),
+        pytest.param(
+            "account = Account(balance=100)\naccount.withdraw(0)\nassert account.balance == 100",
+            id="unchanged-balance",
+        ),
+        pytest.param(
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = None\n"
+            "assert Pages(client).create(title='Plan') is None",
+            id="none-result",
+        ),
+        pytest.param(
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = 'page-1'\n"
+            "with pytest.raises(TypeError):\n"
+            "    Pages(client).create()\n"
+            "assert Pages(client).create(title='Plan') == 'page-1'",
+            id="exception-context",
+        ),
+        pytest.param(
+            "client = Mock(spec=Client)\n"
+            "Pages(client).create(title='Plan')\n"
+            "client.create_page.assert_called_once_with(title='Plan')",
+            id="interaction-check",
+        ),
+        pytest.param(
+            "client = Mock(spec=Client)\n"
+            "client.create_page.return_value = 'first'\n"
+            "first = Pages(client).create(title='Plan')\n"
+            "client.create_page.return_value = 'second'\n"
+            "assert first == 'first'",
+            id="changed-return-value",
+        ),
+        pytest.param(
+            "clock = Mock()\n"
+            "clock.now.return_value = 1.5\n"
+            "assert Pages(clock).client.now() == 1.5",
+            id="clock-value",
+        ),
+        pytest.param(
+            "class Fake:\n"
+            "    def __init__(self, name):\n"
+            "        self.name = name\n"
+            "fake = Fake(name='Ada')\n"
+            "assert fake.name == 'Ada'",
+            id="local-fake",
+        ),
     ],
 )
 def test_independent_or_transformed_outcomes_are_not_echoes(
@@ -648,15 +677,21 @@ def test_independent_or_transformed_outcomes_are_not_echoes(
 @pytest.mark.parametrize(
     "source",
     [
-        "from unittest.mock import patch\n\nfrom app.pages import read\n\n\n"
-        "@patch('app.pages.load', return_value='settings')\n"
-        "def test_read(load):\n"
-        "    assert read() == 'settings'\n",
-        "import unittest\n\nfrom app.pages import User\n\n\n"
-        "class UserTest(unittest.TestCase):\n"
-        "    def test_name(self):\n"
-        "        user = User(name='Ada')\n"
-        "        self.assertEqual(user.name, 'Ada')\n",
+        pytest.param(
+            "from unittest.mock import patch\n\nfrom app.pages import read\n\n\n"
+            "@patch('app.pages.load', return_value='settings')\n"
+            "def test_read(load):\n"
+            "    assert read() == 'settings'\n",
+            id="patch-decorator",
+        ),
+        pytest.param(
+            "import unittest\n\nfrom app.pages import User\n\n\n"
+            "class UserTest(unittest.TestCase):\n"
+            "    def test_name(self):\n"
+            "        user = User(name='Ada')\n"
+            "        self.assertEqual(user.name, 'Ada')\n",
+            id="unittest-assertion",
+        ),
     ],
 )
 def test_patch_decorators_and_unittest_assertions_can_echo(

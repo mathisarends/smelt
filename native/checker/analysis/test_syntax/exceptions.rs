@@ -1,5 +1,6 @@
 //! `with pytest.raises(...)` blocks that can stand as a test case of their own.
-use super::cases::{literal_loops, parametrized_names};
+use super::cases::literal_loops;
+use super::parametrization::parametrized_names;
 use super::{TestCall, TestFunction};
 use crate::checker::analysis::nodes::{has_docstring, is_literal};
 use crate::checker::analysis::walk::{TreeNode, nodes_below};
@@ -28,7 +29,7 @@ pub fn bundled_exceptions<'a>(test: &TestFunction<'a>) -> Vec<ExceptionCase<'a>>
     if body.len() < MIN_CASES {
         return Vec::new();
     }
-    let parameters = parametrized_names(test);
+    let parameters = parametrized_names(test, false);
     let cases: Option<Vec<ExceptionCase<'a>>> = body
         .iter()
         .map(|statement| exception_case(statement, test, &parameters))
@@ -56,7 +57,7 @@ pub struct ExceptionLoop<'a> {
 /// The literal loops whose whole body is one exception case that reads the loop variable.
 pub fn exception_case_loops<'a>(test: &TestFunction<'a>) -> Vec<ExceptionLoop<'a>> {
     let body = &test.node.body[usize::from(has_docstring(&test.node.body))..];
-    let mut parameters = parametrized_names(test);
+    let mut parameters = parametrized_names(test, false);
     parameters.retain(|name| !rebinds(test, name));
     literal_loops(test, is_literal)
         .filter_map(|node| {
