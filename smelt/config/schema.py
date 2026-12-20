@@ -36,9 +36,7 @@ def config_json_schema() -> dict[str, Any]:
             for name in (
                 "max",
                 "min_keys",
-                "reason_pattern",
-                "min_modules",
-                "repeated_cleanup",
+                *(parameter for _, parameter in TEST_PARAMETERS.values()),
             )
         ),
         {"required": ["severity", "reason"]},

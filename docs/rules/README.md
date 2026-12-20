@@ -108,7 +108,7 @@
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/fixture-shadowing](tests/fixture-shadowing.md) | tests | explicit | hint |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
-| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | explicit | hint |
+| [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy | hint |
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |
 | [tests/missing-await-assertion](tests/missing-await-assertion.md) | tests | explicit | warning |

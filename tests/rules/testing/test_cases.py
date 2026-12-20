@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+from textwrap import indent
 from typing import TYPE_CHECKING
 
+import pytest
+
+from smelt.config import load_config
+from smelt.engine.guide import build_guide, resolve_guide_target
+from smelt.engine.native_core import project_context
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from smelt.diagnostics.violation import Violation
 
 
 def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
@@ -23,6 +31,232 @@ def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
     assert finding.line == 2
     assert finding.expected is not None
     assert finding.expected["cases"] == 2
+
+
+MONTH_LOOP = """\
+for month in (0, 13):
+    with pytest.raises(ValueError, match="month"):
+        date(2024, month, 1)
+"""
+
+
+def _loops(
+    root: Path,
+    body: str,
+    *,
+    entry: str = "{severity: warning, exception_loops: true}",
+    parameters: str = "registry",
+) -> list[Violation]:
+    write_project(
+        root,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                f"rules: {{tests/independent-case-loop: {entry}}}\n"
+            ),
+            "app/__init__.py": """
+                class Period:
+                    @classmethod
+                    def parse(cls, text): ...
+                """,
+            "tests/test_dates.py": (
+                "from datetime import date\nimport pytest\nfrom app import Period\n"
+                "@pytest.mark.parametrize('year', [2023, 2024])\n"
+                f"def test_rejections(year, {parameters}):\n{indent(body, '    ')}"
+            ),
+        },
+    )
+    return violations(root)
+
+
+def test_exception_loop_is_reported_with_its_block_and_target(tmp_path: Path) -> None:
+    [finding] = _loops(tmp_path, MONTH_LOOP)
+
+    assert (finding.code, finding.line) == ("tests/independent-case-loop", 6)
+    assert finding.severity.value == "warning"
+    assert finding.expected == {
+        "test": "test_rejections",
+        "cases": 2,
+        "kind": "exception-loop",
+        "target": "datetime.date",
+        "block_line": 7,
+        "standalone": True,
+    }
+    assert finding.hint is not None
+    assert finding.hint.startswith("Parametrize the test over the loop's cases")
+
+
+def test_exception_loop_beside_other_work_is_extracted_first(tmp_path: Path) -> None:
+    [finding] = _loops(
+        tmp_path, f"registry.clear()\n{MONTH_LOOP}assert registry.empty()\n"
+    )
+
+    assert finding.expected is not None
+    assert finding.expected["standalone"] is False
+    assert finding.hint is not None
+    assert finding.hint.startswith("Move the loop into its own test first")
+
+
+@pytest.mark.parametrize(
+    ("entry", "lines"),
+    [
+        pytest.param("hint", [], id="plain-severity"),
+        pytest.param("{severity: hint, exception_loops: false}", [], id="false"),
+        pytest.param("{exception_loops: true}", [6], id="parameter-only"),
+        pytest.param("{severity: 'off', exception_loops: true}", [], id="off"),
+    ],
+)
+def test_exception_loops_are_reviewed_only_when_enabled(
+    tmp_path: Path, entry: str, lines: list[int]
+) -> None:
+    found = _loops(tmp_path, MONTH_LOOP, entry=entry)
+
+    assert [finding.line for finding in found] == lines
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "for month, day in [(0, 1), (2, 30)]:\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, day)\n",
+            id="unpacked-cases",
+        ),
+        pytest.param(
+            "for month in [0, 13]:\n"
+            "    with pytest.raises(ValueError):\n        date(year, month, 1)\n",
+            id="parametrized-argument",
+        ),
+        pytest.param(
+            "for day in (0, -1, 1.5):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, 1, day=day)\n",
+            id="signed-number",
+        ),
+        pytest.param(
+            "for text in ['2024', 'x']:\n"
+            "    with pytest.raises(ValueError, match=text):\n"
+            "        Period.parse(f'{text}-01')\n",
+            id="class-method",
+        ),
+    ],
+)
+def test_exception_loop_accepts_fresh_calls(tmp_path: Path, body: str) -> None:
+    assert len(_loops(tmp_path, body)) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "for month in registry.months:\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, 1)\n",
+            id="nonliteral-iterable",
+        ),
+        pytest.param(
+            "for month in (0, registry.last):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, 1)\n",
+            id="nonliteral-case",
+        ),
+        pytest.param(
+            "months = iter((0, 13))\nfor _ in (1, 2):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, next(months), 1)\n",
+            id="shared-iterator",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError) as caught:\n"
+            "        date(2024, month, 1)\n",
+            id="exception-inspection",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, 1)\n"
+            "    assert registry.empty()\n",
+            id="later-check",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        registry.add(month)\n",
+            id="shared-receiver",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        date(registry, month, 1)\n",
+            id="fixture-argument",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        registry[month] = 1\n",
+            id="mutation",
+        ),
+        pytest.param(
+            "for attempt in (1, 2):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, 0, 1)\n",
+            id="unread-loop-variable",
+        ),
+        pytest.param(
+            "year = registry.year\nfor month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        date(year, month, 1)\n",
+            id="rebound-parameter",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with registry.lock():\n        date(2024, month, 1)\n",
+            id="unknown-context",
+        ),
+        pytest.param(
+            "for month in (0, 13):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, 1)\n"
+            "else:\n    registry.clear()\n",
+            id="else",
+        ),
+        pytest.param(
+            "for month in (0,):\n"
+            "    with pytest.raises(ValueError):\n        date(2024, month, 1)\n",
+            id="single-case",
+        ),
+        pytest.param(
+            f"def check():\n{indent(MONTH_LOOP, '    ')}registry.run(check)\n",
+            id="nested-function",
+        ),
+    ],
+)
+def test_exception_loops_with_shared_state_are_kept(tmp_path: Path, body: str) -> None:
+    assert _loops(tmp_path, body) == []
+
+
+def test_exception_loop_ignores_a_shadowed_pytest(tmp_path: Path) -> None:
+    assert _loops(tmp_path, MONTH_LOOP, parameters="pytest") == []
+
+
+@pytest.mark.parametrize(
+    ("entry", "instruction"),
+    [
+        pytest.param(
+            "hint",
+            "Use pytest.mark.parametrize instead of looping over independent cases",
+            id="default",
+        ),
+        pytest.param(
+            "{exception_loops: true}",
+            "Use pytest.mark.parametrize instead of looping over independent cases, also when each case expects an exception",
+            id="exception-loops",
+        ),
+    ],
+)
+def test_loop_guide_describes_the_enabled_review(
+    tmp_path: Path, entry: str, instruction: str
+) -> None:
+    _loops(tmp_path, MONTH_LOOP, entry=entry)
+    loaded = load_config(tmp_path / "smelt.yml")
+    context = project_context(loaded)
+    target = resolve_guide_target(context, "tests/test_dates.py")
+
+    entries = build_guide(context, target, loaded).entries
+
+    assert {item.code: item.instruction for item in entries} == {
+        "tests/independent-case-loop": instruction
+    }
 
 
 PARAMETER_BRANCH_POLICY = """

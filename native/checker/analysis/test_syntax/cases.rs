@@ -12,6 +12,16 @@ const MIN_CASES: usize = 2;
 const MAX_CASES: usize = 12;
 
 pub fn independent_case_loops<'a>(test: &TestFunction<'a>) -> Vec<&'a StmtFor> {
+    literal_loops(test, is_literal)
+        .filter(|node| independent_body(node))
+        .collect()
+}
+
+/// The top-level loops of a test over a few cases that `literal` accepts.
+pub fn literal_loops<'t, 'a>(
+    test: &'t TestFunction<'a>,
+    literal: fn(&Expr) -> bool,
+) -> impl Iterator<Item = &'a StmtFor> + use<'t, 'a> {
     test.node
         .body
         .iter()
@@ -19,17 +29,14 @@ pub fn independent_case_loops<'a>(test: &TestFunction<'a>) -> Vec<&'a StmtFor> {
             Stmt::For(node) if !node.is_async && node.orelse.is_empty() => Some(node),
             _ => None,
         })
-        .filter(|node| {
+        .filter(move |node| {
             let cases = match node.iter.as_ref() {
                 Expr::List(item) => &item.elts,
                 Expr::Tuple(item) => &item.elts,
                 _ => return false,
             };
-            (MIN_CASES..=MAX_CASES).contains(&cases.len())
-                && cases.iter().all(is_literal)
-                && independent_body(node)
+            (MIN_CASES..=MAX_CASES).contains(&cases.len()) && cases.iter().all(literal)
         })
-        .collect()
 }
 
 fn is_literal(node: &Expr) -> bool {

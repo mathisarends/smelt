@@ -1,7 +1,11 @@
-//! tests/bundled-exception-cases: several expected exceptions behind one test name.
+//! Several expected exceptions behind one test name: in consecutive blocks
+//! (tests/bundled-exception-cases) or in a literal loop (tests/independent-case-loop).
 use super::Report;
-use crate::checker::analysis::test_syntax::{ExceptionCase, bundled_exceptions};
+use crate::checker::analysis::test_syntax::{
+    ExceptionCase, TestFunction, bundled_exceptions, exception_case_loops,
+};
 use crate::checker::violation::Violation;
+use ruff_python_ast::{Expr, StmtFor};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -41,4 +45,40 @@ pub fn bundled_cases(report: &Report<'_, '_>) -> Vec<Violation> {
         ));
     }
     found
+}
+
+/// `rules.tests/independent-case-loop.exception_loops`: loops that expect one exception per case.
+pub fn case_loops(report: &Report<'_, '_>, test: &TestFunction<'_>) -> Vec<Violation> {
+    let module = report.module;
+    exception_case_loops(test)
+        .into_iter()
+        .map(|found| {
+            let hint = if found.standalone {
+                "Parametrize the test over the loop's cases and name each with pytest.param(..., id=...). Keep the exception type and match."
+            } else {
+                "Move the loop into its own test first, so the other statements do not run once per case. Then parametrize it with pytest.param(..., id=...)."
+            };
+            report.at_line(
+                format!("{} expects one exception per case in a literal loop", test.name),
+                module.line(found.node.start()),
+                json!({
+                    "test": test.name,
+                    "cases": case_count(found.node),
+                    "kind": "exception-loop",
+                    "target": found.case.target,
+                    "block_line": module.line(found.case.block.start()),
+                    "standalone": found.standalone,
+                }),
+                hint,
+            )
+        })
+        .collect()
+}
+
+pub fn case_count(node: &StmtFor) -> usize {
+    match node.iter.as_ref() {
+        Expr::List(item) => item.elts.len(),
+        Expr::Tuple(item) => item.elts.len(),
+        _ => 0,
+    }
 }
