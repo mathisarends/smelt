@@ -124,6 +124,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [tests/unbounded-wait](tests/unbounded-wait.md) | tests | policy | warning |
 | [tests/vacuous-assertion](tests/vacuous-assertion.md) | tests | explicit | warning |
 | [typing/deprecated-async-contextmanager-return](typing/deprecated-async-contextmanager-return.md) | typing | explicit | warning |
+| [typing/duplicate-annotated-type](typing/duplicate-annotated-type.md) | typing | explicit | hint |
 | [typing/duplicate-literal-type](typing/duplicate-literal-type.md) | typing | explicit | hint |
 | [typing/forbidden-future-annotations](typing/forbidden-future-annotations.md) | typing | policy | error |
 | [typing/implicit-keyword-contract](typing/implicit-keyword-contract.md) | typing | explicit | warning |

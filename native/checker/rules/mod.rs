@@ -1,5 +1,6 @@
 //! Ported rules. Each keeps the code, messages and payload of its Python original.
 mod aliases;
+mod annotated;
 mod annotation_quotes;
 mod assignments;
 mod boolean_conditions;
@@ -65,7 +66,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 150] = [
+pub const PORTED: [&str; 151] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -111,6 +112,7 @@ pub const PORTED: [&str; 150] = [
     "pydantic/mutable-field-in-frozen-model",
     "fastapi-canon/redundant-server-name",
     "fastapi-canon/redundant-channel-name",
+    "typing/duplicate-annotated-type",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",
@@ -345,6 +347,7 @@ pub fn check(
         "pydantic/mutable-field-in-frozen-model" => integrations::pydantic::frozen::check(&input),
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
         "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
+        "typing/duplicate-annotated-type" => annotated::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),

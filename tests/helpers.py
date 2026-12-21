@@ -40,6 +40,7 @@ RULES_SINCE_V3 = frozenset(
         "pydantic/mutable-field-in-frozen-model",
         "fastapi-canon/redundant-server-name",
         "fastapi-canon/redundant-channel-name",
+        "typing/duplicate-annotated-type",
         "pydantic/type-adapter-naming-convention",
         "tests/bundled-exception-cases",
         "tests/echoed-expectation",

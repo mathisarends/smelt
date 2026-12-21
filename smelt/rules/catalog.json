@@ -2445,6 +2445,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.annotated:DuplicateAnnotatedType",
+    "code": "typing/duplicate-annotated-type",
+    "name": "typing/duplicate-annotated-type",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Three or more functions repeat the same inline Annotated parameter contract.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.literal_types:DuplicateLiteralType",
     "code": "typing/duplicate-literal-type",
     "name": "typing/duplicate-literal-type",
