@@ -46,6 +46,8 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "dishka/redundant-provider",
         "fastapi-canon/contract-in-router",
         "fastapi-canon/prefer-empty-response",
+        "fastapi-canon/redundant-channel-name",
+        "fastapi-canon/redundant-server-name",
         "fastapi/missing-route-contract",
         "fastapi/redundant-router-name",
         "layout/module-logger-name-convention",
