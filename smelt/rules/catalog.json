@@ -854,6 +854,46 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.fastapi_canon.names:RedundantChannelName",
+    "code": "fastapi-canon/redundant-channel-name",
+    "name": "fastapi-canon/redundant-channel-name",
+    "category": "fastapi-canon",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module's only FastAPI Canon channel has a redundant prefix.",
+    "activation": null,
+    "integration": "fastapi-canon",
+    "import_roots": [
+      "fastapi_canon"
+    ]
+  },
+  {
+    "target": "smelt.rules.integrations.fastapi_canon.names:RedundantServerName",
+    "code": "fastapi-canon/redundant-server-name",
+    "name": "fastapi-canon/redundant-server-name",
+    "category": "fastapi-canon",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module's only FastAPI Canon server has a redundant prefix.",
+    "activation": null,
+    "integration": "fastapi-canon",
+    "import_roots": [
+      "fastapi_canon"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.fastapi.route_contracts:MissingRouteContract",
     "code": "fastapi/missing-route-contract",
     "name": "fastapi/missing-route-contract",
