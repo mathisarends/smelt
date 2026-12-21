@@ -221,6 +221,7 @@ rules:
 
   # Smelt uses Pydantic for its configuration models.
   pydantic/forbidden-settings-default: warning
+  pydantic/mutable-field-in-frozen-model: hint
   pydantic/prefer-secret-type: warning
   pydantic/type-adapter-naming-convention: error
 

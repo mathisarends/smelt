@@ -1,0 +1,40 @@
+# pydantic/mutable-field-in-frozen-model
+
+A frozen Pydantic model declares a mutable collection field.
+
+- **Category:** pydantic
+- **Activation:** explicit — Enable by rule setting or --select.
+- **Severity when active:** hint
+- **Automatic fix:** none; repair by hand
+- **Guide:** Review mutable collection fields on frozen Pydantic models
+
+## Why
+
+Freezing prevents reassignment. Changing a contained list, dict or set in place can invalidate a field validator without triggering it again. Smelt follows direct BaseModel imports and single inheritance within a module, including literal ConfigDict(frozen=True) and explicit unfreezing. It skips unknown configurations, private attributes, class variables and abstract or nested collection types. A mutable payload may be intentional.
+
+## Bad
+
+```python
+class Snapshot(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    items: list[str] = Field(default_factory=list)
+```
+
+## Good
+
+```python
+class Snapshot(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    items: tuple[str, ...] = ()
+```
+
+## How to fix
+
+Review ownership. Consider tuples or frozensets. A Mapping annotation alone cannot enforce immutability. For mappings consider a defensive copy behind a read-only proxy with explicit serialization. Check defaults, copying, schemas and JSON output before changing a public model.
+
+## Config
+
+- `rules`
+- `overrides`
+
+Explain it in the terminal with `smelt explain pydantic/mutable-field-in-frozen-model`.

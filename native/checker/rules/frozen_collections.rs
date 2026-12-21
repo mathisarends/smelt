@@ -8,7 +8,7 @@ use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::HashMap;
 
-fn alternative(kind: &str) -> Option<&'static str> {
+pub(super) fn alternative(kind: &str) -> Option<&'static str> {
     match kind {
         "builtins.dict" => Some("a defensive copy behind MappingProxyType, exposed as Mapping"),
         "builtins.list" => Some("tuple"),

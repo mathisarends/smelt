@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `pydantic/mutable-field-in-frozen-model` flags mutable collections on frozen
+  models for review, including fields declared under an inherited freeze.
+
 - `typing/implicit-keyword-contract` follows methods on parameters annotated
   with project classes or `fastapi_canon.Inject[T]`.
 
