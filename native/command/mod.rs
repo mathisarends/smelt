@@ -107,8 +107,8 @@ fn locate(cwd: &Path, explicit: Option<&str>) -> Option<PathBuf> {
 }
 
 /// `_split_selectors`.
-fn selectors(raw: Option<&str>) -> Vec<String> {
-    raw.into_iter()
+fn selectors(raw: &[String]) -> Vec<String> {
+    raw.iter()
         .flat_map(|raw| raw.split(','))
         .map(|code| code.trim_matches(pytext::is_space))
         .filter(|code| !code.is_empty())
@@ -284,10 +284,7 @@ fn match_debt(
         debt_scopes(&loaded.config)
     };
     let root = loaded.path.parent()?;
-    let selected = args
-        .select
-        .as_deref()
-        .is_some_and(|select| !selectors(Some(select)).is_empty());
+    let selected = !selectors(&args.select).is_empty();
     let mut in_debt = 0;
     for scope in &scopes {
         let file = root.join(&scope.path);
@@ -444,14 +441,14 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let policy =
         Policy::new(&catalog, &loaded.config, &layers).map_err(|()| "invalid rule settings")?;
     let select = policy
-        .selected_codes(&selectors(args.select.as_deref()))
+        .selected_codes(&selectors(&args.select))
         .map_err(|()| "an unknown --select prefix")?;
     let distinct: HashSet<&str> = select.iter().copied().collect();
     if args.rule_view(distinct.len()) {
         return Err("the rule view of one selected rule");
     }
     let ignore = policy
-        .selected_codes(&selectors(args.ignore.as_deref()))
+        .selected_codes(&selectors(&args.ignore))
         .map_err(|()| "an unknown --ignore prefix")?;
     let active = policy
         .active(&select, &ignore)

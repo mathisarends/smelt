@@ -94,11 +94,15 @@ def _add_check(sub: _Subparsers) -> None:
     check.add_argument("--fail-on", choices=["error", "warning"], default="error")
     check.add_argument(
         "--select",
+        action="append",
+        default=[],
         metavar="CODES",
         help="run only these rule names, families or ALL; rules that need configuration (layers, style options) still need it in smelt.yml",
     )
     check.add_argument(
         "--ignore",
+        action="append",
+        default=[],
         metavar="CODES",
         help="skip rule names, families or ALL; strict coverage remains mandatory",
     )

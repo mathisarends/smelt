@@ -47,6 +47,21 @@ class TestCommands:
 
         assert args.config == "root.yml"
 
+    def test_repeated_selectors_accumulate(self) -> None:
+        parser = build_parser()
+
+        args = parser.parse_args(
+            [
+                *("check", "--select", "typing,layout", "--ignore", "idioms"),
+                *("--select=modeling", "--ignore=api,tests"),
+            ]
+        )
+        assert args.select == ["typing,layout", "modeling"]
+        assert args.ignore == ["idioms", "api,tests"]
+
+        later = parser.parse_args(["check"])
+        assert (later.select, later.ignore) == ([], [])
+
 
 class TestParseError:
     def test_an_invalid_choice_names_the_option_and_value(self) -> None:

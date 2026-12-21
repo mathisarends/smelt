@@ -772,6 +772,7 @@ smelt context harnessed.core --format json
 `--select` replaces normal selection. `off` settings and CLI ignores apply; a
 closer package entry can deliberately re-enable a globally disabled rule.
 `--ignore` excludes the rule across the run. Strict coverage remains mandatory.
+Both take a comma-separated list and can be repeated; the values add up.
 `context` reports effective rule severities even for planned source files.
 Turning a check off in a package does not report its old debt as fixed.
 

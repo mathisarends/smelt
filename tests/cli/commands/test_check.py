@@ -230,6 +230,33 @@ def test_native_and_python_name_the_skipped_rule_in_json(
     }
 
 
+@pytest.mark.parametrize("native", [True, False], ids=["native", "python"])
+def test_repeated_selectors_equal_one_comma_separated_list(
+    exceptions_project: Path, *, native: bool
+) -> None:
+    repeated = (
+        *("--select", "modeling/prefer-error-name", "--select", "layout,typing"),
+        *("--ignore", "layout/definition-order", "--ignore", "typing"),
+        *("--format", "json"),
+    )
+    joined = (
+        *("--select", "modeling/prefer-error-name,layout,typing"),
+        *("--ignore", "layout/definition-order,typing"),
+        *("--format", "json"),
+    )
+
+    code, report, fell_back = _check(exceptions_project, repeated, native=native)
+
+    assert not fell_back
+    assert (code, report) == _check(exceptions_project, joined, native=native)[:2]
+    assert code == 1
+    rules = json.loads(report)["scope"]["rules"]
+    assert "modeling/prefer-error-name" in rules
+    assert "layout/duplicate-module-prefix" in rules
+    assert "layout/definition-order" not in rules
+    assert not any(rule.startswith("typing/") for rule in rules)
+
+
 def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
