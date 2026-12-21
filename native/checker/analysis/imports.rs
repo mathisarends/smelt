@@ -71,6 +71,7 @@ impl ImportIndex {
             .sources
             .keys()
             .chain(&files.packages)
+            .chain(files.excluded_modules())
             .map(String::as_str)
             .collect();
         let tests = tests
@@ -397,7 +398,7 @@ impl<'a> Resolver<'a> {
                 // A loader asks for a module, never an attribute of its parent.
                 let imported = self.resolve(name)?;
                 let external = !self.roots.iter().any(|root| is_within(&imported, root));
-                (external || imported == name).then_some((name, imported, external))
+                (external || self.internal.contains(name)).then_some((name, imported, external))
             });
             let Some((name, imported, external)) = resolved else {
                 unresolved.push(serde_json::json!({
@@ -446,10 +447,14 @@ impl<'a> Resolver<'a> {
         if self.internal.contains(name) {
             return Some(name.to_owned());
         }
-        if let Some((parent, _)) = name.rsplit_once('.')
-            && self.internal.contains(parent)
-        {
-            return Some(parent.to_owned());
+        let parent = name
+            .rsplit_once('.')
+            .map(|(parent, _)| parent)
+            .filter(|parent| self.internal.contains(parent));
+        // An excluded module is a leaf of its own; only an attribute belongs to its
+        // parent. Both are prefixes of `name`, so the greater one is the innermost.
+        if let Some(owner) = parent.max(self.files.excluded_module(name)) {
+            return Some(owner.to_owned());
         }
         let distilled = self.distill(name)?;
         // A missing module below an analyzed package is not part of the graph.
