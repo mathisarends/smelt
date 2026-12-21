@@ -200,6 +200,7 @@ rules:
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
   modeling/mutable-field-in-frozen-dataclass: warning
+  modeling/mutually-exclusive-boolean-parameters: hint
   modeling/parallel-mapping-fields: hint
   modeling/parallel-record-fields: hint
   modeling/prefer-error-name: error
