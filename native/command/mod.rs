@@ -21,7 +21,9 @@ mod validate;
 use crate::checker::config::load::{LoadedConfig, load_config, rule_layers};
 use crate::checker::config::paths;
 use crate::checker::config::workspace::member_directories;
-use crate::checker::{await_search_path, check_loaded, profile, search_path_unanswered, vfs};
+use crate::checker::{
+    Compared, await_search_path, check_loaded, profile, search_path_unanswered, vfs,
+};
 use args::{Args, Format};
 use finding::{Finding, Severity};
 use policy::{Catalog, Policy, Resolved, Rule};
@@ -497,12 +499,14 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     // The core finds the project in the base revision where it finds it in
     // the checked tree: the snapshot's top level for a staged check.
     let baseline = comparison.as_ref().and_then(|(top, comparison)| {
-        comparison.revision.clone().map(|revision| {
-            let checked = staged.as_ref().map_or_else(
+        comparison.revision.clone().map(|revision| Compared {
+            repository: top.clone(),
+            revision,
+            top: staged.as_ref().map_or_else(
                 || top.clone(),
                 |staged| staged.snapshot.tree().to_path_buf(),
-            );
-            (top.clone(), revision, checked)
+            ),
+            index: staged.as_ref().map(Staged::blobs),
         })
     });
     let owned = |codes: &[&str]| {

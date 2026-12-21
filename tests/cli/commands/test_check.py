@@ -843,6 +843,28 @@ def test_native_staged_check_writes_the_python_report(
     assert not fell_back
 
 
+@pytest.mark.parametrize("variant", COMPARISONS)
+def test_native_staged_check_of_an_unread_file_writes_the_python_report(
+    tmp_path: Path, variant: str
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    root = tmp_path / "project"
+    shutil.copytree(FIXTURES / "rust_parity_architecture", root)
+    (root / "notes.txt").write_text("first\n")
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "base")
+    _git(root, "branch", "base")
+    (root / "notes.txt").write_text("second\n")
+    _git(root, "add", "notes.txt")
+    args = ("--staged", *(arg for arg in COMPARISONS[variant] if arg != "--changed"))
+    code, report, fell_back = _check(root, args, native=True)
+
+    assert (code, report) == _check(root, args, native=False)[:2]
+    assert not fell_back
+
+
 @pytest.mark.parametrize(
     "scope",
     [

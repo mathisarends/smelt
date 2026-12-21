@@ -163,12 +163,24 @@ pub(crate) struct Outcome {
     digests: BTreeMap<String, String>,
     /// The baseline revision's findings, each with the text of its line.
     pub(crate) baseline: Option<Vec<Value>>,
+    /// Whether the project held no file a rule checks.
+    empty: bool,
     /// The sources, packages and tests the check discovered.
     pub(crate) files: Value,
     /// Each `architecture.canonical_exports` declaration that failed, with why.
     pub(crate) ownership_issues: Vec<(String, String)>,
     /// The features each architecture found, by workspace member; "" is the root.
     pub(crate) features: Vec<(String, Vec<String>)>,
+}
+
+/// The revision a native check compares its findings with.
+pub(crate) struct Compared<'a> {
+    pub(crate) repository: PathBuf,
+    pub(crate) revision: String,
+    /// The repository's top level as the check's configuration sees it.
+    pub(crate) top: PathBuf,
+    /// The blob ID of each file a staged check mounts, by repository-relative path.
+    pub(crate) index: Option<&'a BTreeMap<String, String>>,
 }
 
 /// Check the working tree under a configuration the caller loaded, for the
@@ -179,7 +191,7 @@ pub(crate) fn check_loaded(
     ignore: &[String],
     strict_coverage: bool,
     configuration_findings: bool,
-    baseline: Option<(PathBuf, String, PathBuf)>,
+    baseline: Option<Compared>,
 ) -> Option<Outcome> {
     let load = || {
         let mut request = Request::from_loaded(loaded, select.clone())?;
@@ -189,27 +201,31 @@ pub(crate) fn check_loaded(
         Ok::<_, String>(request)
     };
     let request = load().ok()?;
-    // The baseline's repository, revision, and the top level as `loaded` sees it.
-    let Some((repository, revision, top)) = baseline else {
+    let Some(compared) = baseline else {
         return check(&request, ignore, configuration_findings, true).ok();
     };
+    let top = compared.top;
     let baseline = Baseline {
-        repository,
-        revision,
+        repository: compared.repository,
+        revision: compared.revision,
     };
+    // The base revision judges no configuration, so only such a check equals it.
+    let index = compared.index.filter(|_| !configuration_findings);
     // The base revision is checked while the run's own check proceeds.
     std::thread::scope(|scope| {
         let before = std::thread::Builder::new()
             .name("baseline".to_owned())
             .stack_size(ANALYSIS_STACK_BYTES)
             .spawn_scoped(scope, || {
-                baseline_findings(&baseline, &top, load().map_err(Failure::from)?, ignore)
+                baseline_findings(&baseline, &top, index, ignore, || {
+                    load().map_err(Failure::from)
+                })
             })
             .ok()?;
         let outcome = check(&request, ignore, configuration_findings, true);
         let findings = before.join().ok()?.ok()?;
         let mut outcome = outcome.ok()?;
-        outcome.baseline = Some(findings);
+        outcome.baseline = Some(findings.unwrap_or_else(|| outcome.as_baseline(&request.root)));
         Some(outcome)
     })
 }
@@ -475,6 +491,15 @@ fn run(options: Options) -> Result<Outcome, Failure> {
         .baseline
         .as_ref()
         .map(|baseline| baseline.repository.as_path()));
+    // The base revision is judged with every rule, without configuration
+    // findings or document targets, so only such a check equals it.
+    let staged = options
+        .index
+        .as_ref()
+        .map(|staged| &staged.blobs)
+        .filter(|_| {
+            options.rules && !options.configuration_findings && request.document_targets.is_empty()
+        });
     // The base revision is written and checked while the run's own check proceeds.
     std::thread::scope(|scope| {
         let before = options
@@ -487,7 +512,9 @@ fn run(options: Options) -> Result<Outcome, Failure> {
                     .name("baseline".to_owned())
                     .stack_size(ANALYSIS_STACK_BYTES)
                     .spawn_scoped(scope, || {
-                        baseline_findings(baseline, top, load()?, &options.ignore)
+                        baseline_findings(baseline, top, staged, &options.ignore, || {
+                            load().map_err(Failure::from)
+                        })
                     })
                     .map_err(|error| Failure::from(error.to_string()))
             })
@@ -502,42 +529,64 @@ fn run(options: Options) -> Result<Outcome, Failure> {
             let findings = before
                 .join()
                 .map_err(|_| Failure::from("the baseline check panicked".to_owned()))??;
-            outcome.baseline = Some(findings);
+            outcome.baseline = Some(findings.unwrap_or_else(|| outcome.as_baseline(&request.root)));
         }
         Ok(outcome)
     })
 }
 
-/// The findings `baseline` already had, judged by `request`, with their lines.
+impl Outcome {
+    /// What `baseline_findings` reports for a revision that mounts this
+    /// check's files: these findings, and none for a project without files.
+    fn as_baseline(&self, root: &Path) -> Vec<Value> {
+        if self.empty {
+            return Vec::new();
+        }
+        with_lines(root, self.violations.clone())
+    }
+}
+
+/// The findings `baseline` already had, judged by the loaded request, with
+/// their lines; `None` when it mounts the files of the staged `index`, whose
+/// check then makes the same findings.
 ///
-/// `top` is the repository's top level as `request` sees it.
+/// `top` is the repository's top level as the request sees it.
 fn baseline_findings(
     baseline: &Baseline,
     top: &Path,
-    mut request: Request,
+    index: Option<&BTreeMap<String, String>>,
     ignore: &[String],
-) -> Result<Vec<Value>, Failure> {
-    let snapshot = profile::time("mount base revision", || {
-        Snapshot::revision(&baseline.repository, &baseline.revision)
-    })?;
+    load: impl FnOnce() -> Result<Request, Failure>,
+) -> Result<Option<Vec<Value>>, Failure> {
+    let Some(snapshot) = profile::time("mount base revision", || {
+        Snapshot::revision(&baseline.repository, &baseline.revision, index)
+    })?
+    else {
+        return Ok(None);
+    };
+    let mut request = load()?;
     let root = snapshot.locate(top, &request.root)?;
     // A project the revision lacks, or one without files, had no findings.
     if !vfs::is_dir(&root) {
-        return Ok(Vec::new());
+        return Ok(Some(Vec::new()));
     }
     request.root = root;
     let findings = with_files(&request, |files| {
-        if files.sources.is_empty()
-            && files.tests.is_empty()
-            && files.test_support.is_empty()
-            && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
-            && files.document_paths().is_empty()
-        {
+        if holds_nothing(&request, &files) {
             return Ok(Vec::new());
         }
         Ok(check_files(&request, files, ignore, false, true)?.violations)
     })?;
-    Ok(with_lines(&request.root, findings))
+    Ok(Some(with_lines(&request.root, findings)))
+}
+
+/// Whether the project of `request` has no file a rule checks.
+fn holds_nothing(request: &Request, files: &FileIndex) -> bool {
+    files.sources.is_empty()
+        && files.tests.is_empty()
+        && files.test_support.is_empty()
+        && (!request.file_naming.checks_yaml() || files.yaml_paths().is_empty())
+        && files.document_paths().is_empty()
 }
 
 /// Each finding with the text of its line, as the Python engine fingerprints it.
@@ -615,6 +664,7 @@ fn check_files(
     configuration_findings: bool,
     with_rules: bool,
 ) -> Result<Outcome, Failure> {
+    let empty = holds_nothing(request, &files);
     let catalog = catalog(&request.plans)?;
     let settings = Settings::new(&catalog, request);
     let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
@@ -1318,6 +1368,7 @@ fn check_files(
         paths,
         digests,
         baseline: None,
+        empty,
         files: {
             let mut inventory = files.inventory(request.file_naming.checks_yaml());
             if !request.document_targets.is_empty() {
