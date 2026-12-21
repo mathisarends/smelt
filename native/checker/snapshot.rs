@@ -40,8 +40,13 @@ impl Snapshot {
         Self::write(repository, entries)
     }
 
-    /// The tree of a commit.
-    pub fn revision(repository: &Path, revision: &str) -> Result<Self, String> {
+    /// The tree of a commit, or `None` when the index staging `index` mounts
+    /// the same: its paths, with the same content wherever the core reads it.
+    pub fn revision(
+        repository: &Path,
+        revision: &str,
+        index: Option<&BTreeMap<String, String>>,
+    ) -> Result<Option<Self>, String> {
         let repo = open(repository)?;
         let commit = repo
             .find_commit(object_id(revision)?)
@@ -60,7 +65,19 @@ impl Snapshot {
             }
             entries.push((safe_path(&path)?, entry.oid));
         }
-        Self::write(repository, entries)
+        // A tree lists each path once, so equal counts leave the index no path of its own.
+        let unchanged = index.is_some_and(|blobs| {
+            blobs.len() == entries.len()
+                && entries.iter().all(|(path, id)| {
+                    blobs.get(path).is_some_and(|blob| {
+                        !is_read(path) || object_id(blob).is_ok_and(|blob| blob == *id)
+                    })
+                })
+        });
+        if unchanged {
+            return Ok(None);
+        }
+        Self::write(repository, entries).map(Some)
     }
 
     /// Where `path`, inside the repository whose top level is `top`, lies in this snapshot.
@@ -112,9 +129,14 @@ impl Snapshot {
     }
 }
 
+/// Whether the core reads the content of the file at `path`.
+fn is_read(path: &str) -> bool {
+    READ_SUFFIXES.iter().any(|suffix| path.ends_with(suffix))
+}
+
 /// The content of a file the core reads, else nothing.
 fn content(repo: &gix::Repository, path: &str, id: gix::ObjectId) -> Result<Vec<u8>, String> {
-    if READ_SUFFIXES.iter().any(|suffix| path.ends_with(suffix)) {
+    if is_read(path) {
         Ok(repo
             .find_blob(id)
             .map_err(|error| format!("cannot read {path} from Git: {error}"))?

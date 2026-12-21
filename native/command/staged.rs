@@ -70,6 +70,11 @@ impl Staged {
         })
     }
 
+    /// The blob ID of each staged file, by repository-relative path.
+    pub fn blobs(&self) -> &BTreeMap<String, String> {
+        &self.blobs
+    }
+
     /// Where the working-tree `path` lies in the staged snapshot.
     pub fn locate(&self, path: &Path) -> Result<PathBuf, &'static str> {
         self.snapshot

@@ -123,6 +123,12 @@ including the historical comparison. They do not create temporary source trees.
 File discovery, config discovery and Python targets all use the same captured
 view, including files removed or repaired only in the working tree.
 
+A staged check analyzes the compared commit to tell new findings from known
+ones. It skips that second analysis when the index holds exactly the commit's
+paths, with the same content in every Python, YAML, TOML and Markdown file,
+since both then have the same findings. A commit that only changes other files,
+such as TypeScript or JSON, is therefore checked once.
+
 The installed native client provides a read-only Git reader. It captures HEAD
 and the complete current index together, then reads objects directly, without
 Git child processes. It supports SHA-1/SHA-256, packed objects, linked

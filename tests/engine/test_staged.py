@@ -830,6 +830,45 @@ def test_committed_findings_leave_the_staged_check(
     assert _check(repo, capsys)[0] == 0
 
 
+@pytest.mark.parametrize(
+    ("staged", "base_checks"),
+    [
+        pytest.param("app/notes.txt", 0, id="changed-unread-file"),
+        pytest.param("app/added.txt", 1, id="added-unread-file"),
+        pytest.param("app/consumer.py", 1, id="changed-python-source"),
+    ],
+)
+def test_base_revision_is_checked_only_when_it_mounts_other_files(
+    repo: Path,
+    staged: str,
+    base_checks: int,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (repo / "app/consumer.py").write_text("")
+    (repo / "app/notes.txt").write_text("first\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "accept existing finding")
+    with (repo / staged).open("a", encoding="utf-8") as file:
+        file.write("\n")
+    _git(repo, "add", staged)
+    monkeypatch.setenv("SMELT_PROFILE", "1")
+
+    code = main(
+        ["check", "--staged", "--config", str(repo / "smelt.yml"), "--format", "json"]
+    )
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert json.loads(captured.out)["violations"] == []
+    scans = [
+        line.split()[-3]
+        for line in captured.err.splitlines()
+        if line.endswith(" discover files")
+    ]
+    assert scans.count("baseline") == base_checks
+
+
 def test_staged_policy_wins_over_its_working_tree_copy(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

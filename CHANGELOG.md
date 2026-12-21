@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- A `--staged` check analyzes the compared commit only when the index differs
+  from it in a path or in the content of a Python, YAML, TOML or Markdown
+  file. A commit that only changes other files, such as TypeScript or JSON, has
+  the findings of its base, so it is checked once instead of twice. In two
+  measured projects such a commit hook took about a third less time. Reports
+  are unchanged.
 - Checks of projects with many package contracts and of uv workspaces are
   faster. `api/excess-package-import-paths` and `api/forbidden-module-import`
   compare an import only with the contracts of its packages,
