@@ -37,6 +37,7 @@ RULES_SINCE_V3 = frozenset(
         "modeling/parallel-mapping-fields",
         "modeling/prefer-str-enum-alias",
         "modeling/prefer-str-enum-dispatch",
+        "pydantic/mutable-field-in-frozen-model",
         "pydantic/type-adapter-naming-convention",
         "tests/bundled-exception-cases",
         "tests/echoed-expectation",

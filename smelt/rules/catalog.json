@@ -1853,6 +1853,26 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.pydantic.frozen:MutableFieldInFrozenModel",
+    "code": "pydantic/mutable-field-in-frozen-model",
+    "name": "pydantic/mutable-field-in-frozen-model",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A frozen Pydantic model declares a mutable collection field.",
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "code": "pydantic/prefer-model",
     "name": "pydantic/prefer-model",
