@@ -9,10 +9,10 @@ name rules that an older CLI does not recognize.
 
 ```toml
 [dependency-groups]
-dev = ["smelt-cli==0.30.0", "house-policy"]
+dev = ["smelt-cli==0.31.0", "house-policy"]
 
 [tool.uv.sources]
-house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.30.0", subdirectory = "policies" }
+house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.31.0", subdirectory = "policies" }
 ```
 
 The base reports every rule as an error. It also sets the style conventions,
@@ -30,6 +30,13 @@ project:
   root_packages: [app]
   test_roots: [tests]
 
+architecture:
+  packages:
+    orders:
+      match: app.orders
+      min_imports_to_bundle: 3
+      min_importers_to_export: 2
+
 tests:
   layout: mirror
 
@@ -42,11 +49,12 @@ rules:
   modeling/prefer-domain-exception: error
 ```
 
-The package API rules need `min_imports_to_bundle` and `min_importers_to_export`
-in `architecture.packages`. `layout: mirror` runs `tests/misplaced-test` as an
-error. An entry in the project's own `style`, `tests` or
-`rules` replaces the base entry. Mappings such as `style.imports` merge key by
-key; lists replace.
+Replace `app.orders` with the package that owns the public API. If you have
+no such package, omit the `architecture` block above and both `api/` rules.
+`layout: mirror` runs `tests/misplaced-test` as an error.
+
+Project settings take precedence over the base. Mappings such as
+`style.imports` merge key by key. Lists replace inherited lists.
 
 ## Deviations
 

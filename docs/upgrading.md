@@ -1,5 +1,21 @@
 # Upgrading Smelt
 
+## Upgrade from 0.30 to 0.31
+
+- If you extend the [House Policy](../policies/README.md), update both pins
+  [in the project environment](#upgrade-with-a-policy-package). The new base
+  requires [YAML version 4](#upgrade-to-yaml-version-4). Convert layer paths
+  and optional imports by hand. Check your local `default_third_party` and
+  layer permissions before relying on the base's deny default. The base now
+  reports all its enabled rules as errors.
+- Other projects can keep YAML version 3. Check [test helpers](testing.md#test-discovery)
+  for newly reported comments, docstrings, tool suppressions and imports.
+- Replace brackets and braces in document globs with separate patterns.
+  Run a full `smelt check` to find local budgets that match no files.
+  Use `smelt context README.md` to inspect the effective budget for a page.
+- Refresh a checked-in editor schema with
+  `smelt config schema > .smelt.schema.json` and update [hook and CI pins](integrations.md).
+
 ## Upgrade with a policy package
 
 Smelt reads a `pkg:<package>/<file>` base from the environment that runs it.
@@ -83,11 +99,10 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.30.0 locally, for example with `uv tool install smelt-cli==0.30.0`.
-   If you extend this repository's [house policy](../policies/README.md), set
-   its Git tag to `v0.30.0` together with the CLI. A project that extends
-   a `pkg:` base follows [Upgrade with a policy package](#upgrade-with-a-policy-package)
-   instead.
+1. Install 0.31.0 locally, for example with `uv tool install smelt-cli==0.31.0`.
+   For a `pkg:` base, follow [Upgrade with a policy package](#upgrade-with-a-policy-package)
+   instead. The [House Policy](../policies/README.md) also requires the
+   [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
    Reconcile incompatible severities and partial selections in each affected scope.
@@ -110,7 +125,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check --show-hints`.
-5. Update your [hook and CI pins](integrations.md) to 0.30.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.31.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 

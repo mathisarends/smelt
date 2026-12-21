@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-21
+
+See the [upgrade guide](docs/upgrading.md#upgrade-from-030-to-031) before
+updating the House Policy. Entries marked **Compatibility** can change
+findings or require configuration edits.
+
 - A `--staged` check analyzes the compared commit only when the index differs
   from it in a path or in the content of a Python, YAML, TOML or Markdown
   file. A commit that only changes other files, such as TypeScript or JSON, has
@@ -38,9 +44,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   frozen slotted dataclasses, `match` for type dispatch, explicit `StrEnum`
   values, `__all__` re-exports, a `logger` per module and forbidden generic
   names. Cycles are checked between modules and layers deny undeclared
-  third-party imports, so a project that extends it needs `version: 4`. Such
-  projects can delete these entries; the README lists the entries for other
-  conventions.
+  third-party imports, so a project that extends it needs `version: 4`.
+  Remove local settings that duplicate the base. Keep overrides for
+  conventions that differ from the base.
 - An `off` in a project or a later base now cancels a rule that an earlier base
   enables, even when the project lacks the rule's required policy. Before, the
   configuration stayed invalid, so a project could not set
@@ -2633,7 +2639,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/mathisarends/smelt/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/mathisarends/smelt/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/mathisarends/smelt/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/mathisarends/smelt/compare/v0.27.0...v0.28.0
