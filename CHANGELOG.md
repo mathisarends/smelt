@@ -33,6 +33,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   without a message. **Compatibility:** such a command now checks every named
   rule and can report more findings; repeated `--ignore` flags can hide more.
 
+- `smelt skill install` writes `VERSION`, and `smelt debt` writes the baseline,
+  with LF line endings on Windows too. A baseline committed with CRLF changes
+  its line endings once.
+
 ## [0.31.0] - 2026-12-21
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-030-to-031) before
