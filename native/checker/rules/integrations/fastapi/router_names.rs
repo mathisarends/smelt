@@ -12,9 +12,10 @@ use serde_json::json;
 
 const NAME: &str = "router";
 
-struct Router<'a> {
-    name: &'a str,
-    start: TextSize,
+pub(in crate::checker::rules) struct Binding<'a> {
+    pub name: &'a str,
+    pub start: TextSize,
+    pub suggested: String,
 }
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
@@ -27,14 +28,14 @@ fn candidate(input: &RuleInput<'_>) -> Option<Violation> {
     }
     let module = input.parsed.module();
     let counts = BindingCounts::new(module, Coverage::Direct);
-    let Router { name, start } = only_router(input, module, &counts)?;
-    let bare = name.trim_start_matches('_');
-    let suggested = format!("{}{NAME}", &name[..name.len() - bare.len()]);
-    if bare == NAME
-        || counts.get(name) != 1
-        || counts.get(&suggested) > 0
-        || !declares_endpoints(module, name)
-    {
+    let Binding {
+        name,
+        start,
+        suggested,
+    } = unique_binding(input, module, &counts, NAME, |constructor| {
+        FASTAPI_ROUTERS.contains(&constructor) || CANON_ROUTERS.contains(&constructor)
+    })?;
+    if !declares_endpoints(module, name) {
         return None;
     }
     let (line, column) = input.place(start);
@@ -54,29 +55,36 @@ fn candidate(input: &RuleInput<'_>) -> Option<Violation> {
     }))
 }
 
-/// The router assigned in the module body, unless there are several or the imports are unclear.
-fn only_router<'a>(
+/// A single module-level instance whose shorter name is free.
+pub(in crate::checker::rules) fn unique_binding<'a>(
     input: &RuleInput<'_>,
     module: &'a ModModule,
     counts: &BindingCounts<'_>,
-) -> Option<Router<'a>> {
+    role: &str,
+    matches: impl Fn(&str) -> bool,
+) -> Option<Binding<'a>> {
     if counts.get("*") > 0 {
         return None;
     }
     let mut imports = direct_import_bindings(module, &input.source.module, input.source.is_package);
     imports.retain(|name, _| counts.get(name) == 1);
-    let mut routers = module.body.iter().filter_map(|statement| {
+    let mut instances = module.body.iter().filter_map(|statement| {
         let (name, call) = assigned_call(statement)?;
         let constructor = qualified_name(&call.func, &imports)?;
-        (FASTAPI_ROUTERS.contains(&constructor.as_str())
-            || CANON_ROUTERS.contains(&constructor.as_str()))
-        .then(|| Router {
-            name,
-            start: statement.start(),
-        })
+        matches(&constructor).then(|| (name, statement.start()))
     });
-    let router = routers.next()?;
-    routers.next().is_none().then_some(router)
+    let (name, start) = instances.next()?;
+    let bare = name.trim_start_matches('_');
+    let suggested = format!("{}{role}", &name[..name.len() - bare.len()]);
+    (instances.next().is_none()
+        && bare != role
+        && counts.get(name) == 1
+        && counts.get(&suggested) == 0)
+        .then_some(Binding {
+            name,
+            start,
+            suggested,
+        })
 }
 
 /// Whether `name` decorates a function or class of the module body, as in `@name.get("/")`.

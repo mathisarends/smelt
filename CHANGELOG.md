@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- FastAPI Canon can flag redundant prefixes on a module’s sole `McpServer`
+  or `WebSocketChannel` independently.
+
 - `pydantic/mutable-field-in-frozen-model` flags mutable collections on frozen
   models for review, including fields declared under an inherited freeze.
 
