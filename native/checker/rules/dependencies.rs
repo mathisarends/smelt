@@ -113,6 +113,14 @@ const FACADE_USAGE_RULES: [&str; 3] = [
     "api/forbidden-symbol-import",
     "api/excess-package-import-paths",
 ];
+/// The rules that read the boundary imports, transitive chains included.
+const BOUNDARY_RULES: [&str; 5] = [
+    "architecture/forbidden-layer-dependency",
+    "architecture/cross-feature-import",
+    "architecture/shared-imports-feature",
+    "architecture/composition-root-leak",
+    "meta/unused-allowance",
+];
 const WORKSPACE_RULES: [&str; 2] = [
     "architecture/member-boundary",
     "architecture/undeclared-member-dependency",
@@ -260,7 +268,16 @@ pub fn findings<'r>(
     scope: &str,
     severity: impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync,
 ) -> Result<(Vec<Violation>, Vec<allowances::Usage>), String> {
-    let (boundary, ()) = rayon::join(|| boundary_imports(context), || context.prepare(rules));
+    let (boundary, ()) = rayon::join(
+        || {
+            if reads_fact(rules, &BOUNDARY_RULES) {
+                profile::time("boundary imports", || boundary_imports(context))
+            } else {
+                Vec::new()
+            }
+        },
+        || profile::time("graph facts", || context.prepare(rules)),
+    );
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
         .map(|rule| rule_findings(rule, context, &boundary, &severity))
@@ -352,10 +369,14 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
     if !policy.transitive {
         return result;
     }
-    for module in context.imports.modules() {
-        if !model.owns(module) {
-            continue;
-        }
+    let owned: Vec<&String> = context
+        .imports
+        .modules()
+        .iter()
+        .filter(|module| model.owns(module))
+        .collect();
+    let chains = |module: &&'a String| {
+        let mut reached = Vec::new();
         let mut seen: HashSet<(&str, &[String])> = context
             .imports
             .imports_of(module)
@@ -375,7 +396,7 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
             if path.len() == 1 || !seen.insert(key) {
                 continue;
             }
-            result.push(BoundaryImport {
+            reached.push(BoundaryImport {
                 detail: Cow::Owned(ImportDetail {
                     imported: target.imported.clone(),
                     names: target.names.clone(),
@@ -392,7 +413,11 @@ fn boundary_imports<'a>(context: &GraphContext<'a>) -> Vec<BoundaryImport<'a>> {
                     .collect(),
             });
         }
-    }
+        reached
+    };
+    // Modules are searched in parallel and joined in module order.
+    let reached: Vec<Vec<BoundaryImport<'a>>> = owned.par_iter().map(chains).collect();
+    result.extend(reached.into_iter().flatten());
     result
 }
 

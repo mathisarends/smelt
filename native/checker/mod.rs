@@ -950,11 +950,12 @@ fn check_files(
                     ));
                 }
             }
-            let mut graph = |scope: &str,
-                             import_rules: &[&CatalogRule],
-                             structure_rules: &[&CatalogRule],
-                             model: &ArchitectureModel<'_>|
-             -> Result<Vec<Violation>, String> {
+            // The findings of one architecture and the allowances its imports used.
+            let graph = |scope: &str,
+                         import_rules: &[&CatalogRule],
+                         structure_rules: &[&CatalogRule],
+                         model: &ArchitectureModel<'_>|
+             -> Result<(Vec<Violation>, Vec<_>), String> {
                 let severity = |rule, module: &str, path: &str| {
                     settings.severity(rule, &contracts, module, path, analysis.selected)
                 };
@@ -1014,13 +1015,14 @@ fn check_files(
                 };
                 let (graph, structure) = rayon::join(graph_findings, structure_findings);
                 let (mut found, allowances) = graph?;
-                usage.extend(allowances);
                 found.extend(structure?);
-                Ok(found)
+                Ok((found, allowances))
             };
             let mut found = Vec::new();
             if request.workspace_packages.is_empty() {
-                found.extend(graph("", &import_rules, &structure_rules, &model)?);
+                let (violations, allowances) = graph("", &import_rules, &structure_rules, &model)?;
+                found.extend(violations);
+                usage.extend(allowances);
             } else {
                 // Every architecture of a uv workspace judges only its own files.
                 let scoped =
@@ -1029,7 +1031,10 @@ fn check_files(
                     import_rules.iter().copied().partition(scoped);
                 let (scoped_structure, shared_structure): (Vec<&CatalogRule>, Vec<&CatalogRule>) =
                     structure_rules.iter().copied().partition(scoped);
-                found.extend(graph("", &shared_imports, &shared_structure, &model)?);
+                let (violations, allowances) =
+                    graph("", &shared_imports, &shared_structure, &model)?;
+                found.extend(violations);
+                usage.extend(allowances);
                 if !scoped_imports.is_empty() || !scoped_structure.is_empty() {
                     let members: Vec<&str> = request
                         .workspace_packages
@@ -1050,11 +1055,23 @@ fn check_files(
                             .max_by_key(|member| member.len())
                             .unwrap_or("")
                     };
-                    for (scope, part) in request.workspace_packages.keys().zip(model.parts()) {
+                    // Members are judged in parallel and joined in member order.
+                    let scopes: Vec<(&String, &ArchitectureModel<'_>)> = request
+                        .workspace_packages
+                        .keys()
+                        .zip(model.parts())
+                        .collect();
+                    let judged: Vec<Result<(Vec<Violation>, Vec<_>), String>> = scopes
+                        .par_iter()
+                        .map(|(scope, part)| graph(scope, &scoped_imports, &scoped_structure, part))
+                        .collect();
+                    for ((scope, _), judged) in scopes.iter().zip(judged) {
+                        let (violations, allowances) = judged?;
+                        usage.extend(allowances);
                         found.extend(
-                            graph(scope, &scoped_imports, &scoped_structure, part)?
+                            violations
                                 .into_iter()
-                                .filter(|violation| owner(&violation.path) == scope),
+                                .filter(|violation| owner(&violation.path) == *scope),
                         );
                     }
                 }
