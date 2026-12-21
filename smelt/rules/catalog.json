@@ -1895,6 +1895,26 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
+    "code": "pydantic/type-adapter-naming-convention",
+    "name": "pydantic/type-adapter-naming-convention",
+    "category": "pydantic",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A module-level Pydantic TypeAdapter has a name that omits its role.",
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pytest.expected_errors:BundledExceptionCases",
     "code": "tests/bundled-exception-cases",
     "name": "tests/bundled-exception-cases",

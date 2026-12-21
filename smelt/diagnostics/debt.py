@@ -40,7 +40,7 @@ class _GroupedDebtDocument(_DebtModel):
     violations: list[_DebtGroup]
 
 
-_DOCUMENT = TypeAdapter(_GroupedDebtDocument)
+_DOCUMENT_ADAPTER = TypeAdapter(_GroupedDebtDocument)
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,7 +173,7 @@ class Debt:
         if not store.is_file(path):
             return cls([])
         try:
-            data = _DOCUMENT.validate_json(store.read_text(path))
+            data = _DOCUMENT_ADAPTER.validate_json(store.read_text(path))
         except (OSError, UnicodeError) as exc:
             raise ConfigError(
                 [ConfigIssue("", f"cannot read debt file: {exc}")], path.as_posix()

@@ -198,6 +198,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.integrations.fastapi.router_names:RedundantRouterName",
     "smelt.rules.integrations.fastapi_canon.contract_in_router:FastapiCanonContractInRouter",
     "smelt.rules.integrations.fastapi_canon.empty_response:PreferEmptyResponse",
+    "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
     "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
     "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",

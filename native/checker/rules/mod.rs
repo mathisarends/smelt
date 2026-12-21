@@ -60,12 +60,12 @@ use integrations::{
     dishka::providers,
     fastapi::{route_contracts, router_names},
     fastapi_canon::empty_response,
-    pydantic::settings,
+    pydantic::{adapter_names, settings},
 };
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 146] = [
+pub const PORTED: [&str; 147] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -108,6 +108,7 @@ pub const PORTED: [&str; 146] = [
     "fastapi/redundant-router-name",
     "pydantic/forbidden-settings-default",
     "pydantic/prefer-model",
+    "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",
     "idioms/prefer-match-type-dispatch",
@@ -338,6 +339,7 @@ pub fn check(
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
+        "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),
         "fastapi/missing-route-contract" => route_contracts::check(&input),
