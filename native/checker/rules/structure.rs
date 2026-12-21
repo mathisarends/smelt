@@ -6,6 +6,7 @@ mod declared_public;
 mod deep_reexports;
 mod docstrings;
 mod documents;
+mod duplicate_enums;
 mod duplicate_functions;
 mod enum_values;
 mod error_names;
@@ -65,7 +66,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 45] = [
+pub const STRUCTURE_RULES: [&str; 46] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -75,6 +76,7 @@ pub const STRUCTURE_RULES: [&str; 45] = [
     "architecture/uncovered-source",
     "api/missing-required-module",
     "complexity/excess-attribute-depth",
+    "modeling/duplicate-str-enum",
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
@@ -162,7 +164,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 7] = [
+const DEFINITION_RULES: [&str; 8] = [
+    "modeling/duplicate-str-enum",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
     "modeling/prefer-str-enum-alias",
@@ -274,6 +277,7 @@ fn rule_findings<'r>(
             "architecture/uncovered-source" => coverage::check(context)?,
             "api/missing-required-module" => required_modules::check(context),
             "complexity/excess-attribute-depth" => navigation::check(context),
+            "modeling/duplicate-str-enum" => duplicate_enums::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),

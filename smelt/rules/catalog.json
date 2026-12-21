@@ -1607,6 +1607,23 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.duplicate_enums:DuplicateStrEnum",
+    "code": "modeling/duplicate-str-enum",
+    "name": "modeling/duplicate-str-enum",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Several StrEnum classes declare the same complete mapping of names to strings.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.key_lookups:ExcessLiteralKeyLookups",
     "code": "modeling/excess-literal-key-lookups",
     "name": "modeling/excess-literal-key-lookups",

@@ -66,7 +66,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 151] = [
+pub const PORTED: [&str; 152] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -113,6 +113,7 @@ pub const PORTED: [&str; 151] = [
     "fastapi-canon/redundant-server-name",
     "fastapi-canon/redundant-channel-name",
     "typing/duplicate-annotated-type",
+    "modeling/duplicate-str-enum",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",

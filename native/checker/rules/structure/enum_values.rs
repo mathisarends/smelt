@@ -13,7 +13,7 @@ use rayon::prelude::*;
 use ruff_python_ast::{Alias, Expr, ExprAttribute, ExprContext, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const RESERVED: [&str; 6] = [
     "value",
@@ -115,6 +115,47 @@ pub(super) fn string_enums<'a>(context: &StructureContext<'a>) -> Vec<StringEnum
                 line: facts.parsed.text.position(start).0,
                 values,
             });
+        }
+    }
+    found
+}
+
+type ExplicitEnum<'a> = (BTreeMap<&'a str, String>, String, &'a SourceFile, usize);
+
+pub(super) fn explicit_enums<'a>(context: &StructureContext<'a>) -> Vec<ExplicitEnum<'a>> {
+    let scan = scan(context);
+    let mut found = Vec::new();
+    if scan.shadowed {
+        return found;
+    }
+    for facts in &scan.modules {
+        for candidate in &facts.candidates {
+            if !candidate.flat
+                || binds_name(candidate.node, |name| {
+                    name.starts_with('_') && !name.ends_with("__")
+                })
+                || !candidate
+                    .assignments
+                    .iter()
+                    .all(|item| matches!(item.kind, AssignmentKind::Text(_)))
+            {
+                continue;
+            }
+            let members = scan.enums.members(candidate, &facts.source.module);
+            if !members.complete || members.values.len() < 3 {
+                continue;
+            }
+            let line = facts
+                .parsed
+                .text
+                .position(usize::from(candidate.node.start()))
+                .0;
+            found.push((
+                members.values.into_iter().collect(),
+                format!("{}.{}", facts.source.module, candidate.name),
+                facts.source,
+                line,
+            ));
         }
     }
     found
