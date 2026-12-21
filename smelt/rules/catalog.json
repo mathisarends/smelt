@@ -1889,6 +1889,30 @@
     }
   },
   {
+    "target": "smelt.rules.integrations.pydantic.discriminator:DiscriminatorNameConvention",
+    "code": "pydantic/discriminator-name-convention",
+    "name": "pydantic/discriminator-name-convention",
+    "category": "pydantic",
+    "default_severity": "error",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A Pydantic union uses a discriminator field other than the configured name.",
+    "activation": {
+      "description": "style or a package override sets discriminator_name.",
+      "option": "discriminator_name",
+      "required": true
+    },
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",
     "code": "pydantic/forbidden-settings-default",
     "name": "pydantic/forbidden-settings-default",

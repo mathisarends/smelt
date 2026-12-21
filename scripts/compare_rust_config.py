@@ -211,6 +211,7 @@ _SINGLE: dict[str, Any] = {
         "reexports": {"value": "alias", "reason": "legacy packages"},
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
+        "discriminator_name": "kind",
         "module_logger_name": "logger",
         "comments": "allow",
         "docstrings": "interfaces",

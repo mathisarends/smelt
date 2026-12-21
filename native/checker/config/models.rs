@@ -13,11 +13,12 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 22] = [
+pub const POLICY_FIELDS: [&str; 23] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
+    "discriminator_name",
     "module_logger_name",
     "comments",
     "docstrings",
@@ -1096,12 +1097,12 @@ fn qualified_readers(value: &mut Value, option: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn module_logger_name(value: &mut Value) -> Result<(), String> {
+fn field_identifier(value: &mut Value, field: &str) -> Result<(), String> {
     if let Some(name) = value.as_str()
         && (!is_identifier(name) || KEYWORDS.contains(&name))
     {
         return Err(format!(
-            "module_logger_name must be a Python identifier: {}",
+            "{field} must be a Python identifier: {}",
             str_repr(name)
         ));
     }
@@ -1163,8 +1164,17 @@ fn policy_fields() -> Vec<Field> {
             Ty::Lit(&["allow", "forbid", "require"]),
         ),
         with_default(
+            "discriminator_name",
+            checked(opt(Ty::Str), |value| {
+                field_identifier(value, "discriminator_name")
+            }),
+            Value::Null,
+        ),
+        with_default(
             "module_logger_name",
-            checked(opt(Ty::Str), module_logger_name),
+            checked(opt(Ty::Str), |value| {
+                field_identifier(value, "module_logger_name")
+            }),
             Value::Null,
         ),
         optional("comments", Ty::Lit(&["allow", "forbid"])),

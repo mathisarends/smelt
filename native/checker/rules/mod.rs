@@ -66,7 +66,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 152] = [
+pub const PORTED: [&str; 153] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -114,6 +114,7 @@ pub const PORTED: [&str; 152] = [
     "fastapi-canon/redundant-channel-name",
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
+    "pydantic/discriminator-name-convention",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",
@@ -349,6 +350,9 @@ pub fn check(
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
         "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
         "typing/duplicate-annotated-type" => annotated::check(&input),
+        "pydantic/discriminator-name-convention" => {
+            integrations::pydantic::discriminator::check(&input)
+        }
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),

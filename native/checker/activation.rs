@@ -223,7 +223,7 @@ const fn optional(name: &'static str, accept: fn(&Value) -> bool) -> Activation 
     }
 }
 
-static POLICIES: [(&str, Activation); 47] = [
+static POLICIES: [(&str, Activation); 48] = [
     (
         "docs/excess-document-words",
         config(|config| truthy(&config["docs"]["budgets"])),
@@ -331,6 +331,10 @@ static POLICIES: [(&str, Activation); 47] = [
         option("module_docstrings", |value| {
             value == "forbid" || value == "require"
         }),
+    ),
+    (
+        "pydantic/discriminator-name-convention",
+        option("discriminator_name", is_set),
     ),
     (
         "layout/module-logger-name-convention",

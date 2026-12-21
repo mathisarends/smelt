@@ -1087,6 +1087,24 @@ def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     assert item["expected"] == {"form": "subscript", "entries": 3}
 
 
+def test_discriminator_policy_has_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type}\n",
+            "app/__init__.py": "from typing import Annotated\nfrom pydantic import Field\nEvent = Annotated[A | B, Field(discriminator='kind')]\n",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [item] = json.loads(report)["violations"]
+    assert item["expected"] == {"actual": "kind", "discriminator_name": "type"}
+
+
 def test_type_adapter_names_have_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

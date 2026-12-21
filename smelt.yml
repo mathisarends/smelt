@@ -73,6 +73,7 @@ style:
   comments: forbid
   docstrings: interfaces
   module_docstrings: forbid
+  discriminator_name: type
   reexports: all
   ordering: {fix: safe-only}
   file_naming:
