@@ -274,6 +274,50 @@ def test_methods_and_class_receivers_are_followed_to_their_definition(
     ]
 
 
+def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/service.py": """\
+            class Writer:
+                async def save(self, *, title: str) -> None: ...
+                def extra(self, **kw: int): ...
+            """,
+            "app/use.py": """\
+            from typing import TypedDict
+            from fastapi_canon import Inject as Dependency
+            from .service import Writer as W
+            class Local(W): ...
+            class Fields(TypedDict):
+                title: str
+            async def write(body, writer: Local, fields: Fields):
+                await writer.save(**body.model_dump())
+                await writer.save(**fields)
+                writer.extra(**body.model_dump())
+            async def route(body, *, writer: Dependency[W]):
+                await writer.save(**body.model_dump())
+            def skip(body, a: Other[W], b: W | None, c: W, d: External):
+                a.save(**body.model_dump())
+                b.save(**body.model_dump())
+                c = other
+                c.save(**body.model_dump())
+                d.save(**body.model_dump())
+            """,
+            "app/shadow.py": """\
+            from fastapi_canon import Inject
+            from .service import Writer
+            Inject = other
+            def route(body, writer: Inject[Writer]):
+                writer.save(**body.model_dump())
+            """,
+        },
+    )
+    found = violations(root, _SELECTED)
+    assert [(v.path, v.line) for v in found] == [("app/use.py", 8), ("app/use.py", 12)]
+
+
 def test_callees_that_accept_more_than_they_declare_stay_quiet(
     tmp_path: Path,
 ) -> None:

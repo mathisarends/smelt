@@ -3,7 +3,7 @@ mod contracts;
 mod scopes;
 
 use super::Reported;
-use crate::checker::analysis::bindings::dotted_name;
+use crate::checker::analysis::bindings::{BindingCounts, Coverage, dotted_name, root_name};
 use crate::checker::analysis::definitions::{Definition, Definitions, MAX_HOPS};
 use crate::checker::source::ParsedSource;
 use contracts::{Callee, Contract, Contracts};
@@ -25,6 +25,7 @@ pub(super) fn hidden_keywords(
         definitions,
         contracts: Contracts { definitions },
         module,
+        bindings: BindingCounts::new(parsed.module(), Coverage::Full),
         scopes: Vec::new(),
         classes: Vec::new(),
         found: Vec::new(),
@@ -37,6 +38,7 @@ struct Calls<'a, 'd> {
     definitions: &'d Definitions<'a>,
     contracts: Contracts<'a, 'd>,
     module: usize,
+    bindings: BindingCounts<'a>,
     scopes: Vec<Scope<'a>>,
     classes: Vec<&'a StmtClassDef>,
     found: Vec<Reported>,
@@ -150,6 +152,25 @@ impl<'a> Calls<'a, '_> {
         })
     }
 
+    fn parameter_method(&self, annotation: &Expr, method: &str) -> Option<Callee> {
+        let resolve = |expr: &Expr| {
+            if self.bindings.get("*") != 0 || self.bindings.get(root_name(expr)?) != 1 {
+                return None;
+            }
+            dotted_name(expr)?;
+            self.definitions.qualified(self.module, expr)
+        };
+        let class = match annotation {
+            Expr::Subscript(item) if resolve(&item.value)? == "fastapi_canon.Inject" => &item.slice,
+            other => other,
+        };
+        let owner = self.definitions.get(&resolve(class)?)?;
+        let Definition::Class(node) = owner.definition else {
+            return None;
+        };
+        self.contracts.method(owner.module, node, method)
+    }
+
     /// The project function, method or class that `function` names.
     fn callee(&self, function: &Expr) -> Option<Callee> {
         if self.receiver(function) == Some(Receiver::Class) {
@@ -161,6 +182,15 @@ impl<'a> Calls<'a, '_> {
             return self
                 .contracts
                 .method(self.module, self.classes.last()?, &attribute.attr);
+        }
+        if let Expr::Attribute(attr) = function
+            && let Expr::Name(name) = attr.value.as_ref()
+            && let Some(annotation) = self
+                .scopes
+                .last()
+                .and_then(|scope| scope.parameter_type(&name.id))
+        {
+            return self.parameter_method(annotation, &attr.attr);
         }
         let mut root = function;
         while let Expr::Attribute(attribute) = root {
