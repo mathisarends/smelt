@@ -406,6 +406,10 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Module-docstring convention: require a non-empty initial docstring or forbid any initial docstring (layout/module-docstring-convention), or allow either. Includes package initializers; function and class documentation is unaffected.",
     )
+    discriminator_name: str | None = Field(
+        default=None,
+        description="Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+    )
     module_logger_name: str | None = Field(
         default=None,
         description="Name that binds the module logger, a direct module-level assignment of logging.getLogger(__name__) (layout/module-logger-name-convention), e.g. logger or _logger. Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
@@ -486,12 +490,12 @@ class PackagePolicy(FrozenInputModel):
     ) -> list[DataclassOption] | None:
         return None if values is None else list(dict.fromkeys(values))
 
-    @field_validator("module_logger_name")
+    @field_validator("module_logger_name", "discriminator_name")
     @classmethod
-    def _module_logger_name(cls, value: str | None) -> str | None:
+    def _field_identifier(cls, value: str | None, info: ValidationInfo) -> str | None:
         if value is not None and (not value.isidentifier() or keyword.iskeyword(value)):
             raise ValueError(
-                f"module_logger_name must be a Python identifier: {value!r}"
+                f"{info.field_name} must be a Python identifier: {value!r}"
             )
         return value
 

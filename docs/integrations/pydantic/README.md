@@ -4,6 +4,7 @@ Browse these rules with `smelt explain pydantic`. The imports below control disc
 
 | Rule | Reviewed files | Import (any) | Severity |
 | --- | --- | --- | --- |
+| [pydantic/discriminator-name-convention](discriminator-name-convention.md) | source | `pydantic` | error |
 | [pydantic/forbidden-settings-default](forbidden-settings-default.md) | source | `pydantic`, `pydantic_settings` | warning |
 | [pydantic/mutable-field-in-frozen-model](mutable-field-in-frozen-model.md) | source | `pydantic` | hint |
 | [pydantic/prefer-model](prefer-model.md) | source | `pydantic` | hint |
@@ -14,7 +15,7 @@ Browse these rules with `smelt explain pydantic`. The imports below control disc
 
 ```yaml
 rules:
-  pydantic/forbidden-settings-default: on
+  pydantic/discriminator-name-convention: on
 ```
 
 [All integrations](../README.md)

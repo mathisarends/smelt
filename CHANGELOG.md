@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- Set `style.discriminator_name` to enforce the Python field name on
+  Pydantic discriminated unions. Package overrides can set a different name.
+
 - `modeling/duplicate-str-enum` groups identical explicit member mappings
   and points out direct conversions between the classes.
 
