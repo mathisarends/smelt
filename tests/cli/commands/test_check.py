@@ -38,7 +38,6 @@ VARIANTS = {
 PYTHON_ONLY = {
     ("rust_parity_syntax_error", "concise"),
     ("rust_parity_syntax_error", "json"),
-    *(("rust_parity_package_imports", variant) for variant in VARIANTS),
 }
 MEMBERS = (
     "rust_parity_member_configs/libs/core",
@@ -290,6 +289,31 @@ def test_native_check_in_a_member_writes_the_python_report(
 
     assert (code, report) == _check(root, VARIANTS[variant], native=False)[:2]
     assert not fell_back
+
+
+def test_native_check_writes_no_report_when_the_interpreter_does_not_answer(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    env = {
+        **os.environ,
+        "SMELT_TRACE": "1",
+        "SMELT_PYTHON": str(tmp_path / "missing-python"),
+    }
+
+    done = subprocess.run(  # noqa: S603 - the installed launcher
+        [str(NATIVE), "check"],
+        cwd=FIXTURES / "rust_parity_package_imports",
+        capture_output=True,
+        check=False,
+        env=env,
+        timeout=120,
+    )
+
+    assert done.returncode == 2
+    assert done.stdout == b""
+    assert _FALLBACK in done.stderr
 
 
 @pytest.mark.parametrize(("pattern", "exit_code"), [(r"\p{L}+-\d+", 1), (r"(?=x)", 2)])

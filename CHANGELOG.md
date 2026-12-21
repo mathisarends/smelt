@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt check` no longer starts the Python CLI when
+  `api/prefer-facade-import` reads installed packages listed in
+  `third_party_reexports`. It asks the interpreter for its search path and
+  checks natively, which removed 1 to 3 seconds per check in two measured
+  projects, including `--staged` commit hooks. Reports are unchanged.
 - **Compatibility** The [House Policy](policies/README.md) reports every rule
   as an error. It adds the boolean, constructor, mapping, `StrEnum`, test
   timing, test double, suppression and library rules that its projects enabled
