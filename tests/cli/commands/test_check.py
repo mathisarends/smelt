@@ -1065,6 +1065,26 @@ def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     assert item["expected"] == {"form": "subscript", "entries": 3}
 
 
+def test_type_adapter_names_have_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "import pydantic as p\n_TRADES = p.TypeAdapter(list[Trade])\n",
+        },
+    )
+    args = ("--select", "pydantic/type-adapter-naming-convention", "--format", "json")
+
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [item] = json.loads(report)["violations"]
+    assert item["expected"]["suggested_name"] == "_TRADES_ADAPTER"
+
+
 def test_keyword_contract_and_final_actions_have_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

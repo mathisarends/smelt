@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from smelt.config.loader import LoadedConfig
 
-_VIOLATIONS = TypeAdapter(list[Violation])
+_VIOLATIONS_ADAPTER = TypeAdapter(list[Violation])
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +121,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         for entry in facts["contracts"]
     ]
     analysis = Analysis(
-        _VIOLATIONS.validate_python(data["violations"]),
+        _VIOLATIONS_ADAPTER.validate_python(data["violations"]),
         data["suppressed"],
         data["ignored"],
         effective_coverage(
@@ -156,7 +156,7 @@ def _known(findings: list[dict[str, object]] | None) -> Debt | None:
     if findings is None:
         return None
     lines = [str(finding.pop("snippet")) for finding in findings]
-    violations = _VIOLATIONS.validate_python(findings)
+    violations = _VIOLATIONS_ADAPTER.validate_python(findings)
     by_identity = {
         id(violation): line for violation, line in zip(violations, lines, strict=True)
     }
