@@ -48,8 +48,8 @@ smelt debt                           # record today's violations as known debt
 smelt debt --prune                   # drop debt entries that were fixed
 smelt debt --show src/app            # inspect stored debt for a file/directory
 smelt debt --show --format json      # inspect the grouped version-3 baseline
-smelt config show                    # the resolved config
-smelt config show --sources --format json  # policy inputs and explicit value origins
+smelt config show                    # the resolved config with every active rule
+smelt config show --sources --format json  # policy inputs, value origins and rule sources
 smelt config schema                  # the JSON schema of smelt.yml
 smelt skill install                  # install the release's official skill in this project
 smelt skill install --force          # replace an older installed skill completely

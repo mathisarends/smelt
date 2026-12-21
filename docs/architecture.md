@@ -405,6 +405,10 @@ Each discovered source has one status:
   `{path, reason}` entry with a nonempty reason; string globs remain supported in
   the default `configured` mode.
 
+An import of excluded code targets the excluded module, not its parent package.
+Boundary rules judge that import. Smelt reads nothing behind it, so no cycle or
+indirect dependency runs through excluded code.
+
 `coverage.complete` means every discovered production source has a policy, is a
 package facade, or has a reasoned exclusion. It describes policy assignment;
 `scope.rules` and `coverage.imports` describe the checks actually run. Correct

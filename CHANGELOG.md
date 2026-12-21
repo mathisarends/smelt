@@ -12,6 +12,19 @@ current configuration and complete rule contracts, see the [README](README.md),
   classes. `style.navigation.namespace_types` and the other namespace evidence
   therefore also apply in subclasses. Rebound attributes, conflicting base
   classes and base classes outside the project stay reported.
+
+- `smelt config show` lists every active rule with its effective severity,
+  including rules that are on by default or through a declared policy. YAML
+  comments name the source: `default`, `policy`, `base` or `project`.
+  `--sources` adds the same information as `rule_sources`. An entry that only
+  repeats an inherited severity no longer changes the output. Rules are now
+  sorted by name, after family and `ALL` entries.
+
+- `smelt config show` and `smelt context --verbose` name the inherited entries
+  that a list drops when it replaces the list of a base, and the base they come
+  from. JSON has them as `dropped_entries`. Lists still replace, and
+  `smelt check` reports nothing new.
+
 - `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
   rejected by a direct guard for manual review.
 
@@ -38,6 +51,22 @@ current configuration and complete rule contracts, see the [README](README.md),
   with `**` to a project callee with declared parameters, which
   `typing/implicit-keyword-contract` requires. Projects without Pydantic can
   remove their `ignore` entries for the rule.
+
+- Repeated `--select` and `--ignore` flags of `smelt check` add up to one list.
+  Before, only the last flag counted, so `--select A --select B` left out A
+  without a message. **Compatibility:** such a command now checks every named
+  rule and can report more findings; repeated `--ignore` flags can hide more.
+
+- `smelt skill install` writes `VERSION`, and `smelt debt` writes the baseline,
+  with LF line endings on Windows too. A baseline committed with CRLF changes
+  its line endings once.
+
+- **Compatibility:** an import of a module under `project.exclude` targets that
+  module instead of an analyzed parent package. `architecture/import-cycle` and
+  transitive boundary checks no longer report paths through the parent that do
+  not exist; remove an `ignore` added for them. Layer, feature and package
+  contracts now judge the excluded module itself and can report direct imports
+  they missed before.
 
 ## [0.31.0] - 2026-12-21
 

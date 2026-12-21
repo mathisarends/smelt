@@ -235,10 +235,10 @@ def _rule_brief(
     )
 
 
-def _split_selectors(raw: str | None) -> tuple[str, ...]:
-    if not raw:
-        return ()
-    return tuple(code.strip() for code in raw.split(",") if code.strip())
+def _split_selectors(raw: list[str]) -> tuple[str, ...]:
+    return tuple(
+        code.strip() for codes in raw for code in codes.split(",") if code.strip()
+    )
 
 
 def _scope(loaded: LoadedConfig, cwd: Path, raw: list[str]) -> tuple[str, ...]:

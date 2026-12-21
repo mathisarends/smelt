@@ -10,19 +10,24 @@ if TYPE_CHECKING:
     from smelt.config.models import PackagePolicy, SmeltConfig
 
 
+def _is_set(value: object) -> bool:
+    return value is not None
+
+
 @dataclass(frozen=True, slots=True)
 class PolicyActivation:
     description: str
     matches: Callable[[SmeltConfig], bool]
     option: PolicyOption | None = None
     required: bool = True
-    accept: Callable[[Any], bool] | None = None
+    accept: Callable[[Any], bool] = _is_set
+    keys: tuple[str, ...] = ()
 
 
 def option_policy(
     option: PolicyOption,
     description: str,
-    accept: Callable[[Any], bool] = lambda value: value is not None,
+    accept: Callable[[Any], bool] = _is_set,
     *,
     required: bool = True,
 ) -> PolicyActivation:
@@ -48,6 +53,7 @@ POLICIES = {
             config.structure.file_naming.yaml_extension is not None
             or config.structure.file_naming.compose_basename is not None
         ),
+        keys=("style.file_naming",),
     ),
     "layout/workspace-layout-convention": PolicyActivation(
         "project.workspace is uv and project.workspace_layout selects flat or src.",
@@ -55,40 +61,48 @@ POLICIES = {
             config.project.workspace == "uv"
             and config.project.workspace_layout is not None
         ),
+        keys=("project.workspace_layout",),
     ),
     "architecture/forbidden-importer": PolicyActivation(
         "architecture.importers specifies who may directly import a dependency.",
         lambda config: bool(config.architecture.importers),
+        keys=("architecture.importers",),
     ),
     "api/forbidden-symbol-import": PolicyActivation(
         "A package restricts named imports from a public entry point for specific consumers.",
         lambda config: any(
             contract.symbols for contract in config.structure.contracts.values()
         ),
+        keys=("architecture.packages",),
     ),
     "architecture/eager-optional-import": PolicyActivation(
         "architecture.optional_imports declares entry modules and optional imports.",
         lambda config: bool(config.architecture.optional_imports),
+        keys=("architecture.optional_imports",),
     ),
     "architecture/forbidden-layer-dependency": PolicyActivation(
         "architecture.layers defines layer dependencies.",
         lambda config: bool(config.architecture.layers),
+        keys=("architecture.layers",),
     ),
     "architecture/cross-feature-import": PolicyActivation(
         "architecture.features defines feature boundaries.",
         lambda config: config.architecture.features is not None,
+        keys=("architecture.features",),
     ),
     "architecture/shared-imports-feature": PolicyActivation(
         "architecture.shared or a layer module binding declares shared/central modules.",
         lambda config: bool(
             config.architecture.shared or config.architecture.has_module_bindings
         ),
+        keys=("architecture.shared", "architecture.layers"),
     ),
     "architecture/composition-root-leak": PolicyActivation(
         "architecture.composition_root or architecture.wiring declares assembly boundaries.",
         lambda config: bool(
             config.architecture.composition_root or config.architecture.wiring
         ),
+        keys=("architecture.composition_root", "architecture.wiring"),
     ),
     "api/forbidden-module-import": PolicyActivation(
         "A package API declares public entry points, including an explicitly empty public list.",
@@ -96,6 +110,7 @@ POLICIES = {
             contract.public is not None
             for contract in config.structure.contracts.values()
         ),
+        keys=("architecture.packages",),
     ),
     "api/excess-package-import-paths": PolicyActivation(
         "A package API sets min_imports_to_bundle.",
@@ -103,6 +118,7 @@ POLICIES = {
             contract.min_imports_to_bundle is not None
             for contract in config.structure.contracts.values()
         ),
+        keys=("architecture.packages",),
     ),
     "api/missing-facade-export": PolicyActivation(
         "A package API sets min_importers_to_export.",
@@ -110,6 +126,7 @@ POLICIES = {
             contract.min_importers_to_export is not None
             for contract in config.structure.contracts.values()
         ),
+        keys=("architecture.packages",),
     ),
     "complexity/excess-module-imports": option_policy(
         "module_import_exemptions",
@@ -124,10 +141,12 @@ POLICIES = {
     "architecture/member-boundary": PolicyActivation(
         "architecture.members declares workspace member boundaries.",
         lambda config: bool(config.architecture.members),
+        keys=("architecture.members",),
     ),
     "architecture/undeclared-member-dependency": PolicyActivation(
         "project.workspace is uv; static member metadata declares dependencies.",
         lambda config: config.project.workspace == "uv",
+        keys=("project.workspace",),
     ),
     "layout/module-name-convention": PolicyActivation(
         "style.forbidden_names lists names or a policy forbids private modules.",
@@ -135,6 +154,7 @@ POLICIES = {
             bool(config.structure.forbidden_names)
             or any(policy.private_modules == "forbid" for policy in _policies(config))
         ),
+        keys=("style.forbidden_names", "style.private_modules"),
     ),
     "modeling/forbidden-class-affix": option_policy(
         "forbidden_class_affixes",
@@ -147,6 +167,7 @@ POLICIES = {
             contract.required or contract.public
             for contract in config.structure.contracts.values()
         ),
+        keys=("architecture.packages",),
     ),
     "layout/import-style-convention": option_policy(
         "imports", "style or a package override sets imports."
@@ -230,11 +251,14 @@ POLICIES = {
         required=False,
     ),
     "tests/misplaced-test": PolicyActivation(
-        "tests.layout is mirror.", lambda config: config.tests.layout == "mirror"
+        "tests.layout is mirror.",
+        lambda config: config.tests.layout == "mirror",
+        keys=("tests.layout",),
     ),
     "tests/forbidden-mock": PolicyActivation(
         "tests.forbidden_mock_paths contains test path patterns.",
         lambda config: bool(config.tests.forbidden_mock_paths),
+        keys=("tests.forbidden_mock_paths",),
     ),
     "tests/missing-case-id": PolicyActivation(
         "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
@@ -268,6 +292,7 @@ POLICIES = {
     "docs/excess-document-words": PolicyActivation(
         "docs.budgets sets at least one file glob and word limit.",
         lambda config: bool(config.docs.budgets),
+        keys=("docs.budgets",),
     ),
     "docs/excess-paragraph-words": PolicyActivation(
         "The docs/excess-paragraph-words entry sets max, including zero.",

@@ -217,7 +217,8 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   cascading discovery.
 - Mappings merge recursively. Explicit child values win. Lists replace the entire
   inherited list, including `[]`; allowances, exclusions and ignores never append
-  silently. An empty mapping leaves inherited keys in place. Scalars and `null`
+  silently. `smelt config show`
+  [names the inherited entries](#inspecting-the-resolved-policy) a list drops. An empty mapping leaves inherited keys in place. Scalars and `null`
   replace inherited values; the result must satisfy the field's type.
 - Defaults, package discovery and cross-field validation run on the complete
   effective configuration. A fragment need not declare `project` or `version`,
@@ -339,14 +340,53 @@ keys. Other packages still use four. For the default import depth write
 
 ### Inspecting the resolved policy
 
-`smelt config show` prints the resolved root policy. Add `--sources` to see
-`config`, `sources` (bases first, then the root and member files), `origins`
-(explicit YAML key locations and their declaring files) and `rule_selectors`
-(matches for broad selectors). A workspace adds `workspace_members` containing
-the settings from each member file. Use `--format json` for structured output.
-Defaults and discovered package names have no declared origin. Use
+`smelt config show` prints the resolved root policy. `rules` lists every rule
+that is active across the project with the severity that applies, including rules
+without an entry. A comment names what activates each one:
+
+```yaml
+rules:
+  architecture/unknown-layer: error  # default
+  complexity/unused-definition: warning  # base: pkg:house_policy/base.yml
+  modeling/duplicate-class-name: hint  # project: smelt.yml
+  tests/misplaced-test: error  # policy: tests.layout in smelt.yml
+```
+
+| Source | The rule is active because |
+| --- | --- |
+| `default` | it is on in every project |
+| `policy` | the named option declares the policy it checks |
+| `base` | a file listed in `extends` sets its severity |
+| `project` | the project's own `smelt.yml` sets its severity |
+
+An entry that only repeats the severity it inherits does not change the output.
+Compare the output before and after removing entries to confirm that a shorter
+file is equivalent. Rules that run only in a package or workspace member are not
+listed; `smelt rules --all` shows them as `scoped`.
+
+A list replaces the inherited one, so a project that wants to add an entry can
+drop others by accident. The first lines name every inherited entry that is
+missing from the effective list and the base it comes from:
+
+```yaml
+# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:house_policy/base.yml
+```
+
+This is information only: `smelt check` does not report it. Repeat the inherited
+entries in the project list to keep them.
+
+Use `--format json` for structured output. JSON has no comments, so add
+`--sources` to read the sources there. It prints `config`, `sources` (bases
+first, then the root and member files), `origins` (explicit YAML key locations
+and their declaring files), `rule_selectors` (matches for broad selectors) and
+`rule_sources`: the `source` of each listed rule and, except for defaults, the
+deciding `key` and `file`. A workspace adds `workspace_members` containing the
+settings from each member file. `dropped_entries` lists the `key` and `file` of
+each such list with the missing `entries` and their `base`. Defaults and
+discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
-module, including a planned path.
+module, including a planned path. It names dropped entries too, and
+`smelt context PATH --format json` has the same `dropped_entries`.
 
 Every check reloads policy inputs before analysis reuse. Staged checks read every
 local base from the captured Git index, never from unstaged working files; local
@@ -772,6 +812,7 @@ smelt context harnessed.core --format json
 `--select` replaces normal selection. `off` settings and CLI ignores apply; a
 closer package entry can deliberately re-enable a globally disabled rule.
 `--ignore` excludes the rule across the run. Strict coverage remains mandatory.
+Both take a comma-separated list and can be repeated; the values add up.
 `context` reports effective rule severities even for planned source files.
 Turning a check off in a package does not report its old debt as fixed.
 

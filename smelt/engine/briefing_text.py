@@ -18,6 +18,9 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         f"Configuration warning: {warning}"
         for warning in briefing.configuration_warnings
     )
+    lines.extend(
+        f"Dropped entries: {item.summary()}" for item in briefing.dropped_entries
+    )
     lines.append("")
     if briefing.target.kind in (TargetKind.TEST, TargetKind.DOCUMENT):
         lines.extend(_rule_lines(briefing))

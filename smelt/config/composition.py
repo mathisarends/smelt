@@ -9,6 +9,11 @@ import yaml
 from smelt.config.bases import is_package_reference, package_file
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.models import PackagePolicy
+from smelt.config.replaced_lists import (
+    DroppedEntries,
+    replaces_option,
+    track_dropped,
+)
 from smelt.config.workspace import member_raw_issues
 
 if TYPE_CHECKING:
@@ -33,6 +38,7 @@ class ConfigComposition:
     installed: set[Path] = field(default_factory=set)
     packages: dict[Path, str] = field(default_factory=dict)
     versions: dict[Path, object] = field(default_factory=dict)
+    dropped: tuple[DroppedEntries, ...] = ()
 
     def labels(self) -> dict[str, str]:
         found: dict[str, str] = {}
@@ -170,6 +176,13 @@ def _visit(
         if reference is not None:
             composed.installed.update(composed.files[inherited:])
     own_options = {k: v for k, v in raw.items() if k != "extends"}
+    composed.dropped = track_dropped(
+        composed.dropped,
+        composed.raw,
+        own_options,
+        source=source,
+        origin=composed.source_for,
+    )
     _merge(
         composed.raw,
         own_options,
@@ -260,7 +273,7 @@ def _merge(
         if (
             isinstance(value, dict)
             and isinstance(previous, dict)
-            and not _replace_style_value(location, value, previous)
+            and not replaces_option(location, value, previous)
         ):
             _merge(previous, value, location, source=source, origins=origins)
         else:
@@ -292,18 +305,6 @@ def _drop_replaced_style_reasons(
     for name in replaced - declared.keys():
         del previous[name]
         del origins[format_loc((*prefix, "reasons", name))]
-
-
-def _replace_style_value(
-    location: tuple[str | int, ...], value: dict[Any, Any], previous: dict[Any, Any]
-) -> bool:
-    match location:
-        case ("style", name) | ("overrides", _, "style", name) if (
-            name in PackagePolicy.model_fields
-        ):
-            return bool({"value", "reason"} & (previous.keys() | value.keys()))
-        case _:
-            return False
 
 
 def _list_origins(

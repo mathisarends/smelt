@@ -98,6 +98,37 @@ def test_type_checking_imports_follow_root_policy(tmp_path: Path, mode: str) -> 
     )
 
 
+@pytest.mark.parametrize(
+    "statement", ["from api.generated import Thing", "from api import generated"]
+)
+@pytest.mark.parametrize(
+    ("exclude", "generated"),
+    [
+        pytest.param("**/api/generated/**", "generated/__init__.py", id="contents"),
+        pytest.param("**/api/generated", "generated/__init__.py", id="directory"),
+        pytest.param("**/api/generated.py", "generated.py", id="single-module"),
+    ],
+)
+def test_excluded_target_belongs_to_its_member(
+    tmp_path: Path, exclude: str, generated: str, statement: str
+) -> None:
+    root = _workspace(
+        tmp_path,
+        {
+            "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace(
+                "source_roots: [src]", f"source_roots: [src], exclude: ['{exclude}']"
+            ),
+            f"services/api/src/api/{generated}": "class Thing: ...\n",
+            "packages/core/src/core/model.py": f"{statement}\nclass Order: ...\n",
+        },
+    )
+
+    [found] = violations(root, CheckOptions(select=("architecture/member-boundary",)))
+
+    assert found.edge == "packages/core -> services/api"
+    assert found.target_module == "api.generated"
+
+
 def test_missing_declaration_is_separate_from_allowed_boundary(tmp_path: Path) -> None:
     root = _workspace(
         tmp_path,

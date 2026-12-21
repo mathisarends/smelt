@@ -111,6 +111,97 @@ def test_excluding_annotation_cycles_keeps_annotation_layer_checks(
     ] == ["architecture/forbidden-layer-dependency"]
 
 
+class TestExcludedModules:
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "from .generated import Thing",
+            "from app.generated import Thing",
+            "from .generated.types import Thing",
+            "from . import generated",
+            "from app import generated",
+            "import app.generated",
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("exclude", "generated"),
+        [
+            pytest.param(
+                "app/generated/**",
+                ["app/generated/__init__.py", "app/generated/types.py"],
+                id="package-contents",
+            ),
+            pytest.param(
+                "app/generated",
+                ["app/generated/__init__.py", "app/generated/types.py"],
+                id="package-directory",
+            ),
+            pytest.param(
+                "app/generated/**", ["app/generated/types.py"], id="namespace-package"
+            ),
+            pytest.param("app/generated.py", ["app/generated.py"], id="single-module"),
+        ],
+    )
+    def test_import_of_excluded_code_is_no_import_of_its_parent(
+        self, tmp_path: Path, exclude: str, generated: list[str], statement: str
+    ) -> None:
+        root = self._project(tmp_path, exclude=exclude, statement=statement)
+        write_project(root, dict.fromkeys(generated, "class Thing: ...\n"))
+
+        assert violations(root, ONLY_ARC004) == []
+
+    @pytest.mark.parametrize(
+        "statement", ["from app import VERSION", "from . import generated, VERSION"]
+    )
+    def test_attribute_import_still_resolves_to_the_package(
+        self, tmp_path: Path, statement: str
+    ) -> None:
+        root = self._project(tmp_path, exclude="app/generated/**", statement=statement)
+        write_project(root, {"app/generated/__init__.py": ""})
+
+        [found] = violations(root, ONLY_ARC004)
+
+        assert found.edge == "app -> app.client -> app"
+
+    def test_analyzed_module_below_an_excluded_initializer_keeps_its_edges(
+        self, tmp_path: Path
+    ) -> None:
+        root = self._project(
+            tmp_path,
+            exclude="app/generated/__init__.py",
+            statement="from .generated.types import Thing",
+        )
+        write_project(
+            root,
+            {
+                "app/generated/__init__.py": "",
+                "app/generated/types.py": "import app.client\nclass Thing: ...\n",
+            },
+        )
+
+        [found] = violations(root, ONLY_ARC004)
+
+        assert found.edge == "app.client -> app.generated.types -> app.client"
+
+    @staticmethod
+    def _project(tmp_path: Path, *, exclude: str, statement: str) -> Path:
+        return write_project(
+            tmp_path,
+            {
+                "smelt.yml": f"""
+                    version: 3
+                    project:
+                      root_packages: [app]
+                      exclude: [{exclude}]
+                    architecture:
+                      import_graph: {{cycles: [modules]}}
+                    """,
+                "app/__init__.py": "from .client import Client\nVERSION = 1\n",
+                "app/client.py": f"{statement}\nclass Client: ...\n",
+            },
+        )
+
+
 class TestSiblingCycles:
     def test_reports_shortest_cycle_once(self, tmp_path: Path) -> None:
         root = write_project(

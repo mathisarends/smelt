@@ -28,6 +28,64 @@ def _project(
     return write_project(tmp_path, {**base, **files})
 
 
+def _excluding(path: str) -> str:
+    return LAYERED_CONFIG.replace(
+        "root_packages: [app]", f"root_packages: [app]\n  exclude: [{path}]"
+    )
+
+
+class TestExcludedTargets:
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "from app.infra.generated import Thing",
+            "from app.infra import generated",
+            "import app.infra.generated",
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("exclude", "generated"),
+        [
+            pytest.param(
+                "app/infra/generated/**",
+                "app/infra/generated/__init__.py",
+                id="package",
+            ),
+            pytest.param(
+                "app/infra/generated.py", "app/infra/generated.py", id="single-module"
+            ),
+        ],
+    )
+    def test_excluded_target_keeps_its_layer(
+        self, tmp_path: Path, exclude: str, generated: str, statement: str
+    ) -> None:
+        root = _project(
+            tmp_path,
+            {"app/domain/user.py": f"{statement}\n", generated: "class Thing: ...\n"},
+            _excluding(exclude),
+        )
+
+        [found] = violations(root, ONLY_ARC001)
+
+        assert found.message == "domain must not depend on infrastructure"
+        assert found.target_module == "app.infra.generated"
+
+    def test_excluded_target_reaches_nothing_its_parent_imports(
+        self, tmp_path: Path
+    ) -> None:
+        root = _project(
+            tmp_path,
+            {
+                "app/__init__.py": "from app.infra.db import Db\n",
+                "app/domain/user.py": "from app.generated import Thing\n",
+                "app/generated.py": "class Thing: ...\n",
+            },
+            _excluding("app/generated.py") + "  import_graph: {transitive: true}\n",
+        )
+
+        assert violations(root, ONLY_ARC001) == []
+
+
 class TestDirectImports:
     def test_allowed_dependency_is_clean(self, tmp_path: Path) -> None:
         root = _project(
@@ -345,8 +403,11 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
         load('.db', package='app.infra')
         load('app.infra.db', **options)
         __import__('app.infra.missing')
-    """
+        __import__('app.infra.generated')
+    """,
+            "app/infra/generated.py": "",
         },
+        _excluding("app/infra/generated.py"),
     )
     report = check(root, ONLY_ARC001).report
     assert report.violations == []
@@ -358,6 +419,7 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
         (3, "importlib.import_module"),
         (4, "importlib.import_module"),
         (5, "__import__"),
+        (6, "__import__"),
     ]
 
 

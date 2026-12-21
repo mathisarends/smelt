@@ -17,8 +17,10 @@ pub struct Args {
     pub paths: Vec<String>,
     pub format: Option<Format>,
     pub fail_on_warning: bool,
-    pub select: Option<String>,
-    pub ignore: Option<String>,
+    /// The value of every `--select`, each a comma-separated list.
+    pub select: Vec<String>,
+    /// The value of every `--ignore`, each a comma-separated list.
+    pub ignore: Vec<String>,
     pub show_hints: bool,
     pub verbose: bool,
     pub no_color: bool,
@@ -91,8 +93,8 @@ fn option(args: &mut Args, name: &str, value: String) -> Option<()> {
                 _ => return None,
             };
         }
-        "--select" => args.select = Some(value),
-        "--ignore" => args.ignore = Some(value),
+        "--select" => args.select.push(value),
+        "--ignore" => args.ignore.push(value),
         "--base" => args.base = Some(value),
         _ => return None,
     }
@@ -249,5 +251,16 @@ mod tests {
         ] {
             assert!(parse(&arguments(unsupported)).is_none(), "{unsupported}");
         }
+    }
+
+    #[test]
+    fn repeated_selectors_accumulate() {
+        let args = parse(&arguments(
+            "check --select typing,layout --ignore idioms --select=modeling --ignore=api,tests",
+        ))
+        .expect("supported");
+
+        assert_eq!(args.select, ["typing,layout", "modeling"]);
+        assert_eq!(args.ignore, ["idioms", "api,tests"]);
     }
 }
