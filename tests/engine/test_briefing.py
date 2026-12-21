@@ -854,6 +854,37 @@ def test_a_member_briefing_shows_the_member_architecture(
     assert [layer.name for layer in briefing.layers] == layers
 
 
+def test_a_briefing_names_the_entries_a_project_list_drops(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "style: {forbidden_class_affixes: [Base, Abstract, Impl]}\n",
+            "smelt.yml": "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\nstyle: {forbidden_class_affixes: [Base, Api]}\n",
+            "app/__init__.py": "",
+            "app/things.py": "class AbstractThing:\n    pass\n",
+        },
+    )
+    outcome = check(root)
+    ctx = outcome.context
+    target = resolve_target(ctx, "app/things.py")
+    loaded = load_config(root / "smelt.yml")
+    briefing = build_briefing(ctx, target, outcome.report, loaded=loaded)
+
+    assert outcome.report.violations == []
+    assert briefing.to_json()["dropped_entries"] == [
+        {
+            "key": "style.forbidden_class_affixes",
+            "file": "smelt.yml",
+            "entries": ["Abstract", "Impl"],
+            "base": "base.yml",
+        }
+    ]
+    assert (
+        "Dropped entries: style.forbidden_class_affixes in smelt.yml "
+        "drops Abstract, Impl from base.yml\n"
+    ) in render_briefing(briefing, ctx)
+
+
 def test_a_rule_from_an_installed_base_names_its_package_reference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

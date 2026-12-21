@@ -7,6 +7,18 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt config show` lists every active rule with its effective severity,
+  including rules that are on by default or through a declared policy. YAML
+  comments name the source: `default`, `policy`, `base` or `project`.
+  `--sources` adds the same information as `rule_sources`. An entry that only
+  repeats an inherited severity no longer changes the output. Rules are now
+  sorted by name, after family and `ALL` entries.
+
+- `smelt config show` and `smelt context --verbose` name the inherited entries
+  that a list drops when it replaces the list of a base, and the base they come
+  from. JSON has them as `dropped_entries`. Lists still replace, and
+  `smelt check` reports nothing new.
+
 - `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
   rejected by a direct guard for manual review.
 

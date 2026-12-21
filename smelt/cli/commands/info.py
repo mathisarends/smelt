@@ -4,16 +4,14 @@ import json
 from collections import Counter
 from typing import TYPE_CHECKING
 
-import yaml
-
 from smelt.analysis.context import AnalysisContext
 from smelt.analysis.files import FileIndex
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
 from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
-from smelt.config.models import TEST_PARAMETERS
 from smelt.diagnostics.violation import Category
 from smelt.engine.check import CheckOptions, run_check
+from smelt.engine.effective_policy import dump_yaml, effective_policy
 from smelt.engine.rule_selection import rule_meta
 from smelt.engine.rule_settings import (
     RuleSettings,
@@ -198,16 +196,11 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         if explained is exc:
             raise
         raise explained from exc
-    config = loaded.config
-    base = config.workspace_base
-    data = (base or config).model_dump(
-        mode="json",
-        by_alias=True,
-        exclude={"members": True, "tests": set(TEST_PARAMETERS)},
-        exclude_none=base is not None,
-        exclude_unset=base is not None,
-    )
+    policy = effective_policy(settings)
+    data = dict(policy.config)
+    text = policy.to_yaml()
     if args.sources:
+        config = loaded.config
         data = {
             "config": data,
             "sources": [path.as_posix() for path in loaded.inputs],
@@ -215,6 +208,10 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 key: source for key, source in loaded.origins.items() if "[" not in key
             },
             "rule_selectors": settings.selector_rules,
+            "rule_sources": {
+                name: origin.to_json() for name, origin in policy.rule_sources.items()
+            },
+            "dropped_entries": [item.to_json() for item in policy.dropped_entries],
         }
         if config.project.workspace == "uv":
             data["workspace_members"] = {
@@ -223,11 +220,12 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             }
         if loaded.warnings:
             data["warnings"] = [str(issue) for issue in loaded.warnings]
+        text = dump_yaml(data)
     if args.format == "json":
         console.print(json.dumps(data, indent=2))
     else:
         console.print(f"# resolved from {loaded.path.as_posix()}")
-        console.print(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), end="")
+        console.print(text, end="")
     return EXIT_OK
 
 

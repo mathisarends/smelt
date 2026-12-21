@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from operator import attrgetter
 from typing import TYPE_CHECKING, Literal
 
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
@@ -71,6 +72,20 @@ type RuleState = Literal["on", "scoped", "off", "needs policy"]
 class RuleStatus:
     state: RuleState
     severity: str | None = None
+
+
+type ActivationSource = Literal["default", "policy", "base", "project"]
+
+
+@dataclass(frozen=True, slots=True)
+class RuleOrigin:
+    source: ActivationSource
+    key: str | None = None
+    file: str | None = None
+
+    def to_json(self) -> dict[str, str]:
+        fields = {"source": self.source, "key": self.key, "file": self.file}
+        return {name: value for name, value in fields.items() if value is not None}
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +159,7 @@ class RuleSettings:
         self._add_root_layers(pending)
         self._packages = self._package_entries(pending)
         self._members = self._member_entries(pending)
+        self._scoped_names = self._scoped_rule_names()
         self._enablements = self._declared_enablements()
         self._implied = _root_enablements(self._enablements)
         self._implied_packages = self._package_enablements()
@@ -205,6 +221,23 @@ class RuleSettings:
         if getattr(rule, "enabled_by_default", False):
             return "by default"
         return ""
+
+    def origin(self, rule: RuleContract) -> RuleOrigin | None:
+        default = bool(getattr(rule, "enabled_by_default", False))
+        by_policy = not default and self._activated_by_policy(rule)
+        value = rule.default_severity.value if default or by_policy else None
+        winner = None
+        for layer in self._layers:
+            if (setting := layer.get(rule.code)) is not None:
+                updated = setting.apply(value)
+                if updated != value:
+                    winner = setting
+                value = updated
+        if winner is not None:
+            return self._entry_origin(winner.location, winner.source)
+        if default:
+            return RuleOrigin("default")
+        return self._policy_origin(rule) if by_policy else None
 
     def has_package_activation(self, code: str) -> bool:
         return any(
@@ -485,6 +518,55 @@ class RuleSettings:
                 return source
         return None
 
+    def _policy_origin(self, rule: RuleContract) -> RuleOrigin:
+        key = self._policy_key(rule)
+        if key is not None:
+            source = self.loaded.source_for(key)
+            return RuleOrigin("policy", key, self.loaded.display_source(source))
+        entry = f"rules.{rule.name}"
+        if entry in self.loaded.origins:
+            return self._entry_origin(entry, self.loaded.source_for(entry))
+        return RuleOrigin("policy")
+
+    def _entry_origin(self, key: str, source: str | None) -> RuleOrigin:
+        project = source is None or source == self.loaded.path.as_posix()
+        return RuleOrigin(
+            "project" if project else "base", key, self.loaded.display_source(source)
+        )
+
+    def _policy_key(self, rule: RuleContract) -> str | None:
+        activation = getattr(rule, "activation", None)
+        if activation is None:
+            return None
+        if (option := activation.option) is not None:
+            if activation.accept(getattr(self.config.structure, option)):
+                key = f"style.{option}"
+                return key if key in self.loaded.origins else None
+            return next(
+                (
+                    f"{contract.style_location or f'overrides.{name}'}.{option}"
+                    for name, contract in self.config.structure.contracts.items()
+                    if activation.accept(getattr(contract, option))
+                ),
+                None,
+            )
+        scopes = [
+            ("", self.config),
+            *(
+                (scope.location.removesuffix("architecture"), scope.config)
+                for scope in architecture_scopes(self.config)[1:]
+            ),
+        ]
+        return next(
+            (
+                f"{prefix}{key}"
+                for prefix, config in scopes
+                for key in activation.keys
+                if f"{prefix}{key}" in self.loaded.origins and attrgetter(key)(config)
+            ),
+            None,
+        )
+
     def _target_settings(
         self,
         code: str,
@@ -515,16 +597,17 @@ class RuleSettings:
                     if (setting := settings[contract.name].get(code)) is not None:
                         yield setting
 
-    def _declared_enablements(
-        self,
-    ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
-        named = {
+    def _scoped_rule_names(self) -> set[str]:
+        return {
             code
             for layer in (*self._members.values(), *self._packages.values())
             for code, setting in layer.items()
             if not setting.broad or setting.value == "off"
         }
-        root = self.config.workspace_base or self.config
+
+    def _declared_enablements(
+        self,
+    ) -> list[tuple[RuleContract, tuple[tuple[str, ...], ...]]]:
         result: list[tuple[RuleContract, tuple[tuple[str, ...], ...]]] = []
         for rule in self.rules.rules:
             activation = getattr(rule, "activation", None)
@@ -535,17 +618,10 @@ class RuleSettings:
                 or self._apply_layers(rule.code, None) is not None
             ):
                 continue
-            option = activation.option
-            accept = activation.accept or (lambda value: value is not None)
-            root_declares_policy = (
-                activation.matches(root)
-                if option is None
-                else accept(getattr(root.structure, option))
-            )
-            if rule.code in named and not root_declares_policy:
-                continue
-            if root_declares_policy or activation.required or option is None:
+            if self._activated_by_policy(rule):
                 result.append((rule, (_ROOT_RULES,)))
+                continue
+            if rule.code in self._scoped_names:
                 continue
             result.append(
                 (
@@ -553,11 +629,29 @@ class RuleSettings:
                     tuple(
                         ("overrides", name, "rules")
                         for name, contract in self.config.structure.contracts.items()
-                        if accept(getattr(contract, option))
+                        if activation.accept(getattr(contract, activation.option))
                     ),
                 )
             )
         return result
+
+    def _activated_by_policy(self, rule: RuleContract) -> bool:
+        activation = getattr(rule, "activation", None)
+        if activation is None or not any(
+            activation.matches(policy) for policy in self._policies
+        ):
+            return False
+        root = self.config.workspace_base or self.config
+        option = activation.option
+        if (
+            activation.matches(root)
+            if option is None
+            else activation.accept(getattr(root.structure, option))
+        ):
+            return True
+        return rule.code not in self._scoped_names and (
+            activation.required or option is None
+        )
 
     def _validate_policies(self) -> None:
         issues = []

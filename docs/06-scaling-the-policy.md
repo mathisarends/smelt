@@ -67,7 +67,8 @@ extends: [pkg:house_policy/base.yml, ../smelt.base.yml]
 ```
 
 Bases apply in order, mappings merge, lists replace. `smelt config show
---sources` shows where each value came from. See
+--sources` shows where each value came from and which inherited entries a list
+drops. See
 [shared local policy](configuration.md#shared-local-policy) and
 [policy from an installed package](configuration.md#policy-from-an-installed-package).
 
