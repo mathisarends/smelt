@@ -76,7 +76,7 @@ def test_keyword_contracts_exempt_only_the_resolved_declarations(
                     rules: {pydantic/prefer-model: hint}
                 """,
             "app/__init__.py": "",
-            "app/inputs/__init__.py": "",
+            "app/inputs/__init__.py": "from pydantic import BaseModel\n",
             "app/inputs/options.py": """\
                 from typing import TypedDict, Unpack
                 class RunOptions(TypedDict, total=False):
@@ -119,6 +119,7 @@ def test_uncertain_or_non_keyword_uses_do_not_exempt_declarations(
                 from typing import TypedDict
                 class Options(TypedDict): ...
                 """,
+            "app/validation.py": "import pydantic\n",
             "app/other.py": """\
                 from app import Options
                 from typing import Unpack
@@ -153,6 +154,8 @@ def test_workspace_keeps_same_named_contracts_separate(tmp_path: Path) -> None:
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
+            "packages/core/src/core/validation.py": "import pydantic\n",
+            "services/api/src/api/validation.py": "import pydantic\n",
             "packages/core/src/core/model.py": """\
                 from typing import TypedDict
                 class Options(TypedDict): ...
@@ -176,4 +179,97 @@ def test_workspace_keeps_same_named_contracts_separate(tmp_path: Path) -> None:
     assert codes_at(violations(root, selected)) == [
         ("pydantic/prefer-model", "packages/core/src/core/model.py", 2),
         ("pydantic/prefer-model", "services/api/src/api/model.py", 2),
+    ]
+
+
+def test_packages_without_pydantic_imports_keep_typed_dicts(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app, tools]}
+                rules: {pydantic/prefer-model: error}
+                """,
+            "app/__init__.py": "",
+            "app/models.py": """\
+                from typing import TypedDict
+                class Payload(TypedDict):
+                    name: str
+                """,
+            "app/validation.py": "import pydantic.dataclasses\n",
+            "tools/__init__.py": "",
+            "tools/recipe.py": """\
+                from typing import TypedDict
+                class Counts(TypedDict):
+                    positive: int
+                """,
+        },
+    )
+    assert codes_at(violations(root)) == [
+        ("pydantic/prefer-model", "app/models.py", 2),
+    ]
+
+
+def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app]}
+                rules: {pydantic/prefer-model: error}
+                """,
+            "app/__init__.py": "from pydantic import BaseModel\n",
+            "app/recipe.py": """\
+                from dataclasses import dataclass
+                from typing import TypedDict
+
+
+                @dataclass(frozen=True, slots=True)
+                class ClipCounts:
+                    positive: int
+                    negative: int
+
+
+                class _ClipFields(TypedDict):
+                    positive: int
+                    negative: int
+
+
+                def counts(clips: _ClipFields) -> ClipCounts:
+                    return ClipCounts(**clips)
+                """,
+            "app/open.py": """\
+                from typing import TypedDict
+
+
+                class Extra(TypedDict):
+                    name: str
+
+
+                def forward(**options): ...
+
+
+                def send(extra: Extra) -> None:
+                    forward(**extra)
+                """,
+            "app/plain.py": """\
+                from typing import TypedDict
+
+
+                class Summary(TypedDict):
+                    total: int
+
+
+                def total(summary: Summary) -> int:
+                    return summary["total"]
+                """,
+        },
+    )
+    assert codes_at(violations(root)) == [
+        ("pydantic/prefer-model", "app/open.py", 4),
+        ("pydantic/prefer-model", "app/plain.py", 4),
     ]

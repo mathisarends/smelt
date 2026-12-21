@@ -1,31 +1,99 @@
-//! Review TypedDict declarations unless a keyword parameter requires the mapping.
+//! Review TypedDict declarations in packages that import Pydantic, unless a keyword
+//! contract requires the mapping.
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, direct_import_bindings, qualified_name, typing_name,
     unshadowed_bindings,
 };
+use crate::checker::analysis::imports::ImportIndex;
 use crate::checker::analysis::nodes::{parse_eval, walk_statements};
 use crate::checker::analysis::records::TYPED_DICTS;
 use crate::checker::files::SourceFile;
+use crate::checker::rules::structure::keyword_contracts::keyed_types;
 use crate::checker::rules::structure::{StructureContext, StructureFinding};
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::{Expr, Stmt};
-use ruff_text_size::Ranged;
+use ruff_text_size::{Ranged, TextSize};
 use serde_json::json;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
+
+/// A TypedDict declared at the top level of a module.
+struct Declaration<'a> {
+    source: usize,
+    name: &'a str,
+    start: TextSize,
+    kind: &'static str,
+    /// Whether the module binds the name once, so that a contract can only mean this one.
+    single: bool,
+}
 
 pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let declared: Vec<Declaration<'_>> = context
+        .sources
+        .par_iter()
+        .enumerate()
+        .flat_map_iter(|(source, (_, parsed))| declarations(source, parsed))
+        .collect();
+    let pydantic = pydantic_packages(context, &declared);
+    let declared: Vec<Declaration<'_>> = declared
+        .into_iter()
+        .filter(|item| pydantic.contains(top_level(&context.sources[item.source].0.module)))
+        .collect();
+    if declared.is_empty() {
+        return Vec::new();
+    }
     // Consumers outside a package override still constrain its declarations.
+    let definitions = context.definitions();
     let contracts: HashSet<String> = context
         .sources
         .par_iter()
-        .flat_map_iter(|(file, parsed)| keyword_contracts(file, parsed))
+        .enumerate()
+        .flat_map_iter(|(module, (file, parsed))| {
+            let mut found = keyword_contracts(file, parsed);
+            found.extend(keyed_types(definitions, module, parsed));
+            found
+        })
         .collect();
-    context
-        .sources
-        .par_iter()
-        .flat_map_iter(|(file, parsed)| declarations(file, parsed, &contracts))
+    declared
+        .into_iter()
+        .filter(|item| {
+            let module = &context.sources[item.source].0.module;
+            !(item.single && contracts.contains(&format!("{module}.{}", item.name)))
+        })
+        .map(|item| finding(context, &item))
         .collect()
+}
+
+/// The top-level packages with a declaration whose sources import Pydantic.
+fn pydantic_packages<'a>(
+    context: &StructureContext<'a>,
+    declared: &[Declaration<'_>],
+) -> BTreeSet<&'a str> {
+    let candidates: BTreeSet<&str> = declared
+        .iter()
+        .map(|item| top_level(&context.sources[item.source].0.module))
+        .collect();
+    candidates
+        .into_iter()
+        .filter(|package| {
+            let sources: Vec<_> = context
+                .sources
+                .iter()
+                .copied()
+                .filter(|(file, _)| top_level(&file.module) == *package)
+                .collect();
+            ImportIndex::imports_external(
+                context.files,
+                &context.project.root_packages,
+                &sources,
+                "pydantic",
+            )
+        })
+        .collect()
+}
+
+fn top_level(module: &str) -> &str {
+    module.split('.').next().unwrap_or(module)
 }
 
 fn keyword_contracts(file: &SourceFile, parsed: &ParsedSource) -> Vec<String> {
@@ -77,11 +145,7 @@ fn keyword_contracts(file: &SourceFile, parsed: &ParsedSource) -> Vec<String> {
         .collect()
 }
 
-fn declarations(
-    file: &SourceFile,
-    parsed: &ParsedSource,
-    contracts: &HashSet<String>,
-) -> Vec<StructureFinding> {
+fn declarations(source: usize, parsed: &ParsedSource) -> Vec<Declaration<'_>> {
     let module = parsed.module();
     let bindings = unshadowed_bindings(&parsed.text.text, module, &[]);
     let typed_dict = |expr: &Expr| {
@@ -108,19 +172,28 @@ fn declarations(
             }
             _ => continue,
         };
-        if contracts.contains(&format!("{}.{name}", file.module)) && counts.get(name) == 1 {
-            continue;
-        }
-        let (line, column) = parsed.text.position(usize::from(start));
-        found.push(StructureFinding {
-            message: format!("{name} declares a TypedDict in a package that prefers Pydantic models"),
-            path: file.path.clone(),
-            position: Some((line, column + 1)),
-            source_module: Some(file.module.clone()),
-            expected: json!({"name": name, "kind": kind}),
-            hint: "Use the project's Pydantic model base when input needs validation. Preserve mapping contracts required by callers.".to_owned(),
-            ..StructureFinding::default()
+        found.push(Declaration {
+            source,
+            name,
+            start,
+            kind,
+            single: counts.get(name) == 1,
         });
     }
     found
+}
+
+fn finding(context: &StructureContext<'_>, item: &Declaration<'_>) -> StructureFinding {
+    let (file, parsed) = context.sources[item.source];
+    let name = item.name;
+    let (line, column) = parsed.text.position(usize::from(item.start));
+    StructureFinding {
+        message: format!("{name} declares a TypedDict in a package that prefers Pydantic models"),
+        path: file.path.clone(),
+        position: Some((line, column + 1)),
+        source_module: Some(file.module.clone()),
+        expected: json!({"name": name, "kind": item.kind}),
+        hint: "Use the project's Pydantic model base when input needs validation. Preserve mapping contracts required by callers.".to_owned(),
+        ..StructureFinding::default()
+    }
 }

@@ -309,6 +309,7 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
                 def payload(details):
                     return {**(details if details else {})}
                 """,
+            "app/validation.py": "import pydantic\n",
         },
     )
     monkeypatch.syspath_prepend(str(_POLICIES))
