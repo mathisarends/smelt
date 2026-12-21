@@ -13,6 +13,7 @@ pub(super) enum Receiver {
 pub(super) struct Scope<'a> {
     /// The first parameter of a method, such as `self` or `cls`.
     pub receiver: Option<(&'a str, Receiver)>,
+    stable_parameters: HashSet<&'a str>,
     keywords: Option<&'a Parameter>,
     annotations: HashMap<&'a str, &'a Expr>,
     /// The only value assigned to a local variable.
@@ -35,6 +36,11 @@ impl<'a> Scope<'a> {
                 Some((item.parameter.name.as_str(), annotation))
             })
             .collect();
+        let stable_parameters = annotations
+            .keys()
+            .copied()
+            .filter(|name| counts.get(name) == 1)
+            .collect();
         annotations.extend(locals.annotations);
         // A local import is followed like any other; the function's own name is bound outside.
         let bound = counts
@@ -46,6 +52,7 @@ impl<'a> Scope<'a> {
                 .next()
                 .map(|first| first.parameter.name.as_str())
                 .zip(receiver),
+            stable_parameters,
             keywords: parameters.kwarg.as_deref(),
             annotations,
             values: locals
@@ -65,6 +72,11 @@ impl<'a> Scope<'a> {
     pub fn keywords(&self, name: &str) -> Option<&'a Parameter> {
         self.keywords
             .filter(|parameter| parameter.name.as_str() == name)
+    }
+
+    pub fn parameter_type(&self, name: &str) -> Option<&'a Expr> {
+        self.stable_parameters.get(name)?;
+        self.annotation(name)
     }
 
     pub fn annotation(&self, name: &str) -> Option<&'a Expr> {

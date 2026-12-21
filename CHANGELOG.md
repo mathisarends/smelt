@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `typing/implicit-keyword-contract` follows methods on parameters annotated
+  with project classes or `fastapi_canon.Inject[T]`.
+
 ## [0.31.0] - 2026-12-21
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-030-to-031) before
