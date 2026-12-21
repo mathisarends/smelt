@@ -1,4 +1,4 @@
-"""Time `smelt check` end to end on the repository and on synthetic projects.
+"""Time Smelt end to end on the repository and on synthetic projects.
 
 Each workload runs a fixed number of times per installation, rotating the
 order. The synthetic project has layered packages, cross-module imports and
@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 from benchmark_installs import git, install, isolated_env
-from benchmark_latency import PARAMETER_GROUPS, report, revisions, sample_order
+from benchmark_latency import CONTEXT, PARAMETER_GROUPS, report, revisions, sample_order
 
 _LAYERS = ("config", "model", "analysis", "rules", "engine", "cli")
 _CONFIG = """\
@@ -258,13 +258,13 @@ def verify_parameter_groups(smelt: Path, root: Path) -> None:
         )
 
 
-def run_check(
+def run_command(
     smelt: Path, cwd: Path, args: list[str], *, env: dict[str, str]
 ) -> tuple[float, str]:
-    """The seconds one check took, and its stderr."""
+    """The seconds one command took, and its stderr."""
     start = time.perf_counter()
     completed = subprocess.run(  # noqa: S603 - the installation under measurement
-        [str(smelt), "check", *args],
+        [str(smelt), *args],
         cwd=cwd,
         env=env,
         capture_output=True,
@@ -274,7 +274,7 @@ def run_check(
     # Findings exit 1; anything else is a broken workload, not a timing.
     if completed.returncode not in (0, 1):
         output = (completed.stdout + completed.stderr).decode(errors="replace")
-        raise RuntimeError(f"{smelt} check {args} failed in {cwd}:\n{output}")
+        raise RuntimeError(f"{smelt} {args} failed in {cwd}:\n{output}")
     return elapsed, completed.stderr.decode(errors="replace")
 
 
@@ -297,14 +297,16 @@ def workloads(
     return {
         "self: strict full check": (
             self_roots,
-            ["--strict-coverage", "--fail-on", "warning"],
+            ["check", "--strict-coverage", "--fail-on", "warning"],
             False,
         ),
-        "synthetic: full check": (corpora, [], False),
+        "synthetic: full check": (corpora, ["check"], False),
+        CONTEXT: (corpora, ["context", "corpus/engine/module_planned.py"], False),
         # Text output of one selected rule is the Python rule view; time the check.
         PARAMETER_GROUPS: (
             parameter_groups,
             [
+                "check",
                 "--select",
                 "complexity/duplicate-parameter-group",
                 "--show-hints",
@@ -313,8 +315,12 @@ def workloads(
             ],
             False,
         ),
-        "synthetic: staged edit": (corpora, ["--staged"], True),
-        "synthetic: changed edit": (corpora, ["--changed", "--base", "HEAD"], True),
+        "synthetic: staged edit": (corpora, ["check", "--staged"], True),
+        "synthetic: changed edit": (
+            corpora,
+            ["check", "--changed", "--base", "HEAD"],
+            True,
+        ),
     }
 
 
@@ -346,13 +352,13 @@ def benchmark(
                     if "--staged" in args:
                         git(corpus, "add", "--", str(edited.relative_to(corpus)))
             for name in sample_order(list(smelts), i):
-                elapsed, _ = run_check(smelts[name], roots[name], args, env=env)
+                elapsed, _ = run_command(smelts[name], roots[name], args, env=env)
                 if i:
                     samples[name].append(elapsed)
                 sys.stdout.write(f"{workload}, {name}, sample {i}: {elapsed:.3f}s\n")
                 sys.stdout.flush()
         profiles[workload] = {
-            name: run_check(smelts[name], roots[name], args, env=profiled)[1]
+            name: run_command(smelts[name], roots[name], args, env=profiled)[1]
             for name in smelts
         }
         if edits:

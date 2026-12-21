@@ -111,7 +111,7 @@ def build_guide(
 ) -> Guide:
     ctx, _ = governing_view(ctx, target)
     info = target_info(ctx.model, target)
-    settings = settings or RuleSettings(build_rule_set(loaded), loaded)
+    settings = settings or RuleSettings(build_rule_set(loaded, lazy=True), loaded)
     rules = settings.rules
     if target.document is not None:
         document_rules = [
@@ -272,7 +272,7 @@ def _entries(
                 instruction=instruction,
                 tests=test_file or _scope(rule) == "test",
                 before_edit=document is not None
-                or rule.explain().before_edit
+                or rule.before_edit
                 or (test_file and _scope(rule) != "test"),
             )
         )

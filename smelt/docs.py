@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 SCHEMA_FILE = "smelt.schema.json"
 DOCS_DIR = "docs/rules"
 INTEGRATIONS_DIR = "docs/integrations"
+_ROOT = Path(__file__).resolve().parent.parent
 
 
 def check_generated_files(
@@ -83,6 +84,7 @@ def _generated_files() -> dict[str, str]:
         files[f"{DOCS_DIR}/{rule.code}.md"] = _rule_page(rule)
     files.update(_integration_pages(rules))
     files["README.pypi.md"] = _pypi_readme()
+    files["smelt/__init__.py"] = f'__version__ = "{_project_version()}"\n'
     return files
 
 
@@ -139,18 +141,21 @@ def _integration_pages(rules: list[RuleContract]) -> dict[str, str]:
 
 
 def _pypi_readme() -> str:
-    root = Path(__file__).resolve().parent.parent
-    content = (root / "README.md").read_text(encoding="utf-8")
-    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))[
-        "project"
-    ]["version"]
-    release = DOCS_BASE_URL.removesuffix("/main/docs/rules") + f"/v{version}/"
+    content = (_ROOT / "README.md").read_text(encoding="utf-8")
+    release = (
+        DOCS_BASE_URL.removesuffix("/main/docs/rules") + f"/v{_project_version()}/"
+    )
 
     def target(match: re.Match[str]) -> str:
         original = match.group()
         return original if original.startswith("#") else urljoin(release, original)
 
     return re.sub(r"(?<=\]\()[^()\s]+(?=\))", target, content)
+
+
+def _project_version() -> str:
+    manifest = (_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    return str(tomllib.loads(manifest)["project"]["version"])
 
 
 def _rule_page(rule: RuleContract) -> str:

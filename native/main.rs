@@ -75,6 +75,9 @@ fn direct(python: &Path, arguments: &[OsString]) -> io::Result<i32> {
     // than a same-named package in the directory being checked.
     command.args(["-P", "-m", "smelt"]).args(arguments);
     command.env("SMELT_NATIVE_CLIENT", env::current_exe()?);
+    // Pydantic would search every installed distribution for plugins and load
+    // them; Smelt runs no code from the environment it is installed in.
+    command.env("PYDANTIC_DISABLE_PLUGINS", "__all__");
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;

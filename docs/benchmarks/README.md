@@ -26,6 +26,7 @@ relative comparisons. A comparison fails only when the increase exceeds
 | --- | ---: |
 | Strict self-check, including after a test edit | 500 ms |
 | Full check of 1,000 modules and their tests | 350 ms |
+| `smelt context` for a planned module of the same project | 800 ms |
 | Staged or changed edit of the same project | 600 ms |
 | Overlapping parameter groups | 250 ms |
 | Complete hook chain after a test, rule or core edit | 1,400 ms |

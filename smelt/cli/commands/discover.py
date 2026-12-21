@@ -5,13 +5,11 @@ from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import AnalysisError
 from smelt.cli.support import EXIT_OK, CliError, Console, load_project_config
-from smelt.config import ConfigError
+from smelt.config.errors import ConfigError
 from smelt.engine.briefing import TargetError, build_briefing
-from smelt.engine.briefing_text import render_briefing
-from smelt.engine.check import CheckOptions, relative_scope, run_check
 from smelt.engine.guide import build_guide, render_guides, resolve_guide_target
 from smelt.engine.native_core import project_context
-from smelt.engine.paths import missing_paths
+from smelt.engine.paths import missing_paths, relative_scope
 from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 
@@ -39,7 +37,7 @@ def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise loaded.explain_error(ConfigError(issues, loaded.path.name))
     targets = [_resolve(ctx, cwd, raw) for raw in args.targets or [None]]
     if args.guide or (args.format == "text" and not args.verbose):
-        settings = RuleSettings(build_rule_set(loaded), loaded)
+        settings = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
         guides = [
             build_guide(ctx, target, loaded, settings=settings) for target in targets
         ]
@@ -53,6 +51,14 @@ def context(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 console.print(f"Configuration warning: {warning}")
             console.print(render_guides(guides, full=args.guide), end="")
         return EXIT_OK
+    from smelt.engine.briefing_text import (  # noqa: PLC0415 -- The default guide prints no architecture briefing.
+        render_briefing,
+    )
+    from smelt.engine.check import (  # noqa: PLC0415 -- The default guide checks nothing.
+        CheckOptions,
+        run_check,
+    )
+
     error = None
     report = None
     try:

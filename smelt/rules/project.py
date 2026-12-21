@@ -62,6 +62,18 @@ class ProjectRule:
             before_edit=True,
         )
 
+    @property
+    def summary(self) -> str:
+        return self.doc.summary
+
+    @property
+    def before_edit(self) -> bool:
+        return self.doc.before_edit
+
+    @property
+    def config(self) -> tuple[str, ...]:
+        return self.doc.config
+
     def explain(self) -> RuleDoc:
         return self.doc
 

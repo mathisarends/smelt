@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from pydantic import TypeAdapter
+from pydantic import ConfigDict, TypeAdapter
 
 from smelt.analysis import native
 from smelt.analysis.context import AnalysisContext
@@ -14,7 +14,6 @@ from smelt.analysis.coverage import CoverageIndex
 from smelt.analysis.errors import AnalysisError
 from smelt.analysis.files import FileIndex
 from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.violation import Violation
 from smelt.engine.analysis import Analysis
 from smelt.engine.coverage import effective_coverage
@@ -25,8 +24,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.config.loader import LoadedConfig
+    from smelt.diagnostics.debt import Debt
 
-_VIOLATIONS_ADAPTER = TypeAdapter(list[Violation])
+_VIOLATIONS_ADAPTER = TypeAdapter(list[Violation], config=ConfigDict(defer_build=True))
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +121,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         for entry in facts["contracts"]
     ]
     analysis = Analysis(
-        _VIOLATIONS_ADAPTER.validate_python(data["violations"]),
+        _violations(data["violations"]),
         data["suppressed"],
         data["ignored"],
         effective_coverage(
@@ -155,11 +155,19 @@ def _config_error(error: dict[str, Any]) -> ConfigError:
 def _known(findings: list[dict[str, object]] | None) -> Debt | None:
     if findings is None:
         return None
+    from smelt.diagnostics.debt import (  # noqa: PLC0415 -- Only comparisons with a baseline need debt documents.
+        Debt,
+    )
+
     lines = [str(finding.pop("snippet")) for finding in findings]
-    violations = _VIOLATIONS_ADAPTER.validate_python(findings)
+    violations = _violations(findings)
     by_identity = {
         id(violation): line for violation, line in zip(violations, lines, strict=True)
     }
     return Debt.from_violations(
         violations, lambda violation: by_identity[id(violation)]
     )
+
+
+def _violations(findings: list[dict[str, object]]) -> list[Violation]:
+    return _VIOLATIONS_ADAPTER.validate_python(findings) if findings else []

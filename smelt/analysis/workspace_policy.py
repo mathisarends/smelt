@@ -4,9 +4,6 @@ import tomllib
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
-from packaging.requirements import InvalidRequirement, Requirement
-from packaging.utils import canonicalize_name
-
 from smelt.analysis.errors import AnalysisError
 from smelt.config.workspace import member_directories
 
@@ -47,6 +44,11 @@ class WorkspaceIndex:
 
     @cached_property
     def dependencies(self) -> dict[str, frozenset[str]]:
+        from packaging.requirements import (  # noqa: PLC0415 -- Member lookups do not parse requirements.
+            InvalidRequirement,
+            Requirement,
+        )
+
         names = self._project_names()
         root_sources = _sources(self.metadata.get(".", {}))
         declared: dict[str, frozenset[str]] = {}
@@ -62,7 +64,7 @@ class WorkspaceIndex:
             targets: set[str] = set()
             for dependency in dependencies:
                 try:
-                    name = canonicalize_name(Requirement(dependency).name)
+                    name = _canonical_name(Requirement(dependency).name)
                 except InvalidRequirement as exc:
                     raise AnalysisError(
                         f"{path}/pyproject.toml: invalid dependency {dependency!r}: {exc}"
@@ -92,7 +94,7 @@ class WorkspaceIndex:
             project = data.get("project", {})
             name = project.get("name") if isinstance(project, dict) else None
             if isinstance(name, str):
-                normalized = canonicalize_name(name)
+                normalized = _canonical_name(name)
                 if normalized in names:
                     raise AnalysisError(
                         f'duplicate workspace project name "{name}" in {names[normalized]} and {path}'
@@ -112,13 +114,21 @@ class WorkspaceIndex:
             ) from exc
 
 
+def _canonical_name(name: str) -> str:
+    from packaging.utils import (  # noqa: PLC0415 -- Member lookups do not compare project names.
+        canonicalize_name,
+    )
+
+    return canonicalize_name(name)
+
+
 def _sources(data: dict[str, Any]) -> dict[str, Any]:
     for key in ("tool", "uv", "sources"):
         value = data.get(key, {})
         if not isinstance(value, dict):
             return {}
         data = value
-    return {canonicalize_name(name): value for name, value in data.items()}
+    return {_canonical_name(name): value for name, value in data.items()}
 
 
 def _requirements(project: dict[str, Any], path: str) -> list[str] | None:

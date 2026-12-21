@@ -45,6 +45,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   with `**` to a project callee with declared parameters, which
   `typing/implicit-keyword-contract` requires. Projects without Pydantic can
   remove their `ignore` entries for the rule.
+- `smelt context` starts faster. It reads fixed instructions from the rule
+  catalog instead of importing every rule, and loads the check engine only for
+  `--verbose` and the JSON briefing. In a project with three modules it reads
+  243 instead of 412 Python files and takes about a quarter less time.
+  `--help` no longer loads the configuration libraries. Output is unchanged.
+- Commands that run in Python no longer load Pydantic plugins installed in the
+  same environment. Such a plugin could print into a report or stop a command.
 
 - Repeated `--select` and `--ignore` flags of `smelt check` add up to one list.
   Before, only the last flag counted, so `--select A --select B` left out A

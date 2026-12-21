@@ -8,11 +8,13 @@ import sys
 from pathlib import Path
 
 import smelt.rules
-from smelt.analysis.context import Index
+from smelt.analysis.context import AnalysisContext, Index
+from smelt.config import load_config
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.rules.base import Rule, RuleContract
+from smelt.rules.base import GuideTarget, Rule, RuleContract
 from smelt.rules.registry import build_rule_set
+from tests.helpers import write_project
 
 _RETIRED_QUALIFIERS = ("no-", "unnecessary-", "review-", "require-", "check-")
 
@@ -90,12 +92,44 @@ def test_lazy_selection_preserves_catalog_metadata() -> None:
             "import_roots",
             "enabled_by_default",
             "activation",
+            "summary",
+            "config",
+            "before_edit",
         ):
             assert getattr(rule, attribute) == getattr(original, attribute)
         assert rule.explain() == original.explain()
 
 
-def test_member_check_does_not_import_inactive_test_rules(tmp_path: Path) -> None:
+def test_lazy_rules_give_the_instructions_of_their_implementations(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 3
+                project: {root_packages: [app]}
+                style: {docstrings: interfaces, comments: forbid}
+                rules: {complexity/excess-positional-parameters: {severity: warning, max: 2}}
+                """,
+            "app/__init__.py": "",
+            "app/service.py": "",
+        },
+    )
+    ctx = AnalysisContext(tmp_path, load_config(tmp_path / "smelt.yml").config)
+    target = GuideTarget("app.service", "app/service.py")
+    eager, lazy = (
+        {rule.code: rule.guide(ctx, target) for rule in rules.rules}
+        for rules in (build_rule_set(), build_rule_set(lazy=True))
+    )
+
+    assert lazy == eager
+    assert "at most 2 positional" in str(
+        lazy["complexity/excess-positional-parameters"]
+    )
+
+
+def test_a_check_imports_no_rule_implementation(tmp_path: Path) -> None:
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("def helper(): pass\n")
     (tmp_path / "smelt.yml").write_text(
@@ -105,7 +139,8 @@ def test_member_check_does_not_import_inactive_test_rules(tmp_path: Path) -> Non
 import sys
 from smelt.cli import main
 assert main(['check']) == 0
-assert 'smelt.rules.structure.members' in sys.modules
+assert 'smelt.rules.registry' in sys.modules
+assert 'smelt.rules.structure.members' not in sys.modules
 assert 'smelt.rules.testing.awaits' not in sys.modules
 """
     completed = subprocess.run(  # noqa: S603 - fixed Python regression script

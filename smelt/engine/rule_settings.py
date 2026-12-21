@@ -114,7 +114,7 @@ def rule_usage(rule: RuleContract) -> RuleUsage:
         enable = f"rules: {{{rule.name}: {severity}}}"
     if getattr(rule, "enabled_by_default", False):
         enable = f"on by default; turn it off with rules: {{{rule.name}: off}}"
-    options.extend(key for key in rule.explain().config if key != "rules")
+    options.extend(key for key in rule.config if key != "rules")
     activation = getattr(rule, "activation", None)
     requires = activation.description if activation and activation.required else None
     return RuleUsage(enable, tuple(options), requires)
@@ -512,7 +512,7 @@ class RuleSettings:
                 )
 
     def _policy_source(self, rule: RuleContract) -> str | None:
-        for pattern in rule.explain().config:
+        for pattern in rule.config:
             key = pattern.split("<", maxsplit=1)[0].rstrip(".")
             if (source := self.loaded.source_for(key)) is not None:
                 return source
