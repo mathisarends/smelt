@@ -19,17 +19,18 @@ smelt init --schema-file
 editor schema. The relevant part of `smelt.yml` looks like this.
 
 ```yaml
-version: 3
+version: 4
 
 project:
   source_roots: [src]
   test_roots: [tests]
 
 architecture:
+  default_third_party: allow
   layers:
-    domain: {path: domain, may_depend_on: []}
-    application: {path: application, may_depend_on: [domain]}
-    infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
+    domain: {root_path: domain, may_depend_on: []}
+    application: {root_path: application, may_depend_on: [domain]}
+    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
 ```
 
 The layer declarations activate `architecture/forbidden-layer-dependency`.
@@ -37,7 +38,7 @@ An empty `may_depend_on` list keeps the domain independent of other layers.
 
 ## Add conventions
 
-Change `tests.layout` from `none` to `mirror` to check where tests live, and
+Set `tests.layout` to `mirror` to check where tests live, and
 add a `rules` section with a preference for how the code handles falsy values:
 
 ```yaml

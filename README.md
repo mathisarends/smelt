@@ -18,14 +18,14 @@ a finding that says what broke and how to fix it.
 Application code must not depend on infrastructure. Use a port.
 ```
 
-**The same rule in `smelt.yml`:**
+**The same rule in a version 4 `smelt.yml`:**
 
 ```yaml
 architecture:
   layers:
-    domain: {path: domain, may_depend_on: []}
-    application: {path: application, may_depend_on: [domain]}
-    infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
+    domain: {root_path: domain, may_depend_on: []}
+    application: {root_path: application, may_depend_on: [domain]}
+    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
 ```
 
 **And what an agent sees when it breaks it:**
@@ -68,6 +68,7 @@ Version 3 files still work. For older files, see the [version 3 migration](docs/
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Plan an edit | `smelt context src/shop/application/refunds.py` |
+| Check a Markdown word budget | `smelt context README.md` |
 | Browse rule families | `smelt rules` |
 | Browse library rules | `smelt rules --integrations` |
 | Understand a finding | `smelt explain architecture/forbidden-layer-dependency` |
@@ -88,7 +89,7 @@ repos:
         name: smelt
         entry: smelt check --staged --fail-on warning
         language: python
-        additional_dependencies: [smelt-cli==0.30.0]
+        additional_dependencies: [smelt-cli==0.31.0]
         pass_filenames: false
         always_run: true
         require_serial: true

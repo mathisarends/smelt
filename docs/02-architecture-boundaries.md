@@ -7,13 +7,14 @@ Turn "who may import what" from a diagram into enforced rules.
 ```yaml
 architecture:
   layers:
-    domain: {path: domain, may_depend_on: []}
-    application: {path: application, may_depend_on: [domain]}
-    infrastructure: {path: infrastructure, may_depend_on: [domain, application]}
+    domain: {root_path: domain, may_depend_on: []}
+    application: {root_path: application, may_depend_on: [domain]}
+    infrastructure: {root_path: infrastructure, may_depend_on: [domain, application]}
 ```
 
-Each declared layer activates the dependency check. `path` matches a package segment, so `shop.application.checkout` is in
-`application`. Names are yours; Smelt does not require a DDD layout.
+Each declared layer activates the dependency check. Here, `root_path: application`
+places `shop.application.checkout` in the `application` layer. Choose the
+layer names that fit your project.
 
 ## Fix architecture/forbidden-layer-dependency with a port
 
@@ -46,7 +47,8 @@ architecture:
 architecture:
   layers:
     domain:
-      path: domain
+      root_path: domain
+      may_depend_on: []
       third_party: {default: deny, allow: [pydantic]}
 ```
 
@@ -59,9 +61,16 @@ src/shop/domain/pricing.py:1:8 architecture/forbidden-layer-dependency  domain m
 
 ## Features
 
+For a project organized by feature, use `feature_path` in place of
+`root_path` on each layer. For example, `feature_path: domain` matches
+both `app.features.orders.domain` and `app.features.billing.domain`.
+
 ```yaml
 architecture:
   features: {root: app.features}   # every child package is a feature
+  layers:
+    domain: {feature_path: domain, may_depend_on: []}
+    application: {feature_path: application, may_depend_on: [domain]}
   shared: [app.shared]             # importable everywhere, imports no feature
   cross_feature:
     default: deny
