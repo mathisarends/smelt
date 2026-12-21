@@ -339,12 +339,37 @@ keys. Other packages still use four. For the default import depth write
 
 ### Inspecting the resolved policy
 
-`smelt config show` prints the resolved root policy. Add `--sources` to see
-`config`, `sources` (bases first, then the root and member files), `origins`
-(explicit YAML key locations and their declaring files) and `rule_selectors`
-(matches for broad selectors). A workspace adds `workspace_members` containing
-the settings from each member file. Use `--format json` for structured output.
-Defaults and discovered package names have no declared origin. Use
+`smelt config show` prints the resolved root policy. `rules` lists every rule
+that is active across the project with the severity that applies, including rules
+without an entry. A comment names what activates each one:
+
+```yaml
+rules:
+  architecture/unknown-layer: error  # default
+  complexity/unused-definition: warning  # base: pkg:house_policy/base.yml
+  modeling/duplicate-class-name: hint  # project: smelt.yml
+  tests/misplaced-test: error  # policy: tests.layout in smelt.yml
+```
+
+| Source | The rule is active because |
+| --- | --- |
+| `default` | it is on in every project |
+| `policy` | the named option declares the policy it checks |
+| `base` | a file listed in `extends` sets its severity |
+| `project` | the project's own `smelt.yml` sets its severity |
+
+An entry that only repeats the severity it inherits does not change the output.
+Compare the output before and after removing entries to confirm that a shorter
+file is equivalent. Rules that run only in a package or workspace member are not
+listed; `smelt rules --all` shows them as `scoped`.
+
+Use `--format json` for structured output. JSON has no comments, so add
+`--sources` to read the sources there. It prints `config`, `sources` (bases
+first, then the root and member files), `origins` (explicit YAML key locations
+and their declaring files), `rule_selectors` (matches for broad selectors) and
+`rule_sources`: the `source` of each listed rule and, except for defaults, the
+deciding `key` and `file`. A workspace adds `workspace_members` containing the
+settings from each member file. Defaults and discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
 module, including a planned path.
 

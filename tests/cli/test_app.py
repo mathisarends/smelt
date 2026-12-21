@@ -12,6 +12,7 @@ import yaml
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
+from smelt.engine.rule_selection import active_rules
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
     FIXTURES,
@@ -134,6 +135,12 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     assert "max_positional_parameters" not in config["style"]
     assert config["rules"] == {
         "architecture/import-cycle": "warning",
+        "architecture/unknown-layer": "error",
+        "meta/missing-rule-policy": "warning",
+        "meta/missing-suppression-reason": "error",
+        "meta/resolved-debt": "warning",
+        "meta/uncovered-package-facade": "hint",
+        "meta/unused-suppression": "warning",
         "tests/unbounded-wait": "error",
     }
     before = _run(capsys, "check", "--config", "runtime/smelt.yml", "--format", "json")
@@ -160,6 +167,23 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
         "runtime/smelt.yml"
     )
     assert explained["origins"]["debt"].endswith("policy/base.yml")
+    base = (tmp_path / "policy/base.yml").resolve().as_posix()
+    assert (
+        explained["rule_sources"].items()
+        >= {
+            "architecture/unknown-layer": {"source": "default"},
+            "architecture/import-cycle": {
+                "source": "project",
+                "key": "rules.architecture/import-cycle",
+                "file": "smelt.yml",
+            },
+            "tests/unbounded-wait": {
+                "source": "base",
+                "key": "rules.tests/unbounded-wait",
+                "file": base,
+            },
+        }.items()
+    )
 
 
 def test_inherited_policy_errors_keep_file_origins_in_json(
@@ -1508,15 +1532,18 @@ class TestInfoCommands:
             {"from": "voice.application", "to": "billing.application"}
         )
         path.write_text(yaml.safe_dump(data), encoding="utf-8")
-        before = load_config(path).config
+        before = load_config(path)
+        rules = build_rule_set()
 
-        code, out, err = _run(
-            capsys, "config", "show", "--config", str(path), "--format", format_name
-        )
+        args = ("config", "show", "--config", str(path), "--format", format_name)
+        code, out, err = _run(capsys, *args)
         path.write_text(out, encoding="utf-8")
 
         assert (code, err) == (0, "")
-        assert load_config(path).config == before
+        after = load_config(path)
+        shown = after.config.model_dump(exclude={"rules"})
+        assert shown == before.config.model_dump(exclude={"rules"})
+        assert active_rules(rules, after) == active_rules(rules, before)
 
     def test_rules_json_lists_unique_names(
         self, capsys: pytest.CaptureFixture[str]

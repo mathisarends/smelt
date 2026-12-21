@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+import yaml
+
+from smelt.config.models import TEST_PARAMETERS
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+
+    from smelt.engine.rule_settings import RuleOrigin, RuleSettings
+
+
+@dataclass(frozen=True, slots=True)
+class EffectivePolicy:
+    config: Mapping[str, Any]
+    rule_sources: Mapping[str, RuleOrigin]
+
+    def to_yaml(self) -> str:
+        parts: list[str] = []
+        for section, value in self.config.items():
+            if section == "rules" and value:
+                parts.extend(self._rule_lines(value))
+            else:
+                parts.append(dump_yaml({section: value}))
+        return "".join(parts)
+
+    def _rule_lines(self, rules: Mapping[str, Any]) -> Iterator[str]:
+        yield "rules:\n"
+        for name, setting in rules.items():
+            first, *rest = dump_yaml({name: setting}).splitlines()
+            origin = self.rule_sources.get(name)
+            comment = f"  # {_origin_label(name, origin)}" if origin else ""
+            yield f"  {first}{comment}\n"
+            yield from (f"  {line}\n" for line in rest)
+
+
+def effective_policy(settings: RuleSettings) -> EffectivePolicy:
+    config = settings.config
+    base = config.workspace_base
+    data = (base or config).model_dump(
+        mode="json",
+        by_alias=True,
+        exclude={"members": True, "tests": set(TEST_PARAMETERS)},
+        exclude_none=base is not None,
+        exclude_unset=base is not None,
+    )
+    data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
+    ordered = {name: data[name] for name in type(config).model_fields if name in data}
+    return EffectivePolicy(ordered, sources)
+
+
+def dump_yaml(data: object) -> str:
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+
+def _effective_rules(
+    settings: RuleSettings, declared: Mapping[str, Any]
+) -> tuple[dict[str, Any], dict[str, RuleOrigin]]:
+    entries = {
+        code: entry
+        for key, entry in declared.items()
+        if (code := settings.codes.get(key)) is not None
+    }
+    rules = {key: entry for key, entry in declared.items() if key not in settings.codes}
+    sources: dict[str, RuleOrigin] = {}
+    for rule in settings.rules.rules:
+        origin = settings.origin(rule)
+        entry = entries.get(rule.code)
+        if origin is not None:
+            sources[rule.name] = origin
+        elif entry is None:
+            continue
+        severity = settings.global_value(rule) or "off"
+        rules[rule.name] = (
+            {"severity": severity} | entry | {"severity": severity}
+            if isinstance(entry, dict)
+            else severity
+        )
+    return rules, sources
+
+
+def _origin_label(name: str, origin: RuleOrigin) -> str:
+    if origin.key is None or origin.key == f"rules.{name}":
+        return f"{origin.source}: {origin.file}" if origin.file else origin.source
+    return f"{origin.source}: {origin.key} in {origin.file}"

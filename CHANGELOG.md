@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt config show` lists every active rule with its effective severity,
+  including rules that are on by default or through a declared policy. YAML
+  comments name the source: `default`, `policy`, `base` or `project`.
+  `--sources` adds the same information as `rule_sources`. An entry that only
+  repeats an inherited severity no longer changes the output. Rules are now
+  sorted by name, after family and `ALL` entries.
+
 - `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
   rejected by a direct guard for manual review.
 
