@@ -10,11 +10,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `typing/implicit-keyword-contract` follows methods on parameters annotated
   with project classes or `fastapi_canon.Inject[T]`.
 - [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) reviews
-  only top-level packages that import `pydantic`, as the House Policy's
-  library checks intend. It also skips a TypedDict that types a mapping passed
-  with `**` to a project callee with declared parameters, which
-  `typing/implicit-keyword-contract` requires. Projects without Pydantic can
-  remove their `ignore` entries for the rule.
+  a TypedDict only if the package that contains its module, or a subpackage,
+  imports `pydantic`. An import in a sibling package does not count. It also
+  skips a TypedDict that types a mapping passed with `**` to a project callee
+  with declared parameters, which `typing/implicit-keyword-contract` requires.
+  Packages without Pydantic can remove their `ignore` entries for the rule.
 
 ## [0.31.0] - 2026-12-21
 

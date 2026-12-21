@@ -273,3 +273,44 @@ def test_typed_dicts_unpacked_into_declared_callees_are_exempt(
         ("pydantic/prefer-model", "app/open.py", 4),
         ("pydantic/prefer-model", "app/plain.py", 4),
     ]
+
+
+def test_only_the_nearest_package_decides_whether_pydantic_is_imported(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app]}
+                rules: {pydantic/prefer-model: error}
+                """,
+            "app/__init__.py": "",
+            "app/generator/__init__.py": "",
+            "app/generator/schemas.py": "from pydantic import BaseModel\n",
+            "app/generator/records.py": """\
+                from typing import TypedDict
+                class Entry(TypedDict): ...
+                """,
+            "app/transports/__init__.py": """\
+                from typing import TypedDict
+                class Options(TypedDict): ...
+                """,
+            "app/transports/messages.py": """\
+                from typing import TypedDict
+                class Command(TypedDict): ...
+                """,
+            "app/clients/__init__.py": "",
+            "app/clients/payloads.py": """\
+                from typing import TypedDict
+                class Payload(TypedDict): ...
+                """,
+            "app/clients/http/__init__.py": "",
+            "app/clients/http/models.py": "import pydantic\n",
+        },
+    )
+    assert codes_at(violations(root)) == [
+        ("pydantic/prefer-model", "app/clients/payloads.py", 2),
+        ("pydantic/prefer-model", "app/generator/records.py", 2),
+    ]

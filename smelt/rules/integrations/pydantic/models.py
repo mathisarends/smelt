@@ -16,8 +16,11 @@ class PreferPydanticModel(Rule):
         rationale=(
             "A TypedDict declaration alone provides no runtime input validation. "
             "Enable this opt-in review in packages that own validated inputs. "
-            "It reviews only top-level packages whose sources import pydantic, "
-            "because elsewhere the repair needs a new dependency. "
+            "It reviews a declaration only if the package that directly contains "
+            "its module, or a subpackage of it, imports pydantic. Elsewhere the "
+            "repair could add a dependency the package does not have, for example "
+            "when only a sibling package behind an optional extra uses Pydantic. "
+            "Unvalidated input in such a package is not reported. "
             "It recognizes top-level classes directly inheriting TypedDict and "
             "single-name assignments to the functional constructor from typing or "
             "typing_extensions, including unshadowed import aliases. It skips "
