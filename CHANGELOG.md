@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
+  rejected by a direct guard for manual review.
+
 - Set `style.discriminator_name` to enforce the Python field name on
   Pydantic discriminated unions. Package overrides can set a different name.
 

@@ -22,6 +22,7 @@ mod discriminators;
 mod domain_exceptions;
 mod durations;
 mod enum_styles;
+mod exclusive_flags;
 mod explicit_else;
 mod exports;
 mod forbidden_comments;
@@ -66,7 +67,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 153] = [
+pub const PORTED: [&str; 154] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -115,6 +116,7 @@ pub const PORTED: [&str; 153] = [
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
     "pydantic/discriminator-name-convention",
+    "modeling/mutually-exclusive-boolean-parameters",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
     "idioms/prefer-explicit-else",
@@ -353,6 +355,7 @@ pub fn check(
         "pydantic/discriminator-name-convention" => {
             integrations::pydantic::discriminator::check(&input)
         }
+        "modeling/mutually-exclusive-boolean-parameters" => exclusive_flags::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
         "fastapi-canon/prefer-empty-response" => empty_response::check(&input),

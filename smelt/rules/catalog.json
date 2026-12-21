@@ -1713,6 +1713,22 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.exclusive_flags:MutuallyExclusiveBooleanParameters",
+    "code": "modeling/mutually-exclusive-boolean-parameters",
+    "name": "modeling/mutually-exclusive-boolean-parameters",
+    "category": "modeling",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A function rejects setting two boolean parameters together.",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.parallel_mappings:ParallelMappingFields",
     "code": "modeling/parallel-mapping-fields",
     "name": "modeling/parallel-mapping-fields",
