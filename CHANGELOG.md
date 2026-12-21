@@ -22,6 +22,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   members a `--staged` check took 5.7 instead of 11.7 seconds. Findings are
   unchanged. `SMELT_PROFILE=1` now also times `boundary imports` and
   `graph facts`.
+- [pydantic/type-adapter-naming-convention](docs/integrations/pydantic/type-adapter-naming-convention.md)
+  distinguishes module-level adapters such as `_HOLDINGS_ADAPTER` from the
+  values they validate. The rule is opt-in. The House Policy enables it as
+  an error.
 - `smelt check` no longer starts the Python CLI when
   `api/prefer-facade-import` reads installed packages listed in
   `third_party_reexports`. It asks the interpreter for its search path and

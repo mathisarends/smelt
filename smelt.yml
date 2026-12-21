@@ -222,6 +222,7 @@ rules:
   # Smelt uses Pydantic for its configuration models.
   pydantic/forbidden-settings-default: warning
   pydantic/prefer-secret-type: warning
+  pydantic/type-adapter-naming-convention: error
 
   # Keep tests deterministic and check observable behavior.
   tests/bundled-exception-cases: warning
