@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [complexity/excess-attribute-depth](docs/rules/complexity/excess-attribute-depth.md)
+  takes the type of an attribute the class does not bind from its project base
+  classes. `style.navigation.namespace_types` and the other namespace evidence
+  therefore also apply in subclasses. Rebound attributes, conflicting base
+  classes and base classes outside the project stay reported.
 - `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
   rejected by a direct guard for manual review.
 
