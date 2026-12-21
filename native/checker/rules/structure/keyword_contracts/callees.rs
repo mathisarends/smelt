@@ -5,6 +5,7 @@ mod scopes;
 use super::Reported;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, dotted_name, root_name};
 use crate::checker::analysis::definitions::{Definition, Definitions, MAX_HOPS};
+use crate::checker::analysis::nodes::parse_eval;
 use crate::checker::source::ParsedSource;
 use contracts::{Callee, Contract, Contracts};
 use ruff_python_ast::visitor::{self, Visitor};
@@ -12,6 +13,7 @@ use ruff_python_ast::{Expr, ExprCall, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use scopes::{Receiver, Scope};
 use serde_json::json;
+use std::cell::RefCell;
 
 const RECORD_DUMPS: [&str; 3] = ["dataclasses.asdict", "attrs.asdict", "builtins.vars"];
 const RECORD_DUMP_METHODS: [&str; 2] = ["model_dump", "_asdict"];
@@ -21,6 +23,24 @@ pub(super) fn hidden_keywords(
     module: usize,
     parsed: &ParsedSource,
 ) -> Vec<Reported> {
+    visited(definitions, module, parsed).found
+}
+
+/// The project types that name the keys of a mapping this module unpacks into a declared
+/// project callee, so that the rule accepts the call.
+pub(in crate::checker::rules) fn keyed_types(
+    definitions: &Definitions<'_>,
+    module: usize,
+    parsed: &ParsedSource,
+) -> Vec<String> {
+    visited(definitions, module, parsed).keyed.into_inner()
+}
+
+fn visited<'a, 'd>(
+    definitions: &'d Definitions<'a>,
+    module: usize,
+    parsed: &'a ParsedSource,
+) -> Calls<'a, 'd> {
     let mut calls = Calls {
         definitions,
         contracts: Contracts { definitions },
@@ -29,9 +49,10 @@ pub(super) fn hidden_keywords(
         scopes: Vec::new(),
         classes: Vec::new(),
         found: Vec::new(),
+        keyed: RefCell::new(Vec::new()),
     };
     calls.visit_body(&parsed.module().body);
-    calls.found
+    calls
 }
 
 struct Calls<'a, 'd> {
@@ -42,6 +63,8 @@ struct Calls<'a, 'd> {
     scopes: Vec<Scope<'a>>,
     classes: Vec<&'a StmtClassDef>,
     found: Vec<Reported>,
+    /// The types whose keys made an unpacked mapping acceptable.
+    keyed: RefCell<Vec<String>>,
 }
 
 impl<'a> Visitor<'a> for Calls<'a, '_> {
@@ -313,7 +336,15 @@ impl<'a> Calls<'a, '_> {
         };
         match located.definition {
             Definition::Function(node) => self.returns_named_type(located.module, node),
-            Definition::Class(node) => self.contracts.is_typed_dict(located.module, node),
+            Definition::Class(node) => {
+                let typed_dict = self.contracts.is_typed_dict(located.module, node);
+                if typed_dict {
+                    self.keyed
+                        .borrow_mut()
+                        .extend(self.definitions.qualified(self.module, function));
+                }
+                typed_dict
+            }
             Definition::Value(_) | Definition::Constant(_) => false,
         }
     }
@@ -325,7 +356,43 @@ impl<'a> Calls<'a, '_> {
     }
 
     fn is_named_type(&self, module: usize, annotation: &Expr) -> bool {
-        !self.definitions.is_mapping(module, annotation)
+        let named = !self.definitions.is_mapping(module, annotation);
+        if named {
+            self.record_types(module, annotation, 0);
+        }
+        named
+    }
+
+    /// Record the project types an annotation names, also inside a union or a string.
+    fn record_types(&self, module: usize, annotation: &Expr, depth: usize) {
+        if depth > MAX_HOPS {
+            return;
+        }
+        match annotation {
+            Expr::StringLiteral(text) => {
+                if let Some(parsed) = parse_eval(text.value.to_str()) {
+                    self.record_types(module, parsed.expr(), depth + 1);
+                }
+            }
+            Expr::BinOp(union) => {
+                self.record_types(module, &union.left, depth + 1);
+                self.record_types(module, &union.right, depth + 1);
+            }
+            Expr::Subscript(item) => match item.slice.as_ref() {
+                Expr::Tuple(members) => {
+                    for member in &members.elts {
+                        self.record_types(module, member, depth + 1);
+                    }
+                }
+                member => self.record_types(module, member, depth + 1),
+            },
+            Expr::Name(_) | Expr::Attribute(_) => {
+                self.keyed
+                    .borrow_mut()
+                    .extend(self.definitions.qualified(module, annotation));
+            }
+            _ => {}
+        }
     }
 }
 

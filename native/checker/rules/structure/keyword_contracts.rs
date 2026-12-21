@@ -3,6 +3,8 @@
 mod callees;
 mod options;
 
+pub(in crate::checker::rules) use callees::keyed_types;
+
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{annotation_name, qualified_name, unshadowed_bindings};
 use crate::checker::analysis::nodes::{is_constant, walk_statements};

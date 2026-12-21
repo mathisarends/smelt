@@ -1055,6 +1055,7 @@ def test_last_unpack_use_changes_unchanged_declarations(
                 project: {root_packages: [app]}
                 rules: {pydantic/prefer-model: error, meta/unused-suppression: error}
                 """,
+            "app/validation.py": "import pydantic\n",
             "app/options.py": """\
                 from typing import TypedDict
                 class Before(TypedDict): ...

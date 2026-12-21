@@ -1138,7 +1138,7 @@ def test_keyword_contract_and_final_actions_have_native_parity(tmp_path: Path) -
                   pydantic/prefer-model: hint
                   idioms/prefer-explicit-else: error
                 """,
-            "app/__init__.py": "",
+            "app/__init__.py": "import pydantic\n",
             "app/options.py": """\
                 from typing import TypedDict
                 class Options(TypedDict): ...

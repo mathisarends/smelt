@@ -15,7 +15,7 @@ mod foreign_reexports;
 mod import_style;
 mod instructions;
 mod key_lookups;
-mod keyword_contracts;
+pub(super) mod keyword_contracts;
 mod layout;
 mod literal_aliases;
 mod literal_types;
@@ -199,7 +199,7 @@ impl<'a> StructureContext<'a> {
     }
 
     /// What the project's top-level names are defined as.
-    fn definitions(&self) -> &Definitions<'a> {
+    pub(super) fn definitions(&self) -> &Definitions<'a> {
         shared_fact(&self.definitions, || Definitions::new(self.sources))
     }
 

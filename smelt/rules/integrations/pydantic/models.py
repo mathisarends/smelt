@@ -16,6 +16,8 @@ class PreferPydanticModel(Rule):
         rationale=(
             "A TypedDict declaration alone provides no runtime input validation. "
             "Enable this opt-in review in packages that own validated inputs. "
+            "It reviews only top-level packages whose sources import pydantic, "
+            "because elsewhere the repair needs a new dependency. "
             "It recognizes top-level classes directly inheriting TypedDict and "
             "single-name assignments to the functional constructor from typing or "
             "typing_extensions, including unshadowed import aliases. It skips "
@@ -25,7 +27,11 @@ class PreferPydanticModel(Rule):
             "is outside the selected package. It follows direct imports, including "
             "aliases and qualified names, and accepts Unpack from typing or "
             "typing_extensions. Ambiguous bindings, re-exports and dynamic aliases "
-            "do not establish a contract. Check other mapping requirements manually."
+            "do not establish a contract. The rule also skips a TypedDict that "
+            "types a mapping passed with ** to a project callee with declared "
+            "parameters, as in Record(**fields), because "
+            "typing/implicit-keyword-contract requires that type. It resolves "
+            "these calls as that rule does. Check other mapping requirements manually."
         ),
         bad="from typing import TypedDict\n\nclass UserInput(TypedDict):\n    name: str",
         good=(
@@ -37,7 +43,7 @@ class PreferPydanticModel(Rule):
         canonical="Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
         config=("rules", "overrides"),
         smell="An input contract relies on unvalidated dictionary fields.",
-        no_smell="Keep TypedDict for Unpack. Document external mapping requirements the checker cannot see.",
+        no_smell="Keep TypedDict for Unpack and for mappings passed with ** to a declared callee. Document external mapping requirements the checker cannot see.",
         repair="Validate the input with a Pydantic model and preserve the external representation.",
         subject="{name}",
     )
