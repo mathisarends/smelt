@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `typing/duplicate-annotated-type` groups repeated inline parameter contracts
+  across at least three functions in a module.
+
 - FastAPI Canon can flag redundant prefixes on a module’s sole `McpServer`
   or `WebSocketChannel` independently.
 
