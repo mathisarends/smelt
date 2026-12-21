@@ -217,7 +217,8 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   cascading discovery.
 - Mappings merge recursively. Explicit child values win. Lists replace the entire
   inherited list, including `[]`; allowances, exclusions and ignores never append
-  silently. An empty mapping leaves inherited keys in place. Scalars and `null`
+  silently. `smelt config show`
+  [names the inherited entries](#inspecting-the-resolved-policy) a list drops. An empty mapping leaves inherited keys in place. Scalars and `null`
   replace inherited values; the result must satisfy the field's type.
 - Defaults, package discovery and cross-field validation run on the complete
   effective configuration. A fragment need not declare `project` or `version`,
@@ -363,15 +364,29 @@ Compare the output before and after removing entries to confirm that a shorter
 file is equivalent. Rules that run only in a package or workspace member are not
 listed; `smelt rules --all` shows them as `scoped`.
 
+A list replaces the inherited one, so a project that wants to add an entry can
+drop others by accident. The first lines name every inherited entry that is
+missing from the effective list and the base it comes from:
+
+```yaml
+# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:house_policy/base.yml
+```
+
+This is information only: `smelt check` does not report it. Repeat the inherited
+entries in the project list to keep them.
+
 Use `--format json` for structured output. JSON has no comments, so add
 `--sources` to read the sources there. It prints `config`, `sources` (bases
 first, then the root and member files), `origins` (explicit YAML key locations
 and their declaring files), `rule_selectors` (matches for broad selectors) and
 `rule_sources`: the `source` of each listed rule and, except for defaults, the
 deciding `key` and `file`. A workspace adds `workspace_members` containing the
-settings from each member file. Defaults and discovered package names have no declared origin. Use
+settings from each member file. `dropped_entries` lists the `key` and `file` of
+each such list with the missing `entries` and their `base`. Defaults and
+discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
-module, including a planned path.
+module, including a planned path. It names dropped entries too, and
+`smelt context PATH --format json` has the same `dropped_entries`.
 
 Every check reloads policy inputs before analysis reuse. Staged checks read every
 local base from the captured Git index, never from unstaged working files; local

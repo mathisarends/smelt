@@ -115,8 +115,8 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     write_project(
         tmp_path,
         {
-            "policy/base.yml": "version: 3\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**]}\ndebt: .smelt/debt.json\nrules: {architecture/import-cycle: error, tests/unbounded-wait: error}\n",
-            "runtime/smelt.yml": "extends: ../policy/base.yml\nrules: {architecture/import-cycle: warning}\n",
+            "policy/base.yml": "version: 3\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**], timeout_helpers: [bounded, limited]}\ndebt: .smelt/debt.json\nrules: {architecture/import-cycle: error, tests/unbounded-wait: error}\n",
+            "runtime/smelt.yml": "extends: ../policy/base.yml\ntests: {timeout_helpers: [limited]}\nrules: {architecture/import-cycle: warning}\n",
             "runtime/src/app/__init__.py": "",
             "runtime/tests/test_wait.py": "import subprocess\ndef test_wait():\n    subprocess.run(['tool'], check=True)\n",
             "runtime/tests/generated/test_generated.py": "import subprocess\ndef test_generated():\n    subprocess.run(['tool'], check=True)\n",
@@ -184,6 +184,14 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
             },
         }.items()
     )
+    assert explained["dropped_entries"] == [
+        {
+            "key": "tests.timeout_helpers",
+            "file": "smelt.yml",
+            "entries": ["bounded"],
+            "base": base,
+        }
+    ]
 
 
 def test_inherited_policy_errors_keep_file_origins_in_json(

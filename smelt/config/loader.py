@@ -32,6 +32,8 @@ from smelt.config.workspace import (
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from smelt.config.replaced_lists import DroppedEntries
+
 CONFIG_FILENAME = "smelt.yml"
 CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
 
@@ -90,6 +92,7 @@ class LoadedConfig:
     package_labels: Mapping[str, str] = field(
         default_factory=lambda: types.MappingProxyType({})
     )
+    dropped: tuple[DroppedEntries, ...] = ()
 
     @property
     def root(self) -> Path:
@@ -118,6 +121,16 @@ class LoadedConfig:
             path.relative_to(self.root).as_posix()
             if path.is_relative_to(self.root)
             else path.as_posix()
+        )
+
+    def dropped_entries(self) -> tuple[DroppedEntries, ...]:
+        return tuple(
+            replace(
+                item,
+                file=self.display_source(item.file),
+                base=self.display_source(item.base),
+            )
+            for item in self.dropped
         )
 
     def source_for(self, location: str) -> str | None:
@@ -316,6 +329,7 @@ def _load_selected(
         member=member,
         rule_sources=tuple(composed.rule_sources),
         package_labels=types.MappingProxyType(labels),
+        dropped=composed.dropped,
     )
 
 

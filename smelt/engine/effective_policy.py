@@ -10,6 +10,7 @@ from smelt.config.models import TEST_PARAMETERS
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from smelt.config.replaced_lists import DroppedEntries
     from smelt.engine.rule_settings import RuleOrigin, RuleSettings
 
 
@@ -17,9 +18,10 @@ if TYPE_CHECKING:
 class EffectivePolicy:
     config: Mapping[str, Any]
     rule_sources: Mapping[str, RuleOrigin]
+    dropped_entries: tuple[DroppedEntries, ...]
 
     def to_yaml(self) -> str:
-        parts: list[str] = []
+        parts = [f"# {item.summary()}\n" for item in self.dropped_entries]
         for section, value in self.config.items():
             if section == "rules" and value:
                 parts.extend(self._rule_lines(value))
@@ -49,7 +51,7 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
     )
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
-    return EffectivePolicy(ordered, sources)
+    return EffectivePolicy(ordered, sources, settings.loaded.dropped_entries())
 
 
 def dump_yaml(data: object) -> str:

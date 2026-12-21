@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext
     from smelt.config.architecture import ThirdPartyPolicy
+    from smelt.config.replaced_lists import DroppedEntries
     from smelt.diagnostics.report import Report
     from smelt.engine.document_context import DocumentContext
     from smelt.model import ArchitectureModel, ModuleInfo
@@ -112,6 +113,7 @@ class Briefing:
     rule_details: Mapping[str, dict[str, Any]]
     style: Mapping[str, dict[str, Any]]
     configuration_warnings: tuple[str, ...]
+    dropped_entries: tuple[DroppedEntries, ...]
     workspace_policy: WorkspacePolicy | None
     layer_assignment: dict[str, str | bool] | None
 
@@ -133,6 +135,7 @@ class Briefing:
                 "document": asdict(self.target.document),
                 "rules": dict(self.rules),
                 "rule_details": dict(self.rule_details),
+                "dropped_entries": [i.to_json() for i in self.dropped_entries],
                 "analysis_error": self.analysis_error,
                 "violations": None
                 if self.analysis_error
@@ -168,6 +171,7 @@ class Briefing:
             "rule_details": dict(self.rule_details),
             "style": dict(self.style),
             "configuration_warnings": list(self.configuration_warnings),
+            "dropped_entries": [i.to_json() for i in self.dropped_entries],
             "member": self.workspace_policy.member if self.workspace_policy else None,
             "architecture_source": self.workspace_policy.architecture
             if self.workspace_policy
@@ -394,6 +398,7 @@ def build_briefing(
         rule_details=MappingProxyType(rule_details),
         style=MappingProxyType(style),
         configuration_warnings=tuple(str(issue) for issue in policy_file.warnings),
+        dropped_entries=policy_file.dropped_entries(),
         workspace_policy=workspace_policy,
         python_target=MappingProxyType(
             ctx.python_targets.for_path(

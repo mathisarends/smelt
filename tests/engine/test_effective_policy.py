@@ -218,3 +218,21 @@ def test_the_text_is_the_policy_as_yaml_with_the_sources_as_comments(
     assert f"  {POSITIONAL}:  # project: smelt.yml" in lines
     assert f"  {PRIVATE}: hint  # project: rules.visibility in smelt.yml" in lines
     assert "  visibility: hint" in lines
+
+
+def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> None:
+    policy = _policy(
+        tmp_path,
+        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "style: {forbidden_class_affixes: [Base, Api], forbidden_names: [utils, api]}\n",
+        "style:\n  forbidden_names: [utils]\n"
+        '  forbidden_class_affixes: [Base, Abstract, "Im\\npl"]\n',
+    )
+
+    text = policy.to_yaml()
+
+    assert text.splitlines()[:2] == [
+        '# style.forbidden_class_affixes in smelt.yml drops Abstract, "Im\\npl" from base.yml',
+        "version: 4",
+    ]
+    assert yaml.safe_load(text) == policy.config
