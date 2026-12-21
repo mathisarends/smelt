@@ -18,7 +18,7 @@ def test_install_without_policy_writes_only_the_skill_and_version(
     skill = tmp_path / ".agents/skills/smelt"
     assert {path.name for path in skill.iterdir()} == {"SKILL.md", "VERSION"}
     assert "name: smelt" in (skill / "SKILL.md").read_text(encoding="utf-8")
-    assert (skill / "VERSION").read_text(encoding="utf-8").strip() == __version__
+    assert (skill / "VERSION").read_bytes() == f"{__version__}\n".encode()
     assert not (tmp_path / "smelt.yml").exists()
     assert __version__ in capsys.readouterr().out
 

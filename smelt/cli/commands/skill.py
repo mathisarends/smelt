@@ -29,7 +29,9 @@ def skill_install(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         try:
             staged.mkdir()
             shutil.copyfile(source / "SKILL.md", staged / "SKILL.md")
-            (staged / "VERSION").write_text(__version__ + "\n", encoding="utf-8")
+            (staged / "VERSION").write_text(
+                __version__ + "\n", encoding="utf-8", newline="\n"
+            )
             _validate_destination(destination, force=args.force)
             if destination.exists():
                 destination.rename(backup)

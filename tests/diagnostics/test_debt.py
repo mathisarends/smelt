@@ -69,6 +69,14 @@ def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
     assert path.read_bytes() == first_write
 
 
+def test_baseline_has_lf_line_endings_on_every_platform(tmp_path: Path) -> None:
+    path = tmp_path / "debt.json"
+
+    Debt([]).write(path)
+
+    assert path.read_bytes() == (b'{\n  "version": 3,\n  "violations": []\n}\n')
+
+
 @pytest.mark.parametrize(
     "group",
     [
