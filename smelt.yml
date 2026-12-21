@@ -176,6 +176,7 @@ rules:
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
+  typing/duplicate-annotated-type: hint
   typing/duplicate-literal-type: warning
   typing/implicit-keyword-contract: warning
   typing/literal-duplicates-enum: warning
