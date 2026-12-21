@@ -65,6 +65,9 @@ pub struct FileIndex {
     package_parts: HashMap<String, Vec<String>>,
     /// The configured source root each package was found under.
     package_source_roots: HashMap<String, String>,
+    /// The path of every module `project.exclude` hides. An excluded directory
+    /// stands for everything below it.
+    excluded_modules: HashMap<String, String>,
     /// The declared test root that owns each test, the most specific one.
     test_roots: HashMap<String, String>,
     /// The declared test root that owns each test support module.
@@ -100,6 +103,7 @@ impl FileIndex {
         let mut discovery = Discovery {
             root,
             exclude,
+            excluded_modules: HashMap::new(),
             sources: BTreeMap::new(),
             portions: HashMap::new(),
             parts: HashMap::new(),
@@ -164,6 +168,7 @@ impl FileIndex {
             package_paths,
             package_parts: discovery.parts,
             package_source_roots,
+            excluded_modules: discovery.excluded_modules,
             test_roots,
             support_roots,
             default_source_root: project
@@ -298,6 +303,37 @@ impl FileIndex {
         self.package_parts.get(module).map_or(&[], Vec::as_slice)
     }
 
+    /// The modules `project.exclude` hides.
+    pub fn excluded_modules(&self) -> impl Iterator<Item = &String> {
+        self.excluded_modules.keys()
+    }
+
+    /// The innermost excluded module that is `name` or holds it.
+    pub fn excluded_module<'n>(&self, name: &'n str) -> Option<&'n str> {
+        if self.excluded_modules.is_empty() {
+            return None;
+        }
+        std::iter::successors(Some(name), |module| Some(module.rsplit_once('.')?.0))
+            .find(|module| self.excluded_modules.contains_key(*module))
+    }
+
+    /// Where a module lives: its file, every directory of a package, or the path
+    /// `project.exclude` hides.
+    pub fn module_locations(&self, module: &str) -> Vec<&str> {
+        if let Some(source) = self.sources.get(module) {
+            return vec![&source.path];
+        }
+        match self.package_parts(module) {
+            [] => self
+                .excluded_modules
+                .get(module)
+                .map(String::as_str)
+                .into_iter()
+                .collect(),
+            parts => parts.iter().map(String::as_str).collect(),
+        }
+    }
+
     pub fn path_for_module(&self, module: &str) -> Option<&str> {
         self.sources
             .get(module)
@@ -408,6 +444,7 @@ impl FileIndex {
 struct Discovery {
     root: PathBuf,
     exclude: Vec<PathPattern>,
+    excluded_modules: HashMap<String, String>,
     sources: BTreeMap<String, SourceFile>,
     /// Package to its directory, whether it has an initializer, and its source root.
     portions: HashMap<String, (String, bool, String)>,
@@ -470,6 +507,9 @@ impl Discovery {
     ) -> Result<(), String> {
         let relative = resolved_relative_path(&self.root, real);
         if self.excluded(&relative) {
+            self.excluded_modules
+                .entry(module.to_owned())
+                .or_insert(relative);
             return Ok(());
         }
         let has_init = vfs::is_file(&directory.join("__init__.py"));
@@ -522,9 +562,6 @@ impl Discovery {
         name: &str,
     ) -> Result<(), String> {
         let relative = resolved_relative_path(&self.root, real);
-        if self.excluded(&relative) {
-            return Ok(());
-        }
         let stem = entry
             .file_stem()
             .and_then(|stem| stem.to_str())
@@ -536,6 +573,10 @@ impl Discovery {
         } else {
             return Ok(());
         };
+        if self.excluded(&relative) {
+            self.excluded_modules.entry(module).or_insert(relative);
+            return Ok(());
+        }
         if let Some(previous) = self.sources.get(&module) {
             return Err(format!(
                 "ambiguous module {module}: {}, {relative}",

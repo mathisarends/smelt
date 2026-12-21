@@ -126,6 +126,30 @@ def test_test_support_obeys_the_public_package_interface(
     assert finding.target_module == "app.orders.storage"
 
 
+@pytest.mark.parametrize("importer", ["app/client.py", "tests/test_orders.py"])
+@pytest.mark.parametrize(
+    "statement",
+    ["from app.orders.storage import OrderStore", "from app.orders import storage"],
+)
+def test_excluded_module_stays_private(
+    tmp_path: Path, importer: str, statement: str
+) -> None:
+    _project(
+        tmp_path,
+        "",
+        config=CONFIG.replace(
+            "root_packages: [app]",
+            "root_packages: [app]\n  exclude: [app/orders/storage.py]",
+        ).replace("public: [api]", 'public: [".", api]'),
+    )
+    write_project(tmp_path, {importer: f"{statement}\n"})
+
+    [finding] = violations(tmp_path, OPTIONS)
+
+    assert finding.path == importer
+    assert finding.target_module == "app.orders.storage"
+
+
 def test_project_exclusions_still_exempt_test_imports(tmp_path: Path) -> None:
     _project(
         tmp_path,

@@ -43,6 +43,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   with LF line endings on Windows too. A baseline committed with CRLF changes
   its line endings once.
 
+- **Compatibility:** an import of a module under `project.exclude` targets that
+  module instead of an analyzed parent package. `architecture/import-cycle` and
+  transitive boundary checks no longer report paths through the parent that do
+  not exist; remove an `ignore` added for them. Layer, feature and package
+  contracts now judge the excluded module itself and can report direct imports
+  they missed before.
+
 ## [0.31.0] - 2026-12-21
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-030-to-031) before
