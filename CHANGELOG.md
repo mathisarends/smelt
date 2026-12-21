@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `modeling/duplicate-str-enum` groups identical explicit member mappings
+  and points out direct conversions between the classes.
+
 - `typing/duplicate-annotated-type` groups repeated inline parameter contracts
   across at least three functions in a module.
 

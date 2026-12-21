@@ -202,6 +202,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.integrations.fastapi_canon.names:RedundantServerName",
     "smelt.rules.integrations.fastapi_canon.names:RedundantChannelName",
     "smelt.rules.annotated:DuplicateAnnotatedType",
+    "smelt.rules.structure.duplicate_enums:DuplicateStrEnum",
     "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
     "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
