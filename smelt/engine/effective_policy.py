@@ -10,6 +10,7 @@ from smelt.config.models import TEST_PARAMETERS
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from smelt.config.loader import LoadedConfig
     from smelt.config.replaced_lists import DroppedEntries
     from smelt.engine.rule_settings import RuleOrigin, RuleSettings
 
@@ -52,6 +53,25 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
     return EffectivePolicy(ordered, sources, settings.loaded.dropped_entries())
+
+
+def declared_origins(
+    loaded: LoadedConfig, rule_sources: Mapping[str, RuleOrigin]
+) -> dict[str, str]:
+    origins = {key: file for key, file in loaded.origins.items() if "[" not in key}
+    files = {
+        loaded.display_source(path.as_posix()): path.as_posix()
+        for path in loaded.inputs
+    }
+    for name, origin in rule_sources.items():
+        entry = f"rules.{name}"
+        if entry not in origins:
+            continue
+        if origin.key == entry and origin.file in files:
+            origins[entry] = files[origin.file]
+        elif origin.source in ("default", "policy"):
+            del origins[entry]
+    return origins
 
 
 def dump_yaml(data: object) -> str:
