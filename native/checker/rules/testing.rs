@@ -5,6 +5,7 @@ mod timing;
 
 use super::integrations::pytest::{expected_errors, parametrization};
 use crate::checker::analysis::dump::dump_expr;
+use crate::checker::analysis::imports::TestImports;
 use crate::checker::analysis::test_syntax::{
     CaseReview, StubKind, TestModule, WaitPolicy, call_only_async_mocks, echoed_expectations,
     helper_outcome_review, independent_case_loops, inline_cleanups, opaque_assertions,
@@ -22,8 +23,9 @@ use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-pub const TEST_RULES: [&str; 24] = [
+pub const TEST_RULES: [&str; 25] = [
     "tests/private-access",
+    "tests/forbidden-test-import",
     "tests/forbidden-mock",
     "tests/string-patch-target",
     "tests/excess-patches",
@@ -90,6 +92,7 @@ const CLOCK_FREEZERS: [&str; 3] = [
 /// The project facts test rules read.
 pub struct TestProject<'a> {
     pub policy: &'a TestPolicy,
+    pub imports: Option<TestImports<'a>>,
     pub known: &'a HashSet<&'a str>,
     /// Test modules and the packages holding them that no source module shares.
     pub test_namespaces: &'a HashSet<String>,
@@ -182,6 +185,7 @@ pub fn check(
     let report = Report { rule, module };
     match rule.code.as_str() {
         "tests/private-access" => private_access(&report, project),
+        "tests/forbidden-test-import" => forbidden_test_imports(&report, project),
         "tests/forbidden-mock" => forbidden_mocks(&report, project),
         "tests/string-patch-target" => string_patch_targets(&report),
         "tests/excess-patches" => excess_patches(&report, project),
@@ -377,6 +381,22 @@ fn is_production(parts: &[&str], project: &TestProject<'_>) -> bool {
             }
         })
         .unwrap_or(false)
+}
+
+fn forbidden_test_imports(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> {
+    let Some(imports) = &project.imports else {
+        return Vec::new();
+    };
+    imports.imports_of(report.module.path, report.module.parsed)
+        .map(|edge| report.violation(TestFinding {
+            message: format!("test imports another test module, {}", edge.imported),
+            line: edge.line,
+            column: Some(edge.column),
+            expected: json!({"test_module": edge.imported}),
+            target_module: Some(edge.imported),
+            hint: "Move shared fixtures to a common conftest.py and helpers or fakes to a test support module.".to_owned(),
+        }))
+        .collect()
 }
 
 fn forbidden_mocks(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<Violation> {

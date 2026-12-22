@@ -236,6 +236,7 @@ rules:
   tests/elapsed-time-assertion: warning
   tests/excess-patches: {severity: error, max: 2}
   tests/fixture-shadowing: warning
+  tests/forbidden-test-import: error
   tests/independent-case-loop: warning
   tests/inline-cleanup: warning
   tests/missing-await-assertion: warning

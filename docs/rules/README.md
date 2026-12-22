@@ -110,6 +110,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [tests/elapsed-time-assertion](tests/elapsed-time-assertion.md) | tests | explicit | warning |
 | [tests/excess-patches](tests/excess-patches.md) | tests | policy | error |
 | [tests/forbidden-mock](tests/forbidden-mock.md) | tests | policy | error |
+| [tests/forbidden-test-import](tests/forbidden-test-import.md) | tests | explicit | error |
 | [tests/independent-case-loop](tests/independent-case-loop.md) | tests | policy | hint |
 | [tests/inline-cleanup](tests/inline-cleanup.md) | tests | policy | hint |
 | [tests/misplaced-test](tests/misplaced-test.md) | tests | policy | error |

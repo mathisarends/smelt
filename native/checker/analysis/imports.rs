@@ -813,6 +813,50 @@ fn describe_import_from(
     }
 }
 
+/// Resolve test-to-test edges separately from the production imports used by API rules.
+pub struct TestImports<'a> {
+    files: &'a FileIndex,
+    targets: HashSet<&'a str>,
+    known: HashSet<&'a str>,
+}
+
+impl<'a> TestImports<'a> {
+    pub fn new(files: &'a FileIndex, production: &HashSet<&str>) -> Self {
+        let targets: HashSet<_> = files
+            .tests
+            .values()
+            .filter(|file| file.path.rsplit('/').next() != Some("conftest.py"))
+            .map(|file| file.module.as_str())
+            .filter(|name| !production.contains(name))
+            .collect();
+        // A package import such as `from . import test_images` needs its parent too.
+        let mut known = targets.clone();
+        known.extend(
+            targets
+                .iter()
+                .filter_map(|name| name.rsplit_once('.').map(|(parent, _)| parent)),
+        );
+        Self {
+            files,
+            targets,
+            known,
+        }
+    }
+
+    pub fn imports_of(
+        &self,
+        path: &str,
+        parsed: &ParsedSource,
+    ) -> impl Iterator<Item = ImportDetail> {
+        let file = &self.files.tests[path];
+        test_details(file, parsed, &self.known)
+            .into_iter()
+            .filter(|edge| {
+                edge.imported != edge.importer && self.targets.contains(edge.imported.as_str())
+            })
+    }
+}
+
 fn test_details(
     test: &SourceFile,
     parsed: &ParsedSource,

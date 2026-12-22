@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`tests/forbidden-test-import`](docs/rules/tests/forbidden-test-import.md)
+  reports a test or `conftest.py` that imports another test module. The House
+  Policy enables it as an error. Move shared fixtures to a common `conftest.py`
+  and helpers or fakes to a test support module.
 - **Compatibility:** The [House Policy](policies/README.md) reports six more
   rules as errors: `layout/duplicate-module-prefix`,
   `layout/excess-module-name-parts`, `modeling/duplicate-str-enum`,
