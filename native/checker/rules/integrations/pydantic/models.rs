@@ -8,6 +8,7 @@ use crate::checker::analysis::imports::ImportIndex;
 use crate::checker::analysis::nodes::{parse_eval, walk_statements};
 use crate::checker::analysis::records::TYPED_DICTS;
 use crate::checker::files::SourceFile;
+use crate::checker::patterns::is_within;
 use crate::checker::rules::structure::keyword_contracts::keyed_types;
 use crate::checker::rules::structure::{StructureContext, StructureFinding};
 use crate::checker::source::ParsedSource;
@@ -34,11 +35,7 @@ pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<St
         .enumerate()
         .flat_map_iter(|(source, (_, parsed))| declarations(source, parsed))
         .collect();
-    let pydantic = pydantic_packages(context, &declared);
-    let declared: Vec<Declaration<'_>> = declared
-        .into_iter()
-        .filter(|item| pydantic.contains(top_level(&context.sources[item.source].0.module)))
-        .collect();
+    let declared = in_pydantic_packages(context, declared);
     if declared.is_empty() {
         return Vec::new();
     }
@@ -64,36 +61,48 @@ pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<St
         .collect()
 }
 
-/// The top-level packages with a declaration whose sources import Pydantic.
-fn pydantic_packages<'a>(
-    context: &StructureContext<'a>,
-    declared: &[Declaration<'_>],
-) -> BTreeSet<&'a str> {
-    let candidates: BTreeSet<&str> = declared
+/// The declarations whose nearest package, subpackages included, imports Pydantic.
+fn in_pydantic_packages<'a>(
+    context: &StructureContext<'_>,
+    declared: Vec<Declaration<'a>>,
+) -> Vec<Declaration<'a>> {
+    let packages: BTreeSet<&str> = declared
         .iter()
-        .map(|item| top_level(&context.sources[item.source].0.module))
+        .map(|item| nearest_package(context.sources[item.source].0))
         .collect();
-    candidates
-        .into_iter()
-        .filter(|package| {
-            let sources: Vec<_> = context
-                .sources
+    let candidates: Vec<_> = context
+        .sources
+        .iter()
+        .copied()
+        .filter(|(file, _)| {
+            packages
                 .iter()
-                .copied()
-                .filter(|(file, _)| top_level(&file.module) == *package)
-                .collect();
-            ImportIndex::imports_external(
-                context.files,
-                &context.project.root_packages,
-                &sources,
-                "pydantic",
-            )
+                .any(|package| is_within(&file.module, package))
+        })
+        .collect();
+    let importers = ImportIndex::external_importers(
+        context.files,
+        &context.project.root_packages,
+        &candidates,
+        "pydantic",
+    );
+    declared
+        .into_iter()
+        .filter(|item| {
+            let package = nearest_package(context.sources[item.source].0);
+            importers.iter().any(|module| is_within(module, package))
         })
         .collect()
 }
 
-fn top_level(module: &str) -> &str {
-    module.split('.').next().unwrap_or(module)
+/// The package that directly contains a module; a package contains its own `__init__.py`.
+fn nearest_package(file: &SourceFile) -> &str {
+    if file.is_package {
+        return &file.module;
+    }
+    file.module
+        .rsplit_once('.')
+        .map_or(file.module.as_str(), |(package, _)| package)
 }
 
 fn keyword_contracts(file: &SourceFile, parsed: &ParsedSource) -> Vec<String> {
