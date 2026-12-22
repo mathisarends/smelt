@@ -21,7 +21,7 @@ def test_three_revisions_rotate_through_all_positions() -> None:
     [
         ("self: strict full check", False, 0.50),
         ("synthetic: full check", False, 0.35),
-        ("synthetic: context of a planned module", False, 0.45),
+        ("synthetic: context of a planned module", False, 0.10),
         ("synthetic: staged edit", False, 0.60),
         ("synthetic: changed edit", False, 0.60),
         ("synthetic: overlapping parameter groups", False, 0.25),
