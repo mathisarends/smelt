@@ -31,6 +31,11 @@ const REQUIRED: [(&str, &str); 4] = [
     ("layout/import-style-convention", "style.imports"),
 ];
 
+/// The rules meta/missing-rule-policy checks for a policy.
+pub fn rules_with_policy() -> impl Iterator<Item = &'static str> {
+    REQUIRED.iter().map(|(code, _)| *code)
+}
+
 /// The rule that requires the interface docstrings `docstrings: forbid` reports.
 pub const INTERFACE_DOCSTRING: &str = "layout/missing-interface-docstring";
 

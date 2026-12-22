@@ -11,7 +11,11 @@ from smelt.config import ConfigError, discover_config
 from smelt.config.errors import did_you_mean
 from smelt.diagnostics.violation import Category
 from smelt.engine.check import CheckOptions, run_check
-from smelt.engine.effective_policy import dump_yaml, effective_policy
+from smelt.engine.effective_policy import (
+    declared_origins,
+    dump_yaml,
+    effective_policy,
+)
 from smelt.engine.rule_selection import rule_meta
 from smelt.engine.rule_settings import (
     RuleSettings,
@@ -204,9 +208,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         data = {
             "config": data,
             "sources": [path.as_posix() for path in loaded.inputs],
-            "origins": {
-                key: source for key, source in loaded.origins.items() if "[" not in key
-            },
+            "origins": declared_origins(loaded, policy.rule_sources),
             "rule_selectors": settings.selector_rules,
             "rule_sources": {
                 name: origin.to_json() for name, origin in policy.rule_sources.items()
