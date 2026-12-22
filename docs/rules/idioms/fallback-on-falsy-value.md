@@ -28,7 +28,7 @@ def create(options: Options | None = None):
 
 ## How to fix
 
-Review whether only None should select the fallback. If so, use parameter if parameter is not None else fallback. smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes applies this behavior-changing rewrite only to visible findings. Plain --fix leaves it unchanged. The rewrite preserves fallback laziness and source outside each expression; inline comments or explicit line continuations within an expression require manual editing. Intentional truthiness fallback should remain unchanged. Debt and changed comparisons distinguish enclosing functions, including class and nested-function names. Older debt without a function identity requires review and explicit re-recording; debt --prune does not accept it under a new function.
+Review whether only None should select the fallback. If so, use parameter if parameter is not None else fallback. smelt check --select idioms/fallback-on-falsy-value --fix --unsafe-fixes applies this behavior-changing rewrite only to visible findings. Plain --fix leaves it unchanged. The rewrite preserves fallback laziness and source outside each expression; inline comments or explicit line continuations within an expression require manual editing. Intentional truthiness fallback should remain unchanged. If the fallback is an empty collection and None has no other meaning, an empty immutable default is simpler; typing/redundant-optional-collection reports these parameters. Debt and changed comparisons distinguish enclosing functions, including class and nested-function names. Older debt without a function identity requires review and explicit re-recording; debt --prune does not accept it under a new function.
 
 ## Config
 

@@ -39,6 +39,7 @@ mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
 mod numeric_factors;
+mod optional_collections;
 mod parallel_fields;
 mod parameters;
 mod private_definitions;
@@ -69,7 +70,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 158] = [
+pub const PORTED: [&str; 159] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -211,6 +212,7 @@ pub const PORTED: [&str; 158] = [
     "typing/forbidden-future-annotations",
     "typing/redundant-future-annotations",
     "idioms/fallback-on-falsy-value",
+    "typing/redundant-optional-collection",
     "typing/deprecated-async-contextmanager-return",
     "typing/duplicate-literal-type",
     "typing/prefer-unquoted-annotations",
@@ -398,6 +400,7 @@ pub fn check(
         "typing/forbidden-future-annotations" => headers::check_forbidden_future(&input),
         "typing/redundant-future-annotations" => headers::check_redundant_future(&input),
         "idioms/fallback-on-falsy-value" => none_defaults::check(&input),
+        "typing/redundant-optional-collection" => optional_collections::check(&input),
         "typing/deprecated-async-contextmanager-return" => context_managers::check(&input),
         "typing/prefer-unquoted-annotations" => annotation_quotes::check(&input),
         "modeling/anonymous-tuple-record" => tuples::check(&input),

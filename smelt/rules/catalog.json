@@ -3734,6 +3734,28 @@
     }
   },
   {
+    "target": "smelt.rules.structure.optional_collections:RedundantOptionalCollection",
+    "code": "typing/redundant-optional-collection",
+    "name": "typing/redundant-optional-collection",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A parameter accepts None only to replace it with an empty collection.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Default an optional collection to an empty immutable one, Sequence[T] = (), instead of None",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.untyped_fields:UntypedDictField",
     "code": "typing/untyped-dict-field",
     "name": "typing/untyped-dict-field",

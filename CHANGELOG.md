@@ -15,6 +15,14 @@ current configuration and complete rule contracts, see the [README](README.md),
   replacement needs Pydantic 2.10 or newer.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `pydantic/prefer-copy-replace` as an error.
+- New opt-in rule [typing/redundant-optional-collection](docs/rules/typing/redundant-optional-collection.md)
+  reports a parameter such as `columns: list[str] | None = None` when every use
+  replaces `None` with an empty collection. Use an immutable empty default
+  instead: `columns: Sequence[str] = ()`.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/redundant-optional-collection` as an error.
+- `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
+  is `[]`, `()` or `{}`. The findings are unchanged.
 
 ## [0.33.0] - 2026-12-22
 

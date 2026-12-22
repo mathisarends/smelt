@@ -138,6 +138,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [typing/prefer-self-return](typing/prefer-self-return.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
+| [typing/redundant-optional-collection](typing/redundant-optional-collection.md) | typing | explicit | hint |
 | [typing/untyped-dict-field](typing/untyped-dict-field.md) | typing | explicit | warning |
 | [typing/untyped-dict-return](typing/untyped-dict-return.md) | typing | explicit | warning |
 | [visibility/foreign-private-access](visibility/foreign-private-access.md) | visibility | policy | warning |

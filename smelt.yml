@@ -186,6 +186,7 @@ rules:
   typing/prefer-self-return: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
+  typing/redundant-optional-collection: error
   # Briefs and machine-readable reports still carry plain dictionaries.
   typing/untyped-dict-field: hint
   typing/untyped-dict-return: hint
