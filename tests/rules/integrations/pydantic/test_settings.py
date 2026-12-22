@@ -44,6 +44,58 @@ def test_secret_settings_fields_accepting_plaintext_are_reviewed(
     assert (root / "app/settings.py").read_text() == source
 
 
+@pytest.mark.parametrize(
+    "field",
+    [
+        "secret_key",
+        "app_key",
+        "client_key",
+        "encryption_key",
+        "bridge_app_key",
+        "storage_secret_key",
+        "CLIENT_KEY",
+    ],
+)
+@pytest.mark.parametrize("annotation", ["str", "str | None"])
+def test_credential_keys_are_recognized_with_and_without_a_prefix(
+    tmp_path: Path, field: str, annotation: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "from pydantic_settings import BaseSettings\n"
+        "class Settings(BaseSettings):\n"
+        f"    {field}: {annotation} = Field(alias='VALUE')\n",
+    )
+    [finding] = violations(root, OPTIONS)
+    assert finding.line == 3
+    assert finding.expected is not None
+    assert finding.expected["field"] == field
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "access_key: str",
+        "storage_access_key: str",
+        "key: str",
+        "myapp_key: str",
+        "app_key_id: str",
+        "app_key: SecretStr",
+        "client_key: SecretStr | None = None",
+    ],
+)
+def test_identifiers_and_masked_credential_keys_stay_quiet(
+    tmp_path: Path, field: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "from pydantic import SecretStr\n"
+        "from pydantic_settings import BaseSettings\n"
+        f"class Settings(BaseSettings):\n    {field}\n",
+    )
+    assert violations(root, OPTIONS) == []
+
+
 def test_same_file_subclasses_and_module_aliases_are_supported(tmp_path: Path) -> None:
     root = _project(
         tmp_path,

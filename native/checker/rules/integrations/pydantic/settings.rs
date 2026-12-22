@@ -8,12 +8,16 @@ use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
-const SECRET_NAMES: [&str; 8] = [
+const SECRET_NAMES: [&str; 12] = [
     "password",
     "passwd",
     "secret",
     "api_key",
     "private_key",
+    "secret_key",
+    "app_key",
+    "client_key",
+    "encryption_key",
     "access_token",
     "refresh_token",
     "token",
