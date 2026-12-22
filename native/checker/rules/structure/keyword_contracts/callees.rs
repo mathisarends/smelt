@@ -175,7 +175,8 @@ impl<'a> Calls<'a, '_> {
         })
     }
 
-    fn parameter_method(&self, annotation: &Expr, method: &str) -> Option<Callee> {
+    /// The project class an annotation names, also inside `fastapi_canon.Inject`.
+    fn annotated_class(&self, annotation: &Expr) -> Option<(usize, &'a StmtClassDef)> {
         let resolve = |expr: &Expr| {
             if self.bindings.get("*") != 0 || self.bindings.get(root_name(expr)?) != 1 {
                 return None;
@@ -187,11 +188,52 @@ impl<'a> Calls<'a, '_> {
             Expr::Subscript(item) if resolve(&item.value)? == "fastapi_canon.Inject" => &item.slice,
             other => other,
         };
-        let owner = self.definitions.get(&resolve(class)?)?;
-        let Definition::Class(node) = owner.definition else {
+        self.located_class(&resolve(class)?)
+    }
+
+    fn located_class(&self, qualified: &str) -> Option<(usize, &'a StmtClassDef)> {
+        let located = self.definitions.get(qualified)?;
+        match located.definition {
+            Definition::Class(node) => Some((located.module, node)),
+            _ => None,
+        }
+    }
+
+    /// The project class whose method `owner.method()` calls: `owner` is a variable of that
+    /// class, a new instance or the class itself.
+    fn owner_class(&self, owner: &Expr, depth: usize) -> Option<(usize, &'a StmtClassDef)> {
+        if depth > MAX_HOPS {
             return None;
+        }
+        if self.receiver(owner).is_some() {
+            return Some((self.module, self.classes.last()?));
+        }
+        if let Expr::Name(name) = owner {
+            for scope in self.scopes.iter().rev() {
+                if let Some(annotation) = scope.annotation(&name.id) {
+                    return self.annotated_class(annotation);
+                }
+                // Only a call creates an instance; `Alias = Stroke` is not followed.
+                if let Some(value) = scope.value(&name.id)
+                    && value.is_call_expr()
+                {
+                    return self.owner_class(value, depth + 1);
+                }
+                if scope.binds(&name.id) {
+                    return None;
+                }
+            }
+        }
+        let named = match owner {
+            Expr::Call(call) => call.func.as_ref(),
+            other => other,
         };
-        self.contracts.method(owner.module, node, method)
+        dotted_name(named)?;
+        let root = root_name(named)?;
+        if self.scopes.iter().any(|scope| scope.binds(root)) {
+            return None;
+        }
+        self.located_class(&self.definitions.qualified(self.module, named)?)
     }
 
     /// The project function, method or class that `function` names.
@@ -213,7 +255,8 @@ impl<'a> Calls<'a, '_> {
                 .last()
                 .and_then(|scope| scope.parameter_type(&name.id))
         {
-            return self.parameter_method(annotation, &attr.attr);
+            let (module, class) = self.annotated_class(annotation)?;
+            return self.contracts.method(module, class, &attr.attr);
         }
         let mut root = function;
         while let Expr::Attribute(attribute) = root {
@@ -316,15 +359,11 @@ impl<'a> Calls<'a, '_> {
     /// Whether a call returns a type that names its keys.
     fn result_names_its_keys(&self, function: &Expr) -> bool {
         if let Expr::Attribute(attribute) = function
-            && self.receiver(&attribute.value).is_some()
+            && let Some((module, class)) = self.owner_class(&attribute.value, 0)
         {
             return self
-                .classes
-                .last()
-                .and_then(|class| {
-                    self.contracts
-                        .find_method(self.module, class, &attribute.attr)
-                })
+                .contracts
+                .find_method(module, class, &attribute.attr)
                 .is_some_and(|(module, node)| self.returns_named_type(module, node));
         }
         let Some(located) = self
