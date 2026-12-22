@@ -45,6 +45,7 @@ mod private_definitions;
 mod project_bases;
 mod redundant_comments;
 mod reexport_convention;
+mod self_returns;
 mod stateful_dataclasses;
 pub mod structure;
 pub mod testing;
@@ -68,7 +69,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 155] = [
+pub const PORTED: [&str; 156] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -213,6 +214,7 @@ pub const PORTED: [&str; 155] = [
     "typing/prefer-unquoted-annotations",
     "modeling/anonymous-tuple-record",
     "typing/prefer-inline-type-parameters",
+    "typing/prefer-self-return",
     "modeling/anonymous-dict-return",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
@@ -399,6 +401,7 @@ pub fn check(
         "modeling/anonymous-tuple-record" => tuples::check(&input),
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
+        "typing/prefer-self-return" => self_returns::check(&input),
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),
         "complexity/excess-private-definitions" => private_definitions::check(&input),

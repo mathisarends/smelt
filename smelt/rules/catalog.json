@@ -3611,6 +3611,29 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.self_returns:PreferSelfReturn",
+    "code": "typing/prefer-self-return",
+    "name": "typing/prefer-self-return",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "A method returns self or a new instance of its class but names the class as its return type.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Annotate methods that return self or cls(...) with Self, not with their own class",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
     "code": "typing/prefer-unquoted-annotations",
     "name": "typing/prefer-unquoted-annotations",

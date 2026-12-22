@@ -1,0 +1,272 @@
+from __future__ import annotations
+
+import textwrap
+from typing import TYPE_CHECKING
+
+import pytest
+
+from smelt.engine.check import CheckOptions
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import check, codes_at, violations, write_project
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+_RULE = "typing/prefer-self-return"
+_SELECTED = CheckOptions(select=(_RULE,))
+
+
+def _project(root: Path, source: str, *, python: str = "3.12") -> Path:
+    return write_project(
+        root,
+        {
+            "smelt.yml": (
+                "version: 4\nproject:\n  root_packages: [app]\n"
+                f'  python_version: "{python}"\n'
+            ),
+            "app/__init__.py": "",
+            "app/order.py": source,
+        },
+    )
+
+
+def _method(root: Path, method: str, *, header: str = "class Order:") -> Path:
+    body = textwrap.indent(textwrap.dedent(method), "    ")
+    return _project(root, f"{header}\n{body}\n")
+
+
+def _fixed(root: Path) -> str:
+    apply_fixes(check(root, _SELECTED), lambda: check(root, _SELECTED), unsafe=True)
+    return (root / "app/order.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("method", "returned"),
+    [
+        ("@classmethod\ndef make(cls) -> Order:\n    return cls()", "cls(...)"),
+        (
+            "@classmethod\nasync def load(cls, key: int) -> Order:\n    return cls(key)",
+            "cls(...)",
+        ),
+        ("def named(self) -> Order:\n    return self", "self"),
+        ("def copy(self) -> Order:\n    return type(self)()", "type(self)(...)"),
+        (
+            "def copy(self) -> Order:\n    return self.__class__()",
+            "self.__class__(...)",
+        ),
+        (
+            "@classmethod\ndef make(cls) -> Order:\n"
+            "    order = cls()\n    order.total = 1\n    return order",
+            "cls(...)",
+        ),
+        (
+            "@model_validator(mode='after')\ndef check(self) -> Order:\n    return self",
+            "self",
+        ),
+        (
+            "def named(self, key: int) -> Order:\n"
+            "    if key:\n        return self\n    return type(self)()",
+            "self",
+        ),
+        (
+            "def named(self) -> Order:\n"
+            "    def inner() -> int:\n        return 1\n    return self",
+            "self",
+        ),
+    ],
+)
+def test_a_method_that_returns_its_own_type_is_reported(
+    tmp_path: Path, method: str, returned: str
+) -> None:
+    root = _method(tmp_path, method)
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.expected is not None
+    assert finding.expected["returned"] == returned
+    assert finding.expected["class"] == "Order"
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        "Order",
+        '"Order"',
+        "Order | None",
+        "None | Order",
+        '"Order | None"',
+        '"Order" | None',
+        "Optional[Order]",
+        'Optional["Order"]',
+        '"Optional[Order]"',
+    ],
+)
+def test_quoted_and_optional_annotations_are_reported(
+    tmp_path: Path, annotation: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "from typing import Optional\n\n"
+        "class Order:\n"
+        "    @classmethod\n"
+        f"    def find(cls, key: int) -> {annotation}:\n"
+        "        if not key:\n"
+        "            return None\n"
+        "        return cls()\n",
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/order.py", 5)]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Box[T]:\n    def same(self) -> Box[T]:\n        return self\n",
+        "class Box[T, U]:\n    def same(self) -> Box[T, U]:\n        return self\n",
+        "from typing import Generic\nclass Box(Generic[T]):\n"
+        "    def same(self) -> 'Box[T]':\n        return self\n",
+        "class Box[T]:\n    def same(self) -> Box[T] | None:\n        return self\n",
+        "from typing import final\n@final\nclass Box:\n"
+        "    def same(self) -> Box:\n        return self\n",
+        "class Outer:\n    class Box:\n"
+        "        def same(self) -> Outer.Box:\n            return self\n",
+        "def build():\n    class Box:\n"
+        "        def same(self) -> Box:\n            return self\n",
+    ],
+)
+def test_generic_final_and_nested_classes_are_reported(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(tmp_path, source)
+
+    assert [v.code for v in violations(root, _SELECTED)] == [_RULE]
+
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        "def named(self) -> Self:\n    return self",
+        "def named(self) -> Base:\n    return self",
+        "def named(self) -> Order | Failure:\n    return self",
+        "def named(self) -> Order:\n    return Order()",
+        "def named(self, other: Order) -> Order:\n    return other",
+        "def named(self) -> Order:\n    if x:\n        return self\n    return Order()",
+        "def named(self) -> Order:\n    self = other\n    return self",
+        "def named(self: T) -> Order:\n    return self",
+        "def named(self) -> Order | None:\n    return None",
+        "def named(self) -> Order: ...",
+        "def named(self) -> Order:\n    def inner():\n        return self\n    return inner()",
+        "@classmethod\ndef make(cls) -> Order:\n    cls = other\n    return cls()",
+        "@classmethod\ndef make(cls) -> Order:\n    return cls.default()",
+        "@classmethod\ndef make(cls) -> Order:\n"
+        "    order = cls()\n    order = change(order)\n    return order",
+        "@classmethod\ndef make(cls) -> Order:\n    order: Order = cls()\n    return order",
+        "@staticmethod\ndef make(cls) -> Order:\n    return cls()",
+        "def __new__(cls) -> Order:\n    return cls()",
+        "def __enter__(self) -> Order:\n    return self",
+        "async def __aenter__(self) -> Order:\n    return self",
+        "def __iadd__(self, other) -> Order:\n    return self",
+        "def each(self) -> Order:\n    yield 1\n    return self",
+    ],
+)
+def test_methods_with_another_result_type_stay_quiet(
+    tmp_path: Path, method: str
+) -> None:
+    root = _method(tmp_path, method)
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Box[T]:\n    def same(self) -> Box[int]:\n        return self\n",
+        "class Box[T, U]:\n    def same(self) -> Box[U, T]:\n        return self\n",
+        "class Box(Base):\n    def same(self) -> Box[int]:\n        return self\n",
+        "class Meta(type):\n    def same(cls) -> Meta:\n        return cls\n",
+        "from abc import ABCMeta\nclass Meta(ABCMeta):\n"
+        "    def same(cls) -> Meta:\n        return cls\n",
+        "class Box:\n    def same(self) -> Box:\n        return self\nBox = wrap(Box)\n",
+        "class Outer:\n    class Box:\n"
+        "        def same(self) -> Outer:\n            return self\n",
+        "def same(self) -> Box:\n    return self\n",
+    ],
+)
+def test_other_specializations_metaclasses_and_rebound_names_stay_quiet(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(tmp_path, source)
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    ("annotation", "rewritten"),
+    [
+        ("Order", "Self"),
+        ('"Order"', "Self"),
+        ("Order | None", "Self | None"),
+        ('"None | Order"', "Self | None"),
+        ('Optional["Order"]', "Optional[Self]"),
+        ('"Optional[Order]"', "Self | None"),
+    ],
+)
+def test_the_unsafe_fix_writes_self_and_imports_it(
+    tmp_path: Path, annotation: str, rewritten: str
+) -> None:
+    source = (
+        "from typing import Optional\n\n\n"
+        "class Order:\n"
+        f"    def named(self) -> {annotation}:\n"
+        "        return self\n"
+    )
+    root = _project(tmp_path, source)
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is not None
+    assert finding.fix.applicability == "unsafe"
+    assert _fixed(root) == source.replace(
+        "import Optional\n", "import Optional, Self\n"
+    ).replace(f"-> {annotation}:", f"-> {rewritten}:")
+
+
+def test_the_fix_uses_the_name_under_which_self_is_imported(tmp_path: Path) -> None:
+    source = (
+        "from typing_extensions import Self as Own\n\n\n"
+        "class Order:\n"
+        "    def named(self) -> Order:\n"
+        "        return self\n"
+    )
+    root = _project(tmp_path, source, python="3.10")
+
+    assert _fixed(root) == source.replace("-> Order", "-> Own")
+
+
+def test_several_methods_share_one_import(tmp_path: Path) -> None:
+    method = "    def {}(self) -> Order:\n        return self\n"
+    source = "class Order:\n" + "".join(map(method.format, ("a", "b", "c")))
+    root = _project(tmp_path, source)
+
+    assert _fixed(root) == (
+        "from typing import Self\n\n" + source.replace("-> Order", "-> Self")
+    )
+
+
+@pytest.mark.parametrize(
+    ("python", "prefix", "module"),
+    [("3.10", "", "typing_extensions"), ("3.12", "Self = object\n", "typing")],
+)
+def test_without_an_importable_self_the_finding_has_no_fix(
+    tmp_path: Path, python: str, prefix: str, module: str
+) -> None:
+    root = _project(
+        tmp_path,
+        f"{prefix}class Order:\n    def named(self) -> Order:\n        return self\n",
+        python=python,
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is None
+    assert finding.hint == f"Annotate the result with Self from {module}."
