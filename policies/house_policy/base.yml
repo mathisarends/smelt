@@ -70,6 +70,8 @@ rules:
   idioms/redundant-name-alias: error
   layout/callee-before-caller: error
   layout/definition-order: error
+  layout/duplicate-module-prefix: error
+  layout/excess-module-name-parts: error
   layout/misplaced-module-logger: error
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: error
@@ -86,11 +88,13 @@ rules:
   modeling/anonymous-tuple-record: error
   modeling/dataclass-field-mutation: error
   modeling/duplicate-class-name: error
+  modeling/duplicate-str-enum: error
   modeling/excess-literal-key-lookups: error
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
   modeling/missing-dataclass-option: error
   modeling/mutable-field-in-frozen-dataclass: error
+  modeling/mutually-exclusive-boolean-parameters: error
   modeling/parallel-mapping-fields: error
   modeling/parallel-record-fields: error
   modeling/prefer-error-name: error
@@ -123,6 +127,7 @@ rules:
   tests/unbounded-wait: {severity: error, polling_loops: true}
   tests/vacuous-assertion: error
   typing/deprecated-async-contextmanager-return: error
+  typing/duplicate-annotated-type: error
   typing/duplicate-literal-type: error
   typing/implicit-keyword-contract: error
   typing/literal-duplicates-enum: error
@@ -144,6 +149,7 @@ rules:
   fastapi/missing-route-contract: error
   fastapi/redundant-router-name: error
   pydantic/forbidden-settings-default: error
+  pydantic/mutable-field-in-frozen-model: error
   pydantic/prefer-model: error
   pydantic/prefer-secret-type: error
   pydantic/type-adapter-naming-convention: error

@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility:** The [House Policy](policies/README.md) reports six more
+  rules as errors: `layout/duplicate-module-prefix`,
+  `layout/excess-module-name-parts`, `modeling/duplicate-str-enum`,
+  `modeling/mutually-exclusive-boolean-parameters`,
+  `typing/duplicate-annotated-type` and `pydantic/mutable-field-in-frozen-model`.
+  Projects that extend it can remove their own entries for these rules.
 - **Compatibility:** `modeling/mutable-field-in-frozen-dataclass` and
   `pydantic/mutable-field-in-frozen-model` now report a built-in `list`, `dict`
   or `set` in a union, including `Optional`. A field such as `list[str] | None`
