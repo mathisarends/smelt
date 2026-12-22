@@ -708,6 +708,20 @@ checks that skip the entry's rule or a rule it depends on:
 
 A rule that is off in the configuration is not needed.
 
+In a uv workspace, a member can be missing from the analysis, for example because
+its package is not in `project.root_packages`. Then an entry is judged only when
+both hold:
+
+- Its paths and modules cannot match a file of that member. A path that starts
+  with a wildcard, such as `**/api.py`, can.
+- Its rules look at one file at a time. Entries for rules that read imports,
+  definitions in other modules or tests are not judged.
+
+`--show-coverage` and `--verbose` name the entries that were not judged, the
+members and why they are missing. JSON reports them in `coverage.unjudged_ignores`.
+A package under `project.exclude` with a reason does not count as missing, because
+the exclusion holds for every check. Neither does a member without Python sources.
+
 API ownership can be stated separately from export-frequency review:
 
 ```yaml

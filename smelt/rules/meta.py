@@ -31,7 +31,10 @@ class UnusedSuppression(_EngineRule):
             "such as one whose paths match no file; limited runs do not judge "
             "entries, and neither do runs that skip the entry's rule or a rule it "
             "depends on. For example, meta/uncovered-package-facade only has findings "
-            "when api/prefer-facade-import runs."
+            "when api/prefer-facade-import runs. In a uv workspace with an omitted "
+            "member, entries that can match its files and entries for rules that read "
+            "other modules are not judged. `--show-coverage` names them and the member. "
+            "A package under `project.exclude` with a reason does not count as omitted."
         ),
         bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
