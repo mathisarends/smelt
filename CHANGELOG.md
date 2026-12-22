@@ -51,6 +51,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   in root packages that import `pydantic_settings`. Declare the variable as a
   field of a settings class instead. Keep a variable that the platform or another
   tool defines with an `ignore` entry and its reason.
+- New opt-in rule [typing/prefer-self-return](docs/rules/typing/prefer-self-return.md)
+  reports methods that return `self` or a new instance of their class but name
+  the class as the return type. It also covers unions with `None`, generic
+  classes with their own type parameters and `@final` classes.
+  `smelt check --fix --unsafe-fixes` writes `Self` and adds the import.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/prefer-self-return` as an error.
 - **Compatibility:** [pydantic/prefer-secret-type](docs/integrations/pydantic/prefer-secret-type.md)
   also recognizes `secret_key`, `app_key`, `client_key` and `encryption_key`,
   alone or after a prefix such as `bridge_app_key`. A settings field with such a

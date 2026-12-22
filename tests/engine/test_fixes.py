@@ -603,6 +603,12 @@ _EXAMPLES = {
             project=', python_version: "3.12"',
         )
     ),
+    "typing/prefer-self-return": _Example(
+        _rules(
+            "typing/prefer-self-return: hint",
+            project=', python_version: "3.12"',
+        )
+    ),
     "idioms/bundled-instance-assignment": _Example(
         _rules("idioms/bundled-instance-assignment: warning")
     ),

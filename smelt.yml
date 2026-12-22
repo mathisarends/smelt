@@ -183,6 +183,7 @@ rules:
   typing/literal-duplicates-enum: warning
   typing/prefer-inline-type-parameters: error
   typing/prefer-narrow-string-parameter: hint
+  typing/prefer-self-return: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
   # Briefs and machine-readable reports still carry plain dictionaries.

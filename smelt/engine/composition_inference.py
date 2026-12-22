@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from smelt.analysis.symbols import read_symbols, resolve_dotted
 from smelt.engine.inferred_config import CompositionCandidate
@@ -30,7 +30,7 @@ class PackageSymbols:
         self._namespaces: dict[str, Namespace | None] = {}
 
     @classmethod
-    def read(cls, packages: list[Path]) -> PackageSymbols:
+    def read(cls, packages: list[Path]) -> Self:
         files: list[tuple[Path, str]] = []
         for package in packages:
             for path in sorted(package.rglob("*.py")):

@@ -135,6 +135,7 @@ rules:
   typing/prefer-inline-type-parameters: error
   typing/prefer-named-mapping-key: error
   typing/prefer-narrow-string-parameter: error
+  typing/prefer-self-return: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
   typing/untyped-dict-field: error

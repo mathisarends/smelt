@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import TYPE_CHECKING, Any, Self, TypedDict
 
 from smelt.analysis import native
 from smelt.analysis.errors import AnalysisError
@@ -175,7 +175,7 @@ class FileIndex:
         inventory: Mapping[str, Any],
         *,
         store: SourceStore | None = None,
-    ) -> FileIndex:
+    ) -> Self:
         store = store or SourceStore()
         base = store.resolve(root)
         packages: dict[str, PackageDir] = {}

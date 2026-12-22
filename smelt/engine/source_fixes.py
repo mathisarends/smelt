@@ -8,7 +8,7 @@ import tempfile
 import tokenize
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from smelt.analysis.errors import AnalysisError
 
@@ -28,7 +28,7 @@ class SourceEdit:
     @classmethod
     def prepare(
         cls, ctx: AnalysisContext, path: str, rewrite: Callable[[str], str]
-    ) -> SourceEdit:
+    ) -> Self:
         files = ctx.files
         source = (
             files.source_for_path(path)
