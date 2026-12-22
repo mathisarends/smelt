@@ -15,6 +15,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   replacement needs Pydantic 2.10 or newer.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `pydantic/prefer-copy-replace` as an error.
+- `pydantic/mutable-field-in-frozen-model` suggests `Mapping[K, V]` for a `dict`
+  field instead of a copy behind `MappingProxyType`. The guide names the run-time
+  limit of `Mapping` and the costs of the proxy. The findings are unchanged.
 - New opt-in rule [typing/redundant-optional-collection](docs/rules/typing/redundant-optional-collection.md)
   reports a parameter such as `columns: list[str] | None = None` when every use
   replaces `None` with an empty collection. Use an immutable empty default

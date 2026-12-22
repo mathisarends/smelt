@@ -7,6 +7,9 @@ A frozen Pydantic model declares a mutable collection field.
 - **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review mutable collection fields on frozen Pydantic models
+- **Smell:** A frozen model holds a list, dict or set that callers can still change in place.
+- **No smell:** The model deliberately carries a mutable payload.
+- **Fix:** Use a tuple for a list, a frozenset for a set and Mapping[K, V] for a dict. A Mapping stops type-checked writes, but the value stays a dict at run time.
 
 ## Why
 
@@ -18,6 +21,7 @@ Freezing prevents reassignment. Changing a contained list, dict or set in place 
 class Snapshot(BaseModel):
     model_config = ConfigDict(frozen=True)
     items: list[str] = Field(default_factory=list)
+    labels: dict[str, str] = Field(default_factory=dict)
 ```
 
 ## Good
@@ -26,11 +30,12 @@ class Snapshot(BaseModel):
 class Snapshot(BaseModel):
     model_config = ConfigDict(frozen=True)
     items: tuple[str, ...] = ()
+    labels: Mapping[str, str] = Field(default_factory=dict)
 ```
 
 ## How to fix
 
-Review ownership. Consider tuples or frozensets. A Mapping annotation alone cannot enforce immutability. For mappings consider a defensive copy behind a read-only proxy with explicit serialization. Check defaults, copying, schemas and JSON output before changing a public model.
+Review ownership. Consider a tuple for a list and a frozenset for a set. For a dict, annotate the field as Mapping[K, V] first, also for a JSON payload: Pydantic copies the input during validation and a type checker rejects writes, but the value stays a dict at run time. Where writes must fail at run time, Annotated[Mapping[K, V], AfterValidator(MappingProxyType)] is stronger. It has a cost on a Pydantic model: JSON output needs a custom serializer, and copy.deepcopy fails. Check defaults, copying, schemas and JSON output before changing a public model.
 
 ## Config
 

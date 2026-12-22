@@ -181,3 +181,23 @@ def _project(tmp_path: Path, source: str) -> Path:
         tmp_path,
         {"smelt.yml": CONFIG, "app/__init__.py": "", "app/model.py": source},
     )
+
+
+def test_dict_advice_keeps_the_copy_before_wrapping(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        from dataclasses import dataclass
+
+        @dataclass(frozen=True)
+        class Snapshot:
+            names: dict[str, str]
+        """,
+    )
+
+    (finding,) = violations(root, SELECT)
+
+    assert finding.hint == (
+        "Review ownership; consider a defensive copy behind MappingProxyType, "
+        "exposed as Mapping."
+    )

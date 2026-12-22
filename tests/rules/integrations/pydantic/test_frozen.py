@@ -224,3 +224,41 @@ def test_ambiguous_reexports_and_cycles_are_unknown(tmp_path: Path) -> None:
     )
 
     assert violations(root, _SELECTED) == []
+
+
+def test_dict_advice_is_mapping_and_mapping_fields_are_quiet(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+            from collections.abc import Mapping
+            from typing import Annotated
+            from pydantic import BaseModel, ConfigDict, Field, JsonValue
+            class Snapshot(BaseModel):
+                model_config = ConfigDict(frozen=True)
+                labels: dict[str, str]
+                payload: Annotated[dict[str, JsonValue], Field(min_length=1)]
+                items: list[str]
+                tags: set[str]
+                view: Mapping[str, str]
+                sources: Annotated[Mapping[str, JsonValue], Field(min_length=1)]
+            """,
+        },
+    )
+
+    mapping = (
+        "Review ownership and serialization. Consider Mapping[K, V]: Pydantic copies "
+        "the input and a type checker rejects writes, but the value stays a dict at "
+        "run time."
+    )
+    assert [
+        (item.expected["field"], item.hint)
+        for item in violations(root, _SELECTED)
+        if item.expected
+    ] == [
+        ("labels", mapping),
+        ("payload", mapping),
+        ("items", "Review ownership and serialization. Consider tuple."),
+        ("tags", "Review ownership and serialization. Consider frozenset."),
+    ]
