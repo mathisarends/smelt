@@ -113,6 +113,39 @@ def test_both_policies_combine_into_one_finding_per_file(
     assert (tmp_path / "deploy/compose.override.yml").exists()
 
 
+def test_extension_policy_skips_names_that_a_tool_requires(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG + "style: {file_naming: {yaml_extension: yml}}\n",
+            "app/__init__.py": "",
+            ".pre-commit-config.yaml": "",
+            ".pre-commit-hooks.yaml": "",
+            "pnpm-lock.yaml": "",
+            "web/pnpm-lock.yaml": "",
+            "web/my-pnpm-lock.yaml": "",
+        },
+    )
+    found = check(tmp_path).report.violations
+    assert [v.path for v in found] == ["web/my-pnpm-lock.yaml"]
+
+
+def test_yaml_policy_corrects_a_pre_commit_config_named_yml(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG + "style: {file_naming: {yaml_extension: yaml}}\n",
+            "app/__init__.py": "",
+            ".pre-commit-config.yml": "",
+        },
+    )
+    found = check(tmp_path).report.violations
+    assert {v.path: (v.expected or {})["path"] for v in found} == {
+        ".pre-commit-config.yml": ".pre-commit-config.yaml",
+        "smelt.yml": "smelt.yaml",
+    }
+
+
 @pytest.mark.parametrize("policy", ["", "style: {file_naming: {}}\n"])
 def test_missing_policies_allow_both_spellings_even_when_selected(
     tmp_path: Path, policy: str

@@ -256,8 +256,3 @@ rules:
 
   # Explain suppressions so reviewers can reevaluate them.
   meta/missing-tool-suppression-reason: warning
-
-ignore:
-  - rule: layout/file-name-convention
-    paths: [.pre-commit-hooks.yaml]
-    reason: pre-commit discovers published hooks by this exact manifest filename.

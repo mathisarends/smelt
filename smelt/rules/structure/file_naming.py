@@ -22,7 +22,10 @@ class FileNameConvention(Rule):
             "docker-compose) recognizes compose.yaml, docker-compose.yml and dotted "
             "variants such as docker-compose.override.yaml anywhere below the "
             "project root; variant suffixes are preserved. A file violating both "
-            "options gets one finding with the fully corrected path. Custom "
+            "options gets one finding with the fully corrected path. "
+            ".pre-commit-config.yaml, .pre-commit-hooks.yaml and pnpm-lock.yaml "
+            "are never reported, because pre-commit and pnpm require these exact "
+            "names. Custom "
             "filenames such as stack.yaml are not classified by content. Project "
             "exclusions and tool/cache directories are skipped. No YAML contents "
             "are parsed, and an omitted option permits either spelling even with "
@@ -30,7 +33,7 @@ class FileNameConvention(Rule):
         ),
         bad="# With yaml_extension: yaml, compose_basename: compose\n# settings.yml\n# docker-compose.override.yaml",
         good="# With yaml_extension: yaml, compose_basename: compose\n# settings.yaml\n# compose.override.yaml",
-        fix="Rename the file to the expected path and update references to its old name, including CI, scripts, docker compose -f arguments and extends entries. Check for existing destination files before renaming. No file or reference is changed automatically. Use a reasoned project.exclude or ignore.paths entry for filenames required by another tool.",
+        fix="Rename the file to the expected path and update references to its old name, including CI, scripts, docker compose -f arguments and extends entries. Check for existing destination files before renaming. No file or reference is changed automatically. Use a reasoned project.exclude or ignore.paths entry for other filenames that an external tool or service requires.",
         canonical="Use the project's canonical YAML and Compose file names",
         config=(
             "style.file_naming.yaml_extension",

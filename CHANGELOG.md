@@ -23,6 +23,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   findings; add `severity: off` to keep the rule off.
 - A limit for `complexity/excess-constructor-parameters` no longer makes
   `smelt check` start Python.
+- **Compatibility:** [layout/file-name-convention](docs/rules/layout/file-name-convention.md)
+  no longer reports `.pre-commit-config.yaml`, `.pre-commit-hooks.yaml` and
+  `pnpm-lock.yaml` under `yaml_extension: yml`. pre-commit and pnpm require these
+  exact names. Remove existing `ignore` entries for them;
+  `meta/unused-suppression` reports them when it is active.
 
 ## [0.32.0] - 2026-12-22
 
