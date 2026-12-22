@@ -13,6 +13,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   conventions are visible there and an upgrade shows its changes in the diff.
   `house-policy sync --check` fails in CI when a copy was edited or is outdated.
   `extends: [pkg:house_policy/base.yml]` works as before.
+- Other repositories can call the workflow
+  [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
+  `house-policy sync --check` with the versions from their lockfile. The
+  [House Policy](policies/README.md) shows the call.
 
 ## [0.33.0] - 2026-12-22
 

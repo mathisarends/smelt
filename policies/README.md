@@ -10,6 +10,8 @@ read there, and an upgrade shows every change in the diff.
 
 ## Adopt
 
+The copies and the workflow need release 0.34.0 or newer.
+
 1. Install the policy from the same release as Smelt. The development branch can
    name rules that an older CLI does not recognize.
 
@@ -37,7 +39,16 @@ read there, and an upgrade shows every change in the diff.
    extend = "ruff.base.toml"
    ```
 
-4. Run these commands in CI:
+4. Call the shared workflow in CI. It installs the versions from `uv.lock`:
+
+   ```yaml
+   # .github/workflows/ci.yml
+   jobs:
+     style:
+       uses: mathisarends/smelt/.github/workflows/style.yml@v0.33.0
+   ```
+
+   Outside GitHub, or beside other steps, run its commands directly:
 
    ```console
    uv run ruff check
@@ -178,7 +189,7 @@ them in a project.
 
 ## Upgrade
 
-When upgrading, update the CLI version and policy tag together, then run
-`uv lock` and `uv run house-policy sync`. The diff of the copies shows the new
-conventions. To try unreleased rules, install both packages from the same
-development revision.
+When upgrading, update the CLI version, the policy tag and the tag of the
+workflow together, then run `uv lock` and `uv run house-policy sync`. The diff
+of the copies shows the new conventions. To try unreleased rules, install both
+packages from the same development revision.
