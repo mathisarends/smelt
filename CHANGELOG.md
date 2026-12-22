@@ -51,6 +51,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   in root packages that import `pydantic_settings`. Declare the variable as a
   field of a settings class instead. Keep a variable that the platform or another
   tool defines with an `ignore` entry and its reason.
+- [typing/implicit-keyword-contract](docs/rules/typing/implicit-keyword-contract.md)
+  no longer reports a mapping that comes from a method returning a `TypedDict`
+  when the method is called on a variable annotated with a project class, on a
+  new instance or on the class itself. Before, the rule followed only functions
+  and methods of `self`.
 
 ## [0.32.0] - 2026-12-22
 

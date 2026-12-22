@@ -274,6 +274,90 @@ def test_methods_and_class_receivers_are_followed_to_their_definition(
     ]
 
 
+_KEYS = """\
+    from typing import TypedDict
+
+    class KeyArguments(TypedDict):
+        key: str
+
+    class Base:
+        def inherited(self) -> KeyArguments: ...
+
+    class Stroke(Base):
+        def arguments(self) -> KeyArguments: ...
+        async def fetched(self) -> KeyArguments: ...
+        def untyped(self) -> dict[str, str]: ...
+        @classmethod
+        def default(cls) -> KeyArguments: ...
+
+    class Target:
+        def dispatch(self, *, key: str) -> None: ...
+    """
+
+
+def _dispatch(root: Path, body: str) -> Path:
+    lines = "".join(f"    {line}\n" for line in body.splitlines())
+    source = (
+        "from app import keys\n"
+        "from app.keys import Stroke, Target\n"
+        "async def run(target: Target, stroke: Stroke, other):\n"
+        f"{lines}"
+    )
+    return write_project(
+        root,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/keys.py": _KEYS,
+            "app/use.py": source,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "target.dispatch(**stroke.arguments())",
+        "arguments = stroke.arguments()\ntarget.dispatch(**arguments)",
+        "target.dispatch(**Stroke().arguments())",
+        "arguments = Stroke().arguments()\ntarget.dispatch(**arguments)",
+        "target.dispatch(**keys.Stroke().arguments())",
+        "local = Stroke()\ntarget.dispatch(**local.arguments())",
+        "local: Stroke = other()\ntarget.dispatch(**local.arguments())",
+        "target.dispatch(**stroke.inherited())",
+        "target.dispatch(**await stroke.fetched())",
+        "target.dispatch(**Stroke.default())",
+    ],
+)
+def test_a_typed_dict_returned_by_a_method_names_the_keys(
+    tmp_path: Path, body: str
+) -> None:
+    root = _dispatch(tmp_path, body)
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "target.dispatch(**stroke.untyped())",
+        "target.dispatch(**Stroke().untyped())",
+        "target.dispatch(**stroke.unknown())",
+        "target.dispatch(**other.arguments())",
+        "target.dispatch(**other().arguments())",
+        "Stroke = other\ntarget.dispatch(**Stroke().arguments())",
+        "local = Stroke()\nlocal = other\ntarget.dispatch(**local.arguments())",
+    ],
+)
+def test_a_method_whose_result_names_no_keys_is_still_reported(
+    tmp_path: Path, body: str
+) -> None:
+    root = _dispatch(tmp_path, body)
+
+    line = 3 + len(body.splitlines())
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/use.py", line)]
+
+
 def test_only_stable_typed_parameters_expose_project_methods(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
