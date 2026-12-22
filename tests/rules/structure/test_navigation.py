@@ -431,6 +431,138 @@ def test_closest_package_override_sets_navigation(tmp_path: Path) -> None:
     assert len(violations(root, OPTIONS)) == 1
 
 
+_HANDLES = {
+    "app/__init__.py": "",
+    "app/clip.py": "class ClipClient: ...\nclass Other: ...\n",
+    "app/handles.py": """\
+        from abc import ABC
+        from app.clip import ClipClient
+
+        class Handle[T](ABC):
+            def __init__(self, clip: ClipClient) -> None:
+                self._clip = clip
+        """,
+}
+_NAVIGATION = "style: {navigation: {namespace_types: [app.clip.ClipClient]}}\n"
+_SCENES = """\
+from app.clip import ClipClient, Other
+from app.handles import Handle
+from sdk import External, track
+
+{classes}
+    def list(self):
+        return self._clip.scenes.list()
+"""
+
+
+@pytest.mark.parametrize(
+    "classes",
+    [
+        "class Scenes(Handle[int]):",
+        "class Collection(Handle[int]): ...\nclass Scenes(Collection):",
+        "class Named: ...\nclass Scenes(Named, Handle[int]):",
+        """\
+class Scenes(Handle[int]):
+    def __init__(self, clip: ClipClient) -> None:
+        super().__init__(clip)
+        self.name = "scenes"
+""",
+    ],
+    ids=["direct", "two-levels", "mixin", "super-init"],
+)
+def test_declared_namespace_types_apply_to_inherited_attributes(
+    tmp_path: Path, classes: str
+) -> None:
+    files = {**_HANDLES, "app/scenes.py": _SCENES.format(classes=classes)}
+    root = write_project(tmp_path, {**files, "smelt.yml": CONFIG})
+
+    [found] = violations(root, OPTIONS)
+    assert found.expected is not None
+    evidence = found.expected["namespace_evidence"]
+    assert evidence["root_type"] == "app.clip.ClipClient"
+
+    write_project(root, {"smelt.yml": CONFIG + _NAVIGATION})
+    assert violations(root, OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    "classes",
+    [
+        """\
+class Scenes(Handle[int]):
+    def __init__(self, clip: Other) -> None:
+        self._clip = clip
+""",
+        "class Scenes(Handle[int]):\n    _clip: Other\n",
+        "class Scenes(Handle[int]):\n    _clip = Other()\n",
+        """\
+class Scenes(Handle[int]):
+    def replace(self, clip: ClipClient) -> None:
+        self._clip = clip
+""",
+        """\
+class Scenes(Handle[int]):
+    def replace(self, pair) -> None:
+        self._clip, self._other = pair
+""",
+        """\
+class Scenes(Handle[int]):
+    @track
+    def replace(self, clip) -> None:
+        self._clip = clip
+""",
+        """\
+class Rebound(Handle[int]):
+    def __init__(self, clip: Other) -> None:
+        self._clip = clip
+
+class Scenes(Rebound):
+""",
+        """\
+class Mixin:
+    def __init__(self, clip: Other) -> None:
+        self._clip = clip
+
+class Scenes(Mixin, Handle[int]):
+""",
+        """\
+class Either:
+    def __init__(self, clip: ClipClient, other: Other, first: bool) -> None:
+        if first:
+            self._clip = clip
+        else:
+            self._clip = other
+
+class Scenes(Either):
+""",
+        "class Scenes(External, Handle[int]):",
+        "class Scenes(External):",
+    ],
+    ids=[
+        "init",
+        "class-annotation",
+        "class-value",
+        "method",
+        "tuple-target",
+        "decorated-method",
+        "intermediate-class",
+        "conflicting-bases",
+        "conditional",
+        "external-mixin",
+        "external-only",
+    ],
+)
+def test_rebound_or_unresolved_inherited_attributes_stay_reported(
+    tmp_path: Path, classes: str
+) -> None:
+    files = {**_HANDLES, "app/scenes.py": _SCENES.format(classes=classes)}
+    root = write_project(tmp_path, {**files, "smelt.yml": CONFIG + _NAVIGATION})
+
+    assert [
+        v.expected["stored_path"] for v in violations(root, OPTIONS) if v.expected
+    ] == ["self._clip.scenes"]
+
+
 def test_navigation_names_must_be_qualified(tmp_path: Path) -> None:
     config = CONFIG + "style: {navigation: {namespace_types: [Client]}}\n"
     root = _project(tmp_path, _SDK_SOURCE, config)

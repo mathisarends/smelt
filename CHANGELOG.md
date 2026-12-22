@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [complexity/excess-attribute-depth](docs/rules/complexity/excess-attribute-depth.md)
+  takes the type of an attribute the class does not bind from its project base
+  classes. `style.navigation.namespace_types` and the other namespace evidence
+  therefore also apply in subclasses. Rebound attributes, conflicting base
+  classes and base classes outside the project stay reported.
+
 - `smelt config show` lists every active rule with its effective severity,
   including rules that are on by default or through a declared policy. YAML
   comments name the source: `default`, `policy`, `base` or `project`.
@@ -40,11 +46,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `typing/implicit-keyword-contract` follows methods on parameters annotated
   with project classes or `fastapi_canon.Inject[T]`.
 - [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) reviews
-  only top-level packages that import `pydantic`, as the House Policy's
-  library checks intend. It also skips a TypedDict that types a mapping passed
-  with `**` to a project callee with declared parameters, which
-  `typing/implicit-keyword-contract` requires. Projects without Pydantic can
-  remove their `ignore` entries for the rule.
+  a TypedDict only if the package that contains its module, or a subpackage,
+  imports `pydantic`. An import in a sibling package does not count. It also
+  skips a TypedDict that types a mapping passed with `**` to a project callee
+  with declared parameters, which `typing/implicit-keyword-contract` requires.
+  Packages without Pydantic can remove their `ignore` entries for the rule.
 - `smelt context` starts faster. It reads fixed instructions from the rule
   catalog instead of importing every rule, and loads the check engine only for
   `--verbose` and the JSON briefing. In a project with three modules it reads

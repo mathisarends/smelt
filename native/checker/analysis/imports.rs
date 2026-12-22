@@ -114,23 +114,27 @@ impl ImportIndex {
             })
     }
 
-    /// Whether one of `sources` imports the external package `root`, resolved as
+    /// The modules of `sources` that import the external package `root`, resolved as
     /// `external_roots` resolves it.
-    pub fn imports_external(
+    pub fn external_importers<'s>(
         files: &FileIndex,
         roots: &[String],
-        sources: &[(&SourceFile, &ParsedSource)],
+        sources: &[(&'s SourceFile, &ParsedSource)],
         root: &str,
-    ) -> bool {
+    ) -> Vec<&'s str> {
         let resolver = Resolver::new(files, roots);
-        sources.par_iter().any(|(source, parsed)| {
-            parsed.text.text.contains(root)
-                && resolver
-                    .details(source, parsed)
-                    .details
-                    .iter()
-                    .any(|edge| edge.external && edge.top_level() == root)
-        })
+        sources
+            .par_iter()
+            .filter(|(source, parsed)| {
+                parsed.text.text.contains(root)
+                    && resolver
+                        .details(source, parsed)
+                        .details
+                        .iter()
+                        .any(|edge| edge.external && edge.top_level() == root)
+            })
+            .map(|(source, _)| source.module.as_str())
+            .collect()
     }
 
     /// Analyzed modules in lexical order.
