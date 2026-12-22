@@ -44,6 +44,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   with a plain severity. Before, it named the base, as if the project entry were
   redundant. With `--sources`, `origins` and `rule_sources` name the same file
   for a rule entry.
+- `meta/unused-suppression` no longer reports a valid `ignore` entry as unused
+  when `--select` or `--ignore` leaves out a rule the entry depends on. This
+  affected entries for `meta` rules, and entries for `api/prefer-facade-import`
+  in runs without `meta/uncovered-package-facade`. If you removed such an entry
+  on this advice, a complete check shows the finding again.
 
 ## [0.33.0] - 2026-12-22
 

@@ -1,7 +1,7 @@
 use super::{StructureContext, StructureFinding, words};
-use crate::checker::Ignores;
 use crate::checker::config::{Request, models::document_glob};
 use crate::checker::files::{DocumentBudget, FileIndex};
+use crate::checker::ignores::Ignores;
 use crate::checker::vfs;
 use serde_json::{Value, json};
 use std::path::{Component, Path};

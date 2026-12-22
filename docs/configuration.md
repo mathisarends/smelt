@@ -706,8 +706,16 @@ the findings it hid and its reason; JSON lists them in `coverage.ignores` with
 `--changed`, `--staged` and path-limited checks analyze the whole project and
 count the same findings as a full check of the selected rules. After a complete
 check, `meta/unused-suppression` reports an entry that hid nothing, such as one
-whose paths match no file. Limited checks, and checks whose selection skips the
-entry's rules, do not judge entries.
+whose paths match no file. Limited checks do not judge entries. Neither do
+checks that skip the entry's rule or a rule it depends on:
+
+| Entry for | Also needs |
+| --- | --- |
+| `meta/uncovered-package-facade` | `api/prefer-facade-import` |
+| `api/prefer-facade-import` | `meta/uncovered-package-facade`, which leaves out the callers of the entry |
+| `meta/missing-rule-policy` | the enabled rules it checks for a policy |
+
+A rule that is off in the configuration is not needed.
 
 API ownership can be stated separately from export-frequency review:
 
