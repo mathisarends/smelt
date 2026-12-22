@@ -69,7 +69,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 157] = [
+pub const PORTED: [&str; 158] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -104,6 +104,7 @@ pub const PORTED: [&str; 157] = [
     "complexity/inline-constructor-receiver",
     "complexity/duplicate-parameter-group",
     "complexity/excess-constructor-parameters",
+    "pydantic/prefer-copy-replace",
     "pydantic/prefer-secret-type",
     "dishka/redundant-provider",
     "fastapi-canon/contract-in-router",
@@ -403,6 +404,7 @@ pub fn check(
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
         "typing/prefer-self-return" => self_returns::check(&input),
+        "pydantic/prefer-copy-replace" => integrations::pydantic::copies::check(&input),
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),
         "complexity/excess-private-definitions" => private_definitions::check(&input),

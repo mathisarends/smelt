@@ -609,6 +609,12 @@ _EXAMPLES = {
             project=', python_version: "3.12"',
         )
     ),
+    "pydantic/prefer-copy-replace": _Example(
+        _rules(
+            "pydantic/prefer-copy-replace: hint",
+            project=', python_version: "3.13"',
+        )
+    ),
     "idioms/bundled-instance-assignment": _Example(
         _rules("idioms/bundled-instance-assignment: warning")
     ),
