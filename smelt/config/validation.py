@@ -135,13 +135,13 @@ class _Validator:
         architecture: ArchitectureConfig,
         roots: Sequence[str],
         location: str = "architecture",
-        member_owners: Mapping[str, str] | None = None,
+        member_owners: Mapping[str, str] = {},
     ) -> None:
         self.config = config
         self.architecture = architecture
         self.roots = list(roots)
         self.location = location
-        self._member_owners = member_owners if member_owners is not None else {}
+        self._member_owners = member_owners
         self.errors: list[ConfigIssue] = []
         self.warnings: list[ConfigIssue] = []
 
