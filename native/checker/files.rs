@@ -205,6 +205,24 @@ impl FileIndex {
     /// The discovered sources, packages and tests, which the engine indexes as found,
     /// with YAML files for file naming and documents selected by word budgets.
     pub fn inventory(&self, yaml: bool) -> Value {
+        let mut inventory = self.modules();
+        inventory["tests"] = self
+            .tests
+            .keys()
+            .map(|path| json!({"path": path, "test_root": self.test_root(path)}))
+            .collect();
+        inventory["test_support"] = self
+            .test_support
+            .keys()
+            .map(|path| json!({"path": path, "test_root": self.support_roots.get(path)}))
+            .collect();
+        inventory["yaml_paths"] = json!(if yaml { self.yaml_paths() } else { &[] });
+        inventory["document_paths"] = json!(self.document_paths());
+        inventory
+    }
+
+    /// The discovered sources and packages, without a walk for other files.
+    pub fn modules(&self) -> Value {
         let sources: Vec<Value> = self
             .source_order
             .iter()
@@ -228,16 +246,6 @@ impl FileIndex {
                 })
             })
             .collect();
-        let tests: Vec<Value> = self
-            .tests
-            .keys()
-            .map(|path| json!({"path": path, "test_root": self.test_root(path)}))
-            .collect();
-        let support: Vec<Value> = self
-            .test_support
-            .keys()
-            .map(|path| json!({"path": path, "test_root": self.support_roots.get(path)}))
-            .collect();
         let missing: Vec<&String> = self
             .root_packages
             .iter()
@@ -246,11 +254,7 @@ impl FileIndex {
         json!({
             "sources": sources,
             "packages": packages,
-            "tests": tests,
-            "test_support": support,
             "missing_root_packages": missing,
-            "yaml_paths": if yaml { self.yaml_paths() } else { &[] },
-            "document_paths": self.document_paths(),
         })
     }
 
@@ -338,7 +342,12 @@ impl FileIndex {
         self.sources
             .get(module)
             .map(|source| source.path.as_str())
-            .or_else(|| self.package_paths.get(module).map(String::as_str))
+            .or_else(|| self.package_path(module))
+    }
+
+    /// The first directory of a package.
+    pub fn package_path(&self, package: &str) -> Option<&str> {
+        self.package_paths.get(package).map(String::as_str)
     }
 
     /// YAML files below the root by name alone; their contents are never read.
@@ -366,8 +375,13 @@ impl FileIndex {
             .filter(|path| self.is_markdown(path))
     }
 
-    pub fn excluded_document(&self, path: &str) -> bool {
+    /// Whether `project.exclude` hides `path`.
+    pub fn is_excluded(&self, path: &str) -> bool {
         self.exclude.iter().any(|pattern| pattern.matches(path))
+    }
+
+    pub fn excluded_document(&self, path: &str) -> bool {
+        self.is_excluded(path)
             || path
                 .split('/')
                 .any(|part| SKIP_DIRS.contains(&part) || TOOL_DIRS.contains(&part))

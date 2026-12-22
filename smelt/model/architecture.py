@@ -120,10 +120,6 @@ class ArchitectureModel:
     def has_features(self) -> bool:
         return self.config.architecture.features is not None
 
-    def is_features_root(self, module: str) -> bool:
-        features = self.part_for(module).config.architecture.features
-        return features is not None and features.root == module
-
     def info(self, module: str) -> ModuleInfo | None:
         info = self.modules.get(module)
         if info is not None:

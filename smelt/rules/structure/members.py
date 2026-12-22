@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferPrivateSymbol(Rule):
@@ -37,10 +35,6 @@ class PreferPrivateSymbol(Rule):
             "project.test_roots",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
-        boundary = ctx.contracts.public_attribute_boundary(target.module)
-        return f"Keep functions, methods, constants and aliases private when only internal callers or tests use them. Make data attributes used only inside their {boundary} private"
 
 
 class UnusedDefinition(Rule):

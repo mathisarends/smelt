@@ -5,9 +5,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.violation import Severity, Violation
-from smelt.engine.briefing import build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions
+from smelt.engine.targets import resolve_target
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:

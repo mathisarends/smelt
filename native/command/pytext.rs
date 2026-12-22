@@ -45,6 +45,18 @@ fn wrap_space(character: char) -> bool {
 /// `textwrap.fill(text, width, initial_indent=..., subsequent_indent=...,
 /// break_on_hyphens=False, break_long_words=False)`.
 pub fn fill(text: &str, width: usize, initial: &str, subsequent: &str) -> String {
+    wrap(text, width, initial, subsequent, false).join("\n")
+}
+
+/// `textwrap.wrap(text, width, initial_indent=..., subsequent_indent=...,
+/// break_on_hyphens=False, break_long_words=...)`.
+pub fn wrap(
+    text: &str,
+    width: usize,
+    initial: &str,
+    subsequent: &str,
+    break_long_words: bool,
+) -> Vec<String> {
     let expanded = expand_tabs(text);
     let replaced: String = expanded
         .chars()
@@ -94,8 +106,19 @@ pub fn fill(text: &str, width: usize, initial: &str, subsequent: &str) -> String
                 break;
             }
         }
-        if chunks.last().is_some_and(|chunk| length(chunk) > room) && line.is_empty() {
-            line.extend(chunks.pop());
+        if let Some(chunk) = chunks.last_mut().filter(|chunk| length(chunk) > room) {
+            if break_long_words {
+                // The word starts on this line and goes on in the next one.
+                let fitting = if room == 0 { 1 } else { room - used };
+                let split = chunk
+                    .char_indices()
+                    .nth(fitting)
+                    .map_or(chunk.len(), |(index, _)| index);
+                let rest = chunk.split_off(split);
+                line.push(std::mem::replace(chunk, rest));
+            } else if line.is_empty() {
+                line.extend(chunks.pop());
+            }
         }
         if line.last().is_some_and(|chunk| blank(chunk)) {
             line.pop();
@@ -104,7 +127,7 @@ pub fn fill(text: &str, width: usize, initial: &str, subsequent: &str) -> String
             lines.push(format!("{indent}{}", line.concat()));
         }
     }
-    lines.join("\n")
+    lines
 }
 
 /// `str.expandtabs()` with the default tab size of 8.
@@ -233,7 +256,7 @@ pub fn plural(count: usize, word: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{fill, repr, squash};
+    use super::{fill, repr, squash, wrap};
     use serde_json::json;
 
     #[test]
@@ -248,6 +271,18 @@ mod tests {
         assert_eq!(
             fill("averyveryverylongword short", 10, "> ", "  "),
             "> averyveryverylongword\n  short"
+        );
+    }
+
+    #[test]
+    fn long_words_break_like_textwrap() {
+        assert_eq!(
+            wrap("a averyveryverylongword short", 10, "> ", "  ", true),
+            ["> a averyv", "  eryveryl", "  ongword", "  short"]
+        );
+        assert_eq!(
+            wrap("12345678 averyveryverylongword", 10, "> ", "  ", true),
+            ["> 12345678", "  averyver", "  yverylon", "  gword"]
         );
     }
 

@@ -3,13 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
-from smelt.config.models import POLICY_DEFAULTS, POLICY_OPTIONS, PackageContract
+from smelt.config.models import POLICY_OPTIONS, PackageContract
 from smelt.config.patterns import module_matches
 from smelt.model import is_within
 
 if TYPE_CHECKING:
     from smelt.analysis.files import FileIndex
-    from smelt.config.models import PublicAttributeBoundary, StructureConfig
+    from smelt.config.models import StructureConfig
 
 _PROJECT_POLICY = "style"
 
@@ -131,7 +131,7 @@ class ContractIndex:
         }
 
     def style_brief(self, module: str | None) -> dict[str, Any] | None:
-        contract = self.style_for(module) if module else None
+        contract = self.policy_for(module, "imports") if module else None
         if contract is None or contract.spec.imports is None:
             return None
         return {
@@ -139,9 +139,6 @@ class ContractIndex:
             "package": contract.package or None,
             **contract.spec.imports.model_dump(mode="json"),
         }
-
-    def style_for(self, module: str) -> ResolvedContract | None:
-        return self.policy_for(module, "imports")
 
     def ordering_brief(self, module: str | None) -> dict[str, Any] | None:
         contract = self.policy_for(module, "ordering") if module else None
@@ -162,33 +159,6 @@ class ContractIndex:
             "package": contract.package or None,
             **contract.spec.type_dispatch.model_dump(mode="json"),
         }
-
-    def threshold(
-        self,
-        module: str,
-        policy: Literal[
-            "max_module_imports",
-            "max_module_name_parts",
-            "max_positional_parameters",
-            "max_boolean_terms",
-            "max_boolean_nesting",
-            "max_comprehension_loops",
-            "max_constructor_decisions",
-            "max_constructor_parameters",
-            "anonymous_dict_min_keys",
-            "max_private_definitions",
-        ],
-    ) -> tuple[int, ResolvedContract | None]:
-        contract = self.policy_for(module, policy)
-        value: int | None = getattr(contract.spec, policy) if contract else None
-        if value is None:
-            return int(getattr(POLICY_DEFAULTS, policy)), None
-        return value, contract
-
-    def public_attribute_boundary(self, module: str) -> PublicAttributeBoundary:
-        contract = self.policy_for(module, "public_attribute_boundary")
-        boundary = contract.spec.public_attribute_boundary if contract else None
-        return boundary or POLICY_DEFAULTS.public_attribute_boundary
 
     def policy_for(
         self,

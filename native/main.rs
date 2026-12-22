@@ -1,5 +1,5 @@
-//! The `smelt` command: checks natively where it can, else runs the Python
-//! CLI, which checks in the native core.
+//! The `smelt` command: runs `check` and `context` natively where it can, else
+//! the Python CLI, which asks the native core for its results.
 use std::env;
 use std::ffi::OsString;
 use std::io;
@@ -98,6 +98,9 @@ fn run() -> io::Result<i32> {
     if arguments == [OsString::from("--internal-check")] {
         return Ok(checker::serve_check());
     }
+    if arguments == [OsString::from("--internal-context")] {
+        return Ok(command::serve_context());
+    }
     if arguments == [OsString::from("--internal-files")] {
         return Ok(checker::serve_files());
     }
@@ -116,7 +119,7 @@ fn run() -> io::Result<i32> {
         println!("smelt {}", env!("CARGO_PKG_VERSION"));
         return Ok(0);
     }
-    if let Some(code) = command::check(&arguments) {
+    if let Some(code) = command::context(&arguments).or_else(|| command::check(&arguments)) {
         return Ok(code);
     }
     let python = python()?;

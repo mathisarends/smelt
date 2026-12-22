@@ -4,7 +4,7 @@ import textwrap
 from typing import TYPE_CHECKING, Any
 
 from smelt.diagnostics.violation import Category
-from smelt.engine.briefing import TargetKind
+from smelt.engine.targets import TargetKind
 from smelt.model import ModuleKind
 
 if TYPE_CHECKING:

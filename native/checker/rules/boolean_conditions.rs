@@ -6,6 +6,9 @@ use ruff_python_ast::{BoolOp, Expr, Stmt, UnaryOp};
 use ruff_text_size::Ranged;
 use serde_json::json;
 
+pub const DEFAULT_TERMS: usize = 5;
+pub const DEFAULT_NESTING: usize = 1;
+
 pub enum Metric {
     Terms,
     Nesting,
@@ -15,13 +18,13 @@ pub fn check(input: &RuleInput<'_>, metric: Metric) -> Vec<Violation> {
     let (option, default, description, hint) = match metric {
         Metric::Terms => (
             "max_boolean_terms",
-            5,
+            DEFAULT_TERMS,
             "Too many terms in one condition",
             "Name a cohesive test or use an early exit. Preserve short-circuit evaluation.",
         ),
         Metric::Nesting => (
             "max_boolean_nesting",
-            1,
+            DEFAULT_NESTING,
             "Too many switches between `and` and `or` on one path",
             "Name the inner decision. Preserve grouping and the order in which operands run.",
         ),

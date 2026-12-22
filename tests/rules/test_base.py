@@ -1,14 +1,9 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import pytest
 
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleSet
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from smelt.rules.base import Rule, RuleSet
 
 
 class _RoleFile(Rule):
@@ -77,8 +72,3 @@ class TestRuleSet:
 
         with pytest.raises(ValueError, match=f"duplicate rule {attribute}"):
             RuleSet([first, second])
-
-
-def test_a_project_wide_guide_has_no_file(tmp_path: Path) -> None:
-    assert GuideTarget("").absolute(tmp_path) is None
-    assert GuideTarget("app.a", "app/a.py").absolute(tmp_path) == tmp_path / "app/a.py"

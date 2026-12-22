@@ -1,19 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from smelt.analysis.errors import AnalysisError
 from smelt.config import load_config
-from smelt.diagnostics.violation import Severity
-from smelt.engine.guide import (
-    Guide,
-    build_guide,
-    render_guides,
-    resolve_guide_target,
-)
-from smelt.engine.native_core import project_context
-from tests.helpers import add_rules, write_project
+from smelt.engine.guide import write_guide
+from tests.helpers import add_rules, guide, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -58,23 +52,20 @@ def project(tmp_path: Path) -> Path:
     return root
 
 
-def _guide(root: Path, raw: str | None) -> Guide:
-    loaded = load_config(root / "smelt.yml")
-    ctx = project_context(loaded)
-    return build_guide(ctx, resolve_guide_target(ctx, raw), loaded)
-
-
-def _instructions(guide: Guide, *, tests: bool = False) -> dict[str, str]:
+def _instructions(document: dict[str, Any], *, tests: bool = False) -> dict[str, str]:
+    applies_to = "tests" if tests else "source"
     return {
-        entry.code: entry.instruction for entry in guide.entries if entry.tests is tests
+        rule["rule"]: rule["instruction"]
+        for rule in document["rules"]
+        if rule["applies_to"] == applies_to
     }
 
 
 def test_planned_module_guide_renders_the_governing_policy(project: Path) -> None:
-    guide = _guide(project, "app/application/new_service.py")
+    document = guide(project, "app/application/new_service.py")
 
-    instructions = _instructions(guide)
-    assert guide.layer == "application"
+    instructions = _instructions(document)
+    assert document["layer"] == "application"
     assert instructions["architecture/forbidden-layer-dependency"] == (
         "From layer application, import only domain; reach other layers through a port"
     )
@@ -98,7 +89,7 @@ def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> 
             "fastapi-canon/prefer-empty-response": "warning",
         },
     )
-    instructions = _instructions(_guide(project, "app/application/router.py"))
+    instructions = _instructions(guide(project, "app/application/router.py"))
 
     assert "plain FastAPI" in instructions["fastapi/missing-route-contract"]
     assert (
@@ -108,15 +99,8 @@ def test_route_guidance_distinguishes_plain_fastapi_and_canon(project: Path) -> 
 
 @pytest.mark.parametrize("full", [True, False])
 def test_shared_guidance_preserves_package_limits(project: Path, *, full: bool) -> None:
-    guides = [
-        _guide(project, path)
-        for path in (
-            "app/domain/order.py",
-            "app/domain/cart.py",
-            "app/application/pay.py",
-        )
-    ]
-    out = render_guides(guides, full=full)
+    targets = ("app/domain/order.py", "app/domain/cart.py", "app/application/pay.py")
+    out = write_guide(load_config(project / "smelt.yml"), project, targets, full=full)
     assert out.count("Declare dataclasses") == 1
     assert out.count("Accept at most 1 positional parameter") == 1
     assert "Accept at most 5 positional parameters" in out
@@ -142,10 +126,10 @@ overrides:
             **SOURCES,
         },
     )
-    local = _instructions(_guide(root, "app/domain/order_entry.py"))
+    local = _instructions(guide(root, "app/domain/order_entry.py"))
     assert "1 part" in local["layout/excess-module-name-parts"]
     assert "prefix" in local["layout/duplicate-module-prefix"]
-    other = _instructions(_guide(root, "app/application/service.py"))
+    other = _instructions(guide(root, "app/application/service.py"))
     assert "2 parts" in other["layout/excess-module-name-parts"]
 
 
@@ -168,10 +152,10 @@ overrides:
             **SOURCES,
         },
     )
-    local = _instructions(_guide(root, "app/domain/order.py"))
+    local = _instructions(guide(root, "app/domain/order.py"))
     assert "3 terms" in local["complexity/excess-boolean-terms"]
     assert "0 switches" in local["complexity/excess-boolean-nesting"]
-    other = _instructions(_guide(root, "app/application/service.py"))
+    other = _instructions(guide(root, "app/application/service.py"))
     assert "5 terms" in other["complexity/excess-boolean-terms"]
     assert "1 switch" in other["complexity/excess-boolean-nesting"]
 
@@ -179,7 +163,7 @@ overrides:
 def test_package_override_changes_the_instruction_for_its_modules(
     project: Path,
 ) -> None:
-    instructions = _instructions(_guide(project, "app/domain/order.py"))
+    instructions = _instructions(guide(project, "app/domain/order.py"))
 
     assert instructions["complexity/excess-positional-parameters"] == (
         "Accept at most 1 positional parameter; make the rest keyword-only with *"
@@ -208,7 +192,7 @@ def test_ordering_guide_places_constants_for_the_package(
         },
     )
 
-    instruction = _instructions(_guide(root, "app/domain/planned.py"))[
+    instruction = _instructions(guide(root, "app/domain/planned.py"))[
         "layout/definition-order"
     ]
 
@@ -216,12 +200,11 @@ def test_ordering_guide_places_constants_for_the_package(
 
 
 def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
-    guide = _guide(project, "app/application/new_service.py")
+    document = guide(project, "app/application/new_service.py")
 
-    codes = {entry.code for entry in guide.entries}
-    severities = {entry.code: entry.severity for entry in guide.entries}
-    assert severities["modeling/anonymous-tuple-record"] is Severity.HINT
-    assert codes.isdisjoint(
+    severities = {rule["rule"]: rule["severity"] for rule in document["rules"]}
+    assert severities["modeling/anonymous-tuple-record"] == "hint"
+    assert severities.keys().isdisjoint(
         {
             "typing/prefer-inline-type-parameters",
             "architecture/unknown-layer",
@@ -231,22 +214,22 @@ def test_guide_lists_only_active_rules_that_apply(project: Path) -> None:
 
 
 def test_source_guide_includes_the_mirrored_test_rules(project: Path) -> None:
-    guide = _guide(project, "app/application/new_service.py")
+    document = guide(project, "app/application/new_service.py")
 
-    assert guide.test_path == "tests/application/test_new_service.py"
-    assert _instructions(guide, tests=True)["tests/missing-outcome-check"] == (
+    assert document["test_path"] == "tests/application/test_new_service.py"
+    assert _instructions(document, tests=True)["tests/missing-outcome-check"] == (
         "Assert a concrete outcome in every test"
     )
-    assert "tests/missing-outcome-check" not in _instructions(guide)
+    assert "tests/missing-outcome-check" not in _instructions(document)
 
 
 def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
-    guide = _guide(project, "tests/application/test_new_service.py")
+    document = guide(project, "tests/application/test_new_service.py")
 
-    assert guide.target.kind == "test"
-    assert guide.target.planned
-    assert guide.entries
-    assert all(entry.tests for entry in guide.entries)
+    assert document["target"]["kind"] == "test"
+    assert document["target"]["planned"]
+    assert document["rules"]
+    assert all(rule["applies_to"] == "tests" for rule in document["rules"])
 
 
 def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> None:
@@ -271,11 +254,11 @@ def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> No
         },
     )
 
-    assert _guide(root, "specs/generated/fakes.py").entries == ()
-    assert set(_instructions(_guide(root, "specs/fakes.py"), tests=True)) == {
+    assert guide(root, "specs/generated/fakes.py")["rules"] == []
+    assert set(_instructions(guide(root, "specs/fakes.py"), tests=True)) == {
         "layout/forbidden-docstring",
     }
-    assert set(_instructions(_guide(root, "specs/conftest.py"), tests=True)) == {
+    assert set(_instructions(guide(root, "specs/conftest.py"), tests=True)) == {
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
         "tests/private-access",
@@ -311,7 +294,7 @@ def test_future_annotation_guide_follows_the_python_target(
         },
     )
 
-    instructions = _instructions(_guide(root, "app/new.py"))
+    instructions = _instructions(guide(root, "app/new.py"))
 
     assert instructions[code] == instruction
     assert {
@@ -321,8 +304,11 @@ def test_future_annotation_guide_follows_the_python_target(
 
 
 def test_rendered_guide_groups_instructions_by_severity(project: Path) -> None:
-    rendered = render_guides(
-        [_guide(project, "app/application/new_service.py")], full=True
+    rendered = write_guide(
+        load_config(project / "smelt.yml"),
+        project,
+        ["app/application/new_service.py"],
+        full=True,
     )
 
     assert rendered.startswith(
@@ -370,7 +356,7 @@ def test_case_guide_describes_the_enabled_review(
             **SOURCES,
         },
     )
-    instructions = _instructions(_guide(root, "tests/test_values.py"), tests=True)
+    instructions = _instructions(guide(root, "tests/test_values.py"), tests=True)
     assert instructions["tests/parameter-dependent-branch"] == instruction
     assert "80 characters or bytes" in instructions["tests/missing-case-id"]
     assert "tests/redundant-parametrization" not in instructions
@@ -378,7 +364,7 @@ def test_case_guide_describes_the_enabled_review(
 
 def test_inline_dictionary_guide(project: Path) -> None:
     add_rules(project, {"idioms/inline-dict-lookup": "hint"})
-    instructions = _instructions(_guide(project, "app/application/display.py"))
+    instructions = _instructions(guide(project, "app/application/display.py"))
     assert instructions["idioms/inline-dict-lookup"] == (
         "Name embedded lookup tables or extract a function that preserves evaluation order"
     )
@@ -386,7 +372,7 @@ def test_inline_dictionary_guide(project: Path) -> None:
 
 def test_final_action_guide(project: Path) -> None:
     add_rules(project, {"idioms/prefer-explicit-else": "error"})
-    instructions = _instructions(_guide(project, "app/application/send.py"))
+    instructions = _instructions(guide(project, "app/application/send.py"))
     assert instructions["idioms/prefer-explicit-else"] == (
         "Use an explicit else for the second of two final actions and remove the bare return"
     )
@@ -394,7 +380,12 @@ def test_final_action_guide(project: Path) -> None:
 
 def test_repeated_factor_guide(project: Path) -> None:
     add_rules(project, {"complexity/repeated-numeric-factor": "hint"})
-    instructions = _instructions(_guide(project, "app/application/units.py"))
+    instructions = _instructions(guide(project, "app/application/units.py"))
     assert instructions["complexity/repeated-numeric-factor"] == (
         "Review numeric factors repeated in three calculations across multiple functions"
     )
+
+
+def test_the_core_refuses_an_unknown_target(project: Path) -> None:
+    with pytest.raises(AnalysisError, match="unknown"):
+        write_guide(load_config(project / "smelt.yml"), project, ["unknown"])

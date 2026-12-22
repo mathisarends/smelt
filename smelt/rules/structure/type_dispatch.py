@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferMatchTypeDispatch(Rule):
@@ -29,13 +27,3 @@ class PreferMatchTypeDispatch(Rule):
             "project.python_version",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "type_dispatch")
-        policy = contract.spec.type_dispatch if contract else None
-        if policy is None or policy.style != "match":
-            return None
-        return (
-            "Dispatch on one subject's type with match/case once an isinstance chain "
-            f"reaches {policy.min_branches} branches"
-        )

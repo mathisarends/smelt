@@ -70,6 +70,19 @@ pub fn posix(path: &Path) -> String {
     }
 }
 
+/// The path `raw` names in the project at `root` when typed in `cwd`, `.` for
+/// the root itself; `None` for a path outside the project.
+pub fn project_relative(root: &Path, cwd: &Path, raw: &str) -> Option<String> {
+    let absolute = resolve(&cwd.join(raw));
+    let relative = absolute.strip_prefix(resolve(root)).ok()?;
+    let text = posix(relative);
+    Some(if text.is_empty() {
+        ".".to_owned()
+    } else {
+        text
+    })
+}
+
 /// Whether two paths are equal under this platform's path comparison.
 pub fn same_path(left: &Path, right: &Path) -> bool {
     if cfg!(windows) {

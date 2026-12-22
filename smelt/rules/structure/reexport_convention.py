@@ -1,18 +1,10 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-from smelt.analysis.context import AnalysisContext, Index
-from smelt.config.models import POLICY_DEFAULTS
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-
-if TYPE_CHECKING:
-    from smelt.config.models import ReexportStyle
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ReexportConvention(Rule):
@@ -56,16 +48,3 @@ class ReexportConvention(Rule):
         canonical="Follow the package's re-export convention in __init__.py",
         config=("rules", "style.reexports", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        style = _reexport_style(ctx, target.module)
-        if style == "all":
-            return "Re-export in __init__.py with plain imports listed in __all__"
-        if style == "alias":
-            return "Re-export in __init__.py with same-name aliases (from .x import A as A)"
-        return None
-
-
-def _reexport_style(ctx: AnalysisContext, module: str) -> ReexportStyle:
-    contract = ctx.contracts.policy_for(module, "reexports")
-    return (contract.spec.reexports if contract else None) or POLICY_DEFAULTS.reexports

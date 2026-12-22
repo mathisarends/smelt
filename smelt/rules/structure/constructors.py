@@ -1,8 +1,6 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ConstructorLogic(Rule):
@@ -56,14 +54,6 @@ class ConstructorLogic(Rule):
         config=("rules", "overrides"),
     )
 
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_constructor_decisions")
-        noun = "decision" if limit == 1 else "decisions"
-        return (
-            f"Keep constructors to {limit} {noun}; "
-            "move normalization into a named function or classmethod"
-        )
-
 
 class ExcessConstructorParameters(Rule):
     name = "complexity/excess-constructor-parameters"
@@ -89,7 +79,3 @@ class ExcessConstructorParameters(Rule):
         canonical="Keep explicit constructor parameter counts within the configured limit",
         config=("rules", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_constructor_parameters")
-        return f"Use at most {limit} named parameters in an explicit constructor"

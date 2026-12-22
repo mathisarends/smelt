@@ -103,27 +103,12 @@ fn option(args: &mut Args, name: &str, value: String) -> Option<()> {
 
 /// The check `arguments` ask for; `None` for any other command or option.
 pub fn parse(arguments: &[OsString]) -> Option<Args> {
-    let arguments: Vec<&str> = arguments
-        .iter()
-        .map(|argument| argument.to_str())
-        .collect::<Option<_>>()?;
-    let mut args = Args::default();
-    let mut index = 0;
-    // Global options come before the command; only --config is one here.
-    loop {
-        let argument = *arguments.get(index)?;
-        if argument == "check" {
-            index += 1;
-            break;
-        }
-        let (name, inline) = split(argument);
-        if name != "--config" {
-            return None;
-        }
-        let (value, used) = value(&arguments, index, inline)?;
-        args.config = Some(value);
-        index += used;
-    }
+    let arguments = texts(arguments)?;
+    let (config, mut index) = command(&arguments, "check")?;
+    let mut args = Args {
+        config,
+        ..Args::default()
+    };
     // The paths are one run of positional arguments, as argparse takes them.
     let mut paths_done = false;
     while let Some(&argument) = arguments.get(index) {
@@ -131,17 +116,8 @@ pub fn parse(arguments: &[OsString]) -> Option<Args> {
             if paths_done {
                 return None;
             }
-            let start = index;
-            while arguments
-                .get(index)
-                .is_some_and(|argument| !argument.starts_with('-'))
-            {
-                index += 1;
-            }
-            args.paths = arguments[start..index]
-                .iter()
-                .map(|path| (*path).to_owned())
-                .collect();
+            args.paths = positionals(&arguments[index..]);
+            index += args.paths.len();
             paths_done = true;
             continue;
         }
@@ -165,7 +141,40 @@ pub fn parse(arguments: &[OsString]) -> Option<Args> {
     Some(args)
 }
 
-fn split(argument: &str) -> (&str, Option<&str>) {
+/// The arguments as text; `None` when one is not valid Unicode.
+pub fn texts(arguments: &[OsString]) -> Option<Vec<&str>> {
+    arguments.iter().map(|argument| argument.to_str()).collect()
+}
+
+/// The `--config` before the command `name` and the index of the first argument
+/// after it; `None` for any other command or global option.
+pub fn command(arguments: &[&str], name: &str) -> Option<(Option<String>, usize)> {
+    let mut config = None;
+    let mut index = 0;
+    loop {
+        let argument = *arguments.get(index)?;
+        if argument == name {
+            return Some((config, index + 1));
+        }
+        let ("--config", inline) = split(argument) else {
+            return None;
+        };
+        let (value, used) = value(arguments, index, inline)?;
+        config = Some(value);
+        index += used;
+    }
+}
+
+/// The run of positional arguments that `arguments` start with.
+pub fn positionals(arguments: &[&str]) -> Vec<String> {
+    arguments
+        .iter()
+        .take_while(|argument| !argument.starts_with('-'))
+        .map(|argument| (*argument).to_owned())
+        .collect()
+}
+
+pub fn split(argument: &str) -> (&str, Option<&str>) {
     match argument.split_once('=') {
         Some((name, value)) if name.starts_with("--") => (name, Some(value)),
         _ => (argument, None),
@@ -174,7 +183,7 @@ fn split(argument: &str) -> (&str, Option<&str>) {
 
 /// An option's value and how many arguments it used; `None` when argparse
 /// would read the next argument as an option.
-fn value(arguments: &[&str], index: usize, inline: Option<&str>) -> Option<(String, usize)> {
+pub fn value(arguments: &[&str], index: usize, inline: Option<&str>) -> Option<(String, usize)> {
     if let Some(inline) = inline {
         return Some((inline.to_owned(), 1));
     }

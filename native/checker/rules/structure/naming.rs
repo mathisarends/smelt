@@ -5,7 +5,8 @@ use crate::checker::files::{KEYWORDS, SourceFile, is_identifier};
 use serde_json::json;
 use std::collections::BTreeSet;
 
-const DEFAULT_MAX_MODULE_NAME_PARTS: usize = 2;
+pub const DEFAULT_MAX_MODULE_NAME_PARTS: usize = 2;
+pub const DEFAULT_CLASS_AFFIXES: [&str; 1] = ["Base"];
 const MIN_PLURAL_LENGTH: usize = 4;
 const NON_PLURAL_ENDINGS: [&str; 9] =
     ["ss", "us", "is", "ies", "ses", "xes", "zes", "ches", "shes"];
@@ -260,7 +261,7 @@ pub fn check_class_affixes(context: &StructureContext<'_>) -> Vec<StructureFindi
             .contracts
             .policy_for(&source.module, "forbidden_class_affixes");
         let affixes: Vec<_> = configured.as_ref().map_or_else(
-            || vec!["Base"],
+            || DEFAULT_CLASS_AFFIXES.to_vec(),
             |policy| {
                 policy
                     .value

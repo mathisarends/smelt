@@ -1,12 +1,13 @@
-//! `smelt check` in the native client, without starting Python.
+//! `smelt check` and `smelt context` in the native client, without starting Python.
 //!
-//! The native command writes the report the Python CLI would write, byte for
+//! The native command writes the text the Python CLI would write, byte for
 //! byte. It takes only the invocations and configurations it supports; for
 //! anything else, and for every error, it returns `None` and the launcher runs
 //! the Python CLI, which reports the error exactly. `SMELT_NATIVE_CHECK=0`
 //! always runs the Python CLI.
 mod args;
 mod changes;
+mod context;
 mod coverage;
 mod debt;
 mod finding;
@@ -25,11 +26,13 @@ use crate::checker::{
     Compared, await_search_path, check_loaded, profile, search_path_unanswered, vfs,
 };
 use args::{Args, Format};
+pub use context::{context, serve_context};
 use finding::{Finding, Severity};
 use policy::{Catalog, Policy, Resolved, Rule};
 use report::{Diagnostic, Report};
 use serde_json::{Map, Value, json};
 use staged::Staged;
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::env;
 use std::ffi::OsString;
@@ -64,11 +67,11 @@ const EXIT_VIOLATIONS: i32 = 1;
 
 /// Run `smelt check` natively; `None` leaves the invocation to the Python CLI.
 pub fn check(arguments: &[OsString]) -> Option<i32> {
-    if env::var_os("SMELT_NATIVE_CHECK").is_some_and(|value| value == "0") {
+    if python_forced() {
         return None;
     }
     let Some(args) = args::parse(arguments) else {
-        trace("an option the native check does not take");
+        trace("a command or option the native client does not take");
         return None;
     };
     profile::start();
@@ -80,17 +83,27 @@ pub fn check(arguments: &[OsString]) -> Option<i32> {
     });
     profile::report();
     let (text, code) = output.map_err(trace).ok()?;
+    emit(&text);
+    Some(code)
+}
+
+/// Whether the environment asks for the Python CLI.
+fn python_forced() -> bool {
+    env::var_os("SMELT_NATIVE_CHECK").is_some_and(|value| value == "0")
+}
+
+/// Write `text` as Python writes it to a text stream.
+fn emit(text: &str) {
     let text = if cfg!(windows) {
-        text.replace('\n', "\r\n")
+        Cow::Owned(text.replace('\n', "\r\n"))
     } else {
-        text
+        Cow::Borrowed(text)
     };
     let mut stdout = io::stdout().lock();
-    // A closed pipe ends the output; the exit code still reports the check.
+    // A closed pipe ends the output; the exit code still reports the result.
     let _ = stdout
         .write_all(text.as_bytes())
         .and_then(|()| stdout.flush());
-    Some(code)
 }
 
 fn locate(cwd: &Path, explicit: Option<&str>) -> Option<PathBuf> {
@@ -104,6 +117,17 @@ fn locate(cwd: &Path, explicit: Option<&str>) -> Option<PathBuf> {
             .map(|name| directory.join(name))
             .find(|candidate| vfs::is_file(candidate))
     })
+}
+
+/// The configuration at `path`; an error leaves it to the Python CLI.
+fn load(path: &Path) -> Result<LoadedConfig, &'static str> {
+    let loaded = profile::time("load configuration", || load_config(path))
+        .map_err(|_| "a configuration error")?;
+    if loaded.installed_bases && env::var_os("SMELT_PYTHON").is_some() {
+        // Installed bases come from that interpreter's environment, not this one's.
+        return Err("an installed base with an explicit interpreter");
+    }
+    Ok(loaded)
 }
 
 /// `_split_selectors`.
@@ -133,9 +157,9 @@ fn scope(loaded: &LoadedConfig, root: &Path, cwd: &Path, raw: &[String]) -> Opti
     }
     let scoped: Vec<String> = raw
         .iter()
-        .map(|path| validate::relative_scope(root, cwd, path))
+        .map(|path| paths::project_relative(root, cwd, path))
         .collect::<Option<_>>()?;
-    let config = validate::relative_scope(root, cwd, &loaded.path.to_string_lossy())?;
+    let config = paths::project_relative(root, cwd, &loaded.path.to_string_lossy())?;
     Some(if scoped.contains(&config) {
         Vec::new()
     } else {
@@ -359,7 +383,7 @@ fn match_debt(
 
 fn trace(reason: &str) {
     if env::var_os("SMELT_TRACE").is_some() {
-        eprintln!("smelt trace: the Python CLI checks: {reason}");
+        eprintln!("smelt trace: the Python CLI runs: {reason}");
     }
 }
 
@@ -395,12 +419,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             (cwd.clone(), config)
         }
     };
-    let mut loaded = profile::time("load configuration", || load_config(&config_path))
-        .map_err(|_| "a configuration error")?;
-    if loaded.installed_bases && env::var_os("SMELT_PYTHON").is_some() {
-        // Installed bases come from that interpreter's environment, not this one's.
-        return Err("an installed base with an explicit interpreter");
-    }
+    let mut loaded = load(&config_path)?;
     if args.config.as_deref().is_none_or(str::is_empty)
         && loaded.config["project"]["workspace"] == "uv"
     {

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from smelt.cli import main
+from smelt.config.models import LIMIT_RULES
 from tests.helpers import write_project
 
 NATIVE = Path(sysconfig.get_path("scripts")) / (
@@ -50,7 +51,7 @@ COMPARISONS = {
     "base": ("--base", "base", "--format", "sarif"),
     "scoped": ("--changed", "shop", "--format", "concise"),
 }
-_FALLBACK = b"smelt trace: the Python CLI checks:"
+_FALLBACK = b"smelt trace: the Python CLI runs:"
 
 
 @pytest.fixture
@@ -455,6 +456,33 @@ def test_opaque_assertion_has_the_same_native_and_python_report(tmp_path: Path) 
     assert (finding["line"], finding["column"]) == (2, 5)
     assert finding["fix"] is None
     assert b".csv" not in report
+
+
+def test_the_native_check_takes_every_limit(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    limits = ", ".join(f"{code}: {{max: 1}}" for code in LIMIT_RULES.values())
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": f"version: 4\nproject: {{root_packages: [app]}}\nrules: {{{limits}}}\n",
+            "app/__init__.py": "",
+            "app/core.py": (
+                "def save(first, second): ...\n\n\n"
+                "class Order:\n"
+                "    def __init__(self, first, second, *, third): ...\n"
+            ),
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert {v["rule"] for v in json.loads(report)["violations"]} == {
+        "complexity/excess-constructor-parameters",
+        "complexity/excess-positional-parameters",
+    }
 
 
 def test_document_budgets_have_the_same_native_and_python_report(

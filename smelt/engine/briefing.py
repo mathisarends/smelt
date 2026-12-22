@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from enum import StrEnum
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.coverage import is_governed
-from smelt.config.errors import did_you_mean
 from smelt.config.loader import LoadedConfig
 from smelt.config.patterns import module_matches
 from smelt.diagnostics.violation import Severity
@@ -19,6 +17,7 @@ from smelt.engine.policy_briefs import (
     rule_brief,
     style_brief,
 )
+from smelt.engine.targets import Target, TargetKind, governing_view, target_info
 from smelt.model import ModuleKind, is_within
 from smelt.rules.testing.location import mirror_path
 
@@ -29,31 +28,7 @@ if TYPE_CHECKING:
     from smelt.config.architecture import ThirdPartyPolicy
     from smelt.config.replaced_lists import DroppedEntries
     from smelt.diagnostics.report import Report
-    from smelt.engine.document_context import DocumentContext
     from smelt.model import ArchitectureModel, ModuleInfo
-
-
-class TargetError(ValueError):
-    pass
-
-
-class TargetKind(StrEnum):
-    PROJECT = "project"
-    FEATURE = "feature"
-    PACKAGE = "package"
-    MODULE = "module"
-    TEST = "test"
-    DOCUMENT = "document"
-
-
-@dataclass(frozen=True, slots=True)
-class Target:
-    kind: TargetKind
-    feature: str | None = None
-    module: str | None = None
-    path: str | None = None
-    planned: bool = False
-    document: DocumentContext | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,69 +177,6 @@ class Briefing:
         }
 
 
-def resolve_target(ctx: AnalysisContext, raw: str | None) -> Target:
-    if raw is None or raw.strip("/") in ("", "."):
-        return Target(TargetKind.PROJECT)
-    model = ctx.model
-    if raw in model.features:
-        return Target(TargetKind.FEATURE, feature=raw)
-    path = raw.strip("/")
-    files = ctx.files
-    module_path = files.path_for_module(raw)
-    if module_path is not None:
-        path = module_path
-    source = files.source_for_path(path)
-    if source is not None:
-        info = model.info(source.module)
-        feature = info.feature if info else None
-        return Target(
-            TargetKind.MODULE, feature=feature, module=source.module, path=path
-        )
-    for package in files.packages.values():
-        if package.path == path:
-            info = model.info(package.module)
-            feature = info.feature if info else None
-            return Target(TargetKind.PACKAGE, feature, package.module, path)
-    inventory = next(
-        (
-            entry
-            for entry in ctx.coverage.entries
-            if entry.path == path or entry.module == raw
-        ),
-        None,
-    )
-    if inventory is not None:
-        return Target(TargetKind.MODULE, module=inventory.module, path=inventory.path)
-    planned = PurePosixPath(path)
-    if not ctx.store.exists(ctx.root / path) and planned.suffix == ".py":
-        for parent in planned.parents:
-            ancestor = next(
-                (p for p in files.packages.values() if p.path == str(parent)), None
-            )
-            if ancestor is None:
-                continue
-            segments = planned.relative_to(parent).with_suffix("").parts
-            if all(segment.isidentifier() for segment in segments):
-                is_package = planned.name == "__init__.py"
-                relative = segments[:-1] if is_package else segments
-                module = ".".join((ancestor.module, *relative))
-                info = model.planned_info(module, is_package=is_package)
-                return Target(
-                    TargetKind.MODULE,
-                    info.feature if info else None,
-                    module,
-                    path,
-                    planned=True,
-                )
-    candidates = [*model.features, *(p.path for p in files.packages.values())]
-    msg = (
-        f'"{raw}" is neither a feature nor a source path{did_you_mean(raw, candidates)}'
-    )
-    if model.features:
-        msg += f"; features: {', '.join(sorted(model.features))}"
-    raise TargetError(msg)
-
-
 def build_briefing(
     ctx: AnalysisContext,
     target: Target,
@@ -298,7 +210,7 @@ def build_briefing(
     )
     exempt = bool(info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT))
     cross_feature = _cross_feature(model) if model.has_features else None
-    coverage = coverage_brief(ctx, target, info=info)
+    coverage = _coverage_brief(ctx, target, info=info)
     target_path = target.path or ctx.files.path_for_module(package or "")
     module = target.module or package
     policy_file = (
@@ -408,33 +320,6 @@ def build_briefing(
     )
 
 
-def governing_view(ctx: AnalysisContext, target: Target) -> tuple[AnalysisContext, str]:
-    model = ctx.model
-    if not model.parts:
-        return ctx, "architecture"
-    module = target.module
-    if module is None and target.feature is not None:
-        module = model.feature_package_for(target.feature)
-    if module is None:
-        return ctx, "architecture"
-    part = model.part_for(module)
-    if part is model:
-        return ctx, "architecture"
-    index = model.parts.index(part)
-    scope = ctx.architecture_scopes[index]
-    return ctx.architecture_view(scope), scope.location
-
-
-def target_info(model: ArchitectureModel, target: Target) -> ModuleInfo | None:
-    if target.module is None:
-        return None
-    if target.planned and target.path is not None:
-        return model.planned_info(
-            target.module, is_package=PurePosixPath(target.path).name == "__init__.py"
-        )
-    return model.info(target.module)
-
-
 @dataclass(frozen=True, slots=True)
 class WorkspacePolicy:
     member: str
@@ -442,7 +327,7 @@ class WorkspacePolicy:
     rules: tuple[str, ...]
 
 
-def coverage_brief(
+def _coverage_brief(
     ctx: AnalysisContext, target: Target, *, info: ModuleInfo | None
 ) -> dict[str, Any]:
     mode = "strict" if ctx.config.strict_coverage else "configured"

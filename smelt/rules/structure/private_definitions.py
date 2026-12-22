@@ -1,8 +1,6 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ExcessPrivateDefinitions(Rule):
@@ -59,10 +57,3 @@ class ExcessPrivateDefinitions(Rule):
         ),
         config=("rules", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_private_definitions")
-        return (
-            f"Keep at most {limit} private definitions per module; "
-            "move cohesive groups into their own module"
-        )

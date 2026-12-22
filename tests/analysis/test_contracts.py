@@ -122,9 +122,4 @@ def test_policy_for_prefers_the_closest_contract_then_structure(
         True,
     )
     assert contracts.policy_for("app.core", "dataclass_options") is None
-    assert contracts.threshold("app.core", "max_comprehension_loops") == (1, None)
-    assert contracts.threshold("app.api.routes", "max_positional_parameters") == (
-        2,
-        nested,
-    )
     assert [entry["name"] for entry in contracts.describe("app.core")] == []

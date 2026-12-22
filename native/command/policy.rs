@@ -33,7 +33,7 @@ const CATEGORIES: [&str; 16] = [
     "meta",
 ];
 /// The limit option and the rule code of each rule that takes a `max`.
-const LIMIT_RULES: [(&str, &str, &str); 12] = [
+const LIMIT_RULES: [(&str, &str, &str); 13] = [
     (
         "max_boolean_terms",
         "complexity/excess-boolean-terms",
@@ -68,6 +68,11 @@ const LIMIT_RULES: [(&str, &str, &str); 12] = [
         "max_constructor_decisions",
         "complexity/excess-constructor-decisions",
         "complexity/excess-constructor-decisions",
+    ),
+    (
+        "max_constructor_parameters",
+        "complexity/excess-constructor-parameters",
+        "complexity/excess-constructor-parameters",
     ),
     (
         "max_private_definitions",

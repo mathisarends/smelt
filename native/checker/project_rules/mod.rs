@@ -22,6 +22,8 @@ impl From<&Plan> for CatalogRule {
             scope: "source".into(),
             requires: vec!["syntax".into()],
             summary: plan.summary(),
+            instruction: plan.hint.clone(),
+            before_edit: true,
         }
     }
 }

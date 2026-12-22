@@ -3,8 +3,9 @@ from pathlib import Path
 import pytest
 
 from smelt.config.errors import ConfigError
-from smelt.engine.briefing import build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
+from smelt.engine.targets import resolve_target
 from tests.helpers import check, violations, write_project
 
 _CONFIG = """

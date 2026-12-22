@@ -7,13 +7,22 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- `smelt context` starts faster. It reads fixed instructions from the rule
-  catalog instead of importing every rule, and loads the check engine only for
-  `--verbose` and the JSON briefing. In a project with three modules it reads
-  243 instead of 412 Python files and takes about a quarter less time on Windows.
-  `--help` no longer loads the configuration libraries. Output is unchanged.
+- `smelt context` runs without starting Python, like `smelt check`. In a
+  project with three modules it takes about 30 ms instead of a second on
+  Windows. The output is unchanged, also for `--guide` and
+  `--guide --format json`. The architecture briefing (`--verbose`, or
+  `--format json` without `--guide`) and error messages still come from Python.
+- The Python part of `smelt context` starts faster too, and `--help` no longer
+  loads the configuration libraries.
 - Commands that run in Python no longer load Pydantic plugins installed in the
   same environment. Such a plugin could print into a report or stop a command.
+- **Compatibility:** `smelt check` runs a rule whose first root entry sets only
+  a parameter, such as `complexity/excess-positional-parameters: {max: 3}`, at
+  its catalog severity. Before, it skipped the rule without a message, although
+  `smelt context` and `smelt config show` listed it. Such a project can get new
+  findings; add `severity: off` to keep the rule off.
+- A limit for `complexity/excess-constructor-parameters` no longer makes
+  `smelt check` start Python.
 
 ## [0.32.0] - 2026-12-22
 

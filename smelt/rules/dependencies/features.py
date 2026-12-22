@@ -1,10 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.model import ModuleKind
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class CrossFeatureImport(Rule):
@@ -77,13 +74,3 @@ class SharedImportsFeature(Rule):
             "architecture.import_graph.type_checking",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        info = target.info
-        if info is None:
-            return self.doc.canonical if ctx.model.has_features else None
-        if info.kind is ModuleKind.SHARED or (
-            info.central and not ctx.model.is_features_root(info.name)
-        ):
-            return "Import no feature module from this shared or central module"
-        return None

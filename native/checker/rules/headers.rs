@@ -7,14 +7,15 @@ use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, qualified_name, unshadowed_bindings,
 };
 use crate::checker::analysis::edits::{fix, guarded_imports, is_docstring, python_strip};
-use crate::checker::analysis::python_target::PythonTarget;
-use crate::checker::contracts::PolicyOrigin;
+use crate::checker::analysis::python_target::{PythonTarget, PythonTargets};
+use crate::checker::contracts::{Contracts, PolicyOrigin};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprName, ModModule, Operator, Parameter, Stmt};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::path::Path;
 
 const GENERICS_VERSION: (u64, u64) = (3, 9);
 const UNIONS_VERSION: (u64, u64) = (3, 10);
@@ -193,7 +194,17 @@ pub fn check_redundant_future(input: &RuleInput<'_>) -> Vec<Violation> {
 }
 
 fn future_findings(input: &RuleInput<'_>, forbid: bool) -> Vec<Violation> {
-    let Some((contract, python, prohibited)) = future_policy(input) else {
+    let Some(FuturePolicy {
+        origin: contract,
+        python,
+        prohibited,
+    }) = future_policy(
+        input.contracts,
+        input.targets,
+        &input.source.module,
+        &input.source.absolute,
+    )
+    else {
         return Vec::new();
     };
     if prohibited != forbid {
@@ -244,18 +255,33 @@ fn future_findings(input: &RuleInput<'_>, forbid: bool) -> Vec<Violation> {
         .collect()
 }
 
-/// The governing policy and target; `None` when the policy allows the import.
-fn future_policy<'a>(input: &RuleInput<'a>) -> Option<(PolicyOrigin<'a>, PythonTarget, bool)> {
-    let contract = input
-        .contracts
-        .policy_for(&input.source.module, "future_annotations")?;
-    let mode = contract.value.as_str()?;
+/// What a package decided about `from __future__ import annotations`.
+pub struct FuturePolicy<'a> {
+    origin: PolicyOrigin<'a>,
+    python: PythonTarget,
+    /// Whether the import is forbidden instead of allowed where it is needed.
+    pub prohibited: bool,
+}
+
+/// The governing policy of the `module` at `path`; `None` when it allows the import.
+pub fn future_policy<'a>(
+    contracts: &Contracts<'a>,
+    targets: &PythonTargets,
+    module: &str,
+    path: &Path,
+) -> Option<FuturePolicy<'a>> {
+    let origin = contracts.policy_for(module, "future_annotations")?;
+    let mode = origin.value.as_str()?;
     if !matches!(mode, "forbid" | "when-needed") {
         return None;
     }
-    let python = input.targets.for_path(&input.source.absolute);
+    let python = targets.for_path(path);
     let prohibited = mode == "forbid" || python.deferred_annotations();
-    Some((contract, python, prohibited))
+    Some(FuturePolicy {
+        origin,
+        python,
+        prohibited,
+    })
 }
 
 /// `ast.get_docstring(tree, clean=False)`.

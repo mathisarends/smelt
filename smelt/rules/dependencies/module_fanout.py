@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ModuleImportFanout(Rule):
@@ -50,10 +48,3 @@ class ModuleImportFanout(Rule):
             "architecture.import_graph.type_checking",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_module_imports")
-        return (
-            f"Import at most {limit} project modules per module; "
-            "split by responsibility or import package facades"
-        )

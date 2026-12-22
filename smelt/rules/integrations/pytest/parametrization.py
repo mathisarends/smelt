@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Integration, Rule, RuleDoc
+from smelt.rules.base import Integration, Rule, RuleDoc
 
 
 class MissingCaseId(Rule):
@@ -52,12 +50,6 @@ def test_stdev_requires_two_samples(samples):
         ),
         subject="{test}",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        maximum = ctx.config.tests.max_string_length
-        if maximum is None:
-            return super().guide(ctx, target)
-        return f"Name container cases and single string or bytes inputs longer than {maximum} characters or bytes with pytest.param(..., id=...)"
 
 
 class RedundantParametrization(Rule):
@@ -120,8 +112,3 @@ class ParameterDependentBranch(Rule):
         repair="Pass the differing expectation as a parameter, or split the test by scenario.",
         subject="{test}",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if ctx.config.tests.expected_values:
-            return "Run the same checks for every case and pass conditional expected values beside their inputs"
-        return super().guide(ctx, target)

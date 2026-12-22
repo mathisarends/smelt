@@ -7,7 +7,7 @@ use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
-const DEFAULT_LIMIT: usize = 12;
+pub const DEFAULT_LIMIT: usize = 12;
 const HINT: &str = "Review cohesive models or processing steps for a separate module, including their constants and validators; preserve import direction and module visibility. A large cohesive implementation may be intentional.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]

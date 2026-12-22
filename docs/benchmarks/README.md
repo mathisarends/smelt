@@ -26,14 +26,15 @@ relative comparisons. A comparison fails only when the increase exceeds
 | --- | ---: |
 | Strict self-check, including after a test edit | 500 ms |
 | Full check of 1,000 modules and their tests | 350 ms |
-| `smelt context` for a planned module of the same project | 450 ms |
+| `smelt context` for a planned module of the same project | 100 ms |
 | Staged or changed edit of the same project | 600 ms |
 | Overlapping parameter groups | 250 ms |
 | Complete hook chain after a test, rule or core edit | 1,400 ms |
 
 The new ceilings allow for runner variation across 20 successful main runs
 through `a613e3af`. The parameter-group case retains its original limit. The
-`context` ceiling rests on its first run, with a median of 325 ms.
+`context` ceiling rests on one run with a median of 17 ms. Starting Python
+exceeds it.
 Review changes to [the thresholds](../../scripts/benchmark_latency.py) against
 recorded runs. Inspect the native profiles in the `latency` artifact to locate
 a regression.

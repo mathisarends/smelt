@@ -1,11 +1,9 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ExcessPositionalParameters(Rule):
@@ -58,10 +56,3 @@ class ExcessPositionalParameters(Rule):
         ),
         config=("rules", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_positional_parameters")
-        if limit == 0:
-            return "Make every parameter keyword-only with a leading *"
-        noun = "parameter" if limit == 1 else "parameters"
-        return f"Accept at most {limit} positional {noun}; make the rest keyword-only with *"

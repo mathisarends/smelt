@@ -1,10 +1,8 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class MissingDataclassOption(Rule):
@@ -54,12 +52,3 @@ class MissingDataclassOption(Rule):
         canonical="Set the dataclass options the package requires",
         config=("style.dataclass_options", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "dataclass_options")
-        if contract is None or not contract.spec.dataclass_options:
-            return None
-        options = ", ".join(
-            f"{option}=True" for option in contract.spec.dataclass_options
-        )
-        return f"Declare dataclasses as @dataclass({options})"

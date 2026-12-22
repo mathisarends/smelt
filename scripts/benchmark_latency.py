@@ -10,7 +10,7 @@ PARAMETER_GROUPS = "synthetic: overlapping parameter groups"
 CHECK_BUDGETS = {
     "self: strict full check": 0.50,
     "synthetic: full check": 0.35,
-    CONTEXT: 0.45,
+    CONTEXT: 0.10,
     PARAMETER_GROUPS: 0.25,
     "synthetic: staged edit": 0.60,
     "synthetic: changed edit": 0.60,

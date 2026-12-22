@@ -10,7 +10,7 @@ from smelt.config import ConfigError, load_config, parse_config
 from smelt.config.errors import UPGRADE_GUIDE_URL
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.violation import Severity
-from smelt.engine.briefing import build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
 from smelt.engine.check import CheckOptions, snippet_reader
 from smelt.engine.rule_settings import (
     RuleSettings,
@@ -20,6 +20,7 @@ from smelt.engine.rule_settings import (
     rule_usage,
     unknown_selectors,
 )
+from smelt.engine.targets import resolve_target
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
     MEMBER_BOUNDARIES,
@@ -1226,4 +1227,7 @@ def test_parameter_only_entry_preserves_inherited_level_or_uses_catalog(
     assert (
         load_config(tmp_path / "smelt.yml").config.structure.max_positional_parameters
         == 0
+    )
+    assert [(v.code, v.severity) for v in violations(tmp_path)] == (
+        [(name, expected)] if expected else []
     )

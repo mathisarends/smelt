@@ -1,8 +1,6 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ComplexComprehension(Rule):
@@ -38,11 +36,3 @@ class ComplexComprehension(Rule):
         ),
         config=("rules", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        limit, _ = ctx.contracts.threshold(target.module, "max_comprehension_loops")
-        noun = "for clause" if limit == 1 else "for clauses"
-        return (
-            f"Use at most {limit} {noun} and one simple filter per comprehension; "
-            "write a loop or name the per-item decision otherwise"
-        )

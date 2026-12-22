@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ForbiddenTestMock(Rule):
@@ -58,15 +56,6 @@ class ExcessiveTestPatches(Rule):
         canonical="Keep patches per test within the limit; inject fakes instead",
         config=("rules", "tests.quality_exclude"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        del target
-        maximum = ctx.config.max_patches_per_test
-        if maximum is None:
-            return None
-        if maximum == 0:
-            return "Do not patch in tests; inject fakes instead"
-        return f"Use at most {maximum} patches per test; inject fakes instead"
 
 
 class DuplicateTestDouble(Rule):

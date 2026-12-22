@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class IndependentTestCaseLoop(Rule):
@@ -29,8 +27,3 @@ class IndependentTestCaseLoop(Rule):
             "tests.quality_exclude",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if ctx.config.tests.exception_loops:
-            return f"{self.doc.canonical}, also when each case expects an exception"
-        return super().guide(ctx, target)

@@ -1,8 +1,7 @@
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-from smelt.rules.common import readable_list
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ForbiddenDocstring(Rule):
@@ -89,47 +88,3 @@ class ForbiddenDocstring(Rule):
             "docstrings in style.attribute_docstring_readers."
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "docstrings")
-        mode = contract.spec.docstrings if contract else None
-        if mode == "forbid":
-            instruction = (
-                "Write no class or function docstrings; say it in names, types and"
-                " tests"
-            )
-        elif mode == "interfaces":
-            instruction = (
-                "Write docstrings only on Protocols with their members and on"
-                " abstract classes with their abstract methods; say the rest in"
-                " names, types and tests"
-            )
-        else:
-            return None
-        read = _read_at_runtime(ctx, target.module)
-        return (
-            f"{instruction}; docstrings read at runtime stay: {read}"
-            if read
-            else instruction
-        )
-
-
-def _read_at_runtime(ctx: AnalysisContext, module: str) -> str | None:
-    readers = ctx.contracts.policy_for(module, "docstring_readers")
-    names = (readers.spec.docstring_readers if readers else None) or []
-    attributes = ctx.contracts.policy_for(module, "attribute_docstring_readers")
-    bases = attributes.spec.attribute_docstring_readers if attributes else None
-    kept = []
-    if names:
-        listed = readable_list(names, conjunction="or")
-        fields = (
-            ", with the attribute docstrings of such a class" if bases is None else ""
-        )
-        kept.append(
-            "the docstring of a class deriving from or a function decorated with"
-            f" {listed}{fields}"
-        )
-    if bases:
-        listed = readable_list(bases, conjunction="or")
-        kept.append(f"the attribute docstrings of a class deriving from {listed}")
-    return " and ".join(kept) or None

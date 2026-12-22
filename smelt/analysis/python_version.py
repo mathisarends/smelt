@@ -19,23 +19,12 @@ class PythonVersion(NamedTuple):
     minor: int
 
 
-_DEFERRED_ANNOTATIONS = PythonVersion(3, 14)
-
-
 @dataclass(frozen=True, slots=True)
 class PythonTarget:
     minimum: PythonVersion | None
     source: str | None
     requires_python: str | None = None
     uncertainty: str | None = None
-
-    @property
-    def deferred_annotations(self) -> bool:
-        return (
-            self.minimum is not None
-            and self.minimum.major == _DEFERRED_ANNOTATIONS.major
-            and self.minimum >= _DEFERRED_ANNOTATIONS
-        )
 
     def to_json(self) -> dict[str, Any]:
         return {

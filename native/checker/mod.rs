@@ -7,6 +7,7 @@ mod contracts;
 mod coverage_report;
 mod facade_coverage;
 mod files;
+mod guide;
 mod meta;
 pub(crate) mod patterns;
 pub(crate) mod profile;
@@ -34,6 +35,7 @@ use contracts::{Contracts, FacadePolicy};
 use coverage_report::ReportInputs;
 use facade_coverage::{FacadeInputs, uncovered_facades, uncovered_imports};
 use files::{FileIndex, SourceFile};
+pub(crate) use guide::{Entry, Guide, guides};
 use meta::{META_RULES, SuppressionAudit};
 use patterns::{ModulePattern, PathPattern};
 use rayon::prelude::*;
@@ -423,6 +425,7 @@ pub(crate) fn catalog(plans: &[project_rules::Plan]) -> Result<Vec<CatalogRule>,
     let mut rules: Vec<CatalogRule> =
         serde_json::from_str(CATALOG).map_err(|error| error.to_string())?;
     rules.extend(plans.iter().map(CatalogRule::from));
+    rules.sort_by(|left, right| left.code.cmp(&right.code));
     Ok(rules)
 }
 
@@ -655,6 +658,51 @@ fn with_files<R: Send>(
         let files = profile::time("discover files", || FileIndex::discover(request))?;
         work(files)
     })?
+}
+
+/// The architecture of the project, or of a workspace as its scoped architectures.
+fn architecture_model<'a>(request: &'a Request, files: &'a FileIndex) -> ArchitectureModel<'a> {
+    let roots = &request.project.root_packages;
+    if request.workspace_packages.is_empty() {
+        return ArchitectureModel::build(&request.architecture, roots, files, Scope::Project);
+    }
+    let root_packages = request
+        .workspace_packages
+        .get("")
+        .map_or(&[][..], Vec::as_slice);
+    // Python's order: the root part first, then the members by path.
+    let parts: Vec<ArchitectureModel<'_>> = request
+        .workspace_packages
+        .iter()
+        .filter_map(|(scope, packages)| {
+            let architecture = if scope.is_empty() {
+                Some(&request.architecture)
+            } else {
+                request.member_architectures.get(scope)
+            }?;
+            Some(ArchitectureModel::build(
+                architecture,
+                roots,
+                files,
+                Scope::Part(packages),
+            ))
+        })
+        .collect();
+    ArchitectureModel::combine(&request.architecture, roots, files, root_packages, parts)
+}
+
+/// The features each architecture found, by workspace member; "" is the root.
+fn feature_names(request: &Request, model: &ArchitectureModel<'_>) -> Vec<(String, Vec<String>)> {
+    let names = |model: &ArchitectureModel<'_>| model.feature_names().map(str::to_owned).collect();
+    if model.parts().is_empty() {
+        return vec![(String::new(), names(model))];
+    }
+    request
+        .workspace_packages
+        .keys()
+        .cloned()
+        .zip(model.parts().iter().map(names))
+        .collect()
 }
 
 fn check_files(
@@ -894,35 +942,8 @@ fn check_files(
                 outcomes
             });
         let shared_coverage = OnceLock::new();
-        let roots = &request.project.root_packages;
         let model_span = profile::span("architecture model");
-        let model = if request.workspace_packages.is_empty() {
-            ArchitectureModel::build(&request.architecture, roots, &files, Scope::Project)
-        } else {
-            let root_packages = request
-                .workspace_packages
-                .get("")
-                .map_or(&[][..], Vec::as_slice);
-            // Python's order: the root part first, then the members by path.
-            let parts: Vec<ArchitectureModel<'_>> = request
-                .workspace_packages
-                .iter()
-                .filter_map(|(scope, packages)| {
-                    let architecture = if scope.is_empty() {
-                        Some(&request.architecture)
-                    } else {
-                        request.member_architectures.get(scope)
-                    }?;
-                    Some(ArchitectureModel::build(
-                        architecture,
-                        roots,
-                        &files,
-                        Scope::Part(packages),
-                    ))
-                })
-                .collect();
-            ArchitectureModel::combine(&request.architecture, roots, &files, root_packages, parts)
-        };
+        let model = architecture_model(request, &files);
         drop(model_span);
         if !plans.is_empty() {
             outcomes.par_extend(source_pairs.par_iter().map(|(source, parsed)| {
@@ -931,25 +952,7 @@ fn check_files(
                 project_rules::check(&plans, source, parsed, layer, &files, &analysis)
             }));
         }
-        // The features each architecture found, by workspace member; "" is the root.
-        let features: Vec<(String, Vec<String>)> = if model.parts().is_empty() {
-            vec![(
-                String::new(),
-                model.feature_names().map(str::to_owned).collect(),
-            )]
-        } else {
-            request
-                .workspace_packages
-                .keys()
-                .cloned()
-                .zip(
-                    model
-                        .parts()
-                        .iter()
-                        .map(|part| part.feature_names().map(str::to_owned).collect()),
-                )
-                .collect()
-        };
+        let features = feature_names(request, &model);
         let mut usage = Vec::new();
         let mut unresolved = Vec::new();
         // Internal: what each optional-import entry loads, for `smelt context`.

@@ -7,9 +7,7 @@ import pytest
 from smelt.config import ConfigError, load_config
 from smelt.engine.check import CheckOptions
 from smelt.engine.fixes import apply_fixes
-from smelt.engine.guide import build_guide, resolve_guide_target
-from smelt.engine.native_core import project_context
-from tests.helpers import check, codes_at, violations, write_project
+from tests.helpers import check, codes_at, instructions, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -447,13 +445,8 @@ def test_the_guide_names_the_configured_module_logger(
             "app/legacy/__init__.py": "",
         },
     )
-    loaded = load_config(tmp_path / "smelt.yml")
-    ctx = project_context(loaded)
 
-    guide = build_guide(ctx, resolve_guide_target(ctx, path), loaded)
-
-    instructions = {entry.code: entry.instruction for entry in guide.entries}
-    assert instructions[_NAME] == instruction
+    assert instructions(tmp_path, path)[_NAME] == instruction
 
 
 def _project(
