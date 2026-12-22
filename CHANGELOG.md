@@ -34,6 +34,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
+- The repair text of `pydantic/prefer-settings` says that a settings field parses
+  empty and boolean values differently than `bool(os.getenv(...))` or
+  `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
+  unchanged.
 - The [House Policy](policies/README.md) package also shares Ruff settings, for
   the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
   Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the
@@ -44,6 +48,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
   [House Policy](policies/README.md) shows the call.
+- `complexity/excess-attribute-depth` accepts `get_secret_value()` on a record
+  field annotated with `pydantic.SecretStr` or `pydantic.SecretBytes`, as
+  `pydantic/prefer-secret-type` asks for. Classes derived from
+  `pydantic_settings.BaseSettings` now count as records, so reading their typed
+  values is no longer reported either.
+- `smelt config show` names the project as the source of a rule entry when the
+  project changes only its parameters or reason, or drops inherited parameters
+  with a plain severity. Before, it named the base, as if the project entry were
+  redundant. With `--sources`, `origins` and `rule_sources` name the same file
+  for a rule entry.
 - `meta/unused-suppression` no longer reports a valid `ignore` entry as unused
   when `--select` or `--ignore` leaves out a rule the entry depends on. This
   affected entries for `meta` rules, and entries for `api/prefer-facade-import`
