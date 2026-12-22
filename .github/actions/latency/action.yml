@@ -8,6 +8,7 @@ runs:
   using: composite
   steps:
     - uses: dtolnay/rust-toolchain@stable
+      id: toolchain
     - uses: Swatinem/rust-cache@v2
       with:
         shared-key: latency
@@ -15,6 +16,7 @@ runs:
     - uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
+        save-cache: ${{ github.ref == 'refs/heads/main' }}
     - uses: actions/cache@v6
       with:
         path: ~/.cache/prek
@@ -25,6 +27,8 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         BASE: ${{ inputs.base }}
+        # Same compiler, build settings and build steps, or the wheels do not compare.
+        WHEEL_KEY: latency-wheel-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('.github/actions/latency/action.yml', 'scripts/benchmark_installs.py') }}
       run: |
         tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
         [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -35,25 +39,52 @@ runs:
           echo "BASE_SHA=$base"
           echo "RELEASE_TAG=$tag"
           echo "RELEASE_SHA=$release"
+          echo "WHEELS=$RUNNER_TEMP/wheels"
           echo "PREK_HOME=$HOME/.cache/prek"
           echo "CARGO_TARGET_DIR=$GITHUB_WORKSPACE/target"
           echo "CARGO_PROFILE_RELEASE_OPT_LEVEL=3"
           echo "CARGO_PROFILE_RELEASE_LTO=off"
           echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16"
         } >> "$GITHUB_ENV"
+        {
+          echo "base=$base"
+          echo "release=$release"
+          echo "candidate=$(git rev-parse HEAD)"
+          echo "key=$WHEEL_KEY"
+        } >> "$GITHUB_OUTPUT"
+    # Every push to main leaves its wheel here, so a PR compiles only itself.
+    - uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/wheels/${{ steps.references.outputs.base }}
+        key: ${{ steps.references.outputs.key }}-${{ steps.references.outputs.base }}
+    - uses: actions/cache/restore@v6
+      id: release-wheel
+      with:
+        path: ${{ runner.temp }}/wheels/${{ steps.references.outputs.release }}
+        key: ${{ steps.references.outputs.key }}-${{ steps.references.outputs.release }}
     - name: Compare check latency
       shell: bash
       run: >-
         uv run --no-project python scripts/benchmark_check.py
         --base "$BASE_SHA" --release "$RELEASE_SHA"
-        --installations "$RUNNER_TEMP/installations" --output check-times.json
+        --installations "$RUNNER_TEMP/installations" --wheels "$WHEELS" --output check-times.json
     - name: Compare staged edit latency
       if: ${{ !cancelled() && steps.references.outcome == 'success' }}
       shell: bash
       run: >-
         uv run --no-project python scripts/benchmark_staged_edits.py
         --base "$BASE_SHA" --release "$RELEASE_SHA"
-        --installations "$RUNNER_TEMP/installations" --output hook-times.json
+        --installations "$RUNNER_TEMP/installations" --wheels "$WHEELS" --output hook-times.json
+    - uses: actions/cache/save@v6
+      if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('check-times.json') != '' }}
+      with:
+        path: ${{ runner.temp }}/wheels/${{ steps.references.outputs.candidate }}
+        key: ${{ steps.references.outputs.key }}-${{ steps.references.outputs.candidate }}
+    - uses: actions/cache/save@v6
+      if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('check-times.json') != '' && steps.release-wheel.outputs.cache-hit != 'true' }}
+      with:
+        path: ${{ runner.temp }}/wheels/${{ steps.references.outputs.release }}
+        key: ${{ steps.references.outputs.key }}-${{ steps.references.outputs.release }}
     - name: Record samples for the main branch history
       if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('check-times.json') != '' && hashFiles('hook-times.json') != '' }}
       shell: bash

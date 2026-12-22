@@ -40,6 +40,7 @@ def benchmark(
         revisions(args.base, args.candidate, release=args.release),
         parent=parent,
         env=env,
+        wheels=args.wheels,
     )
     full_check: dict[str, list[float]] = {name: [] for name in roots}
     times = {"strict full check after test edit": full_check}
@@ -109,6 +110,11 @@ def main() -> None:
         "--installations",
         type=Path,
         help="keep the built revisions here, and reuse the ones already present",
+    )
+    parser.add_argument(
+        "--wheels",
+        type=Path,
+        help="keep one built wheel per commit here, and reuse the ones already present",
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
