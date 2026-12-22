@@ -7,50 +7,6 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
-- [complexity/excess-attribute-depth](docs/rules/complexity/excess-attribute-depth.md)
-  takes the type of an attribute the class does not bind from its project base
-  classes. `style.navigation.namespace_types` and the other namespace evidence
-  therefore also apply in subclasses. Rebound attributes, conflicting base
-  classes and base classes outside the project stay reported.
-
-- `smelt config show` lists every active rule with its effective severity,
-  including rules that are on by default or through a declared policy. YAML
-  comments name the source: `default`, `policy`, `base` or `project`.
-  `--sources` adds the same information as `rule_sources`. An entry that only
-  repeats an inherited severity no longer changes the output. Rules are now
-  sorted by name, after family and `ALL` entries.
-
-- `smelt config show` and `smelt context --verbose` name the inherited entries
-  that a list drops when it replaces the list of a base, and the base they come
-  from. JSON has them as `dropped_entries`. Lists still replace, and
-  `smelt check` reports nothing new.
-
-- `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
-  rejected by a direct guard for manual review.
-
-- Set `style.discriminator_name` to enforce the Python field name on
-  Pydantic discriminated unions. Package overrides can set a different name.
-
-- `modeling/duplicate-str-enum` groups identical explicit member mappings
-  and points out direct conversions between the classes.
-
-- `typing/duplicate-annotated-type` groups repeated inline parameter contracts
-  across at least three functions in a module.
-
-- FastAPI Canon can flag redundant prefixes on a module’s sole `McpServer`
-  or `WebSocketChannel` independently.
-
-- `pydantic/mutable-field-in-frozen-model` flags mutable collections on frozen
-  models for review, including fields declared under an inherited freeze.
-
-- `typing/implicit-keyword-contract` follows methods on parameters annotated
-  with project classes or `fastapi_canon.Inject[T]`.
-- [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) reviews
-  a TypedDict only if the package that contains its module, or a subpackage,
-  imports `pydantic`. An import in a sibling package does not count. It also
-  skips a TypedDict that types a mapping passed with `**` to a project callee
-  with declared parameters, which `typing/implicit-keyword-contract` requires.
-  Packages without Pydantic can remove their `ignore` entries for the rule.
 - `smelt context` starts faster. It reads fixed instructions from the rule
   catalog instead of importing every rule, and loads the check engine only for
   `--verbose` and the JSON briefing. In a project with three modules it reads
@@ -59,16 +15,56 @@ current configuration and complete rule contracts, see the [README](README.md),
 - Commands that run in Python no longer load Pydantic plugins installed in the
   same environment. Such a plugin could print into a report or stop a command.
 
+## [0.32.0] - 2026-12-22
+
+See the [upgrade guide](docs/upgrading.md#upgrade-from-031-to-032). Entries
+marked **Compatibility** can change findings. The new rules are opt-in, and the
+House Policy does not enable them.
+
+- [complexity/excess-attribute-depth](docs/rules/complexity/excess-attribute-depth.md)
+  takes the type of an attribute the class does not bind from its project base
+  classes. `style.navigation.namespace_types` and the other namespace evidence
+  therefore also apply in subclasses. Rebound attributes, conflicting base
+  classes and base classes outside the project stay reported.
+- `smelt config show` lists every active rule with its effective severity,
+  including rules that are on by default or through a declared policy. YAML
+  comments name the source: `default`, `policy`, `base` or `project`.
+  `--sources` adds the same information as `rule_sources`. An entry that only
+  repeats an inherited severity no longer changes the output. Rules are now
+  sorted by name, after family and `ALL` entries.
+- `smelt config show` and `smelt context --verbose` name the inherited entries
+  that a list drops when it replaces the list of a base, and the base they come
+  from. JSON has them as `dropped_entries`. Lists still replace, and
+  `smelt check` reports nothing new.
+- `modeling/mutually-exclusive-boolean-parameters` highlights flag pairs
+  rejected by a direct guard for manual review.
+- Set `style.discriminator_name` to enforce the Python field name on
+  Pydantic discriminated unions. Package overrides can set a different name.
+- `modeling/duplicate-str-enum` groups identical explicit member mappings
+  and points out direct conversions between the classes.
+- `typing/duplicate-annotated-type` groups repeated inline parameter contracts
+  across at least three functions in a module.
+- `fastapi-canon/redundant-server-name` and
+  `fastapi-canon/redundant-channel-name` flag a redundant prefix on a module's
+  only `McpServer` or `WebSocketChannel`.
+- `pydantic/mutable-field-in-frozen-model` flags mutable collections on frozen
+  models for review, including fields declared under an inherited freeze.
+- `typing/implicit-keyword-contract` follows methods on parameters annotated
+  with project classes or `fastapi_canon.Inject[T]`.
+- [pydantic/prefer-model](docs/integrations/pydantic/prefer-model.md) reviews
+  a TypedDict only if the package that contains its module, or a subpackage,
+  imports `pydantic`. An import in a sibling package does not count. It also
+  skips a TypedDict that types a mapping passed with `**` to a project callee
+  with declared parameters, which `typing/implicit-keyword-contract` requires.
+  Packages without Pydantic can remove their `ignore` entries for the rule.
 - Repeated `--select` and `--ignore` flags of `smelt check` add up to one list.
   Before, only the last flag counted, so `--select A --select B` left out A
   without a message. **Compatibility:** such a command now checks every named
   rule and can report more findings; repeated `--ignore` flags can hide more.
-
 - `smelt skill install` writes `VERSION`, and `smelt debt` writes the baseline,
   with LF line endings on Windows too. A baseline committed with CRLF changes
   its line endings once.
-
-- **Compatibility:** an import of a module under `project.exclude` targets that
+- **Compatibility** An import of a module under `project.exclude` targets that
   module instead of an analyzed parent package. `architecture/import-cycle` and
   transitive boundary checks no longer report paths through the parent that do
   not exist; remove an `ignore` added for them. Layer, feature and package
@@ -2707,7 +2703,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/mathisarends/smelt/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/mathisarends/smelt/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/mathisarends/smelt/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/mathisarends/smelt/compare/v0.28.0...v0.29.0
