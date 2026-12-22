@@ -36,6 +36,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   `pnpm-lock.yaml` under `yaml_extension: yml`. pre-commit and pnpm require these
   exact names. Remove existing `ignore` entries for them;
   `meta/unused-suppression` reports them when it is active.
+- New opt-in rule [pydantic/prefer-settings](docs/integrations/pydantic/prefer-settings.md)
+  reports `os.getenv(...)`, `os.environ.get(...)` and reading `os.environ[...]`
+  in root packages that import `pydantic_settings`. Declare the variable as a
+  field of a settings class instead. Keep a variable that the platform or another
+  tool defines with an `ignore` entry and its reason.
 
 ## [0.32.0] - 2026-12-22
 

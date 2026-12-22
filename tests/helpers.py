@@ -40,6 +40,7 @@ RULES_SINCE_V3 = frozenset(
         "modeling/prefer-str-enum-alias",
         "modeling/prefer-str-enum-dispatch",
         "pydantic/mutable-field-in-frozen-model",
+        "pydantic/prefer-settings",
         "fastapi-canon/redundant-server-name",
         "fastapi-canon/redundant-channel-name",
         "typing/duplicate-annotated-type",
