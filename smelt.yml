@@ -187,6 +187,7 @@ rules:
   typing/prefer-self-return: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
+  typing/redundant-optional-collection: error
   # Briefs and machine-readable reports still carry plain dictionaries.
   typing/untyped-dict-field: hint
   typing/untyped-dict-return: hint
@@ -215,6 +216,7 @@ rules:
   # Prefer explicit control flow and avoid redundant expressions.
   idioms/bundled-instance-assignment: error
   idioms/conditional-dict-unpacking: error
+  idioms/forbidden-broad-suppress: error
   idioms/inline-dict-lookup: hint
   idioms/duplicate-narrowing-assert: warning
   idioms/fallback-on-falsy-value: error
@@ -228,6 +230,7 @@ rules:
   # Smelt uses Pydantic for its configuration models.
   pydantic/forbidden-settings-default: warning
   pydantic/mutable-field-in-frozen-model: hint
+  pydantic/prefer-copy-replace: error
   pydantic/prefer-secret-type: warning
   pydantic/type-adapter-naming-convention: error
 

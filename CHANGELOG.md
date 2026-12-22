@@ -7,6 +7,28 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [pydantic/prefer-copy-replace](docs/integrations/pydantic/prefer-copy-replace.md)
+  reports `model.model_copy(update={"field": value})` in projects that require
+  Python 3.13 or newer. `copy.replace(model, field=value)` makes the same copy,
+  and a type checker can check the field names and values.
+  `smelt check --fix --unsafe-fixes` rewrites the call and adds the import. The
+  replacement needs Pydantic 2.10 or newer.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `pydantic/prefer-copy-replace` as an error.
+- New opt-in rule [typing/redundant-optional-collection](docs/rules/typing/redundant-optional-collection.md)
+  reports a parameter such as `columns: list[str] | None = None` when every use
+  replaces `None` with an empty collection. Use an immutable empty default
+  instead: `columns: Sequence[str] = ()`.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/redundant-optional-collection` as an error.
+- New opt-in rule [idioms/forbidden-broad-suppress](docs/rules/idioms/forbidden-broad-suppress.md)
+  reports `contextlib.suppress` with `Exception` or `BaseException`. Name the
+  expected exceptions, or catch `Exception` and log it. Ruff's `BLE001` only
+  reports the `except` form.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `idioms/forbidden-broad-suppress` as an error.
+- `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
+  is `[]`, `()` or `{}`. The findings are unchanged.
 - The [House Policy](policies/README.md) package also shares Ruff settings, for
   the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
   Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the

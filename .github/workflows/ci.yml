@@ -37,6 +37,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/cache@v6
         with:
           path: ~/.cache/prek
@@ -94,9 +95,10 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      - run: uv run --frozen pytest -n auto ${{ matrix.tests }}
+      - run: uv run --frozen pytest -n auto --durations 20 ${{ matrix.tests }}
 
   package:
     runs-on: ubuntu-latest

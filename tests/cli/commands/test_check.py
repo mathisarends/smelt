@@ -6,12 +6,16 @@ import shutil
 import subprocess
 import sysconfig
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from smelt.cli import main
 from smelt.config.models import LIMIT_RULES
 from tests.helpers import write_project
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 NATIVE = Path(sysconfig.get_path("scripts")) / (
     "smelt.exe" if os.name == "nt" else "smelt"
@@ -293,29 +297,53 @@ def _check(
     return done.returncode, done.stdout, _FALLBACK in done.stderr
 
 
+@pytest.fixture
+def in_process_python_report(
+    monkeypatch: pytest.MonkeyPatch, capsysbinary: pytest.CaptureFixture[bytes]
+) -> Callable[[Path, tuple[str, ...]], tuple[int, bytes]]:
+    def run(root: Path, args: tuple[str, ...]) -> tuple[int, bytes]:
+        monkeypatch.chdir(root)
+        monkeypatch.delenv("NO_COLOR", raising=False)
+        code = main(["check", *args])
+        captured = capsysbinary.readouterr().out
+        return code, _with_process_line_endings(captured)
+
+    return run
+
+
+def _with_process_line_endings(captured: bytes) -> bytes:
+    return captured.replace(b"\n", os.linesep.encode())
+
+
 @pytest.mark.parametrize("variant", VARIANTS)
 @pytest.mark.parametrize("project", PROJECTS)
-def test_native_check_writes_the_python_report(project: str, variant: str) -> None:
+def test_native_check_writes_the_python_report(
+    in_process_python_report: Callable[[Path, tuple[str, ...]], tuple[int, bytes]],
+    project: str,
+    variant: str,
+) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
     root = FIXTURES / project
     code, report, fell_back = _check(root, VARIANTS[variant], native=True)
 
-    assert (code, report) == _check(root, VARIANTS[variant], native=False)[:2]
+    assert (code, report) == in_process_python_report(root, VARIANTS[variant])
     assert fell_back == ((project, variant) in PYTHON_ONLY)
 
 
 @pytest.mark.parametrize("variant", VARIANTS)
 @pytest.mark.parametrize("member", MEMBERS)
 def test_native_check_in_a_member_writes_the_python_report(
-    member: str, variant: str
+    in_process_python_report: Callable[[Path, tuple[str, ...]], tuple[int, bytes]],
+    member: str,
+    variant: str,
 ) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
     root = FIXTURES / member
     code, report, fell_back = _check(root, VARIANTS[variant], native=True)
 
-    assert (code, report) == _check(root, VARIANTS[variant], native=False)[:2]
+    assert (code, report) == in_process_python_report(root, VARIANTS[variant])
     assert not fell_back
 
 

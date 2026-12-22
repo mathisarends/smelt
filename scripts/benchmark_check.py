@@ -387,6 +387,11 @@ def main() -> None:
         type=Path,
         help="keep the built revisions here, and reuse the ones already present",
     )
+    parser.add_argument(
+        "--wheels",
+        type=Path,
+        help="keep one built wheel per commit here, and reuse the ones already present",
+    )
     parser.add_argument("--modules", type=int, default=1000)
     parser.add_argument(
         "--enforce",
@@ -415,6 +420,7 @@ def main() -> None:
                 revisions(args.base, args.candidate, release=args.release),
                 parent=args.installations or parent,
                 env=isolated_env(repo),
+                wheels=args.wheels,
             )
             smelts = {name: executable(root) for name, root in self_roots.items()}
         corpora = {}

@@ -269,6 +269,15 @@ pub fn add_from_import(parsed: &ParsedSource, target: &str, name: &str) -> Value
     } else {
         import_insertion(parsed)
     };
+    insert_import(text, offset, &format!("from {target} import {name}"))
+}
+
+/// Add `statement`, such as `import copy`, after the module-level imports.
+pub fn import_line(parsed: &ParsedSource, statement: &str) -> Value {
+    insert_import(&parsed.text, import_insertion(parsed), statement)
+}
+
+fn insert_import(text: &SourceText, offset: usize, statement: &str) -> Value {
     let following = text.text[offset..].split('\n').next().unwrap_or_default();
     // A blank line separates the new import from code that follows directly.
     let gap = if !python_strip(following).is_empty()
@@ -279,7 +288,7 @@ pub fn add_from_import(parsed: &ParsedSource, target: &str, name: &str) -> Value
     } else {
         ""
     };
-    text.insert_line(offset, &format!("from {target} import {name}{gap}"))
+    text.insert_line(offset, &format!("{statement}{gap}"))
 }
 
 /// Drop `aliases`, or the whole statement when none remain.

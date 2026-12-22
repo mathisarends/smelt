@@ -61,6 +61,7 @@ rules:
   idioms/conditional-dict-unpacking: error
   idioms/duplicate-narrowing-assert: error
   idioms/fallback-on-falsy-value: error
+  idioms/forbidden-broad-suppress: error
   idioms/inline-dict-lookup: error
   idioms/loop-invariant-collection: error
   idioms/prefer-callable-instance: error
@@ -138,6 +139,7 @@ rules:
   typing/prefer-self-return: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
+  typing/redundant-optional-collection: error
   typing/untyped-dict-field: error
   typing/untyped-dict-return: error
   visibility/foreign-private-access: error
@@ -152,6 +154,7 @@ rules:
   fastapi/redundant-router-name: error
   pydantic/forbidden-settings-default: error
   pydantic/mutable-field-in-frozen-model: error
+  pydantic/prefer-copy-replace: error
   pydantic/prefer-model: error
   pydantic/prefer-secret-type: error
   pydantic/type-adapter-naming-convention: error

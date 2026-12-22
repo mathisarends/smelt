@@ -1359,6 +1359,28 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.broad_suppress:ForbiddenBroadSuppress",
+    "code": "idioms/forbidden-broad-suppress",
+    "name": "idioms/forbidden-broad-suppress",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "contextlib.suppress receives Exception or BaseException.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Suppress only named, expected exceptions, never Exception or BaseException",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.inline_dict_lookup:InlineDictLookup",
     "code": "idioms/inline-dict-lookup",
     "name": "idioms/inline-dict-lookup",
@@ -2678,6 +2700,33 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.pydantic.copies:PreferCopyReplace",
+    "code": "pydantic/prefer-copy-replace",
+    "name": "pydantic/prefer-copy-replace",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "model_copy(update={...}) names the changed fields as strings in a dictionary.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...})",
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "code": "pydantic/prefer-model",
     "name": "pydantic/prefer-model",
@@ -3705,6 +3754,28 @@
       "option": "future_annotations",
       "required": true
     }
+  },
+  {
+    "target": "smelt.rules.structure.optional_collections:RedundantOptionalCollection",
+    "code": "typing/redundant-optional-collection",
+    "name": "typing/redundant-optional-collection",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A parameter accepts None only to replace it with an empty collection.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Default an optional collection to an empty immutable one, Sequence[T] = (), instead of None",
+    "activation": null
   },
   {
     "target": "smelt.rules.structure.untyped_fields:UntypedDictField",

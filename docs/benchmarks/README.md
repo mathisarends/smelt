@@ -6,10 +6,12 @@ its target commit as the base, a push uses the previous tip and a release
 uses the tagged commit's first parent. The second reference comes from
 GitHub's latest published full release. Missing references fail the job.
 
-The job builds all revisions on the same runner with identical compiler
-settings. It rotates their order and discards a warm-up run. The check suite
-takes seven samples per revision. The hook suite takes five fresh edits per
-scenario, including a separate strict check after each test edit.
+The job builds every revision with the same compiler and settings, and measures
+all of them on the same runner. A push to `main` keeps its wheel in the Actions
+cache, so a pull request usually compiles only the candidate. The job rotates
+their order and discards a warm-up run. The check suite takes seven samples per
+revision. The hook suite takes five fresh edits per scenario, including a
+separate strict check after each test edit.
 
 ## What fails
 
@@ -55,7 +57,9 @@ uv run python scripts/benchmark_staged_edits.py --base origin/main --release "$r
 
 The candidate defaults to committed `HEAD`. Both scripts accept the same
 empty directory via `--installations` to share builds. Use a fresh directory
-for a different set of revisions.
+for a different set of revisions. A directory passed as `--wheels` holds one
+wheel per commit, so later comparisons skip builds. Clear it after changing the
+compiler or its settings.
 
 ## History
 
