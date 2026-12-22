@@ -1227,3 +1227,6 @@ def test_parameter_only_entry_preserves_inherited_level_or_uses_catalog(
         load_config(tmp_path / "smelt.yml").config.structure.max_positional_parameters
         == 0
     )
+    assert [(v.code, v.severity) for v in violations(tmp_path)] == (
+        [(name, expected)] if expected else []
+    )

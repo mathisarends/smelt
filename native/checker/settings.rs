@@ -93,15 +93,26 @@ impl<'a> Settings<'a> {
             .filter(|rule| rule.scope != "source")
             .map(|rule| rule.code.as_str())
             .collect();
-        let layers = request
-            .rule_layers
-            .iter()
-            .enumerate()
-            .map(|(index, layer)| {
-                let source = request.rule_sources.get(index).map(String::as_str);
-                entries(catalog, layer, &guard, "rules", source)
-            })
-            .collect();
+        let mut layers: Vec<Entries> = Vec::with_capacity(request.rule_layers.len());
+        for (index, layer) in request.rule_layers.iter().enumerate() {
+            let source = request.rule_sources.get(index).map(String::as_str);
+            let mut settings = entries(catalog, layer, &guard, "rules", source);
+            // The first root entry of a rule enables it, also without a severity.
+            let parameters = layer.iter().filter(|(_, entry)| entry.value().is_none());
+            for rule in parameters.filter_map(|(key, _)| rule_named(catalog, key)) {
+                let code = rule.code.as_str();
+                if !layers.iter().any(|earlier| earlier.contains_key(code)) {
+                    let setting = Setting {
+                        value: rule.default_severity.as_str(),
+                        broad: false,
+                        location: format!("rules.{code}"),
+                        source,
+                    };
+                    settings.insert(code, setting);
+                }
+            }
+            layers.push(settings);
+        }
         let packages = request
             .contracts
             .iter()
@@ -372,6 +383,12 @@ impl<'a> Settings<'a> {
     }
 }
 
+fn rule_named<'a>(catalog: &'a [CatalogRule], key: &str) -> Option<&'a CatalogRule> {
+    catalog
+        .iter()
+        .find(|rule| rule.code == key || rule.name == key)
+}
+
 /// Resolve selectors to settings: ALL, then families, then individual rules.
 fn entries<'a>(
     catalog: &'a [CatalogRule],
@@ -412,10 +429,7 @@ fn entries<'a>(
         if broad_selection(catalog, key).is_some() {
             continue;
         }
-        if let Some(rule) = catalog
-            .iter()
-            .find(|rule| rule.code == *key || rule.name == *key)
-        {
+        if let Some(rule) = rule_named(catalog, key) {
             let value = if value == "on" {
                 rule.default_severity.as_str()
             } else {
