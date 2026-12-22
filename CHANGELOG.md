@@ -39,6 +39,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
   [House Policy](policies/README.md) shows the call.
+- `complexity/excess-attribute-depth` accepts `get_secret_value()` on a record
+  field annotated with `pydantic.SecretStr` or `pydantic.SecretBytes`, as
+  `pydantic/prefer-secret-type` asks for. Classes derived from
+  `pydantic_settings.BaseSettings` now count as records, so reading their typed
+  values is no longer reported either.
 
 ## [0.33.0] - 2026-12-22
 

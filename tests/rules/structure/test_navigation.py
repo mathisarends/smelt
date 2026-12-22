@@ -382,6 +382,97 @@ def test_declared_namespace_types_exempt_sdk_domain_navigation(
     assert bool(violations(root, OPTIONS)) is reported
 
 
+_FIELD_READER = """\
+class Reader:
+    def __init__(self, record: Record) -> None:
+        self._record = record
+
+    def read(self):
+        return self._record.{field}.get_secret_value()
+"""
+
+
+@pytest.mark.parametrize("secret", ["SecretStr", "SecretBytes"])
+@pytest.mark.parametrize(
+    "owner",
+    [
+        "from pydantic import BaseModel\nclass Record(BaseModel):\n",
+        "from dataclasses import dataclass\n@dataclass\nclass Record:\n",
+        "from pydantic_settings import BaseSettings\nclass Record(BaseSettings):\n",
+        (
+            "from pydantic_settings import BaseSettings\n"
+            "class Base(BaseSettings): ...\n"
+            "class Record(Base):\n"
+        ),
+    ],
+    ids=["model", "dataclass", "settings", "inherited-settings"],
+)
+def test_unwrapping_a_secret_field_of_a_record_is_a_value_read(
+    tmp_path: Path, owner: str, secret: str
+) -> None:
+    source = (
+        f"import pydantic\n{owner}"
+        f"    key: pydantic.{secret}\n"
+        f"    spare: pydantic.{secret} | None = None\n"
+        + _FIELD_READER.format(field="key")
+        + "    def read_spare(self):\n"
+        "        return self._record.spare.get_secret_value()\n"
+    )
+
+    assert violations(_project(tmp_path, source), OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    ("record", "field", "unresolved_type"),
+    [
+        pytest.param(
+            "class Vault: ...\nclass Record(BaseSettings):\n    key: Vault\n",
+            "key",
+            "app.control.Vault",
+            id="service-in-settings",
+        ),
+        pytest.param(
+            "class SecretStr: ...\nclass Record(BaseSettings):\n    key: SecretStr\n",
+            "key",
+            "app.control.SecretStr",
+            id="project-class-of-the-same-name",
+        ),
+        pytest.param(
+            "class Record(BaseSettings):\n    key = load()\n",
+            "key",
+            None,
+            id="untyped-field",
+        ),
+        pytest.param(
+            "class Record:\n    key: pydantic.SecretStr\n",
+            "key",
+            "app.control.Record",
+            id="secret-in-service",
+        ),
+        pytest.param(
+            "class Record(BaseSettings):\n    key: pydantic.SecretStr\n",
+            "key.inner",
+            None,
+            id="attribute-of-a-secret",
+        ),
+    ],
+)
+def test_the_name_get_secret_value_alone_exempts_nothing(
+    tmp_path: Path, record: str, field: str, unresolved_type: str | None
+) -> None:
+    source = (
+        "import pydantic\nfrom pydantic_settings import BaseSettings\n"
+        + record
+        + _FIELD_READER.format(field=field)
+    )
+
+    [finding] = violations(_project(tmp_path, source), OPTIONS)
+
+    assert finding.expected is not None
+    evidence = finding.expected["namespace_evidence"]
+    assert evidence["unresolved_type"] == unresolved_type
+
+
 _FACTORY_SOURCE = (
     "from dataclasses import dataclass, field\n"
     "from framework import State, needs\n\n"
