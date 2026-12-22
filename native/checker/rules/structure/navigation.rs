@@ -3,6 +3,7 @@
 //! Like `smelt.analysis.navigation`, the namespace evidence comes from annotations,
 //! constructor assignments and property return types, without importing code.
 use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::bindings::BindingCounts;
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_dotted};
 use crate::checker::analysis::nodes::{names_in, parse_eval};
 use crate::checker::analysis::unparse::unparse;
@@ -48,6 +49,14 @@ const NAMESPACES: [&str; 3] = [
     "subprocess.Popen",
 ];
 
+/// Bases outside the project that bind no instance attribute.
+const NEUTRAL_BASES: [&str; 4] = [
+    "abc.ABC",
+    "typing.Generic",
+    "typing.Protocol",
+    "typing_extensions.Protocol",
+];
+
 const IMPLICIT: [&str; 3] = ["__new__", "__init_subclass__", "__class_getitem__"];
 
 const HINT: &str = "Inspect the receiver type and public API contract: this may be intentional \
@@ -86,7 +95,13 @@ struct Evidence {
 }
 
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let policies: HashMap<&str, Declared> = context
+        .sources
+        .iter()
+        .map(|(source, _)| (source.module.as_str(), declared(context, &source.module)))
+        .collect();
     let mut evidence = Namespaces {
+        policies: &policies,
         namespaces: project_namespaces(context.sources, &context.files.packages),
         trees: context
             .sources
@@ -101,7 +116,6 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     sources.sort_by(|left, right| left.0.module.cmp(&right.0.module));
     let mut found = Vec::new();
     for &&(source, parsed) in &sources {
-        let declared = declared(context, &source.module);
         for (class, method, receiver) in instance_methods(parsed.module()) {
             let mut calls = Calls {
                 receiver,
@@ -111,7 +125,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
                 calls.visit_stmt(statement);
             }
             for (call, attributes) in calls.found {
-                let assessed = evidence.assess(&source.module, class, &attributes, &declared);
+                let assessed = evidence.assess(&source.module, class, &attributes);
                 if assessed.unresolved_at.is_none() {
                     continue;
                 }
@@ -379,8 +393,20 @@ fn stored_attributes<'s>(call: &'s ExprCall, receiver: &str) -> Vec<&'s str> {
     attributes
 }
 
+/// What the analyzed classes say about an instance attribute.
+#[derive(PartialEq)]
+enum Field {
+    /// Neither the class nor a base binds it.
+    Unbound,
+    /// It has, or may have, a type that is not known.
+    Unknown,
+    Known(Type),
+}
+
 /// Static evidence for data and module namespaces across the analyzed modules.
 struct Namespaces<'a> {
+    /// The navigation policy of each analyzed module.
+    policies: &'a HashMap<&'a str, Declared>,
     namespaces: HashMap<&'a str, Namespace>,
     trees: HashMap<&'a str, &'a ModModule>,
     definitions: HashMap<String, Option<(String, &'a StmtClassDef)>>,
@@ -389,19 +415,12 @@ struct Namespaces<'a> {
 }
 
 impl<'a> Namespaces<'a> {
-    fn assess(
-        &mut self,
-        module: &str,
-        owner: &'a StmtClassDef,
-        attributes: &[&str],
-        declared: &Declared,
-    ) -> Evidence {
-        let key = std::ptr::from_ref(owner).addr();
-        if !self.owners.contains_key(&key) {
-            let fields = self.instance_fields(module, owner, &declared.factories);
-            self.owners.insert(key, fields);
-        }
-        let mut value = self.owners[&key].get(attributes[0]).cloned().flatten();
+    fn assess(&mut self, module: &str, owner: &'a StmtClassDef, attributes: &[&str]) -> Evidence {
+        let declared = &self.policies[module];
+        let mut value = match self.field(module, owner, attributes[0], 0) {
+            Field::Known(value) => Some(value),
+            Field::Unbound | Field::Unknown => None,
+        };
         let root_type = value.as_ref().map(|value| value.name.clone());
         for (depth, attribute) in attributes.iter().enumerate().skip(1) {
             let current = match value {
@@ -432,6 +451,50 @@ impl<'a> Namespaces<'a> {
                 unresolved_type: other.map(|value| value.name),
             },
         }
+    }
+
+    /// The type of an instance attribute, from the class or else from its project base classes.
+    fn field(
+        &mut self,
+        module: &str,
+        owner: &'a StmtClassDef,
+        attribute: &str,
+        depth: usize,
+    ) -> Field {
+        let key = std::ptr::from_ref(owner).addr();
+        if !self.owners.contains_key(&key) {
+            let policies = self.policies;
+            let fields = self.instance_fields(module, owner, &policies[module].factories);
+            self.owners.insert(key, fields);
+        }
+        if let Some(value) = self.owners[&key].get(attribute) {
+            return value.clone().map_or(Field::Unknown, Field::Known);
+        }
+        if depth > MAX_HOPS || binds(owner, attribute) {
+            return Field::Unknown;
+        }
+        let mut found = Field::Unbound;
+        for base in owner.bases() {
+            let Some(name) = self.annotation(module, base).map(|base| base.name) else {
+                if matches!(base, Expr::Name(name) if name.id == "object") {
+                    continue;
+                }
+                return Field::Unknown;
+            };
+            if NEUTRAL_BASES.contains(&name.as_str()) {
+                continue;
+            }
+            // A base outside the project could bind the attribute to another type.
+            let Some((module, base)) = self.definition(&name) else {
+                return Field::Unknown;
+            };
+            match self.field(&module, base, attribute, depth + 1) {
+                Field::Unbound => {}
+                inherited if found == Field::Unbound || found == inherited => found = inherited,
+                _ => return Field::Unknown,
+            }
+        }
+        found
     }
 
     fn namespace(&mut self, value: &Type, declared: &HashSet<String>) -> bool {
@@ -830,6 +893,25 @@ impl<'a> Namespaces<'a> {
             _ => None,
         }
     }
+}
+
+/// Whether a class binds an attribute in a way `instance_fields` does not type, such as a tuple
+/// target, a decorated method or a class attribute.
+fn binds(owner: &StmtClassDef, attribute: &str) -> bool {
+    if BindingCounts::direct_of_statements(&owner.body).get(attribute) != 0 {
+        return true;
+    }
+    let mut pending: Vec<TreeNode<'_>> = owner.body.iter().map(TreeNode::Statement).collect();
+    while let Some(node) = pending.pop() {
+        if let TreeNode::Expression(Expr::Attribute(target)) = node
+            && target.attr.as_str() == attribute
+            && matches!(target.ctx, ExprContext::Store | ExprContext::Del)
+        {
+            return true;
+        }
+        pending.extend(children(node));
+    }
+    false
 }
 
 /// Every node of a method body outside nested functions, classes and lambdas.

@@ -7,6 +7,12 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [complexity/excess-attribute-depth](docs/rules/complexity/excess-attribute-depth.md)
+  takes the type of an attribute the class does not bind from its project base
+  classes. `style.navigation.namespace_types` and the other namespace evidence
+  therefore also apply in subclasses. Rebound attributes, conflicting base
+  classes and base classes outside the project stay reported.
+
 - `smelt config show` lists every active rule with its effective severity,
   including rules that are on by default or through a declared policy. YAML
   comments name the source: `default`, `policy`, `base` or `project`.
