@@ -29,6 +29,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
+- The repair text of `pydantic/prefer-settings` says that a settings field parses
+  empty and boolean values differently than `bool(os.getenv(...))` or
+  `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
+  unchanged.
 - The [House Policy](policies/README.md) package also shares Ruff settings, for
   the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
   Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the
