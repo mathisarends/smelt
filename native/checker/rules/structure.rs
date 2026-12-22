@@ -40,7 +40,7 @@ mod workspace_layout;
 
 use super::integrations::{
     fastapi_canon::contract_in_router,
-    pydantic::{models, settings_defaults},
+    pydantic::{frozen, models, settings_defaults},
 };
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
@@ -66,7 +66,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 46] = [
+pub const STRUCTURE_RULES: [&str; 47] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -82,6 +82,7 @@ pub const STRUCTURE_RULES: [&str; 46] = [
     "complexity/unused-definition",
     "fastapi-canon/contract-in-router",
     "pydantic/forbidden-settings-default",
+    "pydantic/mutable-field-in-frozen-model",
     "pydantic/prefer-model",
     "idioms/redundant-getattr",
     "layout/import-style-convention",
@@ -290,6 +291,7 @@ fn rule_findings<'r>(
                 findings
             }
             "pydantic/forbidden-settings-default" => settings_defaults::check(context),
+            "pydantic/mutable-field-in-frozen-model" => frozen::check(context),
             "pydantic/prefer-model" => models::check(context),
             "idioms/redundant-getattr" => attribute_reflection::check(context),
             "layout/import-style-convention" => import_style::check(context),
