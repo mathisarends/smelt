@@ -349,7 +349,6 @@ pub fn check(
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
         "complexity/inline-constructor-receiver" => call_receivers::check(&input),
         "pydantic/prefer-secret-type" => settings::check(&input),
-        "pydantic/mutable-field-in-frozen-model" => integrations::pydantic::frozen::check(&input),
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
         "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
         "typing/duplicate-annotated-type" => annotated::check(&input),

@@ -13,25 +13,30 @@ use std::collections::HashMap;
 pub(super) fn mutable_collection(
     annotation: &Expr,
     bindings: &HashMap<String, String>,
+    unwrap_annotated: bool,
 ) -> Option<(String, &'static str)> {
+    let member = |expr: &Expr| mutable_collection(expr, bindings, unwrap_annotated);
     let kind = match annotation {
         Expr::StringLiteral(text) => {
-            return mutable_collection(parse_eval(text.value.to_str())?.expr(), bindings);
+            return member(parse_eval(text.value.to_str())?.expr());
         }
         Expr::BinOp(op) if op.op == Operator::BitOr => {
-            return mutable_collection(&op.left, bindings)
-                .or_else(|| mutable_collection(&op.right, bindings));
+            return member(&op.left).or_else(|| member(&op.right));
         }
         Expr::Subscript(item) => {
             let outer = qualified_name(&item.value, bindings)?;
             match outer.as_str() {
                 "typing.Optional" | "typing_extensions.Optional" => {
-                    return mutable_collection(&item.slice, bindings);
+                    return member(&item.slice);
                 }
                 "typing.Union" | "typing_extensions.Union" => {
-                    return subscript_parts(&item.slice)
-                        .iter()
-                        .find_map(|member| mutable_collection(member, bindings));
+                    return subscript_parts(&item.slice).iter().find_map(member);
+                }
+                "typing.Annotated" | "typing_extensions.Annotated" if unwrap_annotated => {
+                    let [base, _, ..] = subscript_parts(&item.slice) else {
+                        return None;
+                    };
+                    return member(base);
                 }
                 _ => outer,
             }
@@ -66,7 +71,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             let Expr::Name(target) = field.target.as_ref() else {
                 continue;
             };
-            let Some((kind, replacement)) = mutable_collection(&field.annotation, &bindings) else {
+            let Some((kind, replacement)) = mutable_collection(&field.annotation, &bindings, false)
+            else {
                 continue;
             };
             let (line, column) = input.place(field.start());
