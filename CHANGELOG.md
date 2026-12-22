@@ -39,6 +39,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
   [House Policy](policies/README.md) shows the call.
+- `smelt config show` names the project as the source of a rule entry when the
+  project changes only its parameters or reason, or drops inherited parameters
+  with a plain severity. Before, it named the base, as if the project entry were
+  redundant. With `--sources`, `origins` and `rule_sources` name the same file
+  for a rule entry.
 
 ## [0.33.0] - 2026-12-22
 

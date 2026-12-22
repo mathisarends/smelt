@@ -6,7 +6,11 @@ import pytest
 import yaml
 
 from smelt.config import load_config
-from smelt.engine.effective_policy import EffectivePolicy, effective_policy
+from smelt.engine.effective_policy import (
+    EffectivePolicy,
+    declared_origins,
+    effective_policy,
+)
 from smelt.engine.rule_settings import RuleOrigin, RuleSettings
 from smelt.rules.registry import build_rule_set
 from tests.helpers import MEMBER_ARCHITECTURES, write_project
@@ -16,6 +20,7 @@ if TYPE_CHECKING:
 
 POSITIONAL = "complexity/excess-positional-parameters"
 PRIVATE = "visibility/prefer-private-symbol"
+CLEANUP = "tests/inline-cleanup"
 DEFAULTS = {
     "architecture/unknown-layer": "error",
     "meta/missing-rule-policy": "warning",
@@ -110,6 +115,125 @@ def test_the_file_that_decides_the_severity_is_the_source(
 
     assert policy.config["rules"][PRIVATE] == severity
     assert policy.rule_sources[PRIVATE] == origin
+
+
+@pytest.fixture(params=["base.yml", "pkg:house_policy/base.yml"])
+def base_reference(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> str:
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    reference: str = request.param
+    return reference
+
+
+@pytest.mark.parametrize(
+    ("inherited", "entry", "source"),
+    [
+        pytest.param("error", "hint", "project", id="scalar"),
+        pytest.param("error", "error", "base", id="repeated-scalar"),
+        pytest.param(
+            "error",
+            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "project",
+            id="mapping-over-scalar",
+        ),
+        pytest.param(
+            "error",
+            "{repeated_cleanup: {min_tests: 2}}",
+            "project",
+            id="parameters-only",
+        ),
+        pytest.param(
+            "{severity: error, repeated_cleanup: {min_tests: 3}}",
+            "{repeated_cleanup: {min_tests: 2}}",
+            "project",
+            id="mapping-over-mapping",
+        ),
+        pytest.param(
+            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "base",
+            id="repeated-mapping",
+        ),
+        pytest.param(
+            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            "error",
+            "project",
+            id="scalar-drops-parameters",
+        ),
+        pytest.param(
+            "error",
+            "{severity: error, reason: Shared fixtures own the cleanup.}",
+            "project",
+            id="reason",
+        ),
+        pytest.param(
+            "{severity: error, repeated_cleanup: {min_tests: 2}}",
+            None,
+            "base",
+            id="only-the-base",
+        ),
+    ],
+)
+def test_the_last_file_that_changes_an_entry_is_its_source(
+    tmp_path: Path,
+    base_reference: str,
+    *,
+    inherited: str,
+    entry: str | None,
+    source: str,
+) -> None:
+    base = f"rules: {{{CLEANUP}: {inherited}}}\n"
+    rules = f"rules: {{{CLEANUP}: {entry}}}\n" if entry else ""
+    write_project(tmp_path / "site", {"house_policy/base.yml": base})
+    write_project(
+        tmp_path / "project",
+        {
+            "base.yml": base,
+            "smelt.yml": (
+                f"version: 4\nextends: ['{base_reference}']\n"
+                f"project: {{root_packages: [app]}}\n{rules}"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    settings = _settings(tmp_path / "project")
+    policy = effective_policy(settings)
+    file = "smelt.yml" if source == "project" else base_reference
+    key = f"rules.{CLEANUP}"
+
+    assert policy.rule_sources[CLEANUP].to_json() == {
+        "source": source,
+        "key": key,
+        "file": file,
+    }
+    origins = declared_origins(settings.loaded, policy.rule_sources)
+    assert settings.loaded.display_source(origins[key]) == file
+    line = next(line for line in policy.to_yaml().splitlines() if CLEANUP in line)
+    assert line.endswith(f"  # {source}: {file}")
+
+
+def test_origins_omit_an_entry_that_repeats_a_default_or_a_policy(
+    tmp_path: Path,
+) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n"
+                "rules:\n  architecture/unknown-layer: error\n"
+                "  tests/misplaced-test: error\n  meta/resolved-debt: hint\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    settings = _settings(tmp_path)
+
+    origins = declared_origins(settings.loaded, effective_policy(settings).rule_sources)
+
+    assert [key for key in origins if key.startswith("rules.")] == [
+        "rules.meta/resolved-debt"
+    ]
 
 
 def test_a_limit_without_a_severity_shows_the_effective_one(tmp_path: Path) -> None:
