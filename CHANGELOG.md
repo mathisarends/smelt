@@ -29,6 +29,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
+- The [House Policy](policies/README.md) package also shares Ruff settings, for
+  the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
+  Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the
+  conventions are visible there and an upgrade shows its changes in the diff.
+  `house-policy sync --check` fails in CI when a copy was edited or is outdated.
+  `extends: [pkg:house_policy/base.yml]` works as before.
 
 ## [0.33.0] - 2026-12-22
 

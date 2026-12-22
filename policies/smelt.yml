@@ -1,0 +1,14 @@
+# The package follows its own policy: run `smelt check` in this directory.
+version: 4
+extends: [house_policy/base.yml]
+
+project:
+  source_roots: ["."]
+  root_packages: [house_policy]
+  test_roots: [tests]
+
+architecture:
+  composition_root: [house_policy.sync]
+
+tests:
+  layout: mirror

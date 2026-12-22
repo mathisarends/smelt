@@ -93,10 +93,11 @@ with its base, the published release and fixed time budgets.
 
 ## Release
 
-1. Bump the version in `pyproject.toml` and `Cargo.toml`, then run `uv lock` and
-   `cargo check`. Move the `Unreleased` entries to a dated section, update the
-   comparison links and the pins in `README.md`, `docs/04-agent-loop.md`,
-   `docs/integrations.md`, `docs/upgrading.md` and `policies/README.md`.
+1. Bump the version in `pyproject.toml`, `Cargo.toml` and
+   `policies/house_policy/__init__.py`, then run `uv lock` and `cargo check`.
+   Move the `Unreleased` entries to a dated section, update the comparison links
+   and the pins in `README.md`, `docs/04-agent-loop.md`, `docs/integrations.md`,
+   `docs/upgrading.md` and `policies/README.md`.
    Regenerate with `uv run python scripts/generate.py` and merge into `main`.
 2. Tag the merge commit and push the tag: `git tag v0.8.0`, then
    `git push origin v0.8.0`. `release.yml` validates it and publishes to PyPI

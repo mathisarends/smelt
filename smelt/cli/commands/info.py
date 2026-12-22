@@ -229,7 +229,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     return EXIT_OK
 
 
-def config_schema(args: argparse.Namespace, console: Console, cwd: Path) -> int:
+def config_schema(args: argparse.Namespace, console: Console, cwd: Path) -> int:  # noqa: ARG001 -- Every command handler has this signature.
     console.print(json.dumps(config_json_schema(), indent=2))
     return EXIT_OK
 

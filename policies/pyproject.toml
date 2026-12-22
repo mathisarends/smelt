@@ -1,13 +1,22 @@
 [project]
 name = "house-policy"
-version = "0.1.0"
-description = "Shared Smelt rule settings, extended as pkg:house_policy/base.yml."
+description = "Shared Smelt and Ruff settings, copied into a project with house-policy sync."
 readme = "README.md"
 requires-python = ">=3.12"
+dynamic = ["version"]
+
+[project.scripts]
+house-policy = "house_policy.sync:main"
 
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.hatch.version]
+path = "house_policy/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["house_policy"]
+
+[tool.ruff]
+extend = "house_policy/ruff.toml"
