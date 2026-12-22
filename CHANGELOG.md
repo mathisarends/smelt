@@ -15,6 +15,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   replacement needs Pydantic 2.10 or newer.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `pydantic/prefer-copy-replace` as an error.
+- A fix that adds a name to an existing `from ... import` inserts it in Ruff's
+  default order when the import has that order, so `I001` stays quiet:
+  `from typing import Self, override` instead of `override, Self`. In a
+  multi-line import the name gets a line of its own. Imports in another order
+  are still extended at the end.
 - New opt-in rule [typing/redundant-optional-collection](docs/rules/typing/redundant-optional-collection.md)
   reports a parameter such as `columns: list[str] | None = None` when every use
   replaces `None` with an empty collection. Use an immutable empty default
@@ -39,11 +44,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
   [House Policy](policies/README.md) shows the call.
-- A fix that adds a name to an existing `from ... import` inserts it in Ruff's
-  default order when the import has that order, so `I001` stays quiet:
-  `from typing import Self, override` instead of `override, Self`. In a
-  multi-line import the name gets a line of its own. Imports in another order
-  are still extended at the end.
+- `meta/unused-suppression` no longer reports a valid `ignore` entry as unused
+  when `--select` or `--ignore` leaves out a rule the entry depends on. This
+  affected entries for `meta` rules, and entries for `api/prefer-facade-import`
+  in runs without `meta/uncovered-package-facade`. If you removed such an entry
+  on this advice, a complete check shows the finding again.
 
 ## [0.33.0] - 2026-12-22
 

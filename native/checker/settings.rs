@@ -254,11 +254,16 @@ impl<'a> Settings<'a> {
 
     /// The ported rules this selection runs.
     pub fn active(&self, select: &[String]) -> Vec<&'a CatalogRule> {
+        self.selected(select)
+            .filter(|rule| rule.category == "project" || PORTED.contains(&rule.code.as_str()))
+            .collect()
+    }
+
+    /// Every rule this selection runs, including those that judge the report afterwards.
+    pub fn selected(&self, select: &[String]) -> impl Iterator<Item = &'a CatalogRule> {
         self.catalog
             .iter()
-            .filter(|rule| rule.category == "project" || PORTED.contains(&rule.code.as_str()))
-            .filter(|rule| self.is_active(rule, select))
-            .collect()
+            .filter(move |rule| self.is_active(rule, select))
     }
 
     fn is_active(&self, rule: &'a CatalogRule, select: &[String]) -> bool {

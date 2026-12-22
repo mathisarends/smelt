@@ -1,11 +1,11 @@
 //! What a `smelt context` argument names: a feature, module, package, test,
 //! document or the path of a file that does not exist yet.
 use super::document::Document;
-use crate::checker::Ignores;
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo};
 use crate::checker::analysis::coverage::{Coverage, CoverageEntry};
 use crate::checker::config::{Request, paths};
 use crate::checker::files::{FileIndex, is_identifier};
+use crate::checker::ignores::Ignores;
 use crate::checker::rules::structure::document_briefs;
 use crate::checker::vfs;
 use serde_json::Value;

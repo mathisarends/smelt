@@ -64,6 +64,11 @@ GATEWAY_EXPECTED = [
 FORBIDDEN = "api/forbidden-module-import"
 PRIVATE = "tests/private-access"
 POSITIONAL = "complexity/excess-positional-parameters"
+FACADE_IMPORT = "api/prefer-facade-import"
+IMPORT_STYLE = "layout/import-style-convention"
+MISSING_POLICY = "meta/missing-rule-policy"
+UNCOVERED_FACADE = "meta/uncovered-package-facade"
+UNUSED = "meta/unused-suppression"
 
 
 def _contracted(tmp_path: Path, conftest: str) -> Path:
@@ -121,6 +126,51 @@ def _layered(tmp_path: Path, service: str, config: str = LAYERED_CONFIG) -> Path
             "app/application/service.py": service,
         },
     )
+
+
+_IMPORT_POLICY = (
+    "style: {imports: absolute}\n"
+    f"rules: {{{FACADE_IMPORT}: error, {IMPORT_STYLE}: error}}\n"
+)
+_MISPLACED_POLICY = (
+    f"rules: {{{FACADE_IMPORT}: error}}\n"
+    "overrides:\n"
+    f"  api: {{match: pkg.sub, rules: {{{IMPORT_STYLE}: error}}}}\n"
+    "  other: {match: pkg.other, style: {imports: absolute}}\n"
+)
+_DEPENDENT_ENTRIES = {
+    "facade": (_IMPORT_POLICY, UNCOVERED_FACADE, "modules: [pkg.sub]"),
+    "evidence": (_IMPORT_POLICY, FACADE_IMPORT, "modules: ['pkg.*']"),
+    "policy": (_MISPLACED_POLICY, MISSING_POLICY, "paths: [smelt.yml]"),
+}
+
+
+def _dependent(
+    tmp_path: Path, policy: str, *, ignored: str, scope: str, callers: tuple[str, ...]
+) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {source_roots: [.], root_packages: [pkg]}\n"
+                f"{policy}ignore:\n  - rule: {ignored}\n    {scope}\n"
+                "    reason: Deliberate.\n"
+            ),
+            "pkg/__init__.py": "",
+            "pkg/sub/__init__.py": "",
+            "pkg/sub/a.py": "thing = 1\n",
+            "pkg/other/__init__.py": "",
+            "pkg/api.py": "",
+            "pkg/cli.py": "",
+            **{f"pkg/{name}.py": "from pkg.sub.a import thing\n" for name in callers},
+        },
+    )
+
+
+def _dependent_entry(tmp_path: Path, entry: str) -> Path:
+    policy, ignored, scope = _DEPENDENT_ENTRIES[entry]
+    callers = () if entry == "policy" else ("api", "cli", "web")
+    return _dependent(tmp_path, policy, ignored=ignored, scope=scope, callers=callers)
 
 
 class TestGatewayFixture:
@@ -337,6 +387,58 @@ class TestIgnoreEntries:
         found = violations(root, options)
 
         assert [v.code for v in found if v.code == "meta/unused-suppression"] == []
+
+    @pytest.mark.parametrize("entry", ["facade", "evidence", "policy"])
+    def test_a_complete_run_uses_entries_of_dependent_rules(
+        self, tmp_path: Path, entry: str
+    ) -> None:
+        root = _dependent_entry(tmp_path, entry)
+
+        assert violations(root) == []
+
+    @pytest.mark.parametrize(
+        ("entry", "options"),
+        [
+            ("facade", CheckOptions(ignore=(FACADE_IMPORT,))),
+            ("facade", CheckOptions(select=(IMPORT_STYLE, UNUSED))),
+            ("facade", CheckOptions(select=(UNCOVERED_FACADE, UNUSED))),
+            ("evidence", CheckOptions(select=(FACADE_IMPORT, UNUSED))),
+            ("evidence", CheckOptions(ignore=(UNCOVERED_FACADE,))),
+            ("policy", CheckOptions(ignore=(IMPORT_STYLE,))),
+            ("policy", CheckOptions(select=(FACADE_IMPORT, UNUSED))),
+        ],
+        ids=[
+            "facade-import-ignored",
+            "facade-not-selected",
+            "facade-import-not-selected",
+            "reader-of-the-evidence-not-selected",
+            "reader-of-the-evidence-ignored",
+            "rule-without-policy-ignored",
+            "missing-policy-not-selected",
+        ],
+    )
+    def test_a_run_without_a_rule_the_entry_depends_on_does_not_judge_it(
+        self, tmp_path: Path, entry: str, options: CheckOptions
+    ) -> None:
+        root = _dependent_entry(tmp_path, entry)
+
+        assert violations(root, options) == []
+
+    @pytest.mark.parametrize("rule", [UNCOVERED_FACADE, FACADE_IMPORT, MISSING_POLICY])
+    def test_a_complete_run_reports_an_unused_entry_of_a_meta_rule(
+        self, tmp_path: Path, rule: str
+    ) -> None:
+        root = _dependent(
+            tmp_path,
+            _IMPORT_POLICY,
+            ignored=rule,
+            scope="modules: [pkg.api]",
+            callers=(),
+        )
+
+        found = [v.message for v in violations(root) if v.code == UNUSED]
+
+        assert found == [f"unused ignore entry ignore[0] ({rule})"]
 
     def test_a_member_entry_is_named_by_its_member(self, tmp_path: Path) -> None:
         write_project(
