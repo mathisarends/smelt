@@ -234,7 +234,9 @@ deployment directories outside Python source roots. Tool/cache directories and
 Findings give the expected path. Rename deliberately, resolve existing target
 files and update references in CI, scripts, `extends` and `docker compose -f`
 arguments. Smelt does not rename files or update references automatically.
-Use reasoned `ignore.paths` entries for required external filenames.
+`.pre-commit-config.yaml`, `.pre-commit-hooks.yaml` and `pnpm-lock.yaml` are
+never reported, because pre-commit and pnpm require these exact names. Use
+reasoned `ignore.paths` entries for other required external filenames.
 `smelt context TARGET --verbose` includes the declared filename policy; path-scoped, changed and
 staged checks apply to these files too.
 

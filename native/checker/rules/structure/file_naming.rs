@@ -4,6 +4,13 @@ use serde_json::{Map, Value, json};
 
 const COMPOSE_NAMES: [&str; 2] = ["compose", "docker-compose"];
 
+/// Filenames whose extension the reading tool fixes, so a rename would break the tool.
+const TOOL_REQUIRED_NAMES: [&str; 3] = [
+    ".pre-commit-config.yaml",
+    ".pre-commit-hooks.yaml",
+    "pnpm-lock.yaml",
+];
+
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let policy = context.file_naming;
     if !policy.checks_yaml() {
@@ -22,6 +29,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         let mut spelled = Vec::new();
         if let Some(extension) = policy.yaml_extension.as_deref()
             && suffix != extension
+            && !TOOL_REQUIRED_NAMES.contains(&name)
         {
             suffix = extension;
             expected.insert("yaml_extension".to_owned(), json!(extension));
