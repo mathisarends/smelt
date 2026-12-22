@@ -697,7 +697,10 @@ the findings it hid and its reason; JSON lists them in `coverage.ignores` with
 `--changed`, `--staged` and path-limited checks analyze the whole project and
 count the same findings as a full check of the selected rules. After a complete
 check, `meta/unused-suppression` reports an entry that hid nothing, such as one
-whose paths match no file. Limited checks do not judge entries. Neither do
+whose paths match no file. If an entry is in use, the rule reports each of its
+paths and modules that hid nothing, such as `gone.yaml` in
+`paths: [Bad-Name.yaml, gone.yaml]`. When two patterns cover the same finding,
+both count as used. Limited checks do not judge entries. Neither do
 checks that skip the entry's rule or a rule it depends on:
 
 | Entry for | Also needs |
