@@ -33,6 +33,31 @@ current configuration and complete rule contracts, see the [README](README.md),
   empty and boolean values differently than `bool(os.getenv(...))` or
   `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
   unchanged.
+- The [House Policy](policies/README.md) package also shares Ruff settings, for
+  the checks that Smelt leaves to Ruff. `house-policy sync` writes the Smelt and
+  Ruff settings into a project as `smelt.base.yml` and `ruff.base.toml`, so the
+  conventions are visible there and an upgrade shows its changes in the diff.
+  `house-policy sync --check` fails in CI when a copy was edited or is outdated.
+  `extends: [pkg:house_policy/base.yml]` works as before.
+- Other repositories can call the workflow
+  [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
+  `house-policy sync --check` with the versions from their lockfile. The
+  [House Policy](policies/README.md) shows the call.
+- `complexity/excess-attribute-depth` accepts `get_secret_value()` on a record
+  field annotated with `pydantic.SecretStr` or `pydantic.SecretBytes`, as
+  `pydantic/prefer-secret-type` asks for. Classes derived from
+  `pydantic_settings.BaseSettings` now count as records, so reading their typed
+  values is no longer reported either.
+- `smelt config show` names the project as the source of a rule entry when the
+  project changes only its parameters or reason, or drops inherited parameters
+  with a plain severity. Before, it named the base, as if the project entry were
+  redundant. With `--sources`, `origins` and `rule_sources` name the same file
+  for a rule entry.
+- `meta/unused-suppression` no longer reports a valid `ignore` entry as unused
+  when `--select` or `--ignore` leaves out a rule the entry depends on. This
+  affected entries for `meta` rules, and entries for `api/prefer-facade-import`
+  in runs without `meta/uncovered-package-facade`. If you removed such an entry
+  on this advice, a complete check shows the finding again.
 
 ## [0.33.0] - 2026-12-22
 

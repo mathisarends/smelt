@@ -356,11 +356,16 @@ rules:
 | --- | --- |
 | `default` | it is on in every project |
 | `policy` | the named option declares the policy it checks |
-| `base` | a file listed in `extends` sets its severity |
-| `project` | the project's own `smelt.yml` sets its severity |
+| `base` | a file listed in `extends` sets its entry |
+| `project` | the project's own `smelt.yml` sets or changes its entry |
 
-An entry that only repeats the severity it inherits does not change the output.
-Compare the output before and after removing entries to confirm that a shorter
+The source is the last file that changes the entry: its severity, a parameter or
+the reason. If a base sets `tests/inline-cleanup: error` and the project adds
+`repeated_cleanup: {min_tests: 2}`, the source is `project`, although the severity
+comes from the base. Removing the project entry would drop the parameter. A plain
+severity drops the inherited parameters, so it is a change as well.
+
+An entry that only repeats what it inherits does not change the output. Compare the output before and after removing entries to confirm that a shorter
 file is equivalent. Rules that run only in a package or workspace member are not
 listed; `smelt rules --all` shows them as `scoped`.
 
@@ -381,7 +386,11 @@ first, then the root and member files), `origins` (explicit YAML key locations
 and their declaring files), `rule_selectors` (matches for broad selectors) and
 `rule_sources`: the `source` of each listed rule and, except for defaults, the
 deciding `key` and `file`. A workspace adds `workspace_members` containing the
-settings from each member file. `dropped_entries` lists the `key` and `file` of
+settings from each member file. For a rule entry,
+`origins` and `rule_sources` name the same file; `origins` omits an entry that
+only repeats a default or a declared policy. A key below an entry, such as
+`rules.tests/inline-cleanup.repeated_cleanup`, names the last file that sets that
+key. `dropped_entries` lists the `key` and `file` of
 each such list with the missing `entries` and their `base`. Defaults and
 discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
@@ -697,8 +706,16 @@ the findings it hid and its reason; JSON lists them in `coverage.ignores` with
 `--changed`, `--staged` and path-limited checks analyze the whole project and
 count the same findings as a full check of the selected rules. After a complete
 check, `meta/unused-suppression` reports an entry that hid nothing, such as one
-whose paths match no file. Limited checks, and checks whose selection skips the
-entry's rules, do not judge entries.
+whose paths match no file. Limited checks do not judge entries. Neither do
+checks that skip the entry's rule or a rule it depends on:
+
+| Entry for | Also needs |
+| --- | --- |
+| `meta/uncovered-package-facade` | `api/prefer-facade-import` |
+| `api/prefer-facade-import` | `meta/uncovered-package-facade`, which leaves out the callers of the entry |
+| `meta/missing-rule-policy` | the enabled rules it checks for a policy |
+
+A rule that is off in the configuration is not needed.
 
 API ownership can be stated separately from export-frequency review:
 

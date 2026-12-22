@@ -49,6 +49,9 @@ jobs:
       - name: Check the repository against its own policy
         if: ${{ !cancelled() }}
         run: uv run --frozen smelt check --strict-coverage --fail-on warning --format github
+      - name: Check the House Policy package against itself
+        if: ${{ !cancelled() }}
+        run: uv run --frozen smelt check --config policies/smelt.yml --strict-coverage --fail-on warning --format github
 
   # The oldest and newest Python on Linux plus one Windows run. In the recorded
   # history no failure was specific to macOS or to a Python version in between.
@@ -73,7 +76,7 @@ jobs:
           - os: windows-latest
             python-version: "3.14"
             part: 2 of 2
-            tests: tests --ignore=tests/engine --ignore=tests/rules/structure
+            tests: tests policies/tests --ignore=tests/engine --ignore=tests/rules/structure
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     steps:
@@ -116,6 +119,18 @@ jobs:
         run: uv run --no-project --python 3.12 python scripts/smoke_distribution.py dist
       - name: Install and smoke-test the built wheel on Python 3.15
         run: uv run --no-project --python 3.15 python scripts/smoke_distribution.py dist
+      - name: Install the House Policy package and write its copies
+        run: |
+          cd "$(mktemp -d)"
+          touch pyproject.toml
+          uvx --from "$GITHUB_WORKSPACE/policies" house-policy sync
+          uvx --from "$GITHUB_WORKSPACE/policies" house-policy sync --check
+
+  # Other repositories call this workflow. A small project shows that it runs.
+  style:
+    uses: ./.github/workflows/style.yml
+    with:
+      working-directory: tests/fixtures/style_project
 
   latency:
     runs-on: ubuntu-latest

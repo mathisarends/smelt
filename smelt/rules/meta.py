@@ -28,8 +28,10 @@ class UnusedSuppression(_EngineRule):
             " Inline exceptions require one full rule name and a reason. "
             "File exceptions belong in a reasoned YAML ignore entry. After a "
             "complete check, an ignore entry that hid no finding is reported too, "
-            "such as one whose paths match no file; limited runs and runs that skip "
-            "the entry's rules do not judge entries."
+            "such as one whose paths match no file; limited runs do not judge "
+            "entries, and neither do runs that skip the entry's rule or a rule it "
+            "depends on. For example, meta/uncovered-package-facade only has findings "
+            "when api/prefer-facade-import runs."
         ),
         bad="import os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy",
         good="import os",
