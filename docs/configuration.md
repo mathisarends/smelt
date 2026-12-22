@@ -364,6 +364,11 @@ Compare the output before and after removing entries to confirm that a shorter
 file is equivalent. Rules that run only in a package or workspace member are not
 listed; `smelt rules --all` shows them as `scoped`.
 
+`smelt config show` does not compare the configuration with the project's
+code, so it also prints a policy whose `overrides` pattern matches no package.
+`smelt check` and `smelt context` reject such a pattern. Run `smelt check` after
+changing the policy, even if the resolved output is the same.
+
 A list replaces the inherited one, so a project that wants to add an entry can
 drop others by accident. The first lines name every inherited entry that is
 missing from the effective list and the base it comes from:
@@ -687,7 +692,9 @@ Choose the narrowest mechanism that states why the code differs:
 `ignore` and `overrides` are separate on purpose. `ignore` hides
 findings and always needs a reason. `overrides` changes the policy that
 applies to a package and can also enable a rule there. Use `ignore` for test
-files; package overrides cover only production modules.
+files; package overrides cover only production modules. An override needs a
+package: a `match` that names a single module is an error. To turn a rule off in
+one module, use `ignore` with `modules` or `paths`.
 
 Findings an `ignore` entry hides are counted, apart from inline exceptions. The
 summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports

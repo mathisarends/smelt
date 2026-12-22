@@ -46,6 +46,65 @@ def test_conflicting_instance_assignment_policies_are_rejected(tmp_path: Path) -
         check(tmp_path)
 
 
+@pytest.mark.parametrize(
+    ("pattern", "problem"),
+    [
+        pytest.param(
+            "app.main",
+            "matches a module but no package, and overrides apply to packages; "
+            "to turn a rule off in one module, use an ignore entry with modules "
+            "or paths and a reason",
+            id="module",
+        ),
+        pytest.param("app.mian", "matches no analyzed package", id="unknown"),
+    ],
+)
+def test_an_override_without_a_package_names_what_its_pattern_matches(
+    tmp_path: Path, pattern: str, problem: str
+) -> None:
+    write_project(tmp_path, {**SOURCES, "smelt.yml": _override(pattern)})
+
+    with pytest.raises(ConfigError) as caught:
+        check(tmp_path)
+
+    assert [str(issue) for issue in caught.value.issues] == [
+        f'overrides.{pattern}.match: "{pattern}" {problem}'
+    ]
+
+
+def test_an_override_for_a_package_is_valid(tmp_path: Path) -> None:
+    write_project(tmp_path, {**SOURCES, "smelt.yml": _override("app.shared")})
+
+    contracts = check(tmp_path).context.contracts.resolved
+
+    assert [contract.package for contract in contracts] == ["app.shared"]
+
+
+def test_a_package_boundary_for_a_module_does_not_suggest_ignore(
+    tmp_path: Path,
+) -> None:
+    config = (
+        "version: 4\nproject: {root_packages: [app]}\n"
+        "architecture: {packages: {entry: {match: app.main, public: [api]}}}\n"
+    )
+    write_project(tmp_path, {**SOURCES, "smelt.yml": config})
+
+    with pytest.raises(ConfigError) as caught:
+        check(tmp_path)
+
+    assert [str(issue) for issue in caught.value.issues] == [
+        'architecture.packages.entry.match: "app.main" matches a module but no package'
+    ]
+
+
+def _override(pattern: str) -> str:
+    return (
+        "version: 4\nproject: {root_packages: [app]}\noverrides:\n"
+        f"  - match: {pattern}\n"
+        "    rules: {complexity/excess-attribute-depth: off}\n"
+    )
+
+
 def _issues(tmp_path: Path, architecture: str, tests: str = "") -> list[str]:
     config = (
         "version: 3\n"
