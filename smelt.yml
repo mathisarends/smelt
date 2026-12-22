@@ -177,7 +177,7 @@ rules:
 
   # Check annotation clarity and keyword contracts.
   typing/deprecated-async-contextmanager-return: warning
-  typing/duplicate-annotated-type: hint
+  typing/duplicate-annotated-type: error
   typing/duplicate-literal-type: warning
   typing/implicit-keyword-contract: warning
   typing/literal-duplicates-enum: warning
@@ -195,12 +195,12 @@ rules:
   modeling/anonymous-tuple-record: hint
   modeling/dataclass-field-mutation: error
   modeling/duplicate-class-name: warning
-  modeling/duplicate-str-enum: hint
+  modeling/duplicate-str-enum: error
   modeling/excess-literal-key-lookups: hint
   modeling/forbidden-class-affix: error
   modeling/implicit-duration-unit: error
   modeling/mutable-field-in-frozen-dataclass: warning
-  modeling/mutually-exclusive-boolean-parameters: hint
+  modeling/mutually-exclusive-boolean-parameters: error
   modeling/parallel-mapping-fields: hint
   modeling/parallel-record-fields: hint
   modeling/prefer-error-name: error

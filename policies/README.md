@@ -64,7 +64,7 @@ Project settings take precedence over the base. Mappings such as
 | No postponed annotations | `style: {future_annotations: forbid}` and `rules: {typing/redundant-future-annotations: off}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` and `rules: {idioms/prefer-match-type-dispatch: off}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {severity: error, max: 350}}` |
-| A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return` and `typing/untyped-dict-field` |
+| A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
 The base enables the rules in the second and third rows. Without their policy
 the configuration is invalid, so a project that changes the root policy also
