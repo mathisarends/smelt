@@ -111,9 +111,7 @@ def test_editor_schema_does_not_advertise_removed_switches() -> None:
 
     assert "preset" not in schema["properties"]
     tests = schema["$defs"]["TestsConfig"]["properties"]
-    assert not any(
-        key.startswith("review_") or key.startswith("require_") for key in tests
-    )
+    assert not any(key.startswith(("review_", "require_")) for key in tests)
     assert "enabled" not in schema["$defs"]["OrderingConfig"]["properties"]
     contract = schema["$defs"]["StyleOverride"]["properties"]
     assert (

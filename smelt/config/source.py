@@ -37,7 +37,7 @@ class SourceStore:
     def read_bytes(self, path: Path) -> bytes:
         return path.read_bytes()
 
-    def identity(self, path: Path) -> str | None:
+    def identity(self, path: Path) -> str | None:  # noqa: ARG002 -- Stores with a snapshot use the path.
         return None
 
     def prefetch(self, paths: Iterable[Path]) -> None:
@@ -49,5 +49,5 @@ class SourceStore:
     def installed(self) -> SourceStore:
         return SourceStore()
 
-    def yaml_inventory(self, root: Path) -> Iterable[str] | None:
+    def yaml_inventory(self, root: Path) -> Iterable[str] | None:  # noqa: ARG002 -- Stores with a snapshot use the root.
         return None
