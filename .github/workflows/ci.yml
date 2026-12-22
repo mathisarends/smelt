@@ -126,6 +126,12 @@ jobs:
           uvx --from "$GITHUB_WORKSPACE/policies" house-policy sync
           uvx --from "$GITHUB_WORKSPACE/policies" house-policy sync --check
 
+  # Other repositories call this workflow. A small project shows that it runs.
+  style:
+    uses: ./.github/workflows/style.yml
+    with:
+      working-directory: tests/fixtures/style_project
+
   latency:
     runs-on: ubuntu-latest
     timeout-minutes: 30
