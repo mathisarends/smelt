@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from smelt.config.architecture import CrossFeatureAllowance
@@ -10,6 +11,20 @@ from smelt.config.patterns import module_matches, path_matches
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
     from smelt.config.loader import LoadedConfig
+    from smelt.config.source import SourceStore
+
+
+def relative_scope(
+    root: Path, cwd: Path, raw: str, *, store: SourceStore | None = None
+) -> str:
+    absolute = store.resolve(cwd / raw) if store else (cwd / raw).resolve()
+    try:
+        return absolute.relative_to(
+            store.resolve(root) if store else root.resolve()
+        ).as_posix()
+    except ValueError:
+        path = Path(raw)
+        return path.as_posix()
 
 
 def project_metadata(loaded: LoadedConfig) -> dict[str, str]:

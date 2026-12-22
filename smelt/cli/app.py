@@ -13,8 +13,7 @@ from smelt.cli.support import (
     Console,
     configure_streams,
 )
-from smelt.config import ConfigError
-from smelt.diagnostics.render.machine import render_error_json
+from smelt.config.errors import ConfigError
 from smelt.engine.native_git import check_scope
 
 type _Handler = Callable[[argparse.Namespace, Console, Path], int]
@@ -68,6 +67,10 @@ def _asks_for_json(argv: list[str]) -> bool:
 
 
 def _error_json(exc: Exception) -> str:
+    from smelt.diagnostics.render.machine import (  # noqa: PLC0415 -- Only a failed JSON command renders an error document.
+        render_error_json,
+    )
+
     if isinstance(exc, ConfigError):
         header, *_ = str(exc).splitlines()
         issues = []

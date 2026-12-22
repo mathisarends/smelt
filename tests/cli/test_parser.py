@@ -1,8 +1,15 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 
+import smelt
 from smelt.cli.parser import ParseError, build_parser
+from tests.cli.conftest import imported_modules, run_cli
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 class TestCommands:
@@ -13,6 +20,29 @@ class TestCommands:
         assert "smelt context PATH [PATH ...]" in help_text
         assert "smelt check --staged" in help_text
         assert len(help_text.split()) < 180
+
+    @pytest.mark.parametrize(
+        "command",
+        [pytest.param([], id="smelt"), pytest.param(["context"], id="context")],
+    )
+    def test_help_starts_without_configuration_libraries(
+        self, tmp_path: Path, command: list[str]
+    ) -> None:
+        modules = imported_modules(tmp_path, *command, "--help")
+
+        assert "smelt.cli.parser" in modules
+        assert modules.isdisjoint(
+            {"importlib.metadata", "pydantic", "yaml", "smelt.rules.registry"}
+        )
+
+    def test_version_names_the_installed_release(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with pytest.raises(SystemExit) as stopped:
+            run_cli(capsys, "--version")
+
+        assert stopped.value.code == 0
+        assert capsys.readouterr().out == f"smelt {smelt.__version__}\n"
 
     @pytest.mark.parametrize(
         "argv",

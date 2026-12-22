@@ -73,6 +73,18 @@ class RuleContract(Protocol):
     integration: Integration | None
     import_roots: frozenset[str]
 
+    @property
+    def summary(self) -> str:
+        """The one-line description in reports and rule listings."""
+
+    @property
+    def before_edit(self) -> bool:
+        """Whether `smelt context` shows the instruction without `--guide`."""
+
+    @property
+    def config(self) -> tuple[str, ...]:
+        """The `smelt.yml` paths that configure the rule."""
+
     def explain(self) -> RuleDoc:
         """Return the documentation shown by `smelt explain` and the rule pages."""
 
@@ -94,6 +106,18 @@ class Rule:
     fix_availability: ClassVar[FixAvailability] = FixAvailability.NONE
     architecture_scoped: ClassVar[bool] = False
     doc: ClassVar[RuleDoc]
+
+    @property
+    def summary(self) -> str:
+        return self.doc.summary
+
+    @property
+    def before_edit(self) -> bool:
+        return self.doc.before_edit
+
+    @property
+    def config(self) -> tuple[str, ...]:
+        return self.doc.config
 
     def explain(self) -> RuleDoc:
         return self.doc

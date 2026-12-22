@@ -1,18 +1,21 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+import os
+import subprocess
+import sysconfig
+from pathlib import Path
 
 import pytest
 
-from smelt.cli.commands import discover
-from tests.cli.conftest import run_cli
+from smelt.engine import check
+from tests.cli.conftest import imported_modules, run_cli
 from tests.helpers import FIXTURES, write_project
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 GATEWAY = FIXTURES / "gateway"
+NATIVE = Path(sysconfig.get_path("scripts")) / (
+    "smelt.exe" if os.name == "nt" else "smelt"
+)
 
 
 class TestContext:
@@ -98,7 +101,7 @@ class TestContext:
         def unexpected_check(*args: object, **kwargs: object) -> None:
             pytest.fail("the short context ran a check")
 
-        monkeypatch.setattr(discover, "run_check", unexpected_check)
+        monkeypatch.setattr(check, "run_check", unexpected_check)
         monkeypatch.chdir(clean_project)
         paths = ("app/domain/a.py", "app/domain/b.py", "app/application/c.py")
         code, out, err = run_cli(capsys, "context", *paths)
@@ -161,7 +164,7 @@ class TestContext:
         def unexpected_check(*args: object, **kwargs: object) -> None:
             pytest.fail("context --guide ran a check")
 
-        monkeypatch.setattr(discover, "run_check", unexpected_check)
+        monkeypatch.setattr(check, "run_check", unexpected_check)
         monkeypatch.chdir(clean_project)
 
         code, out, err = run_cli(
@@ -384,3 +387,65 @@ ignore:
         "docs/excess-paragraph-words"
     ]
     assert outside["rules"] == []
+
+
+class TestStartup:
+    @pytest.fixture
+    def project(self, tmp_path: Path) -> Path:
+        return write_project(
+            tmp_path / "project",
+            {
+                "smelt.yml": """\
+                    version: 4
+                    project: {root_packages: [app]}
+                    rules:
+                      complexity/excess-positional-parameters: {severity: warning, max: 3}
+                      modeling/anonymous-tuple-record: warning
+                    """,
+                "app/__init__.py": "",
+            },
+        )
+
+    def test_the_guide_loads_only_rules_that_compute_their_instruction(
+        self, project: Path
+    ) -> None:
+        modules = imported_modules(project, "context", "app/planned.py")
+
+        assert "smelt.rules.structure.parameters" in modules
+        assert "smelt.rules.structure.tuples" not in modules
+        assert modules.isdisjoint(
+            {
+                "packaging",
+                "smelt.diagnostics.debt",
+                "smelt.diagnostics.render.machine",
+                "smelt.engine.check",
+            }
+        )
+
+    def test_context_loads_no_pydantic_plugins_of_the_environment(
+        self, project: Path, tmp_path: Path
+    ) -> None:
+        installed = write_project(
+            tmp_path / "installed",
+            {
+                "noisy_plugin.py": "print('plugin loaded')\nplugin = None\n",
+                "noisy-1.0.dist-info/METADATA": "Name: noisy\nVersion: 1.0\n",
+                "noisy-1.0.dist-info/entry_points.txt": (
+                    "[pydantic]\nnoisy = noisy_plugin:plugin\n"
+                ),
+            },
+        )
+
+        completed = subprocess.run(  # noqa: S603 -- The installed launcher under test.
+            [str(NATIVE), "context", "app/planned.py"],
+            cwd=project,
+            env={**os.environ, "PYTHONPATH": str(installed)},
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=60,
+        )
+
+        assert (completed.returncode, completed.stderr) == (0, "")
+        assert completed.stdout.startswith("app/planned.py [planned]")

@@ -55,7 +55,7 @@ def rule_brief(
     path: str | None,
     style: dict[str, dict[str, Any]],
 ) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
-    rules = build_rule_set(loaded)
+    rules = build_rule_set(loaded, lazy=True)
     policy = RuleSettings(rules, loaded)
     severities: dict[str, str] = {}
     details: dict[str, dict[str, Any]] = {}
@@ -171,7 +171,7 @@ def _activation_brief(
             "source": option["source"],
             "reason": option["reason"],
         }
-    for pattern in rule.explain().config:
+    for pattern in rule.config:
         key = pattern.split("<", maxsplit=1)[0].rstrip(".")
         if member and member != "." and getattr(rule, "architecture_scoped", False):
             key = f"members.{member}.{key}"

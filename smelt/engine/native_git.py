@@ -6,7 +6,6 @@ import contextlib
 import json
 import os
 import subprocess
-from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -31,6 +30,10 @@ _CAPTURED: ContextVar[_CapturedIndex | None] = ContextVar(
 
 class GitService:
     def __init__(self, executable: str) -> None:
+        from concurrent.futures import (  # noqa: PLC0415 -- Every command enters check_scope; few start the Git service.
+            ThreadPoolExecutor,
+        )
+
         self.executable = executable
         self.process = subprocess.Popen(  # noqa: S603 - supplied by the installed native launcher
             [executable, "--internal-git"],

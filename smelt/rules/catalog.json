@@ -14,6 +14,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A package initializer re-exports a name through a deeper import path.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Re-export through the immediate subpackage's initializer",
     "activation": null
   },
   {
@@ -31,6 +36,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "One caller spreads a package API across several import paths.",
+    "config": [
+      "architecture.packages",
+      "architecture.import_graph.type_checking",
+      "project.test_roots"
+    ],
+    "before_edit": false,
+    "instruction": "Import a package's API through its facade instead of several submodule paths",
     "activation": {
       "description": "A package API sets min_imports_to_bundle.",
       "option": null,
@@ -52,6 +64,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Code outside a contracted package imports a private implementation module.",
+    "config": [
+      "architecture.packages",
+      "architecture.import_graph.type_checking",
+      "project.test_roots",
+      "tests.mirror"
+    ],
+    "before_edit": false,
+    "instruction": "Import a contracted package only through its public entry points",
     "activation": {
       "description": "A package API declares public entry points, including an explicitly empty public list.",
       "option": null,
@@ -72,6 +92,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A consumer imports a name outside its public entry point contract.",
+    "config": [
+      "architecture.packages.<name>.symbols",
+      "architecture.packages.<name>.public",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": "Use only the public names allowed for this consumer",
     "activation": {
       "description": "A package restricts named imports from a public entry point for specific consumers.",
       "option": null,
@@ -93,6 +120,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A package initializer re-exports a name defined outside its package.",
+    "config": [
+      "rules",
+      "architecture.composition_root",
+      "architecture.wiring"
+    ],
+    "before_edit": false,
+    "instruction": "Re-export only names defined inside the package",
     "activation": null
   },
   {
@@ -109,6 +143,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An ordinary module declares __all__ outside a package initializer.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare __all__ only in package __init__.py files",
     "activation": null
   },
   {
@@ -126,6 +166,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A public implementation name has many outside importers but no package export.",
+    "config": [
+      "architecture.packages",
+      "architecture.canonical_exports"
+    ],
+    "before_edit": false,
+    "instruction": "Export implementation names that many outside modules import from their package",
     "activation": {
       "description": "A package API sets min_importers_to_export.",
       "option": null,
@@ -146,6 +192,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A package is missing a required module or public entry point.",
+    "config": [
+      "architecture.packages"
+    ],
+    "before_edit": false,
+    "instruction": "Provide the modules and public entry points the package contract requires",
     "activation": {
       "description": "A package API requires modules or named public entry points.",
       "option": null,
@@ -166,6 +217,14 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "Prefer an existing package re-export over an implementation import.",
+    "config": [
+      "rules",
+      "architecture.import_graph.type_checking",
+      "project.test_roots",
+      "style.third_party_reexports"
+    ],
+    "before_edit": false,
+    "instruction": "Import names through the package that re-exports them, not their implementation module",
     "activation": {
       "description": "style or a package override lists third_party_reexports.",
       "option": "third_party_reexports",
@@ -186,6 +245,13 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A package initializer spells a re-export against its configured convention.",
+    "config": [
+      "rules",
+      "style.reexports",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets reexports to all or alias.",
       "option": "reexports",
@@ -206,6 +272,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An ordinary module consists entirely of explicit re-exports.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Import from the defining module or the package API; do not add re-export-only modules",
     "activation": null
   },
   {
@@ -222,6 +294,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module imports the composition root or a declared wiring module.",
+    "config": [
+      "architecture.composition_root",
+      "architecture.wiring",
+      "architecture.import_graph.transitive",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": "Receive dependencies as parameters; never import the composition root or wiring modules",
     "activation": {
       "description": "architecture.composition_root or architecture.wiring declares assembly boundaries.",
       "option": null,
@@ -242,6 +322,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A feature imports another feature outside the allowed layer pairs.",
+    "config": [
+      "architecture.cross_feature.default",
+      "architecture.cross_feature.allow",
+      "architecture.import_graph.transitive",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": "Import another feature only through an allowed cross-feature relationship",
     "activation": {
       "description": "architecture.features defines feature boundaries.",
       "option": null,
@@ -262,6 +350,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Loading an entry module eagerly imports an optional dependency.",
+    "config": [
+      "architecture.optional_imports",
+      "architecture.optional_import_entries"
+    ],
+    "before_edit": false,
+    "instruction": "Keep optional dependencies out of the startup imports of protected entry points",
     "activation": {
       "description": "architecture.optional_imports declares entry modules and optional imports.",
       "option": null,
@@ -282,6 +376,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module imports a dependency reserved for other direct importers.",
+    "config": [
+      "architecture.importers",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": "Import restricted dependencies directly only in their declared adapters",
     "activation": {
       "description": "architecture.importers specifies who may directly import a dependency.",
       "option": null,
@@ -302,6 +402,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A layer imports a forbidden internal or third-party dependency.",
+    "config": [
+      "architecture.layers.<layer>.may_depend_on",
+      "architecture.layers.<layer>.modules",
+      "architecture.import_graph.transitive",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "architecture.layers defines layer dependencies.",
       "option": null,
@@ -322,6 +430,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Import cycles between architecture nodes or explicitly selected concrete modules.",
+    "config": [
+      "architecture.import_graph.cycles",
+      "architecture.import_graph.type_checking",
+      "architecture.import_graph.type_checking_cycles"
+    ],
+    "before_edit": false,
+    "instruction": "Keep imports acyclic: move shared code into a module both sides can import",
     "activation": null
   },
   {
@@ -339,6 +454,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A workspace member imports a member outside its may_depend_on allowlist.",
+    "config": [
+      "project.workspace",
+      "architecture.members",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": "Import other workspace members only as architecture.members allows",
     "activation": {
       "description": "architecture.members declares workspace member boundaries.",
       "option": null,
@@ -359,6 +481,15 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A shared or central module imports a feature module.",
+    "config": [
+      "architecture.features.root",
+      "architecture.shared",
+      "architecture.layers.<layer>.modules",
+      "architecture.import_graph.transitive",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "architecture.shared or a layer module binding declares shared/central modules.",
       "option": null,
@@ -379,6 +510,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module maps to no feature, layer, shared set or composition root.",
+    "config": [
+      "architecture.layers.<layer>.modules",
+      "architecture.shared",
+      "architecture.composition_root"
+    ],
+    "before_edit": false,
+    "instruction": "Place every module in a feature, a layer, the shared set or the composition root",
     "activation": null
   },
   {
@@ -395,6 +533,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "Strict coverage found source outside the architecture policy or an exclusion without a reason.",
+    "config": [
+      "project.root_packages",
+      "project.source_roots",
+      "project.exclude",
+      "architecture.layers.<layer>.modules"
+    ],
+    "before_edit": false,
+    "instruction": "Keep new source inside the architecture policy, or exclude it with a reason",
     "activation": null
   },
   {
@@ -412,6 +558,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A workspace member imports another member without declaring a direct project dependency.",
+    "config": [
+      "project.workspace",
+      "architecture.import_graph.type_checking",
+      "architecture.members"
+    ],
+    "before_edit": false,
+    "instruction": "Declare a workspace member as a project dependency before importing it",
     "activation": {
       "description": "project.workspace is uv; static member metadata declares dependencies.",
       "option": null,
@@ -432,6 +585,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A feature contains a package or module outside the declared layers.",
+    "config": [
+      "architecture.layers",
+      "architecture.layers.<layer>.modules"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -448,6 +607,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A function or method repeats another one's code.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Reuse an existing function instead of copying it; share one copy from a common module",
     "activation": null
   },
   {
@@ -465,6 +629,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A group of parameter names travels together through several functions.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Pass a group of values that travel together as one named value object",
     "activation": null
   },
   {
@@ -481,6 +650,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review a method call reached through multiple instance attributes.",
+    "config": [
+      "rules",
+      "style.navigation",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Call methods on direct collaborators, not through chains of instance attributes",
     "activation": {
       "description": "style or a package override sets navigation.",
       "option": "navigation",
@@ -501,6 +677,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A condition switches between and/or operators too often on one path.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -517,6 +699,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A condition combines more terms than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -533,6 +721,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A comprehension combines too many iteration or decision steps.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -549,6 +743,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A constructor contains more decisions than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -565,6 +765,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An explicit constructor takes more parameters than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -581,6 +787,15 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module imports more project modules than its policy allows.",
+    "config": [
+      "style.module_import_exemptions",
+      "overrides",
+      "rules",
+      "architecture.composition_root",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets module_import_exemptions.",
       "option": "module_import_exemptions",
@@ -601,6 +816,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A function accepts more positional parameters than its package allows.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": null
   },
   {
@@ -617,6 +838,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module contains more private definitions than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -633,6 +860,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A call unpacks a generator expression into positional arguments.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name the inputs before passing `*items` to a call or use a loop for a collection operation. Keep concurrent work concurrent",
     "activation": null
   },
   {
@@ -649,6 +882,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A conditional expression directly contains another result conditional.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Write nested decisions as if/elif or match statements, not nested conditional expressions",
     "activation": null
   },
   {
@@ -665,6 +904,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Bind awaited results, comprehensions and builtin reductions to a local name before passing them as arguments",
     "activation": null
   },
   {
@@ -681,6 +926,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A method is called directly on a newly constructed instance.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Bind a newly constructed instance to a name before calling methods on it",
     "activation": null
   },
   {
@@ -697,6 +948,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Several functions repeat a numeric factor in at least three calculations.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Review numeric factors repeated in three calculations across multiple functions",
     "activation": null
   },
   {
@@ -715,6 +972,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A function, method, class, constant or type alias has no observed use.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.test_roots",
+      "architecture.composition_root"
+    ],
+    "before_edit": false,
+    "instruction": "Delete functions, methods, classes and constants that nothing uses",
     "activation": null
   },
   {
@@ -731,6 +996,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A Dishka provider method only forwards typed dependencies to a constructor.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Register a Dishka constructor directly instead of a provider method that only forwards to it",
     "activation": null,
     "integration": "dishka",
     "import_roots": [
@@ -751,6 +1022,13 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A document exceeds the word budget set for its path.",
+    "config": [
+      "docs.budgets",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Keep each document within the word budget for its path",
     "activation": {
       "description": "docs.budgets sets at least one file glob and word limit.",
       "option": null,
@@ -771,6 +1049,13 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "An agent instruction file loads more words at session start than the budget allows.",
+    "config": [
+      "rules",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Keep agent instruction files within the word budget",
     "activation": {
       "description": "The docs/excess-instruction-words entry sets max, including zero.",
       "option": null,
@@ -791,6 +1076,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A Markdown paragraph exceeds the configured word limit.",
+    "config": [
+      "rules",
+      "docs.markdown",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": true,
+    "instruction": "Keep Markdown paragraphs within the configured word limit",
     "activation": {
       "description": "The docs/excess-paragraph-words entry sets max, including zero.",
       "option": null,
@@ -811,6 +1104,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A Markdown file has no matching word budget.",
+    "config": [
+      "docs.markdown",
+      "docs.budgets",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": true,
+    "instruction": "Give each Markdown page in scope a matching docs.budgets entry",
     "activation": null
   },
   {
@@ -827,6 +1128,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A FastAPI Canon router defines a wire model or HTTP error.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Keep FastAPI Canon models and public errors outside router modules",
     "activation": null,
     "integration": "fastapi-canon",
     "import_roots": [
@@ -847,6 +1154,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A FastAPI Canon handler builds a bare Response for HTTP 204.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "For a bare FastAPI Canon 204, use response=CanonResponse.empty() and let the handler return None",
     "activation": null,
     "integration": "fastapi-canon",
     "import_roots": [
@@ -867,6 +1180,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module's only FastAPI Canon channel has a redundant prefix.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name a module's sole FastAPI Canon WebSocketChannel channel or _channel",
     "activation": null,
     "integration": "fastapi-canon",
     "import_roots": [
@@ -887,6 +1206,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module's only FastAPI Canon server has a redundant prefix.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name a module's sole FastAPI Canon McpServer server or _server",
     "activation": null,
     "integration": "fastapi-canon",
     "import_roots": [
@@ -907,6 +1232,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A plain FastAPI route does not declare its operation_id, status_code or response_model.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare operation_id, status_code and response_model on published plain FastAPI routes (FastAPI Canon is exempt)",
     "activation": null,
     "integration": "fastapi",
     "import_roots": [
@@ -927,6 +1258,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module's only FastAPI router has a name other than router.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Assign a module's only FastAPI router to the name router",
     "activation": null,
     "integration": "fastapi",
     "import_roots": [
@@ -948,6 +1285,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "An assignment writes multiple direct instance attributes under a separate-assignment convention.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Assign one instance attribute per statement",
     "activation": null
   },
   {
@@ -964,6 +1307,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A dictionary unpacks a conditional expression with **.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Build optional dictionary fields explicitly or use a model serializer",
     "activation": null
   },
   {
@@ -980,6 +1329,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Several methods of a class assert the same narrowing of a self attribute.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Set required attributes at construction instead of asserting them in every method",
     "activation": null
   },
   {
@@ -996,6 +1350,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "An optional parameter with a None default uses truthiness to choose a fallback.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Check optional parameters with is not None, not truthiness, before falling back",
     "activation": null
   },
   {
@@ -1012,6 +1372,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An expression builds a dictionary of three or more entries and immediately reads it.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name embedded lookup tables or extract a function that preserves evaluation order",
     "activation": null
   },
   {
@@ -1028,6 +1394,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A membership lookup set is rebuilt in a loop from stable immutable inputs.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Build a lookup set from stable inputs once, outside the loop",
     "activation": null
   },
   {
@@ -1044,6 +1416,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review __call__ and an operation-based class name for a single public method.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Prefer an operation-named class with __call__ over a class with a single public method",
     "activation": null
   },
   {
@@ -1060,6 +1438,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A bare return separates two alternative actions at the end of a function.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Use an explicit else for the second of two final actions and remove the bare return",
     "activation": null
   },
   {
@@ -1076,6 +1460,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review a same-subject isinstance/elif chain or run of exiting isinstance guards for match/case under an explicit package policy.",
+    "config": [
+      "style.type_dispatch",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets type_dispatch.style to match.",
       "option": "type_dispatch",
@@ -1097,6 +1488,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A literal getattr or hasattr reads an attribute that the receiver's declared project type always has.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Read attributes the declared type guarantees directly instead of through getattr or hasattr",
     "activation": null
   },
   {
@@ -1113,6 +1509,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module-level name only repeats another class or function name.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Use the original class or function name instead of a module-level alias",
     "activation": null
   },
   {
@@ -1129,6 +1530,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A direct caller appears after same-visibility helpers it calls.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Place a caller before the helpers it calls within the same visibility group",
     "activation": null
   },
   {
@@ -1145,6 +1552,14 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "Definitions are out of public-first order within modeled execution boundaries.",
+    "config": [
+      "rules",
+      "style.ordering",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": null
   },
   {
@@ -1161,6 +1576,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A caller imports sibling modules with the same filename prefix.",
+    "config": [
+      "rules",
+      "overrides",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": "Review a shared filename prefix when callers import sibling modules together",
     "activation": null
   },
   {
@@ -1177,6 +1599,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module filename has more underscore-separated parts than allowed.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": null
   },
   {
@@ -1193,6 +1621,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A YAML or Compose filename differs from the project's canonical spelling.",
+    "config": [
+      "style.file_naming.yaml_extension",
+      "style.file_naming.compose_basename",
+      "project.exclude",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Use the project's canonical YAML and Compose file names",
     "activation": {
       "description": "style.file_naming selects a canonical YAML extension or Compose basename.",
       "option": null,
@@ -1213,6 +1649,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A comment where the package's comments convention forbids it.",
+    "config": [
+      "style.comments",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets comments to forbid.",
       "option": "comments",
@@ -1234,6 +1676,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A class or function docstring, or a string used as a comment, where the package's docstrings convention forbids it.",
+    "config": [
+      "style.docstrings",
+      "style.docstring_readers",
+      "style.attribute_docstring_readers",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets docstrings to interfaces or forbid.",
       "option": "docstrings",
@@ -1254,6 +1704,13 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "An import does not follow the package's declared relative/absolute style.",
+    "config": [
+      "style.imports",
+      "overrides",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets imports.",
       "option": "imports",
@@ -1274,6 +1731,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A module logger is declared outside the block immediately after imports.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare the module logger directly after the imports",
     "activation": null
   },
   {
@@ -1290,6 +1753,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A private literal constant is declared on an ordinary class instead of its module.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare private literal constants at module level, not on a class",
     "activation": null
   },
   {
@@ -1306,6 +1775,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An internal static helper can be reviewed for extraction to a private module function.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.test_roots"
+    ],
+    "before_edit": false,
+    "instruction": "Write internal static helpers as private module functions, not @staticmethod",
     "activation": null
   },
   {
@@ -1322,6 +1798,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Give abstract and Protocol methods a docstring body that states their contract",
     "activation": null
   },
   {
@@ -1338,6 +1819,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module docstring is missing or present against the package's module_docstrings convention.",
+    "config": [
+      "style.module_docstrings",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets module_docstrings to require or forbid.",
       "option": "module_docstrings",
@@ -1358,6 +1845,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module logger is bound to a name other than the configured module_logger_name.",
+    "config": [
+      "style.module_logger_name",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets module_logger_name.",
       "option": "module_logger_name",
@@ -1378,6 +1871,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module or package violates a declared naming convention.",
+    "config": [
+      "style.forbidden_names",
+      "style.private_modules",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style.forbidden_names lists names or a policy forbids private modules.",
       "option": null,
@@ -1398,6 +1898,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A comment or docstring only restates the name it documents.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Avoid comments and docstrings that only repeat a name",
     "activation": null
   },
   {
@@ -1414,6 +1919,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module filename repeats context already supplied by an ancestor package.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Do not repeat the package name in a module file name",
     "activation": null
   },
   {
@@ -1430,6 +1941,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A top-level package deviates from the uv workspace's folder layout.",
+    "config": [
+      "project.workspace",
+      "project.workspace_layout",
+      "project.source_roots",
+      "project.root_packages"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "project.workspace is uv and project.workspace_layout selects flat or src.",
       "option": null,
@@ -1448,6 +1967,14 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "An explicitly enabled rule is missing the policy it needs in its scope.",
+    "config": [
+      "rules",
+      "style.imports",
+      "overrides",
+      "architecture.packages"
+    ],
+    "before_edit": false,
+    "instruction": "Configure the policy that an explicitly enabled rule needs",
     "activation": null
   },
   {
@@ -1462,6 +1989,12 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "An inline suppression without a `-- reason`.",
+    "config": [
+      "rules",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Give every smelt suppression comment a -- reason",
     "activation": null
   },
   {
@@ -1478,6 +2011,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A noqa, type: ignore or other tool suppression without a reason.",
+    "config": [
+      "rules",
+      "project.exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Give every noqa, type: ignore and pylint: disable comment a -- reason",
     "activation": null
   },
   {
@@ -1492,6 +2031,11 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A debt entry that no longer matches any violation.",
+    "config": [
+      "debt"
+    ],
+    "before_edit": false,
+    "instruction": "Prune resolved debt with smelt debt --prune",
     "activation": null
   },
   {
@@ -1506,6 +2050,12 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
+    "config": [
+      "rules",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Re-export from package facades the names other modules import",
     "activation": null
   },
   {
@@ -1522,6 +2072,13 @@
     "scope": "project",
     "fix_availability": "none",
     "summary": "No observed cross-feature dependency uses a default-deny allowance.",
+    "config": [
+      "architecture.cross_feature.allow",
+      "architecture.import_graph.transitive",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": "Keep cross-feature allowances tied to observed or documented planned dependencies",
     "activation": null
   },
   {
@@ -1536,6 +2093,12 @@
     "scope": "project",
     "fix_availability": "sometimes",
     "summary": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier.",
+    "config": [
+      "rules",
+      "ignore"
+    ],
+    "before_edit": false,
+    "instruction": "Remove suppressions that no longer match a finding",
     "activation": null
   },
   {
@@ -1552,6 +2115,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A function returns an anonymous dictionary with fixed fields.",
+    "config": [
+      "rules",
+      "rules.modeling/anonymous-dict-return.min_keys",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets anonymous_dict_min_keys.",
       "option": "anonymous_dict_min_keys",
@@ -1572,6 +2142,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A fixed-length tuple type leaves its fields unnamed.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Name the fields of fixed-length tuples with a NamedTuple or frozen dataclass",
     "activation": null
   },
   {
@@ -1588,6 +2163,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A dataclass mutates its own fields after construction.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Compute dataclass values before construction; do not mutate fields afterwards",
     "activation": null
   },
   {
@@ -1604,6 +2184,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Two modules of one package define a public class with the same name.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Give public classes in one package distinct names",
     "activation": null
   },
   {
@@ -1621,6 +2206,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Several StrEnum classes declare the same complete mapping of names to strings.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Review StrEnums with identical explicit member mappings",
     "activation": null
   },
   {
@@ -1638,6 +2229,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A call fills three or more named arguments with get() reads of one mapping.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Decode a mapping with known keys into a record once; do not fill a call with get() reads of its string keys",
     "activation": null
   },
   {
@@ -1654,6 +2251,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A class definition uses a prefix or suffix forbidden by the naming policy.",
+    "config": [
+      "rules",
+      "style.forbidden_class_affixes",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets forbidden_class_affixes.",
       "option": "forbidden_class_affixes",
@@ -1674,6 +2278,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A numeric duration is named without its unit or written as an inline number.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Put the unit in duration names (timeout_seconds) or use timedelta; avoid inline numbers",
     "activation": null
   },
   {
@@ -1690,6 +2299,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A dataclass does not set an option its package requires.",
+    "config": [
+      "style.dataclass_options",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets dataclass_options, including [].",
       "option": "dataclass_options",
@@ -1710,6 +2325,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A frozen dataclass directly declares a mutable collection field.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Use tuple, frozenset or a read-only mapping for fields of frozen dataclasses",
     "activation": null
   },
   {
@@ -1726,6 +2347,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A function rejects setting two boolean parameters together.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Review flag pairs explicitly rejected by a guard for a possible named mode",
     "activation": null
   },
   {
@@ -1743,6 +2370,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Mapping fields of one class share a key and are changed by the same methods.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Store values that share a key and change together as one record per key, not in parallel mappings",
     "activation": null
   },
   {
@@ -1759,6 +2392,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Stored sequence fields of one instance are paired by position.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Store one sequence of named records instead of parallel sequence fields",
     "activation": null
   },
   {
@@ -1775,6 +2414,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Production code raises a builtin exception instead of the project hierarchy.",
+    "config": [
+      "style.errors",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets errors, including {}.",
       "option": "errors",
@@ -1796,6 +2441,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An exception class or module is named with Exception instead of Error.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name exception classes with an Error suffix and their module errors",
     "activation": null
   },
   {
@@ -1812,6 +2463,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A class inherits an outside base directly instead of the project base.",
+    "config": [
+      "style.bases",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets bases, including {}.",
       "option": "bases",
@@ -1833,6 +2490,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "One module supplies a raw value of a Literal alias and another compares a different value.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Consider a StrEnum when one module supplies a project-owned Literal value and another compares a different value of that alias",
     "activation": null
   },
   {
@@ -1849,6 +2513,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Prefer StrEnum members for single-string class discriminator fields.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Use StrEnum members for string discriminator fields",
     "activation": null
   },
   {
@@ -1866,6 +2537,13 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Branches compare an input with strings also spelled elsewhere in the package.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Consider a shared StrEnum when dispatch repeats project-owned strings used elsewhere",
     "activation": null
   },
   {
@@ -1882,6 +2560,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review .value on a known StrEnum member for direct use of the member.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Use a StrEnum member directly instead of its .value",
     "activation": null
   },
   {
@@ -1898,6 +2581,13 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A StrEnum spells its values against the configured auto/explicit convention.",
+    "config": [
+      "rules",
+      "style.str_enum_values",
+      "overrides"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets str_enum_values.",
       "option": "str_enum_values",
@@ -1918,6 +2608,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A Pydantic union uses a discriminator field other than the configured name.",
+    "config": [
+      "style.discriminator_name",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Use the configured Python field name for Pydantic union discriminators",
     "activation": {
       "description": "style or a package override sets discriminator_name.",
       "option": "discriminator_name",
@@ -1942,6 +2638,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "An environment-backed settings field declares a fallback value.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare settings fields without defaults",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -1963,6 +2665,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A frozen Pydantic model declares a mutable collection field.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Review mutable collection fields on frozen Pydantic models",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -1984,6 +2692,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A package that prefers validated models declares a TypedDict.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Prefer Pydantic models for validated inputs and keep TypedDict for required mapping contracts",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -2004,6 +2718,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A secret-named settings field accepts an unwrapped str or bytes value.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Type secret settings fields as SecretStr or SecretBytes",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -2025,6 +2745,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A module-level Pydantic TypeAdapter has a name that omits its role.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "End module-level Pydantic TypeAdapter names with _ADAPTER or _adapter",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -2045,6 +2771,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test consists of several pytest.raises blocks with separate calls.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Give each expected exception its own test or pytest.param case",
     "activation": null,
     "integration": "pytest",
     "import_roots": [
@@ -2065,6 +2797,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "Several test modules in one member define doubles of the same project port.",
+    "config": [
+      "rules",
+      "rules.tests/duplicate-test-double.min_modules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Share compatible doubles of the same port across test modules",
     "activation": null
   },
   {
@@ -2081,6 +2820,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "Every outcome check in a test compares a result with a value the test configured itself.",
+    "config": [
+      "rules",
+      "tests.assertion_helpers",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Assert behaviour that transforms the input, not the values the test configured",
     "activation": null
   },
   {
@@ -2097,6 +2843,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test asserts how long the code took.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Assert events or call counts, not how long the code took",
     "activation": null
   },
   {
@@ -2113,6 +2865,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A collected test exceeds its configured number of recognized patch calls.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": true,
+    "instruction": null,
     "activation": {
       "description": "The tests/excess-patches entry sets max, including zero.",
       "option": null,
@@ -2133,6 +2891,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A module-level test fixture shadows an ancestor conftest fixture.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Give local fixture variants a distinct registered name",
     "activation": null,
     "integration": "pytest",
     "import_roots": [
@@ -2154,6 +2918,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A recognized mocking operation occurs in a test path that forbids mocks.",
+    "config": [
+      "tests.forbidden_mock_paths",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Use real objects or small fakes instead of mocks",
     "activation": {
       "description": "tests.forbidden_mock_paths contains test path patterns.",
       "option": null,
@@ -2174,6 +2944,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A small literal loop repeats a candidate independent arrange/action/assert case.",
+    "config": [
+      "rules",
+      "rules.tests/independent-case-loop.exception_loops",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "rules.tests/independent-case-loop.exception_loops is true.",
       "option": null,
@@ -2194,6 +2971,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test runs cleanup in the finally block of its own try statement.",
+    "config": [
+      "rules",
+      "tests.quality_exclude",
+      "rules.tests/inline-cleanup.repeated_cleanup.min_tests"
+    ],
+    "before_edit": false,
+    "instruction": "Clean up test resources in a yield fixture or a context manager",
     "activation": {
       "description": "rules.tests/inline-cleanup.repeated_cleanup selects review of repeated lifecycle code.",
       "option": null,
@@ -2215,6 +2999,15 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test file does not live where tests.layout expects it.",
+    "config": [
+      "tests.layout",
+      "tests.mirror",
+      "tests.mirror_exclude",
+      "tests.mirror_suffixes",
+      "project.test_roots"
+    ],
+    "before_edit": false,
+    "instruction": "Put test files where tests.layout expects them",
     "activation": {
       "description": "tests.layout is mirror.",
       "option": null,
@@ -2235,6 +3028,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A known async mock is checked for calls without corresponding await evidence.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Check async mocks with assert_awaited*, not only assert_called*",
     "activation": null
   },
   {
@@ -2251,6 +3050,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "At least two container cases in a pytest table lack explicit IDs.",
+    "config": [
+      "rules",
+      "rules.tests/missing-case-id.max_string_length",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
       "option": null,
@@ -2275,6 +3081,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A mock stands in for an object without specifying its interface.",
+    "config": [
+      "rules",
+      "tests.forbidden_mock_paths",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Specify the interface of mocks used as collaborators",
     "activation": null
   },
   {
@@ -2291,6 +3104,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A collected test has no recognized explicit outcome assertion.",
+    "config": [
+      "rules",
+      "tests.assertion_helpers",
+      "tests.quality_exclude"
+    ],
+    "before_edit": true,
+    "instruction": "Assert a concrete outcome in every test",
     "activation": null
   },
   {
@@ -2307,6 +3127,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test is skipped, expected to fail or rerun without a tracked reason.",
+    "config": [
+      "rules",
+      "rules.tests/missing-skip-reason.reason_pattern",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Give every skip, xfail and rerun marker a reason that references an issue",
     "activation": null
   },
   {
@@ -2323,6 +3150,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test module calls a known random or time-derived data generator, or reads the wall clock.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Use fixed test data such as UUID(int=1) and fixed instants, not random values or the wall clock",
     "activation": null
   },
   {
@@ -2339,6 +3172,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A membership assertion hides the compared values inside any().",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Show the values behind membership checks or add a safe failure message",
     "activation": null
   },
   {
@@ -2355,6 +3194,14 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A parametrized test checks an outcome only in a branch on its parameter.",
+    "config": [
+      "rules",
+      "rules.tests/parameter-dependent-branch.expected_values",
+      "tests.quality_exclude",
+      "tests.assertion_helpers"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "rules.tests/parameter-dependent-branch.expected_values configures conditional expectations.",
       "option": null,
@@ -2379,6 +3226,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test imports or reads a private production name through a known module or instance.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": true,
+    "instruction": "Test public behavior; do not import or read private production names",
     "activation": null
   },
   {
@@ -2395,6 +3248,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test or fixture sleeps for a fixed time.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Wait for an event, future or queue, or inject a clock; do not sleep",
     "activation": null
   },
   {
@@ -2411,6 +3270,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A pytest decorator supplies a single fixed scalar to one parameter.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Use a fixed scalar directly in the test when it is the only case",
     "activation": null,
     "integration": "pytest",
     "import_roots": [
@@ -2431,6 +3296,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A recognized patch call or decorator uses a literal string target.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Inject fakes or patch objects instead of string targets",
     "activation": null
   },
   {
@@ -2447,6 +3318,12 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A test replaces a method or a private collaborator of the production object it exercises.",
+    "config": [
+      "rules",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Inject collaborators instead of replacing parts of the object under test",
     "activation": null
   },
   {
@@ -2463,6 +3340,14 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "A known test wait has no local deadline, or the scheduler clock is replaced.",
+    "config": [
+      "rules",
+      "rules.tests/unbounded-wait.polling_loops",
+      "tests.timeout_helpers",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "rules.tests/unbounded-wait.polling_loops is true.",
       "option": null,
@@ -2483,6 +3368,13 @@
     "scope": "test",
     "fix_availability": "none",
     "summary": "Every recognized outcome can be skipped or pass trivially on empty input.",
+    "config": [
+      "rules",
+      "tests.assertion_helpers",
+      "tests.quality_exclude"
+    ],
+    "before_edit": false,
+    "instruction": "Check expected presence or the complete result, not only checks that pass on empty data",
     "activation": null
   },
   {
@@ -2499,6 +3391,12 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "An @asynccontextmanager function annotates its return as AsyncIterator[T].",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Annotate @asynccontextmanager functions as AsyncGenerator[T, None]",
     "activation": null
   },
   {
@@ -2515,6 +3413,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Three or more functions repeat the same inline Annotated parameter contract.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Review identical Annotated parameter contracts repeated across functions",
     "activation": null
   },
   {
@@ -2531,6 +3435,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review repeated multi-value Literal types for a shared type alias.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Share one type alias for a repeated multi-value Literal that names one concept",
     "activation": null
   },
   {
@@ -2547,6 +3457,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "The annotations future import violates a package or Python-version policy.",
+    "config": [
+      "style.future_annotations",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets future_annotations to forbid or when-needed.",
       "option": "future_annotations",
@@ -2568,6 +3484,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A definition or call site hides its keyword contract.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare accepted keywords explicitly and pass arguments by name instead of unpacking a mapping",
     "activation": null
   },
   {
@@ -2584,6 +3506,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A multi-value Literal type repeats the values of a project StrEnum.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Annotate with the StrEnum instead of repeating its values in a Literal",
     "activation": null
   },
   {
@@ -2600,6 +3528,13 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "A generic class uses an explicit Generic[...] base on a Python 3.12+ target.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Declare type parameters inline (class Box[T]:) instead of a Generic[T] base",
     "activation": null
   },
   {
@@ -2617,6 +3552,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Mappings of one project class use str keys in three or more modules.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Name a str key with a type alias when modules share a mapping of a project class, such as dict[RunId, RunSummary] with type RunId = str",
     "activation": null
   },
   {
@@ -2634,6 +3575,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A private method branches on a str parameter that only receives literals.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Annotate a str parameter that only takes a fixed set of values with a Literal or StrEnum",
     "activation": null
   },
   {
@@ -2650,6 +3597,13 @@
     "scope": "source",
     "fix_availability": "sometimes",
     "summary": "An annotation is quoted where deferred evaluation makes quotes unnecessary.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Write annotations without quotes and rely on deferred evaluation",
     "activation": null
   },
   {
@@ -2666,6 +3620,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Review an annotations future import with no detected postponement need.",
+    "config": [
+      "style.future_annotations",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets future_annotations to when-needed.",
       "option": "future_annotations",
@@ -2687,6 +3647,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A record declares a dictionary without field types as one of its fields.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Give nested data a record of its own instead of dict[str, Any]",
     "activation": null
   },
   {
@@ -2704,6 +3670,12 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A function declares a dictionary without field types as its result.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Return named records instead of dict[str, Any]",
     "activation": null
   },
   {
@@ -2720,6 +3692,14 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "Production code uses a private symbol or private attribute owned by another project module.",
+    "config": [
+      "rules",
+      "style.private_attribute_boundary",
+      "overrides",
+      "architecture.import_graph.type_checking"
+    ],
+    "before_edit": false,
+    "instruction": "Use only your own module's private names; expose a public operation instead",
     "activation": {
       "description": "style or a package override sets private_attribute_boundary.",
       "option": "private_attribute_boundary",
@@ -2743,6 +3723,15 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A public symbol has no observed production use beyond its visibility boundary.",
+    "config": [
+      "rules",
+      "style.public_attribute_boundary",
+      "overrides",
+      "architecture.packages.<name>.public_symbols",
+      "project.test_roots"
+    ],
+    "before_edit": false,
+    "instruction": null,
     "activation": {
       "description": "style or a package override sets public_attribute_boundary.",
       "option": "public_attribute_boundary",
@@ -2763,6 +3752,11 @@
     "scope": "source",
     "fix_availability": "none",
     "summary": "A method only forwards its parameters to a private method used nowhere else.",
+    "config": [
+      "rules"
+    ],
+    "before_edit": false,
+    "instruction": "Do not wrap a private method in a public method that only forwards to it",
     "activation": null
   }
 ]
