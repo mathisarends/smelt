@@ -67,6 +67,32 @@ class TestIgnoredByPolicy:
             "libs/core/scripts/*.py, core.legacy.** — Scheduled for removal.\n"
         )
 
+    def test_entries_that_were_not_judged_name_the_omitted_member(self) -> None:
+        entry = {
+            "key": "ignore[0]",
+            "source": "smelt.yml",
+            "rule": "architecture",
+            "modules": [],
+            "paths": ["app/legacy.py"],
+            "reason": "Legacy.",
+            "ignored": 0,
+        }
+        coverage = {
+            "ignores": [entry],
+            "unjudged_ignores": {
+                "entries": ["ignore[0]", "ignore[2]"],
+                "members": [
+                    {"path": "b", "reason": "not in project.root_packages: beta"}
+                ],
+            },
+        }
+
+        assert render_ignore_usage(coverage).splitlines()[-2:] == [
+            "Not checked for being unused, because workspace members are missing from "
+            "the analysis: ignore[0], ignore[2]",
+            "  b: not in project.root_packages: beta",
+        ]
+
     def test_a_configuration_without_entries_lists_nothing(self) -> None:
         assert render_ignore_usage({"ignores": []}) == ""
         assert render_ignore_usage(None) == ""

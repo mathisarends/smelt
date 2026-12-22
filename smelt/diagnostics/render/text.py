@@ -75,6 +75,14 @@ def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
             f"  {entry['source']} {entry['key']}: {entry['ignored']} {entry['rule']}"
             f" in {scope}{reason}"
         )
+    if unjudged := (coverage or {}).get("unjudged_ignores"):
+        lines.append(
+            "Not checked for being unused, because workspace members are missing"
+            f" from the analysis: {', '.join(unjudged['entries'])}"
+        )
+        lines.extend(
+            f"  {member['path']}: {member['reason']}" for member in unjudged["members"]
+        )
     return "\n".join(lines) + "\n"
 
 

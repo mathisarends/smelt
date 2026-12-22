@@ -904,6 +904,22 @@ pub fn ignore_usage(coverage: &Map<String, Value>) -> String {
             },
         ));
     }
+    if let Some(unjudged) = coverage.get("unjudged_ignores") {
+        let listed = |key: &str| unjudged[key].as_array().into_iter().flatten();
+        let keys: Vec<String> = listed("entries").map(display).collect();
+        text.push_str(&format!(
+            "Not checked for being unused, because workspace members are missing from the \
+             analysis: {}\n",
+            keys.join(", ")
+        ));
+        for member in listed("members") {
+            text.push_str(&format!(
+                "  {}: {}\n",
+                display(&member["path"]),
+                display(&member["reason"])
+            ));
+        }
+    }
     text
 }
 

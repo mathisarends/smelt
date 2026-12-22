@@ -44,6 +44,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   affected entries for `meta` rules, and entries for `api/prefer-facade-import`
   in runs without `meta/uncovered-package-facade`. If you removed such an entry
   on this advice, a complete check shows the finding again.
+- **Compatibility:** `meta/unused-suppression` also checks `ignore` entries in a
+  uv workspace with an omitted member, and can report new findings there. An
+  entry is judged when it covers only analyzed members and its rules look at one
+  file at a time. A package under `project.exclude` with a reason no longer turns
+  the check off. `--show-coverage` and `--verbose` name the entries that are still
+  not judged, with the omitted members and the reasons.
 
 ## [0.33.0] - 2026-12-22
 
