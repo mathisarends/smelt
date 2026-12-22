@@ -2010,6 +2010,7 @@ modeling/mutable-field-in-frozen-dataclass parity/frozen.py:12:5 warning Frozen 
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:13:5 warning Frozen dataclass Direct.mapping contains mutable dict contents
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:14:5 warning Frozen dataclass Direct.tags contains mutable set contents
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:15:5 warning Frozen dataclass Direct.bare contains mutable list contents
+modeling/mutable-field-in-frozen-dataclass parity/frozen.py:18:5 warning Frozen dataclass Direct.union contains mutable list contents
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:20:5 warning Frozen dataclass Direct.implicit contains mutable list contents
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:22:5 warning Frozen dataclass Direct.größe contains mutable dict contents
 modeling/mutable-field-in-frozen-dataclass parity/frozen.py:28:5 warning Frozen dataclass ThroughModule.values contains mutable list contents

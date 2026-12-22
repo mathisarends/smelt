@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility:** `modeling/mutable-field-in-frozen-dataclass` and
+  `pydantic/mutable-field-in-frozen-model` now report a built-in `list`, `dict`
+  or `set` in a union, including `Optional`. A field such as `list[str] | None`
+  can produce a new finding. Each field is reported once.
+- **Compatibility:** `pydantic/mutable-field-in-frozen-model` now follows
+  single inheritance across project modules and package re-exports. It also
+  checks the field type in `Annotated`. An explicit `frozen=False` cancels
+  an inherited freeze.
 - `smelt context` runs without starting Python, like `smelt check`. In a
   project with three modules it takes about 30 ms instead of a second on
   Windows. The output is unchanged, also for `--guide` and

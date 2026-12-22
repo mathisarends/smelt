@@ -1,20 +1,55 @@
 //! modeling/mutable-field-in-frozen-dataclass: `modeling/mutable-field-in-frozen-dataclass`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{annotation_name, qualified_name, unshadowed_bindings};
-use crate::checker::analysis::nodes::all_classes;
+use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
+use crate::checker::analysis::nodes::{all_classes, parse_eval, subscript_parts};
 use crate::checker::violation::Violation;
-use ruff_python_ast::{Expr, Stmt, StmtClassDef};
+use ruff_python_ast::{Expr, Operator, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::HashMap;
 
-pub(super) fn alternative(kind: &str) -> Option<&'static str> {
-    match kind {
-        "builtins.dict" => Some("a defensive copy behind MappingProxyType, exposed as Mapping"),
-        "builtins.list" => Some("tuple"),
-        "builtins.set" => Some("frozenset"),
-        _ => None,
-    }
+/// Return the first mutable alternative of the field itself. A container's
+/// element types do not describe the field and must stay opaque.
+pub(super) fn mutable_collection(
+    annotation: &Expr,
+    bindings: &HashMap<String, String>,
+    unwrap_annotated: bool,
+) -> Option<(String, &'static str)> {
+    let member = |expr: &Expr| mutable_collection(expr, bindings, unwrap_annotated);
+    let kind = match annotation {
+        Expr::StringLiteral(text) => {
+            return member(parse_eval(text.value.to_str())?.expr());
+        }
+        Expr::BinOp(op) if op.op == Operator::BitOr => {
+            return member(&op.left).or_else(|| member(&op.right));
+        }
+        Expr::Subscript(item) => {
+            let outer = qualified_name(&item.value, bindings)?;
+            match outer.as_str() {
+                "typing.Optional" | "typing_extensions.Optional" => {
+                    return member(&item.slice);
+                }
+                "typing.Union" | "typing_extensions.Union" => {
+                    return subscript_parts(&item.slice).iter().find_map(member);
+                }
+                "typing.Annotated" | "typing_extensions.Annotated" if unwrap_annotated => {
+                    let [base, _, ..] = subscript_parts(&item.slice) else {
+                        return None;
+                    };
+                    return member(base);
+                }
+                _ => outer,
+            }
+        }
+        _ => qualified_name(annotation, bindings)?,
+    };
+    let alternative = match kind.as_str() {
+        "builtins.dict" => "a defensive copy behind MappingProxyType, exposed as Mapping",
+        "builtins.list" => "tuple",
+        "builtins.set" => "frozenset",
+        _ => return None,
+    };
+    Some((kind, alternative))
 }
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
@@ -36,10 +71,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             let Expr::Name(target) = field.target.as_ref() else {
                 continue;
             };
-            let Some(kind) = annotation_name(&field.annotation, &bindings) else {
-                continue;
-            };
-            let Some(replacement) = alternative(&kind) else {
+            let Some((kind, replacement)) = mutable_collection(&field.annotation, &bindings, false)
+            else {
                 continue;
             };
             let (line, column) = input.place(field.start());
