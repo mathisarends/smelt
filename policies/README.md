@@ -1,19 +1,59 @@
 # house-policy
 
-Shared Smelt conventions and rule settings for the maintainer's Python projects. The package is
-not part of the `smelt` distribution, so Smelt itself ships no preset; a
-project opts in by installing it and extending its base.
+Shared Smelt and Ruff settings for the maintainer's Python projects. The package
+is not part of the `smelt` distribution, so Smelt itself ships no preset; a
+project opts in by installing it and extending its files.
 
-Use the policy from the same release as Smelt. The development branch can
-name rules that an older CLI does not recognize.
+Smelt leaves to Ruff what Ruff can check. A project therefore takes both
+settings, and it keeps a copy of them in its repository. The conventions can be
+read there, and an upgrade shows every change in the diff.
 
-```toml
-[dependency-groups]
-dev = ["smelt-cli==0.33.0", "house-policy"]
+## Adopt
 
-[tool.uv.sources]
-house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.33.0", subdirectory = "policies" }
-```
+1. Install the policy from the same release as Smelt. The development branch can
+   name rules that an older CLI does not recognize.
+
+   ```toml
+   [dependency-groups]
+   dev = ["house-policy", "ruff", "smelt-cli==0.33.0"]
+
+   [tool.uv.sources]
+   house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.33.0", subdirectory = "policies" }
+   ```
+
+2. Run `uv run house-policy sync` in the directory of `pyproject.toml`. It writes
+   `smelt.base.yml` and `ruff.base.toml`. Commit both, and never edit them.
+3. Extend the copies, with only the project's own entries beside them:
+
+   ```yaml
+   # smelt.yml
+   version: 4
+   extends: [smelt.base.yml]
+   ```
+
+   ```toml
+   # pyproject.toml
+   [tool.ruff]
+   extend = "ruff.base.toml"
+   ```
+
+4. Run these commands in CI:
+
+   ```console
+   uv run ruff check
+   uv run ruff format --check
+   uv run smelt check --fail-on warning
+   uv run house-policy sync --check
+   ```
+
+   The last one fails when a copy was edited or does not match the installed
+   release.
+
+Keep `ruff.base.toml` beside `pyproject.toml`: Ruff resolves the folders in it
+relative to the file. `extends: [pkg:house_policy/base.yml]` reads the Smelt
+settings from the installed package, without a copy.
+
+## Smelt settings
 
 The base reports every rule as an error. It also sets the style conventions,
 module-level import cycles and deny-by-default third-party imports for layers,
@@ -23,7 +63,7 @@ that project policy, so the base cannot enable them:
 
 ```yaml
 version: 4
-extends: [pkg:house_policy/base.yml]
+extends: [smelt.base.yml]
 
 project:
   source_roots: [.]
@@ -56,7 +96,7 @@ no such package, omit the `architecture` block above and both `api/` rules.
 Project settings take precedence over the base. Mappings such as
 `style.imports` merge key by key. Lists replace inherited lists.
 
-## Deviations
+### Deviations
 
 | Project convention | Entry |
 | --- | --- |
@@ -70,7 +110,7 @@ The base enables the rules in the second and third rows. Without their policy
 the configuration is invalid, so a project that changes the root policy also
 turns off its rule. A package override with `style: allow` needs no rule entry.
 
-## Pytest cases
+### Pytest cases
 
 The shared policy reports four test conventions as errors.
 
@@ -85,7 +125,7 @@ The shared policy reports four test conventions as errors.
 - `tests/bundled-exception-cases` asks for separate cases when a series of
   independent `pytest.raises` blocks would stop at the first failure.
 
-## Comments and docstrings
+### Comments and docstrings
 
 | Kept | Reported |
 | --- | --- |
@@ -106,19 +146,39 @@ ignore:
     reason: argparse prints the module docstring as help.
 ```
 
-## Broad exception handlers
+### Broad exception handlers
 
-The base does not ask for a comment at a broad `except`: a comment does not make
-a swallowed error visible. Enable Ruff's `BLE001` in each project instead. It
-reports `except Exception` unless the handler raises again or logs the traceback.
+The Smelt settings do not ask for a comment at a broad `except`: a comment does
+not make a swallowed error visible. `BLE001` in the Ruff settings reports
+`except Exception` unless the handler raises again or logs the traceback.
+
+## Ruff settings
+
+[ruff.toml](house_policy/ruff.toml) selects the rules, sets the line length to 88
+and allows unused arguments and long lines in tests. It leaves relative imports
+(`TID252`) to the Smelt settings and does not report `print` (`T20`), which is
+valid in scripts and command-line programs.
+
+A project adds its deviations with the settings that extend a list:
 
 ```toml
+[tool.ruff]
+extend = "ruff.base.toml"
+
 [tool.ruff.lint]
-extend-select = ["BLE001"]
+extend-select = ["T20"]
+ignore = ["PLR0911"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"scripts/**" = ["T20"]
 ```
+
+`select` and `per-file-ignores` replace the shared lists completely. Do not use
+them in a project.
 
 ## Upgrade
 
 When upgrading, update the CLI version and policy tag together, then run
-`uv lock`. The lockfile records the exact policy commit. To try unreleased
-rules, install both packages from the same development revision.
+`uv lock` and `uv run house-policy sync`. The diff of the copies shows the new
+conventions. To try unreleased rules, install both packages from the same
+development revision.

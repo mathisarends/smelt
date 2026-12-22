@@ -1,6 +1,6 @@
 # Shared conventions and rule settings for the maintainer's Python projects.
-# A project extends it with `extends: [pkg:house_policy/base.yml]` and adds
-# its own roots, test layout, layers, packages and error base; its own entries win.
+# A project extends this file and adds its own roots, test layout, layers,
+# packages and error base; its own entries win.
 # Every rule reports an error. Rules that a declared policy enables at error,
 # such as architecture/forbidden-layer-dependency, need no entry here.
 

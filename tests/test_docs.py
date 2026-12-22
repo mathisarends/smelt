@@ -6,6 +6,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+from house_policy import __version__ as house_policy_version
+
 from smelt.config.schema import SCHEMA_ID
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
@@ -33,7 +35,11 @@ class TestReleaseMetadata:
     def test_python_native_and_lockfile_versions_agree(self) -> None:
         project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
-        versions = [project["project"]["version"], cargo["package"]["version"]]
+        versions = [
+            project["project"]["version"],
+            cargo["package"]["version"],
+            house_policy_version,
+        ]
         for filename in ("uv.lock", "Cargo.lock"):
             lock = tomllib.loads((ROOT / filename).read_text(encoding="utf-8"))
             [package] = [p for p in lock["package"] if p["name"] == "smelt-cli"]

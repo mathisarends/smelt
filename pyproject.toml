@@ -116,7 +116,7 @@ python_version = "3.12"
 strict = true
 warn_unreachable = true
 pretty = true
-files = ["smelt", "tests"]
+files = ["smelt", "tests", "policies"]
 exclude = ["^tests/fixtures/"]
 
 # --------------------------------------------------------------------------- #
@@ -124,7 +124,8 @@ exclude = ["^tests/fixtures/"]
 # --------------------------------------------------------------------------- #
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["tests"]
+testpaths = ["tests", "policies/tests"]
+pythonpath = ["policies"]
 norecursedirs = ["tests/fixtures"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
