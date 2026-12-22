@@ -174,27 +174,29 @@ def test_reports_its_golden_findings(tmp_path: Path, project: str, mode: str) ->
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
-@pytest.mark.parametrize("mode", GOLDEN_GIT_MODES)
 @pytest.mark.parametrize("project", GOLDEN_PROJECTS)
 def test_reports_its_golden_git_findings(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     project: str,
-    mode: str,
 ) -> None:
     root = _copy(project, tmp_path)
     _edit_history(root)
     monkeypatch.chdir(root)
 
+    _assert_golden(f"{project}.changed", _git_report(capsys, "changed"))
+    _assert_golden(f"{project}.staged", _git_report(capsys, "staged"))
+
+
+def _git_report(capsys: pytest.CaptureFixture[str], mode: str) -> dict[str, Any]:
     main(["check", *GOLDEN_GIT_MODES[mode], "--show-coverage", "--format", "json"])
     captured = capsys.readouterr()
     try:
-        report = json.loads(captured.out)
+        report: dict[str, Any] = json.loads(captured.out)
     except ValueError:
-        report = {"error": captured.err.strip()}
-
-    _assert_golden(f"{project}.{mode}", report)
+        return {"error": captured.err.strip()}
+    return report
 
 
 def _copy(project: str, tmp_path: Path) -> Path:
