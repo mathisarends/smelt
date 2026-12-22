@@ -18,6 +18,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `pydantic/mutable-field-in-frozen-model` suggests `Mapping[K, V]` for a `dict`
   field instead of a copy behind `MappingProxyType`. The guide names the run-time
   limit of `Mapping` and the costs of the proxy. The findings are unchanged.
+- **Compatibility:** `pydantic/mutable-field-in-frozen-model` follows multiple
+  inheritance between project models, which can produce new findings. The last
+  base that sets `frozen` decides, as in Pydantic. A mutable field that a frozen
+  model inherits from a mixin that is not frozen is reported once, in the mixin.
 - New opt-in rule [typing/redundant-optional-collection](docs/rules/typing/redundant-optional-collection.md)
   reports a parameter such as `columns: list[str] | None = None` when every use
   replaces `None` with an empty collection. Use an immutable empty default
