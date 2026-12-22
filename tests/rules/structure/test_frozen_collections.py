@@ -63,7 +63,7 @@ def test_reports_each_mutable_field_not_classvars_or_initvars(tmp_path: Path) ->
         tmp_path,
         """
         from dataclasses import dataclass, InitVar
-        from typing import ClassVar as Shared
+        from typing import ClassVar as Shared, Optional as Maybe, Union
         from collections.abc import Mapping
 
         @dataclass(frozen=True)
@@ -79,12 +79,19 @@ def test_reports_each_mutable_field_not_classvars_or_initvars(tmp_path: Path) ->
             unknown: object
             nested: tuple[list[int], ...]
             optional: list[int] | None
+            quoted: "Maybe[dict[str, int]]"
+            choices: Union[None, set[int], list[int]]
+            immutable: tuple[int, ...] | None
+            abstract: Maybe[Mapping[str, int]]
+            wrapped: tuple[list[int] | None, ...] | None
+            shared_optional: Shared[dict | None]
+            input_only: InitVar[list | None]
     """,
     )
 
     assert [
         item.expected["field"] for item in violations(root, SELECT) if item.expected
-    ] == ["names", "items", "tags"]
+    ] == ["names", "items", "tags", "optional", "quoted", "choices"]
 
 
 @pytest.mark.parametrize(

@@ -10,7 +10,7 @@ A frozen dataclass directly declares a mutable collection field.
 
 ## Why
 
-frozen=True prevents rebinding fields, but list, dict and set contents can still change, including through a reference passed to the constructor. This opt-in ownership review reports each directly annotated built-in dict, list or set instance field on a dataclass explicitly decorated with frozen=True. It resolves module/import aliases and quoted annotations, conservatively skipping names bound again anywhere in the file, local imports and wildcard imports. ClassVar, InitVar, inherited fields, wrapped/union annotations, user-defined types and type aliases are outside its scope. Non-frozen classes and tests are ignored. A Mapping annotation is a read-only interface, not proof of runtime or deep immutability. Intentional mutable reference holders can keep a reasoned field suppression.
+frozen=True prevents rebinding fields, but list, dict and set contents can still change, including through a reference passed to the constructor. On a dataclass explicitly decorated with frozen=True, Smelt reports a built-in dict, list or set as the field type or a member of X | Y, Optional[X] or Union[X, Y]. Each field is reported once, naming the first mutable member. Smelt resolves module/import aliases and quoted annotations, conservatively skipping names bound again anywhere in the file, local imports and wildcard imports. ClassVar, InitVar, inherited fields, collections inside other types, user-defined types and type aliases are outside its scope. Non-frozen classes and tests are ignored. A Mapping annotation is a read-only interface, not proof of runtime or deep immutability. Intentional mutable reference holders can keep a reasoned field suppression.
 
 ## Bad
 

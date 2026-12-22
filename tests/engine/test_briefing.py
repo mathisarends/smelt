@@ -48,6 +48,8 @@ architecture:
         "prefix": "app.api.types",
         "inherited": True,
     }
+    result["layer_assignment"]["prefix"] = "changed"
+    assert briefing.to_json()["layer_assignment"]["prefix"] == "app.api.types"
 
 
 def test_briefing_exposes_canonical_file_naming(tmp_path: Path) -> None:
