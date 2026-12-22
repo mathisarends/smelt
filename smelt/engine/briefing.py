@@ -70,27 +70,27 @@ class Briefing:
     import_policies: ImportPolicies
     canonical_exports: Mapping[str, str]
     file_naming: Mapping[str, str]
-    cross_feature_policy: dict[str, Any] | None
+    cross_feature_policy: Mapping[str, Any] | None
     policy_hash: str
     analysis_error: str | None
     violations: Mapping[str, int]
     violation_codes: tuple[str, ...]
     coverage: Mapping[str, Any]
     contracts: tuple[dict[str, Any], ...]
-    import_style: dict[str, Any] | None
+    import_style: Mapping[str, Any] | None
     header_policy: Mapping[str, Any]
     naming_policy: Mapping[str, Any]
-    ordering_policy: dict[str, Any] | None
+    ordering_policy: Mapping[str, Any] | None
     python_target: Mapping[str, Any]
     test_policy: Mapping[str, Any]
-    type_dispatch_policy: dict[str, Any] | None
+    type_dispatch_policy: Mapping[str, Any] | None
     rules: Mapping[str, str]
     rule_details: Mapping[str, dict[str, Any]]
     style: Mapping[str, dict[str, Any]]
     configuration_warnings: tuple[str, ...]
     dropped_entries: tuple[DroppedEntries, ...]
     workspace_policy: WorkspacePolicy | None
-    layer_assignment: dict[str, str | bool] | None
+    layer_assignment: Mapping[str, str | bool] | None
 
     @property
     def feature_planned(self) -> bool:
@@ -126,7 +126,7 @@ class Briefing:
             "package": self.package,
             "module_kind": self.module_kind.value if self.module_kind else None,
             "layer": self.layer,
-            "layer_assignment": self.layer_assignment,
+            "layer_assignment": _serialize_policy(self.layer_assignment),
             "central": self.central,
             "is_wiring": self.is_wiring,
             "planned": self.target.planned,
@@ -135,13 +135,13 @@ class Briefing:
             "contracts": list(self.contracts),
             "canonical_exports": dict(self.canonical_exports),
             "file_naming": dict(self.file_naming),
-            "import_style": self.import_style,
+            "import_style": _serialize_policy(self.import_style),
             "header_policy": dict(self.header_policy),
             "naming_policy": dict(self.naming_policy),
-            "ordering_policy": self.ordering_policy,
+            "ordering_policy": _serialize_policy(self.ordering_policy),
             "python_target": dict(self.python_target),
             "test_policy": dict(self.test_policy),
-            "type_dispatch_policy": self.type_dispatch_policy,
+            "type_dispatch_policy": _serialize_policy(self.type_dispatch_policy),
             "rules": dict(self.rules),
             "rule_details": dict(self.rule_details),
             "style": dict(self.style),
@@ -165,7 +165,7 @@ class Briefing:
             "features": list(self.features),
             "layers": [layer.to_json() for layer in self.layers],
             "cross_feature": self.cross_feature,
-            "cross_feature_policy": self.cross_feature_policy,
+            "cross_feature_policy": _serialize_policy(self.cross_feature_policy),
             "shared": list(self.shared),
             "composition_root": list(self.composition_root),
             "wiring": list(self.wiring),
@@ -175,6 +175,10 @@ class Briefing:
             else {**self.violations, "rules": list(self.violation_codes)},
             "analysis_error": self.analysis_error,
         }
+
+
+def _serialize_policy[T](policy: Mapping[str, T] | None) -> dict[str, T] | None:
+    return dict(policy) if policy is not None else None
 
 
 def build_briefing(
@@ -243,7 +247,9 @@ def build_briefing(
         package=package,
         module_kind=info.kind if info else None,
         layer=info.layer if info else None,
-        layer_assignment=layer_assignment(info, policy_file, architecture_key),
+        layer_assignment=_readonly(
+            layer_assignment(info, policy_file, architecture_key)
+        ),
         features=tuple(sorted(model.features)),
         layers=layers,
         cross_feature=cross_feature,
@@ -271,10 +277,12 @@ def build_briefing(
         file_naming=MappingProxyType(
             ctx.config.structure.file_naming.model_dump(exclude_none=True)
         ),
-        cross_feature_policy={
-            "default": arch.cross_feature.default,
-            "allow": arch.cross_feature.entries(),
-        }
+        cross_feature_policy=MappingProxyType(
+            {
+                "default": arch.cross_feature.default,
+                "allow": arch.cross_feature.entries(),
+            }
+        )
         if model.has_features
         else None,
         policy_hash=policy_hash(
@@ -291,21 +299,25 @@ def build_briefing(
         violation_codes=tuple(sorted(violation_codes)),
         coverage=MappingProxyType(coverage),
         contracts=tuple(ctx.contracts.describe(target.module or package)),
-        import_style=ctx.contracts.style_brief(target.module or package),
+        import_style=_readonly(ctx.contracts.style_brief(target.module or package)),
         header_policy=MappingProxyType(
             ctx.contracts.header_brief(target.module or package)
         ),
         naming_policy=MappingProxyType(
             ctx.contracts.naming_brief(target.module or package)
         ),
-        ordering_policy=ctx.contracts.ordering_brief(target.module or package),
+        ordering_policy=_readonly(
+            ctx.contracts.ordering_brief(target.module or package)
+        ),
         test_policy=MappingProxyType(
             {
                 **ctx.config.tests.model_dump(mode="json"),
                 "max_patches_per_test": ctx.config.max_patches_per_test,
             }
         ),
-        type_dispatch_policy=ctx.contracts.dispatch_brief(target.module or package),
+        type_dispatch_policy=_readonly(
+            ctx.contracts.dispatch_brief(target.module or package)
+        ),
         rules=MappingProxyType(rules),
         rule_details=MappingProxyType(rule_details),
         style=MappingProxyType(style),
@@ -318,6 +330,10 @@ def build_briefing(
             ).to_json()
         ),
     )
+
+
+def _readonly[T](policy: dict[str, T] | None) -> Mapping[str, T] | None:
+    return MappingProxyType(policy.copy()) if policy is not None else None
 
 
 @dataclass(frozen=True, slots=True)

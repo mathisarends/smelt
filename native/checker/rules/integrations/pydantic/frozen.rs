@@ -1,8 +1,9 @@
 //! Shallow freezing still permits mutation of a collection stored in a model field.
 use crate::checker::analysis::bindings::{
-    BindingCounts, Coverage, annotation_name, qualified_name, unshadowed_bindings,
+    BindingCounts, Coverage, qualified_name, unshadowed_bindings,
 };
 use crate::checker::analysis::nodes::assigned_call;
+use crate::checker::rules::frozen_collections::mutable_collection;
 use crate::checker::rules::{Finding, RuleInput};
 use crate::checker::violation::Violation;
 use ruff_python_ast::{Expr, Stmt, StmtClassDef};
@@ -82,11 +83,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             if name.id.starts_with('_') || name.id == "model_config" {
                 continue;
             }
-            let Some(kind) = annotation_name(&field.annotation, &bindings) else {
-                continue;
-            };
-            let Some(alternative) = crate::checker::rules::frozen_collections::alternative(&kind)
-            else {
+            let Some((kind, alternative)) = mutable_collection(&field.annotation, &bindings) else {
                 continue;
             };
             let (line, column) = input.place(field.start());

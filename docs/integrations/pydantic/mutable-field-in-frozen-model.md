@@ -10,7 +10,7 @@ A frozen Pydantic model declares a mutable collection field.
 
 ## Why
 
-Freezing prevents reassignment. Changing a contained list, dict or set in place can invalidate a field validator without triggering it again. Smelt follows direct BaseModel imports and single inheritance within a module, including literal ConfigDict(frozen=True) and explicit unfreezing. It skips unknown configurations, private attributes, class variables and abstract or nested collection types. A mutable payload may be intentional.
+Freezing prevents reassignment. Changing a contained list, dict or set in place can invalidate a field validator without triggering it again. Smelt follows direct BaseModel imports and single inheritance within a module, including literal ConfigDict(frozen=True) and explicit unfreezing. It checks built-in dict, list and set as the field type or a member of X | Y, Optional[X] or Union[X, Y]. Each field is reported once, naming the first mutable member. Smelt skips unknown configurations, private attributes, class variables and abstract or nested collection types. A mutable payload may be intentional.
 
 ## Bad
 

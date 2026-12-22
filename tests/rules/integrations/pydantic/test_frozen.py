@@ -53,3 +53,43 @@ def test_only_frozen_model_instance_collections_are_reported(tmp_path: Path) -> 
         (_RULE, "app/__init__.py", 12),
         (_RULE, "app/__init__.py", 13),
     ]
+
+
+def test_union_reports_only_the_first_mutable_member_per_field(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+            import typing as t
+            from collections.abc import Mapping
+            from pydantic import BaseModel, ConfigDict
+            from custom import Optional
+
+            class Model(BaseModel):
+                model_config = ConfigDict(frozen=True)
+                items: list[str] | None = None
+                tags: t.Optional[set[str]] = None
+                meta: t.Union[dict[str, int], None] = None
+                raw: str | dict[str, int]
+                choices: t.Union[str, list[str] | set[str], dict]
+                stable: tuple[int, ...] | None
+                view: t.Optional[Mapping[str, int]]
+                wrapped: t.Union[str, tuple[list[str], ...]]
+                custom: Optional[list[str]]
+                cache: t.ClassVar[list | None]
+            """,
+        },
+    )
+
+    assert [
+        (item.expected["field"], item.expected["mutable_type"])
+        for item in violations(root, _SELECTED)
+        if item.expected
+    ] == [
+        ("items", "builtins.list"),
+        ("tags", "builtins.set"),
+        ("meta", "builtins.dict"),
+        ("raw", "builtins.dict"),
+        ("choices", "builtins.list"),
+    ]
