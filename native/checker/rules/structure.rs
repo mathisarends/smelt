@@ -40,7 +40,7 @@ mod workspace_layout;
 
 use super::integrations::{
     fastapi_canon::contract_in_router,
-    pydantic::{models, settings_defaults},
+    pydantic::{environment_reads, models, settings_defaults},
 };
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
@@ -66,7 +66,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 46] = [
+pub const STRUCTURE_RULES: [&str; 47] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -83,6 +83,7 @@ pub const STRUCTURE_RULES: [&str; 46] = [
     "fastapi-canon/contract-in-router",
     "pydantic/forbidden-settings-default",
     "pydantic/prefer-model",
+    "pydantic/prefer-settings",
     "idioms/redundant-getattr",
     "layout/import-style-convention",
     "api/prefer-facade-import",
@@ -291,6 +292,7 @@ fn rule_findings<'r>(
             }
             "pydantic/forbidden-settings-default" => settings_defaults::check(context),
             "pydantic/prefer-model" => models::check(context),
+            "pydantic/prefer-settings" => environment_reads::check(context),
             "idioms/redundant-getattr" => attribute_reflection::check(context),
             "layout/import-style-convention" => import_style::check(context),
             "api/prefer-facade-import" => package_imports::check(context),

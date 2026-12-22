@@ -2732,6 +2732,33 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.pydantic.environment_reads:PreferSettings",
+    "code": "pydantic/prefer-settings",
+    "name": "pydantic/prefer-settings",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "Code that could use pydantic-settings reads an environment variable directly.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Read environment variables through pydantic-settings classes",
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic_settings"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
     "code": "pydantic/type-adapter-naming-convention",
     "name": "pydantic/type-adapter-naming-convention",
