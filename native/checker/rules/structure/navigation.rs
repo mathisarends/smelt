@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 // Re-export chains are short; a longer one is more likely a cycle than a design.
 const MAX_HOPS: usize = 8;
 
-const VALUES: [&str; 18] = [
+const VALUES: [&str; 20] = [
     "builtins.str",
     "builtins.bytes",
     "builtins.list",
@@ -41,7 +41,12 @@ const VALUES: [&str; 18] = [
     "pathlib.PosixPath",
     "pathlib.WindowsPath",
     "io.IOBase",
+    "pydantic.SecretStr",
+    "pydantic.SecretBytes",
 ];
+
+/// Bases outside the project whose annotated attributes are fields of a record.
+const RECORD_BASES: [&str; 2] = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"];
 
 const NAMESPACES: [&str; 3] = [
     "types.ModuleType",
@@ -506,7 +511,7 @@ impl<'a> Namespaces<'a> {
     }
 
     fn record(&mut self, name: &str) -> bool {
-        if name == "pydantic.BaseModel" {
+        if RECORD_BASES.contains(&name) {
             return true;
         }
         if let Some(&known) = self.records.get(name) {

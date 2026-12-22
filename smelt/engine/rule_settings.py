@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from itertools import zip_longest
 from operator import attrgetter
 from typing import TYPE_CHECKING, Literal
 
@@ -227,14 +228,22 @@ class RuleSettings:
         by_policy = not default and self._activated_by_policy(rule)
         value = rule.default_severity.value if default or by_policy else None
         winner = None
-        for layer in self._layers:
+        parameters: Mapping[str, object] = {}
+        for layer, (entries, source) in zip(
+            self._layers, self._root_entries(), strict=True
+        ):
             if (setting := layer.get(rule.code)) is not None:
                 updated = setting.apply(value)
                 if updated != value:
-                    winner = setting
+                    winner = (setting.location, setting.source)
                 value = updated
+            if (entry := entries.get(rule.name)) is not None:
+                merged = _merged_parameters(parameters, entry)
+                if merged != parameters:
+                    winner = (f"rules.{rule.name}", source)
+                parameters = merged
         if winner is not None:
-            return self._entry_origin(winner.location, winner.source)
+            return self._entry_origin(*winner)
         if default:
             return RuleOrigin("default")
         return self._policy_origin(rule) if by_policy else None
@@ -367,11 +376,7 @@ class RuleSettings:
         }
 
     def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
-        loaded = self.loaded
-        for index, layer in enumerate(loaded.config.rule_layers):
-            source = (
-                loaded.rule_sources[index] if index < len(loaded.rule_sources) else None
-            )
+        for layer, source in self._root_entries():
             entries = self._entries(
                 layer,
                 "rules",
@@ -380,6 +385,11 @@ class RuleSettings:
                 pending=pending,
             )
             self._layers.append(entries)
+
+    def _root_entries(self) -> Iterator[tuple[Mapping[str, RuleSetting], str | None]]:
+        layers = self.loaded.config.rule_layers
+        sources = self.loaded.rule_sources[: len(layers)]
+        return zip_longest(layers, sources)
 
     def _package_entries(
         self, pending: list[ConfigIssue]
@@ -1101,6 +1111,22 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
 
 def _rule_codes(rules: RuleSet) -> dict[str, str]:
     return rules.selectors()
+
+
+def _merged_parameters(
+    inherited: Mapping[str, object], entry: RuleSetting
+) -> Mapping[str, object]:
+    if not isinstance(entry, RuleOverride):
+        return {}
+    own = entry.model_dump(exclude={"severity"}, exclude_unset=True)
+    merged = dict(inherited)
+    for name, value in own.items():
+        previous = merged.get(name)
+        if isinstance(previous, dict) and isinstance(value, dict):
+            merged[name] = previous | value
+        else:
+            merged[name] = value
+    return {name: value for name, value in merged.items() if value is not None}
 
 
 def _project_rule_codes(rules: RuleSet) -> frozenset[str]:
