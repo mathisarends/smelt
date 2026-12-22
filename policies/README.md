@@ -152,6 +152,9 @@ The Smelt settings do not ask for a comment at a broad `except`: a comment does
 not make a swallowed error visible. `BLE001` in the Ruff settings reports
 `except Exception` unless the handler raises again or logs the traceback.
 
+`contextlib.suppress(Exception)` hides an error in the same way, and Ruff does not
+report it. `idioms/forbidden-broad-suppress` does.
+
 ## Ruff settings
 
 [ruff.toml](house_policy/ruff.toml) selects the rules, sets the line length to 88

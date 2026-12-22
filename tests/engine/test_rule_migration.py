@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from itertools import zip_longest
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,12 @@ from smelt.config import load_config
 from smelt.diagnostics.legacy_codes import V2_NAMES
 from smelt.engine.rule_migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import migration_catalog, v2_rule_names, v3_rule_name
+from smelt.rules.renames import (
+    migration_catalog,
+    v2_rule_name,
+    v2_rule_names,
+    v3_rule_name,
+)
 from tests.helpers import (
     MEMBER_ARCHITECTURES,
     RULES_REMOVED_SINCE_V3,
@@ -234,14 +240,22 @@ def test_only_a_baseline_with_old_findings_requires_review(
         assert "remove the file and its debt setting" in decision
 
 
-@pytest.mark.parametrize(
-    "retired",
-    sorted(key for key in migration_catalog() if not v2_rule_names(key)),
-)
+def _retired_selectors_naming_each_rule_once() -> list[tuple[str, ...]]:
+    spellings: dict[str, list[str]] = defaultdict(list)
+    for key in sorted(migration_catalog()):
+        if not v2_rule_names(key):
+            spellings[v2_rule_name(key)].append(key)
+    return [
+        tuple(key for key in policy if key is not None)
+        for policy in zip_longest(*spellings.values())
+    ]
+
+
+@pytest.mark.parametrize("retired", _retired_selectors_naming_each_rule_once(), ids=len)
 def test_review_resolves_every_selector_retired_before_v3(
-    tmp_path: Path, retired: str
+    tmp_path: Path, retired: tuple[str, ...]
 ) -> None:
-    result = _review(tmp_path, f"rules: {{{retired}: off}}\n")
+    result = _review(tmp_path, f"rules: {{{': off, '.join(retired)}: off}}\n")
     assert result.decisions == ()
 
 

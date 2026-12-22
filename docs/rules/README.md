@@ -52,6 +52,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [idioms/conditional-dict-unpacking](idioms/conditional-dict-unpacking.md) | idioms | explicit | warning |
 | [idioms/duplicate-narrowing-assert](idioms/duplicate-narrowing-assert.md) | idioms | explicit | warning |
 | [idioms/fallback-on-falsy-value](idioms/fallback-on-falsy-value.md) | idioms | explicit | warning |
+| [idioms/forbidden-broad-suppress](idioms/forbidden-broad-suppress.md) | idioms | explicit | warning |
 | [idioms/inline-dict-lookup](idioms/inline-dict-lookup.md) | idioms | explicit | hint |
 | [idioms/loop-invariant-collection](idioms/loop-invariant-collection.md) | idioms | explicit | hint |
 | [idioms/prefer-callable-instance](idioms/prefer-callable-instance.md) | idioms | explicit | hint |
@@ -138,6 +139,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [typing/prefer-self-return](typing/prefer-self-return.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
+| [typing/redundant-optional-collection](typing/redundant-optional-collection.md) | typing | explicit | hint |
 | [typing/untyped-dict-field](typing/untyped-dict-field.md) | typing | explicit | warning |
 | [typing/untyped-dict-return](typing/untyped-dict-return.md) | typing | explicit | warning |
 | [visibility/foreign-private-access](visibility/foreign-private-access.md) | visibility | policy | warning |

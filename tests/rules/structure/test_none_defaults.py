@@ -239,3 +239,25 @@ def test_rule_name_selection_and_configuration_enable_the_review(
         len(violations(root, CheckOptions(select=("idioms/fallback-on-falsy-value",))))
         == 1
     )
+
+
+@pytest.mark.parametrize(
+    ("annotation", "fallback", "suggestion"),
+    [
+        ("list[str] | None", "[]", "Use an empty default"),
+        ("dict[str, str] | None", "{}", "Use an empty default"),
+        ("list[str] | None", "['id']", "Use an explicit is not None"),
+        ("str | None", "''", "Use an explicit is not None"),
+    ],
+)
+def test_the_hint_offers_an_empty_default_for_an_empty_collection(
+    tmp_path: Path, annotation: str, fallback: str, suggestion: str
+) -> None:
+    source = (
+        f"def create(value: {annotation} = None):\n    return value or {fallback}\n"
+    )
+
+    [finding] = violations(_project(tmp_path, source, CONFIG), OPTIONS)
+
+    assert finding.hint is not None
+    assert finding.hint.startswith(suggestion)

@@ -1,0 +1,201 @@
+from __future__ import annotations
+
+import ast
+from typing import TYPE_CHECKING
+
+import pytest
+
+from smelt.engine.check import CheckOptions
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import check, codes_at, violations, write_project
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+_RULE = "pydantic/prefer-copy-replace"
+_SELECTED = CheckOptions(select=(_RULE,))
+_PROJECT = "version: 4\nproject:\n  root_packages: [app]\n"
+
+
+def _project(root: Path, source: str, *, python: str | None = "3.13") -> Path:
+    version = f'  python_version: "{python}"\n' if python else ""
+    return write_project(
+        root,
+        {
+            "smelt.yml": _PROJECT + version,
+            "app/__init__.py": "",
+            "app/order.py": source,
+        },
+    )
+
+
+def _fixed(root: Path) -> str:
+    apply_fixes(check(root, _SELECTED), lambda: check(root, _SELECTED), unsafe=True)
+    return (root / "app/order.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("call", "fields"),
+    [
+        ('order.model_copy(update={"title": title})', ["title"]),
+        ('order.model_copy(update={"title": title, "total": 1})', ["title", "total"]),
+        ('self.order.model_copy(update={"title": title})', ["title"]),
+        ('(await load()).model_copy(update={"title": title})', ["title"]),
+        ('orders[0].customer().model_copy(update={"title": title})', ["title"]),
+    ],
+)
+def test_a_copy_with_literal_field_names_is_reported(
+    tmp_path: Path, call: str, fields: list[str]
+) -> None:
+    root = _project(tmp_path, f"async def rename(title):\n    return {call}\n")
+
+    assert violations(root) == []
+    [finding] = violations(root, _SELECTED)
+
+    assert codes_at([finding]) == [(_RULE, "app/order.py", 2)]
+    assert finding.expected is not None
+    assert finding.expected["fields"] == fields
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "order.model_copy()",
+        "order.model_copy(update=changes)",
+        "order.model_copy(update={})",
+        'order.model_copy(update={"title": title}, deep=True)',
+        'order.model_copy(update={"title": title, **changes})',
+        'order.model_copy(update={"title": title, key: 1})',
+        'order.model_copy(update={"class": title})',
+        'order.model_copy(update={"line-item": title})',
+        'order.model_copy(update={"title": title, "title": 1})',
+        'super().model_copy(update={"title": title})',
+        'order.copy(update={"title": title})',
+        'model_copy(update={"title": title})',
+        "copy.replace(order, title=title)",
+    ],
+)
+def test_calls_without_an_equal_keyword_form_stay_quiet(
+    tmp_path: Path, call: str
+) -> None:
+    root = _project(tmp_path, f"def rename(order, title):\n    return {call}\n")
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize("python", ["3.12", None])
+def test_the_rule_needs_a_minimum_with_copy_replace(
+    tmp_path: Path, python: str | None
+) -> None:
+    root = _project(
+        tmp_path, 'renamed = order.model_copy(update={"title": 1})\n', python=python
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (
+            'order.model_copy(update={"title": title, "total": 1})',
+            "copy.replace(order, title=title, total=1)",
+        ),
+        (
+            '(await load()).model_copy(update={"title": title})',
+            "copy.replace(await load(), title=title)",
+        ),
+        (
+            'order.model_copy(update={"title": (yield), "total": lambda: 1},)',
+            "copy.replace(order, title=(yield), total=lambda: 1)",
+        ),
+        (
+            'order.model_copy(update=({"title" : title}))',
+            "copy.replace(order, title=title)",
+        ),
+        (
+            'order.model_copy(update={"line": line.model_copy(update={"total": 1})})',
+            "copy.replace(order, line=copy.replace(line, total=1))",
+        ),
+    ],
+)
+def test_the_fix_passes_the_fields_as_keywords(
+    tmp_path: Path, before: str, after: str
+) -> None:
+    root = _project(tmp_path, f"import copy\n\nrenamed = {before}\n")
+
+    assert _fixed(root) == f"import copy\n\nrenamed = {after}\n"
+    assert violations(root, _SELECTED) == []
+
+
+def test_the_fix_keeps_comments_between_the_fields(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        import copy
+
+        renamed = order.model_copy(
+            update={
+                # The customer sees this one.
+                "title": title,  # not empty
+                "total": 1,
+            }
+        )
+        """,
+    )
+
+    fixed = _fixed(root)
+
+    assert ast.dump(ast.parse(fixed)) == ast.dump(
+        ast.parse("import copy\nrenamed = copy.replace(order, title=title, total=1)")
+    )
+    assert "# The customer sees this one." in fixed
+    assert "title=title,  # not empty" in fixed
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'renamed = order.model_copy(  # keep\n    update={"title": 1}\n)\n',
+        'copy = 1\nrenamed = order.model_copy(update={"title": 1})\n',
+        'from orders import *\nrenamed = order.model_copy(update={"title": 1})\n',
+        'def rename():\n    return (yield).model_copy(update={"title": 1})\n',
+    ],
+)
+def test_a_copy_that_cannot_be_rewritten_safely_has_no_fix(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(tmp_path, source)
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is None
+    assert finding.expected is not None
+    assert finding.expected["automatic_rewrite"] is False
+
+
+@pytest.mark.parametrize(
+    ("imports", "expected"),
+    [
+        ("import copy as copying\n", "import copy as copying\nx = copying.replace("),
+        ("from copy import replace\n", "from copy import replace\nx = replace("),
+        ("import json\n", "import json\nimport copy\n\nx = copy.replace("),
+        ("", "import copy\n\nx = copy.replace("),
+    ],
+)
+def test_the_fix_uses_or_adds_the_import(
+    tmp_path: Path, imports: str, expected: str
+) -> None:
+    calls = (
+        'x = order.model_copy(update={"title": 1})\n'
+        'y = order.model_copy(update={"title": 2})\n'
+    )
+    root = _project(tmp_path, imports + calls)
+
+    fixed = _fixed(root)
+
+    assert fixed.startswith(expected)
+    assert "model_copy" not in fixed
+    assert fixed.count("import copy") == imports.count("import copy") + (
+        "copy" not in imports
+    )

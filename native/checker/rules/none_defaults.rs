@@ -19,6 +19,7 @@ const OPTIONALS: [&str; 2] = ["typing.Optional", "typing_extensions.Optional"];
 const UNIONS: [&str; 2] = ["typing.Union", "typing_extensions.Union"];
 const ANNOTATED: [&str; 2] = ["typing.Annotated", "typing_extensions.Annotated"];
 const HINT: &str = "Use an explicit is not None conditional if only None should select the fallback; review intentional falsy defaults.";
+const EMPTY_HINT: &str = "Use an empty default such as () or {} if None and an empty collection mean the same; otherwise use an explicit is not None conditional.";
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
@@ -47,12 +48,25 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "scope": scope,
                     "fix_safety": "unsafe",
                 }),
-                hint: HINT.to_owned(),
+                hint: if is_empty_display(&node.values[1]) {
+                    EMPTY_HINT.to_owned()
+                } else {
+                    HINT.to_owned()
+                },
                 fix: rewrite(input, module, node, parameter),
             }));
         }
     }
     found
+}
+
+fn is_empty_display(fallback: &Expr) -> bool {
+    match fallback {
+        Expr::List(node) => node.elts.is_empty(),
+        Expr::Tuple(node) => node.elts.is_empty(),
+        Expr::Dict(node) => node.items.is_empty(),
+        _ => false,
+    }
 }
 
 fn candidates<'a>(

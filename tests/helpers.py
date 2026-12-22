@@ -28,6 +28,7 @@ RULES_SINCE_V3 = frozenset(
         "fastapi-canon/prefer-empty-response",
         "fastapi/missing-route-contract",
         "fastapi/redundant-router-name",
+        "idioms/forbidden-broad-suppress",
         "idioms/inline-dict-lookup",
         "idioms/prefer-explicit-else",
         "layout/duplicate-module-prefix",
@@ -40,6 +41,7 @@ RULES_SINCE_V3 = frozenset(
         "modeling/prefer-str-enum-alias",
         "modeling/prefer-str-enum-dispatch",
         "pydantic/mutable-field-in-frozen-model",
+        "pydantic/prefer-copy-replace",
         "pydantic/prefer-settings",
         "fastapi-canon/redundant-server-name",
         "fastapi-canon/redundant-channel-name",
@@ -60,6 +62,7 @@ RULES_SINCE_V3 = frozenset(
         "typing/prefer-named-mapping-key",
         "typing/prefer-narrow-string-parameter",
         "typing/prefer-self-return",
+        "typing/redundant-optional-collection",
         "typing/untyped-dict-field",
         "typing/untyped-dict-return",
     }

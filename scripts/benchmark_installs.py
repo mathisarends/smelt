@@ -52,37 +52,49 @@ def isolated_env(repo: Path) -> dict[str, str]:
         "PREK_HOME": os.environ.get("PREK_HOME")
         or command(repo, ["uv", "run", "--frozen", "prek", "cache", "dir"]),
     }
+    # `install` puts a built wheel in place of the editable project; without this,
+    # every `uv run` in a hook would compile the project again.
+    env["UV_NO_SYNC"] = "1"
     env.pop("UV_PROJECT_ENVIRONMENT", None)
     env.pop("VIRTUAL_ENV", None)
     return env
 
 
-def install(
-    repo: Path, revisions: dict[str, str], *, parent: Path, env: dict[str, str]
-) -> dict[str, Path]:
-    """A synced clone of `repo` at each named revision, below `parent`.
+def _wheel(root: Path, folder: Path, *, env: dict[str, str]) -> Path:
+    """The wheel of the checkout at `root`, built unless `folder` holds it."""
+    if not list(folder.glob("*.whl")):
+        command(root, ["uv", "build", "--wheel", "--out-dir", str(folder)], env=env)
+    [wheel] = folder.glob("*.whl")
+    return wheel
 
-    Clones an earlier benchmark left there are reused.
+
+def install(
+    repo: Path,
+    revisions: dict[str, str],
+    *,
+    parent: Path,
+    env: dict[str, str],
+    wheels: Path | None = None,
+) -> dict[str, Path]:
+    """A clone of `repo` with an environment at each named revision, below `parent`.
+
+    Clones an earlier benchmark left there are reused, and so are wheels in
+    `wheels`, which has one folder per commit.
     """
     roots = {name: parent / name for name in revisions}
     for name, revision in revisions.items():
+        root = roots[name]
         sha = command(repo, ["git", "rev-parse", "--verify", f"{revision}^{{commit}}"])
-        if roots[name].exists():
-            installed = command(roots[name], ["git", "rev-parse", "HEAD"])
+        if root.exists():
+            installed = command(root, ["git", "rev-parse", "HEAD"])
             if installed != sha:
-                raise ValueError(f"{roots[name]} holds {installed}, expected {sha}")
+                raise ValueError(f"{root} holds {installed}, expected {sha}")
             continue
-        git(
-            repo,
-            "clone",
-            "--quiet",
-            "--shared",
-            "--no-checkout",
-            str(repo),
-            str(roots[name]),
-        )
-        git(roots[name], "checkout", "--quiet", "--detach", sha)
-        command(roots[name], ["uv", "sync", "--frozen"], env=env)
+        git(repo, "clone", "--quiet", "--shared", "--no-checkout", str(repo), str(root))
+        git(root, "checkout", "--quiet", "--detach", sha)
+        wheel = _wheel(root, (wheels or parent / "wheels").resolve() / sha, env=env)
+        command(root, ["uv", "sync", "--frozen", "--no-install-project"], env=env)
+        command(root, ["uv", "pip", "install", "--no-deps", str(wheel)], env=env)
         sys.stdout.write(f"{name}: {sha}\n")
         sys.stdout.flush()
     return roots
