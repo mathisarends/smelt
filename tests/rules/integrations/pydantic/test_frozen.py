@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
@@ -262,3 +264,179 @@ def test_dict_advice_is_mapping_and_mapping_fields_are_quiet(tmp_path: Path) -> 
         ("items", "Review ownership and serialization. Consider tuple."),
         ("tags", "Review ownership and serialization. Consider frozenset."),
     ]
+
+
+_MODELS = """\
+from pydantic import BaseModel, ConfigDict
+class Event(BaseModel):
+    model_config = ConfigDict(frozen=True)
+class Loose(BaseModel):
+    model_config = ConfigDict(frozen=False)
+class Details(BaseModel):
+    languages: list[str] | None = None
+class Mixin:
+    tags: set[str] = set()
+class Child(Event):
+    pass
+class Thawed(Event):
+    model_config = ConfigDict(frozen=False)
+class Dynamic(BaseModel):
+    model_config = ConfigDict(**options)
+class Configured:
+    model_config = ConfigDict(frozen=True)
+"""
+
+
+@pytest.mark.parametrize(
+    ("bases", "frozen"),
+    [
+        ("Details, Event", True),
+        ("Event, Details", True),
+        ("Loose, Event", True),
+        ("Event, Loose", False),
+        ("Event, BaseModel", True),
+        ("Thawed, Child", True),
+        ("Child, Thawed", False),
+        ("Mixin, Event", True),
+        ("Event, External", False),
+        ("Event, Dynamic", False),
+        ("Event, Configured", False),
+        ("Event, Generic[T]", False),
+        ("Event, Missing", False),
+    ],
+)
+def test_the_last_base_that_sets_frozen_decides(
+    tmp_path: Path, bases: str, *, frozen: bool
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/models.py": _MODELS,
+            "app/turn.py": (
+                "from typing import Generic\n"
+                "from pydantic import BaseModel\n"
+                "from vendor import External\n"
+                "from app.models import (\n"
+                "    Child, Configured, Details, Dynamic, Event, Loose, Mixin, Thawed\n"
+                ")\n"
+                f"class Turn({bases}):\n"
+                "    parts: list[str]\n"
+            ),
+        },
+    )
+
+    only_turn = CheckOptions(select=(_RULE,), paths=("app/turn.py",))
+    expected = [(_RULE, "app/turn.py", 8)] if frozen else []
+    assert codes_at(violations(root, only_turn)) == expected
+
+
+def test_field_of_an_unfrozen_mixin_is_reported_once_where_declared(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": "",
+            "app/models.py": _MODELS,
+            "app/turn.py": """\
+            from app.models import Details, Event, Mixin
+            class TurnEnd(Details, Event):
+                pass
+            class TurnStart(Event, Details):
+                pass
+            class LastTurn(TurnEnd):
+                pass
+            class Tagged(Mixin, Event):
+                pass
+            """,
+        },
+    )
+
+    found = violations(root, _SELECTED)
+
+    assert codes_at(found) == [
+        (_RULE, "app/models.py", 7),
+        (_RULE, "app/models.py", 9),
+    ]
+    assert [(item.message, item.expected) for item in found] == [
+        (
+            "Frozen model TurnEnd inherits Details.languages with mutable list contents",
+            {
+                "class": "TurnEnd",
+                "field": "languages",
+                "mutable_type": "builtins.list",
+                "declared_by": "Details",
+            },
+        ),
+        (
+            "Frozen model Tagged inherits Mixin.tags with mutable set contents",
+            {
+                "class": "Tagged",
+                "field": "tags",
+                "mutable_type": "builtins.set",
+                "declared_by": "Mixin",
+            },
+        ),
+    ]
+
+
+def test_field_of_a_frozen_base_is_not_reported_again(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+            from pydantic import BaseModel, ConfigDict
+            class Event(BaseModel):
+                model_config = ConfigDict(frozen=True)
+                parts: list[str]
+            class Plain(BaseModel):
+                pass
+            class Turn(Plain, Event):
+                pass
+            class Diamond(Turn, Event):
+                pass
+            """,
+        },
+    )
+
+    [finding] = violations(root, _SELECTED)
+    assert finding.message == "Frozen model Event.parts contains mutable list contents"
+
+
+def test_replaced_and_ambiguous_mixin_fields_are_quiet(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": """\
+            from typing import ClassVar
+            from pydantic import BaseModel, ConfigDict
+            class Event(BaseModel):
+                model_config = ConfigDict(frozen=True)
+            class Details(BaseModel):
+                languages: list[str]
+                _cache: list[str]
+                names: ClassVar[list[str]] = []
+            class Replaced(Details, Event):
+                languages: tuple[str, ...]
+            class Shared:
+                languages: ClassVar[tuple[str, ...]] = ()
+            class Hidden(Shared, Details, Event):
+                pass
+            class Narrow(Details):
+                languages: tuple[str, ...]
+            class Narrowed(Narrow, Event):
+                pass
+            class Thawed(Details, Event):
+                model_config = ConfigDict(frozen=False)
+            class Unused(Details):
+                pass
+            """,
+        },
+    )
+
+    assert violations(root, _SELECTED) == []
