@@ -71,3 +71,22 @@ def test_other_boolean_decisions_stay_quiet(tmp_path: Path, body: str) -> None:
     source = "def write(a:bool,b:bool,c:bool):\n    " + body.replace("\n", "\n    ")
     root = write_project(tmp_path, {"smelt.yml": _CONFIG, "app/__init__.py": source})
     assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("bool | None", "bool | None"),
+        ("None | bool", "None | bool"),
+        ("Optional[bool]", "Optional[bool]"),
+        ("bool", "bool | None"),
+    ],
+)
+def test_nullable_flags_stay_quiet(tmp_path: Path, first: str, second: str) -> None:
+    source = (
+        "from typing import Optional\n"
+        f"def update(*, public: {first}, collaborative: {second}):\n"
+        "    if public and collaborative: raise ValueError()\n"
+    )
+    root = write_project(tmp_path, {"smelt.yml": _CONFIG, "app/__init__.py": source})
+    assert violations(root, _SELECTED) == []
