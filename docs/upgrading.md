@@ -1,5 +1,29 @@
 # Upgrading Smelt
 
+## Upgrade from 0.32 to 0.33
+
+No configuration edits are required to keep running. Some rules find more:
+
+- If you extend the [House Policy](../policies/README.md), raise both pins
+  [in the project environment](#upgrade-with-a-policy-package). It reports eight
+  more rules as errors; the [changelog](../CHANGELOG.md#0330---2026-12-22) names
+  them. Remove your own entries for them.
+- `smelt check --fix --unsafe-fixes --select typing/prefer-self-return` repairs
+  the findings of that rule if the project requires Python 3.11 or later. Review
+  the diff.
+- If a root entry in `rules` sets only a parameter, such as `{max: 3}`, the rule
+  now runs. Add `severity: off` to keep it off.
+- Frozen dataclasses and models report `list[str] | None` like `list[str]`. Use
+  an immutable type such as `tuple[str, ...]`.
+- `pydantic/prefer-secret-type` knows four more key names. Keep a public value
+  with an `ignore` entry and its reason.
+- Remove `ignore` entries of `layout/file-name-convention` for
+  `.pre-commit-config.yaml`, `.pre-commit-hooks.yaml` and `pnpm-lock.yaml`.
+
+`pydantic/prefer-settings` is new and off until you enable it, also in the House
+Policy. Update [hook and CI pins](integrations.md) and refresh a checked-in editor
+schema with `smelt config schema > .smelt.schema.json`.
+
 ## Upgrade from 0.31 to 0.32
 
 No configuration edits are required. The [House Policy](../policies/README.md)
@@ -122,7 +146,7 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.32.0 locally, for example with `uv tool install smelt-cli==0.32.0`.
+1. Install 0.33.0 locally, for example with `uv tool install smelt-cli==0.33.0`.
    For a `pkg:` base, follow [Upgrade with a policy package](#upgrade-with-a-policy-package)
    instead. The [House Policy](../policies/README.md) also requires the
    [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
@@ -148,7 +172,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check --show-hints`.
-5. Update your [hook and CI pins](integrations.md) to 0.32.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.33.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
