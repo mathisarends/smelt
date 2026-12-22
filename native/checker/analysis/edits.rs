@@ -3,7 +3,7 @@ use super::dump::joined_constants;
 use crate::checker::source::{ParsedSource, SourceText};
 use regex::Regex;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Alias, Expr, ModModule, Stmt};
+use ruff_python_ast::{Alias, Expr, ModModule, Stmt, StmtImportFrom};
 use ruff_text_size::{Ranged, TextRange};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
@@ -251,18 +251,19 @@ pub fn top_level_import<'a>(module: &'a ModModule, local: &str) -> Option<(&'a S
 /// Extend a module-level `from module import ...` or add one after the imports.
 pub fn add_from_import(parsed: &ParsedSource, target: &str, name: &str) -> Value {
     let text = &parsed.text;
-    for statement in &parsed.module().body {
-        if let Stmt::ImportFrom(node) = statement
-            && node.level == 0
-            && node
-                .module
-                .as_ref()
-                .is_some_and(|item| item.as_str() == target)
-            && node.names[0].name.as_str() != "*"
-            && let Some(last) = node.names.last()
-        {
-            return text.insert(usize::from(last.end()), &format!(", {name}"));
-        }
+    let mut adjacent = parsed
+        .module()
+        .body
+        .iter()
+        .map(|statement| extendable_import(statement, target))
+        .skip_while(Option::is_none)
+        .map_while(|import| import);
+    if let Some(first) = adjacent.next() {
+        // Ruff gives every alias a statement of its own, next to the plain names.
+        let plain = std::iter::once(first)
+            .chain(adjacent)
+            .find(|import| import.names.iter().all(|alias| alias.asname.is_none()));
+        return add_name(text, plain.unwrap_or(first), name);
     }
     let offset = if target == "__future__" {
         future_insertion(parsed)
@@ -270,6 +271,75 @@ pub fn add_from_import(parsed: &ParsedSource, target: &str, name: &str) -> Value
         import_insertion(parsed)
     };
     insert_import(text, offset, &format!("from {target} import {name}"))
+}
+
+/// The statement as an absolute `from target import ...` that lists its names.
+fn extendable_import<'a>(statement: &'a Stmt, target: &str) -> Option<&'a StmtImportFrom> {
+    let Stmt::ImportFrom(node) = statement else {
+        return None;
+    };
+    (node.level == 0
+        && node
+            .module
+            .as_ref()
+            .is_some_and(|item| item.as_str() == target)
+        && node.names[0].name.as_str() != "*")
+        .then_some(node)
+}
+
+/// Add `name` at its place when the import is sorted like Ruff's `I001`, else at the end.
+///
+/// The edit only inserts, so aliases, comments and trailing commas keep their text.
+fn add_name(text: &SourceText, import: &StmtImportFrom, name: &str) -> Value {
+    let names = &import.names;
+    let index = if names.is_sorted_by_key(|alias| import_order(&alias.name)) {
+        names.partition_point(|alias| import_order(&alias.name) < import_order(name))
+    } else {
+        names.len()
+    };
+    // A backslash continuation cannot take a line of its own.
+    let parenthesized =
+        text.text[usize::from(import.start())..usize::from(names[0].start())].contains('(');
+    let indentation = |alias: &Alias| {
+        let start = usize::from(alias.start());
+        let before = &text.text[text.line_start(text.line_at(start))..start];
+        (parenthesized && python_strip(before).is_empty()).then_some(before)
+    };
+    if let Some(next) = names.get(index)
+        && let Some(indent) = indentation(next)
+    {
+        // Comments above a name belong to it.
+        let offset = text.block_start(usize::from(next.start()));
+        return text.insert(offset, &format!("{indent}{name},\n"));
+    }
+    let Some(previous) = index.checked_sub(1).map(|index| &names[index]) else {
+        return text.insert(usize::from(names[0].start()), &format!("{name}, "));
+    };
+    let end = usize::from(previous.end());
+    let line_end = text.line_end_at(end);
+    let rest = text.text[end..line_end].split('#').next();
+    if index == names.len()
+        && let Some(indent) = indentation(previous)
+        && rest.is_some_and(|rest| python_strip(rest) == ",")
+    {
+        return text.insert(line_end, &format!("{indent}{name},\n"));
+    }
+    text.insert(end, &format!(", {name}"))
+}
+
+/// The place of an imported name in Ruff's default order: constants, classes, other names.
+fn import_order(name: &str) -> (u8, String, &str) {
+    let constant = name.chars().count() > 1
+        && name.chars().any(char::is_uppercase)
+        && !name.chars().any(char::is_lowercase);
+    let kind = if constant {
+        0
+    } else if name.starts_with(char::is_uppercase) {
+        1
+    } else {
+        2
+    };
+    (kind, name.to_lowercase(), name)
 }
 
 /// Add `statement`, such as `import copy`, after the module-level imports.
