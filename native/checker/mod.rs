@@ -37,7 +37,7 @@ use coverage_report::ReportInputs;
 use facade_coverage::{FacadeInputs, uncovered_facades, uncovered_imports};
 use files::{FileIndex, SourceFile};
 pub(crate) use guide::{Entry, Guide, guides};
-use ignores::Ignores;
+use ignores::{Ignores, RuleRun};
 use meta::{META_RULES, SuppressionAudit};
 use patterns::PathPattern;
 use rayon::prelude::*;
@@ -781,6 +781,17 @@ fn check_files(
         checked: active.iter().map(|rule| rule.code.as_str()).collect(),
         names: &names,
     };
+    let rule_run = RuleRun {
+        enabled: settings
+            .selected(&[])
+            .map(|rule| rule.code.as_str())
+            .collect(),
+        executed: settings
+            .selected(&request.select)
+            .filter(|rule| !ignored(rule))
+            .map(|rule| rule.code.as_str())
+            .collect(),
+    };
     let targets = PythonTargets::new(
         &files.root,
         &request.project.source_roots,
@@ -1313,7 +1324,7 @@ fn check_files(
                     .as_array()
                     .is_none_or(Vec::is_empty)
         });
-        let (ignored, usage, unused) = ignores.usage(request, &audit, unused_ignore);
+        let (ignored, usage, unused) = ignores.usage(request, &rule_run, unused_ignore);
         if !usage.is_empty() {
             coverage["ignores"] = Value::Array(usage);
         }

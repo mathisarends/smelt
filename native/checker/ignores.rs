@@ -1,13 +1,47 @@
 //! The scoped `ignore` entries of `smelt.yml`: the findings they hide, and the entries that hide none.
 use super::STRICT_COVERAGE;
 use super::config::{IgnoreEntry, Request};
-use super::meta::SuppressionAudit;
 use super::patterns::{ModulePattern, PathPattern};
+use super::rule_policy::rules_with_policy;
 use super::settings::{CatalogRule, Settings};
 use super::violation::Violation;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
+use std::iter::once;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+/// The rules of a run, which decide the entries it may call unused.
+pub struct RuleRun<'a> {
+    /// The rules a full run with this configuration executes.
+    pub enabled: HashSet<&'a str>,
+    /// The rules this run executed.
+    pub executed: HashSet<&'a str>,
+}
+
+impl RuleRun<'_> {
+    /// Whether the run executed every enabled rule that decides if `entry` is in use.
+    fn decides(&self, entry: &IgnoreRule<'_>) -> bool {
+        entry
+            .codes
+            .iter()
+            .flat_map(|code| once(code.as_str()).chain(companions(code)))
+            .all(|code| !self.enabled.contains(code) || self.executed.contains(code))
+    }
+}
+
+/// The other rules that must run before an entry for `code` can be called unused.
+///
+/// Two meta rules report on other rules, so they find nothing about a rule the run
+/// left out. meta/uncovered-package-facade also reads the entries for
+/// api/prefer-facade-import, which are in use while they leave out a caller.
+fn companions(code: &str) -> Vec<&'static str> {
+    match code {
+        "meta/uncovered-package-facade" => vec!["api/prefer-facade-import"],
+        "api/prefer-facade-import" => vec!["meta/uncovered-package-facade"],
+        "meta/missing-rule-policy" => rules_with_policy().collect(),
+        _ => Vec::new(),
+    }
+}
 
 pub struct Ignores<'a> {
     pub entries: Vec<IgnoreRule<'a>>,
@@ -90,11 +124,11 @@ impl<'a> Ignores<'a> {
     /// report, and an unused-suppression finding per entry that hid nothing.
     ///
     /// An entry is judged only when `unused` is set, which a scoped run never
-    /// does, and when the run executed every enabled rule the entry names.
+    /// does, and when `run` executed every rule that decides whether it is in use.
     pub fn usage(
         &self,
         request: &Request,
-        audit: &SuppressionAudit<'_>,
+        run: &RuleRun<'_>,
         unused: Option<(&CatalogRule, &str)>,
     ) -> (usize, Vec<Value>, Vec<Violation>) {
         let mut total = 0;
@@ -110,13 +144,8 @@ impl<'a> Ignores<'a> {
                 "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
                 "ignored": hidden,
             }));
-            let checked = rule
-                .codes
-                .iter()
-                .filter(|code| audit.enabled.contains(code.as_str()))
-                .all(|code| audit.checked.contains(code.as_str()));
             let used = hidden > 0 || rule.excluded.load(Ordering::Relaxed);
-            if let Some((meta, severity)) = unused.filter(|_| !used && checked) {
+            if let Some((meta, severity)) = unused.filter(|_| !used && run.decides(rule)) {
                 found.push(Violation {
                     code: meta.code.clone(),
                     rule: meta.name.clone(),
