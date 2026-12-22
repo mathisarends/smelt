@@ -178,6 +178,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.docstrings:ForbiddenDocstring",
     "smelt.rules.testing.location:MisplacedTestFile",
     "smelt.rules.testing.private_access:PrivateTestAccess",
+    "smelt.rules.testing.imports:ForbiddenTestImport",
     "smelt.rules.testing.mocking:ForbiddenTestMock",
     "smelt.rules.testing.mocking:StringPatchTarget",
     "smelt.rules.testing.mocking:ExcessiveTestPatches",

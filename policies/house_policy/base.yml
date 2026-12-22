@@ -109,6 +109,7 @@ rules:
   tests/elapsed-time-assertion: error
   tests/excess-patches: {severity: error, max: 2}
   tests/fixture-shadowing: error
+  tests/forbidden-test-import: error
   tests/independent-case-loop: {severity: error, exception_loops: true}
   tests/inline-cleanup: error
   tests/missing-await-assertion: error

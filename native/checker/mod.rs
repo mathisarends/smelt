@@ -25,7 +25,7 @@ pub(crate) mod violation;
 
 use analysis::architecture::{ArchitectureModel, Scope};
 use analysis::facade_usage::FacadeUsage;
-use analysis::imports::ImportIndex;
+use analysis::imports::{ImportIndex, TestImports};
 pub(crate) use analysis::installed::{await_search_path, search_path_unanswered};
 use analysis::python_target::PythonTargets;
 use analysis::test_syntax::{self, TestModule};
@@ -852,6 +852,8 @@ fn check_files(
         .collect();
     let test_project = TestProject {
         policy: &request.tests,
+        imports: find_active("tests/forbidden-test-import")
+            .map(|_| TestImports::new(&files, &known)),
         known: &known,
         test_namespaces: &test_namespaces,
         forbidden_mocks: &forbidden_mocks,

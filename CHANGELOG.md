@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in [`tests/forbidden-test-import`](docs/rules/tests/forbidden-test-import.md)
+  reports a test or `conftest.py` that imports another test module. The House
+  Policy enables it as an error. Move shared fixtures to a common `conftest.py`
+  and helpers or fakes to a test support module.
 - **Compatibility:** The [House Policy](policies/README.md) reports six more
   rules as errors: `layout/duplicate-module-prefix`,
   `layout/excess-module-name-parts`, `modeling/duplicate-str-enum`,
@@ -54,6 +58,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   `smelt check --fix --unsafe-fixes` writes `Self` and adds the import.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `typing/prefer-self-return` as an error.
+- **Compatibility:** [pydantic/prefer-secret-type](docs/integrations/pydantic/prefer-secret-type.md)
+  also recognizes `secret_key`, `app_key`, `client_key` and `encryption_key`,
+  alone or after a prefix such as `bridge_app_key`. A settings field with such a
+  name and a plain `str` or `bytes` type can produce a new finding. Keep a
+  public value or a file path with an `ignore` entry and its reason.
+- [typing/implicit-keyword-contract](docs/rules/typing/implicit-keyword-contract.md)
+  no longer reports a mapping that comes from a method returning a `TypedDict`
+  when the method is called on a variable annotated with a project class, on a
+  new instance or on the class itself. Before, the rule followed only functions
+  and methods of `self`.
 
 ## [0.32.0] - 2026-12-22
 

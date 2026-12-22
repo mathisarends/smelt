@@ -69,7 +69,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 156] = [
+pub const PORTED: [&str; 157] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -183,6 +183,7 @@ pub const PORTED: [&str; 156] = [
     "modeling/prefer-error-name",
     "tests/misplaced-test",
     "tests/private-access",
+    "tests/forbidden-test-import",
     "tests/forbidden-mock",
     "tests/string-patch-target",
     "tests/excess-patches",

@@ -2958,6 +2958,30 @@
     }
   },
   {
+    "target": "smelt.rules.testing.imports:ForbiddenTestImport",
+    "code": "tests/forbidden-test-import",
+    "name": "tests/forbidden-test-import",
+    "category": "tests",
+    "default_severity": "error",
+    "requires": [
+      "imports",
+      "test_syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "test",
+    "fix_availability": "none",
+    "summary": "A test or conftest.py imports another test module.",
+    "config": [
+      "rules",
+      "project.test_roots",
+      "tests.quality_exclude"
+    ],
+    "before_edit": true,
+    "instruction": "Share fixtures through conftest.py and import helpers from test support modules",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.testing.cases:IndependentTestCaseLoop",
     "code": "tests/independent-case-loop",
     "name": "tests/independent-case-loop",

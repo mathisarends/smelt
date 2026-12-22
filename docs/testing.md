@@ -32,6 +32,7 @@ tests:
 rules:
   tests/excess-patches: {severity: error, max: 2}
   tests/private-access: error
+  tests/forbidden-test-import: error
   tests/string-patch-target: error
   tests/missing-outcome-check: warning
   tests/vacuous-assertion: warning
@@ -50,6 +51,7 @@ rules:
 | Rule | Checks |
 | --- | --- |
 | tests/private-access | Private production imports, module access, known/typed instance reads (also through same-file helpers, `__new__` and one public attribute) and private names in `monkeypatch.setattr`/`patch.object` |
+| [tests/forbidden-test-import](rules/tests/forbidden-test-import.md) | A test or `conftest.py` imports another discovered test module |
 | tests/forbidden-mock | Recognized mocking operations in the configured test paths, including conftest fixtures |
 | tests/string-patch-target | Literal string targets of patch, patch.dict, patch.multiple and MonkeyPatch setattr/delattr |
 | tests/excess-patches | Recognized patch calls exceeding the per-test limit, including decorators, patch.object and MonkeyPatch attribute replacement |
