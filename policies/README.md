@@ -117,6 +117,9 @@ reports `except Exception` unless the handler raises again or logs the traceback
 extend-select = ["BLE001"]
 ```
 
+`contextlib.suppress(Exception)` hides an error in the same way, and Ruff does not
+report it. `idioms/forbidden-broad-suppress` does.
+
 ## Upgrade
 
 When upgrading, update the CLI version and policy tag together, then run

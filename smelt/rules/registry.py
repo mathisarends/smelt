@@ -101,6 +101,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.enum_values:RedundantStrEnumValue",
     "smelt.rules.structure.package_imports:PreferPackageImport",
     "smelt.rules.structure.none_defaults:ImplicitOptionalDefault",
+    "smelt.rules.structure.broad_suppress:ForbiddenBroadSuppress",
     "smelt.rules.structure.optional_collections:RedundantOptionalCollection",
     "smelt.rules.structure.navigation:DeepObjectNavigation",
     "smelt.rules.structure.naming:ForbiddenClassAffix",

@@ -61,6 +61,7 @@ rules:
   idioms/conditional-dict-unpacking: error
   idioms/duplicate-narrowing-assert: error
   idioms/fallback-on-falsy-value: error
+  idioms/forbidden-broad-suppress: error
   idioms/inline-dict-lookup: error
   idioms/loop-invariant-collection: error
   idioms/prefer-callable-instance: error

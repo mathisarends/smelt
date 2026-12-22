@@ -21,6 +21,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   instead: `columns: Sequence[str] = ()`.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `typing/redundant-optional-collection` as an error.
+- New opt-in rule [idioms/forbidden-broad-suppress](docs/rules/idioms/forbidden-broad-suppress.md)
+  reports `contextlib.suppress` with `Exception` or `BaseException`. Name the
+  expected exceptions, or catch `Exception` and log it. Ruff's `BLE001` only
+  reports the `except` form.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
 
