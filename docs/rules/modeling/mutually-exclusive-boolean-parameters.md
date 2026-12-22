@@ -10,7 +10,7 @@ A function rejects setting two boolean parameters together.
 
 ## Why
 
-Two flags admit four combinations. A direct guard that raises when both are true rejects one of them. Smelt looks for an exact top-level conjunction of two unchanged bool parameters and a single raise. Nested guards, negations, compound conditions, other branch actions and untyped flags stay quiet. Public interfaces may intentionally retain flags for compatibility.
+Two flags admit four combinations. A direct guard that raises when both are true rejects one of them. Smelt looks for an exact top-level conjunction of two unchanged bool parameters and a single raise. Nested guards, negations, compound conditions, other branch actions and untyped flags stay quiet. So do flags typed bool | None or Optional[bool], because None can carry its own meaning, such as leaving a value unchanged in a partial update. Public interfaces may intentionally retain flags for compatibility.
 
 ## Bad
 
