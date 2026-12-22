@@ -50,6 +50,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   file at a time. A package under `project.exclude` with a reason no longer turns
   the check off. `--show-coverage` and `--verbose` name the entries that are still
   not judged, with the omitted members and the reasons.
+- **Compatibility:** `meta/unused-suppression` reports each path and module of an
+  `ignore` entry that hides nothing, also when the rest of the entry is in use. A
+  dead path can hide future findings. An entry that hides nothing at all still
+  gets one finding.
 
 ## [0.33.0] - 2026-12-22
 

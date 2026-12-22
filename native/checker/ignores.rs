@@ -77,9 +77,10 @@ pub struct IgnoreUsage {
     pub ignored: usize,
     /// Each entry with its count, for the coverage report.
     pub entries: Vec<Value>,
-    /// The keys of the entries that hid nothing, but an omitted member may need them.
+    /// The keys of the entries with an unused pattern that an omitted member may need.
     pub unjudged: Vec<String>,
-    /// A meta/unused-suppression finding per entry that hid nothing.
+    /// A meta/unused-suppression finding per entry that hid nothing, and per pattern
+    /// that hid nothing in the other entries.
     pub unused: Vec<Violation>,
 }
 
@@ -87,15 +88,79 @@ pub struct Ignores<'a> {
     pub entries: Vec<IgnoreRule<'a>>,
 }
 
+/// A path or module pattern of an entry.
+struct Tracked<P> {
+    pattern: P,
+    /// Whether it matched a finding, or evidence another rule reads, that the entry hid.
+    used: AtomicBool,
+}
+
+impl<P> Tracked<P> {
+    fn new(pattern: P) -> Self {
+        Self {
+            pattern,
+            used: AtomicBool::new(false),
+        }
+    }
+
+    fn mark(&self) {
+        self.used.store(true, Ordering::Relaxed);
+    }
+
+    fn is_unused(&self) -> bool {
+        !self.used.load(Ordering::Relaxed)
+    }
+}
+
 pub struct IgnoreRule<'a> {
     entry: &'a IgnoreEntry,
     pub codes: BTreeSet<String>,
-    modules: Vec<ModulePattern>,
-    pub paths: Vec<PathPattern>,
+    modules: Vec<Tracked<ModulePattern>>,
+    paths: Vec<Tracked<PathPattern>>,
     /// The findings this entry hid; one an earlier entry hides is not counted again.
     hidden: AtomicUsize,
-    /// Whether the entry left out evidence another rule reads, which uses it too.
-    excluded: AtomicBool,
+}
+
+impl<'a> IgnoreRule<'a> {
+    pub fn matches_path(&self, path: &str) -> bool {
+        self.paths.iter().any(|item| item.pattern.matches(path))
+    }
+
+    fn matches_module(&self, module: &str) -> bool {
+        self.modules.iter().any(|item| item.pattern.matches(module))
+    }
+
+    /// Mark every pattern that covers `violation`, so overlapping ones all count as used.
+    fn mark(&self, violation: &Violation) {
+        self.paths
+            .iter()
+            .filter(|item| item.pattern.matches(&violation.path))
+            .for_each(Tracked::mark);
+        if let Some(module) = violation.source_module.as_deref() {
+            self.modules
+                .iter()
+                .filter(|item| item.pattern.matches(module))
+                .for_each(Tracked::mark);
+        }
+    }
+
+    /// Each pattern that hid nothing, after the kind of its list.
+    fn unused_patterns(&self) -> Vec<(&'static str, &'a str)> {
+        let entry = self.entry;
+        let paths = entry
+            .paths
+            .iter()
+            .zip(&self.paths)
+            .filter(|(_, item)| item.is_unused())
+            .map(|(pattern, _)| ("path", pattern.as_str()));
+        let modules = entry
+            .modules
+            .iter()
+            .zip(&self.modules)
+            .filter(|(_, item)| item.is_unused())
+            .map(|(pattern, _)| ("module", pattern.as_str()));
+        paths.chain(modules).collect()
+    }
 }
 
 impl<'a> Ignores<'a> {
@@ -105,17 +170,16 @@ impl<'a> Ignores<'a> {
             entries.push(IgnoreRule {
                 entry,
                 hidden: AtomicUsize::new(0),
-                excluded: AtomicBool::new(false),
                 codes: settings.matching_codes(&entry.rule),
                 modules: entry
                     .modules
                     .iter()
-                    .map(|pattern| ModulePattern::new(pattern))
+                    .map(|pattern| ModulePattern::new(pattern).map(Tracked::new))
                     .collect::<Result<_, _>>()?,
                 paths: entry
                     .paths
                     .iter()
-                    .map(|pattern| PathPattern::new(pattern))
+                    .map(|pattern| PathPattern::new(pattern).map(Tracked::new))
                     .collect::<Result<_, _>>()?,
             });
         }
@@ -133,8 +197,8 @@ impl<'a> Ignores<'a> {
                 && (violation
                     .source_module
                     .as_deref()
-                    .is_some_and(|module| entry.modules.iter().any(|p| p.matches(module)))
-                    || entry.paths.iter().any(|p| p.matches(&violation.path)))
+                    .is_some_and(|module| entry.matches_module(module))
+                    || entry.matches_path(&violation.path))
         })
     }
 
@@ -147,7 +211,7 @@ impl<'a> Ignores<'a> {
     /// entry is then in use although it hides no finding.
     pub fn excludes(&self, evidence: &Violation) -> bool {
         self.matching(evidence)
-            .inspect(|entry| entry.excluded.store(true, Ordering::Relaxed))
+            .inspect(|entry| entry.mark(evidence))
             .is_some()
     }
 
@@ -156,11 +220,12 @@ impl<'a> Ignores<'a> {
         self.matching(violation)
             .inspect(|entry| {
                 entry.hidden.fetch_add(1, Ordering::Relaxed);
+                entry.mark(violation);
             })
             .is_some()
     }
 
-    /// What each entry hid, and the entries that hid nothing.
+    /// What each entry hid, and the entries and patterns that hid nothing.
     ///
     /// An entry is judged only when `unused` is set, which a scoped run never does,
     /// and when `scope` holds every rule and file that decides whether it is in use.
@@ -181,47 +246,85 @@ impl<'a> Ignores<'a> {
                 "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
                 "ignored": hidden,
             }));
-            let used = hidden > 0 || rule.excluded.load(Ordering::Relaxed);
-            if let Some((meta, severity)) = unused.filter(|_| !used && scope.ran_rules_of(rule)) {
-                if !scope.knows_files_of(rule)? {
-                    usage.unjudged.push(entry.key.clone());
-                    continue;
-                }
-                usage.unused.push(Violation {
-                    code: meta.code.clone(),
-                    rule: meta.name.clone(),
-                    category: meta.category.clone(),
-                    severity: severity.to_owned(),
-                    message: format!("unused ignore entry {} ({})", entry.key, entry.rule),
-                    path: source,
-                    line: None,
-                    column: None,
-                    end_line: None,
-                    end_column: None,
-                    source_module: None,
-                    target_module: None,
-                    import_chain: Vec::new(),
-                    feature: None,
-                    layer: None,
-                    edge: None,
-                    expected: json!({
-                        "key": entry.key, "rule": entry.rule, "modules": entry.modules,
-                        "paths": entry.paths, "reason": entry.reason,
-                    }),
-                    hint: Some(
-                        if rule.codes.iter().all(|code| code == STRICT_COVERAGE) {
-                            "Strict coverage cannot be ignored. Give the files a policy \
-                             or a reasoned `project.exclude` entry, then remove this entry."
-                        } else {
-                            "Remove the entry; no finding of its rule lies in its paths or \
-                             modules. A pattern that matches no file hides nothing."
-                        }
-                        .to_owned(),
-                    ),
-                    fix: None,
+            let idle = rule.unused_patterns();
+            let Some((meta, severity)) =
+                unused.filter(|_| !idle.is_empty() && scope.ran_rules_of(rule))
+            else {
+                continue;
+            };
+            if !scope.knows_files_of(rule)? {
+                usage.unjudged.push(entry.key.clone());
+                continue;
+            }
+            if idle.len() == entry.paths.len() + entry.modules.len() {
+                let hint = if rule.codes.iter().all(|code| code == STRICT_COVERAGE) {
+                    "Strict coverage cannot be ignored. Give the files a policy \
+                     or a reasoned `project.exclude` entry, then remove this entry."
+                } else {
+                    "Remove the entry; no finding of its rule lies in its paths or \
+                     modules. A pattern that matches no file hides nothing."
+                };
+                let message = format!("unused ignore entry {} ({})", entry.key, entry.rule);
+                let expected = json!({
+                    "key": entry.key, "rule": entry.rule, "modules": entry.modules,
+                    "paths": entry.paths, "reason": entry.reason,
                 });
+                usage
+                    .unused
+                    .push(finding((meta, severity), source, message, expected, hint));
+                continue;
+            }
+            for (kind, pattern) in idle {
+                let message = format!(
+                    "unused {kind} \"{pattern}\" in ignore entry {} ({})",
+                    entry.key, entry.rule
+                );
+                let expected = json!({
+                    "key": entry.key, "rule": entry.rule, format!("{kind}s"): [pattern],
+                    "reason": entry.reason,
+                });
+                let hint = "Remove this pattern and keep the rest of the entry, which is in use. \
+                            A pattern that matches no file hides nothing.";
+                usage.unused.push(finding(
+                    (meta, severity),
+                    source.clone(),
+                    message,
+                    expected,
+                    hint,
+                ));
             }
         }
         Ok(usage)
+    }
+}
+
+/// A meta/unused-suppression finding about the configuration file `path`.
+fn finding(
+    (rule, severity): (&CatalogRule, &str),
+    path: String,
+    message: String,
+    expected: Value,
+    hint: &str,
+) -> Violation {
+    Violation {
+        code: rule.code.clone(),
+        rule: rule.name.clone(),
+        category: rule.category.clone(),
+        severity: severity.to_owned(),
+        message,
+        path,
+        line: None,
+        column: None,
+        end_line: None,
+        end_column: None,
+        source_module: None,
+        target_module: None,
+        import_chain: Vec::new(),
+        feature: None,
+        layer: None,
+        edge: None,
+        expected,
+        hint: Some(hint.to_owned()),
+        fix: None,
     }
 }
