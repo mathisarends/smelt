@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class AnonymousDictType(Rule):
@@ -46,7 +44,3 @@ class AnonymousDictType(Rule):
         repair="Use a dataclass for an internal value or a Pydantic model for validation, preserving any required mapping interface.",
         subject="returned dictionary with {count} fields",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        minimum, _ = ctx.contracts.threshold(target.module, "anonymous_dict_min_keys")
-        return f"Name returned records with {minimum} or more fixed keys using a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces"

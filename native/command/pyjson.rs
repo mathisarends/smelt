@@ -17,7 +17,14 @@ pub fn truthy(value: &Value) -> bool {
 /// `json.dumps(value, indent=2, ensure_ascii=False)`.
 pub fn indented(value: &Value) -> String {
     let mut out = String::new();
-    write_indented(&mut out, value, 0);
+    write_indented(&mut out, value, 0, false);
+    out
+}
+
+/// `json.dumps(value, indent=2)`.
+pub fn indented_ascii(value: &Value) -> String {
+    let mut out = String::new();
+    write_indented(&mut out, value, 0, true);
     out
 }
 
@@ -35,7 +42,7 @@ pub fn sorted_compact(value: &Value) -> String {
     out
 }
 
-fn write_indented(out: &mut String, value: &Value, depth: usize) {
+fn write_indented(out: &mut String, value: &Value, depth: usize, ascii: bool) {
     match value {
         Value::Array(items) if !items.is_empty() => {
             out.push('[');
@@ -44,7 +51,7 @@ fn write_indented(out: &mut String, value: &Value, depth: usize) {
                     out.push(',');
                 }
                 newline(out, depth + 1);
-                write_indented(out, item, depth + 1);
+                write_indented(out, item, depth + 1, ascii);
             }
             newline(out, depth);
             out.push(']');
@@ -56,14 +63,14 @@ fn write_indented(out: &mut String, value: &Value, depth: usize) {
                     out.push(',');
                 }
                 newline(out, depth + 1);
-                string(out, key, false);
+                string(out, key, ascii);
                 out.push_str(": ");
-                write_indented(out, item, depth + 1);
+                write_indented(out, item, depth + 1, ascii);
             }
             newline(out, depth);
             out.push('}');
         }
-        other => scalar(out, other, false),
+        other => scalar(out, other, ascii),
     }
 }
 

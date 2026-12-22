@@ -1,15 +1,7 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
-
-if TYPE_CHECKING:
-    from smelt.analysis.context import AnalysisContext
-    from smelt.rules.base import GuideTarget
 
 
 class WorkspaceLayoutConvention(Rule):
@@ -49,12 +41,3 @@ class WorkspaceLayoutConvention(Rule):
         ),
         example_language="text",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        del target
-        project = ctx.config.project
-        if project.workspace_layout == "src":
-            return "Put each member's top-level package in <member>/src/<member>"
-        if project.workspace_layout == "flat":
-            return "Put each member's top-level package in <member>/<member>"
-        return None

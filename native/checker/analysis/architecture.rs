@@ -42,6 +42,15 @@ impl ModuleInfo {
     pub fn in_grid(&self) -> bool {
         self.kind == ModuleKind::Feature
     }
+
+    /// Whether the architecture gives the module a role. With `layers_declared`, a
+    /// feature module needs a layer.
+    pub fn is_governed(&self, layers_declared: bool) -> bool {
+        self.layer.is_some()
+            || (self.feature.is_some() && !layers_declared)
+            || self.wiring
+            || matches!(self.kind, ModuleKind::Shared | ModuleKind::CompositionRoot)
+    }
 }
 
 /// How one architecture shares a uv workspace with its members.
@@ -54,6 +63,16 @@ pub enum Scope<'a> {
     Combined(&'a [String]),
     /// One architecture judging its own top-level packages.
     Part(&'a [String]),
+}
+
+impl<'a> Scope<'a> {
+    /// The top-level packages the architecture classifies; `None` when it is all.
+    fn packages(self) -> Option<&'a [String]> {
+        match self {
+            Self::Project => None,
+            Self::Combined(packages) | Self::Part(packages) => Some(packages),
+        }
+    }
 }
 
 pub struct ArchitectureModel<'a> {
@@ -77,11 +96,7 @@ impl<'a> ArchitectureModel<'a> {
         scope: Scope<'a>,
     ) -> Self {
         let packages: HashSet<&str> = files.packages.iter().map(String::as_str).collect();
-        let classified = match scope {
-            Scope::Project => None,
-            Scope::Combined(packages) | Scope::Part(packages) => Some(packages),
-        };
-        let classifier = Classifier::new(config, roots, classified, packages.clone());
+        let classifier = Classifier::new(config, roots, scope.packages(), packages.clone());
         let mut modules = HashMap::with_capacity(files.sources.len());
         let mut features = BTreeMap::new();
         for name in files.sources.keys() {
@@ -192,6 +207,29 @@ impl<'a> ArchitectureModel<'a> {
             }));
         }
         Some(Cow::Owned(self.classifier.classify(module)))
+    }
+
+    /// Where a module that does not exist yet would sit, counting its parents as
+    /// packages.
+    pub fn planned_info(&self, module: &str, is_package: bool) -> Option<ModuleInfo> {
+        if !self.is_first_party(module) {
+            return None;
+        }
+        let part = self.part_for(module);
+        let package = if is_package {
+            Some(module)
+        } else {
+            module.rsplit_once('.').map(|(parent, _)| parent)
+        };
+        let parents = std::iter::successors(package, |package| Some(package.rsplit_once('.')?.0));
+        let packages = part.packages.iter().copied().chain(parents).collect();
+        let classifier = Classifier::new(
+            part.config,
+            part.first_party,
+            part.scope.packages(),
+            packages,
+        );
+        Some(classifier.classify(module))
     }
 
     pub fn has_features(&self) -> bool {

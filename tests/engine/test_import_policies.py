@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from smelt.engine.briefing import build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
+from smelt.engine.targets import resolve_target
 from tests.helpers import check, write_project
 
 

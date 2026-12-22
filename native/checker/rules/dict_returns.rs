@@ -9,7 +9,7 @@ use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::HashMap;
 
-const DEFAULT_MIN_KEYS: usize = 3;
+pub const DEFAULT_MIN_KEYS: usize = 3;
 pub(super) const WIRE_METHODS: [&str; 6] = [
     "as_dict",
     "asdict",

@@ -23,6 +23,12 @@ pub struct CatalogRule {
     /// The analysis indexes the rule reads, such as `syntax` or `imports`.
     #[serde(default)]
     pub requires: Vec<String>,
+    /// What the rule asks for, as one instruction for the author of a file.
+    #[serde(default)]
+    pub instruction: String,
+    /// Whether the instruction is worth reading before any edit.
+    #[serde(default)]
+    pub before_edit: bool,
 }
 
 struct Setting<'a> {

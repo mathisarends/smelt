@@ -22,7 +22,7 @@ mod literal_types;
 mod mapping_keys;
 mod members;
 mod module_symbols;
-mod naming;
+pub(super) mod naming;
 mod narrow_strings;
 mod navigation;
 pub mod package_imports;

@@ -7,7 +7,7 @@ use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Comprehension, Expr};
 use serde_json::json;
 
-const DEFAULT_LIMIT: usize = 1;
+pub const DEFAULT_LIMIT: usize = 1;
 const MAX_FILTER_OPERANDS: usize = 2;
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {

@@ -30,6 +30,7 @@ pub(crate) use domain_exceptions::is_builtin_exception;
 pub(crate) use exports::explicit_exports;
 mod frozen_collections;
 mod generic_syntax;
+pub mod guidance;
 mod headers;
 mod inline_dict_lookup;
 pub(in crate::checker) mod integrations;

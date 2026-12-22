@@ -4,7 +4,7 @@ mod boundaries;
 mod contracts;
 mod cycles;
 mod facades;
-mod fanout;
+pub(super) mod fanout;
 mod members;
 mod optional;
 mod permissions;

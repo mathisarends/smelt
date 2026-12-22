@@ -1,10 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-from smelt.rules.common import readable_list
+from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferDomainException(Rule):
@@ -63,13 +60,3 @@ class PreferDomainException(Rule):
         ),
         config=("style.errors", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "errors")
-        errors = contract.spec.errors if contract else None
-        if errors is None or errors.base is None:
-            return None
-        allowed = f" (except {readable_list(errors.allow)})" if errors.allow else ""
-        return (
-            f"Raise subclasses of {errors.base} instead of builtin exceptions{allowed}"
-        )

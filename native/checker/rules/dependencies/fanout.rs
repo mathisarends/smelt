@@ -7,7 +7,7 @@ use crate::checker::violation::Violation;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 
-const DEFAULT_MAX_MODULE_IMPORTS: usize = 20;
+pub const DEFAULT_MAX_MODULE_IMPORTS: usize = 20;
 const DEFAULT_EXEMPTIONS: [&str; 2] = ["facades", "composition_root"];
 
 pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {

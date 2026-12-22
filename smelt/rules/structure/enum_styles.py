@@ -1,11 +1,8 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
-from smelt.config.models import POLICY_DEFAULTS
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 _SCOPE = (
     "It considers production classes inheriting directly from enum.StrEnum "
@@ -63,18 +60,4 @@ class StrEnumValueConvention(Rule):
             "Follow the package's StrEnum value convention (explicit strings or auto())"
         ),
         config=("rules", "style.str_enum_values", "overrides"),
-    )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if _value_style(ctx, target.module) == "auto":
-            return "Use auto() for StrEnum values that equal the lowercased member name"
-        return 'Spell StrEnum values explicitly (RED = "red"), not with auto()'
-
-
-def _value_style(ctx: AnalysisContext, module: str) -> str:
-    contract = ctx.contracts.policy_for(module, "str_enum_values")
-    return (
-        contract.spec.str_enum_values
-        if contract and contract.spec.str_enum_values
-        else POLICY_DEFAULTS.str_enum_values
     )

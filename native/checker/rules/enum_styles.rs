@@ -9,7 +9,7 @@ use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-const DEFAULT_STYLE: &str = "explicit";
+pub const DEFAULT_STYLE: &str = "explicit";
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();

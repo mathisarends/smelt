@@ -10,14 +10,13 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import Integration, Rule, RuleSet
+from smelt.rules.base import Integration, RuleSet
 from smelt.rules.project import project_rules
 
 if TYPE_CHECKING:
-    from smelt.analysis.context import AnalysisContext
     from smelt.config.loader import LoadedConfig
     from smelt.rules.activation import PolicyActivation
-    from smelt.rules.base import GuideTarget, RuleContract, RuleDoc
+    from smelt.rules.base import RuleContract, RuleDoc
 
 
 def catalog_metadata() -> list[dict[str, Any]]:
@@ -43,8 +42,8 @@ def catalog_metadata() -> list[dict[str, Any]]:
             ).value,
             "summary": rule.summary,
             "config": list(rule.config),
-            "before_edit": rule.before_edit,
-            "instruction": _fixed_instruction(rule),
+            "before_edit": rule.explain().before_edit,
+            "instruction": rule.explain().canonical,
             "activation": _activation_metadata(POLICIES.get(rule.code)),
         }
         if rule.integration is not None:
@@ -250,26 +249,14 @@ class _LazyRule:
         self.fix_availability = FixAvailability(metadata["fix_availability"])
         self.summary = str(metadata["summary"])
         self.config = tuple(metadata["config"])
-        self.before_edit = bool(metadata["before_edit"])
-        self._instruction: str | None = metadata["instruction"]
         self._target = str(metadata["target"])
 
     def explain(self) -> RuleDoc:
         return self._implementation.explain()
 
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if self._instruction is not None:
-            return self._instruction
-        return self._implementation.guide(ctx, target)
-
     @cached_property
     def _implementation(self) -> RuleContract:
         return _load(self._target)
-
-
-def _fixed_instruction(rule: RuleContract) -> str | None:
-    fixed = getattr(type(rule), "guide", None) is Rule.guide
-    return rule.explain().canonical if fixed else None
 
 
 def _activation_metadata(

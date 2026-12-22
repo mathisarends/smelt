@@ -22,10 +22,13 @@ uv run prek install
 | A rule's name, severity and documentation | `smelt/rules/<category>/`, registered in `smelt/rules/registry.py` |
 | Configuration | `smelt/config/` and `native/checker/config/` |
 | Rule selection, debt, reports and CLI | `smelt/engine/`, `smelt/diagnostics/`, `smelt/cli/` |
-| `smelt check` without Python | `native/command/` |
+| `smelt check` and `smelt context` without Python | `native/command/` |
+| The instructions of `smelt context` | `native/checker/guide.rs`, `native/checker/rules/guidance.rs` |
 
 - `native/command/` must print the same report as the Python CLI. Change both
   together; `tests/cli/commands/test_check.py` compares them.
+- Python runs `smelt context --verbose`, `--format json` without `--guide`, and
+  every invocation that fails, to explain the error.
 - The configuration has a Python and a Rust loader. After changing one, run
   `uv run python scripts/compare_rust_config.py`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
@@ -41,7 +44,8 @@ uv run prek install
 3. Describe the rule in a metadata class with a `RuleDoc` and register it.
    Set `before_edit=True` for decisions the author needs up front, such as a
    layer boundary or a public signature limit. All instructions remain available
-   through `smelt context PATH --guide`.
+   through `smelt context PATH --guide`. The guide prints `canonical`; give a rule
+   whose instruction depends on the configuration a function in `guidance.rs`.
 4. Regenerate the documentation.
 
 Name a rule `<family>/<finding>` after the problem, not the fix. Reuse a

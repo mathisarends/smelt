@@ -5,9 +5,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import load_config
-from smelt.engine.briefing import TargetError, build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, CheckOutcome
+from smelt.engine.targets import TargetError, resolve_target
 from tests.helpers import MEMBER_ARCHITECTURES, check, write_project
 
 if TYPE_CHECKING:

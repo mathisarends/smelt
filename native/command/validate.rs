@@ -2,7 +2,6 @@
 //! configuration or option error. Each returns `Err(())` where Python would
 //! raise, so the Python CLI runs again and reports it.
 use super::policy::Resolved;
-use crate::checker::config::paths;
 use crate::checker::config::workspace::member_directories;
 use crate::checker::patterns::{ModulePattern, PathPattern};
 use serde_json::Value;
@@ -298,17 +297,4 @@ pub fn scope(root: &Path, inventory: &Inventory, scopes: &[String]) -> Result<()
         }
     }
     Ok(())
-}
-
-/// `relative_scope` for a path inside the project; `None` for one outside it,
-/// which the Python CLI rejects.
-pub fn relative_scope(root: &Path, cwd: &Path, raw: &str) -> Option<String> {
-    let absolute = paths::resolve(&cwd.join(raw));
-    let relative = absolute.strip_prefix(paths::resolve(root)).ok()?;
-    let text = paths::posix(relative);
-    Some(if text.is_empty() {
-        ".".to_owned()
-    } else {
-        text
-    })
 }

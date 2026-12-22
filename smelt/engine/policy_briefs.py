@@ -61,7 +61,7 @@ def rule_brief(
     details: dict[str, dict[str, Any]] = {}
     applicable = rules.rules
     if module is None and path and ctx.files.is_test_path(path):
-        applicable = rules_for_test_file(ctx, rules, path)
+        applicable = _rules_for_test_file(ctx, rules, path)
     for rule in applicable:
         decision = policy.decision(rule, ctx, module, path=path)
         severity = decision.severity.value if decision.severity else "off"
@@ -93,7 +93,30 @@ def rule_brief(
     return severities, details
 
 
-def rules_for_test_file(
+def layer_assignment(
+    info: ModuleInfo | None, loaded: LoadedConfig, architecture_key: str
+) -> dict[str, str | bool] | None:
+    if info is None or info.layer_binding is None:
+        return None
+    binding = info.layer_binding
+    key = f"{architecture_key}.{binding.key}"
+    return {
+        "key": key,
+        "source": policy_source(loaded, key),
+        "prefix": binding.prefix,
+        "inherited": binding.prefix != info.name,
+    }
+
+
+def policy_source(
+    loaded: LoadedConfig, location: str, *, source: str | None = None
+) -> str:
+    return loaded.display_source(
+        source if source is not None else loaded.source_for(location)
+    )
+
+
+def _rules_for_test_file(
     ctx: AnalysisContext, rules: RuleSet, path: str
 ) -> list[RuleContract]:
     if any(
@@ -118,29 +141,6 @@ def rules_for_test_file(
             or (not support and getattr(rule, "scope", "source") == "test")
         )
     ]
-
-
-def layer_assignment(
-    info: ModuleInfo | None, loaded: LoadedConfig, architecture_key: str
-) -> dict[str, str | bool] | None:
-    if info is None or info.layer_binding is None:
-        return None
-    binding = info.layer_binding
-    key = f"{architecture_key}.{binding.key}"
-    return {
-        "key": key,
-        "source": policy_source(loaded, key),
-        "prefix": binding.prefix,
-        "inherited": binding.prefix != info.name,
-    }
-
-
-def policy_source(
-    loaded: LoadedConfig, location: str, *, source: str | None = None
-) -> str:
-    return loaded.display_source(
-        source if source is not None else loaded.source_for(location)
-    )
 
 
 def _option_location(style: str, option: str) -> str:

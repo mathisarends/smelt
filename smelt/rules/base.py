@@ -15,10 +15,8 @@ from smelt.diagnostics.violation import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
-    from pathlib import Path
 
-    from smelt.analysis.context import AnalysisContext, Index
-    from smelt.model import ModuleInfo
+    from smelt.analysis.context import Index
     from smelt.rules.activation import PolicyActivation
 
 
@@ -38,16 +36,6 @@ class RuleDoc:
     group_by: tuple[str, ...] = ()
     subject: str = ""
     before_edit: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class GuideTarget:
-    module: str
-    path: str | None = None
-    info: ModuleInfo | None = None
-
-    def absolute(self, root: Path) -> Path | None:
-        return root / self.path if self.path else None
 
 
 class Integration(StrEnum):
@@ -78,18 +66,11 @@ class RuleContract(Protocol):
         """The one-line description in reports and rule listings."""
 
     @property
-    def before_edit(self) -> bool:
-        """Whether `smelt context` shows the instruction without `--guide`."""
-
-    @property
     def config(self) -> tuple[str, ...]:
         """The `smelt.yml` paths that configure the rule."""
 
     def explain(self) -> RuleDoc:
         """Return the documentation shown by `smelt explain` and the rule pages."""
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        """Return the instruction for writing ``target``; None when nothing applies."""
 
 
 class Rule:
@@ -112,19 +93,11 @@ class Rule:
         return self.doc.summary
 
     @property
-    def before_edit(self) -> bool:
-        return self.doc.before_edit
-
-    @property
     def config(self) -> tuple[str, ...]:
         return self.doc.config
 
     def explain(self) -> RuleDoc:
         return self.doc
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        del ctx, target
-        return self.doc.canonical
 
     def violation(  # noqa: PLR0913 - mirrors the Violation fields
         self,

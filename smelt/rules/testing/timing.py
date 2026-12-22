@@ -1,15 +1,7 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
-
-if TYPE_CHECKING:
-    from smelt.analysis.context import AnalysisContext
-    from smelt.rules.base import GuideTarget
 
 
 class UnboundedTestWait(Rule):
@@ -34,11 +26,6 @@ class UnboundedTestWait(Rule):
             "tests.quality_exclude",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if ctx.config.tests.polling_loops:
-            return f"{self.doc.canonical}, including loops that only yield until a state changes"
-        return super().guide(ctx, target)
 
 
 class RealTimeWait(Rule):

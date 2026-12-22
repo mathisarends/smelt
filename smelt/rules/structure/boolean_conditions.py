@@ -1,8 +1,6 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 _SCOPE = (
     "Smelt checks production `if`, `elif` and `while` tests, conditional expression "
@@ -53,11 +51,6 @@ class ExcessBooleanTerms(Rule):
         repair="Name a cohesive test or use an early exit without changing evaluation order.",
     )
 
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
-        limit, _ = ctx.contracts.threshold(target.module, "max_boolean_terms")
-        noun = "term" if limit == 1 else "terms"
-        return f"Use at most {limit} {noun} per condition and name separate decisions"
-
 
 class ExcessBooleanNesting(Rule):
     name = "complexity/excess-boolean-nesting"
@@ -93,8 +86,3 @@ class ExcessBooleanNesting(Rule):
         no_smell="Repeated use of one operator, or sibling groups within the limit.",
         repair="Name the inner decision and preserve short-circuit evaluation.",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
-        limit, _ = ctx.contracts.threshold(target.module, "max_boolean_nesting")
-        noun = "switch" if limit == 1 else "switches"
-        return f"Allow at most {limit} {noun} between and/or operators per path in a condition"

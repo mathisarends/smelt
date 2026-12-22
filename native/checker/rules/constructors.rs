@@ -11,8 +11,8 @@ use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 
-const DEFAULT_LIMIT: usize = 2;
-const DEFAULT_PARAMETER_LIMIT: usize = 8;
+pub const DEFAULT_LIMIT: usize = 2;
+pub const DEFAULT_PARAMETER_LIMIT: usize = 8;
 const HINT: &str = "Move a cohesive step into a named helper and assign its result; preserve initialization order and exceptions.";
 
 struct Decision {

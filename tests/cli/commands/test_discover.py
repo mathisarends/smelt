@@ -8,9 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from smelt.engine import check
-from tests.cli.conftest import imported_modules, run_cli
-from tests.helpers import FIXTURES, write_project
+from tests.cli.conftest import run_cli
+from tests.helpers import FIXTURES, guide, write_project
 
 GATEWAY = FIXTURES / "gateway"
 NATIVE = Path(sysconfig.get_path("scripts")) / (
@@ -61,9 +60,9 @@ class TestContext:
             capsys, "context", *paths, "--guide", "--format", "json"
         )
         assert (code, err) == (0, "")
-        for guide in json.loads(out):
-            assert {entry["rule"] for entry in guide["rules"]} == expected
-            assert all(entry["applies_to"] == "tests" for entry in guide["rules"])
+        for document in json.loads(out):
+            assert {entry["rule"] for entry in document["rules"]} == expected
+            assert all(entry["applies_to"] == "tests" for entry in document["rules"])
 
         code, out, err = run_cli(capsys, "context", paths[0], "--format", "json")
         assert (code, err) == (0, "")
@@ -98,10 +97,7 @@ class TestContext:
         clean_project: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        def unexpected_check(*args: object, **kwargs: object) -> None:
-            pytest.fail("the short context ran a check")
-
-        monkeypatch.setattr(check, "run_check", unexpected_check)
+        (clean_project / "app/domain/unreadable.py").write_bytes(b"\xff")
         monkeypatch.chdir(clean_project)
         paths = ("app/domain/a.py", "app/domain/b.py", "app/application/c.py")
         code, out, err = run_cli(capsys, "context", *paths)
@@ -161,10 +157,7 @@ class TestContext:
         clean_project: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        def unexpected_check(*args: object, **kwargs: object) -> None:
-            pytest.fail("context --guide ran a check")
-
-        monkeypatch.setattr(check, "run_check", unexpected_check)
+        (clean_project / "app/domain/unreadable.py").write_bytes(b"\xff")
         monkeypatch.chdir(clean_project)
 
         code, out, err = run_cli(
@@ -389,42 +382,83 @@ ignore:
     assert outside["rules"] == []
 
 
-class TestStartup:
-    @pytest.fixture
-    def project(self, tmp_path: Path) -> Path:
-        return write_project(
-            tmp_path / "project",
+class TestNative:
+    @pytest.mark.parametrize(
+        "args",
+        [
+            pytest.param((), id="project"),
+            pytest.param(("voice", "gateway.shared"), id="names"),
+            pytest.param(
+                ("src/gateway/main.py", "tests/planned.py", "README.md", "--guide"),
+                id="paths",
+            ),
+            pytest.param(("billing", "--guide", "--format=json"), id="json"),
+            pytest.param(("voice", "--config", "smelt.yml"), id="config"),
+        ],
+    )
+    def test_the_native_command_writes_what_python_writes(
+        self, args: tuple[str, ...]
+    ) -> None:
+        code, out, fell_back = _context(GATEWAY, *args)
+
+        assert (code, fell_back) == (0, False)
+        assert (code, out) == _context(GATEWAY, *args, python=True)[:2]
+
+    @pytest.mark.parametrize(
+        ("directory", "target"),
+        [
+            ("rust_parity_workspace/services/api", "src"),
+            ("rust_parity_member_configs/libs/core", "."),
+        ],
+    )
+    def test_a_member_directory_gets_the_guide_of_its_workspace(
+        self, directory: str, target: str
+    ) -> None:
+        root = FIXTURES / directory
+        code, out, fell_back = _context(root, target, "--guide")
+
+        assert (code, out) == _context(root, target, "--guide", python=True)[:2]
+        assert fell_back == (code == 2)
+
+    @pytest.mark.parametrize(
+        ("rules", "target", "message"),
+        [
+            pytest.param(
+                "{}", "app/domian", r"did you mean \"app/domain\"?", id="unknown-target"
+            ),
+            pytest.param(
+                "{complexity/excess-positional-parameters: {max: -1}}",
+                "app/domain",
+                "complexity/excess-positional-parameters",
+                id="invalid-limit",
+            ),
+            pytest.param(
+                "{layout/definition-ordr: error}",
+                "app/domain",
+                r"did you mean \"layout/definition-order\"?",
+                id="unknown-rule",
+            ),
+        ],
+    )
+    def test_python_explains_what_the_core_refuses(
+        self, tmp_path: Path, rules: str, target: str, *, message: str
+    ) -> None:
+        write_project(
+            tmp_path,
             {
-                "smelt.yml": """\
-                    version: 4
-                    project: {root_packages: [app]}
-                    rules:
-                      complexity/excess-positional-parameters: {severity: warning, max: 3}
-                      modeling/anonymous-tuple-record: warning
-                    """,
+                "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n"
+                f"rules: {rules}\n",
                 "app/__init__.py": "",
+                "app/domain/__init__.py": "",
             },
         )
 
-    def test_the_guide_loads_only_rules_that_compute_their_instruction(
-        self, project: Path
-    ) -> None:
-        modules = imported_modules(project, "context", "app/planned.py")
+        code, out, fell_back = _context(tmp_path, target, "--guide", "--format=json")
 
-        assert "smelt.rules.structure.parameters" in modules
-        assert "smelt.rules.structure.tuples" not in modules
-        assert modules.isdisjoint(
-            {
-                "packaging",
-                "smelt.diagnostics.debt",
-                "smelt.diagnostics.render.machine",
-                "smelt.engine.check",
-            }
-        )
+        assert (code, fell_back) == (2, True)
+        assert message in out
 
-    def test_context_loads_no_pydantic_plugins_of_the_environment(
-        self, project: Path, tmp_path: Path
-    ) -> None:
+    def test_no_plugin_of_the_environment_is_loaded(self, tmp_path: Path) -> None:
         installed = write_project(
             tmp_path / "installed",
             {
@@ -436,16 +470,69 @@ class TestStartup:
             },
         )
 
-        completed = subprocess.run(  # noqa: S603 -- The installed launcher under test.
-            [str(NATIVE), "context", "app/planned.py"],
-            cwd=project,
-            env={**os.environ, "PYTHONPATH": str(installed)},
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-            timeout=60,
+        code, out, fell_back = _context(
+            GATEWAY, "voice", "--verbose", environment={"PYTHONPATH": str(installed)}
         )
 
-        assert (completed.returncode, completed.stderr) == (0, "")
-        assert completed.stdout.startswith("app/planned.py [planned]")
+        assert (code, fell_back) == (0, True)
+        assert out.startswith("Feature: voice")
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        ".",
+        "voice",
+        "gateway.features.voice.domain",
+        "gateway.main",
+        "src/gateway/shared",
+        "src/gateway/features/voice/api/routes.py",
+        "src/gateway/features/voice/domain/planned/__init__.py",
+        "src/gateway/features/planned/api/routes.py",
+        "tests/test_planned.py",
+    ],
+)
+def test_the_guide_and_the_briefing_place_a_target_alike(
+    target: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(GATEWAY)
+    code, out, err = run_cli(capsys, "context", target, "--format", "json")
+    assert (code, err) == (0, "")
+    briefing = json.loads(out)
+
+    document = guide(GATEWAY, target)
+
+    assert document["target"] == {
+        "kind": briefing["scope"],
+        **{key: briefing[key] for key in ("feature", "module", "path", "planned")},
+    }
+    assert document["layer"] == briefing["layer"]
+
+
+def _context(
+    root: Path,
+    *args: str,
+    python: bool = False,
+    environment: dict[str, str] | None = None,
+) -> tuple[int, str, bool]:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    completed = subprocess.run(  # noqa: S603 -- The installed launcher under test.
+        [str(NATIVE), "context", *args],
+        cwd=root,
+        env={
+            **os.environ,
+            "SMELT_TRACE": "1",
+            "SMELT_NATIVE_CHECK": "0" if python else "1",
+            **(environment or {}),
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    fell_back = "smelt trace: interpreter:" in completed.stderr
+    return completed.returncode, completed.stdout, fell_back

@@ -13,21 +13,21 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
-    ("spec", "minimum", "deferred"),
+    ("spec", "minimum"),
     [
-        (">=3.14", (3, 14), True),
-        (">=3.12,<4", (3, 12), False),
-        (">3.13", (3, 13), False),
-        (">=3.14.2,!=3.14.3", (3, 14), True),
-        ("==3.*", (3, 0), False),
-        ("<4", None, False),
-        ("not a constraint", None, False),
-        (">=3.14rc1", None, False),
-        ("===custom", None, False),
+        (">=3.14", (3, 14)),
+        (">=3.12,<4", (3, 12)),
+        (">3.13", (3, 13)),
+        (">=3.14.2,!=3.14.3", (3, 14)),
+        ("==3.*", (3, 0)),
+        ("<4", None),
+        ("not a constraint", None),
+        (">=3.14rc1", None),
+        ("===custom", None),
     ],
 )
 def test_validated_lower_bounds(
-    tmp_path: Path, spec: str, minimum: tuple[int, int] | None, *, deferred: bool
+    tmp_path: Path, spec: str, minimum: tuple[int, int] | None
 ) -> None:
     ctx = _context(tmp_path)
     write_project(
@@ -37,7 +37,6 @@ def test_validated_lower_bounds(
     target = ctx.python_targets.for_path(tmp_path / "app/main.py")
 
     assert target.minimum == minimum
-    assert target.deferred_annotations is deferred
     assert target.source == "pyproject.toml"
 
 

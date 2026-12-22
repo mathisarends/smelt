@@ -1,7 +1,7 @@
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class RedundantComment(Rule):
@@ -134,9 +134,3 @@ class ForbiddenComment(Rule):
             "issue or the commit message, and keep a tool directive alone."
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "comments")
-        if contract is None or contract.spec.comments != "forbid":
-            return None
-        return self.doc.canonical

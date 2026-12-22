@@ -10,7 +10,7 @@ use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
-const DEFAULT_STYLE: &str = "all";
+pub const DEFAULT_STYLE: &str = "all";
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if !input.source.is_package {

@@ -8,9 +8,7 @@ from smelt.analysis.errors import AnalysisError
 from smelt.config import load_config
 from smelt.config.errors import ConfigError
 from smelt.engine.check import CheckOptions
-from smelt.engine.guide import build_guide, resolve_guide_target
-from smelt.engine.native_core import project_context
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, instructions, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -573,13 +571,9 @@ def test_the_guide_follows_the_mode(
         {"app/orders.py": "x = 1\n"},
         config=CONFIG + f"style: {{docstrings: {mode}}}\n",
     )
-    loaded = load_config(tmp_path / "smelt.yml")
-    ctx = project_context(loaded)
 
-    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
-
-    instructions = {entry.code: entry.instruction for entry in guide.entries}
-    assert instructions["layout/forbidden-docstring"] == instruction
+    guide = instructions(tmp_path, "app/orders.py")
+    assert guide["layout/forbidden-docstring"] == instruction
 
 
 READ_AT_RUNTIME = "; docstrings read at runtime stay: the docstring of a class deriving from or a function decorated with "
@@ -615,13 +609,8 @@ def test_the_guide_names_the_readers_that_keep_docstrings(
         {"app/orders.py": "x = 1\n"},
         config=CONFIG + f"style: {{docstrings: forbid, {readers}}}\n",
     )
-    loaded = load_config(tmp_path / "smelt.yml")
-    ctx = project_context(loaded)
 
-    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
-
-    instructions = {entry.code: entry.instruction for entry in guide.entries}
-    assert instructions["layout/forbidden-docstring"] == (
+    assert instructions(tmp_path, "app/orders.py")["layout/forbidden-docstring"] == (
         "Write no class or function docstrings; say it in names, types and tests"
         + suffix
     )
@@ -642,24 +631,14 @@ def test_the_guide_follows_a_package_override_of_the_attribute_readers(
         {"app/orders.py": "x = 1\n", "app/api/__init__.py": ""},
         config=config,
     )
-    loaded = load_config(tmp_path / "smelt.yml")
-    ctx = project_context(loaded)
 
-    instructions = {
-        path: {
-            entry.code: entry.instruction
-            for entry in build_guide(
-                ctx, resolve_guide_target(ctx, path), loaded
-            ).entries
-        }["layout/forbidden-docstring"]
+    orders, api = (
+        instructions(tmp_path, path)["layout/forbidden-docstring"]
         for path in ("app/orders.py", "app/api/__init__.py")
-    }
-
-    assert (
-        "attribute docstrings of a class deriving from pydantic.BaseModel"
-        in (instructions["app/orders.py"])
     )
-    assert "attribute docstrings" not in instructions["app/api/__init__.py"]
+
+    assert "attribute docstrings of a class deriving from pydantic.BaseModel" in orders
+    assert "attribute docstrings" not in api
 
 
 @pytest.mark.parametrize("option", ["docstring_readers", "attribute_docstring_readers"])

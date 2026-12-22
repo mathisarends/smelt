@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from smelt.engine.briefing import build_briefing, resolve_target
+from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
+from smelt.engine.targets import resolve_target
 
 if TYPE_CHECKING:
     from smelt.engine.check import CheckOutcome

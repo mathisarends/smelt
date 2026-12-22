@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class PreferProjectBaseClass(Rule):
@@ -55,12 +53,3 @@ class PreferProjectBaseClass(Rule):
         ),
         config=("style.bases", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "bases")
-        if contract is None or not contract.spec.bases:
-            return None
-        return "; ".join(
-            f"Inherit {project} instead of {outside}"
-            for outside, project in sorted(contract.spec.bases.items())
-        )

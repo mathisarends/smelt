@@ -1,11 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
-from smelt.config.models import POLICY_DEFAULTS
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-from smelt.rules.common import readable_list
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ModuleNameConvention(Rule):
@@ -26,20 +22,6 @@ class ModuleNameConvention(Rule):
         config=("style.forbidden_names", "style.private_modules", "overrides"),
         example_language="text",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        instructions = []
-        names = ctx.config.structure.forbidden_names
-        if names:
-            instructions.append(
-                f"Never name a module or package {readable_list(names, conjunction='or')}; name it after what it does"
-            )
-        contract = ctx.contracts.policy_for(target.module, "private_modules")
-        if contract and contract.spec.private_modules == "forbid":
-            instructions.append(
-                "Name modules and packages without a leading underscore"
-            )
-        return ". ".join(instructions) or None
 
 
 class ForbiddenClassAffix(Rule):
@@ -92,18 +74,6 @@ class ForbiddenClassAffix(Rule):
         canonical="Name classes after their responsibility without a forbidden prefix or suffix",
         config=("rules", "style.forbidden_class_affixes", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "forbidden_class_affixes")
-        affixes = (
-            POLICY_DEFAULTS.forbidden_class_affixes
-            if contract is None
-            else contract.spec.forbidden_class_affixes
-        )
-        if not affixes:
-            return None
-        names = readable_list(affixes, conjunction="or")
-        return f"Name classes after their responsibility without these prefixes or suffixes: {names}"
 
 
 class DuplicateModulePrefix(Rule):
@@ -173,11 +143,6 @@ class ExcessModuleNameParts(Rule):
         config=("rules", "overrides"),
         example_language="text",
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str:
-        limit, _ = ctx.contracts.threshold(target.module, "max_module_name_parts")
-        noun = "part" if limit == 1 else "parts"
-        return f"Use at most {limit} {noun} in module filenames, counting words separated by underscores"
 
 
 class RedundantModuleName(Rule):

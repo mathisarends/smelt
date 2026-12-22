@@ -4,11 +4,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config import load_config
 from smelt.engine.check import CheckOptions
-from smelt.engine.guide import build_guide, resolve_guide_target
-from smelt.engine.native_core import project_context
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, instructions, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -374,12 +371,7 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
 
 def test_the_guide_asks_for_no_comments_under_the_policy(tmp_path: Path) -> None:
     _source(tmp_path, "x = 1\n", config=FORBID)
-    loaded = load_config(tmp_path / "smelt.yml")
-    ctx = project_context(loaded)
 
-    guide = build_guide(ctx, resolve_guide_target(ctx, "app/orders.py"), loaded)
-
-    instructions = {entry.code: entry.instruction for entry in guide.entries}
-    assert instructions["layout/forbidden-comment"] == (
+    assert instructions(tmp_path, "app/orders.py")["layout/forbidden-comment"] == (
         "Write no comments; say it in names, types and tests"
     )

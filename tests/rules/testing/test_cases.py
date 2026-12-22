@@ -5,10 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.config import load_config
-from smelt.engine.guide import build_guide, resolve_guide_target
-from smelt.engine.native_core import project_context
-from tests.helpers import violations, write_project
+from tests.helpers import instructions, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -248,12 +245,7 @@ def test_loop_guide_describes_the_enabled_review(
     tmp_path: Path, entry: str, instruction: str
 ) -> None:
     _loops(tmp_path, MONTH_LOOP, entry=entry)
-    loaded = load_config(tmp_path / "smelt.yml")
-    context = project_context(loaded)
-    target = resolve_guide_target(context, "tests/test_dates.py")
 
-    entries = build_guide(context, target, loaded).entries
-
-    assert {item.code: item.instruction for item in entries} == {
+    assert instructions(tmp_path, "tests/test_dates.py") == {
         "tests/independent-case-loop": instruction
     }

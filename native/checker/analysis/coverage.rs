@@ -50,6 +50,7 @@ impl Status {
     }
 }
 
+#[derive(Clone)]
 pub struct CoverageEntry {
     pub path: String,
     pub module: Option<String>,
@@ -141,8 +142,56 @@ impl Coverage {
         model: &ArchitectureModel<'_>,
         inputs: &CoverageInputs<'_>,
     ) -> Result<Self, String> {
+        let selected = inputs
+            .sources
+            .iter()
+            .map(|(source, parsed)| {
+                let entry = classify(source, parsed, files, model);
+                (source.path.clone(), entry)
+            })
+            .collect();
+        Self::inventory(files, inputs.project, inputs.strict, selected)
+    }
+
+    /// The entry of one selected source, which is all this reads.
+    pub fn of_source(
+        source: &SourceFile,
+        files: &FileIndex,
+        model: &ArchitectureModel<'_>,
+    ) -> Result<CoverageEntry, String> {
+        let parsed = ParsedSource::read_tolerant(source)?;
+        Ok(classify(source, &parsed, files, model))
+    }
+
+    /// The files no source root selects, without reading or classifying the others.
+    pub fn unselected(files: &FileIndex, project: &Project, strict: bool) -> Result<Self, String> {
+        let selected = files
+            .sources
+            .values()
+            .map(|source| {
+                let entry = CoverageEntry::unclassified(
+                    source.path.clone(),
+                    Some(source.module.clone()),
+                    Status::Unclassified,
+                );
+                (source.path.clone(), entry)
+            })
+            .collect();
+        let mut coverage = Self::inventory(files, project, strict, selected)?;
+        coverage
+            .entries
+            .retain(|entry| entry.status != Status::Unclassified);
+        Ok(coverage)
+    }
+
+    /// The `selected` entries, by path, and every other Python file below an import root.
+    fn inventory(
+        files: &FileIndex,
+        project: &Project,
+        strict: bool,
+        mut inventory: BTreeMap<String, CoverageEntry>,
+    ) -> Result<Self, String> {
         let _span = profile::span("coverage inventory");
-        let project = inputs.project;
         let base = paths::resolve(&files.root);
         let mut roots: HashSet<PathBuf> = project
             .source_roots
@@ -157,7 +206,7 @@ impl Coverage {
         let mut discovery_errors = Vec::new();
         let members = match member_directories(&base, true) {
             Ok(members) => members,
-            Err(error) if !inputs.strict => {
+            Err(error) if !strict => {
                 discovery_errors.push(error);
                 Vec::new()
             }
@@ -180,14 +229,6 @@ impl Coverage {
             roots.insert(real(&located));
             test_roots.extend(["tests", "test"].map(|name| real(&directory.join(name))));
         }
-        let mut inventory: BTreeMap<String, CoverageEntry> = inputs
-            .sources
-            .iter()
-            .map(|(source, parsed)| {
-                let entry = classify(source, parsed, files, model);
-                (source.path.clone(), entry)
-            })
-            .collect();
         let exclusions = project
             .exclusions
             .iter()
@@ -326,13 +367,6 @@ fn real(path: &Path) -> PathBuf {
     vfs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
-fn is_governed(info: &ModuleInfo, layers_declared: bool) -> bool {
-    info.layer.is_some()
-        || (info.feature.is_some() && !layers_declared)
-        || info.wiring
-        || matches!(info.kind, ModuleKind::Shared | ModuleKind::CompositionRoot)
-}
-
 fn classify(
     source: &SourceFile,
     parsed: &ParsedSource,
@@ -344,7 +378,7 @@ fn classify(
     let layers_declared = !model.part_for(&source.module).config.layers.is_empty();
     let status = if info
         .as_deref()
-        .is_some_and(|info| is_governed(info, layers_declared))
+        .is_some_and(|info| info.is_governed(layers_declared))
     {
         Status::Governed
     } else if source.is_package && parsed.syntax_error.is_none() && is_facade(parsed.module()) {

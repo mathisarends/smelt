@@ -51,7 +51,7 @@ COMPARISONS = {
     "base": ("--base", "base", "--format", "sarif"),
     "scoped": ("--changed", "shop", "--format", "concise"),
 }
-_FALLBACK = b"smelt trace: the Python CLI checks:"
+_FALLBACK = b"smelt trace: the Python CLI runs:"
 
 
 @pytest.fixture

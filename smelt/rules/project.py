@@ -9,9 +9,8 @@ from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.base import Integration, RuleDoc
 
 if TYPE_CHECKING:
-    from smelt.analysis.context import AnalysisContext
     from smelt.config.loader import LoadedConfig
-    from smelt.rules.base import GuideTarget, RuleContract
+    from smelt.rules.base import RuleContract
 
 
 def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
@@ -32,7 +31,6 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
             code=entry["code"],
             hint=entry["hint"],
             summary=entry["summary"],
-            layer=entry["layer"],
         )
         for entry in result["rules"]
     ]
@@ -45,12 +43,9 @@ class ProjectRule:
     default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
 
-    def __init__(
-        self, *, code: str, hint: str, summary: str, layer: str | None
-    ) -> None:
+    def __init__(self, *, code: str, hint: str, summary: str) -> None:
         self.code = code
         self.name = code
-        self.layer = layer
         self.doc = RuleDoc(
             summary=summary,
             rationale="",
@@ -67,17 +62,8 @@ class ProjectRule:
         return self.doc.summary
 
     @property
-    def before_edit(self) -> bool:
-        return self.doc.before_edit
-
-    @property
     def config(self) -> tuple[str, ...]:
         return self.doc.config
 
     def explain(self) -> RuleDoc:
         return self.doc
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        if self.layer is None or (target.info and target.info.layer == self.layer):
-            return self.doc.canonical
-        return None

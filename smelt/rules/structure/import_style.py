@@ -1,10 +1,8 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class ImportStyle(Rule):
@@ -42,17 +40,3 @@ class ImportStyle(Rule):
             "architecture.import_graph.type_checking",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.style_for(target.module)
-        policy = contract.spec.imports if contract else None
-        if policy is None:
-            return None
-        if policy.style == "absolute":
-            return "Use absolute imports for first-party modules"
-        dots = (
-            "one dot"
-            if policy.max_relative_level == 1
-            else (f"{policy.max_relative_level} dots")
-        )
-        return f"Use relative imports up to {dots} inside the package; absolute beyond"

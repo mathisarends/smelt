@@ -1,9 +1,7 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class PublicDefinitionsFirst(Rule):
@@ -54,15 +52,3 @@ class PublicDefinitionsFirst(Rule):
         ),
         config=("rules", "style.ordering", "overrides", "project.python_version"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        policy = ctx.contracts.ordering_brief(target.module or None)
-        if policy is None:
-            return self.doc.canonical
-        module = list(policy["module"])
-        if policy["constants_first"]:
-            module.insert(module.index("public"), "uppercase literal constants")
-        return (
-            f"Order modules as {', '.join(module)}; "
-            f"classes as {', '.join(policy['class'])}"
-        )

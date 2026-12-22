@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import textwrap
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from smelt.config import load_config
 from smelt.engine.check import CheckOptions, CheckOutcome, run_check
+from smelt.engine.guide import write_guide
 from smelt.engine.migration import RuleEnablement, enable_rules
 
 if TYPE_CHECKING:
@@ -166,3 +168,14 @@ MEMBER_BOUNDARIES = {
     "packages/core/src/core/__init__.py": "",
     "packages/core/src/core/model.py": "class Order: pass\n",
 }
+
+
+def guide(root: Path, target: str) -> dict[str, Any]:
+    loaded = load_config(root / "smelt.yml")
+    text = write_guide(loaded, root, [target], full=True, as_json=True)
+    document: dict[str, Any] = json.loads(text)
+    return document
+
+
+def instructions(root: Path, target: str) -> dict[str, str]:
+    return {rule["rule"]: rule["instruction"] for rule in guide(root, target)["rules"]}

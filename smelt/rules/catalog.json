@@ -251,7 +251,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Follow the package's re-export convention in __init__.py",
     "activation": {
       "description": "style or a package override sets reexports to all or alias.",
       "option": "reexports",
@@ -409,7 +409,7 @@
       "architecture.import_graph.type_checking"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Import only from layers this layer may depend on; reach other layers through a port wired in the composition root",
     "activation": {
       "description": "architecture.layers defines layer dependencies.",
       "option": null,
@@ -489,7 +489,7 @@
       "architecture.import_graph.type_checking"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Keep shared and central modules independent of feature modules",
     "activation": {
       "description": "architecture.shared or a layer module binding declares shared/central modules.",
       "option": null,
@@ -590,7 +590,7 @@
       "architecture.layers.<layer>.modules"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Place feature code inside one of the declared layers",
     "activation": null
   },
   {
@@ -682,7 +682,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Limit switches between and/or operators along each path in a condition",
     "activation": null
   },
   {
@@ -704,7 +704,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep conditions within the term limit by naming separate decisions",
     "activation": null
   },
   {
@@ -726,7 +726,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep comprehensions to the configured number of for/if steps; write a loop otherwise",
     "activation": null
   },
   {
@@ -748,7 +748,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep constructor decisions within the limit; move normalization into a named function",
     "activation": null
   },
   {
@@ -770,7 +770,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep explicit constructor parameter counts within the configured limit",
     "activation": null
   },
   {
@@ -795,7 +795,7 @@
       "architecture.import_graph.type_checking"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep project imports per module within the limit; split modules by responsibility",
     "activation": {
       "description": "style or a package override sets module_import_exemptions.",
       "option": "module_import_exemptions",
@@ -821,7 +821,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Keep positional parameters within the package limit; make the rest keyword-only with *",
     "activation": null
   },
   {
@@ -843,7 +843,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep private definitions per module within the limit; split cohesive groups out",
     "activation": null
   },
   {
@@ -1466,7 +1466,7 @@
       "project.python_version"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Dispatch on the type of one subject with match/case instead of an isinstance chain",
     "activation": {
       "description": "style or a package override sets type_dispatch.style to match.",
       "option": "type_dispatch",
@@ -1559,7 +1559,7 @@
       "project.python_version"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Put public definitions before private ones, in the configured section order",
     "activation": null
   },
   {
@@ -1604,7 +1604,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Keep module filenames within the configured part limit",
     "activation": null
   },
   {
@@ -1654,7 +1654,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Write no comments; say it in names, types and tests",
     "activation": {
       "description": "style or a package override sets comments to forbid.",
       "option": "comments",
@@ -1683,7 +1683,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Write docstrings only on interfaces: Protocols and abstract methods",
     "activation": {
       "description": "style or a package override sets docstrings to interfaces or forbid.",
       "option": "docstrings",
@@ -1710,7 +1710,7 @@
       "architecture.import_graph.type_checking"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Follow the package's relative/absolute import style",
     "activation": {
       "description": "style or a package override sets imports.",
       "option": "imports",
@@ -1824,7 +1824,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Follow the package's module docstring convention",
     "activation": {
       "description": "style or a package override sets module_docstrings to require or forbid.",
       "option": "module_docstrings",
@@ -1850,7 +1850,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Bind the module logger to the configured module_logger_name",
     "activation": {
       "description": "style or a package override sets module_logger_name.",
       "option": "module_logger_name",
@@ -1877,7 +1877,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Follow the module and package naming policy",
     "activation": {
       "description": "style.forbidden_names lists names or a policy forbids private modules.",
       "option": null,
@@ -1948,7 +1948,7 @@
       "project.root_packages"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Use the workspace's canonical layout for top-level packages",
     "activation": {
       "description": "project.workspace is uv and project.workspace_layout selects flat or src.",
       "option": null,
@@ -2121,7 +2121,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Name fixed-field records with a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces",
     "activation": {
       "description": "style or a package override sets anonymous_dict_min_keys.",
       "option": "anonymous_dict_min_keys",
@@ -2257,7 +2257,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Name classes after their responsibility without a forbidden prefix or suffix",
     "activation": {
       "description": "style or a package override sets forbidden_class_affixes.",
       "option": "forbidden_class_affixes",
@@ -2304,7 +2304,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Set the dataclass options the package requires",
     "activation": {
       "description": "style or a package override sets dataclass_options, including [].",
       "option": "dataclass_options",
@@ -2419,7 +2419,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Raise the project's exception hierarchy instead of builtin exceptions",
     "activation": {
       "description": "style or a package override sets errors, including {}.",
       "option": "errors",
@@ -2468,7 +2468,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Inherit the project base class instead of the configured outside base",
     "activation": {
       "description": "style or a package override sets bases, including {}.",
       "option": "bases",
@@ -2587,7 +2587,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Follow the package's StrEnum value convention (explicit strings or auto())",
     "activation": {
       "description": "style or a package override sets str_enum_values.",
       "option": "str_enum_values",
@@ -2870,7 +2870,7 @@
       "tests.quality_exclude"
     ],
     "before_edit": true,
-    "instruction": null,
+    "instruction": "Keep patches per test within the limit; inject fakes instead",
     "activation": {
       "description": "The tests/excess-patches entry sets max, including zero.",
       "option": null,
@@ -2950,7 +2950,7 @@
       "tests.quality_exclude"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Use pytest.mark.parametrize instead of looping over independent cases",
     "activation": {
       "description": "rules.tests/independent-case-loop.exception_loops is true.",
       "option": null,
@@ -3056,7 +3056,7 @@
       "tests.quality_exclude"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Name container cases with pytest.param(..., id=...) so a failure identifies the scenario",
     "activation": {
       "description": "rules.tests/missing-case-id.max_string_length sets the limit for single-column text or bytes.",
       "option": null,
@@ -3201,7 +3201,7 @@
       "tests.assertion_helpers"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep one scenario per parametrized test and pass expectations as parameters",
     "activation": {
       "description": "rules.tests/parameter-dependent-branch.expected_values configures conditional expectations.",
       "option": null,
@@ -3347,7 +3347,7 @@
       "tests.quality_exclude"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Bound every wait in tests with a timeout",
     "activation": {
       "description": "rules.tests/unbounded-wait.polling_loops is true.",
       "option": null,
@@ -3462,7 +3462,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Follow the package's from __future__ import annotations policy",
     "activation": {
       "description": "style or a package override sets future_annotations to forbid or when-needed.",
       "option": "future_annotations",
@@ -3625,7 +3625,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Drop from __future__ import annotations when no annotation needs postponing",
     "activation": {
       "description": "style or a package override sets future_annotations to when-needed.",
       "option": "future_annotations",
@@ -3731,7 +3731,7 @@
       "project.test_roots"
     ],
     "before_edit": false,
-    "instruction": null,
+    "instruction": "Keep implementation details private even when tests use them",
     "activation": {
       "description": "style or a package override sets public_attribute_boundary.",
       "option": "public_attribute_boundary",

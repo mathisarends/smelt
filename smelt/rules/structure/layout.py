@@ -1,8 +1,6 @@
-from __future__ import annotations
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
+from smelt.rules.base import Rule, RuleDoc
 
 
 class UnknownLayer(Rule):
@@ -35,12 +33,6 @@ class UnknownLayer(Rule):
             "architecture.layers.<layer>.modules",
         ),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        info = target.info
-        if info is None:
-            return self.doc.canonical if ctx.model.has_features else None
-        return self.doc.canonical if info.feature is not None else None
 
 
 class UnclassifiedModule(Rule):

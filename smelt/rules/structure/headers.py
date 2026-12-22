@@ -1,19 +1,8 @@
-from __future__ import annotations
-
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-from smelt.analysis.context import AnalysisContext, Index
+from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.activation import POLICIES
-from smelt.rules.base import GuideTarget, Rule, RuleDoc
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
-    from smelt.analysis.contracts import ResolvedContract
-    from smelt.analysis.python_version import PythonTarget
+from smelt.rules.base import Rule, RuleDoc
 
 
 class MisplacedModuleLogger(Rule):
@@ -110,13 +99,6 @@ class ModuleLoggerNameConvention(Rule):
         subject="{name} instead of {module_logger_name}",
     )
 
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "module_logger_name")
-        name = contract.spec.module_logger_name if contract else None
-        if name is None:
-            return None
-        return f"Name the module logger {name}: {name} = logging.getLogger(__name__)"
-
 
 class ModuleDocstringConvention(Rule):
     activation = POLICIES["layout/module-docstring-convention"]
@@ -147,15 +129,6 @@ class ModuleDocstringConvention(Rule):
         config=("style.module_docstrings", "overrides"),
     )
 
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        contract = ctx.contracts.policy_for(target.module, "module_docstrings")
-        mode = contract.spec.module_docstrings if contract else None
-        if mode == "require":
-            return "Start every module with a docstring that states its purpose"
-        if mode == "forbid":
-            return "Do not write module docstrings"
-        return None
-
 
 class ForbiddenFutureAnnotations(Rule):
     activation = POLICIES["typing/forbidden-future-annotations"]
@@ -173,12 +146,6 @@ class ForbiddenFutureAnnotations(Rule):
         canonical="Follow the package's from __future__ import annotations policy",
         config=("style.future_annotations", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        policy = _future_policy(ctx, target.module, target.absolute(ctx.root))
-        if policy is None or not policy.prohibited:
-            return None
-        return "Never write from __future__ import annotations"
 
 
 class RedundantFutureAnnotations(Rule):
@@ -200,33 +167,3 @@ class RedundantFutureAnnotations(Rule):
         ),
         config=("style.future_annotations", "overrides"),
     )
-
-    def guide(self, ctx: AnalysisContext, target: GuideTarget) -> str | None:
-        policy = _future_policy(ctx, target.module, target.absolute(ctx.root))
-        if policy is None or policy.prohibited:
-            return None
-        return (
-            "Write from __future__ import annotations only when an annotation "
-            "needs postponing"
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class _FuturePolicy:
-    contract: ResolvedContract
-    python: PythonTarget
-    prohibited: bool
-
-
-def _future_policy(
-    ctx: AnalysisContext, module: str, path: Path | None
-) -> _FuturePolicy | None:
-    contract = ctx.contracts.policy_for(module, "future_annotations")
-    if contract is None:
-        return None
-    mode = contract.spec.future_annotations
-    if mode not in {"forbid", "when-needed"}:
-        return None
-    python = ctx.python_targets.for_path(path)
-    prohibited = mode == "forbid" or python.deferred_annotations
-    return _FuturePolicy(contract, python, prohibited=prohibited)
