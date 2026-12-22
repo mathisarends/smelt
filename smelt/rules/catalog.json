@@ -1359,6 +1359,28 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.broad_suppress:ForbiddenBroadSuppress",
+    "code": "idioms/forbidden-broad-suppress",
+    "name": "idioms/forbidden-broad-suppress",
+    "category": "idioms",
+    "default_severity": "warning",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "contextlib.suppress receives Exception or BaseException.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Suppress only named, expected exceptions, never Exception or BaseException",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.inline_dict_lookup:InlineDictLookup",
     "code": "idioms/inline-dict-lookup",
     "name": "idioms/inline-dict-lookup",

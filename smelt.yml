@@ -215,6 +215,7 @@ rules:
   # Prefer explicit control flow and avoid redundant expressions.
   idioms/bundled-instance-assignment: error
   idioms/conditional-dict-unpacking: error
+  idioms/forbidden-broad-suppress: error
   idioms/inline-dict-lookup: hint
   idioms/duplicate-narrowing-assert: warning
   idioms/fallback-on-falsy-value: error
