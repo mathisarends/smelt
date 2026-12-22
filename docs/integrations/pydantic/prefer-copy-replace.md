@@ -1,0 +1,41 @@
+# pydantic/prefer-copy-replace
+
+model_copy(update={...}) names the changed fields as strings in a dictionary.
+
+- **Category:** pydantic
+- **Activation:** explicit — Enable by rule setting or --select.
+- **Severity when active:** hint
+- **Automatic fix:** some findings carry a fix
+- **Guide:** Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...})
+
+## Why
+
+A type checker sees only a dictionary, and Pydantic does not validate the update. A misspelled field or a value of the wrong type goes unnoticed. From Python 3.13 on, copy.replace(model, field=value) makes the same copy, and a type checker can compare the keywords with the fields of the model. The rule reports x.model_copy(update={...}) when the dictionary is written in the call and every key is a string that can be a keyword. It needs a declared minimum of Python 3.13 or newer. Calls with deep, a computed key, ** or a dictionary that is built elsewhere stay quiet, and so does super().model_copy(...). Tests are not checked. The rule recognizes the method by its name and does not check that the object is a Pydantic model.
+
+## Bad
+
+```python
+def rename(order: Order, title: str) -> Order:
+    return order.model_copy(update={"title": title})
+```
+
+## Good
+
+```python
+import copy
+
+def rename(order: Order, title: str) -> Order:
+    return copy.replace(order, title=title)
+```
+
+## How to fix
+
+Call copy.replace with the model and the changed fields as keywords. This needs Pydantic 2.10 or newer. copy.replace calls model_copy, so the new values are still not validated at run time; build a new model when they come from outside. check --fix --unsafe-fixes rewrites the call and adds the import. The rewrite is unsafe because another class with a model_copy method may not support copy.replace. Enable rules: {pydantic/prefer-copy-replace: hint}, or select pydantic/prefer-copy-replace.
+
+## Config
+
+- `rules`
+- `overrides`
+- `project.python_version`
+
+Explain it in the terminal with `smelt explain pydantic/prefer-copy-replace`.

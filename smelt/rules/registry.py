@@ -211,6 +211,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.exclusive_flags:MutuallyExclusiveBooleanParameters",
     "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
     "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
+    "smelt.rules.integrations.pydantic.copies:PreferCopyReplace",
     "smelt.rules.integrations.pydantic.environment_reads:PreferSettings",
     "smelt.rules.integrations.pydantic.settings:SecretSettingsField",
     "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",

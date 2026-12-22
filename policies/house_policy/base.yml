@@ -152,6 +152,7 @@ rules:
   fastapi/redundant-router-name: error
   pydantic/forbidden-settings-default: error
   pydantic/mutable-field-in-frozen-model: error
+  pydantic/prefer-copy-replace: error
   pydantic/prefer-model: error
   pydantic/prefer-secret-type: error
   pydantic/type-adapter-naming-convention: error

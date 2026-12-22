@@ -2678,6 +2678,33 @@
     ]
   },
   {
+    "target": "smelt.rules.integrations.pydantic.copies:PreferCopyReplace",
+    "code": "pydantic/prefer-copy-replace",
+    "name": "pydantic/prefer-copy-replace",
+    "category": "pydantic",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "sometimes",
+    "summary": "model_copy(update={...}) names the changed fields as strings in a dictionary.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...})",
+    "activation": null,
+    "integration": "pydantic",
+    "import_roots": [
+      "pydantic"
+    ]
+  },
+  {
     "target": "smelt.rules.integrations.pydantic.models:PreferPydanticModel",
     "code": "pydantic/prefer-model",
     "name": "pydantic/prefer-model",

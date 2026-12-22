@@ -7,6 +7,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [pydantic/prefer-copy-replace](docs/integrations/pydantic/prefer-copy-replace.md)
+  reports `model.model_copy(update={"field": value})` in projects that require
+  Python 3.13 or newer. `copy.replace(model, field=value)` makes the same copy,
+  and a type checker can check the field names and values.
+  `smelt check --fix --unsafe-fixes` rewrites the call and adds the import. The
+  replacement needs Pydantic 2.10 or newer.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `pydantic/prefer-copy-replace` as an error.
+
 ## [0.33.0] - 2026-12-22
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-032-to-033). Entries
