@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 from smelt.model import ModuleKind
 
@@ -54,7 +54,7 @@ class CoverageIndex:
     discovery_errors: tuple[str, ...] = ()
 
     @classmethod
-    def from_report(cls, coverage: Mapping[str, Any]) -> CoverageIndex:
+    def from_report(cls, coverage: Mapping[str, Any]) -> Self:
         return cls(
             tuple(
                 CoverageEntry(

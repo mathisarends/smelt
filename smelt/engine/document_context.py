@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
@@ -21,7 +21,7 @@ class DocumentContext:
     instruction_limit: int | None
 
     @classmethod
-    def for_path(cls, ctx: AnalysisContext, path: str) -> DocumentContext | None:
+    def for_path(cls, ctx: AnalysisContext, path: str) -> Self | None:
         raw = ctx.files.document_briefs.get(path)
         if raw is None:
             return None

@@ -3,7 +3,7 @@ from __future__ import annotations
 import fnmatch
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from smelt.config.source import SourceStore
 from smelt.engine.changes import read_blobs
@@ -31,7 +31,7 @@ class GitSourceStore(SourceStore):
         self._children = _directory_children(repository, self._files)
 
     @classmethod
-    def from_index(cls, index: GitIndex) -> GitSourceStore:
+    def from_index(cls, index: GitIndex) -> Self:
         return cls(index.repository, index.blobs, yaml_paths=index.yaml_paths)
 
     def resolve(self, path: Path) -> Path:

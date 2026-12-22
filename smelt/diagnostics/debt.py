@@ -5,7 +5,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Self
 
 from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 
@@ -168,7 +168,7 @@ class Debt:
     entries: list[DebtEntry]
 
     @classmethod
-    def load(cls, path: Path, *, store: SourceStore | None = None) -> Debt:
+    def load(cls, path: Path, *, store: SourceStore | None = None) -> Self:
         store = store or SourceStore()
         if not store.is_file(path):
             return cls([])
@@ -209,7 +209,7 @@ class Debt:
     @classmethod
     def from_violations(
         cls, violations: Iterable[Violation], snippet: Callable[[Violation], str]
-    ) -> Debt:
+    ) -> Self:
         entries = [
             DebtEntry(key, v.code, v.path, v.message, _scope(v))
             for v in violations

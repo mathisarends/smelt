@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from smelt.config.architecture import LayerBinding
 from smelt.config.patterns import module_matches, module_prefixes
@@ -65,7 +65,7 @@ class ArchitectureModel:
         packages: Iterable[str],
         *,
         scope: Iterable[str] | None = None,
-    ) -> ArchitectureModel:
+    ) -> Self:
         package_set = frozenset(packages)
         scoped = None if scope is None else tuple(scope)
         classifier = _Classifier(config, package_set, scoped)
@@ -81,9 +81,7 @@ class ArchitectureModel:
         return cls(config, infos, package_set, dict(sorted(features.items())), scoped)
 
     @classmethod
-    def combine(
-        cls, config: SmeltConfig, parts: tuple[ArchitectureModel, ...]
-    ) -> ArchitectureModel:
+    def combine(cls, config: SmeltConfig, parts: tuple[ArchitectureModel, ...]) -> Self:
         modules: dict[str, ModuleInfo] = {}
         features: dict[str, FeatureInfo] = {}
         for part in parts:
