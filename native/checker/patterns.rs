@@ -38,6 +38,17 @@ impl PathPattern {
             .map_err(|error| error.to_string())
     }
 
+    /// Whether `pattern` can match a file below `directory`, judged by its segments
+    /// before the first wildcard.
+    pub fn reaches(pattern: &str, directory: &str) -> bool {
+        pattern
+            .trim_matches('/')
+            .split('/')
+            .take_while(|segment| !segment.contains(['*', '?']))
+            .zip(directory.split('/'))
+            .all(|(left, right)| left == right)
+    }
+
     pub fn matches(&self, path: &str) -> bool {
         self.0.is_match(path)
     }
@@ -66,6 +77,12 @@ impl ModulePattern {
         Regex::new(&expression)
             .map(Self)
             .map_err(|error| error.to_string())
+    }
+
+    /// Whether `pattern` can match a module of the top-level `package`.
+    pub fn reaches(pattern: &str, package: &str) -> Result<bool, String> {
+        let top = pattern.split('.').next().unwrap_or(pattern);
+        Ok(Self::new(top)?.matches(package))
     }
 
     pub fn matches(&self, module: &str) -> bool {

@@ -1,8 +1,10 @@
 //! The scoped `ignore` entries of `smelt.yml`: the findings they hide, and the entries that hide none.
 use super::STRICT_COVERAGE;
 use super::config::{IgnoreEntry, Request};
+use super::coverage_report::OmittedMember;
 use super::patterns::{ModulePattern, PathPattern};
 use super::rule_policy::rules_with_policy;
+use super::rules::reads_one_file;
 use super::settings::{CatalogRule, Settings};
 use super::violation::Violation;
 use serde_json::{Value, json};
@@ -10,22 +12,47 @@ use std::collections::{BTreeSet, HashSet};
 use std::iter::once;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-/// The rules of a run, which decide the entries it may call unused.
-pub struct RuleRun<'a> {
+/// What a run checked, which decides the entries it may call unused.
+pub struct CheckedScope<'a> {
     /// The rules a full run with this configuration executes.
     pub enabled: HashSet<&'a str>,
     /// The rules this run executed.
     pub executed: HashSet<&'a str>,
+    /// The workspace members with files the run does not know.
+    pub omitted: &'a [OmittedMember],
 }
 
-impl RuleRun<'_> {
+impl CheckedScope<'_> {
     /// Whether the run executed every enabled rule that decides if `entry` is in use.
-    fn decides(&self, entry: &IgnoreRule<'_>) -> bool {
+    fn ran_rules_of(&self, entry: &IgnoreRule<'_>) -> bool {
         entry
             .codes
             .iter()
             .flat_map(|code| once(code.as_str()).chain(companions(code)))
             .all(|code| !self.enabled.contains(code) || self.executed.contains(code))
+    }
+
+    /// Whether the run knows every file that decides if `entry` is in use.
+    ///
+    /// An omitted member matters to an entry that can match its files, and to every
+    /// rule that also reads other modules, such as those that import the file.
+    fn knows_files_of(&self, entry: &IgnoreRule<'_>) -> Result<bool, String> {
+        if self.omitted.is_empty() {
+            return Ok(true);
+        }
+        let reads_others = entry
+            .codes
+            .iter()
+            .any(|code| self.enabled.contains(code.as_str()) && !reads_one_file(code));
+        if reads_others {
+            return Ok(false);
+        }
+        for member in self.omitted {
+            if member.is_reached_by(entry.entry)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 }
 
@@ -41,6 +68,19 @@ fn companions(code: &str) -> Vec<&'static str> {
         "meta/missing-rule-policy" => rules_with_policy().collect(),
         _ => Vec::new(),
     }
+}
+
+/// What the entries of a run hid.
+#[derive(Default)]
+pub struct IgnoreUsage {
+    /// How many findings the entries hid.
+    pub ignored: usize,
+    /// Each entry with its count, for the coverage report.
+    pub entries: Vec<Value>,
+    /// The keys of the entries that hid nothing, but an omitted member may need them.
+    pub unjudged: Vec<String>,
+    /// A meta/unused-suppression finding per entry that hid nothing.
+    pub unused: Vec<Violation>,
 }
 
 pub struct Ignores<'a> {
@@ -120,33 +160,34 @@ impl<'a> Ignores<'a> {
             .is_some()
     }
 
-    /// How many findings the entries hid, each entry's count for the coverage
-    /// report, and an unused-suppression finding per entry that hid nothing.
+    /// What each entry hid, and the entries that hid nothing.
     ///
-    /// An entry is judged only when `unused` is set, which a scoped run never
-    /// does, and when `run` executed every rule that decides whether it is in use.
+    /// An entry is judged only when `unused` is set, which a scoped run never does,
+    /// and when `scope` holds every rule and file that decides whether it is in use.
     pub fn usage(
         &self,
         request: &Request,
-        run: &RuleRun<'_>,
+        scope: &CheckedScope<'_>,
         unused: Option<(&CatalogRule, &str)>,
-    ) -> (usize, Vec<Value>, Vec<Violation>) {
-        let mut total = 0;
-        let mut usage = Vec::with_capacity(self.entries.len());
-        let mut found = Vec::new();
+    ) -> Result<IgnoreUsage, String> {
+        let mut usage = IgnoreUsage::default();
         for rule in &self.entries {
             let entry = rule.entry;
             let hidden = rule.hidden.load(Ordering::Relaxed);
-            total += hidden;
+            usage.ignored += hidden;
             let source = request.policy_source(&entry.key);
-            usage.push(json!({
+            usage.entries.push(json!({
                 "key": entry.key, "source": source, "rule": entry.rule,
                 "modules": entry.modules, "paths": entry.paths, "reason": entry.reason,
                 "ignored": hidden,
             }));
             let used = hidden > 0 || rule.excluded.load(Ordering::Relaxed);
-            if let Some((meta, severity)) = unused.filter(|_| !used && run.decides(rule)) {
-                found.push(Violation {
+            if let Some((meta, severity)) = unused.filter(|_| !used && scope.ran_rules_of(rule)) {
+                if !scope.knows_files_of(rule)? {
+                    usage.unjudged.push(entry.key.clone());
+                    continue;
+                }
+                usage.unused.push(Violation {
                     code: meta.code.clone(),
                     rule: meta.name.clone(),
                     category: meta.category.clone(),
@@ -181,6 +222,6 @@ impl<'a> Ignores<'a> {
                 });
             }
         }
-        (total, usage, found)
+        Ok(usage)
     }
 }
