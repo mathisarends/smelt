@@ -7,15 +7,21 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
+See the [upgrade guide](docs/upgrading.md#upgrade-from-032-to-033). Entries
+marked **Compatibility** can change findings.
+
 - New opt-in [`tests/forbidden-test-import`](docs/rules/tests/forbidden-test-import.md)
-  reports a test or `conftest.py` that imports another test module. The House
-  Policy enables it as an error. Move shared fixtures to a common `conftest.py`
-  and helpers or fakes to a test support module.
-- **Compatibility:** The [House Policy](policies/README.md) reports six more
+  reports a test or `conftest.py` that imports another test module. Move shared
+  fixtures to a common `conftest.py` and helpers or fakes to a test support
+  module.
+- **Compatibility:** The [House Policy](policies/README.md) reports eight more
   rules as errors: `layout/duplicate-module-prefix`,
   `layout/excess-module-name-parts`, `modeling/duplicate-str-enum`,
   `modeling/mutually-exclusive-boolean-parameters`,
-  `typing/duplicate-annotated-type` and `pydantic/mutable-field-in-frozen-model`.
+  `pydantic/mutable-field-in-frozen-model`, `tests/forbidden-test-import`,
+  `typing/duplicate-annotated-type` and `typing/prefer-self-return`.
   Projects that extend it can remove their own entries for these rules.
 - **Compatibility:** `modeling/mutable-field-in-frozen-dataclass` and
   `pydantic/mutable-field-in-frozen-model` now report a built-in `list`, `dict`
@@ -56,8 +62,6 @@ current configuration and complete rule contracts, see the [README](README.md),
   the class as the return type. It also covers unions with `None`, generic
   classes with their own type parameters and `@final` classes.
   `smelt check --fix --unsafe-fixes` writes `Self` and adds the import.
-- **Compatibility:** The [House Policy](policies/README.md) reports
-  `typing/prefer-self-return` as an error.
 - **Compatibility:** [pydantic/prefer-secret-type](docs/integrations/pydantic/prefer-secret-type.md)
   also recognizes `secret_key`, `app_key`, `client_key` and `encryption_key`,
   alone or after a prefix such as `bridge_app_key`. A settings field with such a
@@ -2757,7 +2761,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/mathisarends/smelt/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/mathisarends/smelt/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/mathisarends/smelt/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/mathisarends/smelt/compare/v0.29.0...v0.30.0
