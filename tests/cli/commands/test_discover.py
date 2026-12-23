@@ -519,7 +519,7 @@ def _context(
 ) -> tuple[int, str, bool]:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
-    completed = subprocess.run(  # noqa: S603 -- The installed launcher under test.
+    completed = subprocess.run(
         [str(NATIVE), "context", *args],
         cwd=root,
         env={

@@ -443,7 +443,7 @@ def create(options: object | None = None):
         handle.write(
             "\nimport json\nprint(json.dumps([[create(value) for value in (0, '', [], False, None, 9)], calls]))\n"
         )
-    result = subprocess.run(  # noqa: S603 - execute only the synthetic rewritten fixture
+    result = subprocess.run(
         [sys.executable, str(script)],
         check=True,
         capture_output=True,
@@ -606,6 +606,12 @@ _EXAMPLES = {
     "typing/prefer-self-return": _Example(
         _rules(
             "typing/prefer-self-return: hint",
+            project=', python_version: "3.12"',
+        )
+    ),
+    "typing/prefer-type-statement": _Example(
+        _rules(
+            "typing/prefer-type-statement: hint",
             project=', python_version: "3.12"',
         )
     ),

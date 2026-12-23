@@ -10,6 +10,27 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `smelt context --format json` gives every rule that a declared policy enables a
   `reason`, which is `null` when the policy names none. Rules enabled by a
   feature such as `architecture.layers` left the key out.
+- New opt-in rule [typing/prefer-type-statement](docs/rules/typing/prefer-type-statement.md)
+  reports type aliases such as `Pixel = Annotated[int, Field(ge=0)]` in projects
+  that require Python 3.12 or newer. Declare them as `type Pixel = ...`.
+  `smelt check --fix --unsafe-fixes` rewrites the assignment. Pydantic then lists
+  the alias under `$defs` in JSON schemas, so compare generated schemas.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/prefer-type-statement` as an error.
+- `check --changed` and `check --staged` start Git only from an absolute `PATH`
+  directory. On Windows, the Python Git fallback could start a `git.exe` from the
+  current directory, such as one in the checked project.
+- `pydantic/prefer-copy-replace` stays quiet when a method returns the copy as
+  `Self`. ty and mypy give `copy.replace(self, ...)` the type of the class and
+  reject it as `Self`, so the fix broke code that type checked before.
+- A fix that adds an import line puts it in Ruff's default order when the import
+  block has that order, so `I001` stays quiet: `import copy` goes above
+  `import logging`, and into a section of its own above `from pydantic import
+  BaseModel`. This covers `import copy`, `from typing import Self`
+  and `from __future__ import annotations`. Imports in another order still get
+  the line at the end.
+- The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
+  dictionary had one field per line, in the layout of `ruff format`.
 
 ## [0.34.0] - 2026-12-23
 

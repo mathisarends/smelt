@@ -119,7 +119,7 @@ def test_build_{index}_keeps_the_name() -> None:
 
 def _policy(smelt: Path) -> tuple[int, str]:
     """Use one workload across the catalog and configuration format transitions."""
-    output = subprocess.check_output([str(smelt), "config", "schema"])  # noqa: S603
+    output = subprocess.check_output([str(smelt), "config", "schema"])
     schema = json.loads(output)
     # The corpus is written in the oldest format the checker still reads.
     if reference := schema["properties"]["version"].get("$ref"):
@@ -235,7 +235,7 @@ def write_parameter_groups(root: Path, *, version: int) -> None:
 
 
 def verify_parameter_groups(smelt: Path, root: Path) -> None:
-    output = subprocess.check_output(  # noqa: S603 - the installation under measurement
+    output = subprocess.check_output(
         [
             str(smelt),
             "check",
@@ -263,7 +263,7 @@ def run_command(
 ) -> tuple[float, str]:
     """The seconds one command took, and its stderr."""
     start = time.perf_counter()
-    completed = subprocess.run(  # noqa: S603 - the installation under measurement
+    completed = subprocess.run(
         [str(smelt), *args],
         cwd=cwd,
         env=env,

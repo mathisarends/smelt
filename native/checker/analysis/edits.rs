@@ -1,5 +1,6 @@
 //! Source edits that rule fixes share: lines, name uses and imports.
 use super::dump::joined_constants;
+use super::import_blocks::sorted_place;
 use crate::checker::source::{ParsedSource, SourceText};
 use regex::Regex;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -265,12 +266,8 @@ pub fn add_from_import(parsed: &ParsedSource, target: &str, name: &str) -> Value
             .find(|import| import.names.iter().all(|alias| alias.asname.is_none()));
         return add_name(text, plain.unwrap_or(first), name);
     }
-    let offset = if target == "__future__" {
-        future_insertion(parsed)
-    } else {
-        import_insertion(parsed)
-    };
-    insert_import(text, offset, &format!("from {target} import {name}"))
+    let statement = format!("from {target} import {name}");
+    insert_import(parsed, target, &statement)
 }
 
 /// The statement as an absolute `from target import ...` that lists its names.
@@ -342,23 +339,53 @@ fn import_order(name: &str) -> (u8, String, &str) {
     (kind, name.to_lowercase(), name)
 }
 
-/// Add `statement`, such as `import copy`, after the module-level imports.
-pub fn import_line(parsed: &ParsedSource, statement: &str) -> Value {
-    insert_import(&parsed.text, import_insertion(parsed), statement)
+/// Add `import module` to the module-level imports.
+pub fn add_import(parsed: &ParsedSource, module: &str) -> Value {
+    insert_import(parsed, module, &format!("import {module}"))
 }
 
-fn insert_import(text: &SourceText, offset: usize, statement: &str) -> Value {
-    let following = text.text[offset..].split('\n').next().unwrap_or_default();
-    // A blank line separates the new import from code that follows directly.
-    let gap = if !python_strip(following).is_empty()
-        && !following.starts_with("import ")
-        && !following.starts_with("from ")
-    {
-        "\n"
+/// Add the whole line `statement`, which imports `module` or names from it.
+///
+/// It goes to its place when the imports are sorted like Ruff's `I001`, else after them.
+fn insert_import(parsed: &ParsedSource, module: &str, statement: &str) -> Value {
+    let text = &parsed.text;
+    if let Some(place) = sorted_place(parsed, module, statement.starts_with("from ")) {
+        let before = if place.blank_before { "\n" } else { "" };
+        let after = if place.blank_after {
+            "\n"
+        } else {
+            gap_after(parsed, place.offset)
+        };
+        return text.insert_line(place.offset, &format!("{before}{statement}{after}"));
+    }
+    let offset = if module == "__future__" {
+        future_insertion(parsed)
     } else {
-        ""
+        import_insertion(parsed)
     };
+    let gap = gap_after(parsed, offset);
     text.insert_line(offset, &format!("{statement}{gap}"))
+}
+
+/// The blank lines between a new import at `offset` and code that follows directly.
+fn gap_after(parsed: &ParsedSource, offset: usize) -> &'static str {
+    let rest = &parsed.text.text[offset..];
+    let following = rest.split('\n').next().unwrap_or_default();
+    if python_strip(following).is_empty()
+        || following.starts_with("import ")
+        || following.starts_with("from ")
+    {
+        return "";
+    }
+    let next = parsed
+        .module()
+        .body
+        .iter()
+        .find(|item| usize::from(item.start()) >= offset);
+    match next {
+        Some(Stmt::FunctionDef(_) | Stmt::ClassDef(_)) => "\n\n",
+        _ => "\n",
+    }
 }
 
 /// Drop `aliases`, or the whole statement when none remain.

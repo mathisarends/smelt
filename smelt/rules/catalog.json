@@ -2720,7 +2720,7 @@
       "project.python_version"
     ],
     "before_edit": false,
-    "instruction": "Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...})",
+    "instruction": "Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...}), except for a copy that a method returns as Self",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -3705,6 +3705,29 @@
     ],
     "before_edit": false,
     "instruction": "Annotate methods that return self or cls(...) with Self, not with their own class",
+    "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.type_aliases:PreferTypeStatement",
+    "code": "typing/prefer-type-statement",
+    "name": "typing/prefer-type-statement",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "always",
+    "summary": "A type alias is a plain assignment on a Python 3.12+ target.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Declare type aliases with a type statement (type Pixel = Annotated[...])",
     "activation": null
   },
   {

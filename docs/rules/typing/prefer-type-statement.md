@@ -1,0 +1,47 @@
+# typing/prefer-type-statement
+
+A type alias is a plain assignment on a Python 3.12+ target.
+
+- **Category:** typing
+- **Activation:** explicit — Enable by rule setting or --select.
+- **Severity when active:** hint
+- **Automatic fix:** every finding carries a fix
+- **Guide:** Declare type aliases with a type statement (type Pixel = Annotated[...])
+
+## Why
+
+Pixel = Annotated[int, ...] looks like any other module variable. type Pixel = Annotated[int, ...] says that the name is a type, and the value can refer to classes defined further down. This opt-in rule reports a single, unconditional module-level assignment whose value can only be a type: Annotated[...], Callable[...], Literal[...], Optional[...] or Union[...], and a union written with | that contains one of them or None. Imports from typing, typing_extensions and collections.abc are resolved, including aliases. Other values stay quiet because they can be ordinary objects, such as Names = list[str], Model = User or Mode = READ | WRITE. Also quiet are aliases that stop working as a type statement: Annotated metadata from Typer, and pydantic.Field with an argument that belongs to one field, such as alias or default; aliases that the same module calls, subclasses, reads attributes of or passes to isinstance, issubclass, get_args or get_origin; and generic aliases over a TypeVar. Tests are not checked. The rule uses project.python_version or the owning project's requires-python and is quiet when the minimum is below 3.12 or unknown. Ruff's UP040 reports the TypeAlias annotation but not the plain assignment.
+
+## Bad
+
+```python
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+Pixel = Annotated[int, Field(ge=0, le=100_000)]
+State = Literal["checked", "unchecked"]
+```
+
+## Good
+
+```python
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+type Pixel = Annotated[int, Field(ge=0, le=100_000)]
+type State = Literal["checked", "unchecked"]
+```
+
+## How to fix
+
+Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Pydantic validates the same values but lists the alias by name under $defs in the JSON schema, so compare generated OpenAPI and tool schemas. Keep the assignment with a reasoned suppression where a library reads annotations itself and does not resolve the alias. Enable rules: {typing/prefer-type-statement: hint}, or select typing/prefer-type-statement.
+
+## Config
+
+- `rules`
+- `overrides`
+- `project.python_version`
+
+Explain it in the terminal with `smelt explain typing/prefer-type-statement`.

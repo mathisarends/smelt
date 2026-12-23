@@ -12,6 +12,7 @@ pub mod edits;
 pub mod facade_usage;
 pub mod fastapi_routes;
 pub mod hierarchy;
+mod import_blocks;
 pub mod imports;
 pub mod installed;
 mod lazy_exports;

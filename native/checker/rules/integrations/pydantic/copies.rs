@@ -1,9 +1,12 @@
 //! pydantic/prefer-copy-replace: copies whose changed fields no type checker can check.
+use super::returned_self::returned_as_self;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, direct_import_bindings};
-use crate::checker::analysis::edits::{fix, import_line};
+use crate::checker::analysis::edits::{add_import, fix};
 use crate::checker::files::{KEYWORDS, is_identifier};
 use crate::checker::rules::{Finding, RuleInput};
+use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
+use ruff_python_ast::token::TokenKind;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall, ExprDict};
 use ruff_text_size::{Ranged, TextRange, TextSize};
@@ -24,6 +27,11 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if copies.found.is_empty() {
         return Vec::new();
     }
+    // ty and mypy give copy.replace the type of the class, which does not fit `Self`.
+    let kept = returned_as_self(input.parsed);
+    copies
+        .found
+        .retain(|copy| !kept.contains(&copy.call.range()));
     let replace = replace_function(input);
     copies
         .found
@@ -128,7 +136,7 @@ fn replace_function(input: &RuleInput<'_>) -> Option<ReplaceFunction> {
     }
     (bound.get("copy") == 0).then(|| ReplaceFunction {
         name: "copy.replace".to_owned(),
-        import: Some(import_line(input.parsed, "import copy")),
+        import: Some(add_import(input.parsed, "copy")),
     })
 }
 
@@ -173,10 +181,14 @@ fn rewrite(
     let closed = copy.update.end() - TextSize::from(1);
     let same_line = !text.text[usize::from(opened)..].starts_with(char::is_whitespace);
     let separator = if same_line { ", " } else { "," };
+    let expanded = expanded_layout(input.parsed, copy);
+    let opening = expanded
+        .as_ref()
+        .map_or_else(String::new, |layout| format!("\n{}", layout.indentation));
     let mut syntax = vec![
         (
             TextRange::new(copy.call.start(), copy.model.start()),
-            format!("{}(", replace.name),
+            format!("{}({opening}", replace.name),
         ),
         (
             TextRange::new(copy.model.end(), opened),
@@ -193,7 +205,21 @@ fn rewrite(
             format!("{}=", field.name),
         ));
     }
-    syntax.push((TextRange::new(closed, copy.call.end()), ")".to_owned()));
+    if let Some(layout) = expanded {
+        syntax.extend(
+            layout
+                .moved
+                .into_iter()
+                .map(|old| (old, layout.indentation.clone())),
+        );
+        let start = text.line_start(text.line_at(usize::from(closed)));
+        syntax.push((
+            TextRange::new(text_size(start), copy.call.end()),
+            format!("{})", layout.closing),
+        ));
+    } else {
+        syntax.push((TextRange::new(closed, copy.call.end()), ")".to_owned()));
+    }
     // The replaced ranges hold only syntax, so a hash sign starts a comment.
     if syntax
         .iter()
@@ -212,4 +238,89 @@ fn rewrite(
         "Pass the changed fields to copy.replace as keywords",
         edits,
     ))
+}
+
+/// One argument per line, as Ruff formats a call with a trailing comma.
+struct ExpandedLayout {
+    /// The indentation of each argument.
+    indentation: String,
+    /// The indentation of the closing parenthesis.
+    closing: String,
+    /// The old indentation of the lines that hold the fields.
+    moved: Vec<TextRange>,
+}
+
+/// The new layout of a dictionary that has one field per line and a trailing comma.
+///
+/// None for other layouts, which the rewrite joins as they are.
+fn expanded_layout(parsed: &ParsedSource, copy: &ModelCopy<'_>) -> Option<ExpandedLayout> {
+    let text = &parsed.text;
+    let closed = copy.update.end() - TextSize::from(1);
+    if text.segment(copy.model.range()).contains('\n') {
+        return None;
+    }
+    let before = |offset: TextSize| {
+        let offset = usize::from(offset);
+        let lead = &text.text[text.line_start(text.line_at(offset))..offset];
+        lead.trim().is_empty().then_some(lead)
+    };
+    let old = before(copy.fields.first()?.key.start())?;
+    let same = |field: &Field<'_>| before(field.key.start()) == Some(old);
+    let last = copy.fields.last()?.value.end();
+    let trailing_comma = text
+        .segment(TextRange::new(last, closed))
+        .lines()
+        .any(|line| {
+            line.split('#')
+                .next()
+                .is_some_and(|code| code.contains(','))
+        });
+    if !copy.fields.iter().all(same) || !trailing_comma {
+        return None;
+    }
+    let brace = before(closed)?;
+    let end = text.line(text.line_at(usize::from(copy.call.end())));
+    let closing = &end[..end.len() - end.trim_start().len()];
+    // `update={` has a line of its own unless both brackets close on one line.
+    let levels = if brace == closing { 1 } else { 2 };
+    let added = old.strip_prefix(closing)?;
+    let level = &added[..added.len() / levels];
+    if level.is_empty() || level.repeat(levels) != added {
+        return None;
+    }
+    let inside = TextRange::new(copy.update.start(), copy.update.end());
+    let strings: Vec<TextRange> = parsed
+        .parsed
+        .tokens()
+        .in_range(inside)
+        .iter()
+        .filter(|token| {
+            matches!(
+                token.kind(),
+                TokenKind::String | TokenKind::FStringMiddle | TokenKind::TStringMiddle
+            )
+        })
+        .map(Ranged::range)
+        .collect();
+    let first = text.line_at(usize::from(copy.update.start())) + 1;
+    let moved = (first..text.line_at(usize::from(closed)))
+        .filter(|line| text.line(*line).starts_with(old))
+        .map(|line| text_size(text.line_start(line)))
+        // The lines of a multi-line string are its value.
+        .filter(|start| {
+            !strings
+                .iter()
+                .any(|string| string.start() < *start && *start < string.end())
+        })
+        .map(|start| TextRange::at(start, TextSize::of(old)))
+        .collect();
+    Some(ExpandedLayout {
+        indentation: format!("{closing}{level}"),
+        closing: closing.to_owned(),
+        moved,
+    })
+}
+
+fn text_size(offset: usize) -> TextSize {
+    TextSize::try_from(offset).expect("the parser accepted the size of the source")
 }

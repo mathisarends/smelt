@@ -137,6 +137,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [typing/prefer-named-mapping-key](typing/prefer-named-mapping-key.md) | typing | explicit | hint |
 | [typing/prefer-narrow-string-parameter](typing/prefer-narrow-string-parameter.md) | typing | explicit | hint |
 | [typing/prefer-self-return](typing/prefer-self-return.md) | typing | explicit | hint |
+| [typing/prefer-type-statement](typing/prefer-type-statement.md) | typing | explicit | hint |
 | [typing/prefer-unquoted-annotations](typing/prefer-unquoted-annotations.md) | typing | explicit | hint |
 | [typing/redundant-future-annotations](typing/redundant-future-annotations.md) | typing | policy | hint |
 | [typing/redundant-optional-collection](typing/redundant-optional-collection.md) | typing | explicit | hint |

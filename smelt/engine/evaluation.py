@@ -241,7 +241,7 @@ def _run_process(
         "timeout_seconds": timeout_seconds,
     }
     try:
-        process = subprocess.run(  # noqa: S603 -- The evaluation command passes explicit arguments without a shell.
+        process = subprocess.run(
             args,
             cwd=cwd,
             env=env,
