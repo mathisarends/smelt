@@ -59,8 +59,8 @@ smelt init                  # draft smelt.yml from your layout
 smelt check                 # enforce it
 ```
 
-`smelt init` writes [YAML version 4](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/upgrading.md#upgrade-to-yaml-version-4).
-Version 3 files still work. For older files, see the [version 3 migration](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/upgrading.md#upgrade-to-yaml-version-3).
+`smelt init` writes [YAML version 4](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/upgrading.md#upgrade-to-yaml-version-4).
+Version 3 files still work. For older files, see the [version 3 migration](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/upgrading.md#upgrade-to-yaml-version-3).
 
 | You want to… | Command |
 | --- | --- |
@@ -89,29 +89,29 @@ repos:
         name: smelt
         entry: smelt check --staged --fail-on warning
         language: python
-        additional_dependencies: [smelt-cli==0.33.0]
+        additional_dependencies: [smelt-cli==0.34.0]
         pass_filenames: false
         always_run: true
         require_serial: true
 ```
 
-Run `smelt check --fail-on warning` in CI. See [integrations](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/integrations.md).
+Run `smelt check --fail-on warning` in CI. See [integrations](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/integrations.md).
 
 ## Documentation
 
 | Level | Guide | You learn |
 | --- | --- | --- |
-| 1 | [First check](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/01-first-check.md) | Write the first rules, read and act on findings |
-| 2 | [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/02-architecture-boundaries.md) | Layers, features, composition root, third-party imports |
-| 3 | [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/03-test-layout.md) | Test layout and test quality rules |
-| 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/04-agent-loop.md) | `context`, changed and staged checks, hooks, CI |
-| 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
-| 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
+| 1 | [First check](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/01-first-check.md) | Write the first rules, read and act on findings |
+| 2 | [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/02-architecture-boundaries.md) | Layers, features, composition root, third-party imports |
+| 3 | [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/03-test-layout.md) | Test layout and test quality rules |
+| 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/04-agent-loop.md) | `context`, changed and staged checks, hooks, CI |
+| 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
+| 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 
-Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/rules/README.md), [library integrations](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/integrations/README.md),
-[project rules](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/project-rules.md),
-[CLI](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/cli.md), [all docs](https://github.com/mathisarends/smelt/blob/v0.33.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.33.0/CHANGELOG.md),
-[contributing](https://github.com/mathisarends/smelt/blob/v0.33.0/CONTRIBUTING.md).
+Reference: [configuration](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/configuration.md), [core rules](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/rules/README.md), [library integrations](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/integrations/README.md),
+[project rules](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/project-rules.md),
+[CLI](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/cli.md), [all docs](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/README.md), [changelog](https://github.com/mathisarends/smelt/blob/v0.34.0/CHANGELOG.md),
+[contributing](https://github.com/mathisarends/smelt/blob/v0.34.0/CONTRIBUTING.md).
 
 Smelt analyzes source statically and never runs your code. Use it alongside
-tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.33.0/VISION.md).
+tests, a type checker and Ruff. See [scope and limits](https://github.com/mathisarends/smelt/blob/v0.34.0/VISION.md).
