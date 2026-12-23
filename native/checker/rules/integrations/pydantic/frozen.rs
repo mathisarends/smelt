@@ -1,22 +1,114 @@
 //! Shallow freezing still permits mutation of a collection stored in a model field.
 use crate::checker::analysis::bindings::{
-    BindingCounts, Coverage, direct_import_bindings, qualified_name,
+    BindingCounts, Coverage, direct_import_bindings, dotted_name, qualified_name,
 };
+use crate::checker::analysis::definitions::MAX_HOPS;
 use crate::checker::analysis::namespace::{Namespace, resolve_export};
-use crate::checker::analysis::nodes::assigned_call;
+use crate::checker::analysis::nodes::{assigned_call, parse_eval};
 use crate::checker::files::SourceFile;
 use crate::checker::rules::frozen_collections::mutable_collection;
 use crate::checker::rules::structure::{StructureContext, StructureFinding};
 use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
+use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtAnnAssign, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+const CONFIG_TYPES: [&str; 4] = [
+    "pydantic.ConfigDict",
+    "pydantic.config.ConfigDict",
+    "pydantic_settings.SettingsConfigDict",
+    "pydantic_settings.main.SettingsConfigDict",
+];
+/// The library classes a model can start from, by the modules that hold them.
+const ROOTS: [(&str, &str); 4] = [
+    ("pydantic", "BaseModel"),
+    ("pydantic.main", "BaseModel"),
+    ("pydantic_settings", "BaseSettings"),
+    ("pydantic_settings.main", "BaseSettings"),
+];
+const TYPE_ALIASES: [&str; 2] = ["typing.TypeAlias", "typing_extensions.TypeAlias"];
+
+/// What a project module binds at its top level.
+struct Module<'a> {
+    names: Namespace,
+    /// The value of each uniquely bound type alias. A generic alias depends on its
+    /// arguments, and a recursive one, such as a JSON value, has no immutable spelling.
+    aliases: HashMap<&'a str, &'a Expr>,
+}
+
 /// Only unconditional, uniquely bound imports can carry a freeze through a facade.
-fn namespace(file: &SourceFile, module: &ModModule) -> Namespace {
+fn module<'a>(file: &SourceFile, module: &'a ModModule) -> Module<'a> {
     let counts = BindingCounts::new(module, Coverage::Full);
+    let mut names = namespace(file, module, &counts);
+    let mut aliases = HashMap::new();
+    if counts.get("*") == 0 {
+        for (name, value) in module
+            .body
+            .iter()
+            .filter_map(|item| type_alias(item, &names.imported))
+        {
+            if counts.get(name) == 1 && !mentions(value, name) {
+                names.defined.insert(name.to_owned());
+                aliases.insert(name, value);
+            }
+        }
+    }
+    Module { names, aliases }
+}
+
+/// Whether `value` refers to `name`, also inside a quoted type.
+fn mentions(value: &Expr, name: &str) -> bool {
+    struct Search<'n> {
+        name: &'n str,
+        found: bool,
+    }
+    impl<'a> Visitor<'a> for Search<'_> {
+        fn visit_expr(&mut self, expression: &'a Expr) {
+            match expression {
+                Expr::Name(node) => self.found |= node.id.as_str() == self.name,
+                Expr::StringLiteral(text) => {
+                    self.found |= parse_eval(text.value.to_str())
+                        .is_some_and(|parsed| mentions(parsed.expr(), self.name));
+                }
+                _ => visitor::walk_expr(self, expression),
+            }
+        }
+    }
+    let mut search = Search { name, found: false };
+    search.visit_expr(value);
+    search.found
+}
+
+/// The name and value of a `type` statement, an explicit `TypeAlias` or a plain
+/// assignment, whose value may be a type.
+fn type_alias<'a>(
+    statement: &'a Stmt,
+    bindings: &HashMap<String, String>,
+) -> Option<(&'a str, &'a Expr)> {
+    let (target, value) = match statement {
+        Stmt::TypeAlias(node) if node.type_params.is_none() => (&node.name, &node.value),
+        Stmt::AnnAssign(node)
+            if qualified_name(&node.annotation, bindings)
+                .is_some_and(|name| TYPE_ALIASES.contains(&name.as_str())) =>
+        {
+            (&node.target, node.value.as_ref()?)
+        }
+        Stmt::Assign(node) => {
+            let [Expr::Name(target)] = node.targets.as_slice() else {
+                return None;
+            };
+            return Some((target.id.as_str(), &node.value));
+        }
+        _ => return None,
+    };
+    Some((target.as_name_expr()?.id.as_str(), value))
+}
+
+fn namespace(file: &SourceFile, module: &ModModule, counts: &BindingCounts<'_>) -> Namespace {
     let mut names = Namespace {
         imported: HashMap::new(),
         defined: HashSet::new(),
@@ -61,17 +153,78 @@ fn bases(
         .bases()
         .iter()
         .map(|base| {
-            let (owner, name) = match base {
-                Expr::Name(name) => resolve_export(module, name.id.as_str(), namespaces)?,
-                Expr::Attribute(attr) => {
-                    let owner = qualified_name(&attr.value, &names.imported)?;
-                    resolve_export(&owner, attr.attr.as_str(), namespaces)?
-                }
-                _ => return None,
-            };
-            Some(format!("{owner}.{}", name?))
+            let (owner, name) = defined_at(base, module, namespaces)?;
+            Some(format!("{owner}.{name}"))
         })
         .collect()
+}
+
+/// The module that defines what `expression` names in `module`, and its name there.
+fn defined_at(
+    expression: &Expr,
+    module: &str,
+    namespaces: &HashMap<&str, Namespace>,
+) -> Option<(String, String)> {
+    let (owner, name) = match expression {
+        Expr::Name(name) => resolve_export(module, name.id.as_str(), namespaces)?,
+        Expr::Attribute(attr) => {
+            let owner = qualified_name(&attr.value, &namespaces.get(module)?.imported)?;
+            resolve_export(&owner, attr.attr.as_str(), namespaces)?
+        }
+        _ => return None,
+    };
+    Some((owner, name?))
+}
+
+/// The names and type aliases of the project's modules.
+struct Types<'a> {
+    namespaces: HashMap<&'a str, Namespace>,
+    aliases: HashMap<&'a str, HashMap<&'a str, &'a Expr>>,
+}
+
+/// A mutable collection that a field annotation names.
+struct Mutable {
+    kind: String,
+    alternative: &'static str,
+    /// The alias in the annotation that hides the collection, as written.
+    alias: Option<String>,
+}
+
+impl Types<'_> {
+    /// The first mutable collection `annotation` names in `module`, also behind aliases.
+    fn mutable(&self, annotation: &Expr, module: &str) -> Option<Mutable> {
+        let used = RefCell::new(None);
+        let (kind, alternative) = mutable_collection(
+            annotation,
+            &self.namespaces[module].imported,
+            true,
+            &|name| {
+                let found = self.behind_alias(name, module, MAX_HOPS)?;
+                *used.borrow_mut() = dotted_name(name);
+                Some(found)
+            },
+        )?;
+        Some(Mutable {
+            kind,
+            alternative,
+            alias: used.into_inner(),
+        })
+    }
+
+    fn behind_alias(
+        &self,
+        name: &Expr,
+        module: &str,
+        hops: usize,
+    ) -> Option<(String, &'static str)> {
+        let hops = hops.checked_sub(1)?;
+        let (owner, name) = defined_at(name, module, &self.namespaces)?;
+        let value = self.aliases.get(owner.as_str())?.get(name.as_str())?;
+        let bindings = &self.namespaces[owner.as_str()].imported;
+        mutable_collection(value, bindings, true, &|name| {
+            self.behind_alias(name, &owner, hops)
+        })
+    }
 }
 
 /// The `frozen` value of a model's configuration.
@@ -162,10 +315,9 @@ fn freeze(
         .iter()
         .filter_map(assigned_call)
         .find(|(name, _)| *name == "model_config")?;
-    if !matches!(
-        qualified_name(&call.func, bindings).as_deref(),
-        Some("pydantic.ConfigDict" | "pydantic.config.ConfigDict")
-    ) || !call.arguments.args.is_empty()
+    if !qualified_name(&call.func, bindings)
+        .is_some_and(|name| CONFIG_TYPES.contains(&name.as_str()))
+        || !call.arguments.args.is_empty()
     {
         return None;
     }
@@ -182,13 +334,19 @@ fn freeze(
 }
 
 pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
-    let mut namespaces: HashMap<_, _> = context
+    let modules: Vec<_> = context
         .sources
         .par_iter()
-        .map(|(file, parsed)| (file.module.as_str(), namespace(file, parsed.module())))
+        .map(|(file, parsed)| (file.module.as_str(), module(file, parsed.module())))
         .collect();
+    let mut namespaces = HashMap::new();
+    let mut aliases = HashMap::new();
+    for (name, module) in modules {
+        namespaces.insert(name, module.names);
+        aliases.insert(name, module.aliases);
+    }
     let mut roots = HashMap::new();
-    for library in ["pydantic", "pydantic.main"] {
+    for (library, class) in ROOTS {
         if namespaces.contains_key(library) {
             continue;
         }
@@ -196,11 +354,11 @@ pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<St
             library,
             Namespace {
                 imported: HashMap::new(),
-                defined: HashSet::from(["BaseModel".to_owned()]),
+                defined: HashSet::from([class.to_owned()]),
             },
         );
         roots.insert(
-            format!("{library}.BaseModel"),
+            format!("{library}.{class}"),
             Resolved {
                 model: true,
                 freeze: Freeze::Unset,
@@ -209,11 +367,15 @@ pub(in crate::checker::rules) fn check(context: &StructureContext<'_>) -> Vec<St
         );
     }
     let classes = classes(context, &namespaces);
-    let resolved = resolve(&classes, &namespaces, roots);
-    findings(&classes, &namespaces, &resolved)
+    let types = Types {
+        namespaces,
+        aliases,
+    };
+    let resolved = resolve(&classes, &types, roots);
+    findings(&classes, &types, &resolved)
 }
 
-/// Top-level classes whose bases are all project classes or `BaseModel`, in source order.
+/// Top-level classes whose bases are all project classes or known roots, in source order.
 fn classes<'a>(
     context: &StructureContext<'a>,
     namespaces: &HashMap<&str, Namespace>,
@@ -243,7 +405,7 @@ fn classes<'a>(
 /// establish a state.
 fn resolve<'a>(
     classes: &[Class<'a>],
-    namespaces: &HashMap<&str, Namespace>,
+    types: &Types<'_>,
     mut resolved: HashMap<String, Resolved<'a>>,
 ) -> HashMap<String, Resolved<'a>> {
     let mut children: HashMap<&str, Vec<usize>> = HashMap::new();
@@ -272,13 +434,14 @@ fn resolve<'a>(
         if !state.model && subclasses.is_none() {
             continue;
         }
-        let bindings = &namespaces[class.file.module.as_str()].imported;
+        let module = class.file.module.as_str();
+        let bindings = &types.namespaces[module].imported;
         let Some(freeze) = freeze(class.node, bindings, &state) else {
             continue;
         };
         state.freeze = freeze;
         for (statement, name, field) in annotated_fields(class.node) {
-            let mutable = mutable_collection(&field.annotation, bindings, true).is_some();
+            let mutable = types.mutable(&field.annotation, module).is_some();
             let declaration = mutable.then_some(Declaration {
                 class: index,
                 statement,
@@ -299,7 +462,7 @@ fn resolve<'a>(
 /// first frozen class with several bases that inherits it from one that is not frozen.
 fn findings(
     classes: &[Class<'_>],
-    namespaces: &HashMap<&str, Namespace>,
+    types: &Types<'_>,
     resolved: &HashMap<String, Resolved<'_>>,
 ) -> Vec<StructureFinding> {
     let frozen: Vec<_> = classes
@@ -317,7 +480,7 @@ fn findings(
             continue;
         };
         for (_, _, field) in annotated_fields(class.node) {
-            found.extend(finding(class, class, field, namespaces));
+            found.extend(finding(class, class, field, types));
         }
         if class.bases.len() < 2 {
             continue;
@@ -328,7 +491,7 @@ fn findings(
                 && inherited.insert(*declaration)
                 && let Stmt::AnnAssign(field) = &owner.node.body[declaration.statement]
             {
-                found.extend(finding(class, owner, field, namespaces));
+                found.extend(finding(class, owner, field, types));
             }
         }
     }
@@ -349,14 +512,23 @@ fn finding(
     model: &Class<'_>,
     owner: &Class<'_>,
     field: &StmtAnnAssign,
-    namespaces: &HashMap<&str, Namespace>,
+    types: &Types<'_>,
 ) -> Option<StructureFinding> {
-    let bindings = &namespaces[owner.file.module.as_str()].imported;
     let name = field.target.as_name_expr()?.id.as_str();
-    let (kind, alternative) = mutable_collection(&field.annotation, bindings, true)?;
-    let contents = format!("mutable {} contents", kind.trim_start_matches("builtins."));
+    let Mutable {
+        kind,
+        alternative,
+        alias,
+    } = types.mutable(&field.annotation, &owner.file.module)?;
+    let mut contents = format!("mutable {} contents", kind.trim_start_matches("builtins."));
+    if let Some(alias) = &alias {
+        contents.push_str(&format!(" behind the alias {alias}"));
+    }
     let (class, declared_by) = (model.node.name.as_str(), owner.node.name.as_str());
     let mut expected = json!({"class": class, "field": name, "mutable_type": kind});
+    if let Some(alias) = alias {
+        expected["alias"] = json!(alias);
+    }
     let message = if std::ptr::eq(model, owner) {
         format!("Frozen model {class}.{name} contains {contents}")
     } else {

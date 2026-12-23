@@ -22,6 +22,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   inheritance between project models, which can produce new findings. The last
   base that sets `frozen` decides, as in Pydantic. A mutable field that a frozen
   model inherits from a mixin that is not frozen is reported once, in the mixin.
+- **Compatibility:** `pydantic/mutable-field-in-frozen-model` follows type aliases
+  that the project defines, such as `type Point = list[float]`, and checks frozen
+  `pydantic_settings.BaseSettings` classes. Both can produce new findings.
 - A fix that adds a name to an existing `from ... import` inserts it in Ruff's
   default order when the import has that order, so `I001` stays quiet:
   `from typing import Self, override` instead of `override, Self`. In a

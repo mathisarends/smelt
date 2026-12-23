@@ -5,7 +5,7 @@ from smelt.rules.base import Integration, Rule, RuleDoc
 
 class MutableFieldInFrozenModel(Rule):
     integration = Integration.PYDANTIC
-    import_roots = frozenset({"pydantic"})
+    import_roots = frozenset({"pydantic", "pydantic_settings"})
     name = "pydantic/mutable-field-in-frozen-model"
     code = name
     category = Category.PYDANTIC
@@ -16,14 +16,16 @@ class MutableFieldInFrozenModel(Rule):
         rationale=(
             "Freezing prevents reassignment. Changing a contained list, dict or set "
             "in place can invalidate a field validator without triggering it again. "
-            "Smelt follows inheritance from BaseModel across project modules, "
+            "Smelt follows inheritance from BaseModel and BaseSettings across project modules, "
             "including direct imports and package re-exports. "
-            "A literal ConfigDict(frozen=True) freezes subclasses until an explicit "
+            "A literal ConfigDict(frozen=True) or SettingsConfigDict(frozen=True) freezes subclasses until an explicit "
             "frozen=False. With several bases, the last one that sets frozen decides, "
             "as in Pydantic. External bases, including Generic and ABC, and unresolved "
             "configurations stop the check. Smelt inspects the type in Annotated "
             "and checks built-in dict, list and set as the field type "
-            "or a member of X | Y, Optional[X] or Union[X, Y]. Each field is "
+            "or a member of X | Y, Optional[X] or Union[X, Y], also behind a type alias "
+            "that a project module defines once at its top level. External, generic and "
+            "recursive aliases are skipped. Each field is "
             "reported once where declared, naming the first mutable member. "
             "This includes a field that a frozen model with several bases inherits from "
             "a mixin that is not frozen: the finding is in the mixin and names the first "
@@ -41,7 +43,8 @@ class MutableFieldInFrozenModel(Rule):
             "fail at run time, Annotated[Mapping[K, V], AfterValidator(MappingProxyType)] "
             "is stronger. It has a cost on a Pydantic model: JSON output needs a custom "
             "serializer, and copy.deepcopy fails. Check defaults, copying, schemas and "
-            "JSON output before changing a public model."
+            "JSON output before changing a public model. When the finding names an alias, "
+            "change the type in the alias, which repairs every field that uses it."
         ),
         canonical="Review mutable collection fields on frozen Pydantic models",
         config=("rules", "overrides"),

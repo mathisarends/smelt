@@ -6,7 +6,7 @@ Browse these rules with `smelt explain pydantic`. The imports below control disc
 | --- | --- | --- | --- |
 | [pydantic/discriminator-name-convention](discriminator-name-convention.md) | source | `pydantic` | error |
 | [pydantic/forbidden-settings-default](forbidden-settings-default.md) | source | `pydantic`, `pydantic_settings` | warning |
-| [pydantic/mutable-field-in-frozen-model](mutable-field-in-frozen-model.md) | source | `pydantic` | hint |
+| [pydantic/mutable-field-in-frozen-model](mutable-field-in-frozen-model.md) | source | `pydantic`, `pydantic_settings` | hint |
 | [pydantic/prefer-copy-replace](prefer-copy-replace.md) | source | `pydantic` | hint |
 | [pydantic/prefer-model](prefer-model.md) | source | `pydantic` | hint |
 | [pydantic/prefer-secret-type](prefer-secret-type.md) | source | `pydantic`, `pydantic_settings` | warning |
