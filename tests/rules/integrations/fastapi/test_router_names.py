@@ -19,6 +19,9 @@ SOURCE = (
     "from fastapi import APIRouter\n"
     'release_router = APIRouter(tags=["worker"])\n' + ENDPOINT
 )
+CANON_SOURCE = SOURCE.replace("from fastapi ", "from fastapi_canon ").replace(
+    "APIRouter", "Router"
+)
 
 
 def _project(
@@ -57,6 +60,8 @@ def test_the_only_router_of_a_module_is_named_router(tmp_path: Path) -> None:
         SOURCE.replace("from fastapi ", "from fastapi.routing "),
         SOURCE.replace("from fastapi ", "from fastapi_canon "),
         SOURCE.replace("from fastapi ", "from fastapi_canon.routing.api_router "),
+        CANON_SOURCE,
+        CANON_SOURCE.replace("fastapi_canon ", "fastapi_canon.routing.api_router "),
         SOURCE.replace("import APIRouter", "import APIRouter as Router").replace(
             "= APIRouter", "= Router"
         ),
@@ -129,6 +134,10 @@ def test_a_private_router_stays_private(tmp_path: Path) -> None:
         pytest.param(SOURCE + "release_router = wrap(release_router)\n", id="rebound"),
         pytest.param(
             SOURCE.replace("from fastapi ", "from app.http "), id="other-class"
+        ),
+        pytest.param(
+            CANON_SOURCE.replace("from fastapi_canon ", "from fastapi "),
+            id="not-a-fastapi-name",
         ),
         pytest.param(
             SOURCE.replace("release_router =", "APIRouter = Custom\nrelease_router ="),

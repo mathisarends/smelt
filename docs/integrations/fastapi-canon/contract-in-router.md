@@ -10,15 +10,15 @@ A FastAPI Canon router defines a wire model or HTTP error.
 
 ## Why
 
-A router should compose its transport contract from imported definitions. In modules assigning a FastAPI Canon APIRouter at module scope, check locally defined Pydantic wire models and direct Error assignments. Aliases are recognized. Imported contracts, router factories and plain FastAPI routers are outside scope.
+A router should compose its transport contract from imported definitions. In modules assigning a FastAPI Canon Router (APIRouter before 0.42) at module scope, check locally defined Pydantic wire models and direct Error assignments. Aliases are recognized. Imported contracts, router factories and plain FastAPI routers are outside scope.
 
 ## Bad
 
 ```python
-from fastapi_canon import APIRouter, Error
+from fastapi_canon import Error, Router
 from pydantic import BaseModel
 
-router = APIRouter()
+router = Router()
 class Query(BaseModel):
     text: str
 MISSING = Error(KeyError, status=404, code='missing')
@@ -27,11 +27,11 @@ MISSING = Error(KeyError, status=404, code='missing')
 ## Good
 
 ```python
-from fastapi_canon import APIRouter
+from fastapi_canon import Router
 from .schemas import Query
 from .errors import MISSING
 
-router = APIRouter(raises=[MISSING])
+router = Router(raises=[MISSING])
 ```
 
 ## How to fix

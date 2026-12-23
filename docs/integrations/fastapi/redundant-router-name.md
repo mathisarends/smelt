@@ -7,13 +7,13 @@ A module's only FastAPI router has a name other than router.
 - **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Assign a module's only FastAPI router to the name router
-- **Smell:** The only APIRouter of a module is named after its feature or module instead of router.
+- **Smell:** The only router of a module is named after its feature or module instead of router.
 - **No smell:** A published name that code outside the project imports; keep it with a reasoned suppression.
 - **Fix:** Rename the router to the suggested name and update imports and exports; where several routers meet, import their modules instead of adding aliases.
 
 ## Why
 
-The module path already says which router a module holds, so release_router in features/release/presentation/router.py repeats it at every decorator and import. This opt-in convention settles on router. It reports an APIRouter from fastapi or fastapi_canon that is assigned in the module body, is the only one there and decorates an endpoint of the module. The name is not compared with the path, so a name that adds information is reported as well and belongs in the file name. Leading underscores are preserved. Modules with several routers, routers that only include other routers, modules that already use the name router for something else, router factories and tests are outside scope. Aliases at the import are not reported, because two modules named router can only be told apart that way.
+The module path already says which router a module holds, so release_router in features/release/presentation/router.py repeats it at every decorator and import. This opt-in convention settles on router. It reports a fastapi.APIRouter or fastapi_canon.Router (APIRouter before fastapi-canon 0.42) that is assigned in the module body, is the only one there and decorates an endpoint of the module. The name is not compared with the path, so a name that adds information is reported as well and belongs in the file name. Leading underscores are preserved. Modules with several routers, routers that only include other routers, modules that already use the name router for something else, router factories and tests are outside scope. Aliases at the import are not reported, because two modules named router can only be told apart that way.
 
 ## Bad
 
