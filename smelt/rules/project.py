@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.context import Index
 from smelt.analysis.native import request
@@ -22,7 +22,7 @@ def project_rules(loaded: LoadedConfig) -> list[RuleContract]:
     for member in loaded.config.members.values():
         if member.architecture:
             layers.update(member.architecture.layers)
-    result = request(
+    result: dict[str, Any] = request(
         "--internal-project-rules",
         {"files": loaded.extensions, "layers": sorted(layers)},
     )

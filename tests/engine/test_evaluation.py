@@ -8,6 +8,7 @@ import pytest
 
 from smelt.engine.evaluation import (
     EvaluationOptions,
+    UpdatedFinding,
     evaluate,
 )
 from tests.helpers import write_project
@@ -56,12 +57,13 @@ def test_comparison_retains_multiplicity_and_changed_evidence(tmp_path: Path) ->
         )
     )
 
-    comparison = result["comparison"]
-    assert comparison["before"] == {"tests/string-patch-target": 2}
-    assert comparison["after"] == {"tests/string-patch-target": 1}
-    assert comparison["removed"] == [original]
-    assert comparison["added"] == []
-    assert comparison["updated"] == [{"before": original, "after": revised}]
+    comparison = result.comparison
+    assert comparison is not None
+    assert comparison.before == {"tests/string-patch-target": 2}
+    assert comparison.after == {"tests/string-patch-target": 1}
+    assert comparison.removed == (original,)
+    assert comparison.added == ()
+    assert comparison.updated == (UpdatedFinding(before=original, after=revised),)
 
 
 def test_execution_deadline_is_independent_of_the_child_clock(tmp_path: Path) -> None:
@@ -80,9 +82,9 @@ def test_execution_deadline_is_independent_of_the_child_clock(tmp_path: Path) ->
         )
     )
 
-    assert result["analysis"]["baseline"]["error"] == "process-timeout"
-    assert result["analysis"]["baseline"]["exit"] is None
-    assert result["status"] == "error"
+    assert result.analysis["baseline"].error == "process-timeout"
+    assert result.analysis["baseline"].exit is None
+    assert result.status == "error"
 
 
 @pytest.mark.parametrize(
@@ -114,11 +116,12 @@ def test_real_comparison_and_explicit_pytest_targets(
             pytest_targets=("tests/test_run.py",),
         )
     )
-    assert result["status"] == status
-    assert result["policy_unchanged"]
-    assert result["comparison"]["added"] == result["comparison"]["removed"] == []
-    assert result["pytest"]["executed"]
-    assert result["exit_code"] == exit_code
+    assert result.status == status
+    assert result.policy_unchanged
+    assert result.comparison is not None
+    assert result.comparison.added == result.comparison.removed == ()
+    assert result.pytest is not None
+    assert result.exit_code == exit_code
     assert (
         json.loads((tmp_path / "reports/evaluation.json").read_text())["exit_code"]
         == exit_code
@@ -147,11 +150,11 @@ def test_invalid_baseline_still_runs_candidate_and_never_executes_tests(
             pytest_targets=("tests/test_run.py",),
         )
     )
-    assert result["status"] == "error"
-    assert result["analysis"]["baseline"]["error"] == "invalid-json"
-    assert result["analysis"]["candidate"]["exit"] == 0
-    assert result["pytest"] == {"executed": False}
-    assert result["comparison"] is None
+    assert result.status == "error"
+    assert result.analysis["baseline"].error == "invalid-json"
+    assert result.analysis["candidate"].exit == 0
+    assert result.pytest is None
+    assert result.comparison is None
 
 
 def test_missing_baseline_cannot_fall_back_to_the_installed_candidate(
@@ -172,9 +175,9 @@ def test_missing_baseline_cannot_fall_back_to_the_installed_candidate(
             reports=tmp_path / "reports",
         )
     )
-    assert result["status"] == "error"
-    assert "missing Smelt package" in result["analysis"]["baseline"]["stderr"]
-    assert result["analysis"]["candidate"]["exit"] == 0
+    assert result.status == "error"
+    assert "missing Smelt package" in result.analysis["baseline"].stderr
+    assert result.analysis["candidate"].exit == 0
     assert (
         json.loads((tmp_path / "reports/baseline.json").read_text())["status"]
         == "error"
@@ -210,11 +213,11 @@ def test_comparison_rejects_changes_to_an_inherited_policy(tmp_path: Path) -> No
         )
     )
 
-    assert result["status"] == "error"
-    assert result["policy_unchanged"] is False
-    assert result["comparison"] is None
-    assert result["pytest"] == {"executed": False}
-    assert set(result["config_inputs"]) == {
+    assert result.status == "error"
+    assert result.policy_unchanged is False
+    assert result.comparison is None
+    assert result.pytest is None
+    assert set(result.config_inputs) == {
         (tmp_path / "base.yml").resolve().as_posix(),
         (tmp_path / "smelt.yml").resolve().as_posix(),
     }

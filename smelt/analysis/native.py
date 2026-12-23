@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os
 import subprocess
@@ -5,12 +7,15 @@ import sys
 import sysconfig
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .errors import AnalysisError
 
+if TYPE_CHECKING:
+    from smelt.config.documents import JsonObject
 
-def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:
+
+def request(flag: str, payload: dict[str, Any]) -> JsonObject:
     started = time.perf_counter()
     result = subprocess.run(
         [_executable(), flag],

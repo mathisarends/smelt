@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.context import AnalysisContext
 from smelt.analysis.files import FileIndex
@@ -202,7 +202,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             raise
         raise explained from exc
     policy = effective_policy(settings)
-    data = dict(policy.config)
+    data: dict[str, Any] = dict(policy.config)
     text = policy.to_yaml()
     if args.sources:
         config = loaded.config

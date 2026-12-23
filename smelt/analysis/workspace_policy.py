@@ -9,6 +9,8 @@ from smelt.config.workspace import member_directories
 from .errors import AnalysisError
 
 if TYPE_CHECKING:
+    from smelt.config.documents import TomlTable
+
     from .files import FileIndex
 
 
@@ -38,7 +40,7 @@ class WorkspaceIndex:
         return max(owners, key=len) if owners else "."
 
     @cached_property
-    def metadata(self) -> dict[str, dict[str, Any]]:
+    def metadata(self) -> dict[str, TomlTable]:
         if not self._enabled:
             return {}
         return {path: self._read_project(path) for path in (".", *self._paths)}
@@ -103,7 +105,7 @@ class WorkspaceIndex:
                 names[normalized] = path
         return names
 
-    def _read_project(self, member: str) -> dict[str, Any]:
+    def _read_project(self, member: str) -> TomlTable:
         path = self._files.root / member / "pyproject.toml"
         try:
             return tomllib.loads(self._store.read_text(path))
@@ -123,7 +125,7 @@ def _canonical_name(name: str) -> str:
     return canonicalize_name(name)
 
 
-def _sources(data: dict[str, Any]) -> dict[str, Any]:
+def _sources(data: TomlTable) -> TomlTable:
     for key in ("tool", "uv", "sources"):
         value = data.get(key, {})
         if not isinstance(value, dict):
@@ -162,7 +164,7 @@ def _requirements(project: dict[str, Any], path: str) -> list[str] | None:
     return requirements
 
 
-def _source_entries(value: object) -> list[dict[str, Any]]:
+def _source_entries(value: object) -> list[TomlTable]:
     match value:
         case dict():
             return [value]

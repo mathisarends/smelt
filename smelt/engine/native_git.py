@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from smelt.config.documents import JsonObject
+
 
 class _CapturedIndex(NamedTuple):
     repository: Path
@@ -47,7 +49,7 @@ class GitService:
             max_workers=1, thread_name_prefix="smelt-git"
         )
 
-    def request(self, message: dict[str, Any]) -> dict[str, Any]:
+    def request(self, message: JsonObject) -> JsonObject:
         return self._executor.submit(self._exchange, message).result(timeout=10)
 
     def close(self) -> None:
@@ -60,7 +62,7 @@ class GitService:
                 with contextlib.suppress(OSError):
                     stream.close()
 
-    def _exchange(self, message: dict[str, Any]) -> dict[str, Any]:
+    def _exchange(self, message: JsonObject) -> JsonObject:
         if self.process.stdin is None or self.process.stdout is None:
             raise OSError("closed native Git service")
         self.process.stdin.write(json.dumps(message).encode() + b"\n")
@@ -75,7 +77,7 @@ class GitService:
 
 
 def capture(root: Path) -> tuple[Path, str | None] | None:
-    response = request("capture", root)
+    response: dict[str, Any] | None = request("capture", root)
     if response is None:
         return None
     try:
@@ -108,7 +110,7 @@ def index_records(repository: Path) -> bytes | None:
         and captured.index_file == os.environ.get("GIT_INDEX_FILE")
     ):
         return captured.records
-    response = request("index", repository)
+    response: dict[str, Any] | None = request("index", repository)
     try:
         return (
             base64.b64decode(response["records"], validate=True) if response else None
@@ -130,7 +132,9 @@ def yaml_inventory(repository: Path, records: bytes) -> tuple[str, ...] | None:
 
 
 def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes] | None:
-    response = request("blobs", repository, identifiers=identifiers)
+    response: dict[str, Any] | None = request(
+        "blobs", repository, identifiers=identifiers
+    )
     if response is None:
         return None
     try:
@@ -146,7 +150,7 @@ def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes] | N
 
 def request(
     operation: str, root: Path, *, identifiers: list[str] | None = None
-) -> dict[str, Any] | None:
+) -> JsonObject | None:
     global _service, _failed  # noqa: PLW0603 - serialized helper ownership
     executable = _executable()
     if not executable:
@@ -154,7 +158,7 @@ def request(
     try:
         if _service is None:
             _service = GitService(executable)
-        message: dict[str, object] = {
+        message: dict[str, Any] = {
             "operation": operation,
             "root": str(root),
             "index_file": os.environ.get("GIT_INDEX_FILE"),

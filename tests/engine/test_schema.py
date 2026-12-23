@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from smelt.diagnostics.violation import Category
 from smelt.engine.schema import config_json_schema
@@ -6,7 +7,7 @@ from smelt.rules.registry import build_rule_set
 
 
 def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
 
     single, several = schema["properties"]["extends"]["anyOf"]
     assert single == {"type": "string", "minLength": 1}
@@ -21,7 +22,7 @@ def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> No
 
 
 def test_editor_resolves_v4_placements_and_extras_separately_from_v3() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
     versions = {
         case["if"]["properties"]["version"]["const"]: case["then"]["properties"]
@@ -43,7 +44,7 @@ def test_editor_resolves_v4_placements_and_extras_separately_from_v3() -> None:
 
 
 def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
     settings = schema["$defs"]["RuleSettings"]
 
     assert set(settings["properties"]) == (
@@ -92,7 +93,7 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
 
 
 def test_editor_schema_accepts_inline_style_reasons() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
 
     assert {"$ref": "#/$defs/MemberStyleConfig"} in schema["properties"]["style"][
@@ -107,7 +108,7 @@ def test_editor_schema_accepts_inline_style_reasons() -> None:
 
 
 def test_editor_schema_does_not_advertise_removed_switches() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
 
     assert "preset" not in schema["properties"]
     tests = schema["$defs"]["TestsConfig"]["properties"]
@@ -121,7 +122,7 @@ def test_editor_schema_does_not_advertise_removed_switches() -> None:
 
 
 def test_package_completion_and_runtime_rule_scope_agree() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
     source = schema["$defs"]["SourceRuleSettings"]["properties"]
 
     source_rules = [
@@ -147,7 +148,7 @@ def test_package_completion_and_runtime_rule_scope_agree() -> None:
 
 
 def test_editor_documentation_leaves_the_rationale_to_explain() -> None:
-    schema = config_json_schema()
+    schema: dict[str, Any] = config_json_schema()
     rule = next(
         rule
         for rule in build_rule_set().rules
@@ -166,7 +167,8 @@ def test_editor_documentation_leaves_the_rationale_to_explain() -> None:
 
 
 def test_package_completion_reuses_the_rule_definitions() -> None:
-    definitions = config_json_schema()["$defs"]
+    schema: dict[str, Any] = config_json_schema()
+    definitions = schema["$defs"]
     rules = definitions["RuleSettings"]["properties"]
     source = definitions["SourceRuleSettings"]["properties"]
 
@@ -177,10 +179,11 @@ def test_package_completion_reuses_the_rule_definitions() -> None:
 
 
 def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
-    schema = config_json_schema()["$defs"]
+    schema: dict[str, Any] = config_json_schema()
+    definitions = schema["$defs"]
     rules = {
-        name: schema[entry["$ref"].removeprefix("#/$defs/")]
-        for name, entry in schema["RuleSettings"]["properties"].items()
+        name: definitions[entry["$ref"].removeprefix("#/$defs/")]
+        for name, entry in definitions["RuleSettings"]["properties"].items()
         if "/" in name
     }
     assert "min_keys" not in rules["modeling/anonymous-dict-return"]["properties"]
@@ -194,4 +197,5 @@ def test_rule_entries_only_allow_parameters_owned_by_the_rule() -> None:
     assert branches["max_string_length"] is False
     assert "max_string_length" not in ids
     assert ids["expected_values"] is False
-    assert schema["BroadRuleSetting"]["anyOf"][1]["properties"]["min_keys"] is False
+    broad = definitions["BroadRuleSetting"]["anyOf"][1]
+    assert broad["properties"]["min_keys"] is False

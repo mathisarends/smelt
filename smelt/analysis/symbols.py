@@ -41,7 +41,7 @@ type Loader = Callable[[str], Namespace | None]
 
 
 def read_symbols(files: Sequence[tuple[Path, str]]) -> dict[Path, ModuleSymbols | None]:
-    report = native.request(
+    report: dict[str, Any] = native.request(
         "--internal-symbols",
         {
             "files": [

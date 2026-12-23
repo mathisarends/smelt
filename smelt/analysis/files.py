@@ -102,7 +102,7 @@ class _SourceReader:
         self._observed.update(digests)
 
 
-def _no_files() -> Mapping[str, Any]:
+def _no_files[T]() -> Mapping[str, T]:
     return MappingProxyType({})
 
 
@@ -149,7 +149,7 @@ class FileIndex:
         store = store or SourceStore()
         project = config.project
         naming = config.structure.file_naming
-        inventory = native.request(
+        inventory: dict[str, Any] = native.request(
             "--internal-files",
             {
                 "root": str(store.resolve(root)),

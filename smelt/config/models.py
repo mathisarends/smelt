@@ -638,7 +638,9 @@ class _ReasonedStyle(PackagePolicy):
     reasons: Mapping[str, _PolicyReason] = Field(default_factory=dict)
 
     @model_serializer(mode="wrap")
-    def _inline_reasons(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+    def _inline_reasons(  # smelt: ignore[typing/untyped-dict-return] -- Pydantic builds the serializer from this annotation.
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
         data: dict[str, Any] = handler(self)
         data.pop("reasons", None)
         for name, reason in self.reasons.items():

@@ -31,5 +31,5 @@ def write_guide(
         },
     )
     if "error" in answer:
-        raise AnalysisError(answer["error"])
+        raise AnalysisError(str(answer["error"]))
     return str(answer["output"])

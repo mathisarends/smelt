@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
+    from pydantic import JsonValue
+
     from smelt.config.loader import LoadedConfig
     from smelt.diagnostics.debt import Debt
 
@@ -35,7 +37,7 @@ class NativeAnalysis:
     analysis: Analysis
     baseline: Debt | None
     digests: Mapping[str, str]
-    files: Mapping[str, Any]
+    files: Mapping[str, JsonValue]
     ownership_issues: tuple[ConfigIssue, ...]
     startup_loads: tuple[StartupLoad, ...]
 
@@ -102,7 +104,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         "rules": run.rules,
         "document_targets": run.document_targets,
     }
-    data = native.request("--internal-check", request)
+    data: dict[str, Any] = native.request("--internal-check", request)
     if "config" in data:
         raise _config_error(data["config"])
     if "error" in data:
