@@ -26,6 +26,7 @@ _TEST_SOURCE_RULES = frozenset(
         "api/prefer-facade-import",
         "layout/forbidden-comment",
         "layout/forbidden-docstring",
+        "layout/import-style-convention",
         "meta/missing-tool-suppression-reason",
     }
 )

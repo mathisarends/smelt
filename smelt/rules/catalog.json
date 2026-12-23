@@ -1729,7 +1729,8 @@
     "config": [
       "style.imports",
       "overrides",
-      "architecture.import_graph.type_checking"
+      "architecture.import_graph.type_checking",
+      "project.test_roots"
     ],
     "before_edit": true,
     "instruction": "Follow the package's relative/absolute import style",
@@ -2720,7 +2721,7 @@
       "project.python_version"
     ],
     "before_edit": false,
-    "instruction": "Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...}), except for a copy that a method returns as Self",
+    "instruction": "Copy Pydantic models with copy.replace(model, field=value) except when the copy must preserve Self or a type variable",
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
@@ -3798,7 +3799,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Default an optional collection to an empty immutable one, Sequence[T] = (), instead of None",
+    "instruction": "Use an empty collection default only when the signature and callers permit it",
     "activation": null
   },
   {

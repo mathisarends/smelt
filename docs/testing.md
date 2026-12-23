@@ -164,7 +164,10 @@ the command line, and general task/fixture flow are not resolved.
 This rule allows bounded real-boundary polling, a single `asyncio.sleep(0)` and
 positive sleeps.
 
-Set `polling_loops` to also review loops that only yield until a state changes.
+Set `polling_loops` to also review loops that only sleep until a state changes.
+Smelt recognizes a state read such as `batch.finished` or a negated predicate
+such as `not ready()` with no arguments. The sleep interval can be zero or a
+positive numeric literal.
 If the work fails before it changes that state, the loop never ends:
 
 ```yaml

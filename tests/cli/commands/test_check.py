@@ -731,6 +731,45 @@ def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize("version", ["", "version: 3\n"], ids=["inherited", "legacy"])
+def test_native_check_applies_workspace_default_to_member_layers(
+    tmp_path: Path, version: str
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nextends: base.yml\nproject: {workspace: uv}\n",
+            "base.yml": "architecture: {default_third_party: deny}\n",
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["api"]\n',
+            "api/smelt.yml": version
+            + """\
+architecture:
+  layers:
+    domain: {modules: [api.domain]}
+    web: {modules: [api.web], third_party: {allow: [httpx]}}
+    cli: {modules: [api.cli], third_party: allow}
+""",
+            "api/src/api/__init__.py": "",
+            "api/src/api/domain.py": "import httpx\n",
+            "api/src/api/web.py": "import httpx\n",
+            "api/src/api/cli.py": "import httpx\n",
+        },
+    )
+
+    args = ("--format", "concise")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    assert not fell_back
+    assert code == 1
+    assert b"domain.py:1:" in report
+    assert b"architecture/forbidden-layer-dependency" in report
+    assert b"web.py:" not in report
+    assert b"cli.py:" not in report
+
+
 def test_native_check_names_unjudged_ignore_entries_like_python(
     tmp_path: Path,
 ) -> None:

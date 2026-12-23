@@ -6,6 +6,7 @@ import pytest
 
 from smelt.analysis.context import AnalysisContext
 from smelt.config import ConfigError, load_config, parse_config
+from tests.config.conftest import workspace
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -106,6 +107,73 @@ def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
     assert layers["db"].modules == ()
     assert layers["db"].third_party.default == "allow"
     assert layers["db"].third_party.deny == ("fastapi",)
+
+
+def test_workspace_default_reaches_member_layers_after_composition(
+    tmp_path: Path,
+) -> None:
+    root = workspace(
+        tmp_path,
+        {
+            "base.yml": "architecture: {default_third_party: deny}\n",
+            "smelt.yml": "version: 4\nextends: base.yml\nproject: {workspace: uv}\n",
+            "services/api/smelt.yml": """\
+architecture:
+  layer_root: api
+  layers:
+    domain: {}
+    web: {third_party: {allow: [httpx]}}
+    cli: {third_party: {default: allow, deny: [httpx]}}
+    adapter: {third_party: allow}
+""",
+            "packages/core/smelt.yml": """\
+architecture:
+  default_third_party: allow
+  layer_root: core
+  layers:
+    services: {}
+    domain: {third_party: deny}
+""",
+        },
+    )
+
+    loaded = load_config(root / "services/api/smelt.yml")
+    assert loaded.member == "services/api"
+    api = loaded.config.members["services/api"].architecture
+    core = loaded.config.members["packages/core"].architecture
+    assert api is not None
+    assert core is not None
+    assert api.layers["domain"].third_party.default == "deny"
+    assert api.layers["web"].third_party.default == "deny"
+    assert api.layers["web"].third_party.allow == ("httpx",)
+    assert api.layers["cli"].third_party.default == "allow"
+    assert api.layers["cli"].third_party.deny == ("httpx",)
+    assert api.layers["adapter"].third_party.default == "allow"
+    assert core.layers["services"].third_party.default == "allow"
+    assert core.layers["domain"].third_party.default == "deny"
+
+
+def test_workspace_default_rejects_incompatible_member_list(tmp_path: Path) -> None:
+    root = workspace(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {workspace: uv}
+architecture: {default_third_party: deny}
+""",
+            "services/api/smelt.yml": """\
+architecture:
+  layers:
+    domain: {modules: [api.domain], third_party: {deny: [httpx]}}
+""",
+        },
+    )
+
+    with pytest.raises(ConfigError, match="default: allow") as caught:
+        load_config(root / "smelt.yml")
+    assert caught.value.source == "services/api/smelt.yml"
+    assert caught.value.issues[0].path == "architecture.layers.domain.third_party"
 
 
 def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) -> None:

@@ -144,6 +144,72 @@ def test_self_from_a_type_checking_import_counts(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "signature",
+    [
+        "def change[T: A](item: T) -> T:",
+        "def change[T: (A, B)](item: T) -> T:",
+        "def change[T: A](*, item: 'T') -> 'T | None':",
+        "from typing import TypeVar\nT = TypeVar('T', bound=A)\n"
+        "def change(item: T) -> T:",
+        "import typing_extensions as te\nT = te.TypeVar('T', A, B)\n"
+        "def change(item: T) -> te.Optional[T]:",
+        "class Editor[T: A]:\n    def change(self, item: T) -> T:",
+    ],
+)
+def test_a_copy_returned_as_its_type_parameter_stays_quiet(
+    tmp_path: Path, signature: str
+) -> None:
+    root = _project(
+        tmp_path,
+        signature + '\n        return item.model_copy(update={"section": ""})\n',
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
+def test_only_the_copy_returned_as_its_type_parameter_is_protected(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "import copy\n\n\n"
+        "def change[T: A](item: T, other: A) -> tuple[T, A]:\n"
+        '    send(item.model_copy(update={"section": "preview"}))\n'
+        '    result = item.model_copy(update={"section": ""})\n'
+        '    return result, other.model_copy(update={"section": "other"})\n'
+    )
+    root = _project(tmp_path, source)
+
+    assert _fixed(root) == (
+        "import copy\n\n\n"
+        "def change[T: A](item: T, other: A) -> tuple[T, A]:\n"
+        '    send(copy.replace(item, section="preview"))\n'
+        '    result = item.model_copy(update={"section": ""})\n'
+        '    return result, copy.replace(other, section="other")\n'
+    )
+
+
+@pytest.mark.parametrize(
+    "signature",
+    [
+        "def change[T: A](item: T) -> A:",
+        "def change(item: T) -> T:",
+        "from app import TypeVar\nT = TypeVar('T')\ndef change(item: T) -> T:",
+        "def change[T: A](item: A) -> T:",
+    ],
+)
+def test_a_parameter_without_a_matching_type_variable_is_still_checked(
+    tmp_path: Path, signature: str
+) -> None:
+    root = _project(
+        tmp_path, signature + '\n    return item.model_copy(update={"section": ""})\n'
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is not None
+
+
+@pytest.mark.parametrize(
     ("annotation", "body", "fixed"),
     [
         (
