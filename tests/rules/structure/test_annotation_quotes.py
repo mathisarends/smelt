@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import assert_imports_sorted, check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -156,3 +157,36 @@ def test_ignores_tests(tmp_path: Path) -> None:
         },
     )
     assert violations(root, SELECT) == []
+
+
+@pytest.mark.parametrize(
+    ("header", "extended"),
+    [
+        (
+            "import abc\n",
+            "from __future__ import annotations\n\nimport abc\n",
+        ),
+        (
+            '"""Tabs."""\n\nfrom .base import Base\n',
+            '"""Tabs."""\n\nfrom __future__ import annotations\n\n'
+            "from .base import Base\n",
+        ),
+        (
+            "# License\nimport abc\n",
+            "# License\nfrom __future__ import annotations\n\nimport abc\n",
+        ),
+    ],
+)
+def test_the_future_import_gets_a_section_of_its_own(
+    tmp_path: Path, header: str, extended: str
+) -> None:
+    root = _project(tmp_path, header + '\n\ndef tabs() -> "Tab": ...\n')
+    assert_imports_sorted(root / "app")
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT), unsafe=True)
+
+    [module] = [path for path in (root / "app").glob("*.py") if path.stat().st_size]
+    assert module.read_text(encoding="utf-8") == (
+        extended + "\n\ndef tabs() -> Tab: ...\n"
+    )
+    assert_imports_sorted(root / "app")

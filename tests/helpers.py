@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import textwrap
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -187,3 +189,15 @@ def guide(root: Path, target: str) -> dict[str, Any]:
 
 def instructions(root: Path, target: str) -> dict[str, str]:
     return {rule["rule"]: rule["instruction"] for rule in guide(root, target)["rules"]}
+
+
+def assert_imports_sorted(directory: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--isolated", "--select", "I001", "."],
+        cwd=directory,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
