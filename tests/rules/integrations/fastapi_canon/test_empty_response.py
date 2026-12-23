@@ -14,9 +14,9 @@ RULE = "fastapi-canon/prefer-empty-response"
 OPTIONS = CheckOptions(select=(RULE,))
 HEADER = """\
 from fastapi import Response, status
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
-router = APIRouter(prefix="/sessions/{session_id}")
+router = Router(prefix="/sessions/{session_id}")
 """
 MANUAL = "return Response(status_code=204)"
 
@@ -104,7 +104,10 @@ def test_resolves_router_contract_response_and_status_aliases(tmp_path: Path) ->
     assert "Keep" in finding.hint
 
 
-def test_module_aliases_and_nested_function_returns(tmp_path: Path) -> None:
+@pytest.mark.parametrize("constructor", ["Router", "APIRouter"])
+def test_module_aliases_and_nested_function_returns(
+    tmp_path: Path, constructor: str
+) -> None:
     root = _project(
         tmp_path,
         """
@@ -120,7 +123,7 @@ def test_module_aliases_and_nested_function_returns(tmp_path: Path) -> None:
                 return "deleted"
             log(audit())
             return http.Response(status_code=codes.HTTP_204_NO_CONTENT)
-        """,
+        """.replace("canon.APIRouter", f"canon.{constructor}"),
     )
 
     assert [v.line for v in violations(root, OPTIONS)] == [12]
@@ -187,7 +190,7 @@ def test_only_bare_unconditional_responses_are_reported(
             header="from fastapi import APIRouter, Response\nrouter = APIRouter()\n",
         ),
         _handler(MANUAL, header=HEADER + "router = wrap(router)\n"),
-        _handler(MANUAL, header=HEADER.replace("APIRouter(prefix", "factory(prefix")),
+        _handler(MANUAL, header=HEADER.replace("Router(prefix", "factory(prefix")),
         _handler(MANUAL, header=HEADER.replace("fastapi import", "app.http import")),
         _handler(MANUAL).replace("@router.delete", "@router.websocket"),
         _handler(MANUAL).replace("@router.delete", "@other.get('/')\n@router.delete"),

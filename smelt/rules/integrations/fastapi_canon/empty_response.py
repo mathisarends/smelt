@@ -15,25 +15,25 @@ class PreferEmptyResponse(Rule):
         summary="A FastAPI Canon handler builds a bare Response for HTTP 204.",
         rationale=(
             "CanonResponse.empty() declares a 204 with no body. A manual Response lets the handler change the status independently of the decorator. "
-            "Smelt checks a single HTTP decorator on a fastapi_canon.APIRouter assigned once at module scope. "
+            "Smelt checks a single HTTP decorator on a fastapi_canon.Router (APIRouter before 0.42) assigned once at module scope. "
             "The handler must end with its only return, a direct FastAPI or Starlette Response whose sole argument is status_code=204 or status_code=status.HTTP_204_NO_CONTENT. Import aliases count. "
             "The route may omit the contract, declare a matching status_code or use CanonResponse.empty() with its default or an explicit 204. "
             "Smelt skips mixed returns, unknown or conflicting contracts, custom response classes, extra response arguments and plain FastAPI routes."
         ),
         bad="""\
 from fastapi import Response, status
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
-router = APIRouter(prefix="/sessions/{session_id}")
+router = Router(prefix="/sessions/{session_id}")
 
 @router.delete("", response=CanonResponse.empty())
 async def delete_session(session_id: UUID, service: Inject[Sessions]) -> Response:
     await service.delete(session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)""",
         good="""\
-from fastapi_canon import APIRouter, CanonResponse, Inject
+from fastapi_canon import CanonResponse, Inject, Router
 
-router = APIRouter(prefix="/sessions/{session_id}")
+router = Router(prefix="/sessions/{session_id}")
 
 @router.delete("", response=CanonResponse.empty())
 async def delete_session(session_id: UUID, service: Inject[Sessions]) -> None:

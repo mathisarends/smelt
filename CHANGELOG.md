@@ -90,6 +90,12 @@ current configuration and complete rule contracts, see the [README](README.md),
   annotation would no longer fit, such as `-> Source` in `Remote(Source)`, and
   offers no automatic fix there. Before, the fix made code invalid for a type
   checker. The findings are unchanged.
+- **Compatibility:** `fastapi/redundant-router-name`,
+  `fastapi-canon/contract-in-router` and `fastapi-canon/prefer-empty-response`
+  recognize `fastapi_canon.Router`, the name of the Canon router since
+  fastapi-canon 0.42. Before, these rules skipped every project on 0.42 or newer
+  without a message, so they can report new findings there. `APIRouter` from
+  older versions still counts.
 
 ## [0.33.0] - 2026-12-22
 

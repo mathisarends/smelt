@@ -51,7 +51,10 @@ def _project(tmp_path: Path, source: str, *, config: str = CONFIG) -> Path:
     )
 
 
-def test_reports_definitions_in_split_canon_router(tmp_path: Path) -> None:
+@pytest.mark.parametrize("constructor", ["Router", "APIRouter"])
+def test_reports_definitions_in_split_canon_router(
+    tmp_path: Path, constructor: str
+) -> None:
     root = _project(
         tmp_path,
         dedent("""\
@@ -72,7 +75,7 @@ def test_reports_definitions_in_split_canon_router(tmp_path: Path) -> None:
                 size: int
 
             FILE_ERROR: Problem = Problem(FileNotFoundError, status=404, code="file_missing")
-            """),
+            """).replace("canon.APIRouter", f"canon.{constructor}"),
     )
     assert [
         (finding.code, finding.path, finding.line, finding.expected)

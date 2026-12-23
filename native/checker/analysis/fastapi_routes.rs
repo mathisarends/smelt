@@ -9,7 +9,10 @@ use ruff_python_ast::{Arguments, Decorator, Expr};
 use std::collections::HashSet;
 
 pub const FASTAPI_ROUTERS: [&str; 2] = ["fastapi.APIRouter", "fastapi.routing.APIRouter"];
-pub const CANON_ROUTERS: [&str; 2] = [
+/// fastapi-canon 0.42 renamed its `APIRouter` to `Router`.
+pub const CANON_ROUTERS: [&str; 4] = [
+    "fastapi_canon.Router",
+    "fastapi_canon.routing.api_router.Router",
     "fastapi_canon.APIRouter",
     "fastapi_canon.routing.api_router.APIRouter",
 ];
