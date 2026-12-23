@@ -42,6 +42,7 @@ use super::integrations::{
     fastapi_canon::contract_in_router,
     pydantic::{environment_reads, frozen, models, settings_defaults},
 };
+use super::self_returns;
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
@@ -66,7 +67,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 48] = [
+pub const STRUCTURE_RULES: [&str; 49] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -106,6 +107,7 @@ pub const STRUCTURE_RULES: [&str; 48] = [
     "typing/implicit-keyword-contract",
     "typing/prefer-named-mapping-key",
     "typing/prefer-narrow-string-parameter",
+    "typing/prefer-self-return",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
     "typing/literal-duplicates-enum",
@@ -129,8 +131,8 @@ pub const TEST_READING_RULES: [&str; 4] = [
 ];
 
 /// Structure rules that decide each finding from one file or its name. Other modules
-/// change at most the hint, so a module the check does not know adds no finding.
-pub const SINGLE_FILE_RULES: [&str; 9] = [
+/// change at most the hint and the fix, so a module the check does not know adds no finding.
+pub const SINGLE_FILE_RULES: [&str; 10] = [
     "docs/excess-document-words",
     "docs/excess-paragraph-words",
     "docs/missing-document-budget",
@@ -140,6 +142,7 @@ pub const SINGLE_FILE_RULES: [&str; 9] = [
     "layout/redundant-module-name",
     "modeling/forbidden-class-affix",
     "modeling/prefer-error-name",
+    "typing/prefer-self-return",
 ];
 
 /// The project-wide facts the structure rules read.
@@ -180,13 +183,14 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 8] = [
+const DEFINITION_RULES: [&str; 9] = [
     "modeling/duplicate-str-enum",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
     "modeling/prefer-str-enum-alias",
     "typing/implicit-keyword-contract",
     "typing/prefer-named-mapping-key",
+    "typing/prefer-self-return",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
 ];
@@ -348,6 +352,7 @@ fn rule_findings<'r>(
                 };
                 str_dispatch::check(context, &narrows)
             }
+            "typing/prefer-self-return" => self_returns::check(context),
             "typing/untyped-dict-field" => untyped_fields::check(context),
             "typing/untyped-dict-return" => untyped_returns::check(context),
             "typing/duplicate-literal-type" => literal_types::check(context),

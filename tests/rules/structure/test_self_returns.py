@@ -377,3 +377,135 @@ def test_without_an_importable_self_the_finding_has_no_fix(
 
     assert finding.fix is None
     assert finding.hint == f"Annotate the result with Self from {module}."
+
+
+_SOURCE = """\
+from __future__ import annotations
+
+
+class Source:
+    def for_user(self, user: str) -> Source | None:
+        return self
+"""
+
+
+def _with_overrides(root: Path, **modules: str) -> Path:
+    project = _project(root, _SOURCE)
+    for name, source in modules.items():
+        (project / f"app/{name}.py").write_text(source, encoding="utf-8")
+    return project
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        "Source",
+        "Source | None",
+        '"Source | None"',
+        "Optional[Source]",
+        "MaybeSource",
+        "Local",
+    ],
+)
+def test_an_override_that_names_another_class_of_the_family_withholds_the_fix(
+    tmp_path: Path, annotation: str
+) -> None:
+    root = _with_overrides(
+        tmp_path,
+        remote=(
+            "from typing import Optional\n"
+            "from app.order import Source\n"
+            "type MaybeSource = Source | None\n"
+            "class Local(Source): ...\n"
+            "class Remote(Source):\n"
+            f"    def for_user(self, user: str) -> {annotation}:\n"
+            "        return build(user)\n"
+        ),
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.path == "app/order.py"
+    assert finding.fix is None
+    assert finding.expected is not None
+    assert finding.expected["automatic_rewrite"] is False
+    assert finding.expected["overrides"] == ["app.remote.Remote.for_user"]
+    assert finding.hint == (
+        "Annotate the result with Self from typing. In the same change, annotate the "
+        "override Remote.for_user in app.remote with Remote or Self: it names another "
+        "class, which does not fit Self."
+    )
+    assert _fixed(root) == _SOURCE
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        "def for_user(self, user: str) -> Remote: return Remote()",
+        "def for_user(self, user: str) -> Remote | None: return Remote()",
+        "def for_user(self, user: str) -> Closer: return Closer()",
+        "def for_user(self, user: str) -> Self: return self",
+        "def for_user(self, user: str): return self",
+        "def other(self) -> Source: return Source()",
+    ],
+)
+def test_an_override_that_fits_self_keeps_the_fix(
+    tmp_path: Path, override: str
+) -> None:
+    root = _with_overrides(
+        tmp_path,
+        remote=(
+            "from typing import Self\n"
+            "from app.order import Source\n"
+            f"class Remote(Source):\n    {override}\n"
+            "class Closer(Remote): ...\n"
+        ),
+    )
+
+    [finding] = [v for v in violations(root, _SELECTED) if v.path == "app/order.py"]
+
+    assert finding.fix is not None
+    assert finding.hint == "Annotate the result with Self from typing."
+
+
+def test_overrides_are_found_in_the_same_module_and_further_down(
+    tmp_path: Path,
+) -> None:
+    override = "    def for_user(self, user: str) -> {}:\n        return build(user)\n"
+    root = _project(
+        tmp_path,
+        _SOURCE
+        + "\n\nclass Remote(Source):\n"
+        + override.format("Source")
+        + "\n\nclass Cached(Remote):\n"
+        + override.format("Remote"),
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is None
+    assert finding.expected is not None
+    assert finding.expected["overrides"] == [
+        "app.order.Cached.for_user",
+        "app.order.Remote.for_user",
+    ]
+    assert finding.hint is not None
+    assert "the override Cached.for_user in app.order (and 1 more)" in finding.hint
+
+
+def test_a_class_with_an_unrelated_base_of_the_same_name_is_no_override(
+    tmp_path: Path,
+) -> None:
+    root = _with_overrides(
+        tmp_path,
+        remote=(
+            "from vendor import Source\n"
+            "class Remote(Source):\n"
+            "    def for_user(self, user: str) -> Source:\n"
+            "        return build(user)\n"
+        ),
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is not None

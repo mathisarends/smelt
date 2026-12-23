@@ -1,17 +1,22 @@
 //! typing/prefer-self-return: methods that return their own class by name instead of `Self`.
-use super::{Finding, RuleInput};
+use super::structure::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{
     BindingCounts, Coverage, Names, dotted_name, qualified_name, typing_bindings, typing_name,
     unshadowed_bindings,
 };
+use crate::checker::analysis::definitions::Definitions;
 use crate::checker::analysis::edits::{add_from_import, fix};
+use crate::checker::analysis::hierarchy::{Hierarchy, Subclass};
 use crate::checker::analysis::nodes::{parse_eval, subscript_parts};
-use crate::checker::violation::Violation;
+use crate::checker::analysis::python_target::{PythonTarget, PythonTargets};
+use crate::checker::files::SourceFile;
+use crate::checker::source::ParsedSource;
+use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall, Operator, Stmt, StmtClassDef, StmtFunctionDef};
 use ruff_text_size::{Ranged, TextRange};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const SELF_IN_TYPING: (u64, u64) = (3, 11);
 /// A metaclass creates classes, and type checkers refuse `Self` in one.
@@ -41,11 +46,44 @@ const COVERED_BY_RUFF: [&str; 16] = [
     "__ior__",
 ];
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let module = input.parsed.module();
+pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let modules: Vec<Reported<'_>> = context
+        .sources
+        .par_iter()
+        .filter_map(|(source, parsed)| reported(source, parsed, context.targets))
+        .collect();
+    if modules.is_empty() {
+        return Vec::new();
+    }
+    let definitions = context.definitions();
+    let hierarchy = Hierarchy::new(context.sources, definitions);
+    modules
+        .iter()
+        .flat_map(|module| module.methods.iter().map(move |method| (module, method)))
+        .map(|(module, method)| {
+            let overrides = conflicting_overrides(module, method, &hierarchy, definitions);
+            finding(module, method, &overrides, context.targets)
+        })
+        .collect()
+}
+
+/// The methods of one module that the rule reports.
+struct Reported<'a> {
+    source: &'a SourceFile,
+    parsed: &'a ParsedSource,
+    methods: Vec<Method<'a>>,
+    import: Option<SelfImport>,
+}
+
+fn reported<'a>(
+    source: &'a SourceFile,
+    parsed: &'a ParsedSource,
+    targets: &PythonTargets,
+) -> Option<Reported<'a>> {
+    let module = parsed.module();
     let mut methods = Methods {
         names: unshadowed_bindings(
-            &input.parsed.text.text,
+            &parsed.text.text,
             module,
             &["classmethod", "staticmethod", "type"],
         ),
@@ -61,11 +99,67 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         found,
         ..
     } = methods;
-    let import = self_import(input, &typing, &bound);
+    (!found.is_empty()).then(|| Reported {
+        source,
+        parsed,
+        methods: found,
+        import: self_import(parsed, &targets.for_path(&source.absolute), &typing, &bound),
+    })
+}
+
+/// An override whose annotation no longer fits when the overridden method returns `Self`.
+struct Override {
+    /// The class and method, such as `Remote.for_user`.
+    method: String,
+    module: String,
+    class: String,
+}
+
+/// With `Self`, an override has to return its own class or one below it. An annotation
+/// that names another class of the same family was valid only before.
+fn conflicting_overrides(
+    module: &Reported<'_>,
+    method: &Method<'_>,
+    hierarchy: &Hierarchy<'_>,
+    definitions: &Definitions<'_>,
+) -> Vec<Override> {
+    let class = format!("{}.{}", module.source.module, method.class);
+    let below = hierarchy.descendants(&class);
+    let names = |classes: &[&Subclass<'_>]| -> HashSet<String> {
+        classes.iter().map(|item| item.name.clone()).collect()
+    };
+    let mut family = names(&below);
+    family.insert(class);
+    let mut found: Vec<Override> = below
+        .iter()
+        .filter(|child| {
+            let named: Vec<String> = child
+                .node
+                .body
+                .iter()
+                .filter_map(Stmt::as_function_def_stmt)
+                .filter(|node| node.name.as_str() == method.name)
+                .filter_map(|node| node.returns.as_deref())
+                .flat_map(|annotation| definitions.named_types(child.module, annotation))
+                .filter(|name| family.contains(name) && *name != child.name)
+                .collect();
+            if named.is_empty() {
+                return false;
+            }
+            let allowed = names(&hierarchy.descendants(&child.name));
+            named.iter().any(|name| !allowed.contains(name))
+        })
+        .filter_map(|child| {
+            let (module, class) = child.name.rsplit_once('.')?;
+            Some(Override {
+                method: format!("{class}.{}", method.name),
+                module: module.to_owned(),
+                class: class.to_owned(),
+            })
+        })
+        .collect();
+    found.sort_by(|left, right| (&left.module, &left.method).cmp(&(&right.module, &right.method)));
     found
-        .into_iter()
-        .map(|method| finding(input, &method, import.as_ref()))
-        .collect()
 }
 
 /// A method whose return annotation can be `Self`.
@@ -360,7 +454,8 @@ struct SelfImport {
 }
 
 fn self_import(
-    input: &RuleInput<'_>,
+    parsed: &ParsedSource,
+    target: &PythonTarget,
     typing: &Names<'_>,
     bound: &BindingCounts<'_>,
 ) -> Option<SelfImport> {
@@ -372,54 +467,80 @@ fn self_import(
     if let Some(name) = imported {
         return Some(SelfImport { name, edit: None });
     }
-    let available = input
-        .targets
-        .for_path(&input.source.absolute)
+    let available = target
         .minimum
         .is_some_and(|minimum| minimum >= SELF_IN_TYPING);
     (available && bound.get("Self") == 0 && bound.get("*") == 0).then(|| SelfImport {
         name: "Self".to_owned(),
-        edit: Some(add_from_import(input.parsed, "typing", "Self")),
+        edit: Some(add_from_import(parsed, "typing", "Self")),
     })
 }
 
-fn finding(input: &RuleInput<'_>, method: &Method<'_>, import: Option<&SelfImport>) -> Violation {
+fn finding(
+    module: &Reported<'_>,
+    method: &Method<'_>,
+    overrides: &[Override],
+    targets: &PythonTargets,
+) -> StructureFinding {
     let Method {
         class,
         name,
         returned,
         named,
     } = method;
+    let text = &module.parsed.text;
+    // The rewrite would leave overrides behind that a type checker then refuses.
+    let import = module.import.as_ref().filter(|_| overrides.is_empty());
     let repair = import.map(|import| {
         let union = if named.optional { " | None" } else { "" };
         let annotation = format!("{}{union}", import.name);
         let mut edits: Vec<Value> = import.edit.iter().cloned().collect();
-        edits.push(input.parsed.text.replace(named.range, &annotation));
+        edits.push(text.replace(named.range, &annotation));
         fix(
             "unsafe",
             &format!("Annotate the result of {class}.{name} with Self"),
             edits,
         )
     });
-    let below = input
-        .targets
-        .for_path(&input.source.absolute)
+    let below = targets
+        .for_path(&module.source.absolute)
         .below(SELF_IN_TYPING.0, SELF_IN_TYPING.1);
     let source = if below { "typing_extensions" } else { "typing" };
-    let (line, column) = input.place(named.range.start());
-    input.violation(Finding {
+    let mut hint = format!("Annotate the result with Self from {source}.");
+    let mut expected = json!({
+        "class": class,
+        "method": name,
+        "returned": returned,
+        "automatic_rewrite": repair.is_some(),
+    });
+    if let [first, others @ ..] = overrides {
+        let Override {
+            method,
+            module,
+            class: own,
+        } = first;
+        let more = match others.len() {
+            0 => String::new(),
+            count => format!(" (and {count} more)"),
+        };
+        hint.push_str(&format!(
+            " In the same change, annotate the override {method} in {module}{more} with \
+             {own} or Self: it names another class, which does not fit Self."
+        ));
+        expected["overrides"] = overrides
+            .iter()
+            .map(|item| format!("{}.{}", item.module, item.method))
+            .collect();
+    }
+    let (line, column) = text.position(usize::from(named.range.start()));
+    StructureFinding {
         message: format!("{class}.{name} returns {returned} but is annotated with {class}"),
-        line,
-        column,
-        end_line: None,
-        end_column: None,
-        expected: json!({
-            "class": class,
-            "method": name,
-            "returned": returned,
-            "automatic_rewrite": repair.is_some(),
-        }),
-        hint: format!("Annotate the result with Self from {source}."),
+        path: module.source.path.clone(),
+        source_module: Some(module.source.module.clone()),
+        position: Some((line, column + 1)),
+        expected,
+        hint,
         fix: repair,
-    })
+        ..StructureFinding::default()
+    }
 }
