@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 def _layers(layers: list[InferredLayer]) -> list[tuple[str, str, list[str]]]:
-    return [(layer.name, layer.path, layer.may_depend_on) for layer in layers]
+    return [(layer.name, layer.path, list(layer.may_depend_on)) for layer in layers]
 
 
 class TestInferConfig:

@@ -873,7 +873,7 @@ def test_a_briefing_names_the_entries_a_project_list_drops(tmp_path: Path) -> No
     loaded = load_config(root / "smelt.yml")
     briefing = build_briefing(ctx, target, outcome.report, loaded=loaded)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert briefing.to_json()["dropped_entries"] == [
         {
             "key": "style.forbidden_class_affixes",

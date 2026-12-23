@@ -1,48 +1,57 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from smelt.analysis.workspace import WorkspaceMember
 
     from .mirror_inference import MirrorGuess
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class InferredLayer:
     name: str
     path: str
-    may_depend_on: list[str]
+    may_depend_on: tuple[str, ...]
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class CompositionCandidate:
     module: str
-    chain: list[str]
+    chain: tuple[str, ...]
     confidence: str
     reason: str
 
 
-@dataclass(slots=True)
 class InferredConfig:
-    root_packages: list[str]
-    source_roots: list[str]
-    test_roots: list[str]
-    features_root: str | None = None
-    features_pattern: str | None = None
-    features: list[str] = field(default_factory=list)
-    shared: list[str] = field(default_factory=list)
-    composition_root: list[str] = field(default_factory=list)
-    wiring: list[str] = field(default_factory=list)
-    modules: dict[str, str] = field(default_factory=dict)
-    unclassified_roots: list[str] = field(default_factory=list)
-    mirror: MirrorGuess | None = None
-    layers: list[InferredLayer] = field(default_factory=list)
-    layer_gaps: tuple[str, ...] = ()
-    members: list[WorkspaceMember] = field(default_factory=list)
-    evidence: dict[str, str] = field(default_factory=dict)
-    candidates: list[CompositionCandidate] = field(default_factory=list)
+    def __init__(
+        self,
+        root_packages: list[str],
+        source_roots: list[str],
+        test_roots: list[str],
+        *,
+        members: Sequence[WorkspaceMember] = (),
+    ) -> None:
+        self.root_packages = root_packages
+        self.source_roots = source_roots
+        self.test_roots = test_roots
+        self.members = tuple(members)
+        self.features_root: str | None = None
+        self.features_pattern: str | None = None
+        self.features: list[str] = []
+        self.shared: list[str] = []
+        self.composition_root: list[str] = []
+        self.wiring: list[str] = []
+        self.modules: dict[str, str] = {}
+        self.unclassified_roots: list[str] = []
+        self.mirror: MirrorGuess | None = None
+        self.layers: list[InferredLayer] = []
+        self.layer_gaps: tuple[str, ...] = ()
+        self.evidence: dict[str, str] = {}
+        self.candidates: list[CompositionCandidate] = []
 
     @property
     def has_features(self) -> bool:

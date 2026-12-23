@@ -32,7 +32,7 @@ class CliError(Exception):
         self.value = value
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Console:
     out: TextIO
     err: TextIO

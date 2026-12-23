@@ -23,9 +23,9 @@ def test_optional_debt_does_not_hide_a_new_function_after_an_old_one_is_fixed(
     debt = Debt.from_violations(original.unfiltered, snippet_reader(original.context))
     debt.write(root / "debt.json")
     assert len({entry.fingerprint for entry in debt.entries}) == 2
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(root, {"app/service.py": "\n\n" + before})
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(
         root,
         {
@@ -51,7 +51,8 @@ def test_unscoped_optional_debt_requires_review_instead_of_hiding_a_function(
     [finding] = violations(root, OPTIONS)
     old_key = fingerprint(finding, "    return value or 7", legacy=True)
     path = root / "debt.json"
-    Debt([DebtEntry(old_key, finding.code, finding.path, finding.message)]).write(path)
+    entry = DebtEntry(old_key, finding.code, finding.path, finding.message)
+    Debt((entry,)).write(path)
     current = check(root, OPTIONS)
     assert [item.code for item in current.report.violations] == [
         "idioms/fallback-on-falsy-value"

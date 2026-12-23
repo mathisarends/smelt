@@ -12,9 +12,9 @@ class TestInferredConfig:
     def test_a_features_root_or_pattern_declares_features(
         self, root: str | None, pattern: str | None
     ) -> None:
-        inferred = InferredConfig(
-            ["shop"], ["."], ["tests"], features_root=root, features_pattern=pattern
-        )
+        inferred = InferredConfig(["shop"], ["."], ["tests"])
+        inferred.features_root = root
+        inferred.features_pattern = pattern
 
         assert inferred.has_features
 

@@ -147,10 +147,16 @@ def test_grouping_never_reintroduces_a_hidden_hint_or_filtered_finding(
     )
     report = check(tmp_path, CheckOptions(select=("tests/unbounded-wait",))).report
     first, second = report.violations
-    report.violations = [first, replace(second, severity=Severity.HINT)]
+    report = replace(
+        report,
+        violations=(
+            first,
+            replace(second, severity=Severity.HINT),
+        ),
+    )
     assert group_findings(report.violations) == []
     assert "test_second" not in render_concise(report)
-    report.violations = [first]
+    report = replace(report, violations=(first,))
     assert group_findings(report.violations) == []
 
 

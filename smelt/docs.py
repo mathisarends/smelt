@@ -17,6 +17,8 @@ from .rules.registry import build_rule_set, catalog_metadata
 from .rules.renames import migration_catalog, removal_catalog
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .rules.base import RuleContract
 
 
@@ -88,7 +90,7 @@ def _generated_files() -> dict[str, str]:
     return files
 
 
-def _integration_pages(rules: list[RuleContract]) -> dict[str, str]:
+def _integration_pages(rules: Sequence[RuleContract]) -> dict[str, str]:
     files = {}
     index = [
         "# Library integrations",

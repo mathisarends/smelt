@@ -103,5 +103,5 @@ def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -
         encoding="utf-8",
     )
     outcome = check(root)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1

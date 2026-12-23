@@ -276,7 +276,7 @@ def test_intentional_schema_strings_can_be_suppressed(tmp_path: Path) -> None:
 
     outcome = check(root)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 

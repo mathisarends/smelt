@@ -109,16 +109,19 @@ def _check_loaded(
         outcome, fixes = apply_fixes(
             outcome, partial(run_check, loaded, options), unsafe=args.unsafe_fixes
         )
-        outcome.report.fixes = fixes.to_json()
+        fixed = replace(outcome.report, fixes=fixes.to_json())
+        outcome = replace(outcome, report=fixed)
         if args.format in (None, "text"):
             console.print(
                 f"Fixed {_plural(fixes.applied, 'finding')} in {_plural(len(fixes.files), 'file')}; {len(fixes.skipped)} skipped."
             )
     report = outcome.report
     if args.staged:
-        report.project = project_metadata(origin)
+        report = replace(report, project=project_metadata(origin))
         if report.comparison is not None:
-            report.comparison = {**report.comparison, "index_hash": index_hash}
+            comparison = {**report.comparison, "index_hash": index_hash}
+            report = replace(report, comparison=comparison)
+        outcome = replace(outcome, report=report)
     files = outcome.context.__dict__.get("files") or FileIndex(
         outcome.context.root, outcome.context.config, store=outcome.context.store
     )

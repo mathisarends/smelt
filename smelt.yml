@@ -68,8 +68,6 @@ architecture:
 
 style:
   ordering: {fix: safe-only}
-  # A deviation from the House Policy: several records are still built up in place.
-  dataclass_options: [slots]
 
   discriminator_name: type
 

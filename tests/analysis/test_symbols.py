@@ -240,7 +240,7 @@ def test_lazy_exports_protect_only_the_api_their_table_resolves(
             "app/api.py": "class Service:\n    def run(self): pass\n    def start(self): return self.run()\n",
         },
     )
-    assert check(tmp_path).report.violations == []
+    assert check(tmp_path).report.violations == ()
     write_project(
         tmp_path,
         {
@@ -277,4 +277,4 @@ def test_verified_lazy_export_can_establish_canonical_ownership(tmp_path: Path) 
             "app/api.py": "class Service: pass\n",
         },
     )
-    assert check(tmp_path).report.violations == []
+    assert check(tmp_path).report.violations == ()

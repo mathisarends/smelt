@@ -98,7 +98,7 @@ def test_suppression_and_severity_overrides_are_supported(tmp_path: Path) -> Non
         )
     )
     outcome = check(root, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     source.write_text(SOURCE)
     assert check(root, OPTIONS).report.failed

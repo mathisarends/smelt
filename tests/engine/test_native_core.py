@@ -72,7 +72,7 @@ def test_source_that_does_not_parse_fails_only_rules_reading_syntax(
         tmp_path, replace(BASE, select=("layout/module-name-convention",))
     )
 
-    assert names_only.report.violations == []
+    assert names_only.report.violations == ()
     with pytest.raises(AnalysisError, match=r"^shop/broken\.py:1: syntax error: "):
         check(tmp_path, replace(BASE, select=("layout/definition-order",)))
 
@@ -107,7 +107,7 @@ def test_fix_leaves_a_source_edited_since_the_check(
 
     _, fixed = apply_fixes(outcome, lambda: check(tmp_path, options))
 
-    assert fixed.files == []
+    assert fixed.files == ()
     assert "changed since the check" in fixed.skipped[0]["reason"]
     assert helpers.read_text() == edited
 

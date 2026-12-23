@@ -10,17 +10,17 @@ def _report(
     fail_on: Severity = Severity.ERROR,
 ) -> Report:
     return Report(
-        violations=[
+        violations=tuple(
             Violation("layout/role-file", "layout/role-file", severity, "misplaced")
             for severity in severities
-        ],
+        ),
         modules=1,
-        categories=[],
+        categories=(),
         fail_on=fail_on,
-        configuration_diagnostics=[
+        configuration_diagnostics=tuple(
             ConfigurationDiagnostic("smelt.yml", "rules", "renamed", severity)
             for severity in diagnostics
-        ],
+        ),
     )
 
 
@@ -63,7 +63,7 @@ def test_only_a_scoped_check_reports_workspace_totals(
     scope: tuple[str, ...], coverage: dict[str, str] | None, expected: bool
 ) -> None:
     report = Report(
-        violations=[], modules=1, categories=[], scope=scope, coverage=coverage
+        violations=(), modules=1, categories=(), scope=scope, coverage=coverage
     )
 
     assert report.workspace_totals is expected

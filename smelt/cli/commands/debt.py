@@ -61,7 +61,7 @@ def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                     )
                 )
             ]
-            selected = Debt(scoped_entries)
+            selected = Debt(tuple(scoped_entries))
             if args.format == "json" and len(targets) != 1:
                 shown[scope.path] = selected.to_json()
             else:
@@ -120,10 +120,10 @@ def _update_debt(
     ]
     dormant = [entry for entry in existing.entries if entry not in eligible]
     if args.prune:
-        checked = Debt(eligible)
+        checked = Debt(tuple(eligible))
         _, known, resolved = checked.match(current, snippet)
         updated = Debt.from_violations(known, snippet)
-        combined = Debt([*updated.entries, *dormant])
+        combined = Debt((*updated.entries, *dormant))
         combined.write(path)
         remaining = len(existing.entries) - len(resolved)
         console.print(
@@ -137,10 +137,10 @@ def _update_debt(
         if scope.member is not None and not current and not replaced:
             console.print(f"Skipped {scope.member}: no findings to record")
             return
-        recorded = Debt(eligible)
+        recorded = Debt(tuple(eligible))
         new, _, resolved = recorded.match(current, snippet)
         updated = Debt.from_violations(current, snippet)
-        combined = Debt([*updated.entries, *dormant])
+        combined = Debt((*updated.entries, *dormant))
         combined.write(path)
         console.print(
             f"Wrote {relative} ({len(current)} violation{'s' * (len(current) != 1)}, "

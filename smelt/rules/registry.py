@@ -231,7 +231,7 @@ def build_rule_set(
         rules: list[RuleContract] = [_LazyRule(entry) for entry in entries]
     else:
         rules = _builtin_rules()
-    return RuleSet(sorted([*rules, *custom], key=lambda rule: rule.code))
+    return RuleSet(tuple(sorted([*rules, *custom], key=lambda rule: rule.code)))
 
 
 def _load(target: str) -> RuleContract:

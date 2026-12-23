@@ -78,17 +78,23 @@ class TestJson:
     def test_policy_details_are_explicit_and_usage_limits_are_shared(
         self, report: Report
     ) -> None:
-        report.coverage = {
-            "policy_hash": "sha256:policy",
-            "complete": False,
-            "counts": {"uncovered": 2},
-            "overrides": [{"expected_order": list(range(1000))}],
-            "inventory": [{"path": "app/a.py"}],
-        }
+        report = replace(
+            report,
+            coverage={
+                "policy_hash": "sha256:policy",
+                "complete": False,
+                "counts": {"uncovered": 2},
+                "overrides": [{"expected_order": list(range(1000))}],
+                "inventory": [{"path": "app/a.py"}],
+            },
+        )
         scope = {"unassessed_consumers": ["external consumers"]}
-        report.violations = [
-            replace(v, expected={"usage_scope": scope}) for v in report.violations
-        ]
+        report = replace(
+            report,
+            violations=tuple(
+                [replace(v, expected={"usage_scope": scope}) for v in report.violations]
+            ),
+        )
         compact = _loads(render_json(report))
         detailed = _loads(render_json(report, show_coverage=True))
 

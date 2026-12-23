@@ -388,7 +388,7 @@ def test_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
 
     outcome = check(root)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 

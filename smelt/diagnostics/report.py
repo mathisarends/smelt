@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from .fixes import FixAvailability
@@ -76,12 +76,12 @@ class RuleMeta:
         return data
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Report:
-    violations: list[Violation]
+    violations: tuple[Violation, ...]
     modules: int
-    categories: list[Category]
-    rules: list[RuleMeta] = field(default_factory=list)
+    categories: tuple[Category, ...]
+    rules: tuple[RuleMeta, ...] = ()
     skipped: SkippedRule | None = None
     fail_on: Severity = Severity.ERROR
     suppressed: int = 0
@@ -93,9 +93,7 @@ class Report:
     coverage: Mapping[str, Any] | None = None
     project: Mapping[str, str] | None = None
     fixes: Mapping[str, Any] | None = None
-    configuration_diagnostics: list[ConfigurationDiagnostic] = field(
-        default_factory=list
-    )
+    configuration_diagnostics: tuple[ConfigurationDiagnostic, ...] = ()
 
     def count(self, severity: Severity) -> int:
         return sum(1 for v in self.violations if v.severity is severity) + sum(

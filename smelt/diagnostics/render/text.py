@@ -22,7 +22,7 @@ from .style import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from smelt.diagnostics.report import LineReader, Report
 
@@ -91,7 +91,7 @@ def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
     return "\n".join(lines) + "\n"
 
 
-def fixable_summary(violations: list[Violation]) -> list[str]:
+def fixable_summary(violations: Sequence[Violation]) -> list[str]:
     counts = Counter(v.fix.applicability for v in violations if v.fix)
     safe, unsafe = counts[Applicability.SAFE], counts[Applicability.UNSAFE]
     suggested = counts[Applicability.DISPLAY]
@@ -254,7 +254,7 @@ class _Repair(NamedTuple):
     hint: str
 
 
-def _repeated_edges(violations: list[Violation]) -> list[str]:
+def _repeated_edges(violations: Sequence[Violation]) -> list[str]:
     counts = Counter((v.code, v.edge) for v in violations if v.edge)
     repeated = sorted(
         ((count, code, edge) for (code, edge), count in counts.items() if count > 1),
@@ -273,7 +273,7 @@ def _repeated_edges(violations: list[Violation]) -> list[str]:
     return lines
 
 
-def _facades(violations: list[Violation]) -> list[str]:
+def _facades(violations: Sequence[Violation]) -> list[str]:
     groups = [g for g in group_findings(violations) if g["kind"] == "facade"]
     if not groups:
         return []
@@ -288,14 +288,14 @@ def _facades(violations: list[Violation]) -> list[str]:
     return lines
 
 
-def _member_statistics(violations: list[Violation]) -> str:
+def _member_statistics(violations: Sequence[Violation]) -> str:
     counts = Counter(v.member or "<project>" for v in violations)
     ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     width = len(str(ordered[0][1]))
     return "\n".join(f"{count:>{width}}  {member}" for member, count in ordered)
 
 
-def _statistics(violations: list[Violation], style: TextStyle) -> str:
+def _statistics(violations: Sequence[Violation], style: TextStyle) -> str:
     counts = Counter((v.code, v.rule, v.severity) for v in violations)
     ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0][0]))
     width = len(str(ordered[0][1]))
@@ -307,7 +307,7 @@ def _statistics(violations: list[Violation], style: TextStyle) -> str:
     )
 
 
-def _shared_repairs(violations: list[Violation]) -> dict[_Repair, int]:
+def _shared_repairs(violations: Sequence[Violation]) -> dict[_Repair, int]:
     counts = Counter(_Repair(v.code, v.hint) for v in violations if v.hint)
     return {key: count for key, count in counts.items() if count > 1}
 

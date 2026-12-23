@@ -319,7 +319,7 @@ def test_deliberate_implementation_import_can_be_suppressed(tmp_path: Path) -> N
         + "  # smelt: ignore[api/prefer-facade-import] -- avoid initializer side effects here\n",
     )
     outcome = check(root, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 

@@ -30,6 +30,7 @@ from smelt.rules.renames import retired_hint
 
 if TYPE_CHECKING:
     import argparse
+    from collections.abc import Sequence
     from pathlib import Path
 
     from smelt.config.loader import LoadedConfig
@@ -118,7 +119,7 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise CliError("--counts requires --unconfigured", option="--counts")
     settings = _project_settings(args, cwd, required=args.unconfigured)
     rule_set = settings.rules if settings else build_rule_set()
-    selected = rule_set.rules
+    selected = list(rule_set.rules)
     unused: set[str] = set()
     if args.integrations:
         selected = [rule for rule in selected if rule.integration is not None]
@@ -385,7 +386,9 @@ def _project_settings(
         return None
 
 
-def _unused_integrations(loaded: LoadedConfig, rules: list[RuleContract]) -> set[str]:
+def _unused_integrations(
+    loaded: LoadedConfig, rules: Sequence[RuleContract]
+) -> set[str]:
     if not any(rule.integration for rule in rules):
         return set()
     files = FileIndex.discover(

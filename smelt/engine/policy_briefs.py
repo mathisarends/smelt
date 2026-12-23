@@ -60,7 +60,7 @@ def rule_brief(
     policy = RuleSettings(rules, loaded)
     severities: dict[str, str] = {}
     details: dict[str, dict[str, Any]] = {}
-    applicable = rules.rules
+    applicable = list(rules.rules)
     if module is None and path and ctx.files.is_test_path(path):
         applicable = _rules_for_test_file(ctx, rules, path)
     for rule in applicable:

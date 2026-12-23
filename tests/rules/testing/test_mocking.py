@@ -217,7 +217,7 @@ def test_scope_and_inline_suppression_are_honored(tmp_path: Path) -> None:
         root,
         CheckOptions(select=("tests/string-patch-target",), paths=("tests/domain",)),
     )
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 

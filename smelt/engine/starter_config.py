@@ -9,6 +9,8 @@ from smelt.rules.registry import build_rule_set
 from .mirror_inference import DEFAULT_MIRROR
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from .inferred_config import InferredConfig
 
 LOCAL_SCHEMA = ".smelt.schema.json"
@@ -259,5 +261,5 @@ def _layer_modules(bindings: dict[str, str], layer: str) -> list[str]:
     return modules
 
 
-def _list(values: list[str]) -> str:
+def _list(values: Sequence[str]) -> str:
     return "[" + ", ".join(values) + "]"

@@ -26,7 +26,7 @@ def test_workspace_fixture_keeps_one_graph_with_member_architectures(
     root = _workspace(tmp_path)
     outcome = check(root)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert set(outcome.context.model.part_for("core.domain.task").layers) == {
         "domain",
         "infrastructure",
@@ -163,7 +163,7 @@ def test_flat_member_draft_leaves_local_layout_to_the_member(
         "architecture/uncovered-source"
     }
     write_project(root, {"libs/core/smelt.yml": "architecture: {shared: [core]}\n"})
-    assert check(root).report.violations == []
+    assert check(root).report.violations == ()
 
 
 def test_init_checks_all_outputs_before_writing(

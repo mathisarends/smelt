@@ -137,7 +137,7 @@ def test_reasoned_member_and_contract_exceptions_are_accepted(
         },
     )
 
-    assert check(root).report.violations == []
+    assert check(root).report.violations == ()
 
 
 def test_specific_member_entry_cannot_borrow_a_broader_reason(tmp_path: Path) -> None:
@@ -297,7 +297,7 @@ overrides:
         check(
             root, CheckOptions(ignore=("visibility/prefer-private-symbol",))
         ).report.violations
-        == []
+        == ()
     )
 
 
@@ -311,7 +311,7 @@ def test_select_accepts_the_same_canonical_name_as_yaml(
     root = _project(tmp_path, "")
 
     assert len(check(root, CheckOptions(select=(selector,))).report.violations) == 3
-    assert check(root).report.violations == []
+    assert check(root).report.violations == ()
 
 
 @pytest.mark.parametrize(
@@ -347,8 +347,8 @@ def test_scoped_off_does_not_report_old_debt_as_fixed(tmp_path: Path) -> None:
 
     outcome = check(root)
 
-    assert outcome.report.violations == []
-    assert outcome.resolved_debt == []
+    assert outcome.report.violations == ()
+    assert outcome.resolved_debt == ()
 
 
 @pytest.mark.parametrize(
@@ -449,7 +449,7 @@ def test_information_hiding_includes_test_only_apis_without_duplicates(
     assert {v.code for v in findings} == _VISIBILITY_CODES
     assert len(findings) == 5
     assert all(v.severity == Severity.WARNING for v in findings)
-    assert findings == violations(root, CheckOptions())
+    assert list(findings) == violations(root, CheckOptions())
     assert not {
         "layout/misplaced-static-helper",
         "layout/misplaced-private-constant",
@@ -626,13 +626,13 @@ def test_debt_survives_group_adoption_and_disable_is_unassessed(tmp_path: Path) 
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write("debt: debt.json\n")
     adopted = check(root)
-    assert adopted.report.violations == []
+    assert adopted.report.violations == ()
     assert adopted.report.in_debt == 5
-    assert adopted.resolved_debt == []
+    assert adopted.resolved_debt == ()
     _visibility_project(tmp_path, "visibility: off")
     with (root / "smelt.yml").open("a", encoding="utf-8") as config:
         config.write("debt: debt.json\n")
-    assert check(root).resolved_debt == []
+    assert check(root).resolved_debt == ()
 
 
 def test_group_selection_cannot_bypass_strict_coverage(tmp_path: Path) -> None:

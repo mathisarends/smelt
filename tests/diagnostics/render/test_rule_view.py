@@ -35,9 +35,7 @@ def _finding(
 
 
 def _report(*violations: Violation) -> Report:
-    return Report(
-        violations=list(violations), modules=3, categories=[Category.MODELING]
-    )
+    return Report(violations=violations, modules=3, categories=(Category.MODELING,))
 
 
 class TestBrief:
@@ -232,14 +230,14 @@ class TestClosing:
             _report(
                 _finding("app/exceptions.py", 4, "ParseException"), LAYER_VIOLATION
             ),
-            configuration_diagnostics=[
+            configuration_diagnostics=(
                 ConfigurationDiagnostic(
                     path="smelt.yml",
                     key="rules.x",
                     message="unused",
                     severity=Severity.WARNING,
-                )
-            ],
+                ),
+            ),
         )
 
         out = render_rule_view(report, BRIEF, read_line)

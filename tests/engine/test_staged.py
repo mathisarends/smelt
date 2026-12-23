@@ -933,7 +933,7 @@ def test_arbitrary_markdown_debt_file_is_an_observed_input(
     repo: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    Debt([]).write(repo / "accepted.md")
+    Debt().write(repo / "accepted.md")
     (repo / "smelt.yml").write_text(CONFIG + "\ndebt: accepted.md\n")
     _git(repo, "add", "smelt.yml", "accepted.md")
     assert _check(repo, capsys)[0] == 0
@@ -1029,7 +1029,7 @@ def test_debt_uses_the_captured_index_even_if_another_process_stages_again(
 
     def capture(root: Path) -> GitIndex:
         captured = capture_index(root)
-        Debt([]).write(repo / "accepted.baseline")
+        Debt().write(repo / "accepted.baseline")
         _git(repo, "add", "accepted.baseline")
         return captured
 

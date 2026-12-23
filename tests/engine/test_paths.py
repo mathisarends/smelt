@@ -206,7 +206,7 @@ class TestMissingPaths:
             },
         )
 
-        assert check(tmp_path).report.violations == []
+        assert check(tmp_path).report.violations == ()
 
 
 def test_a_missing_member_module_names_the_member_file(tmp_path: Path) -> None:
@@ -274,4 +274,4 @@ def test_the_workspace_root_is_a_member_boundary_target(tmp_path: Path) -> None:
         },
     )
 
-    assert check(tmp_path).report.violations == []
+    assert check(tmp_path).report.violations == ()

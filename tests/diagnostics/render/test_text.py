@@ -27,7 +27,7 @@ RAW_EVIDENCE = re.compile(r"\{'|\b[0-9a-f]{64}\b")
 
 class TestIgnoredByPolicy:
     def test_summary_counts_findings_ignore_entries_hide(self, report: Report) -> None:
-        report.ignored = 11
+        report = replace(report, ignored=11)
 
         out = render_text(report, read_line)
 
@@ -116,11 +116,14 @@ class TestViolations:
     def test_member_statistics_include_root_and_unattributed_hints(
         self, report: Report
     ) -> None:
-        report.violations = [
-            replace(report.violations[0], member="services/api"),
-            replace(report.violations[1], member="."),
-            report.violations[2],
-        ]
+        report = replace(
+            report,
+            violations=(
+                replace(report.violations[0], member="services/api"),
+                replace(report.violations[1], member="."),
+                report.violations[2],
+            ),
+        )
 
         out = render_concise(report, statistics=True, by="member")
 
@@ -174,7 +177,14 @@ class TestViolations:
         self, report: Report
     ) -> None:
         first = report.violations[1]
-        report.violations = [first, replace(first, line=2), replace(first, line=3)]
+        report = replace(
+            report,
+            violations=(
+                first,
+                replace(first, line=2),
+                replace(first, line=3),
+            ),
+        )
         hint = "Move Sessions to voice/application/ports.py and update its imports."
 
         out = render_concise(report)
@@ -195,24 +205,27 @@ class TestViolations:
 class TestRepeatedEdges:
     def test_edges_behind_several_findings_are_counted(self, report: Report) -> None:
         first = report.violations[0]
-        report.violations = [
-            *(replace(first, path=f"gw/calls_{n}.py") for n in range(3)),
-            replace(
-                first,
-                code="architecture/cross-feature-import",
-                edge="voice.domain -> billing.domain",
+        report = replace(
+            report,
+            violations=(
+                *(replace(first, path=f"gw/calls_{n}.py") for n in range(3)),
+                replace(
+                    first,
+                    code="architecture/cross-feature-import",
+                    edge="voice.domain -> billing.domain",
+                ),
+                replace(
+                    first,
+                    code="architecture/cross-feature-import",
+                    edge="voice.domain -> billing.domain",
+                ),
+                replace(
+                    first,
+                    code="architecture/cross-feature-import",
+                    edge="voice.domain -> chat.domain",
+                ),
             ),
-            replace(
-                first,
-                code="architecture/cross-feature-import",
-                edge="voice.domain -> billing.domain",
-            ),
-            replace(
-                first,
-                code="architecture/cross-feature-import",
-                edge="voice.domain -> chat.domain",
-            ),
-        ]
+        )
 
         out = render_text(report, read_line)
 
@@ -232,9 +245,15 @@ class TestRepeatedEdges:
             ImportLink("gw.chat.a", "gw.llm", 1),
             ImportLink("gw.llm", "gw.llm.providers", 2),
         )
-        report.violations = [
-            replace(first, path=f"gw/chat/{n}.py", import_chain=chain) for n in range(2)
-        ]
+        report = replace(
+            report,
+            violations=tuple(
+                [
+                    replace(first, path=f"gw/chat/{n}.py", import_chain=chain)
+                    for n in range(2)
+                ]
+            ),
+        )
 
         out = render_text(report, read_line)
 
@@ -248,9 +267,12 @@ class TestRepeatedEdges:
 
     def test_more_than_five_edges_are_cut(self, report: Report) -> None:
         first = report.violations[0]
-        report.violations = [
-            replace(first, edge=f"a{n} -> b") for n in range(7) for _ in range(2)
-        ]
+        report = replace(
+            report,
+            violations=tuple(
+                [replace(first, edge=f"a{n} -> b") for n in range(7) for _ in range(2)]
+            ),
+        )
 
         out = render_text(report, read_line)
 
@@ -264,7 +286,13 @@ class TestIndirectFindings:
         self, report: Report
     ) -> None:
         direct = report.violations[0]
-        report.violations = [*(_through(direct, f"gw.m{n}") for n in range(3)), direct]
+        report = replace(
+            report,
+            violations=(
+                *(_through(direct, f"gw.m{n}") for n in range(3)),
+                direct,
+            ),
+        )
 
         out = render_text(report, read_line)
 
@@ -277,7 +305,13 @@ class TestIndirectFindings:
 
     def test_concise_collapses_indirect_findings(self, report: Report) -> None:
         direct = report.violations[0]
-        report.violations = [_through(direct, "gw.m"), direct]
+        report = replace(
+            report,
+            violations=(
+                _through(direct, "gw.m"),
+                direct,
+            ),
+        )
 
         out = render_concise(report)
 
@@ -291,7 +325,14 @@ class TestIndirectFindings:
         self, report: Report
     ) -> None:
         direct, role = report.violations[:2]
-        report.violations = [_through(direct, "gw.m"), direct, role]
+        report = replace(
+            report,
+            violations=(
+                _through(direct, "gw.m"),
+                direct,
+                role,
+            ),
+        )
 
         out = render_text(report, read_line, verbose=True)
 
@@ -310,7 +351,14 @@ class TestIndirectFindings:
         allowed = replace(
             direct, import_chain=(), target_module="gw.features.voice.app"
         )
-        report.violations = [_through(direct, "gw.m"), allowed, role]
+        report = replace(
+            report,
+            violations=(
+                _through(direct, "gw.m"),
+                allowed,
+                role,
+            ),
+        )
 
         out = render_text(report, read_line)
 
@@ -379,20 +427,28 @@ class TestEvidence:
         assert "Import edges" not in out
 
     def test_listed_objects_name_what_a_reader_acts_on(self, report: Report) -> None:
-        report.violations = [
-            replace(
-                report.violations[0],
-                expected={
-                    "witness_edges": [{"importer": "a", "imported": "b", "line": 1}],
-                    "test_references": [{"path": "tests/test_a.py", "line": 2}],
-                    "annotations": [{"line": 9, "text": "AsyncIterator[int]"}],
-                    "blocked_exports": [
-                        {"definition": "a.b.C", "suggested_import": "from .b import C"}
-                    ],
-                    "other": [{"weight": 1}],
-                },
-            )
-        ]
+        report = replace(
+            report,
+            violations=(
+                replace(
+                    report.violations[0],
+                    expected={
+                        "witness_edges": [
+                            {"importer": "a", "imported": "b", "line": 1}
+                        ],
+                        "test_references": [{"path": "tests/test_a.py", "line": 2}],
+                        "annotations": [{"line": 9, "text": "AsyncIterator[int]"}],
+                        "blocked_exports": [
+                            {
+                                "definition": "a.b.C",
+                                "suggested_import": "from .b import C",
+                            }
+                        ],
+                        "other": [{"weight": 1}],
+                    },
+                ),
+            ),
+        )
 
         out = render_text(report, read_line)
 
@@ -464,29 +520,41 @@ class TestSummary:
     def test_no_architecture_has_no_incomplete_policy_banner(
         self, clean_report: Report
     ) -> None:
-        clean_report.coverage = {
-            "architecture_configured": False,
-            "complete": False,
-            "mode": "configured",
-            "counts": {"uncovered": 12},
-        }
+        clean_report = replace(
+            clean_report,
+            coverage={
+                "architecture_configured": False,
+                "complete": False,
+                "mode": "configured",
+                "counts": {"uncovered": 12},
+            },
+        )
         assert "Policy coverage" not in render_text(clean_report, read_line)
-        clean_report.coverage = {**clean_report.coverage, "mode": "strict"}
+        clean_report = replace(
+            clean_report, coverage={**(clean_report.coverage or {}), "mode": "strict"}
+        )
         assert "Policy coverage: incomplete" in render_text(clean_report, read_line)
 
     def test_concise_reports_coverage_only_when_incomplete(
         self, clean_report: Report
     ) -> None:
-        clean_report.coverage = {"complete": True, "mode": "strict", "counts": {}}
+        clean_report = replace(
+            clean_report, coverage={"complete": True, "mode": "strict", "counts": {}}
+        )
         assert "Policy coverage" not in render_concise(clean_report)
         assert "Policy coverage: complete" in render_text(clean_report, read_line)
-        clean_report.coverage = {**clean_report.coverage, "complete": False}
+        clean_report = replace(
+            clean_report, coverage={**(clean_report.coverage or {}), "complete": False}
+        )
         assert "Policy coverage: incomplete" in render_concise(clean_report)
 
     def test_concise_omits_usage_limits(self, report: Report) -> None:
-        report.violations = [
-            replace(report.violations[0], expected={"usage_scope": {"files": 1}})
-        ]
+        report = replace(
+            report,
+            violations=(
+                replace(report.violations[0], expected={"usage_scope": {"files": 1}}),
+            ),
+        )
 
         assert "Usage limits" not in render_concise(report)
         assert "Usage limits" in render_text(report, read_line)
@@ -506,14 +574,17 @@ class TestConfigurationDiagnostics:
     def test_configuration_hints_are_listed_without_show_hints(
         self, clean_report: Report
     ) -> None:
-        clean_report.configuration_diagnostics = [
-            ConfigurationDiagnostic(
-                "smelt.yml",
-                "architecture.layers",
-                "review configuration",
-                Severity.HINT,
-            )
-        ]
+        clean_report = replace(
+            clean_report,
+            configuration_diagnostics=(
+                ConfigurationDiagnostic(
+                    "smelt.yml",
+                    "architecture.layers",
+                    "review configuration",
+                    Severity.HINT,
+                ),
+            ),
+        )
 
         out = render_text(clean_report, read_line)
 

@@ -141,7 +141,7 @@ class TestCompositionRootLeak:
             ),
         )
 
-        assert outcome.report.violations == []
+        assert outcome.report.violations == ()
         info = outcome.context.model.info("app.features.auth.infrastructure.di")
         assert info is not None
         assert (info.feature, info.layer, info.wiring) == (

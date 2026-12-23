@@ -21,7 +21,7 @@ class _DeepReexport(Rule):
 
 @pytest.fixture
 def rules() -> RuleSet:
-    return RuleSet([_DeepReexport(), _RoleFile()])
+    return RuleSet((_DeepReexport(), _RoleFile()))
 
 
 class TestRule:
@@ -71,4 +71,4 @@ class TestRuleSet:
         setattr(second, attribute, getattr(first, attribute))
 
         with pytest.raises(ValueError, match=f"duplicate rule {attribute}"):
-            RuleSet([first, second])
+            RuleSet((first, second))
