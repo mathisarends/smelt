@@ -59,6 +59,7 @@ mod unpacking;
 use super::analysis::python_target::PythonTargets;
 use super::contracts::Contracts;
 use super::files::SourceFile;
+use super::meta::META_RULES;
 use super::settings::CatalogRule;
 use super::source::ParsedSource;
 use super::violation::Violation;
@@ -263,6 +264,21 @@ pub(crate) fn shared_fact<T>(cell: &std::sync::OnceLock<T>, build: impl FnOnce()
 /// Whether any of `rules` has one of `codes`.
 pub(crate) fn reads_fact(rules: &[&CatalogRule], codes: &[&str]) -> bool {
     rules.iter().any(|rule| codes.contains(&rule.code.as_str()))
+}
+
+/// Whether a finding of the rule depends only on its own file and the configuration.
+///
+/// [`check`] hands a rule nothing else. The other groups read the whole project,
+/// except for the structure rules that are known not to.
+pub(crate) fn reads_one_file(code: &str) -> bool {
+    let groups: [&[&str]; 4] = [
+        &META_RULES,
+        &dependencies::IMPORT_RULES,
+        &structure::STRUCTURE_RULES,
+        &testing::TEST_RULES,
+    ];
+    let reads_project = groups.iter().any(|group| group.contains(&code));
+    structure::SINGLE_FILE_RULES.contains(&code) || (PORTED.contains(&code) && !reads_project)
 }
 
 /// The project-wide facts rules read besides their source.

@@ -1,21 +1,21 @@
 //! The analysis facts behind a check report's coverage section, as
 //! `smelt.engine.coverage` reads them from an analysis context.
 use super::analysis::architecture::{ArchitectureModel, ModuleKind};
-use super::analysis::coverage::{Coverage, CoverageInputs};
+use super::analysis::coverage::{Coverage, CoverageEntry, CoverageInputs, Status};
 use super::analysis::python_target::PythonTargets;
 use super::analysis::test_syntax::TestModule;
-use super::config::Request;
 use super::config::discovery::{import_root, packages_in};
 use super::config::workspace::member_directories;
+use super::config::{IgnoreEntry, Request};
 use super::contracts::Contracts;
 use super::files::{FileIndex, SourceFile, relative_path};
-use super::patterns::ModulePattern;
+use super::patterns::{ModulePattern, PathPattern};
 use super::rules::definition_order::file_order;
 use super::source::ParsedSource;
 use super::vfs;
 use rayon::prelude::*;
 use serde_json::{Map, Value, json};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -36,8 +36,38 @@ pub struct ReportInputs<'a> {
     pub coverage: &'a OnceLock<Coverage>,
 }
 
-/// The coverage facts the Python report completes with its configuration.
-pub fn facts(inputs: &ReportInputs<'_>) -> Result<Value, String> {
+/// A workspace member with Python files the check does not know.
+pub struct OmittedMember {
+    pub path: String,
+    pub reason: String,
+    /// The top-level packages of those files.
+    pub packages: BTreeSet<String>,
+}
+
+impl OmittedMember {
+    /// Whether a path or module of `entry` can match a file of the member.
+    pub fn is_reached_by(&self, entry: &IgnoreEntry) -> Result<bool, String> {
+        if entry
+            .paths
+            .iter()
+            .any(|path| PathPattern::reaches(path, &self.path))
+        {
+            return Ok(true);
+        }
+        for module in &entry.modules {
+            for package in &self.packages {
+                if ModulePattern::reaches(module, package)? {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// The coverage facts the Python report completes with its configuration, and the
+/// workspace members whose files are missing from the analysis.
+pub fn facts(inputs: &ReportInputs<'_>) -> Result<(Value, Vec<OmittedMember>), String> {
     let coverage = Coverage::shared(
         inputs.coverage,
         inputs.files,
@@ -75,9 +105,11 @@ pub fn facts(inputs: &ReportInputs<'_>) -> Result<Value, String> {
             ),
         ),
     );
+    let omitted = omitted_members(inputs)?;
+    let unknown = members_with_unknown_files(coverage, &omitted);
     facts.insert(
         "omitted_workspace_members".to_owned(),
-        Value::Array(omitted_members(inputs)?),
+        Value::Array(omitted),
     );
     if inputs.ordering && !inputs.sources.is_empty() {
         let mut summaries: Vec<(&str, Value)> = inputs
@@ -103,7 +135,48 @@ pub fn facts(inputs: &ReportInputs<'_>) -> Result<Value, String> {
             }),
         );
     }
-    Ok(Value::Object(facts))
+    Ok((Value::Object(facts), unknown))
+}
+
+/// The omitted members with a Python file that is neither analyzed nor excluded with
+/// a reason.
+///
+/// A reasoned exclusion is a decision that holds for every check, as it does outside
+/// a workspace. A member without Python sources has no import that could be missing.
+fn members_with_unknown_files(coverage: &Coverage, omitted: &[Value]) -> Vec<OmittedMember> {
+    let unknown: Vec<&CoverageEntry> = coverage
+        .entries
+        .iter()
+        .filter(|entry| match entry.status {
+            Status::Uncovered => true,
+            Status::Excluded => entry.reason.is_none(),
+            _ => false,
+        })
+        .collect();
+    omitted
+        .iter()
+        .filter_map(|member| {
+            let path = member["path"].as_str()?;
+            let files: Vec<&CoverageEntry> = unknown
+                .iter()
+                .copied()
+                .filter(|entry| Path::new(&entry.path).starts_with(path))
+                .collect();
+            // Without a readable workspace the inventory does not list its files.
+            if files.is_empty() && coverage.discovery_errors.is_empty() {
+                return None;
+            }
+            Some(OmittedMember {
+                path: path.to_owned(),
+                reason: member["reason"].as_str().unwrap_or_default().to_owned(),
+                packages: files
+                    .iter()
+                    .filter_map(|entry| entry.module.as_deref()?.split('.').next())
+                    .map(str::to_owned)
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 /// Source modules by architecture kind, with wiring and central ones counted apart.

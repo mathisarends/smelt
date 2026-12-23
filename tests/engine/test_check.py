@@ -69,6 +69,8 @@ IMPORT_STYLE = "layout/import-style-convention"
 MISSING_POLICY = "meta/missing-rule-policy"
 UNCOVERED_FACADE = "meta/uncovered-package-facade"
 UNUSED = "meta/unused-suppression"
+DUPLICATE_ENUM = "modeling/duplicate-str-enum"
+FILE_NAME = "layout/file-name-convention"
 
 
 def _contracted(tmp_path: Path, conftest: str) -> Path:
@@ -468,6 +470,122 @@ class TestIgnoreEntries:
             "packages/core/smelt.yml",
             1,
         )
+
+
+_ANALYZED_MEMBER = "[a/src/alpha/gone.py]"
+
+
+def _workspace(tmp_path: Path, *, project: str, rule: str, scope: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                f"version: 4\nproject: {{workspace: uv, {project}}}\n"
+                f"rules: {{{POSITIONAL}: error, {DUPLICATE_ENUM}: error, {FILE_NAME}: error}}\n"
+                "style: {file_naming: {yaml_extension: yml}}\n"
+                f"ignore:\n  - {{rule: {rule}, {scope}, reason: Probe.}}\n"
+            ),
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["a", "b"]\n',
+            "a/src/alpha/__init__.py": "",
+            "b/src/beta/__init__.py": "",
+        },
+    )
+
+
+class TestIgnoreEntriesOfAWorkspace:
+    @pytest.mark.parametrize(
+        ("rule", "scope"),
+        [
+            (POSITIONAL, f"paths: {_ANALYZED_MEMBER}"),
+            (POSITIONAL, "modules: [alpha.gone]"),
+            (FILE_NAME, "paths: [a/gone.yaml]"),
+        ],
+        ids=["path", "module", "file-name"],
+    )
+    def test_an_entry_of_an_analyzed_member_is_judged(
+        self, tmp_path: Path, rule: str, scope: str
+    ) -> None:
+        root = _workspace(
+            tmp_path, project="root_packages: [alpha]", rule=rule, scope=scope
+        )
+
+        report = check(root).report
+
+        assert [v.message for v in report.violations] == [
+            f"unused ignore entry ignore[0] ({rule})"
+        ]
+        assert report.coverage is not None
+        assert "unjudged_ignores" not in report.coverage
+
+    @pytest.mark.parametrize(
+        ("rule", "scope"),
+        [
+            (POSITIONAL, "paths: [b/src/beta/gone.py]"),
+            (POSITIONAL, "paths: ['*/src/**/gone.py']"),
+            (POSITIONAL, "modules: [beta.gone]"),
+            (POSITIONAL, "modules: ['**.gone']"),
+            (DUPLICATE_ENUM, f"paths: {_ANALYZED_MEMBER}"),
+            ("modeling", f"paths: {_ANALYZED_MEMBER}"),
+        ],
+        ids=[
+            "path-in-omitted-member",
+            "path-glob",
+            "module-in-omitted-member",
+            "module-glob",
+            "rule-reads-other-modules",
+            "family-reads-other-modules",
+        ],
+    )
+    def test_an_entry_an_omitted_member_may_need_is_named_instead(
+        self, tmp_path: Path, rule: str, scope: str
+    ) -> None:
+        root = _workspace(
+            tmp_path, project="root_packages: [alpha]", rule=rule, scope=scope
+        )
+
+        report = check(root).report
+
+        assert report.violations == []
+        assert report.coverage is not None
+        assert report.coverage["unjudged_ignores"] == {
+            "entries": ["ignore[0]"],
+            "members": [
+                {"path": "b", "reason": "not in project.root_packages: beta"},
+            ],
+        }
+
+    @pytest.mark.parametrize("rule", [POSITIONAL, DUPLICATE_ENUM])
+    @pytest.mark.parametrize("roots", ["[alpha, beta]", "[alpha]"])
+    def test_a_package_excluded_with_a_reason_does_not_count_as_omitted(
+        self, tmp_path: Path, rule: str, roots: str
+    ) -> None:
+        exclusion = "{path: b/src/beta/**, reason: Generated.}"
+        root = _workspace(
+            tmp_path,
+            project=f"root_packages: {roots}, exclude: [{exclusion}]",
+            rule=rule,
+            scope=f"paths: {_ANALYZED_MEMBER}",
+        )
+
+        found = violations(root)
+
+        assert [v.message for v in found] == [f"unused ignore entry ignore[0] ({rule})"]
+
+    def test_a_package_excluded_without_a_reason_counts_as_omitted(
+        self, tmp_path: Path
+    ) -> None:
+        root = _workspace(
+            tmp_path,
+            project="root_packages: [alpha, beta], exclude: [b/src/beta/**]",
+            rule=DUPLICATE_ENUM,
+            scope=f"paths: {_ANALYZED_MEMBER}",
+        )
+
+        report = check(root).report
+
+        assert report.violations == []
+        assert report.coverage is not None
+        assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
 
 class TestSuppressions:

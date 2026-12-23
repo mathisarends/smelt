@@ -37,7 +37,7 @@ use coverage_report::ReportInputs;
 use facade_coverage::{FacadeInputs, uncovered_facades, uncovered_imports};
 use files::{FileIndex, SourceFile};
 pub(crate) use guide::{Entry, Guide, guides};
-use ignores::{Ignores, RuleRun};
+use ignores::{CheckedScope, Ignores};
 use meta::{META_RULES, SuppressionAudit};
 use patterns::PathPattern;
 use rayon::prelude::*;
@@ -781,17 +781,6 @@ fn check_files(
         checked: active.iter().map(|rule| rule.code.as_str()).collect(),
         names: &names,
     };
-    let rule_run = RuleRun {
-        enabled: settings
-            .selected(&[])
-            .map(|rule| rule.code.as_str())
-            .collect(),
-        executed: settings
-            .selected(&request.select)
-            .filter(|rule| !ignored(rule))
-            .map(|rule| rule.code.as_str())
-            .collect(),
-    };
     let targets = PythonTargets::new(
         &files.root,
         &request.project.source_roots,
@@ -1292,7 +1281,7 @@ fn check_files(
         );
         drop(configuration_span);
         let coverage_span = profile::span("coverage report");
-        let mut coverage = coverage_report::facts(&ReportInputs {
+        let (mut coverage, omitted) = coverage_report::facts(&ReportInputs {
             request,
             files: &files,
             model: &model,
@@ -1318,17 +1307,36 @@ fn check_files(
             );
             violations.extend(findings.into_iter().filter(|item| !ignores.hides(item)));
         }
-        let unused_ignore = meta_rule("meta/unused-suppression").filter(|_| {
-            configuration_findings
-                && coverage["omitted_workspace_members"]
-                    .as_array()
-                    .is_none_or(Vec::is_empty)
-        });
-        let (ignored, usage, unused) = ignores.usage(request, &rule_run, unused_ignore);
-        if !usage.is_empty() {
-            coverage["ignores"] = Value::Array(usage);
+        let scope = CheckedScope {
+            enabled: settings
+                .selected(&[])
+                .map(|rule| rule.code.as_str())
+                .collect(),
+            executed: settings
+                .selected(&request.select)
+                .filter(|rule| !ignored(rule))
+                .map(|rule| rule.code.as_str())
+                .collect(),
+            omitted: &omitted,
+        };
+        let unused_ignore = meta_rule("meta/unused-suppression").filter(|_| configuration_findings);
+        let usage = ignores.usage(request, &scope, unused_ignore)?;
+        if !usage.entries.is_empty() {
+            coverage["ignores"] = Value::Array(usage.entries);
         }
-        violations.extend(unused.into_iter().filter(|item| !ignores.covers(item)));
+        if !usage.unjudged.is_empty() {
+            let members: Vec<Value> = omitted
+                .iter()
+                .map(|member| json!({"path": member.path, "reason": member.reason}))
+                .collect();
+            coverage["unjudged_ignores"] = json!({"entries": usage.unjudged, "members": members});
+        }
+        violations.extend(
+            usage
+                .unused
+                .into_iter()
+                .filter(|item| !ignores.covers(item)),
+        );
         // An omitted workspace member's imports are unknown.
         if !coverage["omitted_workspace_members"]
             .as_array()
@@ -1338,7 +1346,13 @@ fn check_files(
         }
         drop(coverage_span);
         Ok::<_, String>((
-            violations, suppressed, ignored, warnings, coverage, digests, features,
+            violations,
+            suppressed,
+            usage.ignored,
+            warnings,
+            coverage,
+            digests,
+            features,
         ))
     })()?;
     let _span = profile::span("build report");
