@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from itertools import zip_longest
 from operator import attrgetter
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.config.models import (
@@ -65,6 +65,12 @@ class _Setting:
         if inherited is None:
             return None
         return min(inherited, self.value, key=_RANK.__getitem__)
+
+
+class _RuleScope(NamedTuple):
+    location: str
+    rules: Mapping[str, RuleSetting]
+    pattern: str | None = None
 
 
 type RuleState = Literal["on", "scoped", "off", "needs policy"]
@@ -170,14 +176,15 @@ class RuleSettings:
         self._validate_settings(pending, validate=validate)
 
     def validate_packages(self, ctx: AnalysisContext) -> None:
-        seen: dict[tuple[str, str], tuple[str, bool]] = {}
+        seen: dict[str, dict[str, tuple[str, bool]]] = {}
         issues: list[ConfigIssue] = []
         for contract in ctx.contracts.resolved:
             if contract.spec.override_order:
                 continue
+            known = seen.setdefault(contract.package, {})
             for code, setting in self._packages[contract.name].items():
                 value = (setting.value, setting.broad and setting.value != "off")
-                previous = seen.setdefault((contract.package, code), value)
+                previous = known.setdefault(code, value)
                 if previous != value:
                     issues.append(
                         ConfigIssue(
@@ -721,18 +728,16 @@ class RuleSettings:
         issues: list[ConfigIssue] = []
         members = self.config.members
         for member_path, member in members.items():
-            maps: list[tuple[str, Mapping[str, RuleSetting], str | None]] = [
-                (f"members.{member_path}.rules", member.rules, None)
-            ]
-            maps.extend(
-                (
+            scopes = [_RuleScope(f"members.{member_path}.rules", member.rules)]
+            scopes.extend(
+                _RuleScope(
                     f"members.{member_path}.overrides.{name}.rules",
                     contract.rules,
                     contract.match,
                 )
                 for name, contract in member.structure.contracts.items()
             )
-            for location, raw, pattern in maps:
+            for location, raw, pattern in scopes:
                 lowered: dict[str, list[RuleContract]] = {}
                 entries = self._entries(raw, location, excluded=self._strict_guard())
                 for code, setting in entries.items():

@@ -4,7 +4,7 @@ import hashlib
 from collections.abc import Mapping  # noqa: TC003 - persistent JSON validation
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any, NamedTuple, Self
 
 from .fixes import Fix  # noqa: TC001 - persistent JSON validation
 
@@ -23,6 +23,14 @@ class Severity(StrEnum):
 
     def at_least(self, other: Severity) -> bool:
         return self.rank >= other.rank
+
+
+class SortKey(NamedTuple):
+    path: str
+    line: int
+    column: int
+    code: str
+    message: str
 
 
 class Category(StrEnum):
@@ -91,8 +99,8 @@ class Violation:
     def with_severity(self, severity: Severity) -> Self:
         return replace(self, severity=severity)
 
-    def sort_key(self) -> tuple[str, int, int, str, str]:
-        return (
+    def sort_key(self) -> SortKey:
+        return SortKey(
             self.path or "",
             self.line or 0,
             self.column or 0,

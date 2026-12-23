@@ -5,7 +5,7 @@ import difflib
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.analysis.errors import AnalysisError
 from smelt.diagnostics.fixes import Applicability, FixReport, SkippedFix
@@ -97,6 +97,11 @@ class _Range:
         return self.start < other.end and other.start < self.end
 
 
+class _Position(NamedTuple):
+    line: int
+    column: int
+
+
 class _StaleEditError(AnalysisError):
     pass
 
@@ -160,8 +165,8 @@ def _prepare(
         )
 
 
-def _first(fix: Fix) -> tuple[int, int]:
-    return min((edit.line, edit.column) for edit in fix.edits)
+def _first(fix: Fix) -> _Position:
+    return min(_Position(edit.line, edit.column) for edit in fix.edits)
 
 
 def _range(data: bytes, starts: list[int], edit: TextEdit) -> _Range:

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.errors import ConfigIssue, did_you_mean
 from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches, path_matches
+from smelt.diagnostics.report import ProjectPaths
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
@@ -35,6 +36,11 @@ _MODULE_OVERRIDE_HELP = (
 )
 
 
+class _PackageOption(NamedTuple):
+    package: str
+    option: str
+
+
 def relative_scope(
     root: Path, cwd: Path, raw: str, *, store: SourceStore | None = None
 ) -> str:
@@ -48,7 +54,7 @@ def relative_scope(
         return path.as_posix()
 
 
-def project_metadata(loaded: LoadedConfig) -> dict[str, str]:
+def project_paths(loaded: LoadedConfig) -> ProjectPaths:
     root = (
         loaded.source.resolve(loaded.root) if loaded.source else loaded.root.resolve()
     )
@@ -61,16 +67,15 @@ def project_metadata(loaded: LoadedConfig) -> dict[str, str]:
         root,
     )
     prefix = root.relative_to(repository).as_posix()
-    return {
-        "root": root.as_posix(),
-        "config": (
-            loaded.source.resolve(loaded.path)
-            if loaded.source
-            else loaded.path.resolve()
-        ).as_posix(),
-        "repository_root": repository.as_posix(),
-        "repository_prefix": "" if prefix == "." else prefix,
-    }
+    config = (
+        loaded.source.resolve(loaded.path) if loaded.source else loaded.path.resolve()
+    )
+    return ProjectPaths(
+        root=root.as_posix(),
+        config=config.as_posix(),
+        repository_root=repository.as_posix(),
+        repository_prefix="" if prefix == "." else prefix,
+    )
 
 
 def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
@@ -112,7 +117,7 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
 
 
 def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
-    policies: dict[tuple[str, str], object] = {}
+    policies: dict[_PackageOption, object] = {}
     issues: list[ConfigIssue] = []
     for contract in ctx.contracts.resolved:
         if not contract.spec.style_override or contract.spec.override_order:
@@ -122,7 +127,8 @@ def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
             policy = getattr(contract.spec, key)
             if policy is None:
                 continue
-            previous = policies.setdefault((contract.package, key), policy)
+            option = _PackageOption(contract.package, key)
+            previous = policies.setdefault(option, policy)
             if previous != policy:
                 issues.append(
                     ConfigIssue(

@@ -68,7 +68,7 @@ def test_shared_helper_has_one_repair_and_preserves_each_finding(
     assert text.count("Bound this operation") == 1
     assert "test_first" in text
     assert "test_second" in text
-    assert report.summary_json()["warnings"] == 2
+    assert report.summary.warnings == 2
 
 
 def test_shared_polling_helper_has_one_repair(tmp_path: Path) -> None:

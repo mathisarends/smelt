@@ -313,7 +313,7 @@ class TestIgnoreEntries:
 
         assert report.violations == ()
         assert (report.ignored, report.suppressed) == (2, 0)
-        assert report.summary_json()["ignored"] == 2
+        assert report.summary.ignored == 2
 
     def test_coverage_lists_each_entry_with_its_count_and_reason(
         self, tmp_path: Path

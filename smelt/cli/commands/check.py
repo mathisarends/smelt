@@ -24,7 +24,7 @@ from smelt.diagnostics.render.text import (
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, run_check
 from smelt.engine.fixes import apply_fixes, fix_diff
-from smelt.engine.paths import project_metadata, relative_scope
+from smelt.engine.paths import project_paths, relative_scope
 from smelt.engine.rules.settings import RuleSettings, rule_usage
 from smelt.engine.staged import staged_project
 
@@ -117,7 +117,7 @@ def _check_loaded(
             )
     report = outcome.report
     if args.staged:
-        report = replace(report, project=project_metadata(origin))
+        report = replace(report, project=project_paths(origin))
         if report.comparison is not None:
             comparison = replace(report.comparison, index_hash=index_hash)
             report = replace(report, comparison=comparison)

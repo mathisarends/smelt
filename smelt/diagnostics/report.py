@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
 from .fixes import FixAvailability, FixReport
@@ -110,6 +110,31 @@ class Comparison:
 
 
 @dataclass(frozen=True, slots=True)
+class ProjectPaths:
+    root: str
+    config: str
+    repository_root: str
+    repository_prefix: str
+
+    def to_json(self) -> JsonObject:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class FindingSummary:
+    errors: int
+    warnings: int
+    hints: int
+    modules: int
+    suppressed: int
+    ignored: int
+    in_debt: int
+
+    def to_json(self) -> dict[str, int]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
 class Report:
     violations: tuple[Violation, ...]
     modules: int
@@ -124,7 +149,7 @@ class Report:
     checked_files: int = 0
     comparison: Comparison | None = None
     coverage: CoverageReport | None = None
-    project: Mapping[str, str] | None = None
+    project: ProjectPaths | None = None
     fixes: FixReport | None = None
     configuration_diagnostics: tuple[ConfigurationDiagnostic, ...] = ()
 
@@ -150,13 +175,18 @@ class Report:
     def status(self) -> str:
         return "failed" if self.failed else "passed"
 
-    def summary_json(self) -> dict[str, int]:
-        return {
-            "errors": self.count(Severity.ERROR),
-            "warnings": self.count(Severity.WARNING),
-            "hints": self.count(Severity.HINT),
-            "modules": self.modules,
-            "suppressed": self.suppressed,
-            "ignored": self.ignored,
-            "in_debt": self.in_debt,
-        }
+    @property
+    def repository_prefix(self) -> str:
+        return self.project.repository_prefix if self.project else ""
+
+    @property
+    def summary(self) -> FindingSummary:
+        return FindingSummary(
+            errors=self.count(Severity.ERROR),
+            warnings=self.count(Severity.WARNING),
+            hints=self.count(Severity.HINT),
+            modules=self.modules,
+            suppressed=self.suppressed,
+            ignored=self.ignored,
+            in_debt=self.in_debt,
+        )

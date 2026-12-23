@@ -25,7 +25,7 @@ from smelt.rules.registry import build_rule_set
 
 from . import native_core
 from .changes import resolve_comparison
-from .paths import missing_paths, project_metadata
+from .paths import missing_paths, project_paths
 from .rules.selection import (
     active_rules,
     rule_meta,
@@ -200,7 +200,7 @@ def _run_check(
         checked_files=checked_files,
         comparison=comparison,
         coverage=coverage,
-        project=project_metadata(loaded),
+        project=project_paths(loaded),
         configuration_diagnostics=tuple(diagnostics),
     )
     return CheckOutcome(

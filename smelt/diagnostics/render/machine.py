@@ -47,11 +47,11 @@ def render_json(report: Report, *, show_coverage: bool = False) -> str:
     document = {
         "schema_version": _JSON_SCHEMA_VERSION,
         "status": report.status,
-        "summary": report.summary_json(),
+        "summary": report.summary.to_json(),
         "scope": report_scope,
         "comparison": report.comparison.to_json() if report.comparison else None,
         "coverage": coverage,
-        "project": dict(report.project) if report.project else None,
+        "project": report.project.to_json() if report.project else None,
         "violations": violations,
         "configuration_diagnostics": [
             diagnostic.to_json() for diagnostic in report.configuration_diagnostics
@@ -105,7 +105,7 @@ def render_sarif(report: Report, version: str) -> str:
         for meta in report.rules
     ]
     index = {meta.code: i for i, meta in enumerate(report.rules)}
-    prefix = (report.project or {}).get("repository_prefix", "")
+    prefix = report.repository_prefix
     results = [_sarif_result(v, index, prefix) for v in report.violations]
     document = {
         "$schema": _SARIF_SCHEMA,
@@ -166,7 +166,7 @@ def _sarif_properties(report: Report) -> JsonObject:
         properties["usageScopes"] = [*scopes]
     if report.fixes is not None:
         properties["fixes"] = report.fixes.to_json()
-    properties["project"] = dict(report.project) if report.project else None
+    properties["project"] = report.project.to_json() if report.project else None
     return properties
 
 
@@ -221,20 +221,20 @@ _GITHUB_LEVEL = {
 
 
 def render_github(report: Report) -> str:
-    prefix = (report.project or {}).get("repository_prefix", "")
+    prefix = report.repository_prefix
     lines = [_github_line(v, prefix) for v in report.violations]
     lines.extend(
         f"::{_GITHUB_LEVEL[diagnostic.severity]} file={_escape_property(posixpath.join(prefix, diagnostic.path))},title=Smelt configuration::{_escape_data(f'{diagnostic.key}: {diagnostic.message}')}"
         for diagnostic in report.configuration_diagnostics
     )
-    summary = report.summary_json()
+    summary = report.summary
     if any(violation.usage_limited for violation in report.violations):
         lines.append(
             "Usage limits: excluded files, unselected packages and external/dynamic consumers were not assessed; review them before renaming."
         )
     lines.append(
-        f"smelt: {summary['errors']} errors, {summary['warnings']} warnings, "
-        f"{summary['hints']} hints, {summary['modules']} modules"
+        f"smelt: {summary.errors} errors, {summary.warnings} warnings, "
+        f"{summary.hints} hints, {summary.modules} modules"
     )
     return "\n".join(lines) + "\n"
 
