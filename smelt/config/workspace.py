@@ -3,7 +3,7 @@ from __future__ import annotations
 import posixpath
 import tomllib
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .architecture import ArchitectureConfig
 from .discovery import packages_in
@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from .documents import TomlTable
     from .models import SmeltConfig
 
 _MEMBER_CONFIG_NAMES = ("smelt.yml", "smelt.yaml")
@@ -372,7 +373,7 @@ def _owner(path: str, members: list[str]) -> str:
 
 def _pyproject(
     directory: Path, *, strict: bool = False, store: SourceStore
-) -> dict[str, Any]:
+) -> TomlTable:
     try:
         text = store.read_text(directory / "pyproject.toml")
         return tomllib.loads(text)

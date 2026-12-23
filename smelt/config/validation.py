@@ -21,7 +21,7 @@ class SemanticIssues(NamedTuple):
     warnings: list[ConfigIssue]
 
 
-def partial_layer_issues(raw: dict[str, object]) -> list[ConfigIssue]:
+def partial_layer_issues(raw: Mapping[str, object]) -> list[ConfigIssue]:
     sections = [("architecture", raw.get("architecture"))]
     members = raw.get("members")
     if isinstance(members, dict):

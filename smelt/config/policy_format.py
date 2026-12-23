@@ -1,41 +1,47 @@
-from typing import Any, Never
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Never
 
 from .errors import ConfigError, ConfigIssue
 from .patterns import DOTTED_NAME
 
-type _Fields = dict[str, Any]
+if TYPE_CHECKING:
+    from pydantic import JsonValue
 
+    from .documents import JsonObject
 
 _FORMAT_VERSION = 4
 
 
-def expand_policy(raw: _Fields, source: str | None) -> _Fields:
+def expand_policy(raw: JsonObject, source: str | None) -> JsonObject:
     try:
         version = raw.get("version")
         result = _scope(raw, "") if version == _FORMAT_VERSION else raw.copy()
         members = raw.get("members")
         if isinstance(members, dict):
-            result["members"] = members.copy()
+            expanded = members.copy()
             for name, member in members.items():
                 if (
                     isinstance(member, dict)
                     and member.get("version", version) == _FORMAT_VERSION
                 ):
-                    result["members"][name] = _scope(member, f"members.{name}.")
+                    expanded[name] = _scope(member, f"members.{name}.")
+            result["members"] = expanded
         return result
     except ConfigError as exc:
         raise ConfigError(exc.issues, source) from exc
 
 
-def _scope(raw: _Fields, prefix: str) -> _Fields:
+def _scope(raw: JsonObject, prefix: str) -> JsonObject:
     scope = raw.copy()
     scope.setdefault("version", _FORMAT_VERSION)
     project = raw.get("project")
-    if isinstance(project, dict) and isinstance(project.get("exclude"), dict):
+    if isinstance(project, dict) and isinstance(
+        exclude := project.get("exclude"), dict
+    ):
         scope["project"] = project | {
             "exclude": [
-                {"path": path, "reason": reason}
-                for path, reason in project["exclude"].items()
+                {"path": path, "reason": reason} for path, reason in exclude.items()
             ]
         }
     if isinstance(arch := raw.get("architecture"), dict):
@@ -45,7 +51,7 @@ def _scope(raw: _Fields, prefix: str) -> _Fields:
     return scope
 
 
-def _architecture(raw: _Fields, prefix: str) -> _Fields:
+def _architecture(raw: JsonObject, prefix: str) -> JsonObject:
     arch = raw.copy()
     root = arch.pop("layer_root", None)
     if "layer_root" in raw and not (
@@ -57,17 +63,16 @@ def _architecture(raw: _Fields, prefix: str) -> _Fields:
         _invalid(prefix + "default_third_party", "expected allow or deny")
     layers = raw.get("layers")
     if isinstance(layers, dict):
-        arch["layers"] = layers.copy()
+        expanded = layers.copy()
         for name, spec in layers.items():
             if isinstance(spec, dict):
-                arch["layers"][name] = _layer(
-                    spec, name, prefix=prefix, architecture=raw
-                )
+                expanded[name] = _layer(spec, name, prefix=prefix, architecture=raw)
+        arch["layers"] = expanded
     if isinstance(rows := raw.get("packages"), list):
         arch["packages"] = _targets(rows, prefix + "packages")
     cross = raw.get("cross_feature")
-    if isinstance(cross, dict) and isinstance(cross.get("allow"), dict):
-        arch["cross_feature"] = cross | {"allow": _edges(cross["allow"], prefix)}
+    if isinstance(cross, dict) and isinstance(allow := cross.get("allow"), dict):
+        arch["cross_feature"] = cross | {"allow": _edges(allow, prefix)}
     if "optional_import_entries" in raw:
         _invalid(
             prefix + "optional_import_entries",
@@ -79,12 +84,12 @@ def _architecture(raw: _Fields, prefix: str) -> _Fields:
 
 
 def _layer(
-    spec: _Fields,
+    spec: JsonObject,
     name: str,
     *,
     prefix: str,
-    architecture: _Fields,
-) -> _Fields:
+    architecture: JsonObject,
+) -> JsonObject:
     location = f"{prefix}layers.{name}"
     layer = spec.copy()
     root = architecture.get("layer_root")
@@ -105,8 +110,8 @@ def _layer(
     return layer
 
 
-def _edges(allow: _Fields, prefix: str) -> list[_Fields]:
-    edges: list[_Fields] = []
+def _edges(allow: JsonObject, prefix: str) -> list[JsonValue]:
+    edges: list[JsonValue] = []
     for source, targets in allow.items():
         if not isinstance(targets, list) or not targets:
             _invalid(
@@ -117,7 +122,7 @@ def _edges(allow: _Fields, prefix: str) -> list[_Fields]:
     return edges
 
 
-def _extras(raw: _Fields, path: str) -> _Fields:
+def _extras(raw: JsonObject, path: str) -> JsonObject:
     entries = raw.get("default_entries", [])
     extras = raw.get("extras")
     if raw.keys() - {"default_entries", "extras"} or not isinstance(extras, dict):
@@ -126,7 +131,7 @@ def _extras(raw: _Fields, path: str) -> _Fields:
         isinstance(v, str) and DOTTED_NAME.fullmatch(v) for v in entries
     ):
         _invalid(path + ".default_entries", "expected a list of dotted module names")
-    expanded = {}
+    expanded: JsonObject = {}
     for name, extra in extras.items():
         location = f"{path}.extras.{name}"
         if not isinstance(extra, dict):
@@ -147,27 +152,28 @@ def _extras(raw: _Fields, path: str) -> _Fields:
     return expanded
 
 
-def _targets(rows: list[Any], path: str) -> _Fields:
-    result: _Fields = {}
+def _targets(rows: list[JsonValue], path: str) -> JsonObject:
+    result: JsonObject = {}
     for index, row in enumerate(rows):
         location = f"{path}[{index}]"
         if not isinstance(row, dict):
             _invalid(location, "expected a policy mapping")
-        match = row.get("match")
-        targets = [match] if isinstance(match, str) else match
-        if (
-            not isinstance(targets, list)
-            or not targets
-            or not all(isinstance(t, str) and t for t in targets)
-        ):
-            _invalid(
-                location + ".match",
-                "expected a package pattern or a non-empty list of patterns",
-            )
-        for target in targets:
+        for target in _patterns(row.get("match"), location + ".match"):
             name = f"{target}#{index}" if target in result else target
             result[name] = row | {"match": target}
     return result
+
+
+def _patterns(match: JsonValue, path: str) -> list[str]:
+    declared = [match] if isinstance(match, str) else match
+    patterns = (
+        [pattern for pattern in declared if isinstance(pattern, str) and pattern]
+        if isinstance(declared, list)
+        else []
+    )
+    if not patterns or patterns != declared:
+        _invalid(path, "expected a package pattern or a non-empty list of patterns")
+    return patterns
 
 
 def _invalid(path: str, message: str) -> Never:

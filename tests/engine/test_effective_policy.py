@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
@@ -40,13 +40,19 @@ def _policy(root: Path, policy: str, base: str = "{}\n") -> EffectivePolicy:
     return effective_policy(_settings(write_project(root, project)))
 
 
+def _rules(policy: EffectivePolicy) -> dict[str, Any]:
+    rules = policy.config["rules"]
+    assert isinstance(rules, dict)
+    return rules
+
+
 def test_rules_without_an_entry_are_listed_with_their_source(tmp_path: Path) -> None:
     policy = _policy(
         tmp_path,
         "version: 4\nproject: {root_packages: [app]}\ntests: {layout: mirror}\n",
     )
 
-    assert policy.config["rules"] == DEFAULTS | {"tests/misplaced-test": "error"}
+    assert _rules(policy) == DEFAULTS | {"tests/misplaced-test": "error"}
     assert policy.rule_sources == {
         **dict.fromkeys(DEFAULTS, RuleOrigin("default")),
         "tests/misplaced-test": RuleOrigin("policy", "tests.layout", "smelt.yml"),
@@ -113,7 +119,7 @@ def test_the_file_that_decides_the_severity_is_the_source(
         f"rules: {{{PRIVATE}: error}}\n",
     )
 
-    assert policy.config["rules"][PRIVATE] == severity
+    assert _rules(policy)[PRIVATE] == severity
     assert policy.rule_sources[PRIVATE] == origin
 
 
@@ -243,7 +249,7 @@ def test_a_limit_without_a_severity_shows_the_effective_one(tmp_path: Path) -> N
         "rules: {tests/excess-patches: {max: 1}}\n",
     )
 
-    rules = policy.config["rules"]
+    rules = _rules(policy)
     assert (rules[POSITIONAL]["severity"], rules[POSITIONAL]["max"]) == ("warning", 2)
     assert rules["tests/excess-patches"]["severity"] == "error"
     assert policy.rule_sources["tests/excess-patches"] == RuleOrigin(
@@ -316,7 +322,7 @@ def test_the_list_matches_the_rules_reported_as_on(tmp_path: Path) -> None:
     }
     shown = {
         name: value["severity"] if isinstance(value, dict) else value
-        for name, value in policy.config["rules"].items()
+        for name, value in _rules(policy).items()
         if name != "meta"
     }
     assert shown == active

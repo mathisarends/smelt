@@ -192,9 +192,8 @@ def test_split_index_never_produces_an_incomplete_native_manifest(
     git(tmp_path, "add", "b.py")
     response = native_git.request("index", tmp_path)
     if response is not None:
-        assert base64.b64decode(response["records"]) == git(
-            tmp_path, "ls-files", "--stage", "-z"
-        )
+        records = str(response["records"])
+        assert base64.b64decode(records) == git(tmp_path, "ls-files", "--stage", "-z")
     with native_git.check_scope(enabled=True):
         index = capture_index(tmp_path)
     with native_git.check_scope(enabled=False):

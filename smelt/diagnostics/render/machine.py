@@ -11,6 +11,7 @@ from smelt.diagnostics.violation import Severity, Violation
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from smelt.config.documents import JsonObject
     from smelt.diagnostics.report import Report
 
 
@@ -155,14 +156,14 @@ def render_sarif(report: Report, version: str) -> str:
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
-def _sarif_properties(report: Report) -> dict[str, Any]:
-    properties: dict[str, Any] = {
+def _sarif_properties(report: Report) -> JsonObject:
+    properties: JsonObject = {
         "mode": report.comparison.mode if report.comparison else "full",
         "comparison": report.comparison.to_json() if report.comparison else None,
         "policyHash": report.coverage.policy_hash if report.coverage else None,
     }
     if scopes := _usage_scopes(report.violations):
-        properties["usageScopes"] = scopes
+        properties["usageScopes"] = [*scopes]
     if report.fixes is not None:
         properties["fixes"] = report.fixes.to_json()
     properties["project"] = dict(report.project) if report.project else None
@@ -171,11 +172,11 @@ def _sarif_properties(report: Report) -> dict[str, Any]:
 
 def _sarif_result(
     violation: Violation, index: dict[str, int], prefix: str = ""
-) -> dict[str, Any]:
+) -> JsonObject:
     text = violation.message
     if violation.hint:
         text += f"\n{violation.hint}"
-    result: dict[str, Any] = {
+    result: JsonObject = {
         "ruleId": violation.code,
         "level": _SARIF_LEVEL[violation.severity],
         "message": {"text": text},
@@ -183,7 +184,7 @@ def _sarif_result(
     if violation.code in index:
         result["ruleIndex"] = index[violation.code]
     if violation.path:
-        region: dict[str, int] = {}
+        region: JsonObject = {}
         if violation.line:
             region["startLine"] = violation.line
             if violation.column:
@@ -192,7 +193,7 @@ def _sarif_result(
                 region["endLine"] = violation.end_line
             if violation.end_column:
                 region["endColumn"] = violation.end_column
-        location: dict[str, Any] = {
+        location: JsonObject = {
             "artifactLocation": {
                 "uri": quote(posixpath.join(prefix, violation.path), safe="/")
             }
@@ -203,8 +204,8 @@ def _sarif_result(
     return result
 
 
-def _usage_scopes(violations: Sequence[Violation]) -> list[dict[str, Any]]:
-    scopes: list[dict[str, Any]] = []
+def _usage_scopes(violations: Sequence[Violation]) -> list[JsonObject]:
+    scopes: list[JsonObject] = []
     for violation in violations:
         scope = (violation.expected or {}).get("usage_scope")
         if isinstance(scope, dict) and scope not in scopes:

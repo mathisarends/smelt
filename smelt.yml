@@ -112,5 +112,3 @@ rules:
   meta/uncovered-package-facade: hint
   modeling/anonymous-dict-return: hint
   modeling/anonymous-tuple-record: hint
-  typing/untyped-dict-field: hint
-  typing/untyped-dict-return: hint

@@ -7,14 +7,20 @@ import os
 import subprocess
 import sys
 from collections import Counter, defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
+from enum import StrEnum
 from pathlib import Path
 from time import perf_counter
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from smelt.config import ConfigError, load_config
 
 from .check import TEST_QUALITY_CODES
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from smelt.config.documents import JsonObject
 
 _LAUNCHER = """import sys
 from pathlib import Path
@@ -47,11 +53,134 @@ class EvaluationOptions:
     source_revision: str | None = None
 
 
+class EvaluationStatus(StrEnum):
+    COMPLETE = "complete"
+    TESTS_FAILED = "tests-failed"
+    ERROR = "error"
+
+
+_EXIT_CODES = {
+    EvaluationStatus.COMPLETE: 0,
+    EvaluationStatus.TESTS_FAILED: 1,
+    EvaluationStatus.ERROR: 2,
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ProcessRun:
+    args: tuple[str, ...]
+    cwd: Path
+    timeout_seconds: float
+    exit: int | None
+    stdout: str
+    stderr: str
+    error: str | None
+    duration_seconds: float
+
+    def failed(self, error: str) -> ProcessRun:
+        return replace(self, error=self.error or error)
+
+    def write(self, output: Path, label: str) -> None:
+        (output / f"{label}.stdout.txt").write_text(self.stdout, encoding="utf-8")
+        (output / f"{label}.stderr.txt").write_text(self.stderr, encoding="utf-8")
+
+    def to_json(self) -> dict[str, Any]:
+        return asdict(self) | {"cwd": str(self.cwd)}
+
+
+@dataclass(frozen=True, slots=True)
+class UpdatedFinding:
+    before: JsonObject
+    after: JsonObject
+
+
+@dataclass(frozen=True, slots=True)
+class ReportComparison:
+    before: Mapping[str, int]
+    after: Mapping[str, int]
+    added: tuple[JsonObject, ...]
+    removed: tuple[JsonObject, ...]
+    updated: tuple[UpdatedFinding, ...]
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            **asdict(self),
+            "interpretation": "Recognition changes under the same input; counts are not confirmed defects or test-effectiveness scores.",
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Evaluation:
+    config: Path
+    config_sha256: str
+    config_inputs: Mapping[str, str]
+    policy_unchanged: bool
+    source_revision: str | None
+    analysis: Mapping[str, ProcessRun]
+    comparison: ReportComparison | None
+    pytest: ProcessRun | None
+
+    @property
+    def status(self) -> EvaluationStatus:
+        if self.comparison is None:
+            return EvaluationStatus.ERROR
+        if self.pytest is None:
+            return EvaluationStatus.COMPLETE
+        if self.pytest.error:
+            return EvaluationStatus.ERROR
+        return (
+            EvaluationStatus.TESTS_FAILED
+            if self.pytest.exit != 0
+            else EvaluationStatus.COMPLETE
+        )
+
+    @property
+    def exit_code(self) -> int:
+        return _EXIT_CODES[self.status]
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "schema_version": 1,
+            "status": self.status,
+            "exit_code": self.exit_code,
+            "config": str(self.config),
+            "config_sha256": self.config_sha256,
+            "config_inputs": dict(self.config_inputs),
+            "policy_unchanged": self.policy_unchanged,
+            "source_revision": self.source_revision,
+            "analysis": {label: run.to_json() for label, run in self.analysis.items()},
+            "comparison": self.comparison.to_json() if self.comparison else None,
+            "pytest": (
+                {"executed": True, **self.pytest.to_json()}
+                if self.pytest
+                else {"executed": False}
+            ),
+            "limits": [
+                "Static findings require semantic review.",
+                "Only explicitly requested pytest targets execute; no mutation testing is implied.",
+                "Use a fixed snapshot/revision for source stability; config bytes are checked for concurrent changes.",
+            ],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class _PackageCheck:
+    run: ProcessRun
+    report: JsonObject | None = None
+
+    def write(self, output: Path, label: str) -> None:
+        self.run.write(output, label)
+        payload = self.report or {
+            "schema_version": 1,
+            "status": "error",
+            "error": {"kind": self.run.error, "exit": self.run.exit},
+        }
+        _write_json(output / f"{label}.json", payload)
+
+
 def evaluate(
     options: EvaluationOptions,
-) -> dict[
-    str, Any
-]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public evaluation entry point called by excluded scripts/evaluate.py.
+) -> Evaluation:  # smelt: ignore[visibility/prefer-private-symbol] -- Public evaluation entry point called by excluded scripts/evaluate.py.
     if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
         raise ValueError("timeout must be finite and positive")
     config = options.config.resolve()
@@ -59,117 +188,111 @@ def evaluate(
     policy_inputs = _policy_inputs(config)
     output = options.reports.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    checks: dict[str, Any] = {}
-    reports: dict[str, dict[str, Any]] = {}
-    for label, package in (
-        ("baseline", options.baseline),
-        ("candidate", options.candidate),
-    ):
-        command = [
-            str(options.python),
-            "-c",
-            _LAUNCHER,
-            str(package.resolve()),
-            "check",
-            "--config",
-            str(config),
-            "--format",
-            "json",
-        ]
-        if options.select:
-            command.extend(["--select", ",".join(options.select)])
-        result = _run_process(command, config.parent, options.timeout_seconds)
-        report = _report(result)
-        checks[label] = result
-        (output / f"{label}.stdout.txt").write_text(result["stdout"], encoding="utf-8")
-        (output / f"{label}.stderr.txt").write_text(result["stderr"], encoding="utf-8")
-        if report is not None:
-            reports[label] = report
-        payload = (
-            report
-            if report is not None
-            else {
-                "schema_version": 1,
-                "status": "error",
-                "error": {"kind": result["error"], "exit": result["exit"]},
-            }
-        )
-        (output / f"{label}.json").write_text(
-            json.dumps(payload, indent=2) + "\n", encoding="utf-8"
-        )
+    baseline = _check_package(options, options.baseline, config)
+    baseline.write(output, "baseline")
+    candidate = _check_package(options, options.candidate, config)
+    candidate.write(output, "candidate")
     try:
         policy_unchanged = _policy_inputs(config) == policy_inputs
     except OSError:
         policy_unchanged = False
-    analysis_ok = len(reports) == len(checks) and policy_unchanged
-    tests: dict[str, Any] = {"executed": False}
-    if analysis_ok and options.pytest_targets:
-        environment = dict(os.environ)
-        if options.python_paths:
-            environment["PYTHONPATH"] = os.pathsep.join(
-                [
-                    *(str(path.resolve()) for path in options.python_paths),
-                    environment.get("PYTHONPATH", ""),
-                ]
-            )
-        command = [
-            str(options.test_python or options.python),
-            "-m",
-            "pytest",
-            "-q",
-            "-p",
-            "no:cacheprovider",
-            *options.pytest_args,
-            *options.pytest_targets,
-            "--basetemp",
-            str(output / "pytest-temp"),
-        ]
-        tests = {
-            "executed": True,
-            **_run_process(
-                command, config.parent, options.timeout_seconds, env=environment
-            ),
-        }
-        (output / "pytest.stdout.txt").write_text(tests["stdout"], encoding="utf-8")
-        (output / "pytest.stderr.txt").write_text(tests["stderr"], encoding="utf-8")
-    if tests.get("executed") and tests["exit"] not in (0, 1) and not tests.get("error"):
-        tests["error"] = "pytest-incomplete"
-    if not tests.get("executed"):
+    comparison = (
+        _compare_reports(baseline.report, candidate.report)
+        if policy_unchanged and baseline.report and candidate.report
+        else None
+    )
+    tests = (
+        _run_tests(options, config.parent, output)
+        if comparison and options.pytest_targets
+        else None
+    )
+    evaluation = Evaluation(
+        config=config,
+        config_sha256=policy_hash,
+        config_inputs=policy_inputs,
+        policy_unchanged=policy_unchanged,
+        source_revision=options.source_revision,
+        analysis={"baseline": baseline.run, "candidate": candidate.run},
+        comparison=comparison,
+        pytest=tests,
+    )
+    if tests is not None:
+        tests.write(output, "pytest")
+    else:
         for name in ("pytest.stdout.txt", "pytest.stderr.txt"):
             (output / name).write_text("", encoding="utf-8")
-    status, exit_code = _evaluation_status(analysis_ok, tests)
-    document = {
-        "schema_version": 1,
-        "status": status,
-        "exit_code": exit_code,
-        "config": str(config),
-        "config_sha256": policy_hash,
-        "config_inputs": policy_inputs,
-        "policy_unchanged": policy_unchanged,
-        "source_revision": options.source_revision,
-        "analysis": checks,
-        "comparison": _compare_reports(reports["baseline"], reports["candidate"])
-        if analysis_ok
-        else None,
-        "pytest": tests,
-        "limits": [
-            "Static findings require semantic review.",
-            "Only explicitly requested pytest targets execute; no mutation testing is implied.",
-            "Use a fixed snapshot/revision for source stability; config bytes are checked for concurrent changes.",
-        ],
-    }
-    (output / "evaluation.json").write_text(
-        json.dumps(document, indent=2) + "\n", encoding="utf-8"
+    _write_json(output / "evaluation.json", evaluation.to_json())
+    return evaluation
+
+
+def _write_json(path: Path, document: Mapping[str, Any]) -> None:
+    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+
+
+def _check_package(
+    options: EvaluationOptions, package: Path, config: Path
+) -> _PackageCheck:
+    command = [
+        str(options.python),
+        "-c",
+        _LAUNCHER,
+        str(package.resolve()),
+        "check",
+        "--config",
+        str(config),
+        "--format",
+        "json",
+    ]
+    if options.select:
+        command.extend(["--select", ",".join(options.select)])
+    run = _run_process(command, config.parent, options.timeout_seconds)
+    try:
+        report = json.loads(run.stdout)
+    except ValueError:
+        return _PackageCheck(run.failed("invalid-json"))
+    if (
+        run.exit not in (0, 1)
+        or not isinstance(report, dict)
+        or report.get("status") not in ("passed", "failed")
+        or not isinstance(report.get("violations"), list)
+    ):
+        return _PackageCheck(run.failed("analysis-failed"))
+    if not all(map(_is_finding, report["violations"])):
+        return _PackageCheck(run.failed("invalid-report"))
+    return _PackageCheck(run, report)
+
+
+def _is_finding(finding: object) -> bool:
+    return (
+        isinstance(finding, dict)
+        and isinstance(finding.get("rule"), str)
+        and isinstance(finding.get("expected"), dict | None)
     )
-    return document
 
 
-def _evaluation_status(analysis_ok: bool, tests: dict[str, Any]) -> tuple[str, int]:
-    if not analysis_ok or tests.get("error"):
-        return "error", 2
-    if tests.get("executed") and tests["exit"] != 0:
-        return "tests-failed", 1
-    return "complete", 0
+def _run_tests(options: EvaluationOptions, cwd: Path, output: Path) -> ProcessRun:
+    environment = dict(os.environ)
+    if options.python_paths:
+        environment["PYTHONPATH"] = os.pathsep.join(
+            [
+                *(str(path.resolve()) for path in options.python_paths),
+                environment.get("PYTHONPATH", ""),
+            ]
+        )
+    command = [
+        str(options.test_python or options.python),
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        *options.pytest_args,
+        *options.pytest_targets,
+        "--basetemp",
+        str(output / "pytest-temp"),
+    ]
+    run = _run_process(command, cwd, options.timeout_seconds, env=environment)
+    return run if run.exit in (0, 1) else run.failed("pytest-incomplete")
 
 
 def _policy_inputs(config: Path) -> dict[str, str]:
@@ -182,11 +305,12 @@ def _policy_inputs(config: Path) -> dict[str, str]:
     }
 
 
-def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
-    remaining: dict[str, deque[dict[str, Any]]] = defaultdict(deque)
+def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> ReportComparison:
+    remaining: dict[str, deque[JsonObject]] = defaultdict(deque)
     for finding in before["violations"]:
         remaining[_identity(finding)].append(finding)
-    added, updated = [], []
+    added: list[JsonObject] = []
+    updated: list[UpdatedFinding] = []
     for finding in after["violations"]:
         previous = remaining[_identity(finding)]
         if not previous:
@@ -194,17 +318,21 @@ def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> dict[str,
             continue
         old = previous.popleft()
         if old != finding:
-            updated.append({"before": old, "after": finding})
-    return {
-        "before": dict(
-            sorted(Counter(v["rule"] for v in before["violations"]).items())
+            updated.append(UpdatedFinding(before=old, after=finding))
+    return ReportComparison(
+        before=_rule_counts(before["violations"]),
+        after=_rule_counts(after["violations"]),
+        added=tuple(added),
+        removed=tuple(
+            finding for key in sorted(remaining) for finding in remaining[key]
         ),
-        "after": dict(sorted(Counter(v["rule"] for v in after["violations"]).items())),
-        "added": added,
-        "removed": [finding for key in sorted(remaining) for finding in remaining[key]],
-        "updated": updated,
-        "interpretation": "Recognition changes under the same input; counts are not confirmed defects or test-effectiveness scores.",
-    }
+        updated=tuple(updated),
+    )
+
+
+def _rule_counts(findings: list[dict[str, Any]]) -> dict[str, int]:
+    counts = Counter(finding["rule"] for finding in findings)
+    return dict(sorted(counts.items()))
 
 
 def _identity(finding: dict[str, Any]) -> str:
@@ -231,15 +359,10 @@ def _run_process(
     timeout_seconds: float,
     *,
     env: dict[str, str] | None = None,
-) -> dict[str, Any]:
-    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
-        raise ValueError("timeout must be finite and positive")
+) -> ProcessRun:
     start = perf_counter()
-    result: dict[str, Any] = {
-        "args": args,
-        "cwd": str(cwd),
-        "timeout_seconds": timeout_seconds,
-    }
+    exit_code = None
+    error = None
     try:
         process = subprocess.run(
             args,
@@ -252,25 +375,23 @@ def _run_process(
             timeout=timeout_seconds,
             check=False,
         )
-        result.update(
-            exit=process.returncode,
-            stdout=process.stdout,
-            stderr=process.stderr,
-            error=None,
-        )
+        exit_code, stdout, stderr = process.returncode, process.stdout, process.stderr
     except subprocess.TimeoutExpired as exc:
-        result.update(
-            exit=None,
-            stdout=_decoded(exc.stdout),
-            stderr=_decoded(exc.stderr),
-            error="process-timeout",
-        )
+        stdout, stderr = _decoded(exc.stdout), _decoded(exc.stderr)
+        error = "process-timeout"
     except OSError as exc:
-        result.update(
-            exit=None, stdout="", stderr=str(exc), error="process-start-failed"
-        )
-    result["duration_seconds"] = round(perf_counter() - start, 3)
-    return result
+        stdout, stderr = "", str(exc)
+        error = "process-start-failed"
+    return ProcessRun(
+        args=tuple(args),
+        cwd=cwd,
+        timeout_seconds=timeout_seconds,
+        exit=exit_code,
+        stdout=stdout,
+        stderr=stderr,
+        error=error,
+        duration_seconds=round(perf_counter() - start, 3),
+    )
 
 
 def _decoded(value: str | bytes | None) -> str:
@@ -279,32 +400,3 @@ def _decoded(value: str | bytes | None) -> str:
         if isinstance(value, bytes)
         else value or ""
     )
-
-
-def _report(result: dict[str, Any]) -> dict[str, Any] | None:
-    try:
-        value = json.loads(result["stdout"])
-    except (ValueError, TypeError):
-        result["error"] = result["error"] or "invalid-json"
-        return None
-    if (
-        result["exit"] not in (0, 1)
-        or not isinstance(value, dict)
-        or not isinstance(value.get("status"), str)
-        or value.get("status") not in {"passed", "failed"}
-        or not isinstance(value.get("violations"), list)
-    ):
-        result["error"] = result["error"] or "analysis-failed"
-        return None
-    for finding in value["violations"]:
-        if (
-            not isinstance(finding, dict)
-            or not isinstance(finding.get("rule"), str)
-            or (
-                finding.get("expected") is not None
-                and not isinstance(finding["expected"], dict)
-            )
-        ):
-            result["error"] = "invalid-report"
-            return None
-    return value

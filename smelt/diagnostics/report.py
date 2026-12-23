@@ -1,10 +1,16 @@
+from __future__ import annotations
+
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
-from .coverage import CoverageReport
 from .fixes import FixAvailability, FixReport
 from .violation import Category, Severity, Violation
+
+if TYPE_CHECKING:
+    from smelt.config.documents import JsonObject
+
+    from .coverage import CoverageReport
 
 type LineReader = Callable[[str, int], str]
 
@@ -89,8 +95,8 @@ class Comparison:
     def mode(self) -> str:
         return "staged" if self.staged else "changed"
 
-    def to_json(self) -> dict[str, str | bool | None]:
-        data: dict[str, str | bool | None] = {
+    def to_json(self) -> JsonObject:
+        data: JsonObject = {
             "mode": self.mode,
             "base": self.base,
             "merge_base": self.revision if self.base is not None else None,

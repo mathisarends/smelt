@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import posixpath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from .errors import ConfigError, ConfigIssue
 from .models import (
@@ -13,9 +13,7 @@ from .models import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
-    from .models import SmeltConfig
+    from .models import MemberStructureConfig, SmeltConfig
 
 
 def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> SmeltConfig:
@@ -44,25 +42,21 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
     for path, member in config.members.items():
         names = packages.get(path, [])
         location = f"members.{path}"
-        options = _policy_options(member.structure)
         issues.extend(
             _style_reason_issues(
-                options,
-                member.structure.reasons,
+                member.structure,
                 f"{location}.style",
                 inherited=config.style,
             )
         )
-        if options:
+        if _declared_options(member.structure):
             for package in names:
                 name = path if len(names) == 1 else f"{path}:{package}"
-                contract = PackageContract(
-                    match=package,
-                    reasons=member.structure.reasons,
-                    **options,  # smelt: ignore[typing/implicit-keyword-contract] -- Passes only the options the member sets, so the others inherit.
-                )
+                contract = _with_options(
+                    PackageContract(match=package), member.structure
+                ).model_copy(update={"reasons": member.structure.reasons})
                 contracts[name] = contract.with_style_location(f"{location}.style")
-        inherited_style = config.structure.model_copy(update=options)
+        inherited_style = _with_options(config.structure, member.structure)
         for name, contract in member.structure.contracts.items():
             qualified = f"{path}:{name}"
             policy = (
@@ -86,8 +80,7 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
                 )
             issues.extend(
                 _style_reason_issues(
-                    _policy_options(contract),
-                    contract.reasons,
+                    contract,
                     contract_location,
                     inherited=inherited_style,
                 )
@@ -118,17 +111,19 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
     )
 
 
-def _policy_options(policy: PackagePolicy) -> dict[str, Any]:
-    return {
-        name: getattr(policy, name)
-        for name in POLICY_OPTIONS
-        if getattr(policy, name, None) is not None
-    }
+def _declared_options(policy: PackagePolicy) -> tuple[str, ...]:
+    return tuple(
+        name for name in POLICY_OPTIONS if getattr(policy, name, None) is not None
+    )
+
+
+def _with_options[P: PackagePolicy](policy: P, source: PackagePolicy) -> P:
+    options = {name: getattr(source, name) for name in _declared_options(source)}
+    return policy.model_copy(update=options)
 
 
 def _style_reason_issues(
-    options: Mapping[str, Any],
-    reasons: Mapping[str, str],
+    policy: MemberStructureConfig | PackageContract,
     location: str,
     *,
     inherited: PackagePolicy,
@@ -138,11 +133,11 @@ def _style_reason_issues(
             f"{location}.{name}",
             "changing the inherited value requires a reason; use {value: ..., reason: ...}",
         )
-        for name, value in options.items()
+        for name in _declared_options(policy)
         if name in PackagePolicy.model_fields
-        and name not in reasons
+        and name not in policy.reasons
         and (other := getattr(inherited, name)) is not None
-        and other != value
+        and other != getattr(policy, name)
     ]
 
 

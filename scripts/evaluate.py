@@ -65,10 +65,8 @@ def main() -> int:
             + "\n"
         )
         return 2
-    sys.stdout.write(
-        f"{result['status']}: {args.reports.resolve() / 'evaluation.json'}\n"
-    )
-    return int(result["exit_code"])
+    sys.stdout.write(f"{result.status}: {args.reports.resolve() / 'evaluation.json'}\n")
+    return result.exit_code
 
 
 if __name__ == "__main__":

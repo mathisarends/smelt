@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import posixpath
 import tomllib
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import yaml
 
@@ -181,7 +181,7 @@ class _MemberEdge(NamedTuple):
 
 def _observed_edges(root: Path, config: SmeltConfig) -> list[_MemberEdge]:
     project = config.project
-    report = native.request(
+    report: dict[str, Any] = native.request(
         "--internal-files",
         {
             "root": str(root.resolve()),

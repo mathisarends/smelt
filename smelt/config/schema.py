@@ -1,8 +1,13 @@
+from __future__ import annotations
+
 import re
 from copy import deepcopy
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
+
+if TYPE_CHECKING:
+    from .documents import JsonObject
 
 SCHEMA_ID = (
     "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"
@@ -25,7 +30,7 @@ def update_schema_url(text: str, version: str) -> str:
     return _MODELINE.sub(lambda match: match[1] + schema_url(version), text)
 
 
-def config_json_schema() -> dict[str, Any]:
+def config_json_schema() -> JsonObject:
     schema = SmeltConfig.model_json_schema()
     schema.pop("required", None)
     for definition in schema.get("$defs", {}).values():
@@ -179,7 +184,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
     }
 
 
-def _targets_schema(definitions: dict[str, Any], name: str) -> dict[str, Any]:
+def _targets_schema(definitions: dict[str, Any], name: str) -> JsonObject:
     model = definitions[name]
     fields = model["properties"]
     definitions[name + "V4"] = {

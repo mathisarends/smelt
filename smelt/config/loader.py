@@ -5,7 +5,7 @@ import types
 from collections.abc import Hashable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 import yaml
 from pydantic import TypeAdapter, ValidationError
@@ -32,6 +32,7 @@ from .workspace import (
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from .documents import JsonObject
     from .replaced_lists import DroppedEntries
 
 CONFIG_FILENAME = "smelt.yml"
@@ -39,6 +40,7 @@ CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
 
 
 class _StrictBoolLoader(yaml.SafeLoader):
+    @override
     def construct_mapping(
         self, node: yaml.MappingNode, deep: bool = False
     ) -> dict[Any, Any]:
@@ -238,7 +240,7 @@ def parse_config(
     return config, tuple(warnings)
 
 
-def raw_config(path: Path, *, store: SourceStore | None = None) -> Mapping[str, object]:
+def raw_config(path: Path, *, store: SourceStore | None = None) -> JsonObject:
     try:
         raw = compose_config(
             path, store if store is not None else SourceStore(), _load_yaml

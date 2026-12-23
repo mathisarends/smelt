@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import yaml
 
@@ -10,6 +10,9 @@ from smelt.config.models import TEST_PARAMETERS
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from pydantic import JsonValue
+
+    from smelt.config.documents import JsonObject
     from smelt.config.loader import LoadedConfig
     from smelt.config.replaced_lists import DroppedEntries
 
@@ -18,20 +21,20 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class EffectivePolicy:
-    config: Mapping[str, Any]
+    config: Mapping[str, JsonValue]
     rule_sources: Mapping[str, RuleOrigin]
     dropped_entries: tuple[DroppedEntries, ...]
 
     def to_yaml(self) -> str:
         parts = [f"# {item.summary()}\n" for item in self.dropped_entries]
         for section, value in self.config.items():
-            if section == "rules" and value:
+            if section == "rules" and isinstance(value, dict) and value:
                 parts.extend(self._rule_lines(value))
             else:
                 parts.append(dump_yaml({section: value}))
         return "".join(parts)
 
-    def _rule_lines(self, rules: Mapping[str, Any]) -> Iterator[str]:
+    def _rule_lines(self, rules: Mapping[str, JsonValue]) -> Iterator[str]:
         yield "rules:\n"
         for name, setting in rules.items():
             first, *rest = dump_yaml({name: setting}).splitlines()
@@ -80,8 +83,8 @@ def dump_yaml(data: object) -> str:
 
 
 def _effective_rules(
-    settings: RuleSettings, declared: Mapping[str, Any]
-) -> tuple[dict[str, Any], dict[str, RuleOrigin]]:
+    settings: RuleSettings, declared: Mapping[str, JsonValue]
+) -> tuple[JsonObject, dict[str, RuleOrigin]]:
     entries = {
         code: entry
         for key, entry in declared.items()

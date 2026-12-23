@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from smelt.analysis.context import AnalysisContext
+    from smelt.config.documents import JsonObject
     from smelt.config.loader import LoadedConfig
     from smelt.config.models import RuleSetting
     from smelt.rules.base import RuleContract, RuleSet
@@ -228,7 +229,7 @@ class RuleSettings:
         by_policy = not default and self._activated_by_policy(rule)
         value = rule.default_severity.value if default or by_policy else None
         winner = None
-        parameters: Mapping[str, object] = {}
+        parameters: JsonObject = {}
         for layer, (entries, source) in zip(
             self._layers, self._root_entries(), strict=True
         ):
@@ -1117,12 +1118,10 @@ def _rule_codes(rules: RuleSet) -> dict[str, str]:
     return rules.selectors()
 
 
-def _merged_parameters(
-    inherited: Mapping[str, object], entry: RuleSetting
-) -> Mapping[str, object]:
+def _merged_parameters(inherited: JsonObject, entry: RuleSetting) -> JsonObject:
     if not isinstance(entry, RuleOverride):
         return {}
-    own = entry.model_dump(exclude={"severity"}, exclude_unset=True)
+    own = entry.model_dump(mode="json", exclude={"severity"}, exclude_unset=True)
     merged = dict(inherited)
     for name, value in own.items():
         previous = merged.get(name)

@@ -4,7 +4,7 @@ import json
 from functools import cached_property
 from importlib import import_module
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
@@ -19,6 +19,32 @@ if TYPE_CHECKING:
 
     from .activation import PolicyActivation
     from .base import RuleContract, RuleDoc
+
+
+class CatalogActivation(TypedDict):
+    description: str
+    option: str | None
+    required: bool
+
+
+class CatalogEntry(TypedDict):
+    target: str
+    code: str
+    name: str
+    category: str
+    default_severity: str
+    requires: list[str]
+    enabled_by_default: bool
+    architecture_scoped: bool
+    scope: str
+    fix_availability: str
+    summary: str
+    config: list[str]
+    before_edit: bool
+    instruction: str
+    activation: CatalogActivation | None
+    integration: NotRequired[str]
+    import_roots: NotRequired[list[str]]
 
 
 _IMPLEMENTATIONS = (
@@ -187,23 +213,18 @@ _IMPLEMENTATIONS = (
 )
 
 
-def catalog_metadata() -> list[dict[str, Any]]:
+def catalog_metadata() -> list[CatalogEntry]:
     entries = []
     for rule in sorted(_builtin_rules(), key=lambda rule: rule.code):
-        entry: dict[str, Any] = {
+        entry: CatalogEntry = {
             "target": f"{type(rule).__module__}:{type(rule).__name__}",
             "code": rule.code,
             "name": rule.name,
             "category": rule.category.value,
             "default_severity": rule.default_severity.value,
             "requires": sorted(index.value for index in rule.requires),
-            **{
-                flag: getattr(rule, flag, False)
-                for flag in (
-                    "enabled_by_default",
-                    "architecture_scoped",
-                )
-            },
+            "enabled_by_default": getattr(rule, "enabled_by_default", False),
+            "architecture_scoped": getattr(rule, "architecture_scoped", False),
             "scope": getattr(rule, "scope", "source"),
             "fix_availability": getattr(
                 rule, "fix_availability", FixAvailability.NONE
@@ -241,7 +262,7 @@ def _load(target: str) -> RuleContract:
 
 
 class _LazyRule:
-    def __init__(self, metadata: dict[str, Any]) -> None:
+    def __init__(self, metadata: CatalogEntry) -> None:
         self.code = str(metadata["code"])
         self.name = str(metadata["name"])
         self.category = Category(metadata["category"])
@@ -270,7 +291,7 @@ class _LazyRule:
 
 def _activation_metadata(
     activation: PolicyActivation | None,
-) -> dict[str, Any] | None:
+) -> CatalogActivation | None:
     if activation is None:
         return None
     return {
