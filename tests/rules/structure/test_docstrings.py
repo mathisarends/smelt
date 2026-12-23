@@ -545,7 +545,7 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
     )
     _project(tmp_path, {"app/cli.py": 'def main():\n    """Run."""\n'}, config=config)
 
-    assert check(tmp_path).report.violations == []
+    assert check(tmp_path).report.violations == ()
 
 
 @pytest.mark.parametrize(

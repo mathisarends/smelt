@@ -310,7 +310,7 @@ class TestIgnoreEntries:
 
         report = check(root).report
 
-        assert report.violations == []
+        assert report.violations == ()
         assert (report.ignored, report.suppressed) == (2, 0)
         assert report.summary_json()["ignored"] == 2
 
@@ -545,7 +545,7 @@ class TestIgnoreEntriesOfAWorkspace:
 
         report = check(root).report
 
-        assert report.violations == []
+        assert report.violations == ()
         assert report.coverage is not None
         assert report.coverage["unjudged_ignores"] == {
             "entries": ["ignore[0]"],
@@ -583,7 +583,7 @@ class TestIgnoreEntriesOfAWorkspace:
 
         report = check(root).report
 
-        assert report.violations == []
+        assert report.violations == ()
         assert report.coverage is not None
         assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
@@ -735,7 +735,7 @@ class TestUnusedPatternsOfAnIgnoreEntry:
 
         report = check(root).report
 
-        assert (report.ignored, report.violations) == (1, [])
+        assert (report.ignored, report.violations) == (1, ())
         assert report.coverage is not None
         assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
@@ -812,7 +812,7 @@ class TestSuppressions:
         (tmp_path / "app/api.py").write_text(formatted.stdout, encoding="utf-8")
 
         outcome = check(tmp_path)
-        assert outcome.report.violations == []
+        assert outcome.report.violations == ()
         assert outcome.report.suppressed == 1
 
     def test_signature_suppression_does_not_cover_function_body(
@@ -850,7 +850,7 @@ class TestSuppressions:
         )
         outcome = check(_layered(tmp_path, source))
 
-        assert outcome.report.violations == []
+        assert outcome.report.violations == ()
         assert outcome.report.suppressed == 1
 
     def test_statement_suppression_does_not_cover_the_next_statement(
@@ -872,7 +872,7 @@ class TestSuppressions:
 
         outcome = check(root)
 
-        assert outcome.report.violations == []
+        assert outcome.report.violations == ()
         assert outcome.report.suppressed == 1
 
     def test_suppression_without_reason(self, tmp_path: Path) -> None:
@@ -945,7 +945,7 @@ class TestSuppressions:
         outcome = check(root)
 
         assert outcome.report.suppressed == 1
-        assert outcome.report.violations == []
+        assert outcome.report.violations == ()
 
     def test_suppression_for_unselected_rule_is_not_unused(
         self, tmp_path: Path
@@ -1184,18 +1184,18 @@ class TestDebt:
         root = _layered(tmp_path, source, LAYERED_CONFIG + "debt: debt.json\n")
         [found] = check(root).unfiltered
         Debt(
-            [
+            (
                 DebtEntry(
                     fingerprint(found, source, legacy=True),
                     found.code,
                     found.path,
                     found.message,
-                )
-            ]
+                ),
+            )
         ).write(root / "debt.json")
 
         assert check(root).report.in_debt == 1
-        assert check(root).report.violations == []
+        assert check(root).report.violations == ()
 
     def test_import_comments_do_not_invalidate_debt(self, tmp_path: Path) -> None:
         root = _layered(
@@ -1211,7 +1211,7 @@ class TestDebt:
         )
 
         assert check(root).report.in_debt == 1
-        assert check(root).report.violations == []
+        assert check(root).report.violations == ()
 
     def test_known_violations_pass_and_survive_line_shifts(
         self, tmp_path: Path
@@ -1229,7 +1229,7 @@ class TestDebt:
 
         shifted = check(root)
 
-        assert shifted.report.violations == []
+        assert shifted.report.violations == ()
         assert shifted.report.in_debt == 1
 
     def test_resolved_entries_are_reported(self, tmp_path: Path) -> None:

@@ -410,7 +410,7 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
         _excluding("app/infra/generated.py"),
     )
     report = check(root, ONLY_ARC001).report
-    assert report.violations == []
+    assert report.violations == ()
     assert report.coverage is not None
     assert [
         (item["line"], item["loader"]) for item in report.coverage["unresolved_imports"]

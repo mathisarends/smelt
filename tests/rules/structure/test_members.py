@@ -538,7 +538,7 @@ def test_reasoned_suppressions_preserve_deliberate_public_or_static_interfaces(
     tmp_path: Path, code: str, source: str
 ) -> None:
     outcome = check(_project(tmp_path, source), CheckOptions(select=(code,)))
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 
@@ -1003,7 +1003,7 @@ def test_package_override_ignore_and_reasoned_suppression(tmp_path: Path) -> Non
         },
     )
     outcome = check(root)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     write_project(root, {"app/readiness.py": source})
     assert [v.severity for v in _attributes(root)] == [Severity.ERROR]
@@ -1387,7 +1387,7 @@ def test_reasoned_suppression_and_severity_override(tmp_path: Path) -> None:
         config=PUBLIC_ATTRIBUTES_CONFIG.replace("warning", "error"),
     )
     outcome = check(root)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     write_project(root, {"app/worker.py": PUBLIC_ATTRIBUTES_SOURCE})
     [finding] = _attributes(root)
@@ -2108,7 +2108,7 @@ def test_unused_definition_is_opt_in_selectable_and_suppressible(
         },
     )
     outcome = check(root)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 
@@ -2163,7 +2163,7 @@ def test_declared_public_symbols_are_kept_and_the_rest_of_the_module_is_checked(
         "app.testing.LIMIT",
         "app.testing.helper is public; unused outside tests among analyzed modules",
     ]
-    assert report.configuration_diagnostics == []
+    assert report.configuration_diagnostics == ()
 
 
 def test_declared_public_symbols_count_as_use_for_unused_definition(
@@ -2208,7 +2208,7 @@ def test_names_that_no_module_defines_are_reported_after_a_complete_check(
         check(
             root, CheckOptions(paths=("app/testing.py",))
         ).report.configuration_diagnostics
-        == []
+        == ()
     )
 
 

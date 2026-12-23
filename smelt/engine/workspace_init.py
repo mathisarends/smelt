@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import posixpath
 import tomllib
-from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 import yaml
@@ -53,7 +52,7 @@ def workspace_drafts(
         )
         base = inferred or InferredConfig([], [], ["tests"])
         if workspace is not None:
-            base = replace(base, mirror=workspace.mirror)
+            base.mirror = workspace.mirror
         data = yaml.safe_load(render_config(base))
         data["project"].pop("source_roots", None)
         data["project"]["workspace"] = "uv"

@@ -55,7 +55,7 @@ def test_member_debt_records_only_its_findings_and_prunes_without_accepting_new(
     )
     assert main(["debt", "--prune"]) == 0
     assert "Removed 1 resolved entry" in capsys.readouterr().out
-    assert Debt.load(root / "packages/core/.smelt/debt.json").entries == []
+    assert Debt.load(root / "packages/core/.smelt/debt.json").entries == ()
     paths = [v.path for v in check(root).report.violations]
     assert "packages/core/src/core/domain/new.py" in paths
 
@@ -69,7 +69,7 @@ def test_workspace_debt_and_show_use_separate_member_files(
     assert main(["debt"]) == 0
     assert capsys.readouterr().err == ""
     assert check(root).report.in_debt == 2
-    assert check(root).report.violations == []
+    assert check(root).report.violations == ()
     assert main(["debt", "--show", "--format", "json"]) == 0
     stored = json.loads(capsys.readouterr().out)
     assert set(stored["files"]) == {
@@ -156,8 +156,7 @@ def test_recording_groups_importers_and_pruning_preserves_only_accepted_edges(
     dormant = DebtEntry(
         "inactive", "architecture/import-cycle", "app/old.py", "old cycle"
     )
-    baseline.entries.append(dormant)
-    baseline.write(path)
+    Debt((*baseline.entries, dormant)).write(path)
     write_project(root, {"app/b.py": "", "app/d.py": "from app.api.item import Item\n"})
     assert main(["debt", "--prune"]) == 0
     output = capsys.readouterr()
@@ -203,7 +202,7 @@ def test_show_filters_stored_debt_without_analyzing_or_rewriting(
         DebtEntry("c", "layout/definition-order", "app/other.py", "order definitions"),
     ]
     path = root / "debt.json"
-    Debt(entries).write(path)
+    Debt(tuple(entries)).write(path)
     original = path.read_bytes()
     monkeypatch.chdir(root)
     assert main(["debt", "--show", "app/api"]) == 0
@@ -349,5 +348,5 @@ def test_a_member_baseline_that_becomes_empty_is_still_written(
 
     assert main(["debt"]) == 0
 
-    assert Debt.load(root / "packages/core/.smelt/debt.json").entries == []
+    assert Debt.load(root / "packages/core/.smelt/debt.json").entries == ()
     assert "Skipped" not in capsys.readouterr().out

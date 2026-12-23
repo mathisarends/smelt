@@ -1,18 +1,20 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.diagnostics.violation import Violation
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Analysis:
-    violations: list[Violation]
+    violations: tuple[Violation, ...]
     suppressed: int
     ignored: int
-    coverage: dict[str, Any]
+    coverage: Mapping[str, Any]
     modules: int
-    paths: list[str]
-    configuration_warnings: list[dict[str, str]] = field(default_factory=list)
+    paths: tuple[str, ...]
+    configuration_warnings: tuple[Mapping[str, str], ...] = ()

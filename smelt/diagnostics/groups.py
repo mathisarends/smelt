@@ -15,7 +15,7 @@ _CYCLE = "architecture/import-cycle"
 _TEST_LOCATION = "tests/misplaced-test"
 
 
-def group_findings(violations: list[Violation]) -> list[dict[str, Any]]:
+def group_findings(violations: Sequence[Violation]) -> list[dict[str, Any]]:
     groups = [
         *_groups("facade", violations, _facade, minimum=1),
         *_groups("edge", violations, _edge, minimum=2),
@@ -47,7 +47,7 @@ def is_transitive(violation: Violation) -> bool:
     return violation.code != _CYCLE and len(violation.import_chain) > 1
 
 
-def finding_usage_scopes(violations: list[Violation]) -> list[dict[str, Any]]:
+def finding_usage_scopes(violations: Sequence[Violation]) -> list[dict[str, Any]]:
     scopes: list[dict[str, Any]] = []
     for violation in violations:
         scope = (violation.expected or {}).get("usage_scope")
@@ -64,7 +64,7 @@ class _Import(NamedTuple):
 
 def _groups(
     kind: str,
-    violations: list[Violation],
+    violations: Sequence[Violation],
     key: Callable[[Violation], str | None],
     *,
     minimum: int,
@@ -81,7 +81,7 @@ def _groups(
     ]
 
 
-def _cause_groups(violations: list[Violation]) -> list[dict[str, Any]]:
+def _cause_groups(violations: Sequence[Violation]) -> list[dict[str, Any]]:
     caused: dict[int, list[Violation]] = defaultdict(list)
     for violation, position in zip(
         violations, _indirect_causes(violations), strict=True

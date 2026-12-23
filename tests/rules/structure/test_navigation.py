@@ -337,7 +337,7 @@ def test_inline_suppression_and_rule_off_are_respected(tmp_path: Path) -> None:
     source = "class Controller:\n    def run(self):\n        self.browser.input.motor()  # smelt: ignore[complexity/excess-attribute-depth] -- public SDK navigation\n"
     root = _project(tmp_path, source)
     outcome = check(root)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
     write_project(root, {"smelt.yml": CONFIG.replace(": hint", ": 'off'")})
     assert violations(root, OPTIONS) == []

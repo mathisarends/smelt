@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from smelt.analysis.context import AnalysisContext
@@ -75,14 +75,14 @@ class CheckOptions:
     comparison: Comparison | None = None
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class CheckOutcome:
     report: Report
     context: AnalysisContext
     rules: RuleSet
-    active: list[tuple[RuleContract, Severity]]
-    unfiltered: list[Violation] = field(default_factory=list)
-    resolved_debt: list[DebtEntry] = field(default_factory=list)
+    active: tuple[tuple[RuleContract, Severity], ...]
+    unfiltered: tuple[Violation, ...] = ()
+    resolved_debt: tuple[DebtEntry, ...] = ()
 
 
 def run_check(
@@ -148,10 +148,9 @@ def _run_check(
     if options.paths:
         _validate_scope(ctx, options.paths)
     ctx.files.observe(result.digests)
-    violations, suppressed = analyzed.violations, analyzed.suppressed
-    unfiltered = list(violations)
-    coverage_gaps = [v for v in violations if v.code == _COVERAGE]
-    violations = [v for v in violations if v.code != _COVERAGE]
+    unfiltered = analyzed.violations
+    coverage_gaps = [v for v in unfiltered if v.code == _COVERAGE]
+    violations = [v for v in unfiltered if v.code != _COVERAGE]
 
     debt = _match_debt(
         ctx, RuleSettings(rules, loaded), violations, active=active, options=options
@@ -165,8 +164,6 @@ def _run_check(
     violations = coverage_gaps + [v for v in violations if _in_scope(v, options)]
     violations.sort(key=Violation.sort_key)
     categories = {rule.category for rule, _ in active}
-    active_categories: list[Category] = [c for c in _CATEGORY_ORDER if c in categories]
-    selected_rules = [rule_meta(rule) for rule, _ in active]
     checked_files = sum(
         _under_any(path, options.paths) if options.paths else True
         for path in analyzed.paths
@@ -192,13 +189,13 @@ def _run_check(
         for warning in analyzed.configuration_warnings
     )
     report = Report(
-        violations=violations,
+        violations=tuple(violations),
         modules=analyzed.modules,
-        categories=active_categories,
-        rules=selected_rules,
+        categories=tuple(c for c in _CATEGORY_ORDER if c in categories),
+        rules=tuple(rule_meta(rule) for rule, _ in active),
         skipped=skipped_rule(settings, options.select, active),
         fail_on=options.fail_on,
-        suppressed=suppressed,
+        suppressed=analyzed.suppressed,
         ignored=analyzed.ignored,
         in_debt=debt.in_debt,
         scope=options.paths,
@@ -206,15 +203,15 @@ def _run_check(
         comparison=comparison.to_json() if comparison else None,
         coverage=coverage,
         project=project_metadata(loaded),
-        configuration_diagnostics=diagnostics,
+        configuration_diagnostics=tuple(diagnostics),
     )
     return CheckOutcome(
         report,
         ctx,
         rules,
-        active,
+        tuple(active),
         unfiltered,
-        list(debt.resolved),
+        debt.resolved,
     )
 
 
@@ -252,7 +249,7 @@ def _match_debt(
             )
             is not None
         ]
-        debt = Debt(scoped_entries)
+        debt = Debt(tuple(scoped_entries))
         violations, known, scope_resolved = debt.match(violations, snippet_reader(ctx))
         resolved.extend(scope_resolved)
         in_debt += len(known)

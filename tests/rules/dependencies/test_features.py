@@ -618,7 +618,7 @@ def test_incomplete_analysis_cannot_establish_unused_allowance(
     report = check(
         root, CheckOptions(select=("meta/unused-allowance",), paths=paths)
     ).report
-    assert report.violations == []
+    assert report.violations == ()
     assert report.coverage is not None
     assert report.coverage["allowance_usage"][0]["status"] == "unassessed"
 
@@ -658,7 +658,7 @@ def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None
     [usage] = report.coverage["allowance_usage"]
     assert usage["status"] == "unassessed"
     assert usage["reason"] == "omitted workspace members"
-    assert report.violations == []
+    assert report.violations == ()
 
 
 _PLUGINS = """

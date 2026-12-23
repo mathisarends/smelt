@@ -225,7 +225,7 @@ def test_fix_renames_a_retired_name_in_test_support(tmp_path: Path) -> None:
         "  # smelt: ignore[api/forbidden-module-import] -- fake\n"
     )
     report = check(tmp_path).report
-    assert (report.violations, report.suppressed) == ([], 1)
+    assert (report.violations, report.suppressed) == ((), 1)
 
 
 def test_fix_deletes_the_name_of_a_removed_rule(tmp_path: Path) -> None:
@@ -270,4 +270,4 @@ def test_fix_renames_a_rule_that_moved_to_its_library_family(tmp_path: Path) -> 
         "pydantic/prefer-secret-type"
     )
     report = check(tmp_path).report
-    assert (report.violations, report.suppressed) == ([], 1)
+    assert (report.violations, report.suppressed) == ((), 1)

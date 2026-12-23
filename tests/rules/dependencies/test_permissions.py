@@ -219,14 +219,14 @@ def test_a_misspelled_importer_dependency_is_reported_with_a_suggestion(
 
     report = check(root).report
 
-    assert report.violations == []
-    assert report.configuration_diagnostics == [
+    assert report.violations == ()
+    assert report.configuration_diagnostics == (
         ConfigurationDiagnostic(
             "smelt.yml",
             "architecture.importers.yamll",
             f"yamll {_NO_MATCH}; did you mean yaml?",
-        )
-    ]
+        ),
+    )
 
 
 def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> None:
@@ -265,7 +265,7 @@ def test_known_dependencies_nobody_imports_yet_stay_silent(tmp_path: Path) -> No
         },
     )
 
-    assert check(root).report.configuration_diagnostics == []
+    assert check(root).report.configuration_diagnostics == ()
 
 
 def test_limited_checks_do_not_judge_policy_names(tmp_path: Path) -> None:
@@ -276,7 +276,7 @@ def test_limited_checks_do_not_judge_policy_names(tmp_path: Path) -> None:
 
     report = check(root, CheckOptions(paths=("app/m.py",))).report
 
-    assert report.configuration_diagnostics == []
+    assert report.configuration_diagnostics == ()
 
 
 def test_one_policy_governs_a_group_of_dependencies(tmp_path: Path) -> None:

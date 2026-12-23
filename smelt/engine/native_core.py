@@ -122,15 +122,15 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         for entry in facts["contracts"]
     ]
     analysis = Analysis(
-        _violations(data["violations"]),
+        tuple(_violations(data["violations"])),
         data["suppressed"],
         data["ignored"],
         effective_coverage(
             loaded.config, facts, include_inventory=True, extensions=loaded.extensions
         ),
         data["modules"],
-        data["paths"],
-        data.get("configuration_warnings", []),
+        tuple(data["paths"]),
+        tuple(data.get("configuration_warnings", ())),
     )
     return NativeAnalysis(
         analysis,

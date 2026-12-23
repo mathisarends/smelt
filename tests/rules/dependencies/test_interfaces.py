@@ -103,7 +103,7 @@ def test_deliberate_private_test_import_can_be_suppressed(tmp_path: Path) -> Non
         },
     )
     report = check(tmp_path, OPTIONS).report
-    assert report.violations == []
+    assert report.violations == ()
     assert report.suppressed == 1
 
 

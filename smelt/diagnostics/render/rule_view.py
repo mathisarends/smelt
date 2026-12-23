@@ -54,7 +54,9 @@ def render_rule_view(report: Report, brief: RuleBrief, read_line: LineReader) ->
     others = [v for v in report.violations if v.code != brief.code]
     if others or report.configuration_diagnostics:
         rest = render_text(
-            replace(report, violations=others, skipped=None), read_line, show_hints=True
+            replace(report, violations=tuple(others), skipped=None),
+            read_line,
+            show_hints=True,
         )
         lines.extend(["", "Other findings in this run:", rest.rstrip("\n")])
     return "\n".join(lines) + "\n"

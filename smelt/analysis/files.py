@@ -38,7 +38,7 @@ class TestFile:
         return self.path.rsplit("/", 1)[-1]
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class PackageDir:
     module: str
     path: str

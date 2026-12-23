@@ -11,6 +11,8 @@ from smelt.engine.guide import write_guide
 from smelt.engine.migration import RuleEnablement, enable_rules
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from smelt.diagnostics.violation import Violation
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -96,10 +98,10 @@ def check(root: Path, options: CheckOptions | None = None) -> CheckOutcome:
 
 
 def violations(root: Path, options: CheckOptions | None = None) -> list[Violation]:
-    return check(root, options).report.violations
+    return list(check(root, options).report.violations)
 
 
-def codes_at(found: list[Violation]) -> list[tuple[str, str | None, int | None]]:
+def codes_at(found: Sequence[Violation]) -> list[tuple[str, str | None, int | None]]:
     return [(v.code, v.path, v.line) for v in found]
 
 

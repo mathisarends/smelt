@@ -163,7 +163,7 @@ def _review_catalog() -> RuleSet:
         if code in _V2_POLICY:
             rule.__dict__["activation"] = _V2_POLICY[code]
         rules.append(rule)
-    return _ReviewRuleSet(rules)
+    return _ReviewRuleSet(tuple(rules))
 
 
 @dataclass(frozen=True, slots=True)

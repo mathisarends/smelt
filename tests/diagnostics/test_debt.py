@@ -45,15 +45,14 @@ def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
     path.write_text(json.dumps({"version": 3, "violations": items}), encoding="utf-8")
     debt = Debt.load(path)
     if scoped:
-        debt.entries.append(
-            DebtEntry(
-                "scoped",
-                "idioms/fallback-on-falsy-value",
-                "app/a.py",
-                "default",
-                "Client.create",
-            )
+        scoped_entry = DebtEntry(
+            "scoped",
+            "idioms/fallback-on-falsy-value",
+            "app/a.py",
+            "default",
+            "Client.create",
         )
+        debt = Debt((*debt.entries, scoped_entry))
     expected = Counter(debt.entries)
     debt.write(path)
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -65,14 +64,14 @@ def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
     assert duplicates["message"] == "default"
     assert Counter(Debt.load(path).entries) == expected
     first_write = path.read_bytes()
-    Debt(list(reversed(debt.entries))).write(path)
+    Debt(tuple(reversed(debt.entries))).write(path)
     assert path.read_bytes() == first_write
 
 
 def test_baseline_has_lf_line_endings_on_every_platform(tmp_path: Path) -> None:
     path = tmp_path / "debt.json"
 
-    Debt([]).write(path)
+    Debt().write(path)
 
     assert path.read_bytes() == (b'{\n  "version": 3,\n  "violations": []\n}\n')
 
@@ -153,7 +152,7 @@ def test_grouped_edges_detect_replacement_and_prune_without_accepting_it(
     data = json.loads((root / "debt.json").read_text(encoding="utf-8"))
     assert len(data["violations"]) == 1
     assert len(data["violations"][0]["fingerprints"]) == expected_fingerprints
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(root, changed)
     current = check(root, options)
     assert [finding.code for finding in current.report.violations] == [code]
@@ -187,7 +186,7 @@ def test_module_fanout_baseline_does_not_hide_a_replaced_dependency(
     Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
         root / "debt.json"
     )
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(
         root,
         {"app/client.py": source.replace("second import Second", "third import Third")},
@@ -215,7 +214,7 @@ def test_multiline_comprehension_baseline_does_not_hide_changed_logic(
     Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
         root / "debt.json"
     )
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(
         root,
         {
@@ -245,7 +244,7 @@ def test_constructor_baseline_does_not_hide_an_added_decision(tmp_path: Path) ->
     Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
         root / "debt.json"
     )
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     write_project(
         root, {"app/client.py": source + "        self.other = [x for x in values]\n"}
     )
@@ -273,7 +272,7 @@ def test_private_definition_baseline_does_not_hide_new_names(
     Debt.from_violations(outcome.unfiltered, snippet_reader(outcome.context)).write(
         root / "debt.json"
     )
-    assert check(root, options).report.violations == []
+    assert check(root, options).report.violations == ()
     updated = (
         source + "class _Added: pass\n"
         if change == "append"

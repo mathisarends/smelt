@@ -104,7 +104,7 @@ class LoadedConfig:
         return _with_origins(
             error,
             ConfigComposition(
-                raw={"members": self.config.members}, origins=dict(self.origins)
+                raw={"members": self.config.members}, origins=self.origins
             ),
             self.package_labels,
         ).relative_to(self.root)
@@ -134,7 +134,7 @@ class LoadedConfig:
         )
 
     def source_for(self, location: str) -> str | None:
-        composition = ConfigComposition(origins=dict(self.origins))
+        composition = ConfigComposition(origins=self.origins)
         return composition.source_for(location)
 
 

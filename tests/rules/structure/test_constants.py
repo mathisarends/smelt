@@ -202,7 +202,7 @@ def test_reasoned_suppression_and_test_classes_are_supported(tmp_path: Path) -> 
 
     outcome = check(root, OPTIONS)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
 
 

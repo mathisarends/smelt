@@ -366,7 +366,7 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
 
     outcome = check(tmp_path)
 
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
 
 
 def test_the_guide_asks_for_no_comments_under_the_policy(tmp_path: Path) -> None:

@@ -192,7 +192,7 @@ def test_repository_house_policy_activates_every_rule_it_names(
     outcome = check(tmp_path)
 
     assert named <= {rule.name for rule, _ in outcome.active}
-    assert outcome.report.configuration_diagnostics == []
+    assert outcome.report.configuration_diagnostics == ()
 
 
 def test_house_policy_reports_ambiguous_pytest_cases(

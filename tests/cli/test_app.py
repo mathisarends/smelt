@@ -701,13 +701,13 @@ class TestCheckCommand:
         entry = DebtEntry(
             "b" * 32, "architecture/import-cycle", "app/old.py", "removed cycle"
         )
-        Debt([entry]).write(root / ".smelt/debt.json")
-        assert check(root).resolved_debt == [entry]
+        Debt((entry,)).write(root / ".smelt/debt.json")
+        assert check(root).resolved_debt == (entry,)
         code, _, _ = _run(
             capsys, "debt", "--config", str(root / "smelt.yml"), "--prune"
         )
         assert code == 0
-        assert Debt.load(root / ".smelt/debt.json").entries == []
+        assert Debt.load(root / ".smelt/debt.json").entries == ()
 
     def test_minimal_configuration_reports_only_baseline_rules(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -753,14 +753,14 @@ class TestCheckCommand:
             "app/old.py",
             "cycle not currently checked",
         )
-        Debt([entry]).write(root / ".smelt/debt.json")
+        Debt((entry,)).write(root / ".smelt/debt.json")
         outcome = check(root)
-        assert outcome.resolved_debt == []
-        assert outcome.report.violations == []
+        assert outcome.resolved_debt == ()
+        assert outcome.report.violations == ()
         args = ("--prune",) if prune else ()
         code, _, _ = _run(capsys, "debt", "--config", str(root / "smelt.yml"), *args)
         assert code == 0
-        assert Debt.load(root / ".smelt/debt.json").entries == [entry]
+        assert Debt.load(root / ".smelt/debt.json").entries == (entry,)
 
     def test_type_dispatch_is_a_hint_and_never_automatically_rewritten(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -1713,9 +1713,8 @@ class TestDebtCommand:
         [known] = check(root).unfiltered
         source = files["app/domain/model.py"]
         legacy = fingerprint(known, source, legacy=True)
-        Debt([DebtEntry(legacy, known.code, known.path, known.message)]).write(
-            root / "debt.json"
-        )
+        accepted = DebtEntry(legacy, known.code, known.path, known.message)
+        Debt((accepted,)).write(root / "debt.json")
         write_project(root, {"app/domain/new.py": source})
         monkeypatch.chdir(root)
 

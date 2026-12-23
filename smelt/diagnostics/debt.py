@@ -164,15 +164,15 @@ class _EntryGroup(NamedTuple):
     message: str
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class Debt:
-    entries: list[DebtEntry]
+    entries: tuple[DebtEntry, ...] = ()
 
     @classmethod
     def load(cls, path: Path, *, store: SourceStore | None = None) -> Self:
         store = store or SourceStore()
         if not store.is_file(path):
-            return cls([])
+            return cls()
         try:
             data = _DOCUMENT_ADAPTER.validate_json(store.read_text(path))
         except (OSError, UnicodeError) as exc:
@@ -194,7 +194,7 @@ class Debt:
                 ConfigIssue(format_loc(e["loc"]), str(e["msg"])) for e in exc.errors()
             ]
             raise ConfigError(issues, path.as_posix()) from exc
-        entries = [
+        entries = tuple(
             DebtEntry(
                 key,
                 RENAMED_RULES.get(item.rule, item.rule),
@@ -204,7 +204,7 @@ class Debt:
             )
             for item in data.violations
             for key in item.fingerprints
-        ]
+        )
         return cls(entries)
 
     @classmethod
@@ -219,7 +219,7 @@ class Debt:
             )
         ]
         entries.sort(key=lambda e: (e.path or "", e.code, e.fingerprint))
-        return cls(entries)
+        return cls(tuple(entries))
 
     def write(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)

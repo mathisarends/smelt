@@ -166,7 +166,7 @@ def _empty_debt(loaded: LoadedConfig) -> dict[Path, _File]:
         path = loaded.root / scope.path
         if outdated_violations(path) == []:
             files[path] = _File(path)
-            content = json.dumps(Debt([]).to_json(), indent=2) + "\n"
+            content = json.dumps(Debt().to_json(), indent=2) + "\n"
             files[path].apply(
                 Migration(content, ("Updated the empty baseline to version 3.",))
             )

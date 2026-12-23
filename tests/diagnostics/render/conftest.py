@@ -94,10 +94,10 @@ def read_line(path: str, line: int) -> str:
 @pytest.fixture
 def report() -> Report:
     return Report(
-        violations=[LAYER_VIOLATION, ROLE_VIOLATION, HINT_VIOLATION],
+        violations=(LAYER_VIOLATION, ROLE_VIOLATION, HINT_VIOLATION),
         modules=4,
-        categories=[Category.ARCHITECTURE, Category.LAYOUT],
-        rules=RULES,
+        categories=(Category.ARCHITECTURE, Category.LAYOUT),
+        rules=tuple(RULES),
         suppressed=1,
         in_debt=2,
     )
@@ -106,8 +106,8 @@ def report() -> Report:
 @pytest.fixture
 def clean_report() -> Report:
     return Report(
-        violations=[],
+        violations=(),
         modules=4,
-        categories=[Category.ARCHITECTURE, Category.LAYOUT],
-        rules=RULES,
+        categories=(Category.ARCHITECTURE, Category.LAYOUT),
+        rules=tuple(RULES),
     )

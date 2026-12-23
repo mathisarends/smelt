@@ -177,7 +177,7 @@ def test_builtin_unions_remain_unknown_without_a_supported_declared_target(
         },
     )
     outcome = check(tmp_path, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.coverage is not None
     assert (
         "eager annotation"
@@ -238,7 +238,7 @@ def test_unknown_union_operands_shadowing_and_defaults_stay_pinned(
         },
     )
     outcome = check(tmp_path, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.coverage is not None
     assert any(item["barriers"] for item in outcome.report.coverage["ordering"])
 
@@ -295,7 +295,7 @@ def test_unknown_and_shadowed_decorators_still_pin_methods(tmp_path: Path) -> No
         },
     )
     outcome = check(tmp_path, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.coverage is not None
     reasons = [
         barrier["reason"]

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 import yaml
@@ -17,7 +17,7 @@ from .replaced_lists import (
 from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from .source import SourceStore
 
@@ -28,17 +28,22 @@ _BASE_FORMS = (
 )
 
 
-@dataclass(slots=True)
 class ConfigComposition:
-    raw: dict[str, Any] = field(default_factory=dict)
-    files: list[Path] = field(default_factory=list)
-    origins: dict[str, str] = field(default_factory=dict)
-    rule_layers: list[dict[str, Any]] = field(default_factory=list)
-    rule_sources: list[str] = field(default_factory=list)
-    installed: set[Path] = field(default_factory=set)
-    packages: dict[Path, str] = field(default_factory=dict)
-    versions: dict[Path, object] = field(default_factory=dict)
-    dropped: tuple[DroppedEntries, ...] = ()
+    def __init__(
+        self,
+        *,
+        raw: Mapping[str, Any] = MappingProxyType({}),
+        origins: Mapping[str, str] = MappingProxyType({}),
+    ) -> None:
+        self.raw = dict(raw)
+        self.files: list[Path] = []
+        self.origins = dict(origins)
+        self.rule_layers: list[dict[str, Any]] = []
+        self.rule_sources: list[str] = []
+        self.installed: set[Path] = set()
+        self.packages: dict[Path, str] = {}
+        self.versions: dict[Path, object] = {}
+        self.dropped: tuple[DroppedEntries, ...] = ()
 
     def labels(self) -> dict[str, str]:
         found: dict[str, str] = {}

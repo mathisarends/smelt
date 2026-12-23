@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import difflib
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -13,7 +13,7 @@ from smelt.diagnostics.fixes import Applicability
 from .source_fixes import SourceEdit
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from smelt.diagnostics.fixes import Fix, TextEdit
     from smelt.diagnostics.violation import Violation
@@ -25,11 +25,11 @@ _OVERLAP = "overlaps another fix in the same run; run --fix again"
 _UNSAFE = "behavior-changing fix requires --unsafe-fixes"
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class FixReport:
     applied: int = 0
-    files: list[str] = field(default_factory=list)
-    skipped: list[dict[str, Any]] = field(default_factory=list)
+    files: tuple[str, ...] = ()
+    skipped: tuple[Mapping[str, Any], ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         unique = {tuple(sorted(item.items())): item for item in self.skipped}
@@ -46,11 +46,14 @@ def apply_fixes(
     *,
     unsafe: bool = False,
 ) -> tuple[CheckOutcome, FixReport]:
-    report = FixReport()
+    applied = 0
+    files: dict[str, None] = {}
+    skipped: list[dict[str, Any]] = []
+    deferred: list[dict[str, Any]] = []
     failed: list[dict[str, Any]] = []
     for _ in range(_ROUNDS):
         plans = _plan(outcome, unsafe=unsafe)
-        report.skipped = [item for plan in plans for item in plan.skipped]
+        skipped = [item for plan in plans for item in plan.skipped]
         deferred = [item for plan in plans for item in plan.deferred]
         wrote = False
         for plan in plans:
@@ -62,16 +65,13 @@ def apply_fixes(
                 failed.extend(_skip(v, str(exc)) for v in plan.applied)
                 continue
             wrote = True
-            report.applied += len(plan.applied)
-            if plan.path not in report.files:
-                report.files.append(plan.path)
+            applied += len(plan.applied)
+            files[plan.path] = None
         if wrote:
             outcome = recheck()
         if not (wrote and deferred):
             break
-    report.skipped.extend(deferred)
-    report.skipped.extend(failed)
-    return outcome, report
+    return outcome, FixReport(applied, tuple(files), (*skipped, *deferred, *failed))
 
 
 def fix_diff(
@@ -91,13 +91,13 @@ def fix_diff(
     return "".join(chunks)
 
 
-@dataclass(slots=True)
 class _FilePlan:
-    path: str
-    edit: SourceEdit | None = None
-    applied: list[Violation] = field(default_factory=list)
-    skipped: list[dict[str, Any]] = field(default_factory=list)
-    deferred: list[dict[str, Any]] = field(default_factory=list)
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.edit: SourceEdit | None = None
+        self.applied: list[Violation] = []
+        self.skipped: list[dict[str, Any]] = []
+        self.deferred: list[dict[str, Any]] = []
 
 
 @dataclass(frozen=True, slots=True)

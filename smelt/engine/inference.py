@@ -214,7 +214,7 @@ def _infer_layers(inferred: InferredConfig, containers: list[Path]) -> None:
         if count > 0:
             found[name] = alias
     inferred.layers = [
-        InferredLayer(name, path, _dependencies(name, found))
+        InferredLayer(name, path, tuple(_dependencies(name, found)))
         for name, path in found.items()
     ]
 

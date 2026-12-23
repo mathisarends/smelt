@@ -198,7 +198,7 @@ class TestCompositionRoot:
         assert "backend.rpc" not in inferred.composition_root
         [candidate] = inferred.candidates
         assert (candidate.module, candidate.confidence) == ("backend.rpc", confidence)
-        assert candidate.chain == ["backend.app", "backend.rpc.routes.endpoint"]
+        assert candidate.chain == ("backend.app", "backend.rpc.routes.endpoint")
         rendered = render_config(inferred)
         assert "    # - backend.rpc\n" in rendered
         config, _ = load_rendered(tmp_path, rendered)

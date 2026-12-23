@@ -250,7 +250,7 @@ def infer_candidates(
         )
         confidence = "low" if others else "medium"
         inferred.candidates.append(
-            CompositionCandidate(package, path, confidence, reason)
+            CompositionCandidate(package, tuple(path), confidence, reason)
         )
 
 

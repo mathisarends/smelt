@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol, runtime_checkable
 
@@ -145,9 +145,9 @@ class Rule:
         )
 
 
-@dataclass(slots=True)
+@dataclass(frozen=True, slots=True)
 class RuleSet:
-    rules: list[RuleContract] = field(default_factory=list)
+    rules: tuple[RuleContract, ...] = ()
 
     def __post_init__(self) -> None:
         _reject_duplicate_rules(self.rules)

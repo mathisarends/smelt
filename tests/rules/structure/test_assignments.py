@@ -145,7 +145,7 @@ def test_closest_allow_override_wins(tmp_path: Path) -> None:
         },
     )
     outcome = check(root, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert (
         next(
             contract
@@ -162,5 +162,5 @@ def test_inline_suppression_is_respected(tmp_path: Path) -> None:
         "class Inbox:\n    def __init__(self):\n        self.a, self.b = values  # smelt: ignore[idioms/bundled-instance-assignment] -- preserve an atomic swap\n",
     )
     outcome = check(root, OPTIONS)
-    assert outcome.report.violations == []
+    assert outcome.report.violations == ()
     assert outcome.report.suppressed == 1
