@@ -14,6 +14,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   the alias under `$defs` in JSON schemas, so compare generated schemas.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `typing/prefer-type-statement` as an error.
+- `check --changed` and `check --staged` start Git only from an absolute `PATH`
+  directory. On Windows, the Python Git fallback could start a `git.exe` from the
+  current directory, such as one in the checked project.
 
 ## [0.34.0] - 2026-12-23
 

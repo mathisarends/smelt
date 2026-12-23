@@ -443,7 +443,7 @@ def create(options: object | None = None):
         handle.write(
             "\nimport json\nprint(json.dumps([[create(value) for value in (0, '', [], False, None, 9)], calls]))\n"
         )
-    result = subprocess.run(  # noqa: S603 - execute only the synthetic rewritten fixture
+    result = subprocess.run(
         [sys.executable, str(script)],
         check=True,
         capture_output=True,
