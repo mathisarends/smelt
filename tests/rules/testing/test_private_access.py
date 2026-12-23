@@ -27,7 +27,9 @@ if TYPE_CHECKING:
         ),
     ],
 )
-def test_private_production_access(tmp_path: Path, source: str, flagged: bool) -> None:
+def test_private_production_access(
+    tmp_path: Path, source: str, *, flagged: bool
+) -> None:
     write_project(
         tmp_path,
         {

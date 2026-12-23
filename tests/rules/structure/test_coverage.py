@@ -224,7 +224,7 @@ class TestStrictCoverage:
 
     @pytest.mark.parametrize("exclude_uv_member", [False, True])
     def test_omitted_python_workspace_members_are_inventoried(
-        self, tmp_path: Path, exclude_uv_member: bool
+        self, tmp_path: Path, *, exclude_uv_member: bool
     ) -> None:
         workspace = '[tool.uv.workspace]\nmembers = ["libs/client", "docs"]\n'
         if exclude_uv_member:

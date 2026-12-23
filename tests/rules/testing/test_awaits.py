@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.parametrize("enabled", [False, True])
 def test_async_review_uses_class_specs_from_a_conftest_fixture_and_facade(
-    tmp_path: Path, enabled: bool
+    tmp_path: Path, *, enabled: bool
 ) -> None:
     write_project(
         tmp_path,
@@ -107,7 +107,7 @@ def test_async_spec_declared_in_conftest_is_available_to_its_consumer(
     "check_await", [False, True], ids=["call-check", "await-check"]
 )
 def test_await_assertion_rejects_the_missing_await_mutation(
-    tmp_path: Path, missing_await: bool, check_await: bool
+    tmp_path: Path, *, missing_await: bool, check_await: bool
 ) -> None:
     assertion = "assert_awaited_once_with" if check_await else "assert_called_once_with"
     await_prefix = "" if missing_await else "await "

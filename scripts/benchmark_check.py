@@ -324,6 +324,14 @@ def workloads(
     }
 
 
+def _edit_corpora(corpora: dict[str, Path], sample: int, *, staged: bool) -> None:
+    """Edit one module in every corpus, and stage it when the workload needs that."""
+    for corpus in dict.fromkeys(corpora.values()):
+        edited = _edit(corpus, sample)
+        if staged:
+            git(corpus, "add", "--", str(edited.relative_to(corpus)))
+
+
 def benchmark(
     smelts: dict[str, Path],
     self_roots: dict[str, Path],
@@ -347,10 +355,7 @@ def benchmark(
         # The first sample warms file system caches and is not counted.
         for i in range(repeats + 1):
             if edits:
-                for corpus in dict.fromkeys(corpora.values()):
-                    edited = _edit(corpus, i)
-                    if "--staged" in args:
-                        git(corpus, "add", "--", str(edited.relative_to(corpus)))
+                _edit_corpora(corpora, i, staged="--staged" in args)
             for name in sample_order(list(smelts), i):
                 elapsed, _ = run_command(smelts[name], roots[name], args, env=env)
                 if i:

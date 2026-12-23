@@ -71,7 +71,9 @@ def test_explicit_minimum_overrides_metadata(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("root_first", [True, False])
-def test_nearest_project_owns_runtime_target(tmp_path: Path, root_first: bool) -> None:
+def test_nearest_project_owns_runtime_target(
+    tmp_path: Path, *, root_first: bool
+) -> None:
     ctx = _context(tmp_path)
     write_project(
         tmp_path,

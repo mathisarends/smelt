@@ -56,44 +56,44 @@ class PythonTargetResolver:
         if path is not None:
             directory = path.parent if path.suffix == ".py" else path
         directory = self.files.resolve_path(directory)
-        boundary = self.files.root
-        if not directory.is_relative_to(self.files.root):
-            source_roots = [
-                self.files.resolve_path(self.files.root / entry)
-                for entry in self.files.config.project.source_roots
-                if directory.is_relative_to(
-                    self.files.resolve_path(self.files.root / entry)
-                )
-            ]
-            if not source_roots:
-                return PythonTarget(
-                    None, None, uncertainty="path is outside the declared source roots"
-                )
-            boundary = max(source_roots, key=lambda entry: len(entry.parts)).parent
-        if directory in self._cache:
-            return self._cache[directory]
+        boundary = self._boundary(directory)
+        if boundary is None:
+            return PythonTarget(
+                None, None, uncertainty="path is outside the declared source roots"
+            )
+        if directory not in self._cache:
+            self._search(directory, boundary)
+        return self._cache[directory]
+
+    def _boundary(self, directory: Path) -> Path | None:
+        root = self.files.root
+        if directory.is_relative_to(root):
+            return root
+        declared = (
+            self.files.resolve_path(root / entry)
+            for entry in self.files.config.project.source_roots
+        )
+        source_roots = [entry for entry in declared if directory.is_relative_to(entry)]
+        if not source_roots:
+            return None
+        return max(source_roots, key=lambda entry: len(entry.parts)).parent
+
+    def _search(self, directory: Path, boundary: Path) -> None:
         visited: list[Path] = []
         target: PythonTarget | None = None
         for current in (directory, *directory.parents):
-            if not current.is_relative_to(boundary):
+            if target is not None or not current.is_relative_to(boundary):
                 break
             visited.append(current)
             metadata = current / "pyproject.toml"
             if current in self._cache:
                 target = self._cache[current]
-                break
-            if self._store.is_file(metadata):
+            elif self._store.is_file(metadata):
                 target = self._read(metadata)
-                if target is not None:
-                    break
-        else:
-            target = None
         result = target or PythonTarget(
             None, None, uncertainty="no declared minimum Python version"
         )
-        for current in visited:
-            self._cache[current] = result
-        return result
+        self._cache |= dict.fromkeys(visited, result)
 
     def _read(self, path: Path) -> PythonTarget | None:
         source = self.files.relative(path)

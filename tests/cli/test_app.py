@@ -738,7 +738,7 @@ class TestCheckCommand:
 
     @pytest.mark.parametrize("prune", [False, True])
     def test_inactive_rule_debt_is_preserved_when_recording_and_pruning(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, prune: bool
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, *, prune: bool
     ) -> None:
         root = write_project(
             tmp_path,
@@ -1054,7 +1054,7 @@ class TestCheckCommand:
 
     @pytest.mark.parametrize("prune", [False, True])
     def test_debt_command_does_not_write_when_coverage_is_incomplete(
-        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, prune: bool
+        self, capsys: pytest.CaptureFixture[str], tmp_path: Path, *, prune: bool
     ) -> None:
         root = write_project(
             tmp_path,

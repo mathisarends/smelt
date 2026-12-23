@@ -110,6 +110,7 @@ def test_staged_member_scope_uses_workspace_paths_and_metadata(
     repo: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    *,
     explicit: bool,
 ) -> None:
     files = {
@@ -403,6 +404,7 @@ def test_staged_discovery_prefers_the_current_config_name(
     repo: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    *,
     legacy_only: bool,
 ) -> None:
     (repo / "smelt.yaml").write_text(CONFIG, encoding="utf-8")

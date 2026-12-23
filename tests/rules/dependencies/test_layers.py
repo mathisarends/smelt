@@ -634,7 +634,7 @@ class TestDefaultAllow:
 class TestTransitiveExternalDependencies:
     @pytest.mark.parametrize("transitive", [False, True])
     def test_framework_import_through_shared_code(
-        self, tmp_path: Path, transitive: bool
+        self, tmp_path: Path, *, transitive: bool
     ) -> None:
         root = _third_party_project(
             tmp_path,

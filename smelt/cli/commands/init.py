@@ -30,18 +30,10 @@ def init(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         return _init_workspace(args, console, target=loaded.path)
     custom: str | None = args.config
     target, shown = _init_target(custom, cwd)
-    if target.is_dir():
-        msg = f"{shown} is a directory; pass the path of the config file to write"
-        raise CliError(msg, option="--config", value=custom)
-    if target.exists() and not args.force:
+    if target.exists() and not target.is_dir() and not args.force:
         msg = f"{shown} already exists (use --force to overwrite)"
         raise CliError(msg, option="--config" if custom else None, value=custom)
-    root = target.parent
-    if not root.is_dir():
-        msg = (
-            f"directory {root} does not exist; it would be the project root of {shown}"
-        )
-        raise CliError(msg, option="--config", value=custom)
+    root = _project_root(target, shown, custom=custom)
     inferred = infer_config(root)
     if inferred is None:
         msg = (
@@ -113,6 +105,19 @@ def _init_workspace(
         )
     console.print(violation_summary(target))
     return EXIT_OK
+
+
+def _project_root(target: Path, shown: str, *, custom: str | None) -> Path:
+    root = target.parent
+    if target.is_dir():
+        msg = f"{shown} is a directory; pass the path of the config file to write"
+    elif not root.is_dir():
+        msg = (
+            f"directory {root} does not exist; it would be the project root of {shown}"
+        )
+    else:
+        return root
+    raise CliError(msg, option="--config", value=custom)
 
 
 def _init_target(custom: str | None, cwd: Path) -> tuple[Path, str]:

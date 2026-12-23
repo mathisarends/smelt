@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from textwrap import indent
 from typing import TYPE_CHECKING
 
@@ -17,36 +18,23 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
-    from smelt.engine.rules.settings import (
-        ProjectOption,
-        RuleSettings,
-        RuleStatus,
-        RuleUsage,
-    )
+    from pydantic import JsonValue
+
+    from smelt.diagnostics.report import RuleMeta
+    from smelt.engine.rules.settings import RuleSettings
     from smelt.rules.base import RuleContract, RuleSet
 
 
 def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     settings = project_settings(args, cwd, required=False)
     rules = settings.rules if settings else build_rule_set()
-    name = args.rule.strip().lower().removesuffix("/")
-    family = rules.family_codes(name)
-    if family is not None or name in Integration:
-        if family is None:
-            group = "integration"
-            heading = f"{name} [integration]"
-            selected = [rule for rule in rules.rules if rule.integration == name]
-        else:
-            group = "family"
-            heading = f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
-            selected = [rule for rule in rules.rules if rule.code in family]
-        members = [rule_meta(rule) for rule in selected]
+    group = _rule_group(args.rule.strip().lower().removesuffix("/"), rules)
+    if group is not None:
         if args.format == "json":
-            entries = [member.to_json() for member in members]
-            console.print(json.dumps({group: name, "rules": entries}, indent=2))
+            console.print(json.dumps(group.to_json(), indent=2))
         else:
-            console.print(heading)
-            for member in members:
+            console.print(group.heading)
+            for member in group.members:
                 console.print(f"  {member.name}  {member.summary}")
         return EXIT_OK
     rule = rules.lookup(args.rule)
@@ -55,66 +43,99 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         raise CliError(
             f"{msg}; `smelt rules --all` lists them all", option="rule", value=args.rule
         )
-    doc = rule.explain()
-    meta = rule_meta(rule)
-    usage = rule_usage(rule)
-    status = settings.status(rule) if settings else None
-    project = settings.project_option(rule) if settings else None
     if args.format == "json":
-        data = {
-            **meta.to_json(),
-            "enable": usage.enable,
-            "options": list(usage.options),
-            "requires_policy": usage.requires,
-            "status": status.to_json() if status else None,
-            "status_origin": settings.status_origin(rule) if settings else None,
-            "project_options": {project.key: project.value} if project else {},
-            "rationale": doc.rationale,
-            "bad": doc.bad,
-            "good": doc.good,
-            "fix": doc.fix,
-            "canonical": doc.canonical,
-            "smell": doc.smell,
-            "no_smell": doc.no_smell,
-            "repair": doc.repair,
-            "config": list(doc.config),
-            "example_language": doc.example_language,
-        }
-        console.print(json.dumps(data, indent=2))
+        console.print(json.dumps(_rule_document(rule, settings), indent=2))
         return EXIT_OK
-    lines = _rule_lines(rule, settings, usage=usage, status=status, project=project)
+    lines = _rule_lines(rule, settings)
     if args.verbose:
-        lines.extend(["", f"Options:   {', '.join(usage.options) or 'none'}"])
-        if doc.repair:
-            lines.append(f"Guide:     {doc.canonical}")
-        sections = (
-            ("Why", doc.rationale),
-            ("Bad", doc.bad),
-            ("Good", doc.good),
-            ("How to fix", doc.fix),
-        )
-        for title, text in sections:
-            if text:
-                lines.extend(["", f"{title}:", _indent(text)])
-        lines.extend(["", f"Docs: {meta.docs_url}"])
+        lines.extend(_detail_lines(rule))
     console.print("\n".join(lines))
     return EXIT_OK
 
 
-def _rule_lines(
-    rule: RuleContract,
-    settings: RuleSettings | None,
-    *,
-    usage: RuleUsage,
-    status: RuleStatus | None,
-    project: ProjectOption | None,
-) -> list[str]:
+@dataclass(frozen=True, slots=True)
+class _RuleGroup:
+    kind: str
+    name: str
+    heading: str
+    members: tuple[RuleMeta, ...]
+
+    def to_json(self) -> dict[str, JsonValue]:
+        return {
+            self.kind: self.name,
+            "rules": [member.to_json() for member in self.members],
+        }
+
+
+def _rule_group(name: str, rules: RuleSet) -> _RuleGroup | None:
+    family = rules.family_codes(name)
+    if family is not None:
+        kind = "family"
+        heading = f"{name} [rule family]\n\nExplore: smelt check --select {name}\n"
+        selected = [rule for rule in rules.rules if rule.code in family]
+    elif name in Integration:
+        kind = "integration"
+        heading = f"{name} [integration]"
+        selected = [rule for rule in rules.rules if rule.integration == name]
+    else:
+        return None
+    return _RuleGroup(kind, name, heading, tuple(rule_meta(rule) for rule in selected))
+
+
+def _rule_document(
+    rule: RuleContract, settings: RuleSettings | None
+) -> dict[str, JsonValue]:
     doc = rule.explain()
+    usage = rule_usage(rule)
+    status = settings.status(rule) if settings else None
+    project = settings.project_option(rule) if settings else None
+    return {
+        **rule_meta(rule).to_json(),
+        "enable": usage.enable,
+        "options": list(usage.options),
+        "requires_policy": usage.requires,
+        "status": status.to_json() if status else None,
+        "status_origin": settings.status_origin(rule) if settings else None,
+        "project_options": {project.key: project.value} if project else {},
+        "rationale": doc.rationale,
+        "bad": doc.bad,
+        "good": doc.good,
+        "fix": doc.fix,
+        "canonical": doc.canonical,
+        "smell": doc.smell,
+        "no_smell": doc.no_smell,
+        "repair": doc.repair,
+        "config": list(doc.config),
+        "example_language": doc.example_language,
+    }
+
+
+def _detail_lines(rule: RuleContract) -> list[str]:
+    doc = rule.explain()
+    lines = ["", f"Options:   {', '.join(rule_usage(rule).options) or 'none'}"]
+    if doc.repair:
+        lines.append(f"Guide:     {doc.canonical}")
+    sections = (
+        ("Why", doc.rationale),
+        ("Bad", doc.bad),
+        ("Good", doc.good),
+        ("How to fix", doc.fix),
+    )
+    for title, text in sections:
+        if text:
+            lines.extend(["", f"{title}:", _indent(text)])
+    return [*lines, "", f"Docs: {rule_meta(rule).docs_url}"]
+
+
+def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
+    doc = rule.explain()
+    usage = rule_usage(rule)
+    status = settings.status(rule) if settings else None
     lines = [rule.name]
     if settings is not None and status is not None:
         origin = settings.status_origin(rule)
         lines.append(f"Status:    {status.summary()} {origin}".rstrip())
-        if project:
+        if project := settings.project_option(rule):
             lines.append(
                 f"Project:   {project.key} {json.dumps(project.value, ensure_ascii=False)}"
             )

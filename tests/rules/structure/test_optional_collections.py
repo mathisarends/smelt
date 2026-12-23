@@ -195,7 +195,7 @@ def test_other_annotations_stay_quiet(tmp_path: Path, annotation: str) -> None:
     ],
 )
 def test_signatures_defined_elsewhere_stay_quiet(
-    tmp_path: Path, source: str, reported: bool
+    tmp_path: Path, source: str, *, reported: bool
 ) -> None:
     root = _project(
         tmp_path, source.replace("{p}", "*, columns: Sequence[str] | None = None")

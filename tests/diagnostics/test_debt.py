@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 @pytest.mark.parametrize(("scoped", "expected_groups"), [(False, 2), (True, 3)])
 def test_grouped_roundtrip_keeps_duplicate_tokens_and_separate_scopes(
-    tmp_path: Path, scoped: bool, expected_groups: int
+    tmp_path: Path, *, scoped: bool, expected_groups: int
 ) -> None:
     path = tmp_path / "debt.json"
     items = [

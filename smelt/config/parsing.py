@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from pathlib import Path
 
+    from .documents import JsonObject
     from .source import SourceStore
 
 _OUTDATED_VERSION = (
@@ -32,27 +33,7 @@ def parse_config(
     root: Path | None = None,
     store: SourceStore | None = None,
 ) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
-    if raw is None:
-        raw = {}
-    if not isinstance(raw, dict):
-        raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
-    if "version" not in raw:
-        raise ConfigError(
-            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
-        )
-    if outdated := _outdated_versions(raw):
-        raise ConfigError(outdated, source)
-    raw = expand_policy(raw, source)
-    try:
-        config = SmeltConfig.model_validate(raw)
-    except ValidationError as exc:
-        issues = issues_from_validation(exc)
-        reported = {issue.path for issue in issues}
-        for issue in partial_layer_issues(raw):
-            if issue.path not in reported:
-                issues.append(replace(issue, semantic=True))
-                reported.add(issue.path)
-        raise ConfigError(issues, source) from exc
+    config = _validated(_supported_mapping(raw, source), source)
     if config.members and config.project.workspace is None:
         raise ConfigError(
             [ConfigIssue("members", "member configs require project.workspace: uv")],
@@ -82,6 +63,34 @@ def parse_rule_layers(
             issues = issues_from_validation(exc, prefix=("rules",))
             raise ConfigError(issues, source) from exc
     return parsed
+
+
+def _supported_mapping(raw: object, source: str | None) -> JsonObject:
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
+    if "version" not in raw:
+        raise ConfigError(
+            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
+        )
+    if outdated := _outdated_versions(raw):
+        raise ConfigError(outdated, source)
+    return raw
+
+
+def _validated(raw: JsonObject, source: str | None) -> SmeltConfig:
+    expanded = expand_policy(raw, source)
+    try:
+        return SmeltConfig.model_validate(expanded)
+    except ValidationError as exc:
+        issues = issues_from_validation(exc)
+        reported = {issue.path for issue in issues}
+        for issue in partial_layer_issues(expanded):
+            if issue.path not in reported:
+                issues.append(replace(issue, semantic=True))
+                reported.add(issue.path)
+        raise ConfigError(issues, source) from exc
 
 
 def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:

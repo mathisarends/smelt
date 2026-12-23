@@ -1143,7 +1143,7 @@ def test_facade_and_conftest_fixture_provenance_are_resolved(tmp_path: Path) -> 
     ],
 )
 def test_facade_exported_classes_keep_their_public_data_api(
-    tmp_path: Path, facade: str, exported: bool
+    tmp_path: Path, facade: str, *, exported: bool
 ) -> None:
     root = _public_attributes_project(tmp_path)
     (root / "app/__init__.py").write_text(facade, encoding="utf-8")

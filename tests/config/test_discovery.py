@@ -29,7 +29,7 @@ class TestHasPython:
         ids=["nested", "no-python", "not-importable", "ignored", "missing"],
     )
     def test_a_package_directory_is_importable_and_holds_python(
-        self, tmp_path: Path, file: str, directory: str, expected: bool
+        self, tmp_path: Path, file: str, directory: str, *, expected: bool
     ) -> None:
         write_project(tmp_path, {file: ""})
 

@@ -37,60 +37,20 @@ def workspace_drafts(
     workspace: InferredConfig | None = None,
 ) -> dict[str, str]:
     root = target.parent
-    members = {
-        item.path: item for item in workspace_members(root) if item.skipped is None
-    }
+    members = [item.path for item in workspace_members(root) if item.skipped is None]
     selected = None if member is None else posixpath.normpath(member.replace("\\", "/"))
     if selected is not None and selected not in members:
         raise AnalysisError(f'"{member}" is not a declared Python workspace member')
     drafts: dict[str, str] = {}
     if selected is None:
-        project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-        inferred = (
-            infer_config(root, include_members=False) if "project" in project else None
-        )
-        base = inferred or InferredConfig([], [], ["tests"])
-        if workspace is not None:
-            base.mirror = workspace.mirror
-        data = yaml.safe_load(render_config(base))
-        data["project"].pop("source_roots", None)
-        data["project"]["workspace"] = "uv"
-        data["project"]["test_roots"] = ["tests", "test"]
-        if inferred is None:
-            data.pop("architecture", None)
-        drafts[target.name] = (
-            f"{modeline(schema)}\n"
-            "# Shared style and member boundaries live here; member architectures live in their own smelt.yml.\n"
-            "# Member rules that lower inherited severity need {severity: ..., reason: '...'}.\n"
-            + yaml.safe_dump(data, sort_keys=False)
-        )
-        patterns = (
-            project.get("tool", {})
-            .get("uv", {})
-            .get("workspace", {})
-            .get("members", [])
-        )
-        draft_patterns = (["."] if inferred is not None else []) + [
-            pattern
-            for pattern in patterns
-            if any(path_matches(pattern, path) for path in members)
-        ]
-        drafts[target.name] = _with_boundary_draft(
-            root, drafts[target.name], data=data, patterns=draft_patterns
-        )
-    for path in members:
-        if selected is not None and path != selected:
-            continue
+        draft = _root_draft(root, members, schema=schema, workspace=workspace)
+        if maintainability:
+            draft += "\n" + "\n".join(maintainability_rules()) + "\n"
+        drafts[target.name] = draft
+    for path in members if selected is None else [selected]:
         inferred = infer_config(root / path, include_members=False)
         if inferred is None:
             continue
-        data = yaml.safe_load(render_config(inferred))
-        architecture = data.get("architecture", {})
-        architecture.pop("import_graph", None)
-        architecture.pop("default_third_party", None)
-        if inferred.layer_gaps:
-            for key in ("layers", "features", "modules", "cross_feature"):
-                architecture.pop(key, None)
         filename = next(
             (name for name in CONFIG_FILENAMES if (root / path / name).exists()),
             CONFIG_FILENAMES[0],
@@ -98,22 +58,71 @@ def workspace_drafts(
         member_schema = (
             posixpath.relpath(schema, path) if schema == LOCAL_SCHEMA else schema
         )
-        local = {"version": data["version"]} if selected is not None else {}
-        policy = (
-            "# This file defines the internal architecture for this member. Review the inferred boundaries.\n"
-            + yaml.safe_dump({**local, "architecture": architecture}, sort_keys=False)
-            if architecture
-            else "# No member architecture was inferred. Declare local layers here when needed.\n{}\n"
+        drafts[posixpath.join(path, filename)] = _member_draft(
+            inferred, schema=member_schema, versioned=selected is not None
         )
-        drafts[posixpath.join(path, filename)] = f"{modeline(member_schema)}\n" + policy
-        if inferred.layer_gaps:
-            missing = ", ".join(inferred.layer_gaps)
-            drafts[posixpath.join(path, filename)] += (
-                f"# Layer draft omitted. Review unclassified placements: {missing}.\n"
-            )
-    if selected is None and maintainability:
-        drafts[target.name] += "\n" + "\n".join(maintainability_rules()) + "\n"
     return drafts
+
+
+def _root_draft(
+    root: Path,
+    members: list[str],
+    *,
+    schema: str,
+    workspace: InferredConfig | None,
+) -> str:
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    inferred = (
+        infer_config(root, include_members=False) if "project" in project else None
+    )
+    base = inferred or InferredConfig([], [], ["tests"])
+    if workspace is not None:
+        base.mirror = workspace.mirror
+    data = yaml.safe_load(render_config(base))
+    data["project"].pop("source_roots", None)
+    data["project"]["workspace"] = "uv"
+    data["project"]["test_roots"] = ["tests", "test"]
+    if inferred is None:
+        data.pop("architecture", None)
+    document = (
+        f"{modeline(schema)}\n"
+        "# Shared style and member boundaries live here; member architectures live in their own smelt.yml.\n"
+        "# Member rules that lower inherited severity need {severity: ..., reason: '...'}.\n"
+        + yaml.safe_dump(data, sort_keys=False)
+    )
+    patterns = (
+        project.get("tool", {}).get("uv", {}).get("workspace", {}).get("members", [])
+    )
+    draft_patterns = (["."] if inferred is not None else []) + [
+        pattern
+        for pattern in patterns
+        if any(path_matches(pattern, path) for path in members)
+    ]
+    return _with_boundary_draft(root, document, data=data, patterns=draft_patterns)
+
+
+def _member_draft(inferred: InferredConfig, *, schema: str, versioned: bool) -> str:
+    data = yaml.safe_load(render_config(inferred))
+    architecture = data.get("architecture", {})
+    architecture.pop("import_graph", None)
+    architecture.pop("default_third_party", None)
+    if inferred.layer_gaps:
+        for key in ("layers", "features", "modules", "cross_feature"):
+            architecture.pop(key, None)
+    local = {"version": data["version"]} if versioned else {}
+    policy = (
+        "# This file defines the internal architecture for this member. Review the inferred boundaries.\n"
+        + yaml.safe_dump({**local, "architecture": architecture}, sort_keys=False)
+        if architecture
+        else "# No member architecture was inferred. Declare local layers here when needed.\n{}\n"
+    )
+    document = f"{modeline(schema)}\n{policy}"
+    if inferred.layer_gaps:
+        missing = ", ".join(inferred.layer_gaps)
+        document += (
+            f"# Layer draft omitted. Review unclassified placements: {missing}.\n"
+        )
+    return document
 
 
 def _with_boundary_draft(

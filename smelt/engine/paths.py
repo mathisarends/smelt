@@ -12,8 +12,11 @@ from smelt.config.source import SourceStore
 from smelt.diagnostics.report import ProjectPaths
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
+    from smelt.config.architecture import ArchitectureConfig
 
 
 _POLICY_LABELS = {
@@ -35,6 +38,11 @@ _MODULE_OVERRIDE_HELP = (
     ", and overrides apply to packages; to turn a rule off in one module, "
     "use an ignore entry with modules or paths and a reason"
 )
+
+
+class _NamedModule(NamedTuple):
+    key: str
+    module: str
 
 
 class _PackageOption(NamedTuple):
@@ -247,39 +255,13 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                     f'package "{package}" does not exist{did_you_mean(package, packages)}',
                 )
             )
-    for index, entry in enumerate(arch.optional_import_entries):
-        if entry not in known:
-            issues.append(
-                ConfigIssue(
-                    f"{location}.optional_import_entries[{index}]",
-                    f'module "{entry}" does not exist{did_you_mean(entry, known)}',
-                )
-            )
-    for extra, policy in arch.optional_imports.items():
-        for index, entry in enumerate(policy.entries):
-            if entry not in known:
-                issues.append(
-                    ConfigIssue(
-                        f"{location}.optional_imports.{extra}.entries[{index}]",
-                        f'module "{entry}" does not exist{did_you_mean(entry, known)}',
-                    )
-                )
-    for key in ("shared", "composition_root"):
-        for index, module in enumerate(getattr(arch, key)):
-            if module not in known:
-                issues.append(
-                    ConfigIssue(
-                        f"{location}.{key}[{index}]",
-                        f'module "{module}" does not exist{did_you_mean(module, known)}',
-                    )
-                )
     issues.extend(
         ConfigIssue(
-            f"{location}.{binding.key}",
-            f'module "{binding.prefix}" does not exist{did_you_mean(binding.prefix, known)}',
+            f"{location}.{key}",
+            f'module "{module}" does not exist{did_you_mean(module, known)}',
         )
-        for binding in arch.module_bindings()
-        if binding.prefix not in known
+        for key, module in _named_modules(arch)
+        if module not in known
     )
     for index, pattern in enumerate(arch.wiring):
         if not any(module_matches(pattern, module) for module in known):
@@ -290,6 +272,19 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                 )
             )
     return issues
+
+
+def _named_modules(arch: ArchitectureConfig) -> Iterator[_NamedModule]:
+    for index, entry in enumerate(arch.optional_import_entries):
+        yield _NamedModule(f"optional_import_entries[{index}]", entry)
+    for extra, policy in arch.optional_imports.items():
+        for index, entry in enumerate(policy.entries):
+            yield _NamedModule(f"optional_imports.{extra}.entries[{index}]", entry)
+    for key in ("shared", "composition_root"):
+        for index, module in enumerate(getattr(arch, key)):
+            yield _NamedModule(f"{key}[{index}]", module)
+    for binding in arch.module_bindings():
+        yield _NamedModule(binding.key, binding.prefix)
 
 
 def _unmatched_contracts(ctx: AnalysisContext) -> list[ConfigIssue]:

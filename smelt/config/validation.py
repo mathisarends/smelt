@@ -305,32 +305,10 @@ class _Validator:
     def _overlapping_sets(self, bindings: list[LayerBinding]) -> None:
         arch = self.architecture
         features_root = arch.features.root if arch.features else None
-        for key in ("shared", "composition_root"):
-            for index, module in enumerate(getattr(arch, key)):
-                if features_root and _within(module, features_root):
-                    self._error(
-                        f"{self.location}.{key}[{index}]",
-                        f'"{module}" is inside the features root "{features_root}"',
-                    )
+        if features_root:
+            self._sets_in_features_root(features_root)
         for binding in bindings:
-            module = binding.prefix
-            if (
-                features_root
-                and _within(module, features_root)
-                and module != features_root
-            ):
-                self._error(
-                    f"{self.location}.{binding.key}",
-                    f'"{module}" overlaps the features root "{features_root}"; '
-                    "modules are for code outside the features",
-                )
-            for other in (*arch.shared, *arch.composition_root):
-                if _within(module, other):
-                    self._error(
-                        f"{self.location}.{binding.key}",
-                        f'"{module}" is already covered by "{other}" '
-                        "(shared or composition_root)",
-                    )
+            self._overlapping_binding(binding, features_root)
         for index, module in enumerate(arch.shared):
             for other in arch.composition_root:
                 if _within(module, other) or _within(other, module):
@@ -338,6 +316,34 @@ class _Validator:
                         f"{self.location}.shared[{index}]",
                         f'"{module}" overlaps composition_root "{other}"',
                     )
+
+    def _sets_in_features_root(self, features_root: str) -> None:
+        for key in ("shared", "composition_root"):
+            for index, module in enumerate(getattr(self.architecture, key)):
+                if _within(module, features_root):
+                    self._error(
+                        f"{self.location}.{key}[{index}]",
+                        f'"{module}" is inside the features root "{features_root}"',
+                    )
+
+    def _overlapping_binding(
+        self, binding: LayerBinding, features_root: str | None
+    ) -> None:
+        module = binding.prefix
+        location = f"{self.location}.{binding.key}"
+        if features_root and module != features_root and _within(module, features_root):
+            self._error(
+                location,
+                f'"{module}" overlaps the features root "{features_root}"; '
+                "modules are for code outside the features",
+            )
+        for other in (*self.architecture.shared, *self.architecture.composition_root):
+            if _within(module, other):
+                self._error(
+                    location,
+                    f'"{module}" is already covered by "{other}" '
+                    "(shared or composition_root)",
+                )
 
     def _error(self, path: str, message: str) -> None:
         self.errors.append(ConfigIssue(path, message))

@@ -126,25 +126,8 @@ def policy_hash(
         policy["extension_sources"] = extensions
     elif not config.extensions:
         policy.pop("extensions", None)
-    if not config.structure.canonical_exports:
-        policy["architecture"].pop("canonical_exports", None)
-    if config.architecture.import_graph.type_checking_cycles == "include":
-        policy["architecture"]["import_graph"].pop("type_checking_cycles", None)
-    if not config.members:
-        policy.pop("members", None)
-    if not config.architecture.members:
-        policy["architecture"].pop("members", None)
-    if config.project.workspace is None:
-        policy["project"].pop("workspace", None)
-    architectures = [
-        policy["architecture"],
-        *(member["architecture"] for member in policy.get("members", {}).values()),
-    ]
-    for architecture in architectures:
-        if architecture is not None:
-            for layer in architecture["layers"].values():
-                if not layer["modules"]:
-                    layer.pop("modules")
+    _drop_unset_options(policy, config)
+    _drop_empty_layer_modules(policy)
     if len(config.rule_layers) > 1:
         policy["rule_layers"] = [
             {key: _json_value(value) for key, value in layer.items()}
@@ -152,6 +135,30 @@ def policy_hash(
         ]
     payload = json.dumps(policy, sort_keys=True)
     return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def _drop_unset_options(policy: dict[str, Any], config: SmeltConfig) -> None:
+    architecture = policy["architecture"]
+    if not config.structure.canonical_exports:
+        architecture.pop("canonical_exports", None)
+    if config.architecture.import_graph.type_checking_cycles == "include":
+        architecture["import_graph"].pop("type_checking_cycles", None)
+    if not config.members:
+        policy.pop("members", None)
+    if not config.architecture.members:
+        architecture.pop("members", None)
+    if config.project.workspace is None:
+        policy["project"].pop("workspace", None)
+
+
+def _drop_empty_layer_modules(policy: dict[str, Any]) -> None:
+    members = policy.get("members", {}).values()
+    for owner in (policy, *members):
+        if owner["architecture"] is None:
+            continue
+        for layer in owner["architecture"]["layers"].values():
+            if not layer["modules"]:
+                layer.pop("modules")
 
 
 def _contract_brief(config: SmeltConfig, entry: Mapping[str, Any]) -> ContractBrief:

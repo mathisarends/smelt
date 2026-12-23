@@ -81,7 +81,7 @@ def test_fixture_file_is_covered_but_integration_path_is_allowed(
     ],
 )
 def test_string_patch_policy_is_precise(
-    tmp_path: Path, expression: str, flagged: bool
+    tmp_path: Path, expression: str, *, flagged: bool
 ) -> None:
     root = _project(
         tmp_path,
@@ -274,7 +274,7 @@ def test_duplicate_patch_calls_keep_separate_baseline_tokens(tmp_path: Path) -> 
     ],
 )
 def test_monkeypatch_dotted_target_overloads(
-    tmp_path: Path, expression: str, flagged: bool
+    tmp_path: Path, expression: str, *, flagged: bool
 ) -> None:
     root = _project(
         tmp_path,
@@ -621,7 +621,7 @@ def test_missing_mock_spec_follows_fixture_mocks_to_their_construction(
     ],
 )
 def test_missing_mock_spec_reports_namespace_stand_ins_passed_to_production(
-    tmp_path: Path, body: str, flagged: bool
+    tmp_path: Path, body: str, *, flagged: bool
 ) -> None:
     root = write_project(
         tmp_path,

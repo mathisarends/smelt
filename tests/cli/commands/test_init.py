@@ -246,6 +246,7 @@ class TestInitCommand:
         capsys: pytest.CaptureFixture[str],
         clean_project: Path,
         monkeypatch: pytest.MonkeyPatch,
+        *,
         before: bool,
     ) -> None:
         reviewed = (clean_project / "smelt.yml").read_text(encoding="utf-8")

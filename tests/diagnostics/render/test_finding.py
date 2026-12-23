@@ -29,7 +29,9 @@ class TestLocation:
         assert out.startswith("<project>  layout/role-file")
 
     def test_concise_findings_take_one_line(self) -> None:
-        out = render_finding(LAYER_VIOLATION, read_line, TextStyle(False, concise=True))
+        out = render_finding(
+            LAYER_VIOLATION, read_line, TextStyle(color=False, concise=True)
+        )
 
         assert out == (
             "gw/features/voice/domain/calls.py:1:1 "
