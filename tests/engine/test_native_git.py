@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 def git(root: Path, *args: str) -> bytes:
-    return subprocess.check_output(  # noqa: S603 -- Git receives a list of arguments without shell expansion.
+    return subprocess.check_output(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
         cwd=root,
         stderr=subprocess.PIPE,

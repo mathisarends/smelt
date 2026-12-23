@@ -225,7 +225,7 @@ def test_staged_optional_default_uses_grouped_debt_and_staged_function_identity(
 
 
 def _git(root: Path, *args: str) -> None:
-    subprocess.run(  # noqa: S603 -- Git receives a list of arguments without shell expansion.
+    subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
         cwd=root,
         check=True,

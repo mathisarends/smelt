@@ -289,7 +289,7 @@ def test_child_assertion_failure_is_observed_by_the_parent(
     source = f"import subprocess, sys\nsubprocess.run([sys.executable, '-c', 'assert {observed} == 1'], check=True, timeout=5)"
     child = tmp_path / "child_contract.py"
     child.write_text(source, encoding="utf-8")
-    result = subprocess.run(  # noqa: S603 - fixed synthetic contract written by this test
+    result = subprocess.run(
         [sys.executable, str(child)], capture_output=True, timeout=10, check=False
     )
     assert (result.returncode == 0) is (observed == 1)

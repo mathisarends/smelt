@@ -790,7 +790,7 @@ def _list_difference(left: list[Any], right: list[Any], path: str) -> str | None
 
 
 def _native_result(path: Path, native: Path) -> dict[str, Any]:
-    result = subprocess.run(  # noqa: S603 - the locally built client
+    result = subprocess.run(
         [str(native), "--internal-config", str(path)],
         capture_output=True,
         text=True,

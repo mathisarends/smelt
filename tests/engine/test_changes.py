@@ -491,7 +491,7 @@ def test_changed_optional_defaults_distinguish_a_replaced_function(repo: Path) -
 
 
 def _git(root: Path, *args: str) -> bytes:
-    return subprocess.run(  # noqa: S603 -- Git receives a list of arguments without shell expansion.
+    return subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
         cwd=root,
         check=True,

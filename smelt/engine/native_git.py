@@ -35,7 +35,7 @@ class GitService:
         )
 
         self.executable = executable
-        self.process = subprocess.Popen(  # noqa: S603 - supplied by the installed native launcher
+        self.process = subprocess.Popen(
             [executable, "--internal-git"],
             cwd=Path(executable).parent,
             stdin=subprocess.PIPE,

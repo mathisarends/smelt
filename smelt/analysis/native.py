@@ -12,7 +12,7 @@ from .errors import AnalysisError
 
 def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:
     started = time.perf_counter()
-    result = subprocess.run(  # noqa: S603 - the installed native launcher
+    result = subprocess.run(
         [_executable(), flag],
         input=json.dumps(payload),
         capture_output=True,

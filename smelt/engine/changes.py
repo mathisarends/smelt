@@ -174,7 +174,7 @@ def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes]:
 
 def _run_git(root: Path, *args: str, input_data: bytes | None = None) -> bytes:
     try:
-        result = subprocess.run(  # noqa: S603 -- Git receives a list of arguments without shell expansion.
+        result = subprocess.run(
             ["git", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
             cwd=root,
             capture_output=True,
