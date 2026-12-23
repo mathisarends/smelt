@@ -1,6 +1,7 @@
 import hashlib
 import io
 import os
+import shutil
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -14,16 +15,11 @@ from . import native_git
 
 
 def lexical_path(path: Path) -> Path:
-    return Path(os.path.abspath(path))  # noqa: PTH100 - captured Git paths must not follow unstaged symlinks
+    return Path(os.path.normpath(path.absolute()))
 
 
 def _head(root: Path) -> str | None:
-    result = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "HEAD"],  # noqa: S607 -- Use the Git executable selected by PATH.
-        cwd=root,
-        capture_output=True,
-        check=False,
-    )
+    result = _git(root, "rev-parse", "--verify", "--quiet", "HEAD")
     if result.returncode == 0:
         return result.stdout.decode("ascii").strip()
     if result.returncode == 1:
@@ -43,11 +39,8 @@ def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepositor
         native = native_git.capture(anchor)
         if native is not None:
             return GitRepository(*native)
-        result = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD"],  # noqa: S607 -- Use the Git executable selected by PATH.
-            cwd=anchor,
-            capture_output=True,
-            check=False,
+        result = _git(
+            anchor, "rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD"
         )
         if result.returncode not in {0, 1} or not result.stdout:
             raise AnalysisError(result.stderr.decode("utf-8", errors="replace").strip())
@@ -161,10 +154,11 @@ def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes]:
     )
     result: dict[str, bytes] = {}
     for object_id in identifiers:
-        header = contents.readline().split()
-        if len(header) != 3 or header[:2] != [object_id.encode("ascii"), b"blob"]:  # noqa: PLR2004 - Git's SHA/type/size header
+        header = contents.readline()
+        prefix = f"{object_id} blob ".encode("ascii")
+        if not header.startswith(prefix):
             raise AnalysisError("cannot read staged Git blob")
-        size = int(header[2])
+        size = int(header.removeprefix(prefix))
         data = contents.read(size)
         if len(data) != size or contents.read(1) != b"\n":
             raise AnalysisError("incomplete staged Git blob")
@@ -173,9 +167,20 @@ def read_blobs(repository: Path, identifiers: list[str]) -> dict[str, bytes]:
 
 
 def _run_git(root: Path, *args: str, input_data: bytes | None = None) -> bytes:
+    result = _git(root, *args, input_data=input_data)
+    if result.returncode != 0:
+        stderr = result.stderr.decode("utf-8", errors="replace").strip()
+        msg = f"git {' '.join(args)} failed: {stderr}"
+        raise AnalysisError(msg)
+    return result.stdout
+
+
+def _git(
+    root: Path, *args: str, input_data: bytes | None = None
+) -> subprocess.CompletedProcess[bytes]:
     try:
-        result = subprocess.run(
-            ["git", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
+        return subprocess.run(
+            [_git_from_path(), *args],
             cwd=root,
             capture_output=True,
             input=input_data,
@@ -184,11 +189,13 @@ def _run_git(root: Path, *args: str, input_data: bytes | None = None) -> bytes:
     except OSError as exc:
         msg = f"changed/staged checks need git: {exc}"
         raise AnalysisError(msg) from exc
-    if result.returncode != 0:
-        stderr = result.stderr.decode("utf-8", errors="replace").strip()
-        msg = f"git {' '.join(args)} failed: {stderr}"
-        raise AnalysisError(msg)
-    return result.stdout
+
+
+def _git_from_path() -> str:
+    for directory in map(Path, os.get_exec_path()):
+        if directory.is_absolute() and (git := shutil.which(str(directory / "git"))):
+            return git
+    raise AnalysisError("changed/staged checks need git on PATH")
 
 
 def _snapshot_path(dest: Path, path: Path) -> Path:

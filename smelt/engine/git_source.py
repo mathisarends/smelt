@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import fnmatch
-import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from smelt.config.source import SourceStore
 
-from .changes import read_blobs
+from .changes import lexical_path, read_blobs
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -36,7 +35,7 @@ class GitSourceStore(SourceStore):
         return cls(index.repository, index.blobs, yaml_paths=index.yaml_paths)
 
     def resolve(self, path: Path) -> Path:
-        return Path(os.path.abspath(path))  # noqa: PTH100 - Git paths must not follow working-tree symlinks
+        return lexical_path(path)
 
     def is_file(self, path: Path) -> bool:
         return path in self._files or self.resolve(path) in self._files

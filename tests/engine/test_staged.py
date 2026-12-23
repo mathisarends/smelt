@@ -4,7 +4,8 @@ import json
 import shutil
 import subprocess
 import tempfile
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,9 +15,6 @@ from smelt.engine import staged
 from smelt.engine.changes import GitIndex, capture_index
 from smelt.engine.check import snippet_reader
 from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_project
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
@@ -812,7 +810,7 @@ def test_staged_check_reads_each_git_input_once(
 
     monkeypatch.setattr(subprocess, "run", run)
     assert _check(repo, capsys) == expected
-    git_calls = [call[1:] for call in calls if call[0] == "git"]
+    git_calls = [call[1:] for call in calls if Path(call[0]).stem == "git"]
     assert git_calls == [
         ["rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD"],
         ["ls-files", "--stage", "-z"],

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -447,6 +448,28 @@ def test_repository_capture_keeps_the_observed_head_when_head_moves(
     _git(tmp_path, "commit", "--allow-empty", "-qm", "later")
     _, comparison = resolve_comparison(tmp_path, None, captured=captured)
     assert comparison.head == comparison.revision == captured.head
+
+
+@pytest.mark.parametrize("name", ["git", "git.exe", "git.cmd"])
+def test_git_in_the_checked_project_is_not_executed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    _git(tmp_path, "init", "-q", "-b", "main")
+    planted = tmp_path / name
+    planted.write_bytes(b"not an executable")
+    planted.chmod(0o755)
+    monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)
+    monkeypatch.setenv("PATH", os.pathsep.join([".", "", os.environ["PATH"]]))
+    monkeypatch.chdir(tmp_path)
+    assert capture_repository(tmp_path).path == tmp_path.resolve()
+
+
+def test_changed_checks_report_a_missing_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(AnalysisError, match="need git on PATH"):
+        capture_repository(tmp_path)
 
 
 def test_export_ignore_does_not_hide_existing_findings(
