@@ -467,17 +467,11 @@ def _with_root_packages(
     project = config.project
     if project.root_packages:
         return config
-    found = (
-        list(
-            dict.fromkeys(
-                package.name
-                for source_root in project.source_roots
-                for package in packages_in(root / source_root, store=store)
-            )
-        )
-        if root is not None
-        else []
-    )
+    found: dict[str, None] = {}
+    if root is not None:
+        for source_root in project.source_roots:
+            packages = packages_in(root / source_root, store=store)
+            found.update(dict.fromkeys(package.name for package in packages))
     if not found:
         where = ", ".join(project.source_roots)
         raise ConfigError(

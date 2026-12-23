@@ -26,6 +26,7 @@ from .style import (
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
+    from smelt.diagnostics.group_records import FindingGroup
     from smelt.diagnostics.report import LineReader, Report
 
 
@@ -155,23 +156,23 @@ def _finding_blocks(
     *,
     caused: Mapping[str, int],
 ) -> tuple[list[str], dict[_Repair, int]]:
-    groups = {
-        (finding, group.evidence.column): group
-        for group in group_findings(shown)
-        if isinstance(group.evidence, SharedHelper)
-        for finding in group.violations
-    }
+    groups: dict[tuple[str, int], FindingGroup] = {}
+    for group in group_findings(shown):
+        if isinstance(group.evidence, SharedHelper):
+            column = group.evidence.column
+            keys = [(finding, column) for finding in group.violations]
+            groups.update(dict.fromkeys(keys, group))
     displayed = [
         (violation, groups.get(_helper_key(violation)))
         for violation in condense_import_order(condense_coverage(shown))
     ]
-    ungrouped = [v for v, group in displayed if group is None]
+    ungrouped = [v for v, shared_group in displayed if shared_group is None]
     shared = _shared_repairs(ungrouped)
     rendered: set[str] = set()
     blocks: list[str] = []
-    for violation, group in displayed:
-        helper = group.evidence if group is not None else None
-        if group is None or not isinstance(helper, SharedHelper):
+    for violation, shared_group in displayed:
+        helper = shared_group.evidence if shared_group is not None else None
+        if shared_group is None or not isinstance(helper, SharedHelper):
             block = render_finding(
                 violation,
                 read_line,
@@ -182,19 +183,19 @@ def _finding_blocks(
             if count:
                 block += f"\n  +{plural(count, 'indirect finding')} through this import (--verbose lists them)"
             blocks.append(block)
-        elif group.key not in rendered:
-            rendered.add(group.key)
+        elif shared_group.key not in rendered:
+            rendered.add(shared_group.key)
             common = replace(
                 violation,
                 expected=None,
-                message=f"{helper.name} has no recognized deadline for {helper.operation} ({group.count} affected tests)",
+                message=f"{helper.name} has no recognized deadline for {helper.operation} ({shared_group.count} affected tests)",
             )
             lines = [render_finding(common, read_line, style)]
-            lines.extend(
-                f"  Affected: {violation.path}:{line} {test.test} [{test.violation}]"
-                for test in helper.tests
-                for line in test.call_lines
-            )
+            for test in helper.tests:
+                lines.extend(
+                    f"  Affected: {violation.path}:{line} {test.test} [{test.violation}]"
+                    for line in test.call_lines
+                )
             blocks.append("\n".join(lines))
     return blocks, shared
 

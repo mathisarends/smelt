@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.config import LoadedConfig
+    from smelt.diagnostics.debt import DebtEntry
     from smelt.engine.check import CheckOutcome
 
 
@@ -48,18 +49,7 @@ def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 entry
                 for entry in existing.entries
                 if debt_scope_for_path(targets, entry.path) == scope
-                and (
-                    loaded.member is None
-                    or (entry.path or "").startswith(loaded.member + "/")
-                )
-                and (
-                    not paths
-                    or any(
-                        path in (".", entry.path)
-                        or (entry.path or "").startswith(path.rstrip("/") + "/")
-                        for path in paths
-                    )
-                )
+                and _is_shown(entry, loaded.member, paths)
             ]
             selected = Debt(tuple(scoped_entries))
             if args.format == "json" and len(targets) != 1:
@@ -71,6 +61,16 @@ def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if args.show and args.format == "json" and len(targets) != 1:
         console.print(json.dumps({"files": shown}, indent=2))
     return EXIT_OK
+
+
+def _is_shown(entry: DebtEntry, member: str | None, paths: tuple[str, ...]) -> bool:
+    location = entry.path or ""
+    if member is not None and not location.startswith(member + "/"):
+        return False
+    return not paths or any(
+        path in (".", entry.path) or location.startswith(path.rstrip("/") + "/")
+        for path in paths
+    )
 
 
 def _update_debt(
@@ -96,12 +96,16 @@ def _update_debt(
             "`smelt check --select architecture/uncovered-source` lists them."
         )
     snippet = snippet_reader(outcome.context)
+    scoped = [
+        violation
+        for violation in outcome.unfiltered
+        if debt_scope_for_path(targets, violation.path) == scope
+    ]
     current = [
-        v
-        for v in outcome.unfiltered
-        if v.code != "meta/resolved-debt"
-        and v.severity is not Severity.HINT
-        and debt_scope_for_path(targets, v.path) == scope
+        violation
+        for violation in scoped
+        if violation.code != "meta/resolved-debt"
+        and violation.severity is not Severity.HINT
     ]
     existing = Debt.load(path)
     policy = RuleSettings(outcome.rules, loaded)
@@ -110,14 +114,14 @@ def _update_debt(
         for rule, _ in outcome.active
         if rule.code != "meta/resolved-debt"
     }
-    eligible = [
-        entry
-        for entry in existing.entries
-        if debt_scope_for_path(targets, entry.path) == scope
-        and (rule := active.get(entry.code)) is not None
-        and policy.severity_for_path(rule, outcome.context, entry.path)
-        not in (None, Severity.HINT)
-    ]
+    eligible: list[DebtEntry] = []
+    for entry in existing.entries:
+        rule = active.get(entry.code)
+        if rule is None or debt_scope_for_path(targets, entry.path) != scope:
+            continue
+        severity = policy.severity_for_path(rule, outcome.context, entry.path)
+        if severity not in (None, Severity.HINT):
+            eligible.append(entry)
     dormant = [entry for entry in existing.entries if entry not in eligible]
     if args.prune:
         checked = Debt(tuple(eligible))

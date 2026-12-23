@@ -215,10 +215,8 @@ def _assembly_summary(inferred: InferredConfig) -> list[str]:
 def _member_status(member: WorkspaceMember) -> str:
     if member.skipped:
         return f"{member.path}: skipped, {member.skipped}"
-    packages = ", ".join(
-        f"{name} (namespace package)" if name in member.namespace else name
-        for name in member.packages
-    )
+    labels = {name: f"{name} (namespace package)" for name in member.namespace}
+    packages = ", ".join(labels.get(name, name) for name in member.packages)
     return f"{member.path}: {packages} in {member.source_root}"
 
 

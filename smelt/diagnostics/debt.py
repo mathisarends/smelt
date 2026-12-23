@@ -194,30 +194,26 @@ class Debt:
                 ConfigIssue(format_loc(e["loc"]), str(e["msg"])) for e in exc.errors()
             ]
             raise ConfigError(issues, path.as_posix()) from exc
-        entries = tuple(
-            DebtEntry(
-                key,
-                RENAMED_RULES.get(item.rule, item.rule),
-                item.path,
-                item.message,
-                item.scope,
+        entries: list[DebtEntry] = []
+        for item in data.violations:
+            rule = RENAMED_RULES.get(item.rule, item.rule)
+            entries.extend(
+                DebtEntry(key, rule, item.path, item.message, item.scope)
+                for key in item.fingerprints
             )
-            for item in data.violations
-            for key in item.fingerprints
-        )
-        return cls(entries)
+        return cls(tuple(entries))
 
     @classmethod
     def from_violations(
         cls, violations: Iterable[Violation], snippet: Callable[[Violation], str]
     ) -> Self:
-        entries = [
-            DebtEntry(key, v.code, v.path, v.message, _scope(v))
-            for v in violations
-            for key in _fingerprints(
-                v, "" if v.target_module or _semantic_edges(v) else snippet(v)
+        entries: list[DebtEntry] = []
+        for v in violations:
+            line = "" if v.target_module or _semantic_edges(v) else snippet(v)
+            entries.extend(
+                DebtEntry(key, v.code, v.path, v.message, _scope(v))
+                for key in _fingerprints(v, line)
             )
-        ]
         entries.sort(key=lambda e: (e.path or "", e.code, e.fingerprint))
         return cls(tuple(entries))
 

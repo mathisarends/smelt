@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING, Any
 from smelt.diagnostics.coverage import CoverageReport
 
 if TYPE_CHECKING:
+    from pydantic import JsonValue
+
+    from smelt.config.documents import JsonObject
     from smelt.config.extensions import ExtensionSource
+    from smelt.config.input_model import InputModel
     from smelt.config.models import SmeltConfig
 
 
@@ -42,10 +46,7 @@ def effective_coverage(
         "source_roots": list(project.source_roots),
         "test_roots": list(project.test_roots),
         "exclude": list(project.exclude_patterns),
-        "exclusions": [
-            entry if isinstance(entry, str) else entry.model_dump(mode="json")
-            for entry in project.exclude
-        ],
+        "exclusions": [_json_value(entry) for entry in project.exclude],
         "omitted_workspace_members": facts["omitted_workspace_members"],
         "member_architectures": {
             path: list(member.packages)
@@ -144,11 +145,15 @@ def policy_hash(
                     layer.pop("modules")
     if len(config.rule_layers) > 1:
         policy["rule_layers"] = [
-            {
-                key: value if isinstance(value, str) else value.model_dump(mode="json")
-                for key, value in layer.items()
-            }
+            {key: _json_value(value) for key, value in layer.items()}
             for layer in config.rule_layers
         ]
     payload = json.dumps(policy, sort_keys=True)
     return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def _json_value(value: str | InputModel) -> JsonValue:
+    if isinstance(value, str):
+        return value
+    document: JsonObject = value.model_dump(mode="json")
+    return document

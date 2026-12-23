@@ -12,6 +12,8 @@ from .errors import AnalysisError
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from smelt.config.workspace import MemberDirectory
+
 
 @dataclass(frozen=True, slots=True)
 class WorkspaceMember:
@@ -60,15 +62,15 @@ def workspace_members(
         directories = member_directories(root, strict=strict, store=store)
     except WorkspaceError as exc:
         raise AnalysisError(str(exc)) from exc
-    return [
-        WorkspaceMember(directory.path, skipped=directory.skipped)
-        if directory.skipped is not None
-        else _member(root, root / directory.path, store=store)
-        for directory in directories
-    ]
+    return [_member(root, directory, store=store) for directory in directories]
 
 
-def _member(root: Path, directory: Path, *, store: SourceStore) -> WorkspaceMember:
+def _member(
+    root: Path, member: MemberDirectory, *, store: SourceStore
+) -> WorkspaceMember:
+    if member.skipped is not None:
+        return WorkspaceMember(member.path, skipped=member.skipped)
+    directory = root / member.path
     relative = directory.relative_to(root).as_posix()
     located = import_root(directory, store=store)
     if located is None:

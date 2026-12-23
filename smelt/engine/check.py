@@ -164,9 +164,10 @@ def _run_check(
     violations = coverage_gaps + [v for v in violations if _in_scope(v, options)]
     violations.sort(key=Violation.sort_key)
     categories = {rule.category for rule, _ in active}
-    checked_files = sum(
-        _under_any(path, options.paths) if options.paths else True
-        for path in analyzed.paths
+    checked_files = (
+        sum(_under_any(path, options.paths) for path in analyzed.paths)
+        if options.paths
+        else len(analyzed.paths)
     )
     coverage = analyzed.coverage
     if not options.show_coverage:
@@ -231,22 +232,22 @@ def _match_debt(
     in_debt = 0
     resolved: list[DebtEntry] = []
     severity_of = {rule.code: severity for rule, severity in active}
+    active_rules = {rule.code: rule for rule, _ in active}
     scopes = debt_scopes(policy.config) if options.use_debt else ()
     if scopes:
         _read_quoted_sources(ctx, violations)
     for debt_scope in scopes:
         debt = Debt.load(ctx.root / debt_scope.path, store=ctx.store)
-        scoped_entries = [
-            entry
-            for entry in debt.entries
-            if debt_scope_for_path(scopes, entry.path) == debt_scope
-            and entry.code in severity_of
-            and (rule := policy.rules.by_code(entry.code)) is not None
-            and policy.severity_for_path(
+        scoped_entries: list[DebtEntry] = []
+        for entry in debt.entries:
+            rule = active_rules.get(entry.code)
+            if rule is None or debt_scope_for_path(scopes, entry.path) != debt_scope:
+                continue
+            severity = policy.severity_for_path(
                 rule, ctx, entry.path, selected=bool(options.select)
             )
-            is not None
-        ]
+            if severity is not None:
+                scoped_entries.append(entry)
         debt = Debt(tuple(scoped_entries))
         violations, known, scope_resolved = debt.match(violations, snippet_reader(ctx))
         resolved.extend(scope_resolved)

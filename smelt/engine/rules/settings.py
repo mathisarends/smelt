@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from itertools import zip_longest
+from itertools import chain, product, zip_longest
 from operator import attrgetter
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
@@ -13,7 +13,7 @@ from smelt.config.models import (
     RULE_PARAMETERS,
     RuleOverride,
 )
-from smelt.config.patterns import module_matches
+from smelt.config.patterns import module_matches, module_prefixes
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.renames import retired_hint
@@ -366,17 +366,13 @@ class RuleSettings:
         return self._apply_layers(rule.code, default)
 
     def unconfigured_codes(self) -> set[str]:
-        named = {
-            code
-            for layer in (
-                *self._layers,
-                *self._members.values(),
-                *self._packages.values(),
-                *self._implied_packages.values(),
-            )
-            for code, setting in layer.items()
-            if not setting.broad
-        }
+        settings = _all_settings(
+            *self._layers,
+            *self._members.values(),
+            *self._packages.values(),
+            *self._implied_packages.values(),
+        )
+        named = {code for code, setting in settings if not setting.broad}
         return {
             rule.code
             for rule in self.rules.rules
@@ -439,23 +435,27 @@ class RuleSettings:
         self._validate_project_rule_scopes()
 
     def _scoped_root_limit_issues(self) -> list[ConfigIssue]:
-        return [
-            ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
-            for location, settings in (
-                *(
-                    (f"overrides.{name}.rules", contract.rules)
-                    for name, contract in self.config.overrides.items()
-                ),
-                *(
-                    (f"members.{path}.rules", member.rules)
-                    for path, member in self.config.members.items()
-                ),
-            )
-            for key, value in settings.items()
-            if self.codes.get(key) in _ROOT_LIMITS
-            and isinstance(value, RuleOverride)
-            and value.max is not None
+        scopes = [
+            *(
+                _RuleScope(f"overrides.{name}.rules", contract.rules)
+                for name, contract in self.config.overrides.items()
+            ),
+            *(
+                _RuleScope(f"members.{path}.rules", member.rules)
+                for path, member in self.config.members.items()
+            ),
         ]
+        issues: list[ConfigIssue] = []
+        for location, rules, _ in scopes:
+            limits = [
+                key for key, setting in rules.items() if _limit(setting) is not None
+            ]
+            issues.extend(
+                ConfigIssue(f"{location}.{key}.max", _ROOT_SCOPE)
+                for key in limits
+                if self.codes.get(key) in _ROOT_LIMITS
+            )
+        return issues
 
     def _unknown_ignore_issues(self) -> list[ConfigIssue]:
         return [
@@ -468,37 +468,30 @@ class RuleSettings:
         ]
 
     def _validate_strict_coverage(self) -> None:
-        lowered = [
-            path
+        declared = {
+            path: setting
             for path, settings in self._members.items()
-            if self._strict_guard()
-            and (setting := settings.get(_STRICT_COVERAGE)) is not None
-            and setting.value != "error"
-        ]
-        if lowered:
+            if (setting := settings.get(_STRICT_COVERAGE)) is not None
+        }
+        if self._strict_guard():
             issues = [
                 ConfigIssue(
                     f"members.{path}.rules.{_STRICT_COVERAGE}",
                     "strict coverage must remain an error; use reasoned project.exclude entries instead",
                 )
-                for path in lowered
+                for path, setting in declared.items()
+                if setting.value != "error"
             ]
-            raise ConfigError(issues, self.source)
-        member_guards = [
-            setting.location
-            for settings in self._members.values()
-            if (setting := settings.get(_STRICT_COVERAGE)) is not None
-            and setting.enables
-            and not self._strict_guard()
-        ]
-        if member_guards:
+        else:
             issues = [
                 ConfigIssue(
-                    location,
+                    setting.location,
                     "architecture/uncovered-source covers the whole workspace; enable it in the root rules",
                 )
-                for location in member_guards
+                for setting in declared.values()
+                if setting.enables
             ]
+        if issues:
             raise ConfigError(issues, self.source)
         guards = [
             layer[_STRICT_COVERAGE]
@@ -578,8 +571,7 @@ class RuleSettings:
         return next(
             (
                 f"{prefix}{key}"
-                for prefix, config in scopes
-                for key in activation.keys
+                for (prefix, config), key in product(scopes, activation.keys)
                 if f"{prefix}{key}" in self.loaded.origins and attrgetter(key)(config)
             ),
             None,
@@ -616,10 +608,10 @@ class RuleSettings:
                         yield setting
 
     def _scoped_rule_names(self) -> set[str]:
+        settings = _all_settings(*self._members.values(), *self._packages.values())
         return {
             code
-            for layer in (*self._members.values(), *self._packages.values())
-            for code, setting in layer.items()
+            for code, setting in settings
             if not setting.broad or setting.value == "off"
         }
 
@@ -755,28 +747,11 @@ class RuleSettings:
                     ):
                         default = root._apply_layers(code, None)
                     values = [default or "off"]
-                    if ctx is not None and root_ctx is not None:
+                    if root_ctx is not None:
                         values.extend(
-                            severity.value if severity is not None else "off"
-                            for source in ctx.files.sources.values()
-                            if source.path.startswith(member_path + "/")
-                            and (
-                                pattern is None
-                                or any(
-                                    module_matches(
-                                        pattern,
-                                        ".".join(source.module.split(".")[:end]),
-                                    )
-                                    for end in range(
-                                        1, len(source.module.split(".")) + 1
-                                    )
-                                )
+                            root._member_values(
+                                rule, root_ctx, member=member_path, pattern=pattern
                             )
-                            for severity in [
-                                root.severity(
-                                    rule, root_ctx, source.module, path=source.path
-                                )
-                            ]
                         )
                     if _RANK[setting.value] < max(_RANK[value] for value in values):
                         lowered.setdefault(setting.selector, []).append(rule)
@@ -789,6 +764,25 @@ class RuleSettings:
                 )
         if issues:
             raise ConfigError(issues, self.source)
+
+    def _member_values(
+        self,
+        rule: RuleContract,
+        ctx: AnalysisContext,
+        *,
+        member: str,
+        pattern: str | None,
+    ) -> Iterator[str]:
+        for source in ctx.files.sources.values():
+            if source.path.startswith(member + "/") and (
+                pattern is None
+                or any(
+                    module_matches(pattern, prefix)
+                    for prefix in module_prefixes(source.module)
+                )
+            ):
+                severity = self.severity(rule, ctx, source.module, path=source.path)
+                yield severity.value if severity is not None else "off"
 
     def _weakening_message(
         self, selector: str, affected: list[RuleContract], setting: RuleSetting
@@ -1012,12 +1006,8 @@ class RuleSettings:
     def _validate_root_broad(
         self, loaded: LoadedConfig, pending: list[ConfigIssue]
     ) -> None:
-        scoped = {
-            code
-            for entries in (*self._members.values(), *self._packages.values())
-            for code, setting in entries.items()
-            if not setting.broad and setting.value != "off"
-        }
+        settings = _all_settings(*self._members.values(), *self._packages.values())
+        scoped = {code for code, setting in settings if setting.enables}
         for index, layer in enumerate(loaded.config.rule_layers):
             active = scoped | {
                 rule.code
@@ -1057,22 +1047,17 @@ class RuleSettings:
                 for rule in self.rules.rules
                 if self.global_value(rule) not in (None, "off")
             }
-        active.update(
-            code
-            for code, setting in entries.items()
-            if not setting.broad and setting.value != "off"
-        )
+        active.update(code for code, setting in entries.items() if setting.enables)
         issues = []
         for key, codes in broad.items():
             path = f"{location}.{key}"
             if _raw_value(raw[key]) != "off" and not active.intersection(codes):
                 issues.append(ConfigIssue(path, self._broad_help(key)))
+            selected = active & {
+                code for code, setting in entries.items() if setting.selector == key
+            }
             self.selector_rules[path] = [
-                rule.name
-                for rule in self.rules.rules
-                if rule.code in active
-                and (setting := entries.get(rule.code)) is not None
-                and setting.selector == key
+                rule.name for rule in self.rules.rules if rule.code in selected
             ]
         if issues:
             raise ConfigError(issues, self.source)
@@ -1173,6 +1158,16 @@ def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:
     if value < minimum:
         return [ConfigIssue(location, f"max must be at least {minimum}")]
     return []
+
+
+def _all_settings(
+    *layers: Mapping[str, _Setting],
+) -> Iterator[tuple[str, _Setting]]:
+    return chain.from_iterable(layer.items() for layer in layers)
+
+
+def _limit(setting: RuleSetting) -> int | None:
+    return setting.max if isinstance(setting, RuleOverride) else None
 
 
 def _raw_value(setting: RuleSetting) -> str | None:

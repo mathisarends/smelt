@@ -8,6 +8,8 @@ from smelt.config.patterns import module_matches
 from smelt.model import is_within
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from smelt.config.input_model import FrozenInputModel
     from smelt.config.models import (
         ImportStyleConfig,
@@ -227,12 +229,7 @@ class ContractIndex:
     def __init__(self, files: FileIndex) -> None:
         self.files = files
         self._known = frozenset(files.sources) | frozenset(files.packages)
-        self.resolved = tuple(
-            ResolvedContract(name, package, spec)
-            for name, spec in sorted(files.config.structure.contracts.items())
-            for package in sorted(files.packages)
-            if module_matches(spec.match, package)
-        )
+        self.resolved = tuple(_resolved_contracts(files))
         self.project = _project_policy(files.config.structure)
 
     def option_briefs(
@@ -301,6 +298,11 @@ class ContractIndex:
         return closest
 
     def describe(self, module: str | None = None) -> list[ContractBrief]:
+        relevant = [
+            contract
+            for contract in self.resolved
+            if module is None or _related(module, contract.package)
+        ]
         return [
             ContractBrief(
                 contract,
@@ -308,10 +310,7 @@ class ContractIndex:
                 missing_public=self._missing_public(contract),
                 module=module,
             )
-            for contract in self.resolved
-            if module is None
-            or is_within(module, contract.package)
-            or is_within(contract.package, module)
+            for contract in relevant
         ]
 
     def _missing(self, contract: ResolvedContract) -> tuple[str, ...]:
@@ -329,9 +328,21 @@ class ContractIndex:
         )
 
 
+def _resolved_contracts(files: FileIndex) -> Iterator[ResolvedContract]:
+    packages = sorted(files.packages)
+    for name, spec in sorted(files.config.structure.contracts.items()):
+        for package in packages:
+            if module_matches(spec.match, package):
+                yield ResolvedContract(name, package, spec)
+
+
 def _project_policy(structure: StructureConfig) -> ResolvedContract:
     options = {name: getattr(structure, name) for name in POLICY_OPTIONS}
     spec = PackageContract.model_construct(
         match="*", reasons=structure.reasons, **options
     ).with_style_location(_PROJECT_POLICY)
     return ResolvedContract(_PROJECT_POLICY, "", spec)
+
+
+def _related(module: str, package: str) -> bool:
+    return is_within(module, package) or is_within(package, module)

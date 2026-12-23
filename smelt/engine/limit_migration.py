@@ -99,12 +99,13 @@ def preserve_limit_caps(
 def configured_rules(settings: Any, catalog: RuleSet) -> set[str]:
     if not isinstance(settings, dict):
         return set()
-    return {
-        rule.code
-        for key, value in settings.items()
-        if (value.get("severity") if isinstance(value, dict) else value) is not None
-        if isinstance(key, str) and (rule := catalog.lookup(key)) is not None
-    }
+    configured: set[str] = set()
+    for key, value in settings.items():
+        severity = value.get("severity") if isinstance(value, dict) else value
+        rule = catalog.lookup(key) if isinstance(key, str) else None
+        if severity is not None and rule is not None:
+            configured.add(rule.code)
+    return configured
 
 
 def severity_rank(setting: Any, default: str) -> int:

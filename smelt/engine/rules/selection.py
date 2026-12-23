@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from itertools import chain
 from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import InvalidOptionError
@@ -91,7 +92,7 @@ def skipped_rule(
 
 
 def selected_codes(rules: RuleSet, prefixes: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(code for prefix in prefixes for code in rules.matching_codes(prefix))
+    return tuple(chain.from_iterable(map(rules.matching_codes, prefixes)))
 
 
 def rule_meta(rule: RuleContract) -> RuleMeta:

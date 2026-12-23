@@ -2,7 +2,7 @@ import posixpath
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Annotated, Literal, NamedTuple, Self
+from typing import Annotated, Literal, NamedTuple, Self, override
 
 from pydantic import (
     ConfigDict,
@@ -138,6 +138,10 @@ class CrossFeatureAllowance(FrozenInputModel):
     source: str = Field(alias="from")
     target: str = Field(alias="to")
 
+    @override
+    def __str__(self) -> str:
+        return f"{self.source} -> {self.target}"
+
     @model_validator(mode="after")
     def _feature_layers(self) -> Self:
         for value in (self.source, self.target):
@@ -207,10 +211,7 @@ class CrossFeatureConfig(FrozenInputModel):
         )
 
     def labels(self) -> list[str]:
-        return [
-            value if isinstance(value, str) else f"{value.source} -> {value.target}"
-            for value in self.allow
-        ]
+        return [str(value) for value in self.allow]
 
     def entries(self) -> list[dict[str, str | None]]:
         found: list[dict[str, str | None]] = []
@@ -558,11 +559,13 @@ class ArchitectureConfig(FrozenInputModel):
         return any(layer.modules for layer in self.layers.values())
 
     def module_bindings(self) -> list[LayerBinding]:
-        return [
-            LayerBinding(prefix, layer, f"layers.{layer}.modules[{index}]")
-            for layer, spec in self.layers.items()
-            for index, prefix in enumerate(spec.modules)
-        ]
+        bindings: list[LayerBinding] = []
+        for layer, spec in self.layers.items():
+            bindings.extend(
+                LayerBinding(prefix, layer, f"layers.{layer}.modules[{index}]")
+                for index, prefix in enumerate(spec.modules)
+            )
+        return bindings
 
     @field_validator("importers")
     @classmethod

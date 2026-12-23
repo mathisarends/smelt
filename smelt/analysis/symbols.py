@@ -56,10 +56,10 @@ def read_symbols(files: Sequence[tuple[Path, str]]) -> dict[Path, ModuleSymbols 
     )
     if "error" in report:
         raise AnalysisError(report["error"])
-    return {
-        path: None if found is None else _module_symbols(module, found)
-        for (path, module), found in zip(files, report["symbols"], strict=True)
-    }
+    symbols: dict[Path, ModuleSymbols | None] = {}
+    for (path, module), found in zip(files, report["symbols"], strict=True):
+        symbols[path] = _module_symbols(module, found) if found is not None else None
+    return symbols
 
 
 def resolve_dotted(qualified: str, load: Loader) -> tuple[str, str | None] | None:

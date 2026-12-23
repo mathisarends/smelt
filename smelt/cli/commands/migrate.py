@@ -102,17 +102,15 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     rules = build_rule_set(loaded, lazy=True)
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(loaded.path, _File(loaded.path))
-    enablements = [
-        RuleEnablement(location, rule.name, settings.migration_severity(rule, location))
-        for rule, locations in (settings.policy_enablements() if version == 1 else ())
-        for location in locations
-    ]
-    root.apply(
-        enable_rules(
-            root.after,
-            enablements,
+    enablements: list[RuleEnablement] = []
+    for rule, locations in settings.policy_enablements() if version == 1 else ():
+        enablements.extend(
+            RuleEnablement(
+                location, rule.name, settings.migration_severity(rule, location)
+            )
+            for location in locations
         )
-    )
+    root.apply(enable_rules(root.after, enablements))
     files |= _empty_debt(loaded)
     return _finish(path, files, bases, console=console, write=args.write)
 

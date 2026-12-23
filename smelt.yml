@@ -107,6 +107,5 @@ rules:
   modeling/prefer-project-base-class: error
 
   # Deviations from the House Policy, removed one rule at a time.
-  complexity/excess-comprehension-steps: {severity: hint, max: 2}
   complexity/excess-module-imports: {severity: error, max: 18}
   meta/uncovered-package-facade: hint

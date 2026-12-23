@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from textwrap import indent
 from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.context import AnalysisContext
@@ -140,10 +141,8 @@ def rules(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             for rule in selected
             if rule.integration is None or rule.code not in undecided
         ]
-    statuses = {
-        rule.code: settings.status(rule) if settings else catalog_status(rule)
-        for rule in selected
-    }
+    status_of = settings.status if settings else catalog_status
+    statuses = {rule.code: status_of(rule) for rule in selected}
     if args.format == "text" and not (
         args.all or args.unconfigured or args.integrations
     ):
@@ -468,4 +467,4 @@ def _suggestion(raw: str, rules: RuleSet) -> str:
 
 
 def _indent(text: str) -> str:
-    return "\n".join(f"  {line}" if line else "" for line in text.splitlines())
+    return indent(text.removesuffix("\n"), "  ")

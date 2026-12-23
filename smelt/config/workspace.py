@@ -3,6 +3,7 @@ from __future__ import annotations
 import posixpath
 import tomllib
 from dataclasses import dataclass
+from itertools import chain, product
 from typing import TYPE_CHECKING
 
 from .architecture import ArchitectureConfig
@@ -206,7 +207,7 @@ def expand_workspace(
         root, members, sources, selected=project.root_packages, store=store
     )
     root_packages = project.root_packages or tuple(
-        dict.fromkeys(name for names in packages.values() for name in names)
+        dict.fromkeys(chain.from_iterable(packages.values()))
     )
     expanded = config.model_copy(
         update={
@@ -253,8 +254,7 @@ def member_directories(
             candidate
             for candidate in store.glob(root, pattern)
             if store.is_dir(candidate)
-            and store.resolve(candidate).is_relative_to(resolved_root)
-            and store.resolve(candidate) != resolved_root
+            and resolved_root in store.resolve(candidate).parents
         ]
         if not matches:
             found.setdefault(
@@ -301,8 +301,7 @@ def _existing(
 ) -> list[str]:
     joined = (
         posixpath.normpath(posixpath.join(base, entry))
-        for base in bases
-        for entry in roots
+        for base, entry in product(bases, roots)
     )
     return list(dict.fromkeys(p for p in joined if store.is_dir(root / p)))
 
@@ -324,8 +323,7 @@ def _member_packages(
     }
     regular = {
         package
-        for directories in candidates.values()
-        for package in directories
+        for package in chain.from_iterable(candidates.values())
         if selected and store.is_file(package / "__init__.py")
     }
     regular_names = {package.name for package in regular}
