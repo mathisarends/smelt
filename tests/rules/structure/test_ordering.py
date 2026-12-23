@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, coverage_of, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -101,8 +101,7 @@ def test_check_exposes_execution_barriers_and_expected_order(tmp_path: Path) -> 
     assert finding.expected["original"] == ["_helper", "api"]
     assert finding.expected["order"] == ["api", "_helper"]
     assert finding.expected["fixable"]
-    assert outcome.report.coverage is not None
-    assert outcome.report.coverage["ordering"][0]["barriers"]
+    assert coverage_of(outcome.report)["ordering"][0]["barriers"]
 
 
 def test_inner_disabled_policy_overrides_parent_ordering(tmp_path: Path) -> None:
@@ -178,10 +177,9 @@ def test_builtin_unions_remain_unknown_without_a_supported_declared_target(
     )
     outcome = check(tmp_path, OPTIONS)
     assert outcome.report.violations == ()
-    assert outcome.report.coverage is not None
     assert (
         "eager annotation"
-        in outcome.report.coverage["ordering"][0]["barriers"][0]["reason"]
+        in coverage_of(outcome.report)["ordering"][0]["barriers"][0]["reason"]
     )
 
 
@@ -239,8 +237,7 @@ def test_unknown_union_operands_shadowing_and_defaults_stay_pinned(
     )
     outcome = check(tmp_path, OPTIONS)
     assert outcome.report.violations == ()
-    assert outcome.report.coverage is not None
-    assert any(item["barriers"] for item in outcome.report.coverage["ordering"])
+    assert any(item["barriers"] for item in coverage_of(outcome.report)["ordering"])
 
 
 def test_builtin_import_aliases_and_method_return_unions_are_supported(
@@ -296,10 +293,9 @@ def test_unknown_and_shadowed_decorators_still_pin_methods(tmp_path: Path) -> No
     )
     outcome = check(tmp_path, OPTIONS)
     assert outcome.report.violations == ()
-    assert outcome.report.coverage is not None
     reasons = [
         barrier["reason"]
-        for item in outcome.report.coverage["ordering"]
+        for item in coverage_of(outcome.report)["ordering"]
         for barrier in item["barriers"]
         if barrier["scope"] != "module"
     ]

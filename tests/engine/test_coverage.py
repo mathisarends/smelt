@@ -9,7 +9,7 @@ import pytest
 from smelt.config import load_config
 from smelt.engine.check import CheckOptions
 from smelt.engine.coverage import policy_hash
-from tests.helpers import MEMBER_ARCHITECTURES, check, write_project
+from tests.helpers import MEMBER_ARCHITECTURES, check, coverage_of, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -107,9 +107,8 @@ class TestEffectiveCoverage:
             },
         )
 
-        coverage = check(tmp_path).report.coverage
+        coverage = coverage_of(check(tmp_path).report)
 
-        assert coverage is not None
         assert coverage["omitted_workspace_members"] == [
             {
                 "path": "backend",
@@ -132,17 +131,15 @@ class TestEffectiveCoverage:
             },
         )
 
-        coverage = check(tmp_path).report.coverage
+        coverage = coverage_of(check(tmp_path).report)
 
-        assert coverage is not None
         assert coverage["omitted_workspace_members"] == []
 
     def test_names_what_was_not_analyzed_and_what_is_exempt(
         self, tmp_path: Path
     ) -> None:
-        coverage = check(_project(tmp_path)).report.coverage
+        coverage = coverage_of(check(_project(tmp_path)).report)
 
-        assert coverage is not None
         assert coverage["omitted_workspace_members"] == [
             {
                 "path": "libs/docs",
@@ -215,9 +212,8 @@ def test_coverage_lists_the_packages_each_member_architecture_governs(
 ) -> None:
     write_project(tmp_path, MEMBER_ARCHITECTURES)
 
-    coverage = check(tmp_path).report.coverage
+    coverage = coverage_of(check(tmp_path).report)
 
-    assert coverage is not None
     assert coverage["member_architectures"] == {
         "packages/core": ["core"],
         "services/api": ["api"],
@@ -241,9 +237,8 @@ def test_inventory_lists_test_support_apart_from_tests(tmp_path: Path) -> None:
         },
     )
 
-    coverage = check(tmp_path, CheckOptions(show_coverage=True)).report.coverage
+    coverage = coverage_of(check(tmp_path, CheckOptions(show_coverage=True)).report)
 
-    assert coverage is not None
     assert [
         entry["path"]
         for entry in coverage["inventory"]

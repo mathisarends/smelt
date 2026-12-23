@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.fixes import Applicability, FixAvailability
+from smelt.diagnostics.fixes import Applicability, FixAvailability, FixReport
 from smelt.engine.check import CheckOptions, CheckOutcome, snippet_reader
-from smelt.engine.fixes import FixReport, apply_fixes, fix_diff
+from smelt.engine.fixes import apply_fixes, fix_diff
 from smelt.rules.base import RuleContract
 from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project
@@ -53,7 +53,7 @@ def _fix(
 
 
 def _reasons(report: FixReport) -> list[str]:
-    return [item["reason"] for item in report.skipped]
+    return [item.reason for item in report.skipped]
 
 
 def test_normal_check_never_changes_source(tmp_path: Path) -> None:

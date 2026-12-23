@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -15,6 +15,7 @@ from smelt.engine.check import CheckOptions
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
 SHARED_WAIT = """import subprocess
@@ -25,6 +26,10 @@ def test_first():
 def test_second():
     run_import()
 """
+
+
+def _grouped(violations: Sequence[Violation]) -> list[dict[str, Any]]:
+    return [group.to_json() for group in group_findings(violations)]
 
 
 @pytest.mark.parametrize("renderer", [render_concise, render_text])
@@ -54,7 +59,7 @@ def test_shared_helper_has_one_repair_and_preserves_each_finding(
     assert sorted(group["violations"]) == sorted(
         finding.finding_id for finding in report.violations
     )
-    assert group_findings(list(reversed(report.violations))) == document["groups"]
+    assert _grouped(list(reversed(report.violations))) == document["groups"]
     text = (
         render_concise(report)
         if renderer is render_concise
@@ -97,7 +102,7 @@ def test_shared_polling_helper_has_one_repair(tmp_path: Path) -> None:
         "line": 3,
         "column": 5,
     }
-    assert group_findings(report.violations) == document["groups"]
+    assert _grouped(report.violations) == document["groups"]
 
 
 def test_shared_helper_groups_separate_operations_and_respect_suppression(
@@ -116,7 +121,7 @@ def test_shared_helper_groups_separate_operations_and_respect_suppression(
         },
     )
     report = check(tmp_path, CheckOptions(select=("tests/unbounded-wait",))).report
-    groups = group_findings(report.violations)
+    groups = _grouped(report.violations)
     assert len(groups) == 2
     assert groups[0]["location"]["column"] != groups[1]["location"]["column"]
     assert render_concise(report).count("Bound this operation") == 2
@@ -131,7 +136,7 @@ def test_shared_helper_groups_separate_operations_and_respect_suppression(
     )
     suppressed = check(tmp_path, CheckOptions(select=("tests/unbounded-wait",))).report
     assert suppressed.suppressed == 2
-    assert group_findings(suppressed.violations) == []
+    assert _grouped(suppressed.violations) == []
 
 
 def test_grouping_never_reintroduces_a_hidden_hint_or_filtered_finding(
@@ -154,10 +159,10 @@ def test_grouping_never_reintroduces_a_hidden_hint_or_filtered_finding(
             replace(second, severity=Severity.HINT),
         ),
     )
-    assert group_findings(report.violations) == []
+    assert _grouped(report.violations) == []
     assert "test_second" not in render_concise(report)
     report = replace(report, violations=(first,))
-    assert group_findings(report.violations) == []
+    assert _grouped(report.violations) == []
 
 
 def test_group_metadata_preserves_existing_finding_and_debt_identities(
@@ -246,7 +251,7 @@ class TestGroupFindings:
             _import("app/user/d.py", "user.domain -> infrastructure"),
         ]
 
-        groups = group_findings(found)
+        groups = _grouped(found)
 
         facade = next(g for g in groups if g["kind"] == "facade")
         assert facade == {
@@ -283,7 +288,7 @@ class TestGroupFindings:
             _import("app/c.py", "a -> b", _through_facade("app.c")),
         ]
 
-        [edge] = [g for g in group_findings(found) if g["kind"] == "edge"]
+        [edge] = [g for g in _grouped(found) if g["kind"] == "edge"]
 
         assert (edge["direct"], edge["transitive"]) == (1, 1)
 
@@ -304,7 +309,7 @@ class TestGroupFindings:
             code="architecture/cross-feature-import",
         )
 
-        groups = group_findings([*caused, cause, other_rule])
+        groups = _grouped([*caused, cause, other_rule])
 
         assert [g for g in groups if g["kind"] == "cause"] == [
             {
@@ -326,9 +331,7 @@ class TestGroupFindings:
         far = _import("app/llm.py", "llm -> infra")
         near = replace(_import("app/chat/a.py", "chat -> llm"), target_module="app.llm")
 
-        causes = [
-            g for g in group_findings([indirect, far, near]) if g["kind"] == "cause"
-        ]
+        causes = [g for g in _grouped([indirect, far, near]) if g["kind"] == "cause"]
 
         assert [g["cause"] for g in causes] == [near.finding_id]
 
@@ -376,7 +379,7 @@ class TestGroupFindings:
             edge="features -> platform -> features",
         )
 
-        [group] = group_findings([cycle])
+        [group] = _grouped([cycle])
 
         assert group["kind"] == "cycle"
         assert group["witness"] == [link.to_json() for link in chain]
@@ -393,7 +396,7 @@ class TestGroupFindings:
                 expected={"path": f"tests/auth/infrastructure/{name}"},
             )
 
-        [group] = group_findings([move("test_a.py"), move("test_b.py")])
+        [group] = _grouped([move("test_a.py"), move("test_b.py")])
 
         assert group["key"] == "tests/auth/ -> tests/auth/infrastructure/"
         assert group["count"] == 2
@@ -401,10 +404,8 @@ class TestGroupFindings:
     def test_order_is_deterministic(self) -> None:
         found = [_import(f"app/m{n}.py", f"e{n % 2} -> x") for n in range(4)]
 
-        keys = [(g["kind"], g["key"]) for g in group_findings(found)]
-        reversed_keys = [
-            (g["kind"], g["key"]) for g in group_findings(list(reversed(found)))
-        ]
+        keys = [(g["kind"], g["key"]) for g in _grouped(found)]
+        reversed_keys = [(g["kind"], g["key"]) for g in _grouped(list(reversed(found)))]
 
         assert (
             keys

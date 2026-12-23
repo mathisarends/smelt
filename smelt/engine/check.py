@@ -12,7 +12,7 @@ from smelt.analysis.files import FileIndex
 from smelt.config.errors import ConfigError, did_you_mean
 from smelt.config.workspace import debt_scope_for_path, debt_scopes
 from smelt.diagnostics.debt import Debt, DebtEntry
-from smelt.diagnostics.report import ConfigurationDiagnostic, Report
+from smelt.diagnostics.report import Comparison, ConfigurationDiagnostic, Report
 from smelt.diagnostics.violation import (
     Category,
     Severity,
@@ -24,7 +24,7 @@ from smelt.rules.meta import (
 from smelt.rules.registry import build_rule_set
 
 from . import native_core
-from .changes import Comparison, resolve_comparison
+from .changes import resolve_comparison
 from .paths import missing_paths, project_metadata
 from .rules.selection import (
     active_rules,
@@ -137,7 +137,7 @@ def _run_check(
             ctx.root, ctx.config, result.files, store=ctx.store
         )
     if "coverage" not in ctx.__dict__:
-        ctx.coverage = CoverageIndex.from_report(analyzed.coverage)
+        ctx.coverage = CoverageIndex.from_report(analyzed.coverage.to_json())
     ctx.startup_loads = result.startup_loads
     if result.ownership_issues:
         raise ConfigError(result.ownership_issues, loaded.path.name)
@@ -168,11 +168,9 @@ def _run_check(
         _under_any(path, options.paths) if options.paths else True
         for path in analyzed.paths
     )
-    coverage = {
-        k: v
-        for k, v in analyzed.coverage.items()
-        if k != "inventory" or options.show_coverage
-    }
+    coverage = analyzed.coverage
+    if not options.show_coverage:
+        coverage = coverage.without_inventory()
     diagnostics = [
         ConfigurationDiagnostic(
             issue.source or loaded.path.name,
@@ -200,7 +198,7 @@ def _run_check(
         in_debt=debt.in_debt,
         scope=options.paths,
         checked_files=checked_files,
-        comparison=comparison.to_json() if comparison else None,
+        comparison=comparison,
         coverage=coverage,
         project=project_metadata(loaded),
         configuration_diagnostics=tuple(diagnostics),

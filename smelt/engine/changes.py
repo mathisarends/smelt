@@ -7,9 +7,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
 
 from smelt.analysis.errors import AnalysisError
+from smelt.diagnostics.report import Comparison
 
 from . import native_git
 
@@ -64,24 +64,6 @@ def capture_repository(cwd: Path, requested: Path | None = None) -> GitRepositor
         (path for path in (requested.parent, *requested.parents) if path.is_dir()), cwd
     )
     return inspect(anchor)
-
-
-@dataclass(frozen=True, slots=True)
-class Comparison:
-    base: str | None
-    revision: str | None
-    head: str | None
-    staged: bool = False
-
-    def to_json(self) -> dict[str, Any]:
-        return {
-            "mode": "staged" if self.staged else "changed",
-            "base": self.base,
-            "merge_base": self.revision if self.base is not None else None,
-            "compared_revision": self.revision,
-            "head": self.head,
-            "working_tree": not self.staged,
-        }
 
 
 @dataclass(frozen=True, slots=True)

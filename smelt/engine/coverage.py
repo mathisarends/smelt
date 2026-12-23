@@ -4,6 +4,8 @@ import hashlib
 import json
 from typing import TYPE_CHECKING, Any
 
+from smelt.diagnostics.coverage import CoverageReport
+
 if TYPE_CHECKING:
     from smelt.config.extensions import ExtensionSource
     from smelt.config.models import SmeltConfig
@@ -24,7 +26,7 @@ def effective_coverage(
     *,
     include_inventory: bool = False,
     extensions: tuple[ExtensionSource, ...] = (),
-) -> dict[str, Any]:
+) -> CoverageReport:
     project = config.project
     architecture = config.architecture
     report = {
@@ -110,7 +112,7 @@ def effective_coverage(
                 "fixture-inferred",
             ],
         }
-    return report
+    return CoverageReport(report)
 
 
 def policy_hash(

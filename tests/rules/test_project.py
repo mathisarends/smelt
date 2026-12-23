@@ -5,7 +5,7 @@ import pytest
 from smelt.cli import main
 from smelt.config.errors import ConfigError
 from smelt.engine.check import CheckOptions
-from tests.helpers import check, codes_at, violations, write_project
+from tests.helpers import check, codes_at, coverage_of, violations, write_project
 
 _POLICY = """
 version: 4
@@ -98,9 +98,10 @@ def test_project_rule_selection_and_hash(project: Path) -> None:
     )
     after = check(project, options)
     assert not after.report.violations
-    assert before.report.coverage is not None
-    assert after.report.coverage is not None
-    assert before.report.coverage["policy_hash"] != after.report.coverage["policy_hash"]
+    assert (
+        coverage_of(before.report)["policy_hash"]
+        != coverage_of(after.report)["policy_hash"]
+    )
 
 
 def test_explain_and_context_use_the_project_catalog(

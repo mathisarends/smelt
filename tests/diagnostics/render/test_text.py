@@ -7,9 +7,10 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from smelt.diagnostics.coverage import CoverageReport
+from smelt.diagnostics.render.coverage import render_ignore_usage
 from smelt.diagnostics.render.text import (
     render_concise,
-    render_ignore_usage,
     render_text,
 )
 from smelt.diagnostics.report import ConfigurationDiagnostic
@@ -36,7 +37,7 @@ class TestIgnoredByPolicy:
         )
 
     def test_each_entry_is_listed_with_its_count_and_reason(self) -> None:
-        coverage = {
+        document = {
             "ignores": [
                 {
                     "key": "ignore[0]",
@@ -59,7 +60,7 @@ class TestIgnoredByPolicy:
             ]
         }
 
-        assert render_ignore_usage(coverage) == (
+        assert render_ignore_usage(CoverageReport(document)) == (
             "Ignored by policy:\n"
             "  smelt.yml ignore[0]: 11 complexity/excess-attribute-depth in "
             "app/bridge/** — Bridge payloads mirror the API.\n"
@@ -77,7 +78,7 @@ class TestIgnoredByPolicy:
             "reason": "Legacy.",
             "ignored": 0,
         }
-        coverage = {
+        document = {
             "ignores": [entry],
             "unjudged_ignores": {
                 "entries": ["ignore[0]", "ignore[2]"],
@@ -87,14 +88,14 @@ class TestIgnoredByPolicy:
             },
         }
 
-        assert render_ignore_usage(coverage).splitlines()[-2:] == [
+        assert render_ignore_usage(CoverageReport(document)).splitlines()[-2:] == [
             "Not checked for being unused, because workspace members are missing from "
             "the analysis: ignore[0], ignore[2]",
             "  b: not in project.root_packages: beta",
         ]
 
     def test_a_configuration_without_entries_lists_nothing(self) -> None:
-        assert render_ignore_usage({"ignores": []}) == ""
+        assert render_ignore_usage(CoverageReport({"ignores": []})) == ""
         assert render_ignore_usage(None) == ""
 
 
@@ -520,31 +521,28 @@ class TestSummary:
     def test_no_architecture_has_no_incomplete_policy_banner(
         self, clean_report: Report
     ) -> None:
-        clean_report = replace(
-            clean_report,
-            coverage={
-                "architecture_configured": False,
-                "complete": False,
-                "mode": "configured",
-                "counts": {"uncovered": 12},
-            },
-        )
+        document = {
+            "architecture_configured": False,
+            "complete": False,
+            "mode": "configured",
+            "counts": {"uncovered": 12},
+        }
+        clean_report = replace(clean_report, coverage=CoverageReport(document))
         assert "Policy coverage" not in render_text(clean_report, read_line)
         clean_report = replace(
-            clean_report, coverage={**(clean_report.coverage or {}), "mode": "strict"}
+            clean_report, coverage=CoverageReport({**document, "mode": "strict"})
         )
         assert "Policy coverage: incomplete" in render_text(clean_report, read_line)
 
     def test_concise_reports_coverage_only_when_incomplete(
         self, clean_report: Report
     ) -> None:
-        clean_report = replace(
-            clean_report, coverage={"complete": True, "mode": "strict", "counts": {}}
-        )
+        document = {"complete": True, "mode": "strict", "counts": {}}
+        clean_report = replace(clean_report, coverage=CoverageReport(document))
         assert "Policy coverage" not in render_concise(clean_report)
         assert "Policy coverage: complete" in render_text(clean_report, read_line)
         clean_report = replace(
-            clean_report, coverage={**(clean_report.coverage or {}), "complete": False}
+            clean_report, coverage=CoverageReport({**document, "complete": False})
         )
         assert "Policy coverage: incomplete" in render_concise(clean_report)
 

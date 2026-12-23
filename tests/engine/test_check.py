@@ -19,6 +19,7 @@ from tests.helpers import (
     LAYERED_POLICY,
     check,
     codes_at,
+    coverage_of,
     violations,
     write_project,
 )
@@ -319,9 +320,8 @@ class TestIgnoreEntries:
     ) -> None:
         root = _layered(tmp_path, _TWO_IMPORTS, LAYERED_CONFIG + _IGNORE_SERVICE)
 
-        coverage = check(root).report.coverage
+        coverage = coverage_of(check(root).report)
 
-        assert coverage is not None
         assert coverage["ignores"] == [
             {
                 "key": "ignore[0]",
@@ -347,8 +347,7 @@ class TestIgnoreEntries:
         report = check(root).report
 
         assert report.ignored == 2
-        assert report.coverage is not None
-        assert [entry["ignored"] for entry in report.coverage["ignores"]] == [2, 0]
+        assert [entry["ignored"] for entry in coverage_of(report)["ignores"]] == [2, 0]
 
     def test_an_entry_that_hides_nothing_is_unused(self, tmp_path: Path) -> None:
         config = _UNUSED_AUDITED + _IGNORE_SERVICE.replace("service.py", "missing.py")
@@ -463,8 +462,7 @@ class TestIgnoreEntries:
         report = check(tmp_path).report
 
         assert report.ignored == 1
-        assert report.coverage is not None
-        [entry] = report.coverage["ignores"]
+        [entry] = coverage_of(report)["ignores"]
         assert (entry["key"], entry["source"], entry["ignored"]) == (
             "members.packages/core.ignore[0]",
             "packages/core/smelt.yml",
@@ -514,8 +512,7 @@ class TestIgnoreEntriesOfAWorkspace:
         assert [v.message for v in report.violations] == [
             f"unused ignore entry ignore[0] ({rule})"
         ]
-        assert report.coverage is not None
-        assert "unjudged_ignores" not in report.coverage
+        assert "unjudged_ignores" not in coverage_of(report)
 
     @pytest.mark.parametrize(
         ("rule", "scope"),
@@ -546,8 +543,7 @@ class TestIgnoreEntriesOfAWorkspace:
         report = check(root).report
 
         assert report.violations == ()
-        assert report.coverage is not None
-        assert report.coverage["unjudged_ignores"] == {
+        assert coverage_of(report)["unjudged_ignores"] == {
             "entries": ["ignore[0]"],
             "members": [
                 {"path": "b", "reason": "not in project.root_packages: beta"},
@@ -584,8 +580,7 @@ class TestIgnoreEntriesOfAWorkspace:
         report = check(root).report
 
         assert report.violations == ()
-        assert report.coverage is not None
-        assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
+        assert coverage_of(report)["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
 
 _SIX_PARAMETERS = "def f(a, b, c, d, e, g):\n    return 1\n"
@@ -736,8 +731,7 @@ class TestUnusedPatternsOfAnIgnoreEntry:
         report = check(root).report
 
         assert (report.ignored, report.violations) == (1, ())
-        assert report.coverage is not None
-        assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
+        assert coverage_of(report)["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
 
 class TestSuppressions:

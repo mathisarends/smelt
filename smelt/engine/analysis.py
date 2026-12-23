@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from smelt.diagnostics.coverage import CoverageReport
     from smelt.diagnostics.violation import Violation
 
 
@@ -14,7 +15,7 @@ class Analysis:
     violations: tuple[Violation, ...]
     suppressed: int
     ignored: int
-    coverage: Mapping[str, Any]
+    coverage: CoverageReport
     modules: int
     paths: tuple[str, ...]
     configuration_warnings: tuple[Mapping[str, str], ...] = ()

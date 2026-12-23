@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from smelt.diagnostics.render.rule_view import RuleBrief, render_rule_view
-from smelt.diagnostics.report import ConfigurationDiagnostic, Report
+from smelt.diagnostics.report import Comparison, ConfigurationDiagnostic, Report
 from smelt.diagnostics.violation import Category, Severity, Violation
 from tests.diagnostics.render.conftest import LAYER_VIOLATION, read_line
 
@@ -214,7 +214,7 @@ class TestClosing:
             suppressed=1,
             ignored=4,
             scope=("app",),
-            comparison={"mode": "changed"},
+            comparison=Comparison(),
         )
 
         out = render_rule_view(report, BRIEF, read_line)

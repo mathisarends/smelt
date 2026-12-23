@@ -15,6 +15,7 @@ from smelt.engine.migration import RuleEnablement, enable_rules
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from smelt.diagnostics.report import Report
     from smelt.diagnostics.violation import Violation
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -98,6 +99,11 @@ def add_rules(root: Path, rules: dict[str, str]) -> None:
 def check(root: Path, options: CheckOptions | None = None) -> CheckOutcome:
     loaded = load_config(root / "smelt.yml")
     return run_check(loaded, options or CheckOptions())
+
+
+def coverage_of(report: Report) -> dict[str, Any]:
+    assert report.coverage is not None
+    return report.coverage.to_json()
 
 
 def violations(root: Path, options: CheckOptions | None = None) -> list[Violation]:

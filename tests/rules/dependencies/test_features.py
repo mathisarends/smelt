@@ -7,7 +7,13 @@ import pytest
 from smelt.engine.briefing import build_briefing
 from smelt.engine.check import CheckOptions
 from smelt.engine.targets import resolve_target
-from tests.helpers import MEMBER_ARCHITECTURES, check, violations, write_project
+from tests.helpers import (
+    MEMBER_ARCHITECTURES,
+    check,
+    coverage_of,
+    violations,
+    write_project,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -544,8 +550,7 @@ def test_usage_groups_names_and_locations_and_distinguishes_overlap(
         "hint",
         None,
     )
-    assert report.coverage is not None
-    broad, narrow, reserved = report.coverage["allowance_usage"]
+    broad, narrow, reserved = coverage_of(report)["allowance_usage"]
     assert [broad["status"], narrow["status"], reserved["status"]] == [
         "overlapping",
         "overlapping",
@@ -573,8 +578,7 @@ def test_allowance_usage_follows_graph_and_is_read_only_by_default(
         },
     )
     report = check(root).report
-    assert report.coverage is not None
-    [entry] = report.coverage["allowance_usage"]
+    [entry] = coverage_of(report)["allowance_usage"]
     assert entry["status"] == "used"
     [edge] = entry["edges"]
     assert edge["importer"] == "gw.features.voice.application.calls"
@@ -587,8 +591,7 @@ def test_allowance_usage_follows_graph_and_is_read_only_by_default(
         root, {"smelt.yml": CONFIG + "  import_graph: {type_checking: ignore}\n"}
     )
     direct = check(root).report
-    assert direct.coverage is not None
-    assert direct.coverage["allowance_usage"][0]["status"] == "unused"
+    assert coverage_of(direct)["allowance_usage"][0]["status"] == "unused"
     assert "meta/unused-allowance" not in {v.code for v in direct.violations}
 
 
@@ -619,8 +622,7 @@ def test_incomplete_analysis_cannot_establish_unused_allowance(
         root, CheckOptions(select=("meta/unused-allowance",), paths=paths)
     ).report
     assert report.violations == ()
-    assert report.coverage is not None
-    assert report.coverage["allowance_usage"][0]["status"] == "unassessed"
+    assert coverage_of(report)["allowance_usage"][0]["status"] == "unassessed"
 
 
 def test_allowances_belong_to_the_workspace_member(tmp_path: Path) -> None:
@@ -631,8 +633,7 @@ def test_allowances_belong_to_the_workspace_member(tmp_path: Path) -> None:
     )
     root = write_project(tmp_path, {**MEMBER_ARCHITECTURES, path: policy})
     report = check(root, CheckOptions(select=("meta/unused-allowance",))).report
-    assert report.coverage is not None
-    [usage] = report.coverage["allowance_usage"]
+    [usage] = coverage_of(report)["allowance_usage"]
     assert usage["key"] == "members.services/api.architecture.cross_feature.allow[0]"
     assert usage["source"] == path
     assert usage["status"] == "used"
@@ -654,8 +655,7 @@ def test_omitted_member_prevents_unused_allowance_advice(tmp_path: Path) -> None
         },
     )
     report = check(root, CheckOptions(select=("meta/unused-allowance",))).report
-    assert report.coverage is not None
-    [usage] = report.coverage["allowance_usage"]
+    [usage] = coverage_of(report)["allowance_usage"]
     assert usage["status"] == "unassessed"
     assert usage["reason"] == "omitted workspace members"
     assert report.violations == ()

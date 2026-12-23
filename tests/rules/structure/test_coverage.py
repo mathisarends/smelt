@@ -9,7 +9,7 @@ from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.render.text import render_text
 from smelt.engine.check import CheckOptions, InvalidOptionError
-from tests.helpers import check, violations, write_project
+from tests.helpers import check, coverage_of, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -67,11 +67,10 @@ class TestStrictCoverage:
         outcome = check(root, CheckOptions(show_coverage=True))
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert outcome.report.coverage["complete"]
-        assert {entry["status"] for entry in outcome.report.coverage["inventory"]} == {
-            "governed"
-        }
+        assert coverage_of(outcome.report)["complete"]
+        assert {
+            entry["status"] for entry in coverage_of(outcome.report)["inventory"]
+        } == {"governed"}
 
     def test_custom_layers_and_source_roots_do_not_depend_on_uv(
         self, tmp_path: Path
@@ -101,10 +100,9 @@ class TestStrictCoverage:
         outcome = check(root, CheckOptions(show_coverage=True))
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert outcome.report.coverage["complete"]
+        assert coverage_of(outcome.report)["complete"]
         entries = {
-            entry["module"]: entry for entry in outcome.report.coverage["inventory"]
+            entry["module"]: entry for entry in coverage_of(outcome.report)["inventory"]
         }
         assert entries["corelib.logic.calculate"]["layer"] == "pure"
         assert entries["persistence.adapter"]["layer"] == "connectors"
@@ -138,9 +136,8 @@ class TestStrictCoverage:
         outcome = check(root)
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert not outcome.report.coverage["complete"]
-        assert outcome.report.coverage["discovery_errors"]
+        assert not coverage_of(outcome.report)["complete"]
+        assert coverage_of(outcome.report)["discovery_errors"]
 
     def test_feature_only_architecture_does_not_need_invented_layers(
         self, tmp_path: Path
@@ -265,11 +262,10 @@ class TestStrictCoverage:
         outcome = check(root, CheckOptions(show_coverage=True))
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert outcome.report.coverage["complete"] is True
+        assert coverage_of(outcome.report)["complete"] is True
         entry = next(
             item
-            for item in outcome.report.coverage["inventory"]
+            for item in coverage_of(outcome.report)["inventory"]
             if item["path"] == "libs/client/src/client/api.py"
         )
         assert entry["status"] == "excluded"
@@ -311,10 +307,9 @@ class TestStrictCoverage:
         outcome = check(root)
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert outcome.report.coverage["complete"] is False
-        assert "inventory" not in outcome.report.coverage
-        assert outcome.report.coverage["counts"]["uncovered"] == 1
+        assert coverage_of(outcome.report)["complete"] is False
+        assert "inventory" not in coverage_of(outcome.report)
+        assert coverage_of(outcome.report)["counts"]["uncovered"] == 1
 
     def test_entire_unclassified_library_cannot_escape(self, tmp_path: Path) -> None:
         root = _project(
@@ -346,11 +341,10 @@ class TestStrictCoverage:
         outcome = check(root, CheckOptions(show_coverage=True))
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
-        assert outcome.report.coverage["complete"] is True
+        assert coverage_of(outcome.report)["complete"] is True
         facade = next(
             item
-            for item in outcome.report.coverage["inventory"]
+            for item in coverage_of(outcome.report)["inventory"]
             if item["path"] == "src/app/__init__.py"
         )
         assert facade["status"] == "facade"
@@ -385,17 +379,16 @@ class TestStrictCoverage:
         outcome = check(root, CheckOptions(show_coverage=True))
 
         assert not outcome.report.failed
-        assert outcome.report.coverage is not None
         entry = next(
             item
-            for item in outcome.report.coverage["inventory"]
+            for item in coverage_of(outcome.report)["inventory"]
             if item["path"] == "src/client/api.py"
         )
         assert entry["status"] == "governed"
         assert "architecture.layers.domain.modules" in entry["policies"]
         tests = {
             item["path"]: item["status"]
-            for item in outcome.report.coverage["inventory"]
+            for item in coverage_of(outcome.report)["inventory"]
             if item["path"].startswith("tests/")
         }
         assert tests == {"tests/helpers.py": "test_support"}

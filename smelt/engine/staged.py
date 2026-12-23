@@ -10,7 +10,6 @@ from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.workspace import debt_scopes, member_directories
 
 from .changes import (
-    Comparison,
     capture_index,
     capture_repository,
     lexical_path,
@@ -23,6 +22,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.config import LoadedConfig
+    from smelt.diagnostics.report import Comparison
 
 
 @dataclass(frozen=True, slots=True)

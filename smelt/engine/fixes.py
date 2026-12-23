@@ -5,15 +5,15 @@ import difflib
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import AnalysisError
-from smelt.diagnostics.fixes import Applicability
+from smelt.diagnostics.fixes import Applicability, FixReport, SkippedFix
 
 from .source_fixes import SourceEdit
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
 
     from smelt.diagnostics.fixes import Fix, TextEdit
     from smelt.diagnostics.violation import Violation
@@ -25,21 +25,6 @@ _OVERLAP = "overlaps another fix in the same run; run --fix again"
 _UNSAFE = "behavior-changing fix requires --unsafe-fixes"
 
 
-@dataclass(frozen=True, slots=True)
-class FixReport:
-    applied: int = 0
-    files: tuple[str, ...] = ()
-    skipped: tuple[Mapping[str, Any], ...] = ()
-
-    def to_json(self) -> dict[str, Any]:
-        unique = {tuple(sorted(item.items())): item for item in self.skipped}
-        return {
-            "applied": self.applied,
-            "files": sorted(self.files),
-            "skipped": list(unique.values()),
-        }
-
-
 def apply_fixes(
     outcome: CheckOutcome,
     recheck: Callable[[], CheckOutcome],
@@ -48,9 +33,9 @@ def apply_fixes(
 ) -> tuple[CheckOutcome, FixReport]:
     applied = 0
     files: dict[str, None] = {}
-    skipped: list[dict[str, Any]] = []
-    deferred: list[dict[str, Any]] = []
-    failed: list[dict[str, Any]] = []
+    skipped: list[SkippedFix] = []
+    deferred: list[SkippedFix] = []
+    failed: list[SkippedFix] = []
     for _ in range(_ROUNDS):
         plans = _plan(outcome, unsafe=unsafe)
         skipped = [item for plan in plans for item in plan.skipped]
@@ -96,8 +81,8 @@ class _FilePlan:
         self.path = path
         self.edit: SourceEdit | None = None
         self.applied: list[Violation] = []
-        self.skipped: list[dict[str, Any]] = []
-        self.deferred: list[dict[str, Any]] = []
+        self.skipped: list[SkippedFix] = []
+        self.deferred: list[SkippedFix] = []
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,13 +200,8 @@ def _apply(text: str, *, ranges: tuple[_Range, ...]) -> str:
     return rewritten.replace("\n", "\r\n") if crlf else rewritten
 
 
-def _skip(violation: Violation, reason: str) -> dict[str, Any]:
-    return {
-        "path": violation.path,
-        "rule": violation.rule,
-        "line": violation.line,
-        "reason": reason,
-    }
+def _skip(violation: Violation, reason: str) -> SkippedFix:
+    return SkippedFix(violation.path, violation.rule, violation.line, reason)
 
 
 def _lines(data: bytes) -> list[str]:

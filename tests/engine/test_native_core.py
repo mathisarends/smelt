@@ -108,7 +108,7 @@ def test_fix_leaves_a_source_edited_since_the_check(
     _, fixed = apply_fixes(outcome, lambda: check(tmp_path, options))
 
     assert fixed.files == ()
-    assert "changed since the check" in fixed.skipped[0]["reason"]
+    assert "changed since the check" in fixed.skipped[0].reason
     assert helpers.read_text() == edited
 
 

@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
+from smelt.diagnostics.coverage import CoverageReport
 from smelt.diagnostics.render.machine import render_github, render_json, render_sarif
 
 if TYPE_CHECKING:
@@ -78,16 +79,14 @@ class TestJson:
     def test_policy_details_are_explicit_and_usage_limits_are_shared(
         self, report: Report
     ) -> None:
-        report = replace(
-            report,
-            coverage={
-                "policy_hash": "sha256:policy",
-                "complete": False,
-                "counts": {"uncovered": 2},
-                "overrides": [{"expected_order": list(range(1000))}],
-                "inventory": [{"path": "app/a.py"}],
-            },
-        )
+        coverage = {
+            "policy_hash": "sha256:policy",
+            "complete": False,
+            "counts": {"uncovered": 2},
+            "overrides": [{"expected_order": list(range(1000))}],
+            "inventory": [{"path": "app/a.py"}],
+        }
+        report = replace(report, coverage=CoverageReport(coverage))
         scope = {"unassessed_consumers": ["external consumers"]}
         report = replace(
             report,
@@ -103,7 +102,7 @@ class TestJson:
             "complete": False,
             "counts": {"uncovered": 2},
         }
-        assert detailed["coverage"] == report.coverage
+        assert detailed["coverage"] == coverage
         assert compact["usage_scopes"] == [scope]
         assert all(
             v["expected"] == {"usage_scope_index": 0} for v in compact["violations"]

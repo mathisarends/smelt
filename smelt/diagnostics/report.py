@@ -2,7 +2,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from .fixes import FixAvailability
+from .coverage import CoverageReport
+from .fixes import FixAvailability, FixReport
 from .violation import Category, Severity, Violation
 
 type LineReader = Callable[[str, int], str]
@@ -77,6 +78,32 @@ class RuleMeta:
 
 
 @dataclass(frozen=True, slots=True)
+class Comparison:
+    base: str | None = None
+    revision: str | None = None
+    head: str | None = None
+    staged: bool = False
+    index_hash: str | None = None
+
+    @property
+    def mode(self) -> str:
+        return "staged" if self.staged else "changed"
+
+    def to_json(self) -> dict[str, str | bool | None]:
+        data: dict[str, str | bool | None] = {
+            "mode": self.mode,
+            "base": self.base,
+            "merge_base": self.revision if self.base is not None else None,
+            "compared_revision": self.revision,
+            "head": self.head,
+            "working_tree": not self.staged,
+        }
+        if self.index_hash is not None:
+            data["index_hash"] = self.index_hash
+        return data
+
+
+@dataclass(frozen=True, slots=True)
 class Report:
     violations: tuple[Violation, ...]
     modules: int
@@ -89,10 +116,10 @@ class Report:
     in_debt: int = 0
     scope: tuple[str, ...] = ()
     checked_files: int = 0
-    comparison: Mapping[str, Any] | None = None
-    coverage: Mapping[str, Any] | None = None
+    comparison: Comparison | None = None
+    coverage: CoverageReport | None = None
     project: Mapping[str, str] | None = None
-    fixes: Mapping[str, Any] | None = None
+    fixes: FixReport | None = None
     configuration_diagnostics: tuple[ConfigurationDiagnostic, ...] = ()
 
     def count(self, severity: Severity) -> int:
@@ -104,9 +131,7 @@ class Report:
 
     @property
     def workspace_totals(self) -> bool:
-        return bool(
-            self.scope and self.coverage and self.coverage.get("scope") == "workspace"
-        )
+        return bool(self.scope and self.coverage and self.coverage.workspace)
 
     @property
     def failed(self) -> bool:
