@@ -4,7 +4,7 @@ import pytest
 import yaml
 
 from smelt.config.errors import ConfigError
-from smelt.engine.layer_migration import LayerModuleMigration
+from smelt.engine.layer_migration import MigrateLayerModules
 
 LEGACY = """\
 architecture:
@@ -19,11 +19,11 @@ architecture:
 
 
 def _migrate(text: str, *, final: bool = True) -> tuple[str, tuple[str, ...]]:
-    migration = LayerModuleMigration().migrate(text, yaml.safe_load(text), final=final)
+    migration = MigrateLayerModules()(text, yaml.safe_load(text), final=final)
     return migration.text, migration.notes
 
 
-class TestLayerModuleMigration:
+class TestMigrateLayerModules:
     def test_legacy_modules_join_their_layer_with_their_comments(self) -> None:
         text, notes = _migrate(LEGACY)
 
@@ -58,7 +58,7 @@ class TestLayerModuleMigration:
     def test_a_derived_list_replacing_the_base_list_keeps_legacy_modules(
         self,
     ) -> None:
-        migration = LayerModuleMigration()
+        migration = MigrateLayerModules()
         base = "architecture:\n  modules: {app.http: api}\n  layers: {api: {}}\n"
         derived = "architecture:\n  layers:\n    api: {modules: [app.jobs]}\n"
         effective = {
@@ -67,9 +67,9 @@ class TestLayerModuleMigration:
                 "layers": {"api": {"modules": ["app.jobs"]}},
             }
         }
-        migration.migrate(base, yaml.safe_load(base), final=False)
+        migration(base, yaml.safe_load(base), final=False)
 
-        migrated = migration.migrate(derived, effective, final=True)
+        migrated = migration(derived, effective, final=True)
 
         assert yaml.safe_load(migrated.text)["architecture"]["layers"] == {
             "api": {"modules": ["app.jobs", "app.http"]}

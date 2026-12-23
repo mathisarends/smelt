@@ -317,7 +317,8 @@ def _list_origins(
     for index, value in enumerate(values):
         location = (*prefix, index)
         origins[format_loc(location)] = source
-        if isinstance(value, dict):
-            _merge({}, value, location, source=source, origins=origins)
-        elif isinstance(value, list):
-            _list_origins(value, location, source, origins=origins)
+        match value:
+            case dict():
+                _merge({}, value, location, source=source, origins=origins)
+            case list():
+                _list_origins(value, location, source, origins=origins)

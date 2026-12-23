@@ -9,7 +9,7 @@ import pytest
 
 from smelt.config import load_config
 from smelt.diagnostics.legacy_codes import V2_NAMES
-from smelt.engine.rule_migration import RuleReview, review_rules
+from smelt.engine.rules.migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     migration_catalog,
@@ -26,7 +26,7 @@ from tests.helpers import (
 
 
 def test_catalog_decision_covers_every_builtin_once() -> None:
-    document = Path(__file__).parents[2] / "docs/proposals/rule-catalog.md"
+    document = Path(__file__).parents[3] / "docs/proposals/rule-catalog.md"
     rows = re.findall(
         r"\| \[([A-Z]+\d+)\]\([^)]+\) \| .([^| ]+?). \| .([^| ]+?). \|",
         document.read_text(encoding="utf-8"),

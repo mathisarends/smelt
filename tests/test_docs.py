@@ -17,7 +17,7 @@ from smelt.docs import (
     check_generated_files,
     write_generated_files,
 )
-from smelt.engine.rule_selection import rule_meta
+from smelt.engine.rules.selection import rule_meta
 from smelt.rules.registry import build_rule_set
 
 ROOT = Path(__file__).resolve().parent.parent

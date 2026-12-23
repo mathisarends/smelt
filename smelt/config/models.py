@@ -1232,13 +1232,7 @@ def _combine_packages(
             raise ValueError(
                 f'package policy "{name}" must use the same match in architecture.packages and overrides'
             )
-        if boundary is not None and not (
-            boundary.required
-            or boundary.public is not None
-            or boundary.min_imports_to_bundle is not None
-            or boundary.min_importers_to_export is not None
-            or boundary.public_symbols
-        ):
+        if boundary is not None and not boundary.declares_policy():
             raise ValueError(f"architecture.packages.{name} has no package policy")
         if override is not None and not (override.style.configured() or override.rules):
             raise ValueError(f"overrides.{name} has no style policy")

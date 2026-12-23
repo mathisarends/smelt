@@ -11,7 +11,7 @@ from smelt.engine.effective_policy import (
     declared_origins,
     effective_policy,
 )
-from smelt.engine.rule_settings import RuleOrigin, RuleSettings
+from smelt.engine.rules.settings import RuleOrigin, RuleSettings
 from smelt.rules.registry import build_rule_set
 from tests.helpers import MEMBER_ARCHITECTURES, write_project
 

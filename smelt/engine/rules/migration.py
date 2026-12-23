@@ -9,6 +9,7 @@ from smelt.analysis.context import AnalysisContext
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import outdated_violations
 from smelt.diagnostics.legacy_codes import V2_NAMES
+from smelt.engine.exception_sites import exception_sites
 from smelt.rules.activation import PolicyActivation, option_policy
 from smelt.rules.base import RuleSet
 from smelt.rules.registry import build_rule_set
@@ -20,8 +21,7 @@ from smelt.rules.renames import (
     v3_rule_name,
 )
 
-from .exception_sites import exception_sites
-from .rule_settings import RuleSettings
+from .settings import RuleSettings
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

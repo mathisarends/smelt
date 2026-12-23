@@ -500,9 +500,8 @@ def _tests(ctx: AnalysisContext, target: Target) -> tuple[str, ...]:
     if tests.layout != "mirror":
         return ("no layout enforced",)
     source = ctx.files.sources.get(target.module or "")
-    if target.module and (
-        target.planned or (source is not None and not source.is_package)
-    ):
+    is_module = source is not None and not source.is_package
+    if target.module and (target.planned or is_module):
         path = mirror_path(ctx, target.module)
         return (f"mirror at {path}",) if path else ("mirror the source tree",)
     if target.feature is not None:

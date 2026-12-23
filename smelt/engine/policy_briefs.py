@@ -6,7 +6,7 @@ from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import path_matches
 from smelt.rules.registry import build_rule_set
 
-from .rule_settings import RuleSettings
+from .rules.settings import RuleSettings
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext

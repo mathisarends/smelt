@@ -110,7 +110,7 @@ def _load_reporting_selectors(path: Path) -> LoadedConfig:
             or any(issue.path == "extends" for issue in exc.issues)
         ):
             raise
-        from smelt.engine.rule_settings import (  # noqa: PLC0415 -- Only invalid policies need selector diagnostics.
+        from smelt.engine.rules.settings import (  # noqa: PLC0415 -- Only invalid policies need selector diagnostics.
             unknown_selectors,
         )
         from smelt.rules.registry import (  # noqa: PLC0415 -- Load the rule catalog only for selector errors.

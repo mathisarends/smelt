@@ -12,7 +12,7 @@ from smelt.engine.check import CheckOptions, run_check
 from smelt.engine.guide import write_guide
 from smelt.engine.native_core import project_context
 from smelt.engine.paths import missing_paths, relative_scope
-from smelt.engine.rule_settings import RuleSettings
+from smelt.engine.rules.settings import RuleSettings
 from smelt.engine.targets import TargetError, resolve_target
 from smelt.rules.registry import build_rule_set
 

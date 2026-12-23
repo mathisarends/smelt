@@ -84,10 +84,11 @@ def _error_json(exc: Exception) -> str:
             "config", header, config={"file": exc.source, "issues": issues}
         )
     kind, option, value = "analysis", None, None
-    if isinstance(exc, CliError):
-        kind, option, value = exc.kind, exc.option, exc.value
-    elif isinstance(exc, InvalidOptionError):
-        kind, option, value = "usage", exc.option, exc.value
+    match exc:
+        case CliError():
+            kind, option, value = exc.kind, exc.option, exc.value
+        case InvalidOptionError():
+            kind, option, value = "usage", exc.option, exc.value
     given = (
         {"option": option, "value": value}
         if option is not None and value is not None

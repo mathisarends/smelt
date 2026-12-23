@@ -17,7 +17,7 @@ from smelt.diagnostics.render.debt import render_debt_changes, render_rule_count
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, run_check, snippet_reader
 from smelt.engine.paths import relative_scope
-from smelt.engine.rule_settings import RuleSettings
+from smelt.engine.rules.settings import RuleSettings
 
 if TYPE_CHECKING:
     import argparse

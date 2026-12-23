@@ -13,7 +13,7 @@ from .workspace import architecture_scopes
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from .architecture import ArchitectureConfig, LayerBinding, LayerConfig
+    from .architecture import ArchitectureConfig, LayerBinding, LayerConfig, LayerName
 
 
 class SemanticIssues(NamedTuple):
@@ -340,7 +340,7 @@ def _within(module: str, package: str) -> bool:
     return module == package or module.startswith(f"{package}.")
 
 
-def _find_layer_cycle(layers: Mapping[str, LayerConfig]) -> list[str] | None:
+def _find_layer_cycle(layers: Mapping[LayerName, LayerConfig]) -> list[str] | None:
     state: dict[str, int] = {}
     stack: list[str] = []
 

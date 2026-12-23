@@ -84,6 +84,11 @@ uv run prek run --all-files
 uv run smelt check --strict-coverage --fail-on warning
 ```
 
+While you work, `uv run smelt check --changed --base origin/main` checks only the
+branch, and `--staged` checks the next commit. The
+[Smelt skill](smelt/skills/smelt/SKILL.md) explains the commands and repairs.
+A release also needs the distribution smoke tests that CI runs.
+
 Add user-visible changes to [CHANGELOG.md](CHANGELOG.md) under `Unreleased`.
 
 PR CI does not run every platform. For changes to paths, processes or Git access,

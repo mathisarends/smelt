@@ -50,7 +50,7 @@ architecture:
         - smelt.engine.merge_keys
         - smelt.engine.migration
         - smelt.engine.policy_document
-        - smelt.engine.rule_renaming
+        - smelt.engine.rules.renaming
 
   import_graph:
     type_checking: include
@@ -84,10 +84,6 @@ overrides:
     rules:
       modeling/prefer-domain-exception: error
 
-  - match: smelt.rules.structure
-    style:
-      type_dispatch: {style: match, min_branches: 3}
-
 docs:
   # Cover the numbered walkthroughs and the two entry points for contributors.
   markdown: [README.md, CONTRIBUTING.md, "docs/??-*.md"]
@@ -113,19 +109,11 @@ rules:
   modeling/prefer-project-base-class: error
 
   # Deviations from the House Policy, removed one rule at a time.
-  complexity/excess-boolean-nesting: hint
-  complexity/excess-boolean-terms: hint
   complexity/excess-comprehension-steps: {severity: hint, max: 2}
   complexity/excess-module-imports: {severity: error, max: 18}
-  docs/excess-instruction-words: {severity: error, max: 500}
-  idioms/prefer-callable-instance: hint
-  idioms/prefer-match-type-dispatch: hint
-  layout/duplicate-module-prefix: hint
-  layout/excess-module-name-parts: hint
   meta/uncovered-package-facade: hint
   modeling/anonymous-dict-return: hint
   modeling/anonymous-tuple-record: hint
   pydantic/mutable-field-in-frozen-model: hint
-  typing/prefer-named-mapping-key: hint
   typing/untyped-dict-field: hint
   typing/untyped-dict-return: hint

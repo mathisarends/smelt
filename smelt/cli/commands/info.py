@@ -16,8 +16,8 @@ from smelt.engine.effective_policy import (
     dump_yaml,
     effective_policy,
 )
-from smelt.engine.rule_selection import rule_meta
-from smelt.engine.rule_settings import (
+from smelt.engine.rules.selection import rule_meta
+from smelt.engine.rules.settings import (
     RuleSettings,
     RuleStatus,
     catalog_status,
@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
     from smelt.config.loader import LoadedConfig
     from smelt.diagnostics.report import RuleMeta
-    from smelt.engine.rule_settings import ProjectOption, RuleUsage
+    from smelt.engine.rules.settings import ProjectOption, RuleUsage
     from smelt.rules.base import RuleContract, RuleSet
 
 

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
         ArchitectureConfig,
         FeaturesConfig,
         LayerConfig,
+        LayerName,
     )
     from smelt.config.models import SmeltConfig
 
@@ -111,7 +112,7 @@ class ArchitectureModel:
         return next((part for part in self.parts if part.owns(module)), self)
 
     @property
-    def layers(self) -> Mapping[str, LayerConfig]:
+    def layers(self) -> Mapping[LayerName, LayerConfig]:
         return self.config.architecture.layers
 
     @property

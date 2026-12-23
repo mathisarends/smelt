@@ -78,12 +78,13 @@ def build_package_settings(
         return set(), False
     backend = data.get("tool", {}).get("uv", {}).get("build-backend", {})
     raw = backend.get("module-name")
-    if isinstance(raw, str):
-        names = [raw]
-    elif isinstance(raw, list):
-        names = raw
-    else:
-        names = []
+    match raw:
+        case str():
+            names = [raw]
+        case list():
+            names = raw
+        case _:
+            names = []
     return {name.split(".")[0] for name in names if isinstance(name, str)}, backend.get(
         "namespace"
     ) is True

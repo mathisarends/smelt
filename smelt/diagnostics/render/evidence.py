@@ -54,13 +54,17 @@ def machine_only(key: str, expected: Mapping[str, Any]) -> bool:
 
 
 def format_value(value: object) -> str:
-    if isinstance(value, bool):
-        return "yes" if value else "no"
-    if isinstance(value, list | tuple):
-        return ", ".join(_format_item(item) for item in value) if value else "(none)"
-    if isinstance(value, Mapping):
-        return "; ".join(f"{key}: {format_value(item)}" for key, item in value.items())
-    return str(value)
+    match value:
+        case bool():
+            return "yes" if value else "no"
+        case list() | tuple():
+            return ", ".join(map(_format_item, value)) if value else "(none)"
+        case Mapping():
+            return "; ".join(
+                f"{key}: {format_value(item)}" for key, item in value.items()
+            )
+        case _:
+            return str(value)
 
 
 def _format_item(item: object) -> str:
