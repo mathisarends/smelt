@@ -6,11 +6,11 @@ model_copy(update={...}) names the changed fields as strings in a dictionary.
 - **Activation:** explicit — Enable by rule setting or --select.
 - **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
-- **Guide:** Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...})
+- **Guide:** Copy Pydantic models with copy.replace(model, field=value), not model_copy(update={...}), except for a copy that a method returns as Self
 
 ## Why
 
-A type checker sees only a dictionary, and Pydantic does not validate the update. A misspelled field or a value of the wrong type goes unnoticed. From Python 3.13 on, copy.replace(model, field=value) makes the same copy, and a type checker can compare the keywords with the fields of the model. The rule reports x.model_copy(update={...}) when the dictionary is written in the call and every key is a string that can be a keyword. It needs a declared minimum of Python 3.13 or newer. Calls with deep, a computed key, ** or a dictionary that is built elsewhere stay quiet, and so does super().model_copy(...). Tests are not checked. The rule recognizes the method by its name and does not check that the object is a Pydantic model.
+A type checker sees only a dictionary, and Pydantic does not validate the update. A misspelled field or a value of the wrong type goes unnoticed. From Python 3.13 on, copy.replace(model, field=value) makes the same copy, and a type checker can compare the keywords with the fields of the model. The rule reports x.model_copy(update={...}) when the dictionary is written in the call and every key is a string that can be a keyword. It needs a declared minimum of Python 3.13 or newer. Calls with deep, a computed key, ** or a dictionary that is built elsewhere stay quiet, and so does super().model_copy(...). A copy that a method returns as Self also stays quiet: ty and mypy give copy.replace(self, ...) the type of the class and reject it as Self, so only a cast would help. pyright accepts it. This covers Self, Self | None and a copy of self inside another type such as tuple[Self, int]. Tests are not checked. The rule recognizes the method by its name and does not check that the object is a Pydantic model.
 
 ## Bad
 

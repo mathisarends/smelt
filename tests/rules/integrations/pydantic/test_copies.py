@@ -29,6 +29,16 @@ def _project(root: Path, source: str, *, python: str | None = "3.13") -> Path:
     )
 
 
+def _method(annotation: str, body: str) -> str:
+    return (
+        "import typing\n"
+        "from typing import Optional, Self\n\n\n"
+        "class Order(BaseModel):\n"
+        f"    def with_title(self, title: str) -> {annotation}:\n"
+        f"        {body}\n"
+    )
+
+
 def _fixed(root: Path) -> str:
     apply_fixes(check(root, _SELECTED), lambda: check(root, _SELECTED), unsafe=True)
     return (root / "app/order.py").read_text(encoding="utf-8")
@@ -81,6 +91,83 @@ def test_calls_without_an_equal_keyword_form_stay_quiet(
     root = _project(tmp_path, f"def rename(order, title):\n    return {call}\n")
 
     assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    ("annotation", "body"),
+    [
+        ("Self", "return {copy}"),
+        ("Self | None", "return {copy}"),
+        ("None | Self", "return {copy}"),
+        ("Optional[Self]", "return {copy}"),
+        ("'Self | None'", "return {copy}"),
+        ("typing.Self", "return {copy}"),
+        ("Self", "return {copy} if title else self"),
+        ("Self", "return {copy}.checked()"),
+        ("Self", "return (changed := {copy})"),
+        ("Self", "changed = {copy}\n        return changed"),
+        ("Self", "changed: Self = {copy}\n        return changed"),
+        ("tuple[Self, Item]", "return {copy}, self.item"),
+        ("list[Self]", "return [{copy}]"),
+        ("Iterator[Self]", "yield {copy}"),
+    ],
+)
+def test_a_copy_that_a_method_returns_as_self_stays_quiet(
+    tmp_path: Path, annotation: str, body: str
+) -> None:
+    copied = body.format(copy='self.model_copy(update={"title": title})')
+    root = _project(tmp_path, _method(annotation, copied))
+
+    assert violations(root, _SELECTED) == []
+
+
+def test_self_from_a_type_checking_import_counts(tmp_path: Path) -> None:
+    source = _method("Self", 'return self.model_copy(update={"title": title})')
+    root = _project(
+        tmp_path,
+        source.replace(
+            "from typing import Optional, Self\n",
+            "if typing.TYPE_CHECKING:\n    from typing_extensions import Self\n",
+        ),
+    )
+
+    assert violations(root, _SELECTED) == []
+
+
+@pytest.mark.parametrize(
+    ("annotation", "body", "fixed"),
+    [
+        (
+            "Order",
+            'return self.model_copy(update={"title": title})',
+            "return copy.replace(self, title=title)",
+        ),
+        (
+            "Self",
+            'send(self.model_copy(update={"title": title}))\n        return self',
+            "send(copy.replace(self, title=title))\n        return self",
+        ),
+        (
+            "Self",
+            'item = self.item.model_copy(update={"title": title})\n'
+            "        return self.with_item(item)",
+            "item = copy.replace(self.item, title=title)\n"
+            "        return self.with_item(item)",
+        ),
+        (
+            "tuple[Self, Item]",
+            'return self, self.item.model_copy(update={"title": title})',
+            "return self, copy.replace(self.item, title=title)",
+        ),
+    ],
+)
+def test_other_copies_in_a_method_are_still_rewritten(
+    tmp_path: Path, annotation: str, body: str, fixed: str
+) -> None:
+    imports = "import copy\n"
+    root = _project(tmp_path, imports + _method(annotation, body))
+
+    assert _fixed(root) == imports + _method(annotation, fixed)
 
 
 @pytest.mark.parametrize("python", ["3.12", None])

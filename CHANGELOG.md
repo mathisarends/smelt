@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `pydantic/prefer-copy-replace` stays quiet when a method returns the copy as
+  `Self`. ty and mypy give `copy.replace(self, ...)` the type of the class and
+  reject it as `Self`, so the fix broke code that type checked before.
+
 ## [0.34.0] - 2026-12-23
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-033-to-034). Entries
