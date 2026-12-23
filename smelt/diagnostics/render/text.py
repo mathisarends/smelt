@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from smelt.diagnostics.fixes import Applicability
 from smelt.diagnostics.groups import collapse_indirect, group_findings, is_transitive
-from smelt.diagnostics.render.condense import condense_coverage, condense_import_order
-from smelt.diagnostics.render.finding import render_finding
-from smelt.diagnostics.render.style import (
+from smelt.diagnostics.violation import Severity, Violation
+
+from .condense import condense_coverage, condense_import_order
+from .finding import render_finding
+from .style import (
     BOLD,
     GREEN,
     RED,
@@ -18,12 +20,15 @@ from smelt.diagnostics.render.style import (
     plural,
     wrap,
 )
-from smelt.diagnostics.violation import Severity, Violation
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.diagnostics.report import LineReader, Report
+
+
+_TOP_EDGES = 5
+_STATISTICS_THRESHOLD = 10
 
 
 def render_text(  # noqa: PLR0913 - CLI rendering options
@@ -100,10 +105,6 @@ def fixable_summary(violations: list[Violation]) -> list[str]:
     if suggested:
         parts.append(f"{plural(suggested, 'suggestion')} with --diff --suggestions")
     return parts
-
-
-_TOP_EDGES = 5
-_STATISTICS_THRESHOLD = 10
 
 
 def _render(

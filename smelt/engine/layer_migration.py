@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 
 from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
-from smelt.engine.policy_document import (
+
+from .policy_document import (
     Migration,
     OriginalPolicy,
     child_mapping,

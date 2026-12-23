@@ -12,7 +12,8 @@ if TYPE_CHECKING:
 
     from smelt.config.loader import LoadedConfig
     from smelt.config.replaced_lists import DroppedEntries
-    from smelt.engine.rule_settings import RuleOrigin, RuleSettings
+
+    from .rule_settings import RuleOrigin, RuleSettings
 
 
 @dataclass(frozen=True, slots=True)

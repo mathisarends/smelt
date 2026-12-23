@@ -2,7 +2,7 @@ import re
 from copy import deepcopy
 from typing import Any
 
-from smelt.config.models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
+from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
 
 SCHEMA_ID = (
     "https://raw.githubusercontent.com/mathisarends/smelt/main/smelt.schema.json"

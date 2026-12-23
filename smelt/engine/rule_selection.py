@@ -7,13 +7,17 @@ from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
 from smelt.diagnostics.violation import Severity, docs_url
-from smelt.engine.rule_settings import RuleSettings
 from smelt.rules.renames import retired_hint
+
+from .rule_settings import RuleSettings
 
 if TYPE_CHECKING:
     from smelt.config.loader import LoadedConfig
     from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract, RuleSet
+
+
+_COVERAGE = "architecture/uncovered-source"
 
 
 def active_rules(
@@ -119,9 +123,6 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         scope=getattr(rule, "scope", "source"),
         fix=getattr(rule, "fix_availability", FixAvailability.NONE),
     )
-
-
-_COVERAGE = "architecture/uncovered-source"
 
 
 def _validate_strict_coverage(

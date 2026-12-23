@@ -3,7 +3,8 @@ from smelt.diagnostics.fixes import (
     FixAvailability,
 )
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import Rule, RuleDoc
+
+from .base import Rule, RuleDoc
 
 
 class _EngineRule(Rule):

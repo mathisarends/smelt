@@ -13,9 +13,10 @@ from smelt.analysis.workspace import workspace_members
 from smelt.config.errors import ConfigError
 from smelt.config.loader import CONFIG_FILENAMES, parse_config
 from smelt.config.patterns import path_matches
-from smelt.engine.inference import infer_config
-from smelt.engine.inferred_config import InferredConfig
-from smelt.engine.starter_config import (
+
+from .inference import infer_config
+from .inferred_config import InferredConfig
+from .starter_config import (
     LOCAL_SCHEMA,
     maintainability_rules,
     modeline,

@@ -4,12 +4,14 @@ import textwrap
 from typing import TYPE_CHECKING, Any
 
 from smelt.diagnostics.violation import Category
-from smelt.engine.targets import TargetKind
 from smelt.model import ModuleKind
+
+from .targets import TargetKind
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
-    from smelt.engine.briefing import Briefing
+
+    from .briefing import Briefing
 
 
 def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:

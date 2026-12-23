@@ -299,6 +299,20 @@ _FAMILIES = {
 }
 
 
+_STATUS_LEGEND = (
+    ("on", "  on: runs project-wide at the shown severity"),
+    (
+        "scoped",
+        "  scoped: runs only where a style override or workspace member enables it",
+    ),
+    ("off", "  off: not enabled; add it under rules: (catalog severity shown)"),
+    (
+        "needs policy",
+        "  needs policy: declare the policy it needs first; `smelt explain CODE` names it",
+    ),
+)
+
+
 def _print_listing(
     console: Console,
     metas: list[RuleMeta],
@@ -354,20 +368,6 @@ def _print_families(
     console.print(
         "smelt explain FAMILY · smelt rules --integrations · smelt rules --all"
     )
-
-
-_STATUS_LEGEND = (
-    ("on", "  on: runs project-wide at the shown severity"),
-    (
-        "scoped",
-        "  scoped: runs only where a style override or workspace member enables it",
-    ),
-    ("off", "  off: not enabled; add it under rules: (catalog severity shown)"),
-    (
-        "needs policy",
-        "  needs policy: declare the policy it needs first; `smelt explain CODE` names it",
-    ),
-)
 
 
 def _project_settings(

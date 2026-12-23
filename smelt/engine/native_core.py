@@ -15,9 +15,10 @@ from smelt.analysis.errors import AnalysisError
 from smelt.analysis.files import FileIndex
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Violation
-from smelt.engine.analysis import Analysis
-from smelt.engine.coverage import effective_coverage
-from smelt.engine.git_source import GitSourceStore
+
+from .analysis import Analysis
+from .coverage import effective_coverage
+from .git_source import GitSourceStore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

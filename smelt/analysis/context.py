@@ -11,14 +11,15 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from smelt.analysis.contracts import ContractIndex
-    from smelt.analysis.coverage import CoverageIndex
-    from smelt.analysis.files import FileIndex
-    from smelt.analysis.python_version import PythonTargetIndex
-    from smelt.analysis.workspace_policy import WorkspaceIndex
     from smelt.config.models import SmeltConfig
     from smelt.config.workspace import ArchitectureScope
     from smelt.model import ArchitectureModel
+
+    from .contracts import ContractIndex
+    from .coverage import CoverageIndex
+    from .files import FileIndex
+    from .python_version import PythonTargetIndex
+    from .workspace_policy import WorkspaceIndex
 
 
 class Index(StrEnum):
@@ -53,7 +54,7 @@ class AnalysisContext:
 
     @cached_property
     def files(self) -> FileIndex:
-        from smelt.analysis.files import (  # noqa: PLC0415 -- Load indexes only for checks that use them.
+        from .files import (  # noqa: PLC0415 -- Load indexes only for checks that use them.
             FileIndex,
         )
 
@@ -92,7 +93,7 @@ class AnalysisContext:
 
     @cached_property
     def coverage(self) -> CoverageIndex:
-        from smelt.analysis.errors import (  # noqa: PLC0415 -- Only a missing coverage index needs this error.
+        from .errors import (  # noqa: PLC0415 -- Only a missing coverage index needs this error.
             AnalysisError,
         )
 
@@ -105,7 +106,7 @@ class AnalysisContext:
 
     @cached_property
     def workspace(self) -> WorkspaceIndex:
-        from smelt.analysis.workspace_policy import (  # noqa: PLC0415 -- Defer workspace analysis until the first lookup.
+        from .workspace_policy import (  # noqa: PLC0415 -- Defer workspace analysis until the first lookup.
             WorkspaceIndex,
         )
 
@@ -113,7 +114,7 @@ class AnalysisContext:
 
     @cached_property
     def contracts(self) -> ContractIndex:
-        from smelt.analysis.contracts import (  # noqa: PLC0415 -- Defer contract imports until the first lookup.
+        from .contracts import (  # noqa: PLC0415 -- Defer contract imports until the first lookup.
             ContractIndex,
         )
 
@@ -121,7 +122,7 @@ class AnalysisContext:
 
     @cached_property
     def python_targets(self) -> PythonTargetIndex:
-        from smelt.analysis.python_version import (  # noqa: PLC0415 -- Only version checks need the packaging parser.
+        from .python_version import (  # noqa: PLC0415 -- Only version checks need the packaging parser.
             PythonTargetIndex,
         )
 

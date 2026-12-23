@@ -9,14 +9,22 @@ from ruamel.yaml.comments import CommentedMap
 from smelt.config.architecture import PackageBoundary
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.models import LIMIT_RULES, TEST_PARAMETERS, UNCOVERED_SOURCE
-from smelt.engine.limit_migration import (
+from smelt.rules.registry import build_rule_set
+from smelt.rules.renames import (
+    removal_reason,
+    replacement_selectors,
+    v2_rule_name,
+    v2_rule_names,
+)
+
+from .limit_migration import (
     configured_rules,
     migrate_limits,
     preserve_limit_caps,
     severity_rank,
 )
-from smelt.engine.merge_keys import expand_merge_keys
-from smelt.engine.policy_document import (
+from .merge_keys import expand_merge_keys
+from .policy_document import (
     Migration,
     OriginalPolicy,
     append_entry,
@@ -24,13 +32,6 @@ from smelt.engine.policy_document import (
     load_policy,
     move_entry,
     write_migration,
-)
-from smelt.rules.registry import build_rule_set
-from smelt.rules.renames import (
-    removal_reason,
-    replacement_selectors,
-    v2_rule_name,
-    v2_rule_names,
 )
 
 if TYPE_CHECKING:

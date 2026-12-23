@@ -5,14 +5,16 @@ from collections import deque
 from typing import TYPE_CHECKING, Self
 
 from smelt.analysis.symbols import read_symbols, resolve_dotted
-from smelt.engine.inferred_config import CompositionCandidate
 from smelt.model import is_within
+
+from .inferred_config import CompositionCandidate
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.analysis.symbols import ModuleSymbols, Namespace
-    from smelt.engine.inferred_config import InferredConfig
+
+    from .inferred_config import InferredConfig
 
 type Node = tuple[str, str | None]
 type Trace = dict[Node, Node | None]

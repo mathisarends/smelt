@@ -3,7 +3,7 @@ from __future__ import annotations
 import tomllib
 from typing import TYPE_CHECKING
 
-from smelt.config.source import SourceStore
+from .source import SourceStore
 
 if TYPE_CHECKING:
     from pathlib import Path

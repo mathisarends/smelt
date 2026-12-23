@@ -1,3 +1,3 @@
-from smelt.cli.app import main
+from .app import main
 
 __all__ = ["main"]

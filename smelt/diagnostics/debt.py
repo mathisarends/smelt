@@ -12,13 +12,14 @@ from pydantic import ConfigDict, Field, TypeAdapter, ValidationError
 from smelt.config.errors import ConfigError, ConfigIssue, format_loc
 from smelt.config.input_model import InputModel
 from smelt.config.source import SourceStore
-from smelt.diagnostics.legacy_codes import RENAMED_RULES, published_rule_name
+
+from .legacy_codes import RENAMED_RULES, published_rule_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from pathlib import Path
 
-    from smelt.diagnostics.violation import Violation
+    from .violation import Violation
 
 _DEBT_VERSION = 3
 

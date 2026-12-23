@@ -9,17 +9,18 @@ from smelt.analysis.coverage import is_governed
 from smelt.config.loader import LoadedConfig
 from smelt.config.patterns import module_matches
 from smelt.diagnostics.violation import Severity
-from smelt.engine.coverage import policy_hash
-from smelt.engine.import_policies import ImportPolicies, import_policies
-from smelt.engine.policy_briefs import (
+from smelt.model import ModuleKind, is_within
+from smelt.rules.testing.location import mirror_path
+
+from .coverage import policy_hash
+from .import_policies import ImportPolicies, import_policies
+from .policy_briefs import (
     layer_assignment,
     policy_source,
     rule_brief,
     style_brief,
 )
-from smelt.engine.targets import Target, TargetKind, governing_view, target_info
-from smelt.model import ModuleKind, is_within
-from smelt.rules.testing.location import mirror_path
+from .targets import Target, TargetKind, governing_view, target_info
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

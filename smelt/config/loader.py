@@ -10,20 +10,20 @@ from typing import TYPE_CHECKING, Any
 import yaml
 from pydantic import TypeAdapter, ValidationError
 
-from smelt.config.base_versions import collapse_installed, version_issues
-from smelt.config.composition import ConfigComposition, add_member, compose_config
-from smelt.config.discovery import packages_in
-from smelt.config.errors import (
+from .base_versions import collapse_installed, version_issues
+from .composition import ConfigComposition, add_member, compose_config
+from .discovery import packages_in
+from .errors import (
     ConfigError,
     ConfigIssue,
 )
-from smelt.config.extensions import ExtensionSource, extension_files
-from smelt.config.models import RuleSetting, SmeltConfig
-from smelt.config.policy_format import expand_policy
-from smelt.config.source import SourceStore
-from smelt.config.validation import partial_layer_issues, validate_semantics
-from smelt.config.validation_issues import issues_from_validation
-from smelt.config.workspace import (
+from .extensions import ExtensionSource, extension_files
+from .models import RuleSetting, SmeltConfig
+from .policy_format import expand_policy
+from .source import SourceStore
+from .validation import partial_layer_issues, validate_semantics
+from .validation_issues import issues_from_validation
+from .workspace import (
     expand_workspace,
     member_config_files,
     member_directories,
@@ -32,7 +32,7 @@ from smelt.config.workspace import (
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
-    from smelt.config.replaced_lists import DroppedEntries
+    from .replaced_lists import DroppedEntries
 
 CONFIG_FILENAME = "smelt.yml"
 CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
@@ -170,6 +170,12 @@ class ConfigFiles:
     members: tuple[Path, ...]
 
 
+_OUTDATED_VERSION = (
+    "versions 1 and 2 are no longer read; run `smelt config migrate --write` "
+    "to convert this file to version 3"
+)
+
+
 def config_files(path: Path, *, store: SourceStore | None = None) -> ConfigFiles:
     view = store if store is not None else SourceStore()
     path = view.resolve(path)
@@ -258,12 +264,6 @@ def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
         for prefix, file in files
         if file.get("version") in (1, 2)
     ]
-
-
-_OUTDATED_VERSION = (
-    "versions 1 and 2 are no longer read; run `smelt config migrate --write` "
-    "to convert this file to version 3"
-)
 
 
 def _load_selected(

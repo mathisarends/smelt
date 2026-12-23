@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from smelt.analysis.workspace import WorkspaceMember
-    from smelt.engine.mirror_inference import MirrorGuess
+
+    from .mirror_inference import MirrorGuess
 
 
 @dataclass(slots=True)

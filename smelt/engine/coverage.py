@@ -9,6 +9,15 @@ if TYPE_CHECKING:
     from smelt.config.models import SmeltConfig
 
 
+_SUMMARY = (
+    "complete",
+    "counts",
+    "scan_roots",
+    "unexplained_exclusions",
+    "discovery_errors",
+)
+
+
 def effective_coverage(
     config: SmeltConfig,
     facts: dict[str, Any],
@@ -141,12 +150,3 @@ def policy_hash(
         ]
     payload = json.dumps(policy, sort_keys=True)
     return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()[:16]
-
-
-_SUMMARY = (
-    "complete",
-    "counts",
-    "scan_roots",
-    "unexplained_exclusions",
-    "discovery_errors",
-)

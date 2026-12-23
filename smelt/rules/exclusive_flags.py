@@ -1,6 +1,7 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import Rule, RuleDoc
+
+from .base import Rule, RuleDoc
 
 
 class MutuallyExclusiveBooleanParameters(Rule):

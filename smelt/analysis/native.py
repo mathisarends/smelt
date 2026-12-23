@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from smelt.analysis.errors import AnalysisError
+from .errors import AnalysisError
 
 
 def request(flag: str, payload: dict[str, Any]) -> dict[str, Any]:

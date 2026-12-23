@@ -21,6 +21,9 @@ _MACHINE_ONLY = frozenset(
 )
 
 
+_SUPERSEDED = {"modules": "imports_by_package"}
+
+
 def subject_name(violation: Violation, template: str) -> str:
     values = [
         _text(_lookup(violation.expected, key))
@@ -58,9 +61,6 @@ def format_value(value: object) -> str:
     if isinstance(value, Mapping):
         return "; ".join(f"{key}: {format_value(item)}" for key, item in value.items())
     return str(value)
-
-
-_SUPERSEDED = {"modules": "imports_by_package"}
 
 
 def _format_item(item: object) -> str:

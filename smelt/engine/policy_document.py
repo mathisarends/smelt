@@ -10,10 +10,11 @@ from ruamel.yaml.error import YAMLError
 from ruamel.yaml.tokens import CommentToken
 
 from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.engine.merge_keys import restore_merge_keys
+
+from .merge_keys import restore_merge_keys
 
 if TYPE_CHECKING:
-    from smelt.engine.merge_keys import MergeKey
+    from .merge_keys import MergeKey
 
 
 @dataclass(frozen=True, slots=True)

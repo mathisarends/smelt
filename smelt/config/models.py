@@ -21,13 +21,13 @@ from pydantic import (
 )
 from pydantic_core import SchemaError
 
-from smelt.config.architecture import (
+from .architecture import (
     ArchitectureConfig,
     PackageBoundary,
     PackageTarget,
 )
-from smelt.config.input_model import FrozenInputModel
-from smelt.config.patterns import DOTTED_NAME, check_dotted, document_glob
+from .input_model import FrozenInputModel
+from .patterns import DOTTED_NAME, check_dotted, document_glob
 
 type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]

@@ -8,9 +8,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Self, TypedDict
 
-from smelt.analysis import native
-from smelt.analysis.errors import AnalysisError
 from smelt.config.source import SourceStore
+
+from . import native
+from .errors import AnalysisError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping

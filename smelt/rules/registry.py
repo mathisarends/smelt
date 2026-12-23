@@ -9,62 +9,16 @@ from typing import TYPE_CHECKING, Any, cast
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.activation import POLICIES
-from smelt.rules.base import Integration, RuleSet
-from smelt.rules.project import project_rules
+
+from .activation import POLICIES
+from .base import Integration, RuleSet
+from .project import project_rules
 
 if TYPE_CHECKING:
     from smelt.config.loader import LoadedConfig
-    from smelt.rules.activation import PolicyActivation
-    from smelt.rules.base import RuleContract, RuleDoc
 
-
-def catalog_metadata() -> list[dict[str, Any]]:
-    entries = []
-    for rule in sorted(_builtin_rules(), key=lambda rule: rule.code):
-        entry: dict[str, Any] = {
-            "target": f"{type(rule).__module__}:{type(rule).__name__}",
-            "code": rule.code,
-            "name": rule.name,
-            "category": rule.category.value,
-            "default_severity": rule.default_severity.value,
-            "requires": sorted(index.value for index in rule.requires),
-            **{
-                flag: getattr(rule, flag, False)
-                for flag in (
-                    "enabled_by_default",
-                    "architecture_scoped",
-                )
-            },
-            "scope": getattr(rule, "scope", "source"),
-            "fix_availability": getattr(
-                rule, "fix_availability", FixAvailability.NONE
-            ).value,
-            "summary": rule.summary,
-            "config": list(rule.config),
-            "before_edit": rule.explain().before_edit,
-            "instruction": rule.explain().canonical,
-            "activation": _activation_metadata(POLICIES.get(rule.code)),
-        }
-        if rule.integration is not None:
-            entry["integration"] = rule.integration.value
-            entry["import_roots"] = sorted(rule.import_roots)
-        entries.append(entry)
-    return entries
-
-
-def build_rule_set(
-    loaded: LoadedConfig | None = None, *, lazy: bool = False
-) -> RuleSet:
-    custom = project_rules(loaded) if loaded else []
-    if lazy:
-        entries = json.loads(
-            Path(__file__).with_name("catalog.json").read_text(encoding="utf-8")
-        )
-        rules: list[RuleContract] = [_LazyRule(entry) for entry in entries]
-    else:
-        rules = _builtin_rules()
-    return RuleSet(sorted([*rules, *custom], key=lambda rule: rule.code))
+    from .activation import PolicyActivation
+    from .base import RuleContract, RuleDoc
 
 
 _IMPLEMENTATIONS = (
@@ -230,6 +184,54 @@ _IMPLEMENTATIONS = (
     "smelt.rules.meta:MissingRulePolicy",
     "smelt.rules.meta:UncoveredPackageFacade",
 )
+
+
+def catalog_metadata() -> list[dict[str, Any]]:
+    entries = []
+    for rule in sorted(_builtin_rules(), key=lambda rule: rule.code):
+        entry: dict[str, Any] = {
+            "target": f"{type(rule).__module__}:{type(rule).__name__}",
+            "code": rule.code,
+            "name": rule.name,
+            "category": rule.category.value,
+            "default_severity": rule.default_severity.value,
+            "requires": sorted(index.value for index in rule.requires),
+            **{
+                flag: getattr(rule, flag, False)
+                for flag in (
+                    "enabled_by_default",
+                    "architecture_scoped",
+                )
+            },
+            "scope": getattr(rule, "scope", "source"),
+            "fix_availability": getattr(
+                rule, "fix_availability", FixAvailability.NONE
+            ).value,
+            "summary": rule.summary,
+            "config": list(rule.config),
+            "before_edit": rule.explain().before_edit,
+            "instruction": rule.explain().canonical,
+            "activation": _activation_metadata(POLICIES.get(rule.code)),
+        }
+        if rule.integration is not None:
+            entry["integration"] = rule.integration.value
+            entry["import_roots"] = sorted(rule.import_roots)
+        entries.append(entry)
+    return entries
+
+
+def build_rule_set(
+    loaded: LoadedConfig | None = None, *, lazy: bool = False
+) -> RuleSet:
+    custom = project_rules(loaded) if loaded else []
+    if lazy:
+        entries = json.loads(
+            Path(__file__).with_name("catalog.json").read_text(encoding="utf-8")
+        )
+        rules: list[RuleContract] = [_LazyRule(entry) for entry in entries]
+    else:
+        rules = _builtin_rules()
+    return RuleSet(sorted([*rules, *custom], key=lambda rule: rule.code))
 
 
 def _load(target: str) -> RuleContract:

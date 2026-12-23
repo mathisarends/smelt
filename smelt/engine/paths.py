@@ -14,6 +14,27 @@ if TYPE_CHECKING:
     from smelt.config.source import SourceStore
 
 
+_POLICY_LABELS = {
+    "imports": "import styles",
+    "module_docstrings": "module docstring policies",
+    "discriminator_name": "discriminator names",
+    "module_logger_name": "module logger names",
+    "comments": "comment policies",
+    "docstrings": "docstring policies",
+    "future_annotations": "future annotation policies",
+    "private_modules": "private module naming policies",
+    "private_attribute_boundary": "private attribute boundaries",
+    "ordering": "definition ordering policies",
+    "type_dispatch": "type dispatch policies",
+}
+
+
+_MODULE_OVERRIDE_HELP = (
+    ", and overrides apply to packages; to turn a rule off in one module, "
+    "use an ignore entry with modules or paths and a reason"
+)
+
+
 def relative_scope(
     root: Path, cwd: Path, raw: str, *, store: SourceStore | None = None
 ) -> str:
@@ -88,21 +109,6 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
     issues.extend(_conflicting_package_policies(ctx))
     issues.extend(_unmatched_contracts(ctx))
     return issues
-
-
-_POLICY_LABELS = {
-    "imports": "import styles",
-    "module_docstrings": "module docstring policies",
-    "discriminator_name": "discriminator names",
-    "module_logger_name": "module logger names",
-    "comments": "comment policies",
-    "docstrings": "docstring policies",
-    "future_annotations": "future annotation policies",
-    "private_modules": "private module naming policies",
-    "private_attribute_boundary": "private attribute boundaries",
-    "ordering": "definition ordering policies",
-    "type_dispatch": "type dispatch policies",
-}
 
 
 def _conflicting_package_policies(ctx: AnalysisContext) -> list[ConfigIssue]:
@@ -239,12 +245,6 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                 )
             )
     return issues
-
-
-_MODULE_OVERRIDE_HELP = (
-    ", and overrides apply to packages; to turn a rule off in one module, "
-    "use an ignore entry with modules or paths and a reason"
-)
 
 
 def _unmatched_contracts(ctx: AnalysisContext) -> list[ConfigIssue]:

@@ -11,8 +11,8 @@ from pydantic import (
     model_validator,
 )
 
-from smelt.config.input_model import FrozenInputModel
-from smelt.config.patterns import DOTTED_NAME, check_dotted
+from .input_model import FrozenInputModel
+from .patterns import DOTTED_NAME, check_dotted
 
 type Policy = Literal["allow", "deny"]
 type TypeCheckingEdges = Literal["include", "ignore"]

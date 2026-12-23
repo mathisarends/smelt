@@ -14,6 +14,11 @@ if TYPE_CHECKING:
     from smelt.diagnostics.report import Report
 
 
+_JSON_SCHEMA_VERSION = 3
+_SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
+_TOOL_URI = "https://github.com/mathisarends/smelt"
+
+
 def render_json(report: Report, *, show_coverage: bool = False) -> str:
     coverage = dict(report.coverage) if report.coverage else None
     if coverage is not None and not show_coverage:
@@ -93,11 +98,6 @@ def render_error_json(
         },
     }
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
-
-
-_JSON_SCHEMA_VERSION = 3
-_SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
-_TOOL_URI = "https://github.com/mathisarends/smelt"
 
 
 _SARIF_LEVEL = {

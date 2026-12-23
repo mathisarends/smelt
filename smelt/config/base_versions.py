@@ -4,8 +4,9 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from smelt import __version__
-from smelt.config.bases import package_file
-from smelt.config.errors import UPGRADE_GUIDE_URL, ConfigIssue
+
+from .bases import package_file
+from .errors import UPGRADE_GUIDE_URL, ConfigIssue
 
 _READ_VERSION = 4
 _OLDEST_VERSION = 3

@@ -1,10 +1,10 @@
 from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
-from smelt.config.errors import ConfigError, ConfigIssue
+from .errors import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
-    from smelt.config.loader import (
+    from .loader import (
         CONFIG_FILENAME,
         CONFIG_FILENAMES,
         LoadedConfig,
@@ -12,7 +12,7 @@ if TYPE_CHECKING:
         load_config,
         parse_config,
     )
-    from smelt.config.models import SmeltConfig
+    from .models import SmeltConfig
 
 
 __all__ = [

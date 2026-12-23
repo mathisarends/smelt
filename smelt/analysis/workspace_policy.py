@@ -4,11 +4,12 @@ import tomllib
 from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
-from smelt.analysis.errors import AnalysisError
 from smelt.config.workspace import member_directories
 
+from .errors import AnalysisError
+
 if TYPE_CHECKING:
-    from smelt.analysis.files import FileIndex
+    from .files import FileIndex
 
 
 class WorkspaceIndex:

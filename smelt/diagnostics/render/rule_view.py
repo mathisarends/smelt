@@ -4,8 +4,8 @@ import textwrap
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from smelt.diagnostics.render.evidence import decision, subject_name
-from smelt.diagnostics.render.text import fixable_summary, render_text
+from .evidence import decision, subject_name
+from .text import fixable_summary, render_text
 
 if TYPE_CHECKING:
     from smelt.diagnostics.report import LineReader, Report
