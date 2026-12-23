@@ -3,7 +3,10 @@ from __future__ import annotations
 import json
 import posixpath
 from collections import Counter, defaultdict
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+from .group_records import FindingGroup, GroupKind
+from .violation import IMPORT_CYCLE
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -11,11 +14,10 @@ if TYPE_CHECKING:
     from .violation import Violation
 
 
-_CYCLE = "architecture/import-cycle"
 _TEST_LOCATION = "tests/misplaced-test"
 
 
-def group_findings(violations: Sequence[Violation]) -> list[dict[str, Any]]:
+def group_findings(violations: Sequence[Violation]) -> list[FindingGroup]:
     groups = [
         *_groups("facade", violations, _facade, minimum=1),
         *_groups("edge", violations, _edge, minimum=2),
@@ -25,7 +27,7 @@ def group_findings(violations: Sequence[Violation]) -> list[dict[str, Any]]:
         *_groups("shared_helper", violations, _shared_helper, minimum=2),
         *_cause_groups(violations),
     ]
-    return sorted(groups, key=lambda g: (-g["count"], g["kind"], g["key"]))
+    return sorted(groups, key=lambda group: (-group.count, group.kind, group.key))
 
 
 def collapse_indirect(
@@ -40,20 +42,7 @@ def collapse_indirect(
         for violation, cause in zip(violations, causes, strict=True)
         if cause is None
     ]
-    return sorted(listed, key=is_transitive), dict(caused)
-
-
-def is_transitive(violation: Violation) -> bool:
-    return violation.code != _CYCLE and len(violation.import_chain) > 1
-
-
-def finding_usage_scopes(violations: Sequence[Violation]) -> list[dict[str, Any]]:
-    scopes: list[dict[str, Any]] = []
-    for violation in violations:
-        scope = (violation.expected or {}).get("usage_scope")
-        if isinstance(scope, dict) and scope not in scopes:
-            scopes.append(scope)
-    return scopes
+    return sorted(listed, key=lambda violation: violation.is_transitive), dict(caused)
 
 
 class _Import(NamedTuple):
@@ -63,39 +52,37 @@ class _Import(NamedTuple):
 
 
 def _groups(
-    kind: str,
+    kind: GroupKind,
     violations: Sequence[Violation],
     key: Callable[[Violation], str | None],
     *,
     minimum: int,
-) -> list[dict[str, Any]]:
+) -> list[FindingGroup]:
     members: dict[str, list[Violation]] = defaultdict(list)
     for violation in violations:
         value = key(violation)
         if value is not None:
             members[value].append(violation)
     return [
-        _group(kind, value, found)
+        FindingGroup.of(kind, value, found)
         for value, found in members.items()
         if len(found) >= minimum
     ]
 
 
-def _cause_groups(violations: Sequence[Violation]) -> list[dict[str, Any]]:
+def _cause_groups(violations: Sequence[Violation]) -> list[FindingGroup]:
     caused: dict[int, list[Violation]] = defaultdict(list)
     for violation, position in zip(
         violations, _indirect_causes(violations), strict=True
     ):
         if position is not None:
             caused[position].append(violation)
-    groups: list[dict[str, Any]] = []
+    groups: list[FindingGroup] = []
     for position, found in caused.items():
         cause = violations[position]
         reported = _direct_import(cause) or _Import(cause.code, "", "")
         key = f"{cause.code} {reported.importer} -> {reported.imported}"
-        group = _group("cause", key, [cause, *found])
-        group["cause"] = cause.finding_id
-        groups.append(group)
+        groups.append(FindingGroup.of("cause", key, [cause, *found]))
     return groups
 
 
@@ -107,74 +94,20 @@ def _indirect_causes(violations: Sequence[Violation]) -> list[int | None]:
             direct.setdefault(reported, position)
     causes: list[int | None] = []
     for violation in violations:
-        links = violation.import_chain if is_transitive(violation) else ()
+        links = violation.import_chain if violation.is_transitive else ()
         keys = (_Import(violation.code, link.importer, link.imported) for link in links)
         causes.append(next((direct[key] for key in keys if key in direct), None))
     return causes
 
 
-def _group(kind: str, key: str, found: list[Violation]) -> dict[str, Any]:
-    codes = {v.code for v in found}
-    group: dict[str, Any] = {
-        "kind": kind,
-        "key": key,
-        "count": len(found),
-        "rules": sorted(codes),
-        "violations": [v.finding_id for v in found],
-    }
-    if kind in ("facade", "edge", "cause"):
-        transitive = sum(is_transitive(v) for v in found)
-        group["direct"] = len(found) - transitive
-        group["transitive"] = transitive
-    if kind == "facade":
-        edges = {v.edge for v in found if v.edge}
-        group["edges"] = sorted(edges)
-    if kind == "cycle":
-        first = found[0]
-        group["witness"] = [link.to_json() for link in first.import_chain]
-        group["type_checking_only"] = bool(
-            first.expected and first.expected.get("type_checking_only")
-        )
-    if kind == "shared_helper":
-        expected = found[0].expected or {}
-        affected_tests = [
-            {
-                "test": (v.expected or {})["test"],
-                "call_line": (v.expected or {})["helper"]["call_line"],
-                "call_lines": (v.expected or {})["helper"]["call_lines"],
-                "violation": v.finding_id,
-            }
-            for v in found
-        ]
-        group.update(
-            operation=expected["operation"],
-            location={"path": found[0].path, **expected["operation_location"]},
-            helper={
-                "name": expected["helper"]["name"],
-                "definition_line": expected["helper"]["definition_line"],
-            },
-            repair=found[0].hint,
-            affected_tests=sorted(
-                affected_tests,
-                key=lambda test: (
-                    test["call_line"] or 0,
-                    test["test"],
-                    test["violation"],
-                ),
-            ),
-        )
-        group["violations"] = sorted(group["violations"])
-    return group
-
-
 def _facade(violation: Violation) -> str | None:
-    if not is_transitive(violation):
+    if not violation.is_transitive:
         return None
     return violation.import_chain[0].imported
 
 
 def _direct_import(violation: Violation) -> _Import | None:
-    if violation.code == _CYCLE or is_transitive(violation):
+    if violation.code == IMPORT_CYCLE or violation.is_transitive:
         return None
     if violation.import_chain:
         link = violation.import_chain[0]
@@ -185,13 +118,13 @@ def _direct_import(violation: Violation) -> _Import | None:
 
 
 def _edge(violation: Violation) -> str | None:
-    if violation.code == _CYCLE or not violation.edge:
+    if violation.code == IMPORT_CYCLE or not violation.edge:
         return None
     return f"{violation.code} {violation.edge}"
 
 
 def _cycle(violation: Violation) -> str | None:
-    return violation.edge if violation.code == _CYCLE and violation.edge else None
+    return violation.edge if violation.code == IMPORT_CYCLE and violation.edge else None
 
 
 def _test_move(violation: Violation) -> str | None:

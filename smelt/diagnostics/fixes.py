@@ -49,3 +49,33 @@ class Fix:
             "description": self.description,
             "edits": [edit.to_json() for edit in self.edits],
         }
+
+
+@dataclass(frozen=True, slots=True)
+class SkippedFix:
+    path: str | None
+    rule: str
+    line: int | None
+    reason: str
+
+    def to_json(self) -> dict[str, str | int | None]:
+        return {
+            "path": self.path,
+            "rule": self.rule,
+            "line": self.line,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class FixReport:
+    applied: int = 0
+    files: tuple[str, ...] = ()
+    skipped: tuple[SkippedFix, ...] = ()
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "applied": self.applied,
+            "files": sorted(self.files),
+            "skipped": [item.to_json() for item in dict.fromkeys(self.skipped)],
+        }

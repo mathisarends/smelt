@@ -9,6 +9,7 @@ from typing import Any, Self
 from .fixes import Fix  # noqa: TC001 - persistent JSON validation
 
 DOCS_BASE_URL = "https://github.com/mathisarends/smelt/blob/main/docs/rules"
+IMPORT_CYCLE = "architecture/import-cycle"
 
 
 class Severity(StrEnum):
@@ -69,13 +70,23 @@ class Violation:
     import_chain: tuple[ImportLink, ...] = ()
     feature: str | None = None
     layer: str | None = None
-    expected: Mapping[str, Any] | None = None
+    expected: Mapping[str, Any] | None = (
+        None  # smelt: ignore[typing/untyped-dict-field] -- Each rule owns the shape of its evidence, and the JSON report passes it through.
+    )
     hint: str | None = None
     edge: str | None = None
     docs_url: str | None = None
     category: Category | None = field(default=None, compare=False)
     member: str | None = None
     fix: Fix | None = field(default=None, compare=False)
+
+    @property
+    def is_transitive(self) -> bool:
+        return self.code != IMPORT_CYCLE and len(self.import_chain) > 1
+
+    @property
+    def usage_limited(self) -> bool:
+        return bool((self.expected or {}).get("usage_scope"))
 
     def with_severity(self, severity: Severity) -> Self:
         return replace(self, severity=severity)

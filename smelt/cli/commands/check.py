@@ -14,11 +14,11 @@ from smelt.cli.support import (
     load_project_config,
     use_color,
 )
+from smelt.diagnostics.render.coverage import render_ignore_usage
 from smelt.diagnostics.render.machine import render_github, render_json, render_sarif
 from smelt.diagnostics.render.rule_view import RuleBrief, render_rule_view
 from smelt.diagnostics.render.text import (
     render_concise,
-    render_ignore_usage,
     render_text,
 )
 from smelt.diagnostics.violation import Severity
@@ -109,7 +109,7 @@ def _check_loaded(
         outcome, fixes = apply_fixes(
             outcome, partial(run_check, loaded, options), unsafe=args.unsafe_fixes
         )
-        fixed = replace(outcome.report, fixes=fixes.to_json())
+        fixed = replace(outcome.report, fixes=fixes)
         outcome = replace(outcome, report=fixed)
         if args.format in (None, "text"):
             console.print(
@@ -119,7 +119,7 @@ def _check_loaded(
     if args.staged:
         report = replace(report, project=project_metadata(origin))
         if report.comparison is not None:
-            comparison = {**report.comparison, "index_hash": index_hash}
+            comparison = replace(report.comparison, index_hash=index_hash)
             report = replace(report, comparison=comparison)
         outcome = replace(outcome, report=report)
     files = outcome.context.__dict__.get("files") or FileIndex(
@@ -191,8 +191,8 @@ def _print_text(  # noqa: PLR0913 - one report, its sources and the CLI options
         console.print(render_ignore_usage(report.coverage), end="")
     if args.show_coverage and report.coverage:
         console.print("Coverage inventory:")
-        for entry in report.coverage.get("inventory", []):
-            console.print(f"  {entry['status']}: {entry['path']} — {entry['reason']}")
+        for entry in report.coverage.inventory:
+            console.print(f"  {entry.status}: {entry.path} — {entry.reason}")
 
 
 def _rule_brief(

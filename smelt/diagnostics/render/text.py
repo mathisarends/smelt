@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.diagnostics.fixes import Applicability
-from smelt.diagnostics.groups import collapse_indirect, group_findings, is_transitive
+from smelt.diagnostics.group_records import ImportCounts, SharedHelper
+from smelt.diagnostics.groups import collapse_indirect, group_findings
 from smelt.diagnostics.violation import Severity, Violation
 
 from .condense import condense_coverage, condense_import_order
+from .coverage import coverage_lines
 from .finding import render_finding
 from .style import (
     BOLD,
@@ -66,29 +68,6 @@ def render_concise(
         show_hints=show_hints,
         statistics=statistics,
     )
-
-
-def render_ignore_usage(coverage: Mapping[str, Any] | None) -> str:
-    entries = (coverage or {}).get("ignores")
-    if not entries:
-        return ""
-    lines = ["Ignored by policy:"]
-    for entry in entries:
-        scope = ", ".join([*entry["paths"], *entry["modules"]])
-        reason = f" — {entry['reason']}" if entry["reason"] else ""
-        lines.append(
-            f"  {entry['source']} {entry['key']}: {entry['ignored']} {entry['rule']}"
-            f" in {scope}{reason}"
-        )
-    if unjudged := (coverage or {}).get("unjudged_ignores"):
-        lines.append(
-            "Not checked for being unused, because workspace members are missing"
-            f" from the analysis: {', '.join(unjudged['entries'])}"
-        )
-        lines.extend(
-            f"  {member['path']}: {member['reason']}" for member in unjudged["members"]
-        )
-    return "\n".join(lines) + "\n"
 
 
 def fixable_summary(violations: Sequence[Violation]) -> list[str]:
@@ -157,39 +136,14 @@ def _render(
         lines.append(
             f"Scope: {', '.join(report.scope)} ({report.checked_files} analyzed source/test files)"
         )
-    if report.comparison and report.comparison.get("mode") == "staged":
+    if report.comparison and report.comparison.staged:
         lines.append("Scope: staged Git index; new findings since the compared commit.")
-    if not style.concise and any((v.expected or {}).get("usage_scope") for v in shown):
+    if not style.concise and any(v.usage_limited for v in shown):
         lines.append(
             "Usage limits: excluded files (including maintainer scripts), unselected "
             "packages and external/dynamic consumers were not assessed; review them before renaming."
         )
-    coverage = report.coverage or {}
-    attention = (
-        coverage.get("architecture_configured", True)
-        or coverage.get("mode") == "strict"
-    )
-    hide_complete = style.concise or style.compact
-    if (
-        "complete" in coverage
-        and attention
-        and not (hide_complete and coverage["complete"])
-    ):
-        counts = coverage.get("counts", {})
-        state = "complete" if coverage["complete"] else "incomplete"
-        label = (
-            "Workspace policy coverage"
-            if report.workspace_totals
-            else "Policy coverage"
-        )
-        lines.append(
-            f"{label}: {state} ({coverage.get('mode', 'configured')}); "
-            f"{counts.get('uncovered', 0)} uncovered, {counts.get('unclassified', 0)} unclassified sources"
-        )
-        lines.extend(
-            f"Coverage discovery: {error}"
-            for error in coverage.get("discovery_errors", [])
-        )
+    lines.extend(coverage_lines(report, style))
     lines.append(_summary(report, style, show_hints=show_hints))
     return "\n".join(lines) + "\n"
 
@@ -202,10 +156,10 @@ def _finding_blocks(
     caused: Mapping[str, int],
 ) -> tuple[list[str], dict[_Repair, int]]:
     groups = {
-        (finding, group["location"]["column"]): group
+        (finding, group.evidence.column): group
         for group in group_findings(shown)
-        if group["kind"] == "shared_helper"
-        for finding in group["violations"]
+        if isinstance(group.evidence, SharedHelper)
+        for finding in group.violations
     }
     displayed = [
         (violation, groups.get(_helper_key(violation)))
@@ -216,7 +170,8 @@ def _finding_blocks(
     rendered: set[str] = set()
     blocks: list[str] = []
     for violation, group in displayed:
-        if group is None:
+        helper = group.evidence if group is not None else None
+        if group is None or not isinstance(helper, SharedHelper):
             block = render_finding(
                 violation,
                 read_line,
@@ -227,26 +182,26 @@ def _finding_blocks(
             if count:
                 block += f"\n  +{plural(count, 'indirect finding')} through this import (--verbose lists them)"
             blocks.append(block)
-        elif group["key"] not in rendered:
-            rendered.add(group["key"])
+        elif group.key not in rendered:
+            rendered.add(group.key)
             common = replace(
                 violation,
                 expected=None,
-                message=f"{group['helper']['name']} has no recognized deadline for {group['operation']} ({group['count']} affected tests)",
+                message=f"{helper.name} has no recognized deadline for {helper.operation} ({group.count} affected tests)",
             )
             lines = [render_finding(common, read_line, style)]
             lines.extend(
-                f"  Affected: {violation.path}:{line} {test['test']} [{test['violation']}]"
-                for test in group["affected_tests"]
-                for line in test["call_lines"]
+                f"  Affected: {violation.path}:{line} {test.test} [{test.violation}]"
+                for test in helper.tests
+                for line in test.call_lines
             )
             blocks.append("\n".join(lines))
     return blocks, shared
 
 
-def _helper_key(violation: Violation) -> tuple[str, object]:
+def _helper_key(violation: Violation) -> tuple[str, int]:
     location = (violation.expected or {}).get("operation_location", {})
-    return violation.finding_id, location.get("column")
+    return violation.finding_id, location.get("column", 0)
 
 
 class _Repair(NamedTuple):
@@ -274,14 +229,18 @@ def _repeated_edges(violations: Sequence[Violation]) -> list[str]:
 
 
 def _facades(violations: Sequence[Violation]) -> list[str]:
-    groups = [g for g in group_findings(violations) if g["kind"] == "facade"]
+    groups = [
+        (group, group.evidence)
+        for group in group_findings(violations)
+        if isinstance(group.evidence, ImportCounts) and group.kind == "facade"
+    ]
     if not groups:
         return []
-    width = len(str(groups[0]["count"]))
+    width = len(str(groups[0][0].count))
     lines = ['Indirect findings by the module relaying them (JSON "groups"):']
     lines.extend(
-        f"  {g['count']:>{width}}x {g['key']} ({', '.join(g['edges'])})"
-        for g in groups[:_TOP_EDGES]
+        f"  {group.count:>{width}}x {group.key} ({', '.join(imports.edges or ())})"
+        for group, imports in groups[:_TOP_EDGES]
     )
     if len(groups) > _TOP_EDGES:
         lines.append(f"  … {len(groups) - _TOP_EDGES} more")
@@ -339,8 +298,8 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
     if (
         style.compact
         and report.coverage
-        and report.coverage.get("complete")
-        and report.coverage.get("mode") == "strict"
+        and report.coverage.complete
+        and report.coverage.strict
     ):
         tail.append(f"strict coverage complete{scope}")
     tail.extend(fixable_summary(report.violations))
@@ -356,7 +315,7 @@ def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
             parts.append(hint_text)
         return " · ".join([*parts, *tail])
     mark = style("✗", RED) if report.failed else style("!", YELLOW)
-    indirect = Counter(v.severity for v in report.violations if is_transitive(v))
+    indirect = Counter(v.severity for v in report.violations if v.is_transitive)
     counts: list[str] = []
     for severity, total, word in (
         (Severity.ERROR, errors, "error"),

@@ -10,7 +10,7 @@ from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.coverage_brief import PlannedPlacement
 from smelt.engine.targets import TargetError, resolve_target
-from tests.helpers import MEMBER_ARCHITECTURES, check, write_project
+from tests.helpers import MEMBER_ARCHITECTURES, check, coverage_of, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -695,8 +695,7 @@ class TestFeatureBriefing:
                 }
             ],
         }
-        assert outcome.report.coverage is not None
-        assert data["policy_hash"] == outcome.report.coverage["policy_hash"]
+        assert data["policy_hash"] == coverage_of(outcome.report)["policy_hash"]
 
 
 MIRRORED = {

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.engine.check import CheckOptions
-from tests.helpers import LAYERED_CONFIG, check, violations, write_project
+from tests.helpers import LAYERED_CONFIG, check, coverage_of, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -411,9 +411,9 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
     )
     report = check(root, ONLY_ARC001).report
     assert report.violations == ()
-    assert report.coverage is not None
     assert [
-        (item["line"], item["loader"]) for item in report.coverage["unresolved_imports"]
+        (item["line"], item["loader"])
+        for item in coverage_of(report)["unresolved_imports"]
     ] == [
         (2, "importlib.import_module"),
         (3, "importlib.import_module"),

@@ -73,7 +73,7 @@ def project_context(
     ctx.files = FileIndex.from_inventory(
         loaded.root, loaded.config, result.files, store=loaded.source
     )
-    ctx.coverage = CoverageIndex.from_report(result.analysis.coverage)
+    ctx.coverage = CoverageIndex.from_report(result.analysis.coverage.to_json())
     return ctx
 
 
