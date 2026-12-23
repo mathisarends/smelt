@@ -18,31 +18,44 @@ architecture:
   composition_root: [smelt.__main__]
 
   layer_root: smelt
-  default_third_party: allow
   layers:
     config:
-      third_party: {default: deny, allow: [pydantic, pydantic_core, yaml]}
+      third_party: {allow: [pydantic, pydantic_core, yaml]}
       may_depend_on: []
 
     model:
       may_depend_on: [config]
 
     analysis:
+      third_party: {allow: [packaging]}
       may_depend_on: [config, model]
 
     diagnostics:
+      third_party: {allow: [pydantic]}
       may_depend_on: [config]
 
     rules:
       may_depend_on: [analysis, config, diagnostics, model]
 
     engine:
+      third_party: {allow: [pydantic, ruamel, yaml]}
       may_depend_on: [analysis, config, diagnostics, model, rules]
 
     cli:
       may_depend_on: [analysis, config, diagnostics, engine, model, rules]
 
+  # Other layers may reach these packages through their owners, not import them.
   importers:
+    packaging:
+      only: [smelt.analysis.**]
+      indirect: allow
+    pydantic:
+      dependencies: [pydantic, pydantic_core]
+      only: [smelt.config.**, smelt.diagnostics.**, smelt.engine.**]
+      indirect: allow
+    yaml:
+      only: [smelt.config.**, smelt.engine.**]
+      indirect: allow
     ruamel.yaml:
       only:
         - smelt.engine.layer_migration
@@ -51,6 +64,7 @@ architecture:
         - smelt.engine.migration
         - smelt.engine.policy_document
         - smelt.engine.rules.renaming
+      indirect: allow
 
   import_graph:
     type_checking: include
