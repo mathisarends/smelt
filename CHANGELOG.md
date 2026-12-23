@@ -83,6 +83,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   `ignore` entry that hides nothing, also when the rest of the entry is in use. A
   dead path can hide future findings. An entry that hides nothing at all still
   gets one finding.
+- `typing/prefer-self-return` names an override in a project subclass whose
+  annotation would no longer fit, such as `-> Source` in `Remote(Source)`, and
+  offers no automatic fix there. Before, the fix made code invalid for a type
+  checker. The findings are unchanged.
 
 ## [0.33.0] - 2026-12-22
 

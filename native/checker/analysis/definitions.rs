@@ -340,6 +340,49 @@ impl<'a> Definitions<'a> {
         }
     }
 
+    /// The canonical names `annotation` consists of: its type, or each member of a union,
+    /// also behind a project alias. Type arguments do not count.
+    pub fn named_types(&self, module: usize, annotation: &Expr) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        self.collect_types(module, annotation, 0, &mut found);
+        found
+    }
+
+    fn collect_types(
+        &self,
+        module: usize,
+        annotation: &Expr,
+        depth: usize,
+        found: &mut BTreeSet<String>,
+    ) {
+        if depth > MAX_HOPS {
+            return;
+        }
+        match annotation {
+            Expr::StringLiteral(text) => {
+                if let Some(parsed) = parse_eval(text.value.to_str()) {
+                    self.collect_types(module, parsed.expr(), depth + 1, found);
+                }
+            }
+            Expr::BinOp(union) => {
+                self.collect_types(module, &union.left, depth + 1, found);
+                self.collect_types(module, &union.right, depth + 1, found);
+            }
+            Expr::Subscript(item) if self.is_one_of(module, annotation, &UNIONS) => {
+                for member in arguments(&item.slice) {
+                    self.collect_types(module, member, depth + 1, found);
+                }
+            }
+            _ => {
+                if let Some((owner, value)) = self.alias(module, annotation) {
+                    self.collect_types(owner, value, depth + 1, found);
+                } else {
+                    found.extend(self.qualified(module, annotation));
+                }
+            }
+        }
+    }
+
     /// The canonical name of the project class that `expression` names, also through an alias.
     fn project_class(&self, module: usize, expression: &Expr, depth: usize) -> Option<String> {
         if depth > MAX_HOPS {

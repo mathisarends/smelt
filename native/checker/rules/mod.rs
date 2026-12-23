@@ -425,7 +425,6 @@ pub fn check(
         "modeling/anonymous-tuple-record" => tuples::check(&input),
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
-        "typing/prefer-self-return" => self_returns::check(&input),
         "pydantic/prefer-copy-replace" => integrations::pydantic::copies::check(&input),
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),
