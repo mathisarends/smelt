@@ -18,10 +18,10 @@ The copies and the workflow need release 0.34.0 or newer.
 
    ```toml
    [dependency-groups]
-   dev = ["house-policy", "ruff", "smelt-cli==0.33.0"]
+   dev = ["house-policy", "ruff", "smelt-cli==0.34.0"]
 
    [tool.uv.sources]
-   house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.33.0", subdirectory = "policies" }
+   house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.34.0", subdirectory = "policies" }
    ```
 
 2. Run `uv run house-policy sync` in the directory of `pyproject.toml`. It writes
@@ -46,7 +46,7 @@ The copies and the workflow need release 0.34.0 or newer.
    # .github/workflows/ci.yml
    jobs:
      style:
-       uses: mathisarends/smelt/.github/workflows/style.yml@v0.33.0
+       uses: mathisarends/smelt/.github/workflows/style.yml@v0.34.0
    ```
 
    Outside GitHub, or beside other steps, run its commands directly:

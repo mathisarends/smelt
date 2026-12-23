@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-23
+
+See the [upgrade guide](docs/upgrading.md#upgrade-from-033-to-034). Entries
+marked **Compatibility** can change findings.
+
 - New opt-in rule [pydantic/prefer-copy-replace](docs/integrations/pydantic/prefer-copy-replace.md)
   reports `model.model_copy(update={"field": value})` in projects that require
   Python 3.13 or newer. `copy.replace(model, field=value)` makes the same copy,
@@ -2851,7 +2856,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/mathisarends/smelt/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/mathisarends/smelt/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/mathisarends/smelt/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/mathisarends/smelt/compare/v0.30.0...v0.31.0
