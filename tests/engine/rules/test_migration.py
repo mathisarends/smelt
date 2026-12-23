@@ -26,7 +26,7 @@ from tests.helpers import (
 
 
 def test_catalog_decision_covers_every_builtin_once() -> None:
-    document = Path(__file__).parents[2] / "docs/proposals/rule-catalog.md"
+    document = Path(__file__).parents[3] / "docs/proposals/rule-catalog.md"
     rows = re.findall(
         r"\| \[([A-Z]+\d+)\]\([^)]+\) \| .([^| ]+?). \| .([^| ]+?). \|",
         document.read_text(encoding="utf-8"),
