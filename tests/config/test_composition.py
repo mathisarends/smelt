@@ -40,8 +40,8 @@ def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
         "architecture/import-cycle": "error",
         "tests/unbounded-wait": "error",
     }
-    assert first.config.project.root_packages == ["first"]
-    assert second.config.project.root_packages == ["second"]
+    assert first.config.project.root_packages == ("first",)
+    assert second.config.project.root_packages == ("second",)
     assert first.config.strict_coverage
     assert not second.config.strict_coverage
     assert first.config.tests.duplicate_test_double_min_modules == 5
@@ -65,10 +65,10 @@ def test_nested_parent_paths_and_explicit_empty_lists_replace(tmp_path: Path) ->
     loaded = load_config(tmp_path / "smelt.yml")
 
     assert loaded.config.architecture.layers["domain"].path == "domain"
-    assert loaded.config.architecture.layers["domain"].may_depend_on == []
-    assert loaded.config.project.exclude == []
-    assert loaded.config.tests.quality_exclude == []
-    assert loaded.config.ignore == []
+    assert loaded.config.architecture.layers["domain"].may_depend_on == ()
+    assert loaded.config.project.exclude == ()
+    assert loaded.config.tests.quality_exclude == ()
+    assert loaded.config.ignore == ()
     assert len(loaded.inputs) == 3
     assert loaded.origins["architecture.layers.domain.may_depend_on"].endswith(
         "policy/team.yml"

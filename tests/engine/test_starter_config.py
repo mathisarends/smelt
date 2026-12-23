@@ -76,7 +76,7 @@ class TestRenderConfig:
         assert warnings == ()
         assert config.architecture.features is not None
         assert config.architecture.features.root == "shop.features"
-        assert config.architecture.cross_feature.allow == []
+        assert config.architecture.cross_feature.allow == ()
         assert config.tests.layout == "none"
 
     def test_cross_feature_example_names_real_features(self, tmp_path: Path) -> None:

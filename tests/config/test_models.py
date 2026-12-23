@@ -47,11 +47,11 @@ class TestProjectConfig:
             {"source_roots": ["src/", ".\\src", "libs/../app"]}
         )
 
-        assert project.source_roots == ["src", "app"]
+        assert project.source_roots == ("src", "app")
 
     def test_root_packages_are_top_level(self) -> None:
         with pytest.raises(ValidationError, match="must be a top-level package name"):
-            ProjectConfig(root_packages=["app.domain"])
+            ProjectConfig(root_packages=("app.domain",))
 
     def test_reasoned_and_plain_exclusions_select_the_same_way(self) -> None:
         project = ProjectConfig.model_validate(
@@ -104,9 +104,9 @@ class TestPackagePolicy:
             PackagePolicy.model_validate(option)
 
     def test_errors_allow_only_builtin_exceptions(self) -> None:
-        assert ErrorPolicy(allow=["TypeError"]).allow == ["TypeError"]
+        assert ErrorPolicy(allow=("TypeError",)).allow == ("TypeError",)
         with pytest.raises(ValidationError, match="must be builtin exception names"):
-            ErrorPolicy(allow=["TypeError", "print"])
+            ErrorPolicy(allow=("TypeError", "print"))
 
 
 class TestReasonedStyle:
@@ -153,14 +153,14 @@ class TestTestsConfig:
             _TestsConfig.model_validate({"skip_reason_pattern": "JIRA"})
 
     def test_quality_globs_are_normalized(self) -> None:
-        tests = _TestsConfig(quality_exclude=["tests\\e2e\\**", "./tests/e2e/**"])
+        tests = _TestsConfig(quality_exclude=("tests\\e2e\\**", "./tests/e2e/**"))
 
-        assert tests.quality_exclude == ["tests/e2e/**"]
+        assert tests.quality_exclude == ("tests/e2e/**",)
 
     @pytest.mark.parametrize("glob", ["", "/tests/**", "C:\\tests", "../tests/**"])
     def test_quality_globs_stay_inside_the_project(self, glob: str) -> None:
         with pytest.raises(ValidationError, match="nonempty project-relative paths"):
-            _TestsConfig(quality_exclude=[glob])
+            _TestsConfig(quality_exclude=(glob,))
 
 
 @pytest.mark.parametrize(

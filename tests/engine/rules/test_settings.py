@@ -1181,10 +1181,10 @@ def test_billing_example_activates_declared_policies_without_leaking_scoped_rule
     assert loaded.config.structure.imports is not None
     assert loaded.config.structure.imports.style == "absolute"
     assert loaded.config.structure.anonymous_dict_min_keys == 4
-    assert loaded.config.overrides["domain"].style.dataclass_options == [
+    assert loaded.config.overrides["domain"].style.dataclass_options == (
         "slots",
         "frozen",
-    ]
+    )
     assert {
         item.target_module
         for item in outcome.report.violations

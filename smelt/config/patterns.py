@@ -1,6 +1,6 @@
 import posixpath
 import re
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from functools import cache
 
 DOTTED_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$")
@@ -75,7 +75,7 @@ def document_glob(raw: str) -> str:
     return pattern
 
 
-def check_dotted(values: list[str]) -> list[str]:
+def check_dotted[T: Collection[str]](values: T) -> T:
     for value in values:
         if not DOTTED_NAME.match(value):
             msg = f'"{value}" is not a dotted module name'

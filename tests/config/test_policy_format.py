@@ -96,16 +96,16 @@ def test_defaults_only_fill_missing_placement_and_external_policy() -> None:
 
     assert not warnings
     layers = config.architecture.layers
-    assert layers["core"].modules == ["app.core"]
+    assert layers["core"].modules == ("app.core",)
     assert layers["core"].third_party.default == "deny"
-    assert layers["api"].modules == ["app.web", "other.views"]
+    assert layers["api"].modules == ("app.web", "other.views")
     assert layers["api"].third_party.default == "deny"
-    assert layers["api"].third_party.allow == ["fastapi"]
-    assert layers["api"].may_depend_on == []
+    assert layers["api"].third_party.allow == ("fastapi",)
+    assert layers["api"].may_depend_on == ()
     assert layers["db"].path == "storage"
-    assert layers["db"].modules == []
+    assert layers["db"].modules == ()
     assert layers["db"].third_party.default == "allow"
-    assert layers["db"].third_party.deny == ["fastapi"]
+    assert layers["db"].third_party.deny == ("fastapi",)
 
 
 def test_feature_paths_and_grouped_edges_keep_their_direction(tmp_path: Path) -> None:
@@ -132,7 +132,7 @@ architecture:
     architecture = load_config(tmp_path / "smelt.yml").config.architecture
 
     assert architecture.layers["application"].path == "application"
-    assert architecture.layers["application"].modules == ["app.platform"]
+    assert architecture.layers["application"].modules == ("app.platform",)
     assert architecture.cross_feature.labels() == [
         "orders.application -> catalog.domain",
         "orders.application -> billing.domain",
@@ -175,9 +175,9 @@ architecture:
         "app.skills",
     ]
     assert architecture.optional_entries("tests") == ["app.testing"]
-    assert config.project.model_dump()["exclude"] == [
-        {"path": "build/**", "reason": "Generated wheels."}
-    ]
+    assert config.project.model_dump()["exclude"] == (
+        {"path": "build/**", "reason": "Generated wheels."},
+    )
 
 
 def test_targets_resolve_each_setting_by_specificity_then_order(tmp_path: Path) -> None:

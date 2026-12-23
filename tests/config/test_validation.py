@@ -453,7 +453,7 @@ def test_test_quality_globs_are_canonical() -> None:
             },
         }
     )
-    assert config.tests.forbidden_mock_paths == ["tests/**/domain/**"]
+    assert config.tests.forbidden_mock_paths == ("tests/**/domain/**",)
 
 
 @pytest.mark.parametrize(

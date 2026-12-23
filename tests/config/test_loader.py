@@ -164,7 +164,7 @@ class TestParsing:
 
         domain = loaded.config.architecture.layers["domain"]
         assert domain.third_party.default == "deny"
-        assert domain.third_party.allow == ["pydantic"]
+        assert domain.third_party.allow == ("pydantic",)
         assert loaded.root == (FIXTURES / "gateway").resolve()
 
     def test_version_is_required(self) -> None:
@@ -257,7 +257,7 @@ class TestRootPackages:
             root=tmp_path,
         )
 
-        assert config.project.root_packages == ["space"]
+        assert config.project.root_packages == ("space",)
 
     def test_flat_layout_keeps_undeclared_namespaces_out(self, tmp_path: Path) -> None:
         write_project(
@@ -267,7 +267,7 @@ class TestRootPackages:
 
         config, _ = parse_config({"version": 3, "project": {}}, root=tmp_path)
 
-        assert config.project.root_packages == ["app"]
+        assert config.project.root_packages == ("app",)
 
     def test_discovered_from_source_roots(self, tmp_path: Path) -> None:
         write_project(
@@ -285,14 +285,14 @@ class TestRootPackages:
 
         config, _ = parse_config(raw, root=tmp_path)
 
-        assert config.project.root_packages == ["backend", "agent"]
+        assert config.project.root_packages == ("backend", "agent")
 
     def test_explicit_root_packages_win(self, tmp_path: Path) -> None:
         write_project(tmp_path, {"app/__init__.py": "", "other/__init__.py": ""})
 
         config, _ = parse_config(MINIMAL, root=tmp_path)
 
-        assert config.project.root_packages == ["app"]
+        assert config.project.root_packages == ("app",)
 
     def test_error_when_nothing_is_found(self, tmp_path: Path) -> None:
         with pytest.raises(ConfigError, match="no packages found under source_roots"):
@@ -310,7 +310,7 @@ class TestThirdPartyPolicy:
         config, _ = parse_config(raw)
 
         policy = config.architecture.layers["domain"].third_party
-        assert (policy.default, policy.allow, policy.deny) == ("deny", [], [])
+        assert (policy.default, policy.allow, policy.deny) == ("deny", (), ())
 
     def test_default_is_allow(self) -> None:
         config, _ = parse_config(

@@ -12,6 +12,7 @@ from .member_compilation import compile_members
 from .source import SourceStore
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from .models import SmeltConfig
@@ -203,15 +204,15 @@ def expand_workspace(
     packages = _member_packages(
         root, members, sources, selected=project.root_packages, store=store
     )
-    root_packages = project.root_packages or list(
+    root_packages = project.root_packages or tuple(
         dict.fromkeys(name for names in packages.values() for name in names)
     )
     expanded = config.model_copy(
         update={
             "project": project.model_copy(
                 update={
-                    "source_roots": sources,
-                    "test_roots": tests,
+                    "source_roots": tuple(sources),
+                    "test_roots": tuple(tests),
                     "root_packages": root_packages,
                 }
             )
@@ -284,7 +285,7 @@ def _declares_project(root: Path, *, store: SourceStore) -> bool:
 
 
 def _default_root(
-    root: Path, base: str, *, selected: list[str], store: SourceStore
+    root: Path, base: str, *, selected: Sequence[str], store: SourceStore
 ) -> str:
     src = posixpath.join(base, "src") if base else "src"
     if packages_in(root / src, store=store) or (
@@ -295,7 +296,7 @@ def _default_root(
 
 
 def _existing(
-    root: Path, bases: list[str], roots: list[str], *, store: SourceStore
+    root: Path, bases: list[str], roots: Sequence[str], *, store: SourceStore
 ) -> list[str]:
     joined = (
         posixpath.normpath(posixpath.join(base, entry))
@@ -310,7 +311,7 @@ def _member_packages(
     members: list[str],
     sources: list[str],
     *,
-    selected: list[str],
+    selected: Sequence[str],
     store: SourceStore,
 ) -> dict[str, list[str]]:
     owners: dict[str, str] = {}
@@ -357,7 +358,7 @@ def _member_packages(
 
 
 def _package_directories(
-    source: Path, selected: list[str], *, store: SourceStore
+    source: Path, selected: Sequence[str], *, store: SourceStore
 ) -> list[Path]:
     if selected:
         return [source / name for name in selected if store.is_dir(source / name)]

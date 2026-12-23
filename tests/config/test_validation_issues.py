@@ -26,6 +26,27 @@ def _issues(
     ]
 
 
+@pytest.mark.parametrize(
+    ("raw", "path", "message"),
+    [
+        (
+            {"architecture": {"wiring": "app.main"}},
+            "architecture.wiring",
+            "Input should be a valid list",
+        ),
+        (
+            {"architecture": {"layers": ["core"]}},
+            "architecture.layers",
+            "Input should be a valid dictionary",
+        ),
+    ],
+)
+def test_a_wrong_collection_is_named_as_in_yaml(
+    raw: Mapping[str, object], path: str, message: str
+) -> None:
+    assert _issues(raw) == [(path, message)]
+
+
 class TestUnknownKeys:
     def test_a_misspelled_key_suggests_the_known_one(self) -> None:
         assert _issues({"project": {"root_package": ["app"]}}) == [

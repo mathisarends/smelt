@@ -111,7 +111,7 @@ class TestInitCommand:
         assert code == 0
         assert err == ""
         config = load_config(tmp_path / "smelt.yml").config
-        assert config.project.root_packages == ["app", "client"]
+        assert config.project.root_packages == ("app", "client")
         assert config.architecture.layers == {}
         architecture = config.members["backend"].architecture
         assert architecture is not None
@@ -297,7 +297,7 @@ class TestInitCommand:
         assert out.startswith("Wrote service/smelt.yml\n")
         assert "every command" not in out
         loaded = load_config(tmp_path / "service" / "smelt.yml")
-        assert loaded.config.project.root_packages == ["shop"]
+        assert loaded.config.project.root_packages == ("shop",)
         assert not (tmp_path / "smelt.yml").exists()
 
     @pytest.mark.parametrize("filename", ["smelt.yml", "smelt.yaml"])

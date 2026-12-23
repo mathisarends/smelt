@@ -148,8 +148,8 @@ def test_migrate_preserves_layer_bindings_with_yaml_merges(tmp_path: Path) -> No
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
     architecture = load_config(path).config.architecture
-    assert architecture.layers["domain"].modules == ["app.http"]
-    assert architecture.layers["api"].modules == []
+    assert architecture.layers["domain"].modules == ("app.http",)
+    assert architecture.layers["api"].modules == ()
 
 
 def test_migrate_preserves_layer_bindings_across_extends(tmp_path: Path) -> None:
@@ -238,7 +238,7 @@ def test_migrate_keeps_workspace_layer_assignments_with_their_owner(
         name: member.architecture.layers["domain"].modules
         for name, member in config.members.items()
         if member.architecture is not None
-    } == {"packages/core": ["core.model"], "services/api": ["api.http"]}
+    } == {"packages/core": ("core.model",), "services/api": ("api.http",)}
 
 
 @pytest.mark.parametrize(
