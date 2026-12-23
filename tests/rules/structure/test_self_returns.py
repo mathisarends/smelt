@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import subprocess
-import sys
 import textwrap
 from typing import TYPE_CHECKING
 
@@ -9,7 +7,13 @@ import pytest
 
 from smelt.engine.check import CheckOptions
 from smelt.engine.fixes import apply_fixes
-from tests.helpers import check, codes_at, violations, write_project
+from tests.helpers import (
+    assert_imports_sorted,
+    check,
+    codes_at,
+    violations,
+    write_project,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,18 +44,6 @@ def _method(root: Path, method: str, *, header: str = "class Order:") -> Path:
 def _fixed(root: Path) -> str:
     apply_fixes(check(root, _SELECTED), lambda: check(root, _SELECTED), unsafe=True)
     return (root / "app/order.py").read_text(encoding="utf-8")
-
-
-def _assert_sorted(root: Path) -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "--isolated", "--select", "I001", "."],
-        cwd=root / "app",
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize(
@@ -288,10 +280,10 @@ def test_an_import_that_ruff_accepts_stays_sorted(
 ) -> None:
     body = "\n\nclass Order:\n    def named(self) -> {}:\n        return self\n"
     root = _project(tmp_path, imports + body.format("Order"))
-    _assert_sorted(root)
+    assert_imports_sorted(root / "app")
 
     assert _fixed(root) == extended + body.format("Self")
-    _assert_sorted(root)
+    assert_imports_sorted(root / "app")
 
 
 @pytest.mark.parametrize(
@@ -356,7 +348,7 @@ def test_several_methods_share_one_import(tmp_path: Path) -> None:
     root = _project(tmp_path, source)
 
     assert _fixed(root) == (
-        "from typing import Self\n\n" + source.replace("-> Order", "-> Self")
+        "from typing import Self\n\n\n" + source.replace("-> Order", "-> Self")
     )
 
 
@@ -509,3 +501,32 @@ def test_a_class_with_an_unrelated_base_of_the_same_name_is_no_override(
     [finding] = violations(root, _SELECTED)
 
     assert finding.fix is not None
+
+
+@pytest.mark.parametrize(
+    ("imports", "extended"),
+    [
+        (
+            "import abc\nfrom uuid import UUID\n\nfrom pydantic import BaseModel\n",
+            "import abc\nfrom typing import Self\nfrom uuid import UUID\n\n"
+            "from pydantic import BaseModel\n",
+        ),
+        (
+            "import abc\n\nfrom .base import Base\n",
+            "import abc\nfrom typing import Self\n\nfrom .base import Base\n",
+        ),
+        (
+            "from .base import Base\n",
+            "from typing import Self\n\nfrom .base import Base\n",
+        ),
+    ],
+)
+def test_a_new_import_statement_stays_sorted(
+    tmp_path: Path, imports: str, extended: str
+) -> None:
+    body = "\n\nclass Order:\n    def named(self) -> {}:\n        return self\n"
+    root = _project(tmp_path, imports + body.format("Order"))
+    assert_imports_sorted(root / "app")
+
+    assert _fixed(root) == extended + body.format("Self")
+    assert_imports_sorted(root / "app")

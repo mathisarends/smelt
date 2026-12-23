@@ -13,6 +13,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `pydantic/prefer-copy-replace` stays quiet when a method returns the copy as
   `Self`. ty and mypy give `copy.replace(self, ...)` the type of the class and
   reject it as `Self`, so the fix broke code that type checked before.
+- A fix that adds an import line puts it in Ruff's default order when the import
+  block has that order, so `I001` stays quiet: `import copy` goes above
+  `import logging`, and into a section of its own above `from pydantic import
+  BaseModel`. This covers `import copy`, `from typing import Self`
+  and `from __future__ import annotations`. Imports in another order still get
+  the line at the end.
+- The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
+  dictionary had one field per line, in the layout of `ruff format`.
 
 ## [0.34.0] - 2026-12-23
 
