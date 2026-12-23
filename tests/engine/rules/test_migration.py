@@ -9,7 +9,7 @@ import pytest
 
 from smelt.config import load_config
 from smelt.diagnostics.legacy_codes import V2_NAMES
-from smelt.engine.rule_migration import RuleReview, review_rules
+from smelt.engine.rules.migration import RuleReview, review_rules
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     migration_catalog,

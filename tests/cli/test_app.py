@@ -12,7 +12,7 @@ import yaml
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
-from smelt.engine.rule_selection import active_rules
+from smelt.engine.rules.selection import active_rules
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (
     FIXTURES,

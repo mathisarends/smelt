@@ -6,8 +6,8 @@ from smelt.config import ConfigError
 from smelt.config.loader import LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
-from smelt.engine.rule_selection import active_rules
-from smelt.engine.rule_settings import RuleSettings, RuleStatus
+from smelt.engine.rules.selection import active_rules
+from smelt.engine.rules.settings import RuleSettings, RuleStatus
 from smelt.rules.base import Rule
 from smelt.rules.registry import build_rule_set
 

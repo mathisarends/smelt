@@ -1,4 +1,4 @@
-//! Rule activation and severity as `smelt.engine.rule_settings.RuleSettings`
+//! Rule activation and severity as `smelt.engine.rules.settings.RuleSettings`
 //! resolves them, for the root, workspace members and package contracts.
 //!
 //! Every configuration the Python settings would reject returns `Err(())`, so

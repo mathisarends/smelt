@@ -19,11 +19,11 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
-class LayerModuleMigration:
+class MigrateLayerModules:
     def __init__(self) -> None:
         self._inherited: dict[str, list[str]] = {}
 
-    def migrate(
+    def __call__(
         self, text: str, effective: Mapping[str, object], *, final: bool
     ) -> Migration:
         raw = effective.get("architecture")

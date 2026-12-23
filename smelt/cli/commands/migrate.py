@@ -17,7 +17,7 @@ from smelt.config.schema import update_schema_url
 from smelt.config.source import SourceStore
 from smelt.config.workspace import debt_scopes
 from smelt.diagnostics.debt import Debt, outdated_violations
-from smelt.engine.layer_migration import LayerModuleMigration
+from smelt.engine.layer_migration import MigrateLayerModules
 from smelt.engine.migration import (
     RuleEnablement,
     enable_rules,
@@ -25,9 +25,9 @@ from smelt.engine.migration import (
     project_limit_rules,
 )
 from smelt.engine.policy_document import Migration
-from smelt.engine.rule_migration import review_rules
-from smelt.engine.rule_renaming import rename_rules
-from smelt.engine.rule_settings import RuleSettings
+from smelt.engine.rules.migration import review_rules
+from smelt.engine.rules.renaming import rename_rules
+from smelt.engine.rules.settings import RuleSettings
 from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
     from smelt.cli.support import Console
     from smelt.config.loader import LoadedConfig
-    from smelt.engine.rule_migration import RuleReview
+    from smelt.engine.rules.migration import RuleReview
 
 
 _REVIEW_VERSION = 2
@@ -254,12 +254,16 @@ def _migrate_files(path: Path, *, review: bool = False) -> dict[Path, _File]:
     inherited_rules: frozenset[str] = frozenset()
     disk = SourceStore()
     original = _preview(files, disk)
-    project_layers = LayerModuleMigration()
+    migrate_project_layers = MigrateLayerModules()
     for source, file in files.items():
-        layers = project_layers if source in inputs.project else LayerModuleMigration()
+        migrate_layers = (
+            migrate_project_layers
+            if source in inputs.project
+            else MigrateLayerModules()
+        )
         try:
             file.apply(
-                layers.migrate(
+                migrate_layers(
                     file.before,
                     raw_config(source, store=original),
                     final=source not in bases,

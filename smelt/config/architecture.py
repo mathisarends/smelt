@@ -82,6 +82,9 @@ class ThirdPartyPolicy(FrozenInputModel):
         return self
 
 
+type LayerName = str
+
+
 class LayerConfig(FrozenInputModel):
     path: str | None = Field(
         default=None,
@@ -363,6 +366,15 @@ class PackageBoundary(PackageTarget):
         description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
+    def declares_policy(self) -> bool:
+        return bool(
+            self.required
+            or self.public is not None
+            or self.min_imports_to_bundle is not None
+            or self.min_importers_to_export is not None
+            or self.public_symbols
+        )
+
     @field_validator("required")
     @classmethod
     def _required_modules(cls, values: list[str]) -> list[str]:
@@ -482,7 +494,7 @@ class ArchitectureConfig(FrozenInputModel):
         default_factory=list,
         description="Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
     )
-    layers: dict[str, LayerConfig] = Field(
+    layers: dict[LayerName, LayerConfig] = Field(
         default_factory=dict, description="The layers and what each may import."
     )
     cross_feature: CrossFeatureConfig = Field(

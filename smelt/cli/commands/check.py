@@ -25,7 +25,7 @@ from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions, run_check
 from smelt.engine.fixes import apply_fixes, fix_diff
 from smelt.engine.paths import project_metadata, relative_scope
-from smelt.engine.rule_settings import RuleSettings, rule_usage
+from smelt.engine.rules.settings import RuleSettings, rule_usage
 from smelt.engine.staged import staged_project
 
 if TYPE_CHECKING:

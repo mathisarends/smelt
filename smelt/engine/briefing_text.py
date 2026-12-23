@@ -197,16 +197,18 @@ def _describes_package_api(contract: dict[str, Any]) -> bool:
 
 
 def _policy_value(key: str, value: object) -> str:
-    if key == "module_import_exemptions" and isinstance(value, list):
-        return ", ".join(str(item) for item in value) or "none"
-    if key == "errors" and isinstance(value, dict):
-        return _error_policy(value)
-    if isinstance(value, list):
-        return ", ".join(f"{item}=True" for item in value) or "none"
-    if isinstance(value, dict):
-        pairs = (f"{outside} -> {project}" for outside, project in value.items())
-        return ", ".join(pairs) or "none"
-    return str(value)
+    match value:
+        case list() if key == "module_import_exemptions":
+            return ", ".join(str(item) for item in value) or "none"
+        case list():
+            return ", ".join(f"{item}=True" for item in value) or "none"
+        case dict() if key == "errors":
+            return _error_policy(value)
+        case dict():
+            pairs = (f"{outside} -> {project}" for outside, project in value.items())
+            return ", ".join(pairs) or "none"
+        case _:
+            return str(value)
 
 
 def _error_policy(policy: dict[str, Any]) -> str:

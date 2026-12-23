@@ -163,8 +163,10 @@ def _requirements(project: dict[str, Any], path: str) -> list[str] | None:
 
 
 def _source_entries(value: object) -> list[dict[str, Any]]:
-    if isinstance(value, dict):
-        return [value]
-    if isinstance(value, list):
-        return [entry for entry in value if isinstance(entry, dict)]
-    return []
+    match value:
+        case dict():
+            return [value]
+        case list():
+            return [entry for entry in value if isinstance(entry, dict)]
+        case _:
+            return []

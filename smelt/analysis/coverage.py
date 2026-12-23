@@ -118,12 +118,12 @@ class CoverageIndex:
 
 
 def is_governed(info: ModuleInfo | None, *, layers_declared: bool = True) -> bool:
+    if info is None:
+        return False
+    governed_by_feature = info.feature is not None and not layers_declared
     return bool(
-        info
-        and (
-            info.layer
-            or (info.feature is not None and not layers_declared)
-            or info.wiring
-            or info.kind in (ModuleKind.SHARED, ModuleKind.COMPOSITION_ROOT)
-        )
+        info.layer
+        or governed_by_feature
+        or info.wiring
+        or info.kind in (ModuleKind.SHARED, ModuleKind.COMPOSITION_ROOT)
     )

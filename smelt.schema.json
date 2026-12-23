@@ -47,6 +47,9 @@
             "$ref": "#/$defs/LayerConfig"
           },
           "description": "The layers and what each may import.",
+          "propertyNames": {
+            "$ref": "#/$defs/LayerName"
+          },
           "title": "Layers",
           "type": "object"
         },
@@ -505,6 +508,9 @@
       },
       "title": "LayerConfig",
       "type": "object"
+    },
+    "LayerName": {
+      "type": "string"
     },
     "MemberBoundaryConfig": {
       "additionalProperties": false,
@@ -4118,6 +4124,9 @@
             "$ref": "#/$defs/LayerConfigV4"
           },
           "description": "The layers and what each may import.",
+          "propertyNames": {
+            "$ref": "#/$defs/LayerName"
+          },
           "title": "Layers",
           "type": "object"
         },

@@ -12,7 +12,7 @@ from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.violation import Severity
 from smelt.engine.briefing import build_briefing
 from smelt.engine.check import CheckOptions, snippet_reader
-from smelt.engine.rule_settings import (
+from smelt.engine.rules.settings import (
     RuleSettings,
     RuleStatus,
     RuleUsage,

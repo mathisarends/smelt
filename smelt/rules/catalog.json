@@ -1115,7 +1115,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.integrations.fastapi_canon.contract_in_router:FastapiCanonContractInRouter",
+    "target": "smelt.rules.integrations.fastapi_canon.router_contracts:FastapiCanonContractInRouter",
     "code": "fastapi-canon/contract-in-router",
     "name": "fastapi-canon/contract-in-router",
     "category": "fastapi-canon",
@@ -1381,7 +1381,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.inline_dict_lookup:InlineDictLookup",
+    "target": "smelt.rules.structure.dict_lookups:InlineDictLookup",
     "code": "idioms/inline-dict-lookup",
     "name": "idioms/inline-dict-lookup",
     "category": "idioms",
@@ -2193,7 +2193,7 @@
     "activation": null
   },
   {
-    "target": "smelt.rules.structure.duplicate_class_names:DuplicateClassName",
+    "target": "smelt.rules.structure.duplicate_classes:DuplicateClassName",
     "code": "modeling/duplicate-class-name",
     "name": "modeling/duplicate-class-name",
     "category": "modeling",

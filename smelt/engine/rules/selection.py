@@ -9,7 +9,7 @@ from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
 from smelt.diagnostics.violation import Severity, docs_url
 from smelt.rules.renames import retired_hint
 
-from .rule_settings import RuleSettings
+from .settings import RuleSettings
 
 if TYPE_CHECKING:
     from smelt.config.loader import LoadedConfig
