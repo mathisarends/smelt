@@ -4,7 +4,7 @@ import posixpath
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Literal, NamedTuple, Self
 
 from pydantic import (
     ConfigDict,
@@ -774,19 +774,30 @@ class StructureConfig(_ProjectStyle, RuleLimits):
     canonical_exports: Mapping[str, str] = Field(default_factory=dict)
 
 
+class RuleParameter(NamedTuple):
+    rule: str
+    field: str
+
+
+DICT_KEYS_PARAMETER = RuleParameter("modeling/anonymous-dict-return", "min_keys")
 TEST_PARAMETERS = {
-    "expected_values": ("tests/parameter-dependent-branch", "expected_values"),
-    "max_string_length": ("tests/missing-case-id", "max_string_length"),
-    "skip_reason_pattern": ("tests/missing-skip-reason", "reason_pattern"),
-    "duplicate_test_double_min_modules": ("tests/duplicate-test-double", "min_modules"),
-    "repeated_cleanup": ("tests/inline-cleanup", "repeated_cleanup"),
-    "polling_loops": ("tests/unbounded-wait", "polling_loops"),
-    "exception_loops": ("tests/independent-case-loop", "exception_loops"),
+    "expected_values": RuleParameter(
+        "tests/parameter-dependent-branch", "expected_values"
+    ),
+    "max_string_length": RuleParameter("tests/missing-case-id", "max_string_length"),
+    "skip_reason_pattern": RuleParameter("tests/missing-skip-reason", "reason_pattern"),
+    "duplicate_test_double_min_modules": RuleParameter(
+        "tests/duplicate-test-double", "min_modules"
+    ),
+    "repeated_cleanup": RuleParameter("tests/inline-cleanup", "repeated_cleanup"),
+    "polling_loops": RuleParameter("tests/unbounded-wait", "polling_loops"),
+    "exception_loops": RuleParameter("tests/independent-case-loop", "exception_loops"),
 }
 
 
-RULE_PARAMETERS = {field: rule for rule, field in TEST_PARAMETERS.values()} | {
-    "min_keys": "modeling/anonymous-dict-return"
+RULE_PARAMETERS = {
+    parameter.field: parameter.rule
+    for parameter in (*TEST_PARAMETERS.values(), DICT_KEYS_PARAMETER)
 }
 
 
@@ -801,9 +812,11 @@ class TestsConfig(FrozenInputModel):
     @classmethod
     def _reject_rule_options(cls, raw: object) -> object:
         if isinstance(raw, dict):
-            for key, name in TEST_PARAMETERS.items():
+            for key, parameter in TEST_PARAMETERS.items():
                 if key in raw:
-                    raise ValueError(f"move tests.{key} to rules.{name[0]}.{name[1]}")
+                    raise ValueError(
+                        f"move tests.{key} to rules.{parameter.rule}.{parameter.field}"
+                    )
         return raw
 
     repeated_cleanup: RepeatedCleanup | None = Field(

@@ -2,48 +2,43 @@ from __future__ import annotations
 
 import posixpath
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
     from smelt.diagnostics.violation import Severity, Violation
 
 
+_COVERAGE_MESSAGES = {
+    "architecture/uncovered-source": "source files have incomplete policy coverage",
+    "architecture/unclassified-module": "modules have no architecture classification",
+}
+
+
+class _CoverageGroup(NamedTuple):
+    code: str
+    severity: Severity
+    hint: str | None
+
+
 def condense_coverage(violations: list[Violation]) -> list[Violation]:
-    groups: dict[tuple[str, Severity, str | None], list[Violation]] = {}
+    groups: dict[_CoverageGroup, list[Violation]] = {}
     for violation in violations:
-        if (
-            violation.code
-            in ("architecture/unclassified-module", "architecture/uncovered-source")
-            and violation.path
-        ):
-            groups.setdefault(
-                (violation.code, violation.severity, violation.hint), []
-            ).append(violation)
+        if violation.code in _COVERAGE_MESSAGES and violation.path:
+            groups.setdefault(_coverage_group(violation), []).append(violation)
     result: list[Violation] = []
     for violation in violations:
-        if (
-            violation.code
-            not in ("architecture/unclassified-module", "architecture/uncovered-source")
-            or not violation.path
-        ):
+        group = groups.get(_coverage_group(violation), [])
+        if len(group) <= 1 or not violation.path:
             result.append(violation)
-            continue
-        group = groups[(violation.code, violation.severity, violation.hint)]
-        if violation is not group[0]:
-            continue
-        if len(group) > 1:
-            paths = [v.path for v in group if v.path]
-            directory = posixpath.commonpath(paths)
+        elif violation is group[0]:
+            paths = [member.path for member in group if member.path]
+            message = f"{len(group)} {_COVERAGE_MESSAGES[violation.code]}"
             grouped = replace(
                 violation,
-                path=directory,
-                message=f"{len(group)} source files have incomplete policy coverage; --format json lists individual paths"
-                if violation.code == "architecture/uncovered-source"
-                else f"{len(group)} modules have no architecture classification; --format json lists individual paths",
+                path=posixpath.commonpath(paths),
+                message=f"{message}; --format json lists individual paths",
             )
             result.append(grouped)
-        else:
-            result.append(violation)
     return result
 
 
@@ -74,3 +69,7 @@ def condense_import_order(violations: list[Violation]) -> list[Violation]:
                 )
             )
     return result
+
+
+def _coverage_group(violation: Violation) -> _CoverageGroup:
+    return _CoverageGroup(violation.code, violation.severity, violation.hint)

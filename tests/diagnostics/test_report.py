@@ -46,9 +46,9 @@ def test_findings_at_the_threshold_fail_the_check(report: Report, status: str) -
 def test_the_summary_counts_configuration_diagnostics_with_the_findings() -> None:
     summary = _report(
         Severity.ERROR, Severity.WARNING, diagnostics=(Severity.WARNING,)
-    ).summary_json()
+    ).summary
 
-    assert (summary["errors"], summary["warnings"], summary["hints"]) == (1, 2, 0)
+    assert (summary.errors, summary.warnings, summary.hints) == (1, 2, 0)
 
 
 @pytest.mark.parametrize(

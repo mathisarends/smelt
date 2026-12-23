@@ -122,6 +122,11 @@ class LayerConfig(FrozenInputModel):
         return self
 
 
+class LayerPair(NamedTuple):
+    source: str
+    target: str
+
+
 class FeatureLayerEdge(NamedTuple):
     source_feature: str
     source_layer: str
@@ -173,14 +178,14 @@ class CrossFeatureConfig(FrozenInputModel):
                 raise ValueError(msg)
         return values
 
-    def pairs(self) -> frozenset[tuple[str, str]]:
-        result: set[tuple[str, str]] = set()
+    def pairs(self) -> frozenset[LayerPair]:
+        result: set[LayerPair] = set()
         for value in self.allow:
             if not isinstance(value, str):
                 continue
             match = _LAYER_PAIR.match(value)
             if match:
-                result.add((match.group(1), match.group(2)))
+                result.add(LayerPair(match.group(1), match.group(2)))
         return frozenset(result)
 
     def allows(
@@ -191,7 +196,7 @@ class CrossFeatureConfig(FrozenInputModel):
         *,
         target_layer: str,
     ) -> bool:
-        if (source_layer, target_layer) in self.pairs():
+        if LayerPair(source_layer, target_layer) in self.pairs():
             return True
         edge = FeatureLayerEdge(
             source_feature, source_layer, target_feature, target_layer

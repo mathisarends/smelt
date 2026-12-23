@@ -110,5 +110,3 @@ rules:
   complexity/excess-comprehension-steps: {severity: hint, max: 2}
   complexity/excess-module-imports: {severity: error, max: 18}
   meta/uncovered-package-facade: hint
-  modeling/anonymous-dict-return: hint
-  modeling/anonymous-tuple-record: hint

@@ -16,6 +16,11 @@ if TYPE_CHECKING:
     from .architecture import ArchitectureConfig, LayerBinding, LayerConfig, LayerName
 
 
+class _NamedModule(NamedTuple):
+    location: str
+    module: str
+
+
 class SemanticIssues(NamedTuple):
     errors: list[ConfigIssue]
     warnings: list[ConfigIssue]
@@ -212,22 +217,25 @@ class _Validator:
 
     def _module_sets(self) -> None:
         arch = self.architecture
-        named: list[tuple[str, str]] = [
-            (f"{self.location}.{key}[{index}]", module)
+        named = [
+            _NamedModule(f"{self.location}.{key}[{index}]", module)
             for key in ("shared", "composition_root")
             for index, module in enumerate(getattr(arch, key))
         ]
         bindings = arch.module_bindings()
         named.extend(
-            (f"{self.location}.{binding.key}", binding.prefix) for binding in bindings
+            _NamedModule(f"{self.location}.{binding.key}", binding.prefix)
+            for binding in bindings
         )
         if arch.features and arch.features.root:
-            named.append((f"{self.location}.features.root", arch.features.root))
+            named.append(
+                _NamedModule(f"{self.location}.features.root", arch.features.root)
+            )
         if arch.features and arch.features.pattern:
             prefix = arch.features.pattern.rsplit(".", 1)[0]
-            named.append((f"{self.location}.features.pattern", prefix))
+            named.append(_NamedModule(f"{self.location}.features.pattern", prefix))
         named.extend(
-            (f"{self.location}.wiring[{index}]", pattern)
+            _NamedModule(f"{self.location}.wiring[{index}]", pattern)
             for index, pattern in enumerate(arch.wiring)
         )
         for path, module in named:

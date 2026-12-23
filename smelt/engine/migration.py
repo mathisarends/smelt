@@ -8,7 +8,13 @@ from ruamel.yaml.comments import CommentedMap
 
 from smelt.config.architecture import PackageBoundary
 from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.config.models import LIMIT_RULES, TEST_PARAMETERS, UNCOVERED_SOURCE
+from smelt.config.models import (
+    DICT_KEYS_PARAMETER,
+    LIMIT_RULES,
+    TEST_PARAMETERS,
+    UNCOVERED_SOURCE,
+    RuleParameter,
+)
 from smelt.rules.registry import build_rule_set
 from smelt.rules.renames import (
     removal_reason,
@@ -175,20 +181,20 @@ def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) ->
             style,
             "anonymous_dict_min_keys",
             root,
-            destination=("modeling/anonymous-dict-return", "min_keys"),
+            destination=DICT_KEYS_PARAMETER,
         )
         if not style:
             del root["style"]
     _nest_overrides(root)
     tests = root.get("tests")
     if isinstance(tests, CommentedMap):
-        for option, (name, field) in TEST_PARAMETERS.items():
+        for option, parameter in TEST_PARAMETERS.items():
             _parameter(
                 tests,
                 option,
                 root,
-                destination=(name, field),
-                passive=not review and field != "repeated_cleanup",
+                destination=parameter,
+                passive=not review and option != "repeated_cleanup",
             )
         if not tests:
             del root["tests"]
@@ -222,7 +228,7 @@ def _nest_overrides(root: CommentedMap) -> None:
                 entry,
                 "anonymous_dict_min_keys",
                 entry,
-                destination=("modeling/anonymous-dict-return", "min_keys"),
+                destination=DICT_KEYS_PARAMETER,
             )
             for key in list(entry):
                 if key not in {"match", "rules", "style"}:
@@ -234,7 +240,7 @@ def _parameter(
     key: str,
     owner: CommentedMap,
     *,
-    destination: tuple[str, str],
+    destination: RuleParameter,
     passive: bool = False,
 ) -> None:
     if key not in source:
