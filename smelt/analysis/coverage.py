@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, Self
 
@@ -95,26 +94,6 @@ class CoverageIndex:
 
     def for_path(self, path: str) -> CoverageEntry | None:
         return next((entry for entry in self.entries if entry.path == path), None)
-
-    def summary(self) -> dict[str, Any]:
-        counts = Counter(entry.status for entry in self.entries)
-        return {
-            "complete": self.complete,
-            "counts": {
-                status: counts[status]
-                for status in (
-                    "governed",
-                    "facade",
-                    "unclassified",
-                    "uncovered",
-                    "excluded",
-                    "test_support",
-                )
-            },
-            "scan_roots": list(self.scan_roots),
-            "unexplained_exclusions": list(self.unexplained_exclusions),
-            "discovery_errors": list(self.discovery_errors),
-        }
 
 
 def is_governed(info: ModuleInfo | None, *, layers_declared: bool = True) -> bool:

@@ -81,9 +81,9 @@ def test_closest_allow_override_wins(tmp_path: Path) -> None:
         },
     )
     assert violations(root, OPTIONS) == []
-    policy = check(root, OPTIONS).context.contracts.dispatch_brief("app.compat.events")
+    policy = check(root, OPTIONS).context.contracts.type_dispatch("app.compat.events")
     assert policy is not None
-    assert policy["style"] == "allow"
+    assert policy.policy.style == "allow"
 
 
 def test_suppression_and_severity_overrides_are_supported(tmp_path: Path) -> None:

@@ -10,8 +10,10 @@ from .targets import TargetKind
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
+    from smelt.analysis.contracts import ContractBrief
 
     from .briefing import Briefing
+    from .policy_briefs import PolicyOrigin, RuleActivation
 
 
 def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
@@ -36,23 +38,12 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
             subsequent_indent="        ",
         )
     )
-    coverage = briefing.coverage
     if (assignment := briefing.layer_assignment) is not None:
         lines.append(
-            f"Layer assignment: {assignment['source']} {assignment['key']} "
-            f"(matches {assignment['prefix']})"
+            f"Layer assignment: {assignment.source} {assignment.key} "
+            f"(matches {assignment.prefix})"
         )
-    lines.append(
-        textwrap.fill(
-            f"Coverage: {coverage.get('mode', 'configured')}; "
-            + (
-                f"{coverage['status']}. {coverage.get('reason', '')}"
-                if "status" in coverage
-                else f"{'complete' if coverage.get('complete') else 'incomplete'} policy assignment for {coverage.get('files', 0)} source files."
-            ),
-            width=88,
-        )
-    )
+    lines.append(textwrap.fill(f"Coverage: {briefing.coverage.summary()}", width=88))
     lines.append(
         "Imports: direct and transitive dependencies checked (layers, features, shared, composition roots, third-party)"
         if briefing.transitive
@@ -93,107 +84,100 @@ def _contract_lines(briefing: Briefing) -> list[str]:
         for symbol, export in sorted(briefing.canonical_exports.items())
     )
     if briefing.type_dispatch_policy:
-        policy = briefing.type_dispatch_policy
+        policy = briefing.type_dispatch_policy.policy
         lines.append(
-            f"Type dispatch: {policy['style']} from {policy['min_branches']} branches {_source_label(briefing.style['type_dispatch'])}"
+            f"Type dispatch: {policy.style} from {policy.min_branches} branches {_source_label(briefing.style['type_dispatch'].origin)}"
         )
-    if briefing.test_policy:
-        tests = briefing.test_policy
-        if (
-            tests.get("forbidden_mock_paths")
-            or tests.get("max_patches_per_test") is not None
-        ):
-            lines.append(
-                f"Test quality: path/patch policies; mocks forbidden in {tests['forbidden_mock_paths']}; maximum patches {tests['max_patches_per_test']}; excluded {tests['quality_exclude']}"
-            )
+    tests = briefing.test_policy
+    if tests.forbidden_mock_paths or briefing.max_patches_per_test is not None:
+        lines.append(
+            f"Test quality: path/patch policies; mocks forbidden in {list(tests.forbidden_mock_paths)}; maximum patches {briefing.max_patches_per_test}; excluded {list(tests.quality_exclude)}"
+        )
     if briefing.ordering_policy:
-        policy = briefing.ordering_policy
+        ordering = briefing.ordering_policy.policy
         lines.append(
-            f"Definition ordering options {_source_label(briefing.style['ordering'])}; module: {', '.join(policy['module'])}; class: {', '.join(policy['class'])}"
+            f"Definition ordering options {_source_label(briefing.style['ordering'].origin)}; module: {', '.join(ordering.module)}; class: {', '.join(ordering.class_order)}"
         )
-    minimum = briefing.python_target.get("minimum")
-    if minimum:
-        lines.append(f"Minimum Python: {minimum} ({briefing.python_target['source']})")
+    if (target := briefing.python_target).minimum:
+        lines.append(f"Minimum Python: {target.minimum} ({target.source})")
     for contract in briefing.contracts:
-        if not _describes_package_api(contract):
-            continue
-        required = ", ".join(contract["required"]) or "none"
-        public = contract["public"]
-        entry_points = (
-            "unrestricted"
-            if public is None
-            else ", ".join(public) or "none (private package)"
-        )
-        lines.append(f"Package API {contract['name']} ({contract['package']}):")
-        lines.append(f"  Required: {required}")
-        lines.append(f"  Public: {entry_points}")
-        if contract["target_public"] is not None:
-            visibility = "public" if contract["target_public"] else "private"
-            lines.append(
-                f"  Target: {visibility} to callers outside {contract['package']}"
-            )
-        missing = sorted(set(contract["missing"] + contract["missing_public"]))
-        if missing:
-            lines.append(f"  Missing: {', '.join(missing)}")
-        if "min_imports_to_bundle" in contract:
-            lines.append(
-                f"  Bundling hint: from {contract['min_imports_to_bundle']} distinct modules per outside caller"
-            )
-        if "min_importers_to_export" in contract:
-            lines.append(
-                f"  Export hint: from {contract['min_importers_to_export']} outside importers per name; count tests: {contract['count_tests']}"
-            )
-        lines.extend(
-            f"  Public by design: {', '.join(entry['names'])}; reason: {entry['reason']}"
-            for entry in contract.get("public_symbols", ())
-        )
+        lines.extend(_package_api(contract))
     lines.extend(
-        f"Style {name}: {_policy_value(name, entry['value'])} {_source_label(entry)}"
-        for name, entry in briefing.style.items()
+        f"Style {name}: {_policy_value(name, option.value)} {_source_label(option.origin)}"
+        for name, option in briefing.style.items()
         if name not in {"imports", "ordering", "type_dispatch"}
     )
 
     if briefing.import_style:
-        style = briefing.import_style
+        style = briefing.import_style.policy
         lines.append(
-            f"Import style: {style['style']}, maximum relative level {style['max_relative_level']} {_source_label(briefing.style['imports'])}"
+            f"Import style: {style.style}, maximum relative level {style.max_relative_level} {_source_label(briefing.style['imports'].origin)}"
         )
+    return lines
+
+
+def _package_api(brief: ContractBrief) -> list[str]:
+    contract = brief.contract
+    spec = contract.spec
+    if not (
+        spec.required
+        or contract.public is not None
+        or spec.min_imports_to_bundle is not None
+        or spec.min_importers_to_export is not None
+        or spec.public_symbols
+    ):
+        return []
+    entry_points = (
+        "unrestricted"
+        if contract.public is None
+        else ", ".join(contract.public) or "none (private package)"
+    )
+    lines = [
+        f"Package API {contract.name} ({contract.package}):",
+        f"  Required: {', '.join(brief.required) or 'none'}",
+        f"  Public: {entry_points}",
+    ]
+    if brief.target_public is not None:
+        visibility = "public" if brief.target_public else "private"
+        lines.append(f"  Target: {visibility} to callers outside {contract.package}")
+    missing = {*brief.missing, *brief.missing_public}
+    if missing:
+        lines.append(f"  Missing: {', '.join(sorted(missing))}")
+    if spec.min_imports_to_bundle is not None:
+        lines.append(
+            f"  Bundling hint: from {spec.min_imports_to_bundle} distinct modules per outside caller"
+        )
+    if spec.min_importers_to_export is not None:
+        lines.append(
+            f"  Export hint: from {spec.min_importers_to_export} outside importers per name; count tests: {spec.count_tests}"
+        )
+    for entry in spec.public_symbols:
+        names = ", ".join(f"{contract.package}.{name}" for name in entry.names)
+        lines.append(f"  Public by design: {names}; reason: {entry.reason}")
     return lines
 
 
 def _rule_lines(briefing: Briefing) -> list[str]:
     return [
-        f"Rule: {name}: {detail['severity']} {_source_label(detail)}".rstrip()
+        f"Rule: {name}: {detail.severity} {_activation_label(detail.activation)}".rstrip()
         for name, detail in briefing.rule_details.items()
-        if (detail["severity"] != "off" or detail.get("reason"))
+        if (detail.severity != "off" or detail.reason)
         and (
             briefing.target.kind in (TargetKind.PROJECT, TargetKind.TEST)
-            or (detail["scope"] != "test" and detail["family"] != Category.META)
+            or (detail.scope != "test" and detail.family is not Category.META)
         )
     ]
 
 
-def _source_label(entry: dict[str, Any]) -> str:
-    source = entry.get("source")
-    key = entry.get("key")
-    reason = entry.get("reason")
-    description = entry.get("description")
-    origin = ""
-    if source:
-        origin = f"({source}: {key})"
-    elif description:
-        origin = f"({description})"
-    return f"{origin}; reason: {reason}" if reason else origin
+def _activation_label(activation: RuleActivation) -> str:
+    if activation.origin is not None:
+        return _source_label(activation.origin)
+    return f"({activation.description})" if activation.description else ""
 
 
-def _describes_package_api(contract: dict[str, Any]) -> bool:
-    return bool(
-        contract["required"]
-        or contract["public"] is not None
-        or "min_imports_to_bundle" in contract
-        or "min_importers_to_export" in contract
-        or "public_symbols" in contract
-    )
+def _source_label(origin: PolicyOrigin) -> str:
+    label = f"({origin.source}: {origin.key})"
+    return f"{label}; reason: {origin.reason}" if origin.reason else label
 
 
 def _policy_value(key: str, value: object) -> str:

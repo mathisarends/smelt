@@ -68,22 +68,6 @@ class TestCoverageIndex:
         assert index.gaps == ()
         assert not index.complete
 
-    def test_summary_counts_every_status(self) -> None:
-        summary = _index(
-            _entry("app/a.py", "governed"),
-            _entry("app/b.py", "governed"),
-            _entry("tool.py", "uncovered"),
-        ).summary()
-
-        assert summary["counts"] == {
-            "governed": 2,
-            "facade": 0,
-            "unclassified": 0,
-            "uncovered": 1,
-            "excluded": 0,
-            "test_support": 0,
-        }
-
 
 class TestIsGoverned:
     @pytest.mark.parametrize(

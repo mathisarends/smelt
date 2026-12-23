@@ -40,7 +40,7 @@ def test_contracts_follow_arbitrary_packages_and_namespace_portions(
 
     described = ctx.contracts.describe("acme.records")
 
-    assert described == [
+    assert [brief.to_json() for brief in described] == [
         {
             "name": "library",
             "package": "acme",
@@ -73,13 +73,15 @@ def test_overlapping_contracts_remain_visible_in_context(tmp_path: Path) -> None
     )
     ctx = AnalysisContext(tmp_path, load_config(tmp_path / "smelt.yml").config)
 
-    assert {entry["name"] for entry in ctx.contracts.describe("lib.api.impl")} == {
+    assert {
+        brief.contract.name for brief in ctx.contracts.describe("lib.api.impl")
+    } == {
         "nested",
         "whole",
     }
-    assert {entry["name"] for entry in ctx.contracts.describe("lib.unrelated")} == {
-        "whole"
-    }
+    assert {
+        brief.contract.name for brief in ctx.contracts.describe("lib.unrelated")
+    } == {"whole"}
     assert ctx.contracts.describe("other") == []
 
 
@@ -122,4 +124,4 @@ def test_policy_for_prefers_the_closest_contract_then_structure(
         True,
     )
     assert contracts.policy_for("app.core", "dataclass_options") is None
-    assert [entry["name"] for entry in contracts.describe("app.core")] == []
+    assert contracts.describe("app.core") == []

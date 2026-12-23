@@ -7,6 +7,9 @@ import pytest
 from smelt.analysis.context import AnalysisContext
 from smelt.config import load_config
 from smelt.engine.policy_briefs import (
+    PolicyOrigin,
+    RuleDetail,
+    StyleOption,
     layer_assignment,
     policy_source,
     rule_brief,
@@ -59,12 +62,9 @@ class TestStyleBrief:
 
         brief = style_brief(ctx, "app.a", loaded)
 
-        assert brief["max_positional_parameters"] == {
-            "value": 3,
-            "key": f"rules.{POSITIONAL}.max",
-            "source": "smelt.yml",
-            "reason": None,
-        }
+        assert brief["max_positional_parameters"] == StyleOption(
+            3, PolicyOrigin(f"rules.{POSITIONAL}.max", "smelt.yml")
+        )
 
     def test_an_override_names_its_key_and_reason(
         self, project: tuple[AnalysisContext, LoadedConfig]
@@ -73,12 +73,14 @@ class TestStyleBrief:
 
         brief = style_brief(ctx, "app.api.h", loaded)
 
-        assert brief["max_positional_parameters"] == {
-            "value": 2,
-            "key": f"overrides.api.rules.{POSITIONAL}.max",
-            "source": "smelt.yml",
-            "reason": "Handlers take named input.",
-        }
+        assert brief["max_positional_parameters"] == StyleOption(
+            2,
+            PolicyOrigin(
+                f"overrides.api.rules.{POSITIONAL}.max",
+                "smelt.yml",
+                "Handlers take named input.",
+            ),
+        )
 
     def test_a_style_option_names_its_key(
         self, project: tuple[AnalysisContext, LoadedConfig]
@@ -87,13 +89,13 @@ class TestStyleBrief:
 
         brief = style_brief(ctx, "app.a", loaded)
 
-        assert brief["private_modules"]["key"] == "style.private_modules"
+        assert brief["private_modules"].origin.key == "style.private_modules"
 
 
 class TestRuleBrief:
     def _brief(
         self, project: tuple[AnalysisContext, LoadedConfig]
-    ) -> tuple[dict[str, str], dict[str, dict[str, object]]]:
+    ) -> tuple[dict[str, str], dict[str, RuleDetail]]:
         ctx, loaded = project
         style = style_brief(ctx, "app.a", loaded)
         return rule_brief(ctx, loaded, module="app.a", path="app/a.py", style=style)
@@ -104,7 +106,7 @@ class TestRuleBrief:
         severities, details = self._brief(project)
 
         assert severities[POSITIONAL] == "warning"
-        assert details[POSITIONAL] == {
+        assert details[POSITIONAL].to_json() == {
             "severity": "warning",
             "scope": "source",
             "family": "complexity",
@@ -119,18 +121,17 @@ class TestRuleBrief:
     ) -> None:
         _, details = self._brief(project)
 
-        entry = details["layout/module-name-convention"]
-        assert (entry["activation"], entry["key"]) == (
-            "policy",
-            "style.private_modules",
-        )
+        activation = details["layout/module-name-convention"].activation
+        assert activation.mode == "policy"
+        assert activation.origin is not None
+        assert activation.origin.key == "style.private_modules"
 
     def test_baseline_rules_say_so(
         self, project: tuple[AnalysisContext, LoadedConfig]
     ) -> None:
         _, details = self._brief(project)
 
-        assert details["meta/unused-suppression"]["activation"] == "baseline"
+        assert details["meta/unused-suppression"].activation.mode == "baseline"
 
     def test_rules_that_stay_off_have_no_details(
         self, project: tuple[AnalysisContext, LoadedConfig]

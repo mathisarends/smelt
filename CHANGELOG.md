@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt context --format json` gives every rule that a declared policy enables a
+  `reason`, which is `null` when the policy names none. Rules enabled by a
+  feature such as `architecture.layers` left the key out.
 - New opt-in rule [typing/prefer-type-statement](docs/rules/typing/prefer-type-statement.md)
   reports type aliases such as `Pixel = Annotated[int, Field(ge=0)]` in projects
   that require Python 3.12 or newer. Declare them as `type Pixel = ...`.

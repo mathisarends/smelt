@@ -146,14 +146,11 @@ def test_closest_allow_override_wins(tmp_path: Path) -> None:
     )
     outcome = check(root, OPTIONS)
     assert outcome.report.violations == ()
-    assert (
-        next(
-            contract
-            for contract in outcome.context.contracts.describe("app.compat.service")
-            if contract["package"] == "app.compat"
-        )["rules"]["idioms/bundled-instance-assignment"]
-        == "off"
-    )
+    described = {
+        brief.contract.package: brief.to_json()["rules"]
+        for brief in outcome.context.contracts.describe("app.compat.service")
+    }
+    assert described["app.compat"]["idioms/bundled-instance-assignment"] == "off"
 
 
 def test_inline_suppression_is_respected(tmp_path: Path) -> None:

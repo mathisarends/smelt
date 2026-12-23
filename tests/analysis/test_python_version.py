@@ -34,7 +34,7 @@ def test_validated_lower_bounds(
         tmp_path, {"pyproject.toml": f'[project]\nrequires-python = "{spec}"\n'}
     )
 
-    target = ctx.python_targets.for_path(tmp_path / "app/main.py")
+    target = ctx.resolve_python_target(tmp_path / "app/main.py")
 
     assert target.minimum == minimum
     assert target.source == "pyproject.toml"
@@ -55,7 +55,7 @@ def test_unknown_does_not_infer_running_interpreter_or_pin(tmp_path: Path) -> No
     ctx = _context(tmp_path)
     write_project(tmp_path, {".python-version": "3.14\n"})
 
-    assert ctx.python_targets.for_path(tmp_path / "app/main.py").minimum is None
+    assert ctx.resolve_python_target(tmp_path / "app/main.py").minimum is None
 
 
 def test_explicit_minimum_overrides_metadata(tmp_path: Path) -> None:
@@ -64,7 +64,7 @@ def test_explicit_minimum_overrides_metadata(tmp_path: Path) -> None:
         tmp_path, {"pyproject.toml": '[project]\nrequires-python = ">=3.14"\n'}
     )
 
-    target = ctx.python_targets.for_path(tmp_path / "app/main.py")
+    target = ctx.resolve_python_target(tmp_path / "app/main.py")
 
     assert target.minimum == (3, 13)
     assert target.source == "project.python_version"
@@ -80,14 +80,14 @@ def test_nearest_project_owns_runtime_target(tmp_path: Path, root_first: bool) -
             "member/pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
         },
     )
-    initial_minimum = ctx.python_targets.for_path().minimum if root_first else None
+    initial_minimum = ctx.resolve_python_target().minimum if root_first else None
 
-    target = ctx.python_targets.for_path(tmp_path / "member/src/client/api.py")
+    target = ctx.resolve_python_target(tmp_path / "member/src/client/api.py")
 
     assert initial_minimum == ((3, 14) if root_first else None)
     assert target.minimum == (3, 12)
     assert target.source == "member/pyproject.toml"
-    assert ctx.python_targets.for_path().minimum == (3, 14)
+    assert ctx.resolve_python_target().minimum == (3, 14)
 
 
 @pytest.mark.parametrize(
@@ -110,7 +110,7 @@ def test_uncertain_member_does_not_inherit_root_minimum(
         },
     )
 
-    target = ctx.python_targets.for_path(tmp_path / "member/code.py")
+    target = ctx.resolve_python_target(tmp_path / "member/code.py")
 
     assert target.minimum is None
     assert target.uncertainty is not None
@@ -130,9 +130,7 @@ def test_external_source_root_uses_its_own_metadata(tmp_path: Path) -> None:
         tmp_path / "policy", load_config(tmp_path / "policy/smelt.yml").config
     )
 
-    target = ctx.python_targets.for_path(
-        tmp_path / "policy/../member/src/app/planned.py"
-    )
+    target = ctx.resolve_python_target(tmp_path / "policy/../member/src/app/planned.py")
 
     assert target.minimum == (3, 12)
 
@@ -147,4 +145,4 @@ def test_tool_only_metadata_does_not_hide_project_minimum(tmp_path: Path) -> Non
         },
     )
 
-    assert ctx.python_targets.for_path(tmp_path / "app/main.py").minimum == (3, 14)
+    assert ctx.resolve_python_target(tmp_path / "app/main.py").minimum == (3, 14)

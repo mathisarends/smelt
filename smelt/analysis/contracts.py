@@ -8,7 +8,13 @@ from smelt.config.patterns import module_matches
 from smelt.model import is_within
 
 if TYPE_CHECKING:
-    from smelt.config.models import StructureConfig
+    from smelt.config.input_model import FrozenInputModel
+    from smelt.config.models import (
+        ImportStyleConfig,
+        OrderingConfig,
+        StructureConfig,
+        TypeDispatchConfig,
+    )
 
     from .files import FileIndex
 
@@ -93,6 +99,130 @@ class ResolvedContract:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class OptionBrief:
+    contract: str
+    package: str | None
+    policy: str
+
+    def to_json(self) -> dict[str, str | None]:
+        return {
+            "contract": self.contract,
+            "package": self.package,
+            "policy": self.policy,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyBrief[PolicyT: FrozenInputModel]:
+    contract: str
+    package: str | None
+    policy: PolicyT
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "contract": self.contract,
+            "package": self.package,
+            **self.policy.model_dump(mode="json", by_alias=True),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ContractBrief:
+    contract: ResolvedContract
+    missing: tuple[str, ...]
+    missing_public: tuple[str, ...]
+    module: str | None = None
+
+    @property
+    def required(self) -> tuple[str, ...]:
+        return tuple(
+            self.contract.qualify(entry) for entry in self.contract.spec.required
+        )
+
+    @property
+    def target_public(self) -> bool | None:
+        if (
+            not self.module
+            or not is_within(self.module, self.contract.package)
+            or self.contract.public is None
+        ):
+            return None
+        return self.contract.exposes(self.module)
+
+    def to_json(self) -> dict[str, Any]:
+        contract = self.contract
+        spec = contract.spec
+        description: dict[str, Any] = {
+            "name": contract.name,
+            "package": contract.package,
+            "match": spec.match,
+            "rules": spec.model_dump(mode="json", include={"rules"})["rules"],
+            "required": list(self.required),
+            "missing": list(self.missing),
+            "public": list(contract.public) if contract.public is not None else None,
+            "missing_public": list(self.missing_public),
+        }
+        if spec.test_access != "public":
+            description["test_access"] = spec.test_access
+        if spec.public_symbols:
+            description["public_symbols"] = [
+                {
+                    "names": [f"{contract.package}.{name}" for name in entry.names],
+                    "reason": entry.reason,
+                }
+                for entry in spec.public_symbols
+            ]
+        if spec.type_dispatch:
+            description["type_dispatch"] = spec.type_dispatch.model_dump(mode="json")
+        if spec.errors:
+            description["errors"] = spec.errors.model_dump(mode="json")
+        if spec.navigation:
+            description["navigation"] = spec.navigation.model_dump(mode="json")
+        if spec.ordering:
+            description["ordering"] = spec.ordering.model_dump(
+                mode="json", by_alias=True
+            )
+        description["target_public"] = self.target_public
+        if spec.imports:
+            description["imports"] = spec.imports.model_dump(mode="json")
+        if spec.min_imports_to_bundle is not None:
+            description["min_imports_to_bundle"] = spec.min_imports_to_bundle
+        if spec.min_importers_to_export is not None:
+            description["min_importers_to_export"] = spec.min_importers_to_export
+            description["count_tests"] = spec.count_tests
+        for key in (
+            "module_docstrings",
+            "discriminator_name",
+            "module_logger_name",
+            "comments",
+            "docstrings",
+            "docstring_readers",
+            "attribute_docstring_readers",
+            "future_annotations",
+            "reexports",
+            "private_modules",
+            "public_attribute_boundary",
+            "private_attribute_boundary",
+            "max_positional_parameters",
+            "max_module_imports",
+            "max_module_name_parts",
+            "module_import_exemptions",
+            "max_boolean_terms",
+            "max_boolean_nesting",
+            "max_comprehension_loops",
+            "max_constructor_decisions",
+            "max_private_definitions",
+            "str_enum_values",
+            "dataclass_options",
+            "bases",
+            "third_party_reexports",
+        ):
+            if (value := getattr(spec, key)) is not None:
+                description[key] = list(value) if isinstance(value, tuple) else value
+        return description
+
+
 class ContractIndex:
     def __init__(self, files: FileIndex) -> None:
         self.files = files
@@ -105,61 +235,47 @@ class ContractIndex:
         )
         self.project = _project_policy(files.config.structure)
 
-    def header_brief(self, module: str | None) -> dict[str, Any]:
-        policies: dict[str, Any] = {}
+    def option_briefs(
+        self, module: str | None, options: tuple[PolicyOption, ...]
+    ) -> dict[str, OptionBrief]:
         if module is None:
-            return policies
-        for key in ("module_docstrings", "future_annotations"):
-            contract = self.policy_for(module, key)
-            if contract is not None:
-                policies[key] = {
-                    "contract": contract.name,
-                    "package": contract.package or None,
-                    "policy": getattr(contract.spec, key),
-                }
-        return policies
-
-    def naming_brief(self, module: str | None) -> dict[str, Any]:
-        contract = self.policy_for(module, "private_modules") if module else None
-        if contract is None:
             return {}
-        return {
-            "private_modules": {
-                "contract": contract.name,
-                "package": contract.package or None,
-                "policy": contract.spec.private_modules,
-            }
-        }
+        briefs: dict[str, OptionBrief] = {}
+        for option in options:
+            contract = self.policy_for(module, option)
+            if contract is not None:
+                briefs[option] = OptionBrief(
+                    contract.name,
+                    contract.package or None,
+                    getattr(contract.spec, option),
+                )
+        return briefs
 
-    def style_brief(self, module: str | None) -> dict[str, Any] | None:
+    def import_style(self, module: str | None) -> PolicyBrief[ImportStyleConfig] | None:
         contract = self.policy_for(module, "imports") if module else None
         if contract is None or contract.spec.imports is None:
             return None
-        return {
-            "contract": contract.name,
-            "package": contract.package or None,
-            **contract.spec.imports.model_dump(mode="json"),
-        }
+        return PolicyBrief(
+            contract.name, contract.package or None, contract.spec.imports
+        )
 
-    def ordering_brief(self, module: str | None) -> dict[str, Any] | None:
+    def ordering(self, module: str | None) -> PolicyBrief[OrderingConfig] | None:
         contract = self.policy_for(module, "ordering") if module else None
         if contract is None or contract.spec.ordering is None:
             return None
-        return {
-            "contract": contract.name,
-            "package": contract.package or None,
-            **contract.spec.ordering.model_dump(mode="json", by_alias=True),
-        }
+        return PolicyBrief(
+            contract.name, contract.package or None, contract.spec.ordering
+        )
 
-    def dispatch_brief(self, module: str | None) -> dict[str, Any] | None:
+    def type_dispatch(
+        self, module: str | None
+    ) -> PolicyBrief[TypeDispatchConfig] | None:
         contract = self.policy_for(module, "type_dispatch") if module else None
         if contract is None or contract.spec.type_dispatch is None:
             return None
-        return {
-            "contract": contract.name,
-            "package": contract.package or None,
-            **contract.spec.type_dispatch.model_dump(mode="json"),
-        }
+        return PolicyBrief(
+            contract.name, contract.package or None, contract.spec.type_dispatch
+        )
 
     def policy_for(
         self,
@@ -184,9 +300,9 @@ class ContractIndex:
             return self.project
         return closest
 
-    def describe(self, module: str | None = None) -> list[dict[str, Any]]:
+    def describe(self, module: str | None = None) -> list[ContractBrief]:
         return [
-            describe_contract(
+            ContractBrief(
                 contract,
                 missing=self._missing(contract),
                 missing_public=self._missing_public(contract),
@@ -198,101 +314,19 @@ class ContractIndex:
             or is_within(contract.package, module)
         ]
 
-    def _missing(self, contract: ResolvedContract) -> list[str]:
-        return [
+    def _missing(self, contract: ResolvedContract) -> tuple[str, ...]:
+        return tuple(
             contract.qualify(entry)
             for entry in contract.spec.required
             if contract.qualify(entry) not in self._known
-        ]
+        )
 
-    def _missing_public(self, contract: ResolvedContract) -> list[str]:
-        return [
+    def _missing_public(self, contract: ResolvedContract) -> tuple[str, ...]:
+        return tuple(
             pattern
             for pattern in contract.public or ()
             if not any(module_matches(pattern, module) for module in self._known)
-        ]
-
-
-def describe_contract(
-    contract: ResolvedContract,
-    *,
-    missing: list[str],
-    missing_public: list[str],
-    module: str | None = None,
-) -> dict[str, Any]:
-    spec = contract.spec
-    description: dict[str, Any] = {
-        "name": contract.name,
-        "package": contract.package,
-        "match": spec.match,
-        "rules": spec.model_dump(mode="json", include={"rules"})["rules"],
-        "required": [contract.qualify(entry) for entry in spec.required],
-        "missing": missing,
-        "public": list(contract.public) if contract.public is not None else None,
-        "missing_public": missing_public,
-    }
-    if spec.test_access != "public":
-        description["test_access"] = spec.test_access
-    if spec.public_symbols:
-        description["public_symbols"] = [
-            {
-                "names": [f"{contract.package}.{name}" for name in entry.names],
-                "reason": entry.reason,
-            }
-            for entry in spec.public_symbols
-        ]
-    if spec.type_dispatch:
-        description["type_dispatch"] = spec.type_dispatch.model_dump(mode="json")
-    if spec.errors:
-        description["errors"] = spec.errors.model_dump(mode="json")
-    if spec.navigation:
-        description["navigation"] = spec.navigation.model_dump(mode="json")
-    if spec.ordering:
-        description["ordering"] = spec.ordering.model_dump(mode="json", by_alias=True)
-    description["target_public"] = (
-        contract.exposes(module)
-        if module
-        and is_within(module, contract.package)
-        and contract.public is not None
-        else None
-    )
-    if spec.imports:
-        description["imports"] = spec.imports.model_dump(mode="json")
-    if spec.min_imports_to_bundle is not None:
-        description["min_imports_to_bundle"] = spec.min_imports_to_bundle
-    if spec.min_importers_to_export is not None:
-        description["min_importers_to_export"] = spec.min_importers_to_export
-        description["count_tests"] = spec.count_tests
-    for key in (
-        "module_docstrings",
-        "discriminator_name",
-        "module_logger_name",
-        "comments",
-        "docstrings",
-        "docstring_readers",
-        "attribute_docstring_readers",
-        "future_annotations",
-        "reexports",
-        "private_modules",
-        "public_attribute_boundary",
-        "private_attribute_boundary",
-        "max_positional_parameters",
-        "max_module_imports",
-        "max_module_name_parts",
-        "module_import_exemptions",
-        "max_boolean_terms",
-        "max_boolean_nesting",
-        "max_comprehension_loops",
-        "max_constructor_decisions",
-        "max_private_definitions",
-        "str_enum_values",
-        "dataclass_options",
-        "bases",
-        "third_party_reexports",
-    ):
-        if (value := getattr(spec, key)) is not None:
-            description[key] = list(value) if isinstance(value, tuple) else value
-    return description
+        )
 
 
 def _project_policy(structure: StructureConfig) -> ResolvedContract:
