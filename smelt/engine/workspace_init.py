@@ -9,8 +9,7 @@ import yaml
 from smelt.analysis import native
 from smelt.analysis.errors import AnalysisError
 from smelt.analysis.workspace import workspace_members
-from smelt.config.errors import ConfigError
-from smelt.config.loader import CONFIG_FILENAMES, parse_config
+from smelt.config import CONFIG_FILENAMES, ConfigError, parse_config
 from smelt.config.patterns import path_matches
 
 from .inference import infer_config
@@ -26,7 +25,7 @@ if TYPE_CHECKING:
     from pathlib import Path
     from typing import Any
 
-    from smelt.config.models import SmeltConfig
+    from smelt.config import SmeltConfig
 
 
 def workspace_drafts(

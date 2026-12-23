@@ -12,8 +12,9 @@ import pytest
 
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.fixes import Applicability, FixAvailability, FixReport
-from smelt.engine.check import CheckOptions, CheckOutcome, snippet_reader
+from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.fixes import apply_fixes, fix_diff
+from smelt.engine.snippets import snippet_reader
 from smelt.rules.base import RuleContract
 from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project

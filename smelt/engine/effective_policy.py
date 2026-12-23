@@ -12,8 +12,8 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
+    from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
-    from smelt.config.loader import LoadedConfig
     from smelt.config.replaced_lists import DroppedEntries
 
     from .rules.settings import RuleOrigin, RuleSettings

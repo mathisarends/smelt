@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.analysis.errors import AnalysisError
+from smelt.analysis.errors import AnalysisError, InvalidOptionError
 from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.render.text import render_text
-from smelt.engine.check import CheckOptions, InvalidOptionError
+from smelt.engine.check import CheckOptions
 from tests.helpers import check, coverage_of, violations, write_project
 
 if TYPE_CHECKING:

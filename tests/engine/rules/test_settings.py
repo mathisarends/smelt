@@ -11,7 +11,7 @@ from smelt.config.errors import UPGRADE_GUIDE_URL
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.violation import Severity
 from smelt.engine.briefing import build_briefing
-from smelt.engine.check import CheckOptions, snippet_reader
+from smelt.engine.check import CheckOptions
 from smelt.engine.rules.settings import (
     RuleSettings,
     RuleStatus,
@@ -20,6 +20,7 @@ from smelt.engine.rules.settings import (
     rule_usage,
     unknown_selectors,
 )
+from smelt.engine.snippets import snippet_reader
 from smelt.engine.targets import resolve_target
 from smelt.rules.registry import build_rule_set
 from tests.helpers import (

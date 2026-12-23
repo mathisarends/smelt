@@ -1,154 +1,20 @@
 from __future__ import annotations
 
-import re
 import types
-from collections.abc import Hashable
-from dataclasses import dataclass, field, replace
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING
 
-import yaml
-from pydantic import TypeAdapter, ValidationError
-
-from .base_versions import collapse_installed, version_issues
-from .composition import ConfigComposition, add_member, compose_config
-from .discovery import packages_in
-from .errors import (
-    ConfigError,
-    ConfigIssue,
-)
+from .base_versions import version_issues
+from .composition import add_member, compose_config
+from .errors import ConfigError, ConfigIssue
 from .extensions import ExtensionSource, extension_files
-from .models import RuleSetting, SmeltConfig
-from .policy_format import expand_policy
+from .loaded import LoadedConfig, with_origins
+from .locations import declares_workspace, misplaced_configs, workspace_of
+from .parsing import parse_config, parse_rule_layers
 from .source import SourceStore
-from .validation import partial_layer_issues, validate_semantics
-from .validation_issues import issues_from_validation
-from .workspace import (
-    expand_workspace,
-    member_config_files,
-    member_directories,
-)
+from .workspace import member_config_files
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
-
-    from .documents import JsonObject
-    from .replaced_lists import DroppedEntries
-
-CONFIG_FILENAME = "smelt.yml"
-CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
-
-
-class _StrictBoolLoader(yaml.SafeLoader):
-    @override
-    def construct_mapping(
-        self, node: yaml.MappingNode, deep: bool = False
-    ) -> dict[Any, Any]:
-        if isinstance(node, yaml.MappingNode):
-            keys: dict[Hashable, yaml.Node] = {}
-            for key_node, _ in node.value:
-                if key_node.tag == "tag:yaml.org,2002:merge":
-                    continue
-                key = self.construct_object(key_node, deep=deep)
-                if not isinstance(key, Hashable):
-                    continue
-                if key in keys:
-                    raise yaml.constructor.ConstructorError(
-                        "first definition of key",
-                        keys[key].start_mark,
-                        f"duplicate key {key!r}",
-                        key_node.start_mark,
-                    )
-                keys[key] = key_node
-        return super().construct_mapping(node, deep=deep)
-
-
-_StrictBoolLoader.yaml_implicit_resolvers = {
-    key: [(tag, regex) for tag, regex in resolvers if tag != "tag:yaml.org,2002:bool"]
-    for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
-}
-_StrictBoolLoader.add_implicit_resolver(
-    "tag:yaml.org,2002:bool",
-    re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
-    list("tTfF"),
-)
-
-
-def _load_yaml(text: str) -> object:
-    return yaml.load(text, Loader=_StrictBoolLoader)  # noqa: S506 -- _StrictBoolLoader inherits SafeLoader and adjusts boolean resolution.
-
-
-@dataclass(frozen=True, slots=True)
-class LoadedConfig:
-    config: SmeltConfig
-    path: Path
-    warnings: tuple[ConfigIssue, ...] = ()
-    source: SourceStore | None = None
-    inputs: tuple[Path, ...] = ()
-    extensions: tuple[ExtensionSource, ...] = ()
-    origins: Mapping[str, str] = field(
-        default_factory=lambda: types.MappingProxyType({})
-    )
-    member: str | None = None
-    rule_sources: tuple[str, ...] = ()
-    package_labels: Mapping[str, str] = field(
-        default_factory=lambda: types.MappingProxyType({})
-    )
-    dropped: tuple[DroppedEntries, ...] = ()
-
-    @property
-    def root(self) -> Path:
-        return self.path.parent
-
-    def explain_error(self, error: ConfigError) -> ConfigError:
-        if len(self.inputs) <= 1:
-            return error.relative_to(self.root)
-        return _with_origins(
-            error,
-            ConfigComposition(
-                raw={"members": self.config.members}, origins=self.origins
-            ),
-            self.package_labels,
-        ).relative_to(self.root)
-
-    def display_source(self, source: str | None) -> str:
-        if source is None:
-            return self.path.name
-        if (label := self.package_labels.get(Path(source).as_posix())) is not None:
-            return label
-        path = Path(source)
-        if not path.is_absolute():
-            return path.as_posix()
-        return (
-            path.relative_to(self.root).as_posix()
-            if path.is_relative_to(self.root)
-            else path.as_posix()
-        )
-
-    def dropped_entries(self) -> tuple[DroppedEntries, ...]:
-        return tuple(
-            replace(
-                item,
-                file=self.display_source(item.file),
-                base=self.display_source(item.base),
-            )
-            for item in self.dropped
-        )
-
-    def source_for(self, location: str) -> str | None:
-        composition = ConfigComposition(origins=self.origins)
-        return composition.source_for(location)
-
-
-def discover_config(start: Path, *, store: SourceStore | None = None) -> Path | None:
-    store = store if store is not None else SourceStore()
-    current = store.resolve(start)
-    for directory in (current, *current.parents):
-        for filename in CONFIG_FILENAMES:
-            candidate = directory / filename
-            if store.is_file(candidate):
-                return candidate
-    return None
+    from pathlib import Path
 
 
 def load_config(path: Path, *, store: SourceStore | None = None) -> LoadedConfig:
@@ -156,7 +22,7 @@ def load_config(path: Path, *, store: SourceStore | None = None) -> LoadedConfig
     path = view.resolve(path)
     member: str | None = None
     try:
-        if (workspace := _workspace_of(path, view)) is not None:
+        if (workspace := workspace_of(path, view)) is not None:
             path, member = workspace
         return _load_selected(path, view, member=member, store=store)
     except ConfigError as exc:
@@ -166,112 +32,10 @@ def load_config(path: Path, *, store: SourceStore | None = None) -> LoadedConfig
         raise shown from exc
 
 
-@dataclass(frozen=True, slots=True)
-class ConfigFiles:
-    project: tuple[Path, ...]
-    members: tuple[Path, ...]
-
-
-_OUTDATED_VERSION = (
-    "versions 1 and 2 are no longer read; run `smelt config migrate --write` "
-    "to convert this file to version 3"
-)
-
-
-def config_files(path: Path, *, store: SourceStore | None = None) -> ConfigFiles:
-    view = store if store is not None else SourceStore()
-    path = view.resolve(path)
-    if (workspace := _workspace_of(path, view)) is not None:
-        path = workspace[0]
-    composed = compose_config(path, view, _load_yaml)
-    project = tuple(
-        file for file in dict.fromkeys(composed.files) if file not in composed.installed
-    )
-    members = (
-        member_config_files(path.parent, store=view).values()
-        if _declares_workspace(composed.raw)
-        else ()
-    )
-    return ConfigFiles(project, tuple(file for file in members if file not in project))
-
-
-def parse_config(
-    raw: object,
-    *,
-    source: str | None = None,
-    root: Path | None = None,
-    store: SourceStore | None = None,
-) -> tuple[SmeltConfig, tuple[ConfigIssue, ...]]:
-    if raw is None:
-        raw = {}
-    if not isinstance(raw, dict):
-        raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
-    if "version" not in raw:
-        raise ConfigError(
-            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
-        )
-    if outdated := _outdated_versions(raw):
-        raise ConfigError(outdated, source)
-    raw = expand_policy(raw, source)
-    try:
-        config = SmeltConfig.model_validate(raw)
-    except ValidationError as exc:
-        issues = issues_from_validation(exc)
-        reported = {issue.path for issue in issues}
-        for issue in partial_layer_issues(raw):
-            if issue.path not in reported:
-                issues.append(replace(issue, semantic=True))
-                reported.add(issue.path)
-        raise ConfigError(issues, source) from exc
-    if config.members and config.project.workspace is None:
-        raise ConfigError(
-            [ConfigIssue("members", "member configs require project.workspace: uv")],
-            source,
-        )
-    if config.project.workspace is not None and root is not None:
-        try:
-            config = expand_workspace(config, root, store=store)
-        except ConfigError as exc:
-            raise ConfigError(exc.issues, source) from exc
-    config = _with_root_packages(config, root, source, store=store)
-    errors, warnings = validate_semantics(config)
-    if errors:
-        raise ConfigError(errors, source)
-    return config, tuple(warnings)
-
-
-def raw_config(path: Path, *, store: SourceStore | None = None) -> JsonObject:
-    try:
-        raw = compose_config(
-            path, store if store is not None else SourceStore(), _load_yaml
-        ).raw
-    except ConfigError:
-        return {}
-    return raw if isinstance(raw, dict) else {}
-
-
-def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
-    members = raw.get("members")
-    files = [("", raw)] + (
-        [
-            (f"members.{name}.", member)
-            for name, member in members.items()
-            if isinstance(member, dict)
-        ]
-        if isinstance(members, dict)
-        else []
-    )
-    return [
-        ConfigIssue(f"{prefix}version", _OUTDATED_VERSION)
-        for prefix, file in files
-        if file.get("version") in (1, 2)
-    ]
-
-
 def _load_selected(
     path: Path, view: SourceStore, *, member: str | None, store: SourceStore | None
 ) -> LoadedConfig:
-    composed = compose_config(path, view, _load_yaml)
+    composed = compose_config(path, view)
     labels = composed.labels()
     if issues := version_issues(composed.versions, labels, path):
         raise ConfigError(issues, path.name)
@@ -286,30 +50,21 @@ def _load_selected(
             composed.source_for("members") or path.name,
         )
     misplaced: tuple[ConfigIssue, ...] = ()
-    if _declares_workspace(composed.raw):
+    if declares_workspace(composed.raw):
         members = member_config_files(path.parent, store=view)
         for name, file in members.items():
-            add_member(composed, name, file, store=view, parse_yaml=_load_yaml)
-        misplaced = _misplaced_configs(path, view, known=set(composed.files))
+            add_member(composed, name, file, store=view)
+        misplaced = misplaced_configs(path, view, known=set(composed.files))
     try:
         config, warnings = parse_config(
             composed.raw, source=path.name, root=path.parent, store=store
         )
     except ConfigError as exc:
         if composed.composite:
-            raise _with_origins(exc, composed, labels) from exc
+            raise with_origins(exc, composed, labels) from exc
         raise
     if len(composed.rule_layers) > 1:
-        adapter = TypeAdapter(dict[str, RuleSetting])
-        layers = []
-        for raw, source in zip(
-            composed.rule_layers, composed.rule_sources, strict=True
-        ):
-            try:
-                layers.append(adapter.validate_python(raw))
-            except ValidationError as exc:
-                issues = issues_from_validation(exc, prefix=("rules",))
-                raise ConfigError(issues, source) from exc
+        layers = parse_rule_layers(composed.rule_layers, composed.rule_sources)
         config = config.with_rule_layers(layers)
     if composed.composite:
         warnings = tuple(
@@ -332,158 +87,4 @@ def _load_selected(
         rule_sources=tuple(composed.rule_sources),
         package_labels=types.MappingProxyType(labels),
         dropped=composed.dropped,
-    )
-
-
-def _workspace_of(path: Path, store: SourceStore) -> tuple[Path, str | None] | None:
-    if path.name not in CONFIG_FILENAMES:
-        return None
-    directory = path.parent
-    for parent in directory.parents:
-        candidate = next(
-            (
-                parent / name
-                for name in CONFIG_FILENAMES
-                if store.is_file(parent / name)
-            ),
-            None,
-        )
-        if candidate is None:
-            continue
-        try:
-            composed = compose_config(candidate, store, _load_yaml)
-        except ConfigError as exc:
-            raise exc.relative_to(candidate.parent) from exc
-        members = [
-            entry.path
-            for entry in member_directories(parent, store=store)
-            if entry.skipped is None
-        ]
-        relative = directory.relative_to(parent).as_posix()
-        if _declares_workspace(composed.raw):
-            owners = [
-                name
-                for name in members
-                if relative == name or relative.startswith(name + "/")
-            ]
-            return candidate, max(owners, key=len, default=None)
-        if (
-            relative in members
-            and "version" not in compose_config(path, store, _load_yaml).raw
-        ):
-            raise ConfigError(
-                [
-                    ConfigIssue(
-                        "project.workspace",
-                        "this looks like a member config; set project.workspace: uv in the workspace root",
-                    )
-                ],
-                candidate.as_posix(),
-            )
-        if relative not in members:
-            continue
-        return None
-    return None
-
-
-def _misplaced_configs(
-    root_file: Path, store: SourceStore, *, known: set[Path]
-) -> tuple[ConfigIssue, ...]:
-    root = root_file.parent
-    return tuple(
-        ConfigIssue(
-            "",
-            "ignored config; workspace policy belongs at the root or in a declared member directory",
-            candidate.relative_to(root).as_posix(),
-        )
-        for candidate in sorted(_workspace_config_paths(root, store))
-        if candidate not in known
-    )
-
-
-def _workspace_config_paths(root: Path, store: SourceStore) -> Iterator[Path]:
-    inventory = store.yaml_inventory(root)
-    skip = {"venv", "env", "node_modules", "build", "dist", "__pycache__"}
-    if inventory is not None:
-        for relative in inventory:
-            candidate = root / relative
-            if candidate.name in CONFIG_FILENAMES and not any(
-                part.startswith(".") or part in skip
-                for part in relative.split("/")[:-1]
-            ):
-                yield candidate
-        return
-    pending = [root]
-    while pending:
-        directory = pending.pop()
-        for entry in store.iterdir(directory):
-            if entry.name in CONFIG_FILENAMES and store.is_file(entry):
-                yield entry
-            elif (
-                not entry.name.startswith(".")
-                and entry.name not in skip
-                and store.is_dir(entry)
-                and store.resolve(entry) == entry
-            ):
-                pending.append(entry)
-
-
-def _declares_workspace(raw: dict[str, Any]) -> bool:
-    project = raw.get("project")
-    return isinstance(project, dict) and project.get("workspace") == "uv"
-
-
-def _with_origins(
-    error: ConfigError, composed: ConfigComposition, labels: Mapping[str, str]
-) -> ConfigError:
-    issues = [
-        replace(
-            issue,
-            path=_member_relative(issue.path, composed),
-            source=composed.source_for(issue.path),
-        )
-        for issue in error.issues
-    ]
-    return ConfigError(collapse_installed(issues, labels), error.source)
-
-
-def _member_relative(location: str, composed: ConfigComposition) -> str:
-    prefixes = (f"members.{member}." for member in composed.raw.get("members", {}))
-    matching_prefix = max(
-        (prefix for prefix in prefixes if location.startswith(prefix)),
-        key=len,
-        default="",
-    )
-    return location.removeprefix(matching_prefix)
-
-
-def _with_root_packages(
-    config: SmeltConfig,
-    root: Path | None,
-    source: str | None,
-    *,
-    store: SourceStore | None = None,
-) -> SmeltConfig:
-    project = config.project
-    if project.root_packages:
-        return config
-    found: dict[str, None] = {}
-    if root is not None:
-        for source_root in project.source_roots:
-            packages = packages_in(root / source_root, store=store)
-            found.update(dict.fromkeys(package.name for package in packages))
-    if not found:
-        where = ", ".join(project.source_roots)
-        raise ConfigError(
-            [
-                ConfigIssue(
-                    "project.root_packages",
-                    f"no packages found under source_roots ({where}); "
-                    "set root_packages or source_roots",
-                )
-            ],
-            source,
-        )
-    return config.model_copy(
-        update={"project": project.model_copy(update={"root_packages": tuple(found)})}
     )

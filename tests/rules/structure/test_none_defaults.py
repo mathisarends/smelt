@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
-from smelt.engine.check import CheckOptions, snippet_reader
+from smelt.engine.check import CheckOptions
+from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, violations, write_project
 
 CONFIG = "version: 3\nproject: {root_packages: [app]}\n"

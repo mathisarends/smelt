@@ -13,7 +13,7 @@ from smelt.rules.renames import retired_hint
 from .settings import RuleSettings
 
 if TYPE_CHECKING:
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
     from smelt.rules.activation import PolicyActivation
     from smelt.rules.base import RuleContract, RuleSet
 

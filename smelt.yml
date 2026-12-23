@@ -106,6 +106,16 @@ rules:
   docs/missing-document-budget: error
   modeling/prefer-project-base-class: error
 
-  # Deviations from the House Policy, removed one rule at a time.
-  complexity/excess-module-imports: {severity: error, max: 18}
-  meta/uncovered-package-facade: hint
+ignore:
+  - rule: meta/uncovered-package-facade
+    modules:
+      - smelt.analysis
+      - smelt.config
+      - smelt.diagnostics
+      - smelt.diagnostics.render
+      - smelt.engine
+      - smelt.engine.rules
+      - smelt.rules
+    reason: >-
+      Each command imports only the implementation modules it uses. A facade would
+      load a whole layer and slow down every start of the CLI.

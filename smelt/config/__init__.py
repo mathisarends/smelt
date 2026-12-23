@@ -4,15 +4,11 @@ from typing import TYPE_CHECKING, Any
 from .errors import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
-    from .loader import (
-        CONFIG_FILENAME,
-        CONFIG_FILENAMES,
-        LoadedConfig,
-        discover_config,
-        load_config,
-        parse_config,
-    )
+    from .loaded import LoadedConfig
+    from .loader import load_config
+    from .locations import CONFIG_FILENAME, CONFIG_FILENAMES, discover_config
     from .models import SmeltConfig
+    from .parsing import parse_config
 
 
 __all__ = [
@@ -27,10 +23,18 @@ __all__ = [
     "parse_config",
 ]
 
+_MODULES = {
+    "CONFIG_FILENAME": "locations",
+    "CONFIG_FILENAMES": "locations",
+    "LoadedConfig": "loaded",
+    "SmeltConfig": "models",
+    "discover_config": "locations",
+    "load_config": "loader",
+    "parse_config": "parsing",
+}
+
 
 def __getattr__(name: str) -> Any:
-    if name == "SmeltConfig":
-        return getattr(import_module("smelt.config.models"), name)
-    if name in __all__:
-        return getattr(import_module("smelt.config.loader"), name)
-    raise AttributeError(name)
+    if name not in _MODULES:
+        raise AttributeError(name)
+    return getattr(import_module(f"smelt.config.{_MODULES[name]}"), name)

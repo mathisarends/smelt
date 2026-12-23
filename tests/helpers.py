@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from smelt.config import load_config
-from smelt.engine.check import CheckOptions, CheckOutcome, run_check
+from smelt.engine.check import CheckOptions, CheckOutcome
+from smelt.engine.check_run import run_check
 from smelt.engine.guide import write_guide
 from smelt.engine.migration import RuleEnablement, enable_rules
 

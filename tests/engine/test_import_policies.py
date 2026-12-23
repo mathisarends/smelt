@@ -122,7 +122,7 @@ def test_context_lists_the_dependency_policies_that_concern_the_module(
         result.context, resolve_target(result.context, path), result.report
     )
 
-    assert brief.import_policies.lines() == expected
+    assert brief.architecture.import_policies.lines() == expected
 
 
 def test_context_json_keeps_every_dependency_policy(tmp_path: Path) -> None:

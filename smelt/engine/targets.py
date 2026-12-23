@@ -87,6 +87,12 @@ def target_info(model: ArchitectureModel, target: Target) -> ModuleInfo | None:
     return model.info(target.module)
 
 
+def target_package(model: ArchitectureModel, target: Target) -> str | None:
+    if target.feature is None:
+        return None
+    return model.feature_package_for(target.feature)
+
+
 def _document_or_test(ctx: AnalysisContext, path: str) -> Target | None:
     if path.endswith(".md"):
         document = DocumentContext.for_path(ctx, path)

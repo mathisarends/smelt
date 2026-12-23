@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, TextIO
 from smelt.config.errors import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
 
 EXIT_OK = 0
 EXIT_VIOLATIONS = 1
@@ -52,7 +52,7 @@ def use_color(stream: TextIO, *, disabled: bool) -> bool:
 
 
 def load_project_config(config_path: str | None, cwd: Path) -> LoadedConfig:
-    from smelt.config.loader import (  # noqa: PLC0415 - keep schemas out of CLI startup
+    from smelt.config import (  # noqa: PLC0415 - keep schemas out of CLI startup
         discover_config,
     )
 
@@ -97,6 +97,8 @@ def configure_streams() -> None:
 def _load_reporting_selectors(path: Path) -> LoadedConfig:
     from smelt.config.loader import (  # noqa: PLC0415 -- Keep schemas out of CLI startup.
         load_config,
+    )
+    from smelt.config.locations import (  # noqa: PLC0415 -- Keep schemas out of CLI startup.
         raw_config,
     )
 

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt import __version__
+from smelt.cli import main
 from smelt.config import load_config
 from smelt.config.schema import schema_url
 from tests.cli.conftest import run_cli
@@ -319,3 +320,21 @@ class TestInitCommand:
         assert (clean_project / filename).is_file()
         other = "smelt.yaml" if filename == "smelt.yml" else "smelt.yml"
         assert not (clean_project / other).exists()
+
+
+def test_maintainability_init_lists_individual_rules_and_optional_hints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app/__init__.py").write_text("")
+    monkeypatch.chdir(tmp_path)
+    assert main(["init", "--maintainability"]) == 0
+    capsys.readouterr()
+    config = (tmp_path / "smelt.yml").read_text()
+    assert "information-hiding: warning" not in config
+    assert "visibility/prefer-private-symbol: warning" in config
+    assert "visibility/prefer-private-symbol: warning" in config
+    assert "visibility/prefer-private-symbol: warning" in config
+    assert "# typing/duplicate-literal-type: hint" in config
+    assert "fastapi" not in config
+    assert "tests/missing-case-id" not in config

@@ -16,12 +16,22 @@ from typing import TYPE_CHECKING, Any
 
 from smelt.config import ConfigError, load_config
 
-from .check import TEST_QUALITY_CODES
-
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.config.documents import JsonObject
+
+TEST_QUALITY_CODES = (
+    "tests/private-access",
+    "tests/forbidden-mock",
+    "tests/string-patch-target",
+    "tests/excess-patches",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/independent-case-loop",
+    "tests/missing-await-assertion",
+)
 
 _LAUNCHER = """import sys
 from pathlib import Path

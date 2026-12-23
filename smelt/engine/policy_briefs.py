@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from smelt.analysis.context import AnalysisContext
     from smelt.analysis.contracts import PolicyOption
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
     from smelt.diagnostics.violation import Category
     from smelt.model import ModuleInfo
     from smelt.rules.base import RuleContract, RuleSet

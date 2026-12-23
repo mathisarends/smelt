@@ -13,7 +13,7 @@ from smelt.cli import main
 from smelt.diagnostics.debt import Debt
 from smelt.engine import staged
 from smelt.engine.changes import GitIndex, capture_index
-from smelt.engine.check import snippet_reader
+from smelt.engine.snippets import snippet_reader
 from tests.helpers import LAYERED_CONFIG, MEMBER_BOUNDARIES, check, write_project
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

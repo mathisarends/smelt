@@ -1,44 +1,24 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Protocol
 
-from smelt.analysis.coverage import CoverageEntry
-from smelt.config.loader import LoadedConfig
-from smelt.config.patterns import module_matches
-from smelt.diagnostics.violation import Severity
-from smelt.model import ModuleKind, is_within
-from smelt.rules.testing.location import mirror_path
+from smelt.config import LoadedConfig
 
-from .coverage import policy_hash
-from .coverage_brief import CoverageBrief, PlannedPlacement, coverage_brief
-from .import_policies import ImportPolicies, import_policies
-from .policy_briefs import (
-    layer_assignment,
-    policy_source,
-    rule_brief,
-    style_brief,
-)
-from .targets import Target, TargetKind, governing_view, target_info
+from .architecture_brief import ArchitectureBrief, architecture_brief
+from .module_policies import ModulePolicies, module_policies
+from .policy_briefs import layer_assignment, rule_brief, style_brief
+from .provenance import PolicySources, policy_sources
+from .target_findings import TargetFindings, target_findings
+from .targets import Target, TargetKind, governing_view, target_info, target_package
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.analysis.context import AnalysisContext
-    from smelt.analysis.contracts import ContractBrief, OptionBrief, PolicyBrief
-    from smelt.analysis.python_version import PythonTarget
-    from smelt.config.architecture import CrossFeatureConfig, ThirdPartyPolicy
-    from smelt.config.models import (
-        ImportStyleConfig,
-        OrderingConfig,
-        TestsConfig,
-        TypeDispatchConfig,
-    )
-    from smelt.config.replaced_lists import DroppedEntries
     from smelt.diagnostics.report import Report
-    from smelt.model import ArchitectureModel, ModuleInfo
+    from smelt.model import ModuleKind
 
     from .policy_briefs import LayerAssignment, RuleDetail, StyleOption
 
@@ -48,74 +28,27 @@ class _Brief[DocumentT](Protocol):
         """Return the brief as a value that json.dumps accepts."""
 
 
-@dataclass(frozen=True, slots=True)
-class LayerBrief:
-    name: str
-    package: str | None
-    may_depend_on: tuple[str, ...]
-    third_party: str | None
-
-    def to_json(self) -> dict[str, Any]:
-        return {
-            "name": self.name,
-            "package": self.package,
-            "may_depend_on": list(self.may_depend_on),
-            "third_party": self.third_party,
-        }
-
-
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Briefing:
     target: Target
     package: str | None
     module_kind: ModuleKind | None
     layer: str | None
-    features: tuple[str, ...]
-    layers: tuple[LayerBrief, ...]
-    cross_feature: str | None
-    shared: tuple[str, ...]
-    composition_root: tuple[str, ...]
-    wiring: tuple[str, ...]
-    central: bool
-    tests: tuple[str, ...]
-    is_wiring: bool
-    boundary_policy: str
-    transitive: bool
-    type_checking: str
-    cycles: tuple[str, ...]
-    type_checking_cycles: str
-    import_policies: ImportPolicies
-    canonical_exports: Mapping[str, str]
-    file_naming: Mapping[str, str]
-    cross_feature_policy: CrossFeatureConfig | None
-    policy_hash: str
-    analysis_error: str | None
-    violations: Mapping[str, int]
-    violation_codes: tuple[str, ...]
-    coverage: CoverageBrief
-    contracts: tuple[ContractBrief, ...]
-    import_style: PolicyBrief[ImportStyleConfig] | None
-    header_policy: Mapping[str, OptionBrief]
-    naming_policy: Mapping[str, OptionBrief]
-    ordering_policy: PolicyBrief[OrderingConfig] | None
-    python_target: PythonTarget
-    test_policy: TestsConfig
-    max_patches_per_test: int | None
-    type_dispatch_policy: PolicyBrief[TypeDispatchConfig] | None
+    layer_assignment: LayerAssignment | None
+    architecture: ArchitectureBrief
+    policies: ModulePolicies
     rules: Mapping[str, str]
     rule_details: Mapping[str, RuleDetail]
     style: Mapping[str, StyleOption]
-    configuration_warnings: tuple[str, ...]
-    dropped_entries: tuple[DroppedEntries, ...]
-    workspace_policy: WorkspacePolicy | None
-    layer_assignment: LayerAssignment | None
+    sources: PolicySources
+    findings: TargetFindings
 
     @property
     def feature_planned(self) -> bool:
         return (
             self.target.planned
             and self.target.feature is not None
-            and self.target.feature not in self.features
+            and self.target.feature not in self.architecture.features
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -128,12 +61,15 @@ class Briefing:
                 "document": asdict(self.target.document),
                 "rules": dict(self.rules),
                 "rule_details": _serialized(self.rule_details),
-                "dropped_entries": [i.to_json() for i in self.dropped_entries],
-                "analysis_error": self.analysis_error,
-                "violations": None
-                if self.analysis_error
-                else {**self.violations, "rules": list(self.violation_codes)},
+                "dropped_entries": [i.to_json() for i in self.sources.dropped_entries],
+                "analysis_error": self.findings.analysis_error,
+                "violations": self.findings.to_json(),
             }
+        architecture = self.architecture
+        cross_feature = architecture.cross_feature_policy
+        graph = architecture.import_graph
+        policies = self.policies
+        workspace = self.sources.workspace
         return {
             "schema_version": 1,
             "scope": self.target.kind,
@@ -145,61 +81,55 @@ class Briefing:
             "module_kind": self.module_kind.value if self.module_kind else None,
             "layer": self.layer,
             "layer_assignment": _optional(self.layer_assignment),
-            "central": self.central,
-            "is_wiring": self.is_wiring,
+            "central": architecture.central,
+            "is_wiring": architecture.is_wiring,
             "planned": self.target.planned,
-            "boundary_policy": self.boundary_policy,
-            "coverage": self.coverage.to_json(),
-            "contracts": [contract.to_json() for contract in self.contracts],
-            "canonical_exports": dict(self.canonical_exports),
-            "file_naming": dict(self.file_naming),
-            "import_style": _optional(self.import_style),
-            "header_policy": _serialized(self.header_policy),
-            "naming_policy": _serialized(self.naming_policy),
-            "ordering_policy": _optional(self.ordering_policy),
-            "python_target": self.python_target.to_json(),
+            "boundary_policy": architecture.boundary_policy,
+            "coverage": architecture.coverage.to_json(),
+            "contracts": [contract.to_json() for contract in policies.contracts],
+            "canonical_exports": dict(policies.canonical_exports),
+            "file_naming": dict(policies.file_naming),
+            "import_style": _optional(policies.import_style),
+            "header_policy": _serialized(policies.headers),
+            "naming_policy": _serialized(policies.naming),
+            "ordering_policy": _optional(policies.ordering),
+            "python_target": policies.python_target.to_json(),
             "test_policy": {
-                **self.test_policy.model_dump(mode="json"),
-                "max_patches_per_test": self.max_patches_per_test,
+                **policies.tests.model_dump(mode="json"),
+                "max_patches_per_test": policies.max_patches_per_test,
             },
-            "type_dispatch_policy": _optional(self.type_dispatch_policy),
+            "type_dispatch_policy": _optional(policies.type_dispatch),
             "rules": dict(self.rules),
             "rule_details": _serialized(self.rule_details),
             "style": _serialized(self.style),
-            "configuration_warnings": list(self.configuration_warnings),
-            "dropped_entries": [i.to_json() for i in self.dropped_entries],
-            "member": self.workspace_policy.member if self.workspace_policy else None,
-            "architecture_source": self.workspace_policy.architecture
-            if self.workspace_policy
-            else None,
-            "rule_sources": list(self.workspace_policy.rules)
-            if self.workspace_policy
-            else [],
-            "policy_hash": self.policy_hash,
-            **self.import_policies.to_json(),
+            "configuration_warnings": list(self.sources.warnings),
+            "dropped_entries": [i.to_json() for i in self.sources.dropped_entries],
+            "member": workspace.member if workspace else None,
+            "architecture_source": workspace.architecture if workspace else None,
+            "rule_sources": list(workspace.rules) if workspace else [],
+            "policy_hash": self.sources.policy_hash,
+            **architecture.import_policies.to_json(),
             "imports": {
-                "transitive": self.transitive,
-                "type_checking": self.type_checking,
-                "cycles": list(self.cycles),
-                "type_checking_cycles": self.type_checking_cycles,
+                "transitive": graph.transitive,
+                "type_checking": graph.type_checking,
+                "cycles": list(graph.cycles),
+                "type_checking_cycles": graph.type_checking_cycles,
             },
-            "features": list(self.features),
-            "layers": [layer.to_json() for layer in self.layers],
-            "cross_feature": self.cross_feature,
+            "features": list(architecture.features),
+            "layers": [layer.to_json() for layer in architecture.layers],
+            "cross_feature": architecture.cross_feature,
             "cross_feature_policy": {
-                "default": self.cross_feature_policy.default,
-                "allow": self.cross_feature_policy.entries(),
+                "default": cross_feature.default,
+                "allow": cross_feature.entries(),
             }
-            if self.cross_feature_policy is not None
+            if cross_feature is not None
             else None,
-            "shared": list(self.shared),
-            "composition_root": list(self.composition_root),
-            "wiring": list(self.wiring),
-            "tests": list(self.tests),
-            "violations": None
-            if self.analysis_error
-            else {**self.violations, "rules": list(self.violation_codes)},
-            "analysis_error": self.analysis_error,
+            "shared": list(architecture.shared),
+            "composition_root": list(architecture.composition_root),
+            "wiring": list(architecture.wiring),
+            "tests": list(policies.test_locations),
+            "violations": self.findings.to_json(),
+            "analysis_error": self.findings.analysis_error,
         }
 
 
@@ -220,45 +150,14 @@ def build_briefing(
     loaded: LoadedConfig | None = None,
 ) -> Briefing:
     ctx, architecture_key = governing_view(ctx, target)
-    model = ctx.model
-    arch = ctx.config.architecture
-    info = target_info(model, target)
-    package = None
-    if target.feature is not None:
-        package = model.feature_package_for(target.feature)
-    layers = tuple(
-        LayerBrief(
-            name,
-            model.layer_package(target.feature, name)
-            if target.feature is not None or not model.has_features
-            else None,
-            tuple(layer.may_depend_on),
-            _third_party(layer.third_party),
-        )
-        for name, layer in model.layers.items()
-    )
-    scoped = (
-        [v for v in report.violations if _violation_in(ctx, v.path, target)]
-        if report
-        else []
-    )
-    exempt = bool(info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT))
-    cross_feature = _cross_feature(model) if model.has_features else None
-    coverage = coverage_brief(ctx, target, info=info)
-    target_path = target.path or ctx.files.path_for_module(package or "")
+    if loaded is None:
+        loaded = LoadedConfig(ctx.config, ctx.root / "smelt.yml")
+    info = target_info(ctx.model, target)
+    package = target_package(ctx.model, target)
     module = target.module or package
-    policy_file = (
-        loaded
-        if loaded is not None
-        else LoadedConfig(ctx.config, ctx.root / "smelt.yml")
-    )
-    workspace_policy = _workspace_sources(
-        ctx, target_path, loaded=loaded, module=module
-    )
-    style = style_brief(ctx, module, policy_file)
-    rules, rule_details = rule_brief(
-        ctx, policy_file, module=module, path=target_path, style=style
-    )
+    path = target.path or ctx.files.path_for_module(package or "")
+    style = style_brief(ctx, module, loaded)
+    rules, rule_details = rule_brief(ctx, loaded, module=module, path=path, style=style)
     if target.document is not None:
         rule_details = {
             name: detail
@@ -267,225 +166,17 @@ def build_briefing(
         }
     if target.kind in (TargetKind.DOCUMENT, TargetKind.TEST):
         rules = {name: rules[name] for name in rule_details}
-    if info and (info.central or info.kind is ModuleKind.SHARED):
-        cross_feature = "none (must not import features)"
-    elif exempt:
-        cross_feature = "allowed (wiring/composition-root exception)"
-    violation_codes = {v.code for v in scoped}
     return Briefing(
         target=target,
         package=package,
         module_kind=info.kind if info else None,
         layer=info.layer if info else None,
-        layer_assignment=layer_assignment(info, policy_file, architecture_key),
-        features=tuple(sorted(model.features)),
-        layers=layers,
-        cross_feature=cross_feature,
-        shared=tuple(arch.shared),
-        composition_root=tuple(arch.composition_root),
-        wiring=_wiring(ctx, package or target.module),
-        central=bool(info and info.central),
-        tests=_tests(ctx, target),
-        is_wiring=bool(info and info.wiring),
-        boundary_policy=_covered_policy(info, coverage),
-        transitive=arch.import_graph.transitive,
-        type_checking=arch.import_graph.type_checking,
-        cycles=tuple(arch.import_graph.cycles),
-        type_checking_cycles=arch.import_graph.type_checking_cycles,
-        import_policies=import_policies(
-            ctx,
-            module,
-            policy_file.config.architecture,
-            source=lambda key: policy_source(policy_file, key),
-            startup_loads=ctx.startup_loads,
-        ),
-        canonical_exports=MappingProxyType(
-            dict(ctx.config.structure.canonical_exports)
-        ),
-        file_naming=MappingProxyType(
-            ctx.config.structure.file_naming.model_dump(exclude_none=True)
-        ),
-        cross_feature_policy=arch.cross_feature if model.has_features else None,
-        policy_hash=policy_hash(
-            ctx.config, extensions=loaded.extensions if loaded else ()
-        ),
-        analysis_error=analysis_error,
-        violations=MappingProxyType(
-            {
-                "errors": sum(v.severity is Severity.ERROR for v in scoped),
-                "warnings": sum(v.severity is Severity.WARNING for v in scoped),
-                "hints": sum(v.severity is Severity.HINT for v in scoped),
-            }
-        ),
-        violation_codes=tuple(sorted(violation_codes)),
-        coverage=coverage,
-        contracts=tuple(ctx.contracts.describe(module)),
-        import_style=ctx.contracts.import_style(module),
-        header_policy=MappingProxyType(
-            ctx.contracts.option_briefs(
-                module, ("module_docstrings", "future_annotations")
-            )
-        ),
-        naming_policy=MappingProxyType(
-            ctx.contracts.option_briefs(module, ("private_modules",))
-        ),
-        ordering_policy=ctx.contracts.ordering(module),
-        test_policy=ctx.config.tests,
-        max_patches_per_test=ctx.config.max_patches_per_test,
-        type_dispatch_policy=ctx.contracts.type_dispatch(module),
+        layer_assignment=layer_assignment(info, loaded, architecture_key),
+        architecture=architecture_brief(ctx, target, info, loaded=loaded),
+        policies=module_policies(ctx, target, module=module, path=path),
         rules=MappingProxyType(rules),
         rule_details=MappingProxyType(rule_details),
         style=MappingProxyType(style),
-        configuration_warnings=tuple(str(issue) for issue in policy_file.warnings),
-        dropped_entries=policy_file.dropped_entries(),
-        workspace_policy=workspace_policy,
-        python_target=ctx.resolve_python_target(
-            ctx.root / target_path if target_path else None
-        ),
+        sources=policy_sources(ctx, loaded, path=path, module=module),
+        findings=target_findings(ctx, target, report, analysis_error=analysis_error),
     )
-
-
-@dataclass(frozen=True, slots=True)
-class WorkspacePolicy:
-    member: str
-    architecture: str | None
-    rules: tuple[str, ...]
-
-
-def _workspace_sources(
-    ctx: AnalysisContext,
-    path: str | None,
-    *,
-    loaded: LoadedConfig | None,
-    module: str | None,
-) -> WorkspacePolicy | None:
-    if loaded is None:
-        return None
-    if path is None and module is not None and module in ctx.files.packages:
-        path = ctx.files.packages[module].path
-    member = ctx.workspace.member_for_path(path)
-    if member is None:
-        return None
-    root_config = loaded.path.name
-    inputs = (
-        list(loaded.inputs[: loaded.inputs.index(loaded.path) + 1])
-        if loaded.path in loaded.inputs
-        else [loaded.path]
-    )
-    member_file = loaded.origins.get(f"members.{member}")
-    if member_file is not None:
-        inputs.append(Path(member_file))
-    config = loaded.config.members.get(member)
-    architecture = None
-    if member_file is not None and config is not None and config.governs_architecture:
-        architecture = loaded.display_source(member_file)
-    elif member == "." and loaded.config.architecture.has_layout:
-        architecture = root_config
-    sources = [loaded.display_source(path.as_posix()) for path in inputs]
-    if module is not None:
-        sources.extend(
-            f"overrides ({contract.name})"
-            for contract in sorted(
-                ctx.contracts.resolved, key=lambda item: len(item.package)
-            )
-            if contract.spec.rules and is_within(module, contract.package)
-        )
-    return WorkspacePolicy(member, architecture, tuple(sources))
-
-
-def _covered_policy(info: ModuleInfo | None, coverage: CoverageBrief) -> str:
-    match coverage.found:
-        case CoverageEntry(status="uncovered"):
-            return "This file is outside the analyzed packages. Select its package and source root, then assign an architecture role before implementing here."
-        case CoverageEntry(status="excluded"):
-            return "This file is explicitly outside the analyzed policy. Review its exclusion reason before using it for new production code."
-        case CoverageEntry(status="facade"):
-            return "Package facade: keep implementation and assembly in classified modules. Named exports retain their providers' restrictions when transitive import checking is enabled."
-        case PlannedPlacement(policy_status="unclassified"):
-            return "This planned placement has no architecture role. Choose a declared layer or explicitly assign the intended package before implementing here."
-        case _:
-            return _boundary_policy(info)
-
-
-def _violation_in(ctx: AnalysisContext, path: str | None, target: Target) -> bool:
-    if path is None:
-        return False
-    if target.kind is TargetKind.PROJECT:
-        return True
-    if target.path is not None:
-        return path == target.path or path.startswith(f"{target.path}/")
-    if target.feature is None:
-        return False
-    package = ctx.files.packages.get(ctx.model.feature_package_for(target.feature))
-    return package is not None and path.startswith(f"{package.path}/")
-
-
-def _third_party(policy: ThirdPartyPolicy) -> str:
-    if policy.default == "deny":
-        return f"only {', '.join(policy.allow)}" if policy.allow else "none"
-    return f"not {', '.join(policy.deny)}" if policy.deny else "all allowed"
-
-
-def _boundary_policy(info: ModuleInfo | None) -> str:  # noqa: PLR0911 -- Each architecture role has its own policy description.
-    if info is None:
-        return "Layer and feature boundaries apply as configured; wiring and composition roots have exceptions."
-    if info.kind is ModuleKind.COMPOSITION_ROOT:
-        return "May import across layers and features; ordinary modules must not import the composition root."
-    if info.wiring:
-        access = (
-            "May import across layer boundaries; must not import features. "
-            if info.central or info.kind is ModuleKind.SHARED
-            else "May import across layers and features. "
-        )
-        return (
-            access + "Third-party policy still applies to assigned layers. "
-            "Only composition roots, other wiring modules and its package facade may import wiring."
-        )
-    if info.kind is ModuleKind.UNCLASSIFIED:
-        return (
-            "Layer and feature boundaries are not enforced for this module. "
-            "Composition-root/wiring import restrictions (architecture/composition-root-leak) and configured cycle checks (architecture/import-cycle) still apply. "
-            "Add its package to the intended layer's modules list, or list it in shared or composition_root."
-        )
-    if info.central:
-        return "The assigned layer's boundaries apply; central modules must not import features."
-    if info.kind is ModuleKind.SHARED:
-        return "Shared modules must not import features; composition-root/wiring restrictions and cycle checks still apply."
-    return "Layer, cross-feature and composition-root/wiring restrictions apply as configured."
-
-
-def _cross_feature(model: ArchitectureModel) -> str:
-    cross = model.config.architecture.cross_feature
-    if cross.default == "allow":
-        return "allowed"
-    pairs = [label.replace(" -> ", " → ") for label in cross.labels()]
-    return f"only {', '.join(pairs)}" if pairs else "none"
-
-
-def _wiring(ctx: AnalysisContext, package: str | None) -> tuple[str, ...]:
-    wiring = ctx.config.architecture.wiring
-    if package is None:
-        return tuple(wiring)
-    modules = [m for m in ctx.files.sources if is_within(m, package)]
-    return tuple(p for p in wiring if any(module_matches(p, m) for m in modules))
-
-
-def _tests(ctx: AnalysisContext, target: Target) -> tuple[str, ...]:
-    tests = ctx.config.tests
-    if tests.layout != "mirror":
-        return ("no layout enforced",)
-    source = ctx.files.sources.get(target.module or "")
-    is_module = source is not None and not source.is_package
-    if target.module and (target.planned or is_module):
-        path = mirror_path(ctx, target.module)
-        return (f"mirror at {path}",) if path else ("mirror the source tree",)
-    if target.feature is not None:
-        package = ctx.model.feature_package_for(target.feature)
-        path = mirror_path(ctx, f"{package}.<layer>.<module>")
-        if path:
-            return (f"mirror at {path}",)
-    if target.kind is TargetKind.PACKAGE and target.module:
-        path = mirror_path(ctx, f"{target.module}.<module>")
-        if path:
-            return (f"mirror at {path}",)
-    return (f"mirror the source tree ({tests.mirror})",)

@@ -4,11 +4,15 @@ import hashlib
 import json
 from typing import TYPE_CHECKING, Any
 
+from smelt.analysis.contracts import ContractBrief, ResolvedContract
 from smelt.diagnostics.coverage import CoverageReport
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from pydantic import JsonValue
 
+    from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
     from smelt.config.extensions import ExtensionSource
     from smelt.config.input_model import InputModel
@@ -25,12 +29,9 @@ _SUMMARY = (
 
 
 def effective_coverage(
-    config: SmeltConfig,
-    facts: dict[str, Any],
-    *,
-    include_inventory: bool = False,
-    extensions: tuple[ExtensionSource, ...] = (),
+    loaded: LoadedConfig, facts: Mapping[str, Any]
 ) -> CoverageReport:
+    config = loaded.config
     project = config.project
     architecture = config.architecture
     report = {
@@ -40,7 +41,7 @@ def effective_coverage(
             or any(member.governs_architecture for member in config.members.values())
         ),
         **{key: facts[key] for key in _SUMMARY},
-        "policy_hash": policy_hash(config, extensions=extensions),
+        "policy_hash": policy_hash(config, extensions=loaded.extensions),
         "rules": config.model_dump(mode="json")["rules"],
         "root_packages": list(project.root_packages),
         "source_roots": list(project.source_roots),
@@ -71,7 +72,9 @@ def effective_coverage(
             "default": architecture.cross_feature.default,
             "allow": architecture.cross_feature.entries(),
         },
-        "contracts": facts["contracts"],
+        "contracts": [
+            _contract_brief(config, entry).to_json() for entry in facts["contracts"]
+        ],
         "python_targets": facts["python_targets"],
         "tests": {
             **config.tests.model_dump(mode="json"),
@@ -79,9 +82,8 @@ def effective_coverage(
             "mirror": config.tests.mirror,
             "mirror_exclude": list(config.tests.mirror_exclude),
         },
+        "inventory": facts["inventory"],
     }
-    if include_inventory:
-        report["inventory"] = facts["inventory"]
     if project.workspace == "uv":
         report["scope"] = "workspace"
     if "allowance_usage" in facts:
@@ -150,6 +152,15 @@ def policy_hash(
         ]
     payload = json.dumps(policy, sort_keys=True)
     return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def _contract_brief(config: SmeltConfig, entry: Mapping[str, Any]) -> ContractBrief:
+    name = entry["name"]
+    return ContractBrief(
+        ResolvedContract(name, entry["package"], config.structure.contracts[name]),
+        missing=tuple(entry["missing"]),
+        missing_public=tuple(entry["missing_public"]),
+    )
 
 
 def _json_value(value: str | InputModel) -> JsonValue:
