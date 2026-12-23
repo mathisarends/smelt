@@ -17,7 +17,9 @@ class ForbiddenTestImport(Rule):
             "Smelt resolves direct import and from statements, including relative imports, against discovered test modules. "
             "It reports each target once per statement, even when several names come from that module. "
             "Imports from conftest.py, support modules, production code and third-party packages are outside this rule. "
-            "tests.quality_exclude applies to the importing file. Smelt does not follow re-exports or dynamic imports."
+            "tests.quality_exclude applies to the importing file. Smelt does not follow re-exports or dynamic imports. "
+            "It also misses the short name of a test module, such as from test_images import make_image, which works "
+            "when pytest's pythonpath or import mode puts the test directory on sys.path."
         ),
         bad="from tests.test_images import make_image",
         good="from tests.images import make_image",
