@@ -3,10 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from smelt.analysis.errors import AnalysisError
 from smelt.config.discovery import build_package_settings, packages_in
 from smelt.config.source import SourceStore
 from smelt.config.workspace import WorkspaceError, member_directories
+
+from .errors import AnalysisError
 
 if TYPE_CHECKING:
     from pathlib import Path

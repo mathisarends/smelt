@@ -6,11 +6,13 @@ from smelt.analysis.context import Index
 from smelt.analysis.native import request
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.base import Integration, RuleDoc
+
+from .base import Integration, RuleDoc
 
 if TYPE_CHECKING:
     from smelt.config.loader import LoadedConfig
-    from smelt.rules.base import RuleContract
+
+    from .base import RuleContract
 
 
 def project_rules(loaded: LoadedConfig) -> list[RuleContract]:

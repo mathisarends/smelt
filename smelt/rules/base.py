@@ -17,7 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from smelt.analysis.context import Index
-    from smelt.rules.activation import PolicyActivation
+
+    from .activation import PolicyActivation
 
 
 @dataclass(frozen=True, slots=True)

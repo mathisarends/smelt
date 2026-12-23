@@ -4,13 +4,26 @@ from typing import TYPE_CHECKING
 
 from smelt.config.patterns import module_prefixes
 from smelt.diagnostics.violation import Category
-from smelt.engine.mirror_inference import DEFAULT_MIRROR
 from smelt.rules.registry import build_rule_set
 
+from .mirror_inference import DEFAULT_MIRROR
+
 if TYPE_CHECKING:
-    from smelt.engine.inferred_config import InferredConfig
+    from .inferred_config import InferredConfig
 
 LOCAL_SCHEMA = ".smelt.schema.json"
+
+
+_STARTER_RULES = {
+    "complexity/unused-definition",
+    "layout/definition-order",
+    "idioms/bundled-instance-assignment",
+    "visibility/prefer-private-symbol",
+    "tests/missing-outcome-check",
+    "tests/vacuous-assertion",
+    "tests/unbounded-wait",
+    "tests/missing-await-assertion",
+}
 
 
 def render_config(
@@ -99,18 +112,6 @@ def maintainability_rules() -> list[str]:
         if family_lines:
             lines.extend([f"  # {family.value}", *family_lines])
     return lines
-
-
-_STARTER_RULES = {
-    "complexity/unused-definition",
-    "layout/definition-order",
-    "idioms/bundled-instance-assignment",
-    "visibility/prefer-private-symbol",
-    "tests/missing-outcome-check",
-    "tests/vacuous-assertion",
-    "tests/unbounded-wait",
-    "tests/missing-await-assertion",
-}
 
 
 def _rules_block() -> list[str]:

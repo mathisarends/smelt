@@ -6,15 +6,16 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from smelt.analysis.errors import AnalysisError, InvalidOptionError
-from smelt.cli.parser import ParseError, build_parser
-from smelt.cli.support import (
+from smelt.config.errors import ConfigError
+from smelt.engine.native_git import check_scope
+
+from .parser import ParseError, build_parser
+from .support import (
     EXIT_ERROR,
     CliError,
     Console,
     configure_streams,
 )
-from smelt.config.errors import ConfigError
-from smelt.engine.native_git import check_scope
 
 type _Handler = Callable[[argparse.Namespace, Console, Path], int]
 

@@ -9,7 +9,8 @@ from types import MappingProxyType
 from typing import Any
 
 from smelt.analysis.errors import AnalysisError
-from smelt.engine import native_git
+
+from . import native_git
 
 
 def lexical_path(path: Path) -> Path:

@@ -1088,6 +1088,10 @@ class RuleSettings:
         return _suggestion(key, self.codes)
 
 
+_ROOT_SCOPE = "this limit applies to the whole project; set it in the root rules"
+_ROOT_RULES = ("rules",)
+
+
 def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigIssue]:
     selectors = raw.get("rules")
     ignore = raw.get("ignore")
@@ -1165,10 +1169,6 @@ def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:
     if value < minimum:
         return [ConfigIssue(location, f"max must be at least {minimum}")]
     return []
-
-
-_ROOT_SCOPE = "this limit applies to the whole project; set it in the root rules"
-_ROOT_RULES = ("rules",)
 
 
 def _raw_value(setting: RuleSetting) -> str | None:

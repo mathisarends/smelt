@@ -7,18 +7,71 @@ from typing import TYPE_CHECKING
 from smelt.analysis.workspace import import_root, workspace_members
 from smelt.config.discovery import IGNORED_DIRS, child_packages, has_python
 from smelt.config.patterns import module_matches
-from smelt.engine.composition_inference import (
+from smelt.model import is_within
+
+from .composition_inference import (
     PackageSymbols,
     infer_app_factories,
     infer_assemblies,
     infer_candidates,
 )
-from smelt.engine.inferred_config import InferredConfig, InferredLayer
-from smelt.engine.mirror_inference import infer_mirror
-from smelt.model import is_within
+from .inferred_config import InferredConfig, InferredLayer
+from .mirror_inference import infer_mirror
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+_LAYER_ALIASES: dict[str, tuple[str, ...]] = {
+    "domain": ("domain", "entities"),
+    "application": ("application", "use_cases", "usecases", "services"),
+    "infrastructure": ("infrastructure", "infra", "adapters", "persistence"),
+    "presentation": ("presentation", "api", "web", "http", "interfaces", "ui"),
+}
+
+_FEATURE_CONTAINERS = (
+    "features",
+    "modules",
+    "domains",
+    "contexts",
+    "bounded_contexts",
+    "components",
+    "apps",
+)
+_SHARED_NAMES = ("shared", "common", "kernel", "shared_kernel")
+_SHARED_MODULES = ("settings", "config", "env", "logging_config", "_logging")
+_CENTRAL_NAMES: dict[str, tuple[str, ...]] = {
+    "infrastructure": (
+        "platform",
+        "infrastructure",
+        "infra",
+        "adapters",
+        "persistence",
+        "database",
+        "db",
+        "storage",
+    ),
+    "presentation": ("presentation", "api", "web", "http", "interfaces"),
+    "application": ("application", "services", "use_cases"),
+    "domain": ("domain",),
+}
+_COMPOSITION_NAMES = (
+    "bootstrap",
+    "composition_root",
+    "container",
+    "containers",
+    "di",
+    "wiring",
+    "main",
+    "__main__",
+    "lifespan",
+)
+_LAYER_DEPENDENCIES: dict[str, tuple[str, ...]] = {
+    "domain": (),
+    "application": ("domain",),
+    "infrastructure": ("domain", "application"),
+    "presentation": ("application", "domain"),
+}
 
 
 def infer_config(root: Path, *, include_members: bool = True) -> InferredConfig | None:
@@ -79,58 +132,6 @@ def infer_config(root: Path, *, include_members: bool = True) -> InferredConfig 
         inferred.layer_gaps = _layer_gaps(inferred, containers, packages=packages)
     inferred.mirror = infer_mirror(root, inferred.test_roots, packages)
     return inferred
-
-
-_LAYER_ALIASES: dict[str, tuple[str, ...]] = {
-    "domain": ("domain", "entities"),
-    "application": ("application", "use_cases", "usecases", "services"),
-    "infrastructure": ("infrastructure", "infra", "adapters", "persistence"),
-    "presentation": ("presentation", "api", "web", "http", "interfaces", "ui"),
-}
-
-_FEATURE_CONTAINERS = (
-    "features",
-    "modules",
-    "domains",
-    "contexts",
-    "bounded_contexts",
-    "components",
-    "apps",
-)
-_SHARED_NAMES = ("shared", "common", "kernel", "shared_kernel")
-_SHARED_MODULES = ("settings", "config", "env", "logging_config", "_logging")
-_CENTRAL_NAMES: dict[str, tuple[str, ...]] = {
-    "infrastructure": (
-        "platform",
-        "infrastructure",
-        "infra",
-        "adapters",
-        "persistence",
-        "database",
-        "db",
-        "storage",
-    ),
-    "presentation": ("presentation", "api", "web", "http", "interfaces"),
-    "application": ("application", "services", "use_cases"),
-    "domain": ("domain",),
-}
-_COMPOSITION_NAMES = (
-    "bootstrap",
-    "composition_root",
-    "container",
-    "containers",
-    "di",
-    "wiring",
-    "main",
-    "__main__",
-    "lifespan",
-)
-_LAYER_DEPENDENCIES: dict[str, tuple[str, ...]] = {
-    "domain": (),
-    "application": ("domain",),
-    "infrastructure": ("domain", "application"),
-    "presentation": ("application", "domain"),
-}
 
 
 def _layer_gaps(

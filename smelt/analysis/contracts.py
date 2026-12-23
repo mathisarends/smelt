@@ -8,8 +8,9 @@ from smelt.config.patterns import module_matches
 from smelt.model import is_within
 
 if TYPE_CHECKING:
-    from smelt.analysis.files import FileIndex
     from smelt.config.models import StructureConfig
+
+    from .files import FileIndex
 
 _PROJECT_POLICY = "style"
 

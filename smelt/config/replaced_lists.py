@@ -4,8 +4,8 @@ import json
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from smelt.config.errors import format_loc
-from smelt.config.models import PackagePolicy
+from .errors import format_loc
+from .models import PackagePolicy
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping

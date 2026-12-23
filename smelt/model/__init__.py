@@ -1,4 +1,4 @@
-from smelt.model.architecture import (
+from .architecture import (
     ArchitectureModel,
     FeatureInfo,
     ModuleInfo,

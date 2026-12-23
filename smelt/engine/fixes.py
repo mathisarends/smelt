@@ -9,14 +9,16 @@ from typing import TYPE_CHECKING, Any
 
 from smelt.analysis.errors import AnalysisError
 from smelt.diagnostics.fixes import Applicability
-from smelt.engine.source_fixes import SourceEdit
+
+from .source_fixes import SourceEdit
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from smelt.diagnostics.fixes import Fix, TextEdit
     from smelt.diagnostics.violation import Violation
-    from smelt.engine.check import CheckOutcome
+
+    from .check import CheckOutcome
 
 _ROUNDS = 5
 _OVERLAP = "overlaps another fix in the same run; run --fix again"

@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
-    from smelt.diagnostics.violation import Violation
+    from .violation import Violation
+
+
+_CYCLE = "architecture/import-cycle"
+_TEST_LOCATION = "tests/misplaced-test"
 
 
 def group_findings(violations: list[Violation]) -> list[dict[str, Any]]:
@@ -50,10 +54,6 @@ def finding_usage_scopes(violations: list[Violation]) -> list[dict[str, Any]]:
         if isinstance(scope, dict) and scope not in scopes:
             scopes.append(scope)
     return scopes
-
-
-_CYCLE = "architecture/import-cycle"
-_TEST_LOCATION = "tests/misplaced-test"
 
 
 class _Import(NamedTuple):

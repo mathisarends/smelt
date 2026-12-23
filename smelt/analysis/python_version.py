@@ -10,8 +10,9 @@ from packaging.version import InvalidVersion, Version
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from smelt.analysis.files import FileIndex
     from smelt.config.source import SourceStore
+
+    from .files import FileIndex
 
 
 class PythonVersion(NamedTuple):

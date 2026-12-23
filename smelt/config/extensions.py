@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from smelt.config.errors import ConfigError, ConfigIssue
+from .errors import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from smelt.config.source import SourceStore
+    from .source import SourceStore
 
 
 class ExtensionSource(NamedTuple):

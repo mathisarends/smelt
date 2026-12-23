@@ -2,8 +2,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity, Violation
+from .fixes import FixAvailability
+from .violation import Category, Severity, Violation
 
 type LineReader = Callable[[str, int], str]
 

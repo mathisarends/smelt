@@ -4,8 +4,9 @@ from pathlib import Path
 from typing import NoReturn
 
 from smelt import __version__
-from smelt.cli import commands
-from smelt.cli.support import CliError
+
+from . import commands
+from .support import CliError
 
 type _Subparsers = argparse._SubParsersAction[_Parser]
 

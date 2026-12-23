@@ -6,7 +6,8 @@ from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from smelt.config.errors import did_you_mean
-from smelt.engine.document_context import DocumentContext
+
+from .document_context import DocumentContext
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext

@@ -6,12 +6,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from smelt.config.source import SourceStore
-from smelt.engine.changes import read_blobs
+
+from .changes import read_blobs
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
-    from smelt.engine.changes import GitIndex
+    from .changes import GitIndex
 
 
 class GitSourceStore(SourceStore):

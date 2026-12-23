@@ -67,9 +67,8 @@ architecture:
       min_importers_to_export: 2
 
 style:
-  # Deviations from the House Policy, removed one at a time.
-  imports: absolute
-  ordering: {constants_first: false, fix: safe-only}
+  ordering: {fix: safe-only}
+  # A deviation from the House Policy: several records are still built up in place.
   dataclass_options: [slots]
 
   discriminator_name: type

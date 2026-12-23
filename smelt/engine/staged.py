@@ -8,14 +8,15 @@ from smelt.analysis.errors import AnalysisError
 from smelt.config import discover_config, load_config
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.workspace import debt_scopes, member_directories
-from smelt.engine.changes import (
+
+from .changes import (
     Comparison,
     capture_index,
     capture_repository,
     lexical_path,
     resolve_comparison,
 )
-from smelt.engine.git_source import GitSourceStore
+from .git_source import GitSourceStore
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

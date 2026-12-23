@@ -8,14 +8,15 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-    from smelt.cli.commands.check import check
-    from smelt.cli.commands.debt import debt
-    from smelt.cli.commands.discover import context
-    from smelt.cli.commands.info import config_schema, config_show, explain, rules
-    from smelt.cli.commands.init import init
-    from smelt.cli.commands.migrate import config_migrate
-    from smelt.cli.commands.skill import skill_install
     from smelt.cli.support import Console
+
+    from .check import check
+    from .debt import debt
+    from .discover import context
+    from .info import config_schema, config_show, explain, rules
+    from .init import init
+    from .migrate import config_migrate
+    from .skill import skill_install
 
 
 __all__ = [
@@ -31,6 +32,19 @@ __all__ = [
     "rules",
     "skill_install",
 ]
+
+_MODULES = {
+    "check": "check",
+    "config_migrate": "migrate",
+    "config_schema": "info",
+    "config_show": "info",
+    "context": "discover",
+    "debt": "debt",
+    "explain": "info",
+    "init": "init",
+    "rules": "info",
+    "skill_install": "skill",
+}
 
 
 def __getattr__(name: str) -> Any:
@@ -48,17 +62,3 @@ def handler(name: str) -> Callable[[argparse.Namespace, Console, Path], int]:
         return int(target(args, console, cwd))
 
     return dispatch
-
-
-_MODULES = {
-    "check": "check",
-    "config_migrate": "migrate",
-    "config_schema": "info",
-    "config_show": "info",
-    "context": "discover",
-    "debt": "debt",
-    "explain": "info",
-    "init": "init",
-    "rules": "info",
-    "skill_install": "skill",
-}

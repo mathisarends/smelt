@@ -13,7 +13,8 @@ from time import perf_counter
 from typing import Any
 
 from smelt.config import ConfigError, load_config
-from smelt.engine.check import TEST_QUALITY_CODES
+
+from .check import TEST_QUALITY_CODES
 
 _LAUNCHER = """import sys
 from pathlib import Path

@@ -7,17 +7,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
 
-from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.legacy_codes import RENAMED_RULES
-from smelt.diagnostics.violation import DOCS_BASE_URL
-from smelt.engine.rule_selection import rule_meta
-from smelt.engine.schema import config_json_schema
-from smelt.rules.base import Integration
-from smelt.rules.registry import build_rule_set, catalog_metadata
-from smelt.rules.renames import migration_catalog, removal_catalog
+from .diagnostics.fixes import FixAvailability
+from .diagnostics.legacy_codes import RENAMED_RULES
+from .diagnostics.violation import DOCS_BASE_URL
+from .engine.rule_selection import rule_meta
+from .engine.schema import config_json_schema
+from .rules.base import Integration
+from .rules.registry import build_rule_set, catalog_metadata
+from .rules.renames import migration_catalog, removal_catalog
 
 if TYPE_CHECKING:
-    from smelt.rules.base import RuleContract
+    from .rules.base import RuleContract
 
 
 SCHEMA_FILE = "smelt.schema.json"

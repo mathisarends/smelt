@@ -27,6 +27,9 @@ if TYPE_CHECKING:
     from smelt.engine.check import CheckOutcome
 
 
+_DEFAULT_DEBT = ".smelt/debt.json"
+
+
 def debt(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     loaded = load_project_config(args.config, cwd)
     if not args.show and (args.paths or args.format):
@@ -210,9 +213,6 @@ def _debt_targets(
     if loaded.member is None:
         targets.append(DebtScope(loaded.config.debt or _DEFAULT_DEBT))
     return tuple(sorted(targets, key=lambda scope: -len(scope.member or "")))
-
-
-_DEFAULT_DEBT = ".smelt/debt.json"
 
 
 def _show_debt(debt: Debt, path: str, output_format: str, *, console: Console) -> None:

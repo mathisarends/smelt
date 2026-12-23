@@ -6,18 +6,34 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
-from smelt.config.errors import (
+from .errors import (
     UPGRADE_GUIDE_URL,
     ConfigIssue,
     did_you_mean,
     format_loc,
 )
-from smelt.config.models import LIMIT_RULES, SmeltConfig
+from .models import LIMIT_RULES, SmeltConfig
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from pydantic import ValidationError
+
+
+_REMOVED_SWITCHES = {
+    "member_visibility": "visibility/prefer-private-symbol",
+    "static_methods": "layout/misplaced-static-helper",
+    "instance_assignments": "idioms/bundled-instance-assignment",
+    "forbid_private_imports": "tests/private-access",
+    "forbid_string_patch_targets": "tests/string-patch-target",
+    "require_assertions": "tests/missing-outcome-check",
+    "require_non_vacuous_assertions": "tests/vacuous-assertion",
+    "review_test_deadlines": "tests/unbounded-wait",
+    "review_case_loops": "tests/independent-case-loop",
+    "review_async_mock_assertions": "tests/missing-await-assertion",
+    "review_test_only_public_functions": "visibility/prefer-private-symbol",
+    "review_test_only_public_attributes": "visibility/prefer-private-symbol",
+}
 
 
 def issues_from_validation(
@@ -68,22 +84,6 @@ def issues_from_validation(
             message = f"{message}, got {error.get('input')!r}"
         issues.append(ConfigIssue(format_loc(loc), message))
     return issues
-
-
-_REMOVED_SWITCHES = {
-    "member_visibility": "visibility/prefer-private-symbol",
-    "static_methods": "layout/misplaced-static-helper",
-    "instance_assignments": "idioms/bundled-instance-assignment",
-    "forbid_private_imports": "tests/private-access",
-    "forbid_string_patch_targets": "tests/string-patch-target",
-    "require_assertions": "tests/missing-outcome-check",
-    "require_non_vacuous_assertions": "tests/vacuous-assertion",
-    "review_test_deadlines": "tests/unbounded-wait",
-    "review_case_loops": "tests/independent-case-loop",
-    "review_async_mock_assertions": "tests/missing-await-assertion",
-    "review_test_only_public_functions": "visibility/prefer-private-symbol",
-    "review_test_only_public_attributes": "visibility/prefer-private-symbol",
-}
 
 
 def _rule_setting_location(

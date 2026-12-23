@@ -18,20 +18,21 @@ from smelt.diagnostics.violation import (
     Severity,
     Violation,
 )
-from smelt.engine import native_core
-from smelt.engine.changes import Comparison, resolve_comparison
-from smelt.engine.paths import missing_paths, project_metadata
-from smelt.engine.rule_selection import (
+from smelt.rules.meta import (
+    ResolvedDebt,
+)
+from smelt.rules.registry import build_rule_set
+
+from . import native_core
+from .changes import Comparison, resolve_comparison
+from .paths import missing_paths, project_metadata
+from .rule_selection import (
     active_rules,
     rule_meta,
     selected_codes,
     skipped_rule,
 )
-from smelt.engine.rule_settings import RuleSettings
-from smelt.rules.meta import (
-    ResolvedDebt,
-)
-from smelt.rules.registry import build_rule_set
+from .rule_settings import RuleSettings
 
 if TYPE_CHECKING:
     from collections.abc import Callable

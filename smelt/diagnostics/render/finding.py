@@ -4,15 +4,17 @@ import itertools
 from typing import TYPE_CHECKING, Any
 
 from smelt.diagnostics.fixes import Applicability
-from smelt.diagnostics.render.evidence import format_value, machine_only
-from smelt.diagnostics.render.style import BOLD, GREEN, SEVERITY_COLORS, wrap
+
+from .evidence import format_value, machine_only
+from .style import BOLD, GREEN, SEVERITY_COLORS, wrap
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from smelt.diagnostics.render.style import TextStyle
     from smelt.diagnostics.report import LineReader
     from smelt.diagnostics.violation import Violation
+
+    from .style import TextStyle
 
 
 def render_finding(

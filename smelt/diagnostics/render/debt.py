@@ -8,6 +8,9 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 
+_PROJECT = "<project>"
+
+
 def render_debt_changes(new: list[Violation], resolved: list[DebtEntry]) -> list[str]:
     if not new and not resolved:
         return ["  No new or resolved entries."]
@@ -22,9 +25,6 @@ def render_debt_changes(new: list[Violation], resolved: list[DebtEntry]) -> list
 def render_rule_counts(findings: list[Violation]) -> list[str]:
     counts = Counter(v.rule for v in findings)
     return [f"  {count} {rule}" for rule, count in sorted(counts.items())]
-
-
-_PROJECT = "<project>"
 
 
 class _Place(NamedTuple):

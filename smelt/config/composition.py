@@ -6,20 +6,20 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from smelt.config.bases import is_package_reference, package_file
-from smelt.config.errors import ConfigError, ConfigIssue, format_loc
-from smelt.config.models import PackagePolicy
-from smelt.config.replaced_lists import (
+from .bases import is_package_reference, package_file
+from .errors import ConfigError, ConfigIssue, format_loc
+from .models import PackagePolicy
+from .replaced_lists import (
     DroppedEntries,
     replaces_option,
     track_dropped,
 )
-from smelt.config.workspace import member_raw_issues
+from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from smelt.config.source import SourceStore
+    from .source import SourceStore
 
 _MAX_DEPTH = 32
 _BASE_FORMS = (

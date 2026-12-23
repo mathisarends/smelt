@@ -6,7 +6,8 @@ from ruamel.yaml.comments import CommentedMap
 
 from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.config.models import ALL_RULES, LIMIT_RULES
-from smelt.engine.policy_document import append_entry, child_mapping
+
+from .policy_document import append_entry, child_mapping
 
 if TYPE_CHECKING:
     from smelt.rules.base import RuleContract, RuleSet

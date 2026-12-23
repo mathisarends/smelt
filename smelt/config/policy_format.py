@@ -1,9 +1,12 @@
 from typing import Any, Never
 
-from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.config.patterns import DOTTED_NAME
+from .errors import ConfigError, ConfigIssue
+from .patterns import DOTTED_NAME
 
 type _Fields = dict[str, Any]
+
+
+_FORMAT_VERSION = 4
 
 
 def expand_policy(raw: _Fields, source: str | None) -> _Fields:
@@ -22,9 +25,6 @@ def expand_policy(raw: _Fields, source: str | None) -> _Fields:
         return result
     except ConfigError as exc:
         raise ConfigError(exc.issues, source) from exc
-
-
-_FORMAT_VERSION = 4
 
 
 def _scope(raw: _Fields, prefix: str) -> _Fields:

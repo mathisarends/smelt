@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from typing import Any, Self
 
-from smelt.diagnostics.fixes import Fix  # noqa: TC001 - persistent JSON validation
+from .fixes import Fix  # noqa: TC001 - persistent JSON validation
 
 DOCS_BASE_URL = "https://github.com/mathisarends/smelt/blob/main/docs/rules"
 

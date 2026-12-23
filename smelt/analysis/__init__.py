@@ -1,11 +1,11 @@
 from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
-from smelt.analysis.errors import AnalysisError
+from .errors import AnalysisError
 
 if TYPE_CHECKING:
-    from smelt.analysis.context import AnalysisContext, Index
-    from smelt.analysis.files import FileIndex, SourceFile, TestFile
+    from .context import AnalysisContext, Index
+    from .files import FileIndex, SourceFile, TestFile
 
 
 __all__ = [
@@ -18,12 +18,6 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str) -> Any:
-    if name not in _MODULES:
-        raise AttributeError(name)
-    return getattr(import_module(f"smelt.analysis.{_MODULES[name]}"), name)
-
-
 _MODULES = {
     "AnalysisContext": "context",
     "Index": "context",
@@ -31,3 +25,9 @@ _MODULES = {
     "SourceFile": "files",
     "TestFile": "files",
 }
+
+
+def __getattr__(name: str) -> Any:
+    if name not in _MODULES:
+        raise AttributeError(name)
+    return getattr(import_module(f"smelt.analysis.{_MODULES[name]}"), name)

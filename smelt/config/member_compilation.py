@@ -3,8 +3,8 @@ from __future__ import annotations
 import posixpath
 from typing import TYPE_CHECKING, Any
 
-from smelt.config.errors import ConfigError, ConfigIssue
-from smelt.config.models import (
+from .errors import ConfigError, ConfigIssue
+from .models import (
     POLICY_OPTIONS,
     IgnoreEntry,
     PackageContract,
@@ -15,7 +15,7 @@ from smelt.config.models import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from smelt.config.models import SmeltConfig
+    from .models import SmeltConfig
 
 
 def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> SmeltConfig:
