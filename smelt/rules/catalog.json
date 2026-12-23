@@ -3708,6 +3708,29 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.type_aliases:PreferTypeStatement",
+    "code": "typing/prefer-type-statement",
+    "name": "typing/prefer-type-statement",
+    "category": "typing",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "always",
+    "summary": "A type alias is a plain assignment on a Python 3.12+ target.",
+    "config": [
+      "rules",
+      "overrides",
+      "project.python_version"
+    ],
+    "before_edit": false,
+    "instruction": "Declare type aliases with a type statement (type Pixel = Annotated[...])",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
     "code": "typing/prefer-unquoted-annotations",
     "name": "typing/prefer-unquoted-annotations",

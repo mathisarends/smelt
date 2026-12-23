@@ -53,6 +53,7 @@ pub mod structure;
 pub mod testing;
 mod tool_suppressions;
 mod tuples;
+mod type_aliases;
 mod type_dispatch;
 mod unpacking;
 
@@ -72,7 +73,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 160] = [
+pub const PORTED: [&str; 161] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -222,6 +223,7 @@ pub const PORTED: [&str; 160] = [
     "modeling/anonymous-tuple-record",
     "typing/prefer-inline-type-parameters",
     "typing/prefer-self-return",
+    "typing/prefer-type-statement",
     "modeling/anonymous-dict-return",
     "typing/literal-duplicates-enum",
     "visibility/prefer-private-symbol",
@@ -425,6 +427,7 @@ pub fn check(
         "modeling/anonymous-tuple-record" => tuples::check(&input),
         "modeling/anonymous-dict-return" => dict_returns::check(&input),
         "typing/prefer-inline-type-parameters" => generic_syntax::check(&input),
+        "typing/prefer-type-statement" => type_aliases::check(&input),
         "pydantic/prefer-copy-replace" => integrations::pydantic::copies::check(&input),
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
         "visibility/redundant-private-delegate" => delegates::check(&input),

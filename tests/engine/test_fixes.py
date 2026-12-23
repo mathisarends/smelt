@@ -609,6 +609,12 @@ _EXAMPLES = {
             project=', python_version: "3.12"',
         )
     ),
+    "typing/prefer-type-statement": _Example(
+        _rules(
+            "typing/prefer-type-statement: hint",
+            project=', python_version: "3.12"',
+        )
+    ),
     "pydantic/prefer-copy-replace": _Example(
         _rules(
             "pydantic/prefer-copy-replace: hint",

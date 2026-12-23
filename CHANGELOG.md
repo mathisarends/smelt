@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [typing/prefer-type-statement](docs/rules/typing/prefer-type-statement.md)
+  reports type aliases such as `Pixel = Annotated[int, Field(ge=0)]` in projects
+  that require Python 3.12 or newer. Declare them as `type Pixel = ...`.
+  `smelt check --fix --unsafe-fixes` rewrites the assignment. Pydantic then lists
+  the alias under `$defs` in JSON schemas, so compare generated schemas.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/prefer-type-statement` as an error.
+
 ## [0.34.0] - 2026-12-23
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-033-to-034). Entries

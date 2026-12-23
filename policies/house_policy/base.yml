@@ -137,6 +137,7 @@ rules:
   typing/prefer-named-mapping-key: error
   typing/prefer-narrow-string-parameter: error
   typing/prefer-self-return: error
+  typing/prefer-type-statement: error
   typing/prefer-unquoted-annotations: error
   typing/redundant-future-annotations: error
   typing/redundant-optional-collection: error

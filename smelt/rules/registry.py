@@ -88,6 +88,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.annotation_quotes:PreferDeferredAnnotations",
     "smelt.rules.structure.generic_syntax:PreferInlineTypeParameters",
     "smelt.rules.structure.self_returns:PreferSelfReturn",
+    "smelt.rules.structure.type_aliases:PreferTypeStatement",
     "smelt.rules.structure.tuples:AnonymousTupleType",
     "smelt.rules.structure.dict_returns:AnonymousDictType",
     "smelt.rules.structure.key_lookups:ExcessLiteralKeyLookups",
