@@ -34,7 +34,7 @@ SCOPES = (
 
 
 def sources(repo, revision, packages):
-    archive = subprocess.check_output(  # noqa: S603 - fixed git invocation
+    archive = subprocess.check_output(
         ["git", "-C", str(repo), "archive", "--format=zip", revision, *packages],  # noqa: S607
     )
     with zipfile.ZipFile(io.BytesIO(archive)) as files:
@@ -199,7 +199,7 @@ def diagnostics(binary, files, packages):
                 raise ValueError(path)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
-        result = subprocess.run(  # noqa: S603 - explicitly supplied Smelt executable
+        result = subprocess.run(
             [
                 binary,
                 "check",

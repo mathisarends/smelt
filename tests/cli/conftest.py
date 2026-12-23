@@ -44,7 +44,7 @@ def run_cli(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, s
 
 
 def imported_modules(root: Path, *args: str) -> frozenset[str]:
-    completed = subprocess.run(  # noqa: S603 -- A fixed script in this interpreter.
+    completed = subprocess.run(
         [sys.executable, "-P", "-c", _IMPORTED_MODULES, *args],
         cwd=root,
         env={**os.environ, "PYTHONPATH": str(_REPOSITORY)},

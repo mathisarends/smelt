@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `check --changed` and `check --staged` start Git only from an absolute `PATH`
+  directory. On Windows, the Python Git fallback could start a `git.exe` from the
+  current directory, such as one in the checked project.
+
 ## [0.34.0] - 2026-12-23
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-033-to-034). Entries

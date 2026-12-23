@@ -229,7 +229,7 @@ def _edit_history(root: Path) -> None:
 
 def _git(root: Path, *arguments: str) -> None:
     identity = ("-c", "user.name=golden", "-c", "user.email=golden@example.invalid")
-    subprocess.run(  # noqa: S603 - fixed Git arguments
+    subprocess.run(
         ["git", *identity, *arguments],  # noqa: S607 - Git from PATH
         cwd=root,
         check=True,

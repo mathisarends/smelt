@@ -130,7 +130,7 @@ class TestGeneratedFiles:
         shutil.copyfile(ROOT / "scripts/generate.py", script)
         write_generated_files(tmp_path)
         command = [sys.executable, str(script)]
-        clean = subprocess.run(  # noqa: S603 - trusted local generator in an isolated fixture
+        clean = subprocess.run(
             [*command, "--check"], capture_output=True, check=False, timeout=30
         )
         assert clean.returncode == 0
@@ -138,14 +138,14 @@ class TestGeneratedFiles:
         original = page.read_bytes()
         page.write_text("stale advice", encoding="utf-8")
 
-        drift = subprocess.run(  # noqa: S603 - trusted local generator in an isolated fixture
+        drift = subprocess.run(
             [*command, "--check"], capture_output=True, check=False, timeout=30
         )
         assert drift.returncode == 1
         assert b"docs/rules/architecture/forbidden-layer-dependency.md" in drift.stdout
         assert page.read_text(encoding="utf-8") == "stale advice"
 
-        subprocess.run(command, capture_output=True, check=True, timeout=30)  # noqa: S603 - trusted local generator
+        subprocess.run(command, capture_output=True, check=True, timeout=30)
         assert page.read_bytes() == original
         assert check_generated_files(tmp_path) == []
 
