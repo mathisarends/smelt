@@ -68,9 +68,9 @@ Rules are off until `smelt.yml` names them or declares the policy they check
 
 For each new or changed rule, decide whether it applies across the Python
 projects that share the [House Policy](policies/README.md). Enable broadly
-applicable conventions in `policies/house_policy/base.yml` and use the same
-settings in Smelt's own `smelt.yml` where applicable. In the PR, give both
-policies' severities and options and explain any differences or exclusions.
+applicable conventions in `policies/house_policy/base.yml`. Smelt's own
+`smelt.yml` extends that file, so fix the new findings in the same PR. List a
+deviation in `smelt.yml` only when the PR explains it.
 Keep the CLI defaults independent of these decisions.
 
 Published names stay taken. Record a renamed or removed rule in

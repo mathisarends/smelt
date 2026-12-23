@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=smelt.schema.json
 # Run `uv run smelt check` from the repository root.
 version: 4
+extends: [policies/house_policy/base.yml]
 
 project:
   root_packages: [smelt]
@@ -66,36 +67,23 @@ architecture:
       min_importers_to_export: 2
 
 style:
-  # Keep imports and module layout consistent across production packages.
-  forbidden_names: [utils, helpers]
+  # Deviations from the House Policy, removed one at a time.
   imports: absolute
-  private_modules: forbid
-  future_annotations: when-needed
-  comments: forbid
-  docstrings: interfaces
-  module_docstrings: forbid
+  ordering: {constants_first: false, fix: safe-only}
+  dataclass_options: [slots]
+
   discriminator_name: type
-  reexports: all
-  ordering: {fix: safe-only}
-  file_naming:
-    yaml_extension: yml
 
   # All Pydantic input models reject unknown fields through this project base.
   bases:
     pydantic.BaseModel: smelt.config.input_model.InputModel
 
-  dataclass_options: [slots]
-
 overrides:
-  - match: smelt.config
-    rules:
-      pydantic/prefer-model: hint
-
   - match: smelt.analysis
     style:
       errors: {base: smelt.analysis.errors.AnalysisError}
     rules:
-      modeling/prefer-domain-exception: warning
+      modeling/prefer-domain-exception: error
 
   - match: smelt.rules.structure
     style:
@@ -120,145 +108,25 @@ tests:
   forbidden_mock_paths: ['tests/rules/**']
 
 rules:
-  # Check cycles and classify every source module.
-  architecture/import-cycle: error
-  architecture/unclassified-module: error
-  architecture/uncovered-source: error
+  # Checks that only this project configures.
+  docs/excess-paragraph-words: {severity: hint, max: 75}
+  docs/missing-document-budget: error
+  modeling/prefer-project-base-class: error
 
-  # Keep package entry points and reexports explicit.
-  api/deep-reexport: error
-  api/foreign-reexport: error
-  api/misplaced-dunder-all: error
-  api/prefer-facade-import: warning
-  api/reexport-convention: error
-  api/reexport-only-module: error
-
-  # Review private names and accidental public APIs.
-  visibility/foreign-private-access: error
-  visibility/prefer-private-symbol: warning
-  visibility/redundant-private-delegate: error
-
-  # Keep definitions and modules easy to navigate.
-  layout/callee-before-caller: warning
-  layout/definition-order: error
-  layout/duplicate-module-prefix: hint
-  layout/excess-module-name-parts: {severity: hint, max: 2}
-  layout/misplaced-module-logger: warning
-  layout/misplaced-private-constant: error
-  layout/misplaced-static-helper: warning
-  layout/missing-interface-docstring: warning
-  layout/redundant-comment: warning
-  layout/redundant-module-name: warning
-
-  # Limit nested decisions and keep call sites readable.
-  complexity/duplicate-function: warning
-  complexity/duplicate-parameter-group: hint
-  complexity/excess-attribute-depth: warning
+  # Deviations from the House Policy, removed one rule at a time.
   complexity/excess-boolean-nesting: hint
   complexity/excess-boolean-terms: hint
-  # Flattening one nested loop reads fine as a comprehension.
   complexity/excess-comprehension-steps: {severity: hint, max: 2}
-  complexity/excess-constructor-decisions: warning
-  complexity/excess-constructor-parameters: warning
-  complexity/excess-module-imports: warning
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
-  # Split a module when its private helpers serve more than one concern.
-  complexity/excess-private-definitions: warning
-  complexity/forbidden-generator-unpacking: warning
-  complexity/forbidden-nested-conditional: warning
-  complexity/inline-call-argument: warning
-  complexity/inline-constructor-receiver: warning
-  complexity/repeated-numeric-factor: hint
-  complexity/unused-definition: warning
-
-  # Keep the instructions coding agents load short.
-  docs/excess-instruction-words: {max: 500}
-  docs/missing-document-budget: warning
-  docs/excess-paragraph-words: {severity: hint, max: 75}
-
-  # Check annotation clarity and keyword contracts.
-  typing/deprecated-async-contextmanager-return: warning
-  typing/duplicate-annotated-type: error
-  typing/duplicate-literal-type: warning
-  typing/implicit-keyword-contract: warning
-  typing/literal-duplicates-enum: warning
-  typing/prefer-inline-type-parameters: error
-  typing/prefer-narrow-string-parameter: hint
-  typing/prefer-self-return: error
-  typing/prefer-unquoted-annotations: error
-  typing/redundant-future-annotations: error
-  typing/redundant-optional-collection: error
-  # Briefs and machine-readable reports still carry plain dictionaries.
-  typing/untyped-dict-field: hint
-  typing/untyped-dict-return: hint
-
-  # Keep data shapes and model contracts explicit.
-  # Equal record shapes can represent distinct concepts.
+  complexity/excess-module-imports: {severity: error, max: 18}
+  docs/excess-instruction-words: {severity: error, max: 500}
+  idioms/prefer-callable-instance: hint
+  idioms/prefer-match-type-dispatch: hint
+  layout/duplicate-module-prefix: hint
+  layout/excess-module-name-parts: hint
+  meta/uncovered-package-facade: hint
   modeling/anonymous-dict-return: hint
   modeling/anonymous-tuple-record: hint
-  modeling/dataclass-field-mutation: error
-  modeling/duplicate-class-name: warning
-  modeling/duplicate-str-enum: error
-  modeling/excess-literal-key-lookups: hint
-  modeling/forbidden-class-affix: error
-  modeling/implicit-duration-unit: error
-  modeling/mutable-field-in-frozen-dataclass: warning
-  modeling/mutually-exclusive-boolean-parameters: error
-  modeling/parallel-mapping-fields: hint
-  modeling/parallel-record-fields: hint
-  modeling/prefer-error-name: error
-  modeling/prefer-project-base-class: error
-  modeling/prefer-str-enum-discriminator: hint
-  modeling/prefer-str-enum-dispatch: hint
-  modeling/redundant-str-enum-value: warning
-  modeling/str-enum-value-convention: warning
-
-  # Prefer explicit control flow and avoid redundant expressions.
-  idioms/bundled-instance-assignment: error
-  idioms/conditional-dict-unpacking: error
-  idioms/forbidden-broad-suppress: error
-  idioms/inline-dict-lookup: hint
-  idioms/duplicate-narrowing-assert: warning
-  idioms/fallback-on-falsy-value: error
-  idioms/loop-invariant-collection: warning
-  idioms/prefer-explicit-else: error
-  idioms/prefer-callable-instance: hint
-  idioms/prefer-match-type-dispatch: error
-  idioms/redundant-getattr: warning
-  idioms/redundant-name-alias: warning
-
-  # Smelt uses Pydantic for its configuration models.
-  pydantic/forbidden-settings-default: warning
   pydantic/mutable-field-in-frozen-model: hint
-  pydantic/prefer-copy-replace: error
-  pydantic/prefer-secret-type: warning
-  pydantic/type-adapter-naming-convention: error
-
-  # Keep tests deterministic and check observable behavior.
-  tests/bundled-exception-cases: warning
-  tests/duplicate-test-double: hint
-  tests/echoed-expectation: warning
-  tests/elapsed-time-assertion: warning
-  tests/excess-patches: {severity: error, max: 2}
-  tests/fixture-shadowing: warning
-  tests/forbidden-test-import: error
-  tests/independent-case-loop: warning
-  tests/inline-cleanup: warning
-  tests/missing-await-assertion: warning
-  tests/missing-case-id: {severity: warning, max_string_length: 100}
-  tests/missing-mock-spec: warning
-  tests/missing-outcome-check: warning
-  tests/missing-skip-reason: error
-  tests/nondeterministic-data: error
-  tests/opaque-assertion: hint
-  tests/parameter-dependent-branch: {severity: warning, expected_values: true}
-  tests/private-access: error
-  tests/real-time-wait: warning
-  tests/redundant-parametrization: warning
-  tests/string-patch-target: error
-  tests/stubbed-subject: warning
-  tests/unbounded-wait: error
-  tests/vacuous-assertion: error
-
-  # Explain suppressions so reviewers can reevaluate them.
-  meta/missing-tool-suppression-reason: warning
+  typing/prefer-named-mapping-key: hint
+  typing/untyped-dict-field: hint
+  typing/untyped-dict-return: hint

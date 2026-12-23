@@ -2,7 +2,8 @@
 
 Shared Smelt and Ruff settings for the maintainer's Python projects. The package
 is not part of the `smelt` distribution, so Smelt itself ships no preset; a
-project opts in by installing it and extending its files.
+project opts in by installing it and extending its files. Smelt's own `smelt.yml`
+extends the same base from this directory.
 
 Smelt leaves to Ruff what Ruff can check. A project therefore takes both
 settings, and it keeps a copy of them in its repository. The conventions can be
