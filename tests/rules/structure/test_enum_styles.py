@@ -6,7 +6,8 @@ import pytest
 
 from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
-from tests.helpers import violations, write_project
+from smelt.engine.fixes import apply_fixes
+from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -37,6 +38,17 @@ def _auto(tmp_path: Path, source: str) -> list[Violation]:
 
 def _explicit(tmp_path: Path, source: str) -> list[Violation]:
     return violations(_project(tmp_path, source), SELECT)
+
+
+def test_the_fix_imports_auto_in_sorted_order(tmp_path: Path) -> None:
+    source = _enum('OPEN = "open"', header="from enum import StrEnum, unique")
+    root = _project(tmp_path, source, config=AUTO_CONFIG)
+
+    apply_fixes(check(root, SELECT), lambda: check(root, SELECT))
+
+    assert (root / "app/kinds.py").read_text() == _enum(
+        "OPEN = auto()", header="from enum import StrEnum, auto, unique"
+    )
 
 
 def test_auto_style_reports_derivable_strings(tmp_path: Path) -> None:

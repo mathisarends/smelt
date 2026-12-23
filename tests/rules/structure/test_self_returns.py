@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 import textwrap
 from typing import TYPE_CHECKING
 
@@ -38,6 +40,18 @@ def _method(root: Path, method: str, *, header: str = "class Order:") -> Path:
 def _fixed(root: Path) -> str:
     apply_fixes(check(root, _SELECTED), lambda: check(root, _SELECTED), unsafe=True)
     return (root / "app/order.py").read_text(encoding="utf-8")
+
+
+def _assert_sorted(root: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--isolated", "--select", "I001", "."],
+        cwd=root / "app",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize(
@@ -229,6 +243,99 @@ def test_the_unsafe_fix_writes_self_and_imports_it(
     assert _fixed(root) == source.replace(
         "import Optional\n", "import Optional, Self\n"
     ).replace(f"-> {annotation}:", f"-> {rewritten}:")
+
+
+@pytest.mark.parametrize(
+    ("imports", "extended"),
+    [
+        pytest.param(
+            "from typing import override\n",
+            "from typing import Self, override\n",
+            id="first",
+        ),
+        pytest.param(
+            "from typing import TYPE_CHECKING, Any, TypeVar, overload\n",
+            "from typing import TYPE_CHECKING, Any, Self, TypeVar, overload\n",
+            id="between-classes",
+        ),
+        pytest.param(
+            "from typing import TYPE_CHECKING, Any\n",
+            "from typing import TYPE_CHECKING, Any, Self\n",
+            id="last",
+        ),
+        pytest.param(
+            "from typing import Any as A\nfrom typing import override\n",
+            "from typing import Any as A\nfrom typing import Self, override\n",
+            id="next-to-an-alias-statement",
+        ),
+        pytest.param(
+            "from typing import (\n    Any,  # any\n    # about override\n"
+            "    override,  # trailing\n)\n",
+            "from typing import (\n    Any,  # any\n    Self,\n    # about override\n"
+            "    override,  # trailing\n)\n",
+            id="multi-line-between-comments",
+        ),
+        pytest.param(
+            "from typing import (\n    TYPE_CHECKING,\n    Any,  # any (value)\n)\n",
+            "from typing import (\n    TYPE_CHECKING,\n    Any,  # any (value)\n"
+            "    Self,\n)\n",
+            id="multi-line-last",
+        ),
+    ],
+)
+def test_an_import_that_ruff_accepts_stays_sorted(
+    tmp_path: Path, imports: str, extended: str
+) -> None:
+    body = "\n\nclass Order:\n    def named(self) -> {}:\n        return self\n"
+    root = _project(tmp_path, imports + body.format("Order"))
+    _assert_sorted(root)
+
+    assert _fixed(root) == extended + body.format("Self")
+    _assert_sorted(root)
+
+
+@pytest.mark.parametrize(
+    ("imports", "extended"),
+    [
+        pytest.param(
+            "from typing import override, Any\n",
+            "from typing import override, Any, Self\n",
+            id="unsorted",
+        ),
+        pytest.param(
+            "from typing import (\n    override,\n    Any,\n)\n",
+            "from typing import (\n    override,\n    Any,\n    Self,\n)\n",
+            id="unsorted-multi-line",
+        ),
+        pytest.param(
+            "from typing import Any as A, override as o\n",
+            "from typing import Any as A, Self, override as o\n",
+            id="combined-aliases",
+        ),
+        pytest.param(
+            "from typing import Any, \\\n    override\n",
+            "from typing import Any, Self, \\\n    override\n",
+            id="backslash",
+        ),
+        pytest.param(
+            "from typing import (\n    Any  # any\n)\n",
+            "from typing import (\n    Any, Self  # any\n)\n",
+            id="no-trailing-comma",
+        ),
+        pytest.param(
+            "from typing import (Any,\n    TypeVar,)\n",
+            "from typing import (Any,\n    Self,\n    TypeVar,)\n",
+            id="names-next-to-the-parentheses",
+        ),
+    ],
+)
+def test_other_import_layouts_keep_their_order_and_text(
+    tmp_path: Path, imports: str, extended: str
+) -> None:
+    body = "\n\nclass Order:\n    def named(self) -> {}:\n        return self\n"
+    root = _project(tmp_path, imports + body.format("Order"))
+
+    assert _fixed(root) == extended + body.format("Self")
 
 
 def test_the_fix_uses_the_name_under_which_self_is_imported(tmp_path: Path) -> None:
