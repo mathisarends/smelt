@@ -2696,7 +2696,8 @@
     "activation": null,
     "integration": "pydantic",
     "import_roots": [
-      "pydantic"
+      "pydantic",
+      "pydantic_settings"
     ]
   },
   {

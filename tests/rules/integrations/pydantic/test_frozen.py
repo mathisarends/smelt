@@ -440,3 +440,162 @@ def test_replaced_and_ambiguous_mixin_fields_are_quiet(tmp_path: Path) -> None:
     )
 
     assert violations(root, _SELECTED) == []
+
+
+_ALIASES = """\
+from typing import Annotated, TypeAlias
+import typing as t
+from pydantic import Field, JsonValue
+from vendor import External
+
+type Point = Annotated[list[float], Field(min_length=2)]
+type Plain = list[float]
+Assigned = list[float]
+Explicit: TypeAlias = "dict[str, int]"
+Unparametrized = set
+type Chained = Plain | None
+type Fixed = tuple[float, ...]
+type Generic[T] = list[T]
+type Foreign = External
+type Json = str | list[Json] | dict[str, Json]
+Tree = t.Union[str, list["Tree"]]
+type Left = Right
+type Right = Left
+Twice = list[int]
+Twice = tuple[int, ...]
+Names = t.NewType("Names", list[str])
+"""
+
+
+@pytest.mark.parametrize(
+    ("annotation", "alias", "kind"),
+    [
+        ("Point", "Point", "list"),
+        ("Plain", "Plain", "list"),
+        ("Assigned", "Assigned", "list"),
+        ("Explicit", "Explicit", "dict"),
+        ("Unparametrized", "Unparametrized", "set"),
+        ("Chained", "Chained", "list"),
+        ("Plain | None", "Plain", "list"),
+        ("Fixed | Plain", "Plain", "list"),
+        ("Annotated[Plain, Field()]", "Plain", "list"),
+        ("'Plain'", "Plain", "list"),
+        ("types.Plain", "types.Plain", "list"),
+    ],
+)
+def test_a_collection_behind_a_project_alias_is_reported_on_the_field(
+    tmp_path: Path, annotation: str, alias: str, kind: str
+) -> None:
+    [finding] = violations(_imported_alias(tmp_path, annotation), _SELECTED)
+
+    assert (finding.path, finding.line) == ("app/__init__.py", 9)
+    assert finding.message == (
+        f"Frozen model Moved.start contains mutable {kind} contents "
+        f"behind the alias {alias}"
+    )
+    assert finding.expected == {
+        "class": "Moved",
+        "field": "start",
+        "mutable_type": f"builtins.{kind}",
+        "alias": alias,
+    }
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    [
+        "Fixed",
+        "Generic[int]",
+        "Generic",
+        "Foreign",
+        "External",
+        "JsonValue",
+        "Json",
+        "Tree",
+        "Left",
+        "Twice",
+        "Names",
+        "tuple[Plain, ...]",
+    ],
+)
+def test_immutable_and_unresolved_aliases_are_quiet(
+    tmp_path: Path, annotation: str
+) -> None:
+    assert violations(_imported_alias(tmp_path, annotation), _SELECTED) == []
+
+
+def test_an_alias_is_found_in_the_module_of_the_model(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/__init__.py": _ALIASES + "from pydantic import BaseModel, ConfigDict\n"
+            "class Moved(BaseModel):\n"
+            "    model_config = ConfigDict(frozen=True)\n"
+            "    start: Point\n",
+        },
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.message.endswith("behind the alias Point")
+
+
+def _imported_alias(tmp_path: Path, annotation: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/types.py": _ALIASES,
+            "app/shapes/__init__.py": (
+                "from ..types import (\n    Assigned, Chained, Explicit, External, "
+                "Fixed, Foreign, Generic, Json, JsonValue, Left, Names, Plain, Point, "
+                "Tree, Twice, Unparametrized\n)\n"
+            ),
+            "app/__init__.py": (
+                "from typing import Annotated\n"
+                "from pydantic import BaseModel, ConfigDict, Field\n"
+                "from app import types\n"
+                "from app.shapes import Assigned, Chained, Explicit, External, Fixed\n"
+                "from app.shapes import Foreign, Generic, Json, JsonValue, Left, Names\n"
+                "from app.shapes import Plain, Point, Tree, Twice, Unparametrized\n"
+                "class Moved(BaseModel):\n"
+                "    model_config = ConfigDict(frozen=True)\n"
+                f"    start: {annotation}\n"
+            ),
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    "configuration", ["SettingsConfigDict(frozen=True)", "ConfigDict(frozen=True)"]
+)
+def test_frozen_settings_are_models(tmp_path: Path, configuration: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _CONFIG,
+            "app/base.py": (
+                "from pydantic import ConfigDict\n"
+                "from pydantic_settings import BaseSettings, SettingsConfigDict\n"
+                "class Frozen(BaseSettings):\n"
+                f"    model_config = {configuration}\n"
+                "    endpoints: dict[str, str]\n"
+            ),
+            "app/__init__.py": """\
+            from pydantic_settings import BaseSettings, SettingsConfigDict
+            from app.base import Frozen
+            class AppSettings(Frozen):
+                model_config = SettingsConfigDict(env_prefix="APP_")
+                hosts: list[str]
+            class Mutable(BaseSettings):
+                model_config = SettingsConfigDict(env_prefix="APP_")
+                hosts: list[str]
+            """,
+        },
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [
+        (_RULE, "app/__init__.py", 5),
+        (_RULE, "app/base.py", 5),
+    ]

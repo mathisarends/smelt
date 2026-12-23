@@ -8,14 +8,18 @@ use ruff_text_size::Ranged;
 use serde_json::json;
 use std::collections::HashMap;
 
+/// The mutable collection behind a name that is no built-in type.
+pub(super) type AliasLookup<'a> = &'a dyn Fn(&Expr) -> Option<(String, &'static str)>;
+
 /// Return the first mutable alternative of the field itself. A container's
 /// element types do not describe the field and must stay opaque.
 pub(super) fn mutable_collection(
     annotation: &Expr,
     bindings: &HashMap<String, String>,
     unwrap_annotated: bool,
+    alias: AliasLookup<'_>,
 ) -> Option<(String, &'static str)> {
-    let member = |expr: &Expr| mutable_collection(expr, bindings, unwrap_annotated);
+    let member = |expr: &Expr| mutable_collection(expr, bindings, unwrap_annotated, alias);
     let kind = match annotation {
         Expr::StringLiteral(text) => {
             return member(parse_eval(text.value.to_str())?.expr());
@@ -41,7 +45,10 @@ pub(super) fn mutable_collection(
                 _ => outer,
             }
         }
-        _ => qualified_name(annotation, bindings)?,
+        _ => match qualified_name(annotation, bindings) {
+            Some(name) if name.starts_with("builtins.") => name,
+            _ => return alias(annotation),
+        },
     };
     let alternative = match kind.as_str() {
         "builtins.dict" => "a defensive copy behind MappingProxyType, exposed as Mapping",
@@ -71,7 +78,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             let Expr::Name(target) = field.target.as_ref() else {
                 continue;
             };
-            let Some((kind, replacement)) = mutable_collection(&field.annotation, &bindings, false)
+            let Some((kind, replacement)) =
+                mutable_collection(&field.annotation, &bindings, false, &|_| None)
             else {
                 continue;
             };
