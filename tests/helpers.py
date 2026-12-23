@@ -66,6 +66,7 @@ RULES_SINCE_V3 = frozenset(
         "typing/prefer-named-mapping-key",
         "typing/prefer-narrow-string-parameter",
         "typing/prefer-self-return",
+        "typing/prefer-type-statement",
         "typing/redundant-optional-collection",
         "typing/untyped-dict-field",
         "typing/untyped-dict-return",

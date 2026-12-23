@@ -7,6 +7,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- New opt-in rule [typing/prefer-type-statement](docs/rules/typing/prefer-type-statement.md)
+  reports type aliases such as `Pixel = Annotated[int, Field(ge=0)]` in projects
+  that require Python 3.12 or newer. Declare them as `type Pixel = ...`.
+  `smelt check --fix --unsafe-fixes` rewrites the assignment. Pydantic then lists
+  the alias under `$defs` in JSON schemas, so compare generated schemas.
+- **Compatibility:** The [House Policy](policies/README.md) reports
+  `typing/prefer-type-statement` as an error.
 - `check --changed` and `check --staged` start Git only from an absolute `PATH`
   directory. On Windows, the Python Git fallback could start a `git.exe` from the
   current directory, such as one in the checked project.
