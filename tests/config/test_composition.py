@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from smelt.config import ConfigError, load_config
-from smelt.config.loader import config_files
+from smelt.config.locations import config_files
 from smelt.config.models import RuleOverride
 from tests.helpers import check, write_project
 

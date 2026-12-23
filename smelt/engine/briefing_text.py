@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
     lines = _header(briefing, ctx)
     lines.extend(
-        f"Configuration warning: {warning}"
-        for warning in briefing.configuration_warnings
+        f"Configuration warning: {warning}" for warning in briefing.sources.warnings
     )
     lines.extend(
-        f"Dropped entries: {item.summary()}" for item in briefing.dropped_entries
+        f"Dropped entries: {item.summary()}"
+        for item in briefing.sources.dropped_entries
     )
     lines.append("")
     if briefing.target.kind in (TargetKind.TEST, TargetKind.DOCUMENT):
@@ -32,7 +32,7 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
         return "\n".join(lines) + "\n"
     lines.append(
         textwrap.fill(
-            briefing.boundary_policy,
+            briefing.architecture.boundary_policy,
             width=88,
             initial_indent="Policy: ",
             subsequent_indent="        ",
@@ -43,33 +43,52 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
             f"Layer assignment: {assignment.source} {assignment.key} "
             f"(matches {assignment.prefix})"
         )
-    lines.append(textwrap.fill(f"Coverage: {briefing.coverage.summary()}", width=88))
+    lines.append(
+        textwrap.fill(f"Coverage: {briefing.architecture.coverage.summary()}", width=88)
+    )
     lines.append(
         "Imports: direct and transitive dependencies checked (layers, features, shared, composition roots, third-party)"
-        if briefing.transitive
+        if briefing.architecture.import_graph.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
-    lines.extend(briefing.import_policies.lines())
+    lines.extend(briefing.architecture.import_policies.lines())
     lines.extend(_contract_lines(briefing))
-    if briefing.type_checking_cycles != "include":
-        lines.append(f"Type-checking cycle edges: {briefing.type_checking_cycles}")
+    if briefing.architecture.import_graph.type_checking_cycles != "include":
+        lines.append(
+            f"Type-checking cycle edges: {briefing.architecture.import_graph.type_checking_cycles}"
+        )
     lines.append("")
     if briefing.module_kind is ModuleKind.UNCLASSIFIED:
-        lines.extend((*_wrap_tests(briefing.tests), "", _violation_line(briefing)))
-        return "\n".join(lines) + "\n"
-    if briefing.layers:
-        lines.extend(_layer_lines(briefing))
-    if briefing.cross_feature is not None:
-        lines.append(f"Cross-feature:    {briefing.cross_feature}")
-    if briefing.shared:
-        lines.append(
-            f"Shared:           {', '.join(briefing.shared)} (must not import features)"
+        lines.extend(
+            (
+                *_wrap_tests(briefing.policies.test_locations),
+                "",
+                _violation_line(briefing),
+            )
         )
-    if briefing.composition_root:
-        lines.append(f"Composition root: {', '.join(briefing.composition_root)}")
-    if briefing.wiring:
-        lines.append(f"Wiring:           {', '.join(briefing.wiring)}")
-    lines.extend(("", *_wrap_tests(briefing.tests), "", _violation_line(briefing)))
+        return "\n".join(lines) + "\n"
+    if briefing.architecture.layers:
+        lines.extend(_layer_lines(briefing))
+    if briefing.architecture.cross_feature is not None:
+        lines.append(f"Cross-feature:    {briefing.architecture.cross_feature}")
+    if briefing.architecture.shared:
+        lines.append(
+            f"Shared:           {', '.join(briefing.architecture.shared)} (must not import features)"
+        )
+    if briefing.architecture.composition_root:
+        lines.append(
+            f"Composition root: {', '.join(briefing.architecture.composition_root)}"
+        )
+    if briefing.architecture.wiring:
+        lines.append(f"Wiring:           {', '.join(briefing.architecture.wiring)}")
+    lines.extend(
+        (
+            "",
+            *_wrap_tests(briefing.policies.test_locations),
+            "",
+            _violation_line(briefing),
+        )
+    )
     return "\n".join(lines) + "\n"
 
 
@@ -77,30 +96,30 @@ def _contract_lines(briefing: Briefing) -> list[str]:
     lines = _rule_lines(briefing)
     lines.extend(
         f"File naming: {key}: {value}"
-        for key, value in sorted(briefing.file_naming.items())
+        for key, value in sorted(briefing.policies.file_naming.items())
     )
     lines.extend(
         f"Canonical export: {symbol} -> {export}"
-        for symbol, export in sorted(briefing.canonical_exports.items())
+        for symbol, export in sorted(briefing.policies.canonical_exports.items())
     )
-    if briefing.type_dispatch_policy:
-        policy = briefing.type_dispatch_policy.policy
+    if briefing.policies.type_dispatch:
+        policy = briefing.policies.type_dispatch.policy
         lines.append(
             f"Type dispatch: {policy.style} from {policy.min_branches} branches {_source_label(briefing.style['type_dispatch'].origin)}"
         )
-    tests = briefing.test_policy
-    if tests.forbidden_mock_paths or briefing.max_patches_per_test is not None:
+    tests = briefing.policies.tests
+    if tests.forbidden_mock_paths or briefing.policies.max_patches_per_test is not None:
         lines.append(
-            f"Test quality: path/patch policies; mocks forbidden in {list(tests.forbidden_mock_paths)}; maximum patches {briefing.max_patches_per_test}; excluded {list(tests.quality_exclude)}"
+            f"Test quality: path/patch policies; mocks forbidden in {list(tests.forbidden_mock_paths)}; maximum patches {briefing.policies.max_patches_per_test}; excluded {list(tests.quality_exclude)}"
         )
-    if briefing.ordering_policy:
-        ordering = briefing.ordering_policy.policy
+    if briefing.policies.ordering:
+        ordering = briefing.policies.ordering.policy
         lines.append(
             f"Definition ordering options {_source_label(briefing.style['ordering'].origin)}; module: {', '.join(ordering.module)}; class: {', '.join(ordering.class_order)}"
         )
-    if (target := briefing.python_target).minimum:
+    if (target := briefing.policies.python_target).minimum:
         lines.append(f"Minimum Python: {target.minimum} ({target.source})")
-    for contract in briefing.contracts:
+    for contract in briefing.policies.contracts:
         lines.extend(_package_api(contract))
     lines.extend(
         f"Style {name}: {_policy_value(name, option.value)} {_source_label(option.origin)}"
@@ -108,8 +127,8 @@ def _contract_lines(briefing: Briefing) -> list[str]:
         if name not in {"imports", "ordering", "type_dispatch"}
     )
 
-    if briefing.import_style:
-        style = briefing.import_style.policy
+    if briefing.policies.import_style:
+        style = briefing.policies.import_style.policy
         lines.append(
             f"Import style: {style.style}, maximum relative level {style.max_relative_level} {_source_label(briefing.style['imports'].origin)}"
         )
@@ -219,13 +238,13 @@ def _header(briefing: Briefing, ctx: AnalysisContext) -> list[str]:
         case TargetKind.PROJECT:
             roots = ", ".join(ctx.config.project.root_packages)
             lines.append(f"Project: {roots}")
-            if briefing.features:
-                lines.append(f"Features: {', '.join(briefing.features)}")
+            if briefing.architecture.features:
+                lines.append(f"Features: {', '.join(briefing.architecture.features)}")
         case _:
             planned = " [planned]" if target.planned else ""
             lines.append(f"Module: {target.module}   ({target.path}){planned}")
             lines.append(_placement(briefing))
-    if (policy := briefing.workspace_policy) is not None:
+    if (policy := briefing.sources.workspace) is not None:
         lines.append(f"Member: {policy.member}")
         source = policy.architecture
         label = "root" if policy.member == "." else "member"
@@ -244,7 +263,7 @@ def _placement(briefing: Briefing) -> str:
             return "Kind: shared (importable by all features, must not import features)"
         case ModuleKind.COMPOSITION_ROOT:
             return "Kind: composition root (wires concrete implementations)"
-        case ModuleKind.FEATURE if briefing.central:
+        case ModuleKind.FEATURE if briefing.architecture.central:
             return (
                 f"Kind: central module in layer {briefing.layer} "
                 "(outside the features, must not import them)"
@@ -259,19 +278,22 @@ def _placement(briefing: Briefing) -> str:
 
 
 def _layer_lines(briefing: Briefing) -> list[str]:
-    name_width = max(len(layer.name) for layer in briefing.layers) + 2
+    name_width = max(len(layer.name) for layer in briefing.architecture.layers) + 2
     deps = {
         layer.name: " → " + (", ".join(layer.may_depend_on) or "(nothing)")
-        for layer in briefing.layers
+        for layer in briefing.architecture.layers
     }
     dep_width = max(len(text) for text in deps.values()) + 2
-    exempt = briefing.is_wiring or briefing.module_kind is ModuleKind.COMPOSITION_ROOT
+    exempt = (
+        briefing.architecture.is_wiring
+        or briefing.module_kind is ModuleKind.COMPOSITION_ROOT
+    )
     lines = [
         "Layers (project defaults; this module may cross layer boundaries):"
         if exempt
         else "Layers:"
     ]
-    for layer in briefing.layers:
+    for layer in briefing.architecture.layers:
         marker = "*" if layer.name == briefing.layer else " "
         row = f" {marker}{layer.name:<{name_width - 2}}{deps[layer.name]}"
         if layer.third_party is not None:
@@ -297,18 +319,18 @@ def _wrap_tests(parts: tuple[str, ...], width: int = 88) -> list[str]:
 
 
 def _violation_line(briefing: Briefing) -> str:
-    if briefing.analysis_error:
-        return f"Current violations: unavailable ({briefing.analysis_error})"
-    counts = briefing.violations
+    findings = briefing.findings
+    if findings.analysis_error:
+        return f"Current violations: unavailable ({findings.analysis_error})"
     parts = [
         f"{count} {label if count == 1 else label + 's'}"
         for label, count in (
-            ("error", counts.get("errors", 0)),
-            ("warning", counts.get("warnings", 0)),
-            ("hint", counts.get("hints", 0)),
+            ("error", findings.errors),
+            ("warning", findings.warnings),
+            ("hint", findings.hints),
         )
         if count
     ]
     if not parts:
         return "Current violations: none"
-    return f"Current violations: {', '.join(parts)} ({', '.join(briefing.violation_codes)})"
+    return f"Current violations: {', '.join(parts)} ({', '.join(findings.codes)})"

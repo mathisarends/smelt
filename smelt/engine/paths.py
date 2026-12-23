@@ -3,16 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from smelt.analysis.errors import InvalidOptionError
 from smelt.config.architecture import CrossFeatureAllowance
 from smelt.config.errors import ConfigIssue, did_you_mean
 from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import module_matches, path_matches
+from smelt.config.source import SourceStore
 from smelt.diagnostics.report import ProjectPaths
 
 if TYPE_CHECKING:
     from smelt.analysis.context import AnalysisContext
-    from smelt.config.loader import LoadedConfig
-    from smelt.config.source import SourceStore
+    from smelt.config import LoadedConfig
 
 
 _POLICY_LABELS = {
@@ -41,6 +42,17 @@ class _PackageOption(NamedTuple):
     option: str
 
 
+def requested_paths(loaded: LoadedConfig, cwd: Path, raw: list[str]) -> tuple[str, ...]:
+    store = loaded.source or SourceStore()
+    if not raw and loaded.member is not None:
+        return (loaded.member,)
+    if any(store.resolve(cwd / path) in loaded.inputs for path in raw):
+        return ()
+    paths = tuple(relative_scope(loaded.root, cwd, p, store=loaded.source) for p in raw)
+    config = relative_scope(loaded.root, cwd, str(loaded.path), store=loaded.source)
+    return () if config in paths else paths
+
+
 def relative_scope(
     root: Path, cwd: Path, raw: str, *, store: SourceStore | None = None
 ) -> str:
@@ -52,6 +64,33 @@ def relative_scope(
     except ValueError:
         path = Path(raw)
         return path.as_posix()
+
+
+def validate_scope(ctx: AnalysisContext, paths: tuple[str, ...]) -> None:
+    known = list(ctx.files.all_check_paths())
+    candidates = [*known, *(p.path for p in ctx.files.packages.values())]
+    for path in paths:
+        if not ctx.store.exists(ctx.root / path):
+            msg = f'check path "{path}" does not exist{did_you_mean(path, candidates)}'
+            raise InvalidOptionError(msg, option="paths", value=path)
+        if not any(within_any(p, (path,)) for p in known):
+            msg = (
+                f'check path "{path}" contains no analyzed Python source or test files or configured YAML or documentation files; '
+                "check project.root_packages, source_roots, test_roots and exclude"
+            )
+            raise InvalidOptionError(msg, option="paths", value=path)
+
+
+def within_any(path: str | None, scopes: tuple[str, ...]) -> bool:
+    if path is None:
+        return False
+    for scope in scopes:
+        normalized = scope.strip("/")
+        if normalized in ("", "."):
+            return True
+        if path == normalized or path.startswith(f"{normalized}/"):
+            return True
+    return False
 
 
 def project_paths(loaded: LoadedConfig) -> ProjectPaths:

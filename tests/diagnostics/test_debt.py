@@ -10,7 +10,8 @@ import pytest
 from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.diagnostics.violation import Severity, Violation
-from smelt.engine.check import CheckOptions, snippet_reader
+from smelt.engine.check import CheckOptions
+from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, write_project
 
 if TYPE_CHECKING:

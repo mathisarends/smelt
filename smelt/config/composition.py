@@ -14,10 +14,11 @@ from .replaced_lists import (
     replaces_option,
     track_dropped,
 )
+from .strict_yaml import load_yaml
 from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Mapping
 
     from .source import SourceStore
 
@@ -68,11 +69,9 @@ class ConfigComposition:
         return self.origins[max(candidates, key=len)] if candidates else None
 
 
-def compose_config(
-    path: Path, store: SourceStore, parse_yaml: Callable[[str], object]
-) -> ConfigComposition:
+def compose_config(path: Path, store: SourceStore) -> ConfigComposition:
     composed = ConfigComposition()
-    _visit(store.resolve(path), store, parse_yaml, parents=(), composed=composed)
+    _visit(store.resolve(path), store, parents=(), composed=composed)
     return composed
 
 
@@ -82,11 +81,10 @@ def add_member(
     path: Path,
     *,
     store: SourceStore,
-    parse_yaml: Callable[[str], object],
 ) -> None:
     source = path.as_posix()
     try:
-        raw = parse_yaml(store.read_text(path))
+        raw = load_yaml(store.read_text(path))
     except (OSError, UnicodeError) as exc:
         raise ConfigError(
             [ConfigIssue("", f"cannot read {path}: {exc}")], source
@@ -111,7 +109,6 @@ def add_member(
 def _visit(
     path: Path,
     store: SourceStore,
-    parse_yaml: Callable[[str], object],
     *,
     parents: tuple[Path, ...],
     composed: ConfigComposition,
@@ -133,7 +130,7 @@ def _visit(
             parents[-1].as_posix(),
         )
     try:
-        raw = parse_yaml(store.read_text(path))
+        raw = load_yaml(store.read_text(path))
     except (OSError, UnicodeError) as exc:
         referring = parents[-1].as_posix() if parents else source
         raise ConfigError(
@@ -174,7 +171,6 @@ def _visit(
         _visit(
             base,
             reader,
-            parse_yaml,
             parents=(*parents, path),
             composed=composed,
         )

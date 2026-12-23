@@ -8,12 +8,9 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ConfigDict, TypeAdapter
 
 from smelt.analysis import native
-from smelt.analysis.context import AnalysisContext, StartupLoad
-from smelt.analysis.contracts import ContractBrief, ResolvedContract
-from smelt.analysis.coverage import CoverageIndex
+from smelt.analysis.context import StartupLoad
 from smelt.analysis.errors import AnalysisError
-from smelt.analysis.files import FileIndex
-from smelt.config.errors import ConfigError, ConfigIssue
+from smelt.config import ConfigError, ConfigIssue
 from smelt.diagnostics.violation import Violation
 
 from .analysis import Analysis
@@ -26,7 +23,7 @@ if TYPE_CHECKING:
 
     from pydantic import JsonValue
 
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
     from smelt.diagnostics.debt import Debt
 
 _VIOLATIONS_ADAPTER = TypeAdapter(list[Violation], config=ConfigDict(defer_build=True))
@@ -57,26 +54,6 @@ class NativeRun:
     baseline: Baseline | None = None
     rules: bool = True
     document_targets: tuple[str, ...] = ()
-
-
-def project_context(
-    loaded: LoadedConfig, *, document_targets: tuple[str, ...] = ()
-) -> AnalysisContext:
-    run = NativeRun(
-        select=(),
-        ignore=(),
-        strict_coverage=False,
-        configuration_findings=False,
-        rules=False,
-        document_targets=document_targets,
-    )
-    result = analyze(loaded, run)
-    ctx = AnalysisContext(loaded.root, loaded.config, store=loaded.source)
-    ctx.files = FileIndex.from_inventory(
-        loaded.root, loaded.config, result.files, store=loaded.source
-    )
-    ctx.coverage = CoverageIndex.from_report(result.analysis.coverage.to_json())
-    return ctx
 
 
 def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
@@ -119,25 +96,11 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         )
         for load in facts.pop("startup_loads", ())
     )
-    facts["contracts"] = [
-        ContractBrief(
-            ResolvedContract(
-                entry["name"],
-                entry["package"],
-                loaded.config.structure.contracts[entry["name"]],
-            ),
-            missing=tuple(entry["missing"]),
-            missing_public=tuple(entry["missing_public"]),
-        ).to_json()
-        for entry in facts["contracts"]
-    ]
     analysis = Analysis(
         tuple(_violations(data["violations"])),
         data["suppressed"],
         data["ignored"],
-        effective_coverage(
-            loaded.config, facts, include_inventory=True, extensions=loaded.extensions
-        ),
+        effective_coverage(loaded, facts),
         data["modules"],
         tuple(data["paths"]),
         tuple(data.get("configuration_warnings", ())),

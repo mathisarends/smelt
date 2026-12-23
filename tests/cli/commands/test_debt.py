@@ -8,7 +8,8 @@ import pytest
 
 from smelt.cli import main
 from smelt.diagnostics.debt import Debt, DebtEntry
-from smelt.engine.check import CheckOptions, snippet_reader
+from smelt.engine.check import CheckOptions
+from smelt.engine.snippets import snippet_reader
 from tests.helpers import FIXTURES, check, write_project
 
 if TYPE_CHECKING:

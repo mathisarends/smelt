@@ -22,8 +22,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
     from smelt.analysis.context import AnalysisContext
+    from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
-    from smelt.config.loader import LoadedConfig
     from smelt.config.models import RuleSetting
     from smelt.rules.base import RuleContract, RuleSet
 
@@ -80,6 +80,12 @@ type RuleState = Literal["on", "scoped", "off", "needs policy"]
 class RuleStatus:
     state: RuleState
     severity: str | None = None
+
+    def summary(self) -> str:
+        return f"{self.state} ({self.severity})" if self.severity else self.state
+
+    def to_json(self) -> dict[str, str | None]:
+        return {"status": self.state, "severity": self.severity}
 
 
 type ActivationSource = Literal["default", "policy", "base", "project"]

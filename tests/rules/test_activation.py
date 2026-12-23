@@ -2,8 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from smelt.config import ConfigError
-from smelt.config.loader import LoadedConfig
+from smelt.config import ConfigError, LoadedConfig
 from smelt.config.models import SmeltConfig
 from smelt.diagnostics.violation import Severity
 from smelt.engine.rules.selection import active_rules

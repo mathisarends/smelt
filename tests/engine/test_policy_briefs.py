@@ -20,7 +20,7 @@ from tests.helpers import write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
 
 POSITIONAL = "complexity/excess-positional-parameters"
 POLICY = f"""\

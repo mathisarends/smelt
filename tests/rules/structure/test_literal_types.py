@@ -6,7 +6,8 @@ import pytest
 
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.violation import Severity
-from smelt.engine.check import CheckOptions, snippet_reader
+from smelt.engine.check import CheckOptions
+from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:

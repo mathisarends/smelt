@@ -10,7 +10,7 @@ from smelt.diagnostics.violation import Category, Severity
 from .base import Integration, RuleDoc
 
 if TYPE_CHECKING:
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
 
     from .base import RuleContract
 

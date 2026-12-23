@@ -15,7 +15,7 @@ from .base import Integration, RuleSet
 from .project import project_rules
 
 if TYPE_CHECKING:
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
 
     from .activation import PolicyActivation
     from .base import RuleContract, RuleDoc

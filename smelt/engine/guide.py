@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from smelt.config.loader import LoadedConfig
+    from smelt.config import LoadedConfig
 
 
 def write_guide(

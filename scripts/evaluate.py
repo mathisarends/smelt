@@ -5,8 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from smelt.engine.check import TEST_QUALITY_CODES
-from smelt.engine.evaluation import EvaluationOptions, evaluate
+from smelt.engine.evaluation import TEST_QUALITY_CODES, EvaluationOptions, evaluate
 
 
 def main() -> int:

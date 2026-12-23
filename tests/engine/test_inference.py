@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from smelt.config import load_config
-from smelt.engine.check import CheckOptions, run_check
+from smelt.engine.check import CheckOptions
+from smelt.engine.check_run import run_check
 from smelt.engine.inference import infer_config
 from smelt.engine.starter_config import render_config
 from tests.engine.conftest import DDD_WORKSPACE, load_rendered

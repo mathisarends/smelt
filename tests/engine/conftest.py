@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import load_config
-from smelt.engine.check import CheckOptions, CheckOutcome, run_check
+from smelt.engine.check import CheckOptions, CheckOutcome
+from smelt.engine.check_run import run_check
 from tests.helpers import FIXTURES, write_project
 
 if TYPE_CHECKING:

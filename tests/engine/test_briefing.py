@@ -556,9 +556,9 @@ class TestResolveTarget:
             ctx, resolve_target(ctx, "src/client/api.py"), outcome.report
         )
 
-        assert briefing.coverage.to_json()["status"] == "uncovered"
-        assert "outside the analyzed packages" in briefing.boundary_policy
-        assert "Select its package" in briefing.boundary_policy
+        assert briefing.architecture.coverage.to_json()["status"] == "uncovered"
+        assert "outside the analyzed packages" in briefing.architecture.boundary_policy
+        assert "Select its package" in briefing.architecture.boundary_policy
 
     def test_planned_file_reports_policy_without_claiming_analysis(
         self, outcome: CheckOutcome
@@ -571,7 +571,7 @@ class TestResolveTarget:
             outcome.report,
         )
 
-        assert briefing.coverage.found == PlannedPlacement("governed")
+        assert briefing.architecture.coverage.found == PlannedPlacement("governed")
         assert briefing.target.planned
 
     def test_feature_name(self, outcome: CheckOutcome) -> None:
@@ -608,7 +608,7 @@ class TestResolveTarget:
         briefing = build_briefing(ctx, target, outcome.report)
 
         assert briefing.target.feature is None
-        assert briefing.coverage.found == PlannedPlacement("unclassified")
+        assert briefing.architecture.coverage.found == PlannedPlacement("unclassified")
         assert briefing.to_json()["feature_planned"] is False
 
     def test_planned_feature_uses_the_member_pattern(self, tmp_path: Path) -> None:
@@ -635,7 +635,7 @@ class TestResolveTarget:
         assert briefing.target.module == "api.features.payments.domain"
         assert briefing.target.feature == "payments"
         assert briefing.layer == "domain"
-        assert briefing.layers[0].package == "api.features.payments.domain"
+        assert briefing.architecture.layers[0].package == "api.features.payments.domain"
 
     def test_source_file_path(self, outcome: CheckOutcome) -> None:
         target = resolve_target(
@@ -773,7 +773,10 @@ class TestMirroredProject:
 
         assert briefing.to_json()["is_wiring"] is True
         assert briefing.to_json()["central"] is False
-        assert "May import across layers and features" in briefing.boundary_policy
+        assert (
+            "May import across layers and features"
+            in briefing.architecture.boundary_policy
+        )
         text = render_briefing(briefing, ctx)
         assert "this module may cross layer boundaries" in text
         assert "Cross-feature:    allowed (wiring/composition-root exception)" in text
@@ -808,11 +811,11 @@ class TestMirroredProject:
             ctx, resolve_target(ctx, "app.platform.di"), outcome.report
         )
 
-        assert briefing.is_wiring is True
-        assert briefing.central is True
-        assert briefing.cross_feature == "none (must not import features)"
-        assert "must not import features" in briefing.boundary_policy
-        assert "architecture/shared-imports-feature" in briefing.violation_codes
+        assert briefing.architecture.is_wiring is True
+        assert briefing.architecture.central is True
+        assert briefing.architecture.cross_feature == "none (must not import features)"
+        assert "must not import features" in briefing.architecture.boundary_policy
+        assert "architecture/shared-imports-feature" in briefing.findings.codes
 
     def test_composition_root_has_no_feature_pair_restrictions(
         self, tmp_path: Path
@@ -827,8 +830,11 @@ class TestMirroredProject:
 
         assert briefing.module_kind is not None
         assert briefing.module_kind.value == "composition_root"
-        assert "May import across layers and features" in briefing.boundary_policy
-        assert "allowed" in (briefing.cross_feature or "")
+        assert (
+            "May import across layers and features"
+            in briefing.architecture.boundary_policy
+        )
+        assert "allowed" in (briefing.architecture.cross_feature or "")
 
     def test_unknown_target_lists_the_features(self, tmp_path: Path) -> None:
         outcome = check(write_project(tmp_path, MIRRORED))
@@ -853,7 +859,7 @@ def test_a_member_briefing_shows_the_member_architecture(
         outcome.context, resolve_target(outcome.context, target), outcome.report
     )
 
-    assert [layer.name for layer in briefing.layers] == layers
+    assert [layer.name for layer in briefing.architecture.layers] == layers
 
 
 def test_a_briefing_names_the_entries_a_project_list_drops(tmp_path: Path) -> None:
