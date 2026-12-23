@@ -1,4 +1,5 @@
 //! pydantic/prefer-copy-replace: copies whose changed fields no type checker can check.
+use super::returned_self::returned_as_self;
 use crate::checker::analysis::bindings::{BindingCounts, Coverage, direct_import_bindings};
 use crate::checker::analysis::edits::{fix, import_line};
 use crate::checker::files::{KEYWORDS, is_identifier};
@@ -24,6 +25,11 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if copies.found.is_empty() {
         return Vec::new();
     }
+    // ty and mypy give copy.replace the type of the class, which does not fit `Self`.
+    let kept = returned_as_self(input.parsed);
+    copies
+        .found
+        .retain(|copy| !kept.contains(&copy.call.range()));
     let replace = replace_function(input);
     copies
         .found
