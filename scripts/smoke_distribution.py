@@ -15,7 +15,7 @@ BUILD_TIMEOUT = 900
 
 
 def run(command: list[str], root: Path, *, timeout: int = 240) -> str:
-    completed = subprocess.run(  # noqa: S603 - explicit argv, never a shell
+    completed = subprocess.run(
         command,
         cwd=root,
         capture_output=True,

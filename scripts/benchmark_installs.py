@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 def git(root: Path, *args: str) -> None:
-    subprocess.run(  # noqa: S603
+    subprocess.run(
         [  # noqa: S607 - use Git from PATH, like the hooks under measurement
             "git",
             "-c",
@@ -28,7 +28,7 @@ def git(root: Path, *args: str) -> None:
 
 
 def command(root: Path, args: list[str], *, env: dict[str, str] | None = None) -> str:
-    completed = subprocess.run(  # noqa: S603 - fixed benchmark commands
+    completed = subprocess.run(
         args,
         cwd=root,
         env=env,
