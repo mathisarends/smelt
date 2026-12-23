@@ -286,7 +286,7 @@ def _check(
         env.pop("SMELT_NATIVE_CHECK", None)
     else:
         env["SMELT_NATIVE_CHECK"] = "0"
-    done = subprocess.run(  # noqa: S603 - the installed launcher
+    done = subprocess.run(
         [str(NATIVE), "check", *args],
         cwd=root,
         capture_output=True,
@@ -358,7 +358,7 @@ def test_native_check_writes_no_report_when_the_interpreter_does_not_answer(
         "SMELT_PYTHON": str(tmp_path / "missing-python"),
     }
 
-    done = subprocess.run(  # noqa: S603 - the installed launcher
+    done = subprocess.run(
         [str(NATIVE), "check"],
         cwd=FIXTURES / "rust_parity_package_imports",
         capture_output=True,
@@ -1039,7 +1039,7 @@ def _changed_repository(tmp_path: Path) -> tuple[Path, list[Path]]:
 
 
 def _git(root: Path, *args: str) -> None:
-    subprocess.run(  # noqa: S603 -- Git receives a list of arguments without shell expansion.
+    subprocess.run(
         ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],  # noqa: S607 -- Use the Git executable selected by PATH.
         cwd=root,
         check=True,

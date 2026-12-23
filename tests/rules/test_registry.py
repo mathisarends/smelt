@@ -111,7 +111,7 @@ assert 'smelt.rules.registry' in sys.modules
 assert 'smelt.rules.structure.members' not in sys.modules
 assert 'smelt.rules.testing.awaits' not in sys.modules
 """
-    completed = subprocess.run(  # noqa: S603 - fixed Python regression script
+    completed = subprocess.run(
         [sys.executable, "-c", script],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[2])},

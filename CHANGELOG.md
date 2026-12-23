@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `check --changed` and `check --staged` start Git only from an absolute `PATH`
+  directory. On Windows, the Python Git fallback could start a `git.exe` from the
+  current directory, such as one in the checked project.
 - `pydantic/prefer-copy-replace` stays quiet when a method returns the copy as
   `Self`. ty and mypy give `copy.replace(self, ...)` the type of the class and
   reject it as `Self`, so the fix broke code that type checked before.
