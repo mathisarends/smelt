@@ -291,7 +291,7 @@ def describe_contract(
         "third_party_reexports",
     ):
         if (value := getattr(spec, key)) is not None:
-            description[key] = value
+            description[key] = list(value) if isinstance(value, tuple) else value
     return description
 
 
