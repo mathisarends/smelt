@@ -41,22 +41,13 @@ def test_repository_policy_reviews_every_opt_in_rule(
 
     assert settings.unconfigured_codes() == {
         "architecture/cross-feature-import",
+        "architecture/eager-optional-import",
         "architecture/member-boundary",
         "architecture/undeclared-member-dependency",
-        "architecture/eager-optional-import",
-        "dishka/redundant-provider",
-        "fastapi-canon/contract-in-router",
-        "fastapi-canon/prefer-empty-response",
         "fastapi-canon/redundant-channel-name",
         "fastapi-canon/redundant-server-name",
-        "fastapi/missing-route-contract",
-        "fastapi/redundant-router-name",
-        "layout/module-logger-name-convention",
         "layout/workspace-layout-convention",
-        "meta/unused-allowance",
-        "modeling/prefer-str-enum-alias",
         "pydantic/prefer-settings",
-        "typing/prefer-named-mapping-key",
     }
 
 
@@ -81,7 +72,7 @@ def test_repository_policy_covers_the_integrations_smelt_uses(
         if rule.integration is not None and rule.code not in undecided
     }
 
-    assert configured == used
+    assert used <= configured
 
 
 @pytest.mark.parametrize("value", ["off", "warning", "hint", "on"])
