@@ -28,7 +28,13 @@ class PreferSelfReturn(Rule):
             "first parameter, or yield; static methods; and direct subclasses of "
             "type, ABCMeta or EnumMeta, where type checkers refuse Self. Ruff's "
             "PYI034 covers __new__, __enter__, __aenter__ and in-place operators, "
-            "so this rule leaves them out. Tests are not checked."
+            "so this rule leaves them out. Tests are not checked. "
+            "With Self in a base class, an override has to return its own class. When "
+            "a project subclass overrides the method and names another class of the "
+            "hierarchy, such as the base class, the finding names that override and "
+            "has no automatic fix. Smelt does not see overrides in tests, in nested "
+            "classes or in classes whose bases it cannot resolve; run a type checker "
+            "after the fix."
         ),
         bad=(
             "class ApiError(Exception):\n"
@@ -46,6 +52,8 @@ class PreferSelfReturn(Rule):
         fix=(
             "Annotate the result with Self, or Self | None. Import it from typing, "
             "or from typing_extensions where the project supports Python 3.10. "
+            "When the finding names an override, change it too: annotate it with its "
+            "own class, or with Self when it returns self or cls(...). "
             "check --fix --unsafe-fixes rewrites the annotation and adds the import "
             "when Python 3.11 is the declared minimum or the module already imports "
             "Self. The rewrite is unsafe because a library that reads return "
