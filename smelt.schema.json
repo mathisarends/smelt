@@ -6213,7 +6213,7 @@
       },
       "title": "meta/unused-suppression",
       "description": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier. Run `smelt explain meta/unused-suppression --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier.\n\n**Problem**\n```python\nimport os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy\n```\n\n**Preferred**\n```python\nimport os\n```\n\nRemove an unused comment or ignore entry. When the finding names the line it missed, move the directive there, or put `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above the statement. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.\n\nRun `smelt explain meta/unused-suppression --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An inline suppression or YAML ignore entry hides nothing, or a suppression names an unknown identifier.\n\n**Problem**\n```python\nimport os  # smelt: ignore[architecture/forbidden-layer-dependency] -- legacy\n```\n\n**Preferred**\n```python\nimport os\n```\n\nRemove an unused comment or ignore entry, or the single path or module the finding names. When the finding names the line it missed, move the directive there, or put `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above the statement. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.\n\nRun `smelt explain meta/unused-suppression --verbose` for the rationale and analysis limits.",
       "examples": [
         "warning"
       ]

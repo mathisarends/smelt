@@ -10,7 +10,7 @@ An inline suppression or YAML ignore entry hides nothing, or a suppression names
 
 ## Why
 
-Stale suppressions hide future violations on the same line and make readers believe there is an exception where there is none. Inline exceptions require one full rule name and a reason. File exceptions belong in a reasoned YAML ignore entry. After a complete check, an ignore entry that hid no finding is reported too, such as one whose paths match no file; limited runs do not judge entries, and neither do runs that skip the entry's rule or a rule it depends on. For example, meta/uncovered-package-facade only has findings when api/prefer-facade-import runs. In a uv workspace with an omitted member, entries that can match its files and entries for rules that read other modules are not judged. `--show-coverage` names them and the member. A package under `project.exclude` with a reason does not count as omitted.
+Stale suppressions hide future violations on the same line and make readers believe there is an exception where there is none. Inline exceptions require one full rule name and a reason. File exceptions belong in a reasoned YAML ignore entry. After a complete check, an ignore entry that hid no finding is reported too, such as one whose paths match no file. In an entry that is in use, each path and module that hid no finding is reported on its own. Limited runs do not judge entries, and neither do runs that skip the entry's rule or a rule it depends on. For example, meta/uncovered-package-facade only has findings when api/prefer-facade-import runs. In a uv workspace with an omitted member, entries that can match its files and entries for rules that read other modules are not judged. `--show-coverage` names them and the member. A package under `project.exclude` with a reason does not count as omitted.
 
 ## Bad
 
@@ -26,7 +26,7 @@ import os
 
 ## How to fix
 
-Remove an unused comment or ignore entry. When the finding names the line it missed, move the directive there, or put `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above the statement. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.
+Remove an unused comment or ignore entry, or the single path or module the finding names. When the finding names the line it missed, move the directive there, or put `# smelt: ignore-next[<rule>] -- <reason>` on its own line directly above the statement. Check the intended scope before renaming a retired selector. An invalid directive never hides a finding.
 
 ## Config
 

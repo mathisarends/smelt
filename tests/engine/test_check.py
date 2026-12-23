@@ -588,6 +588,158 @@ class TestIgnoreEntriesOfAWorkspace:
         assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
 
 
+_SIX_PARAMETERS = "def f(a, b, c, d, e, g):\n    return 1\n"
+
+
+def _patterns(tmp_path: Path, scope: str, **files: str) -> Path:
+    return write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {root_packages: [app]}\n"
+                f"rules: {{{POSITIONAL}: error}}\n"
+                f"ignore:\n  - {{rule: {POSITIONAL}, {scope}, reason: Signature.}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/api.py": _SIX_PARAMETERS,
+            **files,
+        },
+    )
+
+
+def _unused_pattern(kind: str, pattern: str, key: str = "ignore[0]") -> str:
+    return f'unused {kind} "{pattern}" in ignore entry {key} ({POSITIONAL})'
+
+
+class TestUnusedPatternsOfAnIgnoreEntry:
+    @pytest.mark.parametrize(
+        ("scope", "unused"),
+        [
+            ("paths: [app/api.py, app/gone.py]", [("path", "app/gone.py")]),
+            ("modules: [app.gone, app.api]", [("module", "app.gone")]),
+            (
+                "paths: [app/api.py, app/__init__.py], modules: [app.gone]",
+                [("module", "app.gone"), ("path", "app/__init__.py")],
+            ),
+            ("paths: [app/api.py, 'app/*.py']", []),
+            ("paths: [app/api.py], modules: ['app.**']", []),
+        ],
+        ids=["path", "module", "both", "overlapping-paths", "overlapping-module"],
+    )
+    def test_each_pattern_that_hides_nothing_is_named(
+        self, tmp_path: Path, scope: str, unused: list[tuple[str, str]]
+    ) -> None:
+        root = _patterns(tmp_path, scope)
+
+        found = violations(root)
+
+        assert [(v.code, v.path, v.message) for v in found] == [
+            (UNUSED, "smelt.yml", _unused_pattern(kind, pattern))
+            for kind, pattern in unused
+        ]
+
+    def test_an_entry_without_a_used_pattern_keeps_one_finding(
+        self, tmp_path: Path
+    ) -> None:
+        root = _patterns(tmp_path, "paths: [app/gone.py], modules: [app.gone]")
+
+        found = [v.message for v in violations(root) if v.code == UNUSED]
+
+        assert found == [f"unused ignore entry ignore[0] ({POSITIONAL})"]
+
+    def test_a_pattern_that_only_leaves_out_evidence_is_used(
+        self, tmp_path: Path
+    ) -> None:
+        root = _dependent(
+            tmp_path,
+            _IMPORT_POLICY,
+            ignored=FACADE_IMPORT,
+            scope="modules: [pkg.api, pkg.gone]",
+            callers=("api", "cli", "web"),
+        )
+
+        [found] = violations(root)
+
+        assert found.message == (
+            f'unused module "pkg.gone" in ignore entry ignore[0] ({FACADE_IMPORT})'
+        )
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            CheckOptions(paths=("app",)),
+            CheckOptions(select=(UNUSED,)),
+            CheckOptions(ignore=(POSITIONAL,)),
+        ],
+        ids=["path-limited", "rule-not-selected", "rule-ignored"],
+    )
+    def test_an_incomplete_run_does_not_judge_patterns(
+        self, tmp_path: Path, options: CheckOptions
+    ) -> None:
+        root = _patterns(tmp_path, "paths: [app/api.py, app/gone.py]")
+
+        assert violations(root, options) == []
+
+    def test_an_inherited_entry_is_judged_in_its_own_file(self, tmp_path: Path) -> None:
+        root = _patterns(tmp_path, "paths: [app/api.py, app/gone.py]")
+        (root / "smelt.yml").rename(root / "base.yml")
+        write_project(root, {"smelt.yml": "version: 4\nextends: base.yml\n"})
+
+        [found] = violations(root)
+
+        assert (found.path, found.message) == (
+            "base.yml",
+            _unused_pattern("path", "app/gone.py"),
+        )
+
+    def test_a_member_entry_is_judged_by_pattern(self, tmp_path: Path) -> None:
+        write_project(
+            tmp_path,
+            {
+                "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
+                "smelt.yml": (
+                    "version: 4\nproject: {workspace: uv, source_roots: [src]}\n"
+                    f"rules: {{{POSITIONAL}: error}}\n"
+                ),
+                "packages/core/smelt.yml": (
+                    f"ignore:\n  - rule: {POSITIONAL}\n"
+                    "    paths: [src/core/api.py, src/core/gone.py]\n"
+                    "    reason: External signature.\n"
+                ),
+                "packages/core/src/core/__init__.py": "",
+                "packages/core/src/core/api.py": _SIX_PARAMETERS,
+            },
+        )
+
+        [found] = violations(tmp_path)
+
+        assert (found.path, found.message) == (
+            "packages/core/smelt.yml",
+            _unused_pattern(
+                "path",
+                "packages/core/src/core/gone.py",
+                "members.packages/core.ignore[0]",
+            ),
+        )
+
+    def test_an_entry_an_omitted_member_may_need_keeps_its_patterns(
+        self, tmp_path: Path
+    ) -> None:
+        root = _workspace(
+            tmp_path,
+            project="root_packages: [alpha]",
+            rule=POSITIONAL,
+            scope="paths: [a/src/alpha/api.py, b/src/beta/gone.py]",
+        )
+        write_project(root, {"a/src/alpha/api.py": _SIX_PARAMETERS})
+
+        report = check(root).report
+
+        assert (report.ignored, report.violations) == (1, [])
+        assert report.coverage is not None
+        assert report.coverage["unjudged_ignores"]["entries"] == ["ignore[0]"]
+
+
 class TestSuppressions:
     @pytest.mark.parametrize("kind", ["assertion", "assignment", "return"])
     def test_interior_expression_exception_survives_ruff(
