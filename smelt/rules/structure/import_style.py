@@ -22,7 +22,10 @@ class ImportStyle(Rule):
             "cross-root imports stay absolute. Deeper relative imports can be explicitly "
             "allowed. The closest style override supplies the style, else "
             "style.imports. No style is enforced without one, and this rule "
-            "never changes bindings."
+            "never changes bindings. Tests and support files in project.test_roots "
+            "follow the same dot limit, including zero dots for absolute style. "
+            "Test roots need not be importable packages, so absolute test imports "
+            "are always accepted and test imports are never rewritten."
         ),
         bad="# app/storage/service.py, relative style with maximum 1\nfrom app.storage.models import Record\nfrom ..domain import Entity",
         good="# app/storage/service.py\nfrom .models import Record\nfrom app.domain import Entity",
@@ -38,5 +41,6 @@ class ImportStyle(Rule):
             "style.imports",
             "overrides",
             "architecture.import_graph.type_checking",
+            "project.test_roots",
         ),
     )

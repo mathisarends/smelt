@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from smelt.cli.project_settings import project_settings
 from smelt.cli.support import EXIT_OK, CliError, Console
 from smelt.config.errors import did_you_mean
+from smelt.engine.rules.requirements import version_notes
 from smelt.engine.rules.selection import rule_meta
 from smelt.engine.rules.settings import rule_usage
 from smelt.rules.base import Integration
@@ -17,13 +18,13 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
+    from smelt.diagnostics.report import RuleMeta
     from smelt.engine.rules.settings import (
-        ProjectOption,
         RuleSettings,
         RuleStatus,
         RuleUsage,
     )
-    from smelt.rules.base import RuleContract, RuleSet
+    from smelt.rules.base import RuleContract, RuleDoc, RuleSet
 
 
 def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -59,8 +60,9 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     meta = rule_meta(rule)
     usage = rule_usage(rule)
     status = settings.status(rule) if settings else None
-    project = settings.project_option(rule) if settings else None
+    notes = version_notes(settings, rule, status)
     if args.format == "json":
+        project = settings.project_option(rule) if settings else None
         data = {
             **meta.to_json(),
             "enable": usage.enable,
@@ -80,25 +82,32 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             "config": list(doc.config),
             "example_language": doc.example_language,
         }
+        if notes:
+            data["version_notes"] = notes
         console.print(json.dumps(data, indent=2))
         return EXIT_OK
-    lines = _rule_lines(rule, settings, usage=usage, status=status, project=project)
+    lines = _rule_lines(rule, settings, usage=usage, status=status, notes=notes)
     if args.verbose:
-        lines.extend(["", f"Options:   {', '.join(usage.options) or 'none'}"])
-        if doc.repair:
-            lines.append(f"Guide:     {doc.canonical}")
-        sections = (
-            ("Why", doc.rationale),
-            ("Bad", doc.bad),
-            ("Good", doc.good),
-            ("How to fix", doc.fix),
-        )
-        for title, text in sections:
-            if text:
-                lines.extend(["", f"{title}:", _indent(text)])
-        lines.extend(["", f"Docs: {meta.docs_url}"])
+        lines.extend(_details(doc, usage, meta))
     console.print("\n".join(lines))
     return EXIT_OK
+
+
+def _details(doc: RuleDoc, usage: RuleUsage, meta: RuleMeta) -> list[str]:
+    lines = ["", f"Options:   {', '.join(usage.options) or 'none'}"]
+    if doc.repair:
+        lines.append(f"Guide:     {doc.canonical}")
+    sections = (
+        ("Why", doc.rationale),
+        ("Bad", doc.bad),
+        ("Good", doc.good),
+        ("How to fix", doc.fix),
+    )
+    for title, text in sections:
+        if text:
+            lines.extend(["", f"{title}:", _indent(text)])
+    lines.extend(["", f"Docs: {meta.docs_url}"])
+    return lines
 
 
 def _rule_lines(
@@ -107,14 +116,15 @@ def _rule_lines(
     *,
     usage: RuleUsage,
     status: RuleStatus | None,
-    project: ProjectOption | None,
+    notes: list[str],
 ) -> list[str]:
     doc = rule.explain()
     lines = [rule.name]
     if settings is not None and status is not None:
         origin = settings.status_origin(rule)
         lines.append(f"Status:    {status.summary()} {origin}".rstrip())
-        if project:
+        lines.extend(f"Version:   {note}" for note in notes)
+        if project := settings.project_option(rule):
             lines.append(
                 f"Project:   {project.key} {json.dumps(project.value, ensure_ascii=False)}"
             )

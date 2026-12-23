@@ -9,7 +9,7 @@ contextlib.suppress receives Exception or BaseException.
 - **Guide:** Suppress only named, expected exceptions, never Exception or BaseException
 - **Smell:** Any error in the block disappears without a trace.
 - **No smell:** The last cleanup step of a process, with the reason in an inline exception.
-- **Fix:** Name the expected exceptions, or catch Exception and log it.
+- **Fix:** Remove redundant suppress blocks or name the expected exceptions. Preserve caller cancellation.
 
 ## Why
 
@@ -37,7 +37,7 @@ async def close(client: Client) -> None:
 
 ## How to fix
 
-Name the exceptions that the block is expected to raise. Where a cleanup must continue after any error, catch Exception and log it with logger.exception. Never suppress BaseException. If the error is really irrelevant, keep the call with an inline exception and its reason. Enable rules: {idioms/forbidden-broad-suppress: warning}, or select idioms/forbidden-broad-suppress.
+Remove suppress if the block cannot raise. Otherwise name the expected exceptions. If the layer cannot import a library error, translate it to a project error in the adapter. When stopping an asyncio task, call task.cancel() then use results = await asyncio.gather(task, return_exceptions=True). Inspect results[0] for a cleanup failure and handle or log it. Cancellation of the waiting caller still propagates. Catching CancelledError and passing can swallow that cancellation, while except Exception does not catch asyncio.CancelledError. For ordinary cleanup that must continue after an error, catch Exception and log it with logger.exception. Never suppress BaseException. Enable rules: {idioms/forbidden-broad-suppress: warning}, or select idioms/forbidden-broad-suppress.
 
 ## Config
 

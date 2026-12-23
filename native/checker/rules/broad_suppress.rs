@@ -9,8 +9,8 @@ use serde_json::json;
 use std::collections::HashMap;
 
 const BROAD: [&str; 2] = ["BaseException", "Exception"];
-const HINT: &str =
-    "Name the exceptions you expect. If any error may be ignored here, catch Exception and log it.";
+const HINT: &str = "Remove suppress if the block cannot raise. Otherwise name the expected exceptions. If cleanup must continue after any error, catch Exception and log the traceback.";
+const CANCELLATION_HINT: &str = "Name the expected exceptions and preserve caller cancellation. When stopping a task, inspect the result of await asyncio.gather(task, return_exceptions=True) after task.cancel().";
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
@@ -21,8 +21,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     calls.visit_body(&module.body);
     calls
         .found
-        .into_iter()
-        .map(|(call, exception)| {
+        .iter()
+        .map(|&(call, exception)| {
             let (line, column) = input.place(call.start());
             input.violation(Finding {
                 message: format!("suppress({exception}) also hides programming errors"),
@@ -31,7 +31,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 end_line: None,
                 end_column: None,
                 expected: json!({"exception": exception}),
-                hint: HINT.to_owned(),
+                hint: calls.hint(call).to_owned(),
                 fix: None,
             })
         })
@@ -44,6 +44,23 @@ struct SuppressCalls<'a> {
 }
 
 impl SuppressCalls<'_> {
+    fn hint(&self, call: &ExprCall) -> &'static str {
+        if call.arguments.args.iter().any(|argument| {
+            matches!(
+                qualified_name(argument, &self.names).as_deref(),
+                Some(
+                    "builtins.BaseException"
+                        | "asyncio.CancelledError"
+                        | "asyncio.exceptions.CancelledError"
+                )
+            )
+        }) {
+            CANCELLATION_HINT
+        } else {
+            HINT
+        }
+    }
+
     fn broad_exception(&self, call: &ExprCall) -> Option<&'static str> {
         if qualified_name(&call.func, &self.names)? != "contextlib.suppress" {
             return None;

@@ -7,6 +7,28 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility:** In version 4 workspaces, member layers inherit the root
+  `architecture.default_third_party`, including a default from a base policy.
+  Layer settings take precedence over member settings, then the root. Give a
+  layer with a deny list an explicit `default: allow` to keep that behavior.
+- **Compatibility:** `layout/import-style-convention` checks the relative
+  import limit in tests and test support. Smelt leaves these imports to the
+  author to rewrite because a test path need not be a package path.
+- **Compatibility:** The House Policy requires Ruff 0.16.0 or newer. In
+  pytest files under `tests/`, Ruff leaves polling deadlines to Smelt and
+  accepts boolean parameters. With `polling_loops`, Smelt also checks
+  negated zero-argument predicates and fixed positive sleep intervals.
+- `house-policy sync` now names the Smelt and Ruff commands that lint code.
+  `house-policy sync --check` compares the two settings files.
+- `smelt explain` lists configured rules' Python version limits per project
+  or member and the Pydantic requirement for the `copy.replace` fix.
+- `typing/redundant-optional-collection` skips `__call__` methods and warns
+  about callers forwarding `None`. Review existing suppressions for these
+  methods. Cleanup guidance preserves cancellation of the waiting task.
+- `typing/prefer-type-statement` preserves aliases passed directly to runtime
+  helpers, including discriminators that inspect union members.
+  `pydantic/prefer-copy-replace` also protects copies returned as a type
+  variable, including through a local assignment.
 - `smelt context --format json` gives every rule that a declared policy enables a
   `reason`, which is `null` when the policy names none. Rules enabled by a
   feature such as `architecture.layers` left the key out.

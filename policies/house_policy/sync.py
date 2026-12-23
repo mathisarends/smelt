@@ -16,16 +16,18 @@ _DEVIATIONS = {
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="house-policy",
-        description="Keep copies of the shared policy in a project.",
+        description="Sync Smelt and Ruff settings. Run each linter separately.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     sync = commands.add_parser(
-        "sync", help="write smelt.base.yml and ruff.base.toml to the project root"
+        "sync",
+        help="write smelt.base.yml and ruff.base.toml to the project root",
+        description="Copy the Smelt and Ruff settings into this project.",
     )
     sync.add_argument(
         "--check",
         action="store_true",
-        help="write nothing and fail when a copy is missing or differs",
+        help="compare both settings files without writing them or linting code",
     )
     arguments = parser.parse_args()
     root = Path.cwd()
@@ -33,11 +35,12 @@ def main() -> int:
         print(f"error: {root} has no pyproject.toml", file=sys.stderr)
         return 2
     outdated = _outdated_copies(root)
-    if arguments.check:
+    if arguments.check or not outdated:
         return _report(root, outdated)
     for name, text in outdated.items():
         (root / name).write_text(text, encoding="utf-8", newline="\n")
         print(f"Wrote {name}")
+    print("Run `smelt check` and `ruff check` to lint the project.")
     return 0
 
 
@@ -61,7 +64,7 @@ def _outdated_copies(root: Path) -> dict[str, str]:
 
 def _report(root: Path, outdated: Mapping[str, str]) -> int:
     if not outdated:
-        print(f"The copies match House Policy {__version__}.")
+        print(f"Smelt and Ruff settings match House Policy {__version__}.")
         return 0
     for name in outdated:
         state = "differs from" if (root / name).is_file() else "is missing for"

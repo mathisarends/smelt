@@ -51,6 +51,29 @@ def _context(tmp_path: Path, project: str = "") -> AnalysisContext:
     return AnalysisContext(tmp_path, load_config(tmp_path / "smelt.yml").config)
 
 
+def test_dependency_floor_uses_the_unconditional_member_requirement(
+    tmp_path: Path,
+) -> None:
+    ctx = _context(tmp_path)
+    write_project(
+        tmp_path,
+        {
+            "pyproject.toml": '[project]\ndependencies = ["pydantic>=2.9"]\n',
+            "member/pyproject.toml": (
+                '[project]\ndependencies = ["Pydantic>=2.10,<3", '
+                "\"httpx>=0.28; python_version >= '3.13'\"]\n"
+            ),
+        },
+    )
+    resolver = ctx.resolve_python_target
+    member = resolver.dependency_floor("member/pyproject.toml", "pydantic")
+
+    assert member is not None
+    assert member.at_least("2.10")
+    assert not member.at_least("2.11")
+    assert resolver.dependency_floor("member/pyproject.toml", "httpx") is None
+
+
 def test_unknown_does_not_infer_running_interpreter_or_pin(tmp_path: Path) -> None:
     ctx = _context(tmp_path)
     write_project(tmp_path, {".python-version": "3.14\n"})

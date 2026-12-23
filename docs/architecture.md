@@ -326,11 +326,17 @@ checks reachable targets against each layer's list.
   inside each feature when `features` is configured. Either relative path
   can have additional explicit `modules`. Each placement disables automatic
   assignment for that layer.
-- `default_third_party` applies to the layers in this policy and defaults to
-  `allow`. A layer can set its own `third_party.default`. With a deny default,
+- A layer's `third_party.default` takes precedence over the member's
+  `architecture.default_third_party`, then the workspace root's value, including
+  one from a base. Without a setting, the default is `allow`. With a deny default,
   the `allow` list grants exceptions. With an allow default, the `deny` list
   blocks packages. The example permits Pydantic in `contracts` and blocks
   FastAPI and SQLAlchemy in `application`. Standard library imports are unaffected.
+
+In a uv workspace, a root `default_third_party: deny` also governs layers in
+members that declare their own layout. A member can therefore grant a layer
+`third_party: {allow: [httpx]}` without repeating the default. The member still
+declares its own layers and placement.
 
 ## Libraries and mixed package layouts
 

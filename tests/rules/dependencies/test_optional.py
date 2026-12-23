@@ -48,6 +48,8 @@ def test_eager_facade_reports_one_shortest_path_despite_cycle(tmp_path: Path) ->
     ]
     assert found.expected is not None
     assert found.expected["extra"] == "audio"
+    assert found.hint is not None
+    assert "PLC0415" in found.hint
     target = resolve_target(result.context, "app/cli.py")
     brief = build_briefing(result.context, target, result.report)
     assert brief.to_json()["optional_imports"]["audio"]["entries"] == ["app", "app.cli"]

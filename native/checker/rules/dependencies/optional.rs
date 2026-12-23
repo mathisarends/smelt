@@ -43,7 +43,7 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
                             "source": source, "key": key,
                         }),
                         hint: Some(format!(
-                            "Defer {dependency} until the optional operation runs. Test {entry} in an installation without {extra}."
+                            "Move the eager re-export or defer {dependency} until the optional operation runs. If Ruff PLC0415 reports the import, see smelt explain architecture/eager-optional-import. Test {entry} without {extra} installed."
                         )),
                         chain,
                         edge: Some(format!("{entry} -> {dependency}")),

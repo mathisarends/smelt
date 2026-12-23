@@ -9,7 +9,7 @@ Loading an entry module eagerly imports an optional dependency.
 - **Guide:** Keep optional dependencies out of the startup imports of protected entry points
 - **Smell:** A core entry module needs an extra even before the optional operation runs.
 - **No smell:** If the dependency is mandatory, update the packaging metadata and the entry point policy together.
-- **Fix:** Defer the import and smoke-test the entry point without the extra installed.
+- **Fix:** Remove the eager re-export or defer the import. For Ruff PLC0415, use TID253 for an always-lazy SDK or document the one import that needs the extra. Smoke-test the entry point without it.
 
 ## Why
 
@@ -36,7 +36,7 @@ def play(data):
 
 ## How to fix
 
-Load the SDK inside the optional operation or move the eager re-export out of the protected entry point.
+Move the eager re-export out of the protected entry point or load the SDK inside the optional operation. Ruff PLC0415 reports local imports. For a module that must always load lazily, enable TID253 and list it in lint.flake8-tidy-imports.banned-module-level-imports. For an adapter that may import the SDK at module level, keep the exception at the deferred import with a reason naming the extra. Test the entry point without the extra installed.
 
 ## Config
 

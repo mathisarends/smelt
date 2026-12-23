@@ -132,7 +132,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
     arch["default_third_party"] = {
         "enum": ["allow", "deny"],
         "default": "allow",
-        "description": "Default for external imports in each layer. A local third_party.default replaces it.",
+        "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. A layer's third_party.default takes precedence.",
     }
     arch["layers"]["additionalProperties"] = {"$ref": "#/$defs/LayerConfigV4"}
     layer = definitions["LayerConfigV4"]["properties"]

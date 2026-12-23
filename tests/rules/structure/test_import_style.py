@@ -179,3 +179,50 @@ def test_type_checking_policy_is_respected(
     )
 
     assert len(violations(tmp_path, OPTIONS)) == count
+
+
+@pytest.mark.parametrize(
+    ("style", "lines"),
+    [
+        ("{style: absolute}", [1, 2, 3]),
+        ("{style: relative, max_relative_level: 1}", [2, 3]),
+        ("{style: relative, max_relative_level: 2}", [3]),
+    ],
+)
+@pytest.mark.parametrize("file", ["test_load.py", "builders.py", "conftest.py"])
+def test_test_imports_enforce_the_dot_limit_without_guessing_a_package(
+    tmp_path: Path, style: str, lines: list[int], file: str
+) -> None:
+    path = f"checks/sub/{file}"
+    _project(
+        tmp_path,
+        "from .data import X\nfrom .. import data\nfrom ...a import Y\n"
+        "from app.pkg.models import Record\nfrom checks.sub.data import Z\n",
+        config=(
+            "version: 4\nproject: {root_packages: [app], test_roots: [checks]}\n"
+            f"style:\n  imports: {style}\n"
+        ),
+        path=path,
+    )
+
+    found = violations(tmp_path, OPTIONS)
+
+    assert [v.line for v in found] == lines
+    assert all(v.path == path and v.fix is None for v in found)
+
+
+def test_test_imports_follow_type_checking_and_exclusions(tmp_path: Path) -> None:
+    _project(
+        tmp_path,
+        "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from ..a import T\n",
+        path="tests/test_a.py",
+        config=(
+            "version: 4\nproject:\n  root_packages: [app]\n  test_roots: [tests]\n"
+            "  exclude: {tests/generated.py: Generated test data.}\n"
+            "style: {imports: absolute}\n"
+            "architecture: {import_graph: {type_checking: ignore}}\n"
+        ),
+    )
+    write_project(tmp_path, {"tests/generated.py": "from .a import T\n"})
+
+    assert violations(tmp_path, OPTIONS) == []

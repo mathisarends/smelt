@@ -10,7 +10,7 @@ An import does not follow the package's declared relative/absolute style.
 
 ## Why
 
-A predictable import style makes ownership easier to read. With relative style and max_relative_level: 1, local imports use one dot; parent and cross-root imports stay absolute. Deeper relative imports can be explicitly allowed. The closest style override supplies the style, else style.imports. No style is enforced without one, and this rule never changes bindings.
+A predictable import style makes ownership easier to read. With relative style and max_relative_level: 1, local imports use one dot; parent and cross-root imports stay absolute. Deeper relative imports can be explicitly allowed. The closest style override supplies the style, else style.imports. No style is enforced without one, and this rule never changes bindings. Tests and support files in project.test_roots follow the same dot limit, including zero dots for absolute style. Test roots need not be importable packages, so absolute test imports are always accepted and test imports are never rewritten.
 
 ## Bad
 
@@ -37,5 +37,6 @@ Use a relative import within the configured dot limit, otherwise use an absolute
 - `style.imports`
 - `overrides`
 - `architecture.import_graph.type_checking`
+- `project.test_roots`
 
 Explain it in the terminal with `smelt explain layout/import-style-convention`.

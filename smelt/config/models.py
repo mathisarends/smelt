@@ -973,7 +973,7 @@ class MemberConfig(FrozenInputModel):
     )
     architecture: ArchitectureConfig | None = Field(
         default=None,
-        description="Features, layers and package APIs for this member. Local architecture belongs to the member and is never inherited.",
+        description="Features, layers and package APIs for this member. The member declares its own layout and inherits default_third_party from the workspace unless overridden.",
     )
     debt: str | None = Field(
         default=None,

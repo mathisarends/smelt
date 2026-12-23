@@ -345,13 +345,22 @@ fn docstrings(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
 
 fn import_style(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let policy = site.policy("imports")?;
+    let test = site.module.is_empty() && site.path.is_some();
     if policy["style"] == "absolute" {
+        if test {
+            return Some("Use absolute imports, even for test helpers".to_owned());
+        }
         return Some("Use absolute imports for first-party modules".to_owned());
     }
     let dots = match policy["max_relative_level"].as_u64()? {
         1 => "one dot".to_owned(),
         level => format!("{level} dots"),
     };
+    if test {
+        return Some(format!(
+            "Use absolute imports or at most {dots} in test imports"
+        ));
+    }
     Some(format!(
         "Use relative imports up to {dots} inside the package; absolute beyond"
     ))

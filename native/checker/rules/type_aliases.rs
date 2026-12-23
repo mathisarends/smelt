@@ -236,10 +236,27 @@ impl<'a> RuntimeUses<'a> {
         }
     }
 
-    fn inspects(&self, function: &Expr) -> bool {
-        qualified_name(function, self.bindings).is_some_and(|name| {
-            INTROSPECTION.contains(&typing_member(&name).unwrap_or(name.as_str()))
-        })
+    fn call(&mut self, call: &'a ExprCall) {
+        self.add(&call.func);
+        let name = qualified_name(&call.func, self.bindings);
+        let member = name.as_deref().and_then(typing_member);
+        let inspects = member
+            .or(name.as_deref())
+            .is_some_and(|function| INTROSPECTION.contains(&function));
+        for (index, argument) in call.arguments.args.iter().enumerate() {
+            if inspects {
+                self.names.extend(names_in(argument));
+            } else if !matches!(
+                (member, index),
+                (Some("cast"), 0) | (Some("assert_type"), 1)
+            ) {
+                // A helper can inspect the alias itself, even in Annotated metadata.
+                self.add(argument);
+            }
+        }
+        for keyword in &call.arguments.keywords {
+            self.add(&keyword.value);
+        }
     }
 }
 
@@ -254,14 +271,7 @@ impl<'a> Visitor<'a> for RuntimeUses<'a> {
     fn visit_expr(&mut self, expression: &'a Expr) {
         match expression {
             Expr::Attribute(node) => self.add(&node.value),
-            Expr::Call(node) => {
-                self.add(&node.func);
-                if self.inspects(&node.func) {
-                    for argument in &node.arguments.args {
-                        self.names.extend(names_in(argument));
-                    }
-                }
-            }
+            Expr::Call(node) => self.call(node),
             _ => {}
         }
         visitor::walk_expr(self, expression);

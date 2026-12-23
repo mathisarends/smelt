@@ -232,6 +232,28 @@ def test_test_file_guide_lists_only_test_rules(project: Path) -> None:
     assert all(rule["applies_to"] == "tests" for rule in document["rules"])
 
 
+def test_test_import_guide_allows_absolute_paths_in_test_support(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                project: {root_packages: [app], test_roots: [specs]}
+                style: {imports: {style: relative, max_relative_level: 2}}
+                """,
+            "app/__init__.py": "",
+            "specs/builders.py": "",
+        },
+    )
+
+    rules = _instructions(guide(root, "specs/builders.py"), tests=True)
+    assert rules["layout/import-style-convention"] == (
+        "Use absolute imports or at most 2 dots in test imports"
+    )
+
+
 def test_test_guides_respect_exclusions_and_scoped_ignores(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,

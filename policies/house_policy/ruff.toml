@@ -2,6 +2,7 @@
 # A project extends this file and adds deviations with extend-select, ignore and
 # extend-per-file-ignores. Its own select would replace the whole list below.
 
+required-version = ">=0.16.0"
 line-length = 88
 
 [lint]
@@ -35,6 +36,10 @@ select = [
 
 [lint.per-file-ignores]
 "**/tests/**" = ["ARG", "E501"]
+# Pytest passes parameters by name. Smelt checks test polling for deadlines.
+# Keep boolean arguments at call sites (FBT003) and production loops visible.
+"**/tests/**/test_*.py" = ["FBT001", "ASYNC110"]
+"**/tests/**/*_test.py" = ["FBT001", "ASYNC110"]
 
 [lint.isort]
 combine-as-imports = true

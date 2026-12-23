@@ -595,6 +595,11 @@ def _single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
 def _workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
     root = _WORKSPACE_ROOT | {"version": 4}
     yield Case("v4 workspace", "smelt.yml", _dump(root))
+    yield Case(
+        "v4 workspace default on v3 member layers",
+        "smelt.yml",
+        _dump(root | {"architecture": {"default_third_party": "deny"}}),
+    )
     member = _WORKSPACE_MEMBER | {
         "version": 4,
         "architecture": {

@@ -30,7 +30,7 @@ struct Statement<'a> {
 pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
     let include_guarded = context.model.config.import_graph.include_type_checking;
     let mut found = Vec::new();
-    for (source, parsed) in context.sources {
+    for (source, parsed) in context.sources.iter().chain(context.test_sources) {
         let Some(origin) = context.contracts.policy_for(&source.module, "imports") else {
             continue;
         };
@@ -43,7 +43,20 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             origin,
         };
         let guarded = type_checking_lines(parsed);
+        let test = context.files.tests.contains_key(&source.path)
+            || context.files.test_support.contains_key(&source.path);
         for node in walk_statements(parsed.module()) {
+            if test {
+                if let Stmt::ImportFrom(item) = node {
+                    let (line, _) = parsed.text.position(usize::from(node.start()));
+                    if (include_guarded || !guarded.contains(&line))
+                        && let Some(finding) = test_import(source, parsed, item, &style)
+                    {
+                        found.push(finding);
+                    }
+                }
+                continue;
+            }
             let (targets, from_module, level) = match node {
                 Stmt::ImportFrom(item) => {
                     let module = item.module.as_ref().map(|name| name.as_str());
@@ -84,6 +97,42 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         }
     }
     found
+}
+
+/// A test root need not be an importable package. Only the written dots are
+/// reliable here, so neither require relative imports nor synthesize a fix.
+fn test_import(
+    source: &SourceFile,
+    parsed: &ParsedSource,
+    item: &ruff_python_ast::StmtImportFrom,
+    style: &Style<'_>,
+) -> Option<StructureFinding> {
+    let level = usize::try_from(item.level).unwrap_or(usize::MAX);
+    if level == 0 || (style.relative && level <= style.max_level) {
+        return None;
+    }
+    let written = format!(
+        "{}{}",
+        ".".repeat(level),
+        item.module.as_ref().map_or("", |name| name.as_str())
+    );
+    let (line, column) = parsed.text.position(usize::from(item.start()));
+    let (end_line, end_column) = parsed.text.position(usize::from(item.end()));
+    Some(StructureFinding {
+        message: format!("{} requires an absolute import instead of from {written} import ...", style.origin.label),
+        path: source.path.clone(),
+        position: Some((line, column + 1)),
+        end_line: Some(end_line),
+        end_column: Some(end_column + 1),
+        expected: json!({
+            "contract": style.origin.contract,
+            "style": "absolute",
+            "max_relative_level": style.max_level,
+            "written": written,
+        }),
+        hint: "Use the absolute module path available to the test runner. Preserve the imported names and aliases.".to_owned(),
+        ..StructureFinding::default()
+    })
 }
 
 fn check_target(
