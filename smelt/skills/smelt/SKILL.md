@@ -17,4 +17,8 @@ for all rules or `--verbose` for architecture and findings.
 Run `smelt check --changed` after edits, `smelt check --staged` before
 committing and a full `smelt check` after policy changes.
 
+When the project also uses Ruff, run `smelt verify` for the full check.
+Use `smelt policy show` to inspect shared settings and `smelt policy check`
+to check copies. Run `smelt policy sync` when adopting or updating them.
+
 Never weaken checks or accept debt just to pass.

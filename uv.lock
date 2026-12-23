@@ -704,6 +704,11 @@ dependencies = [
     { name = "ruamel-yaml" },
 ]
 
+[package.optional-dependencies]
+policy = [
+    { name = "ruff" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
@@ -722,7 +727,9 @@ requires-dist = [
     { name = "pydantic-core", specifier = ">=2" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "ruamel-yaml", specifier = ">=0.19.1" },
+    { name = "ruff", marker = "extra == 'policy'", specifier = ">=0.16.0" },
 ]
+provides-extras = ["policy"]
 
 [package.metadata.requires-dev]
 dev = [

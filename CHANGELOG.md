@@ -7,6 +7,14 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Breaking change** — The separate `house-policy` package and command have
+  been removed. Install `smelt-cli[policy]` and remove the old dependency
+  and Git source. Replace `pkg:house_policy/base.yml` with `smelt.base.yml`.
+  Review existing copies, then run `smelt policy sync --force` once to
+  replace old headers. Commit both files. Use `smelt policy check` in place
+  of `house-policy sync --check`. The reusable style workflow now requires
+  `smelt verify` and Ruff. See the [migration guide](docs/upgrading.md#after-034).
+
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
@@ -14,12 +22,13 @@ current configuration and complete rule contracts, see the [README](README.md),
 - **Compatibility:** `layout/import-style-convention` checks the relative
   import limit in tests and test support. Smelt leaves these imports to the
   author to rewrite because a test path need not be a package path.
-- **Compatibility:** The House Policy requires Ruff 0.16.0 or newer. In
+- **Compatibility:** Smelt Policy requires Ruff 0.16.0 or newer. In
   pytest files under `tests/`, Ruff leaves polling deadlines to Smelt and
   accepts boolean parameters. With `polling_loops`, Smelt also checks
   negated zero-argument predicates and fixed positive sleep intervals.
-- `house-policy sync` now names the Smelt and Ruff commands that lint code.
-  `house-policy sync --check` compares the two settings files.
+- `smelt policy sync`, `check` and `show` manage the optional
+  [shared settings](policies/README.md). `smelt verify` checks managed copies,
+  Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
 - `smelt explain` lists configured rules' Python version limits per project
   or member and the Pydantic requirement for the `copy.replace` fix.
 - `typing/redundant-optional-collection` skips `__call__` methods and warns

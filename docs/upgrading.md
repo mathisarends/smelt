@@ -2,9 +2,18 @@
 
 ## After 0.34
 
+**Breaking change.** Smelt now owns the shared policy. Remove the
+`house-policy` dependency and its Git source. Install Ruff with
+`uv add --dev "smelt-cli[policy]"`. Move any local edits out of the copies,
+then run `uv run smelt policy sync --force` once to replace the old files.
+Switch `pkg:house_policy/base.yml` to `smelt.base.yml` and extend
+`ruff.base.toml` in Ruff's configuration. Commit both copies and the lockfile.
+Use `smelt policy check` for drift and `smelt verify` for the full check.
+Update the CLI before adopting the new [CI workflow](../policies/README.md#ci).
+
 **Compatibility for uv workspaces.** A version 4 root's
 `architecture.default_third_party` now applies to member layers, including
-those in version 3 files. A root that extends the House Policy inherits
+those in version 3 files. A root that extends Smelt Policy inherits
 `deny`. Run `smelt check` at the root and review new imports by layer.
 List permitted packages under `third_party.allow` in the layer that needs them.
 
@@ -14,7 +23,7 @@ explicit with `third_party: {default: allow, deny: [requests]}`. A bare
 can also set its own `architecture.default_third_party` for all its layers.
 See [layer permissions](architecture.md#layer-placement-and-permissions).
 
-**House Policy.** Upgrade Ruff to at least 0.16.0 in the lockfile and any
+**Ruff.** Upgrade Ruff to at least 0.16.0 in the lockfile and any
 separately pinned hook. Sync the copies and check for unused suppressions.
 In `tests/**/test_*.py` and `tests/**/*_test.py`, remove local exceptions for
 `ASYNC110` and `FBT001` that the shared policy now covers. Review broader

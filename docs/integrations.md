@@ -84,11 +84,11 @@ belongs in the same environment. Add it next to the Smelt pin:
 ```yaml
         additional_dependencies:
           - smelt-cli==0.34.0
-          - house-policy @ git+https://github.com/acme/house-policy@v3
+          - acme-policy @ git+https://github.com/acme/acme-policy@v3
 ```
 
 In CI, pass it with `uvx --with`:
-`uvx --with "house-policy @ git+https://github.com/acme/house-policy@v3" --from smelt-cli==0.34.0 smelt check`.
+`uvx --with "acme-policy @ git+https://github.com/acme/acme-policy@v3" --from smelt-cli==0.34.0 smelt check`.
 
 Projects already depending on Smelt can instead use a local `language: system`
 hook with `entry: uv run --locked smelt check --staged --fail-on warning`.
@@ -110,7 +110,17 @@ published hooks.
 
 ## GitHub Actions
 
-After checkout, run the project's hooks and a full Smelt check. This
+For projects using both Ruff and Smelt, install `smelt-cli[policy]` in the
+development group and commit the lockfile. Use the same command locally and
+in CI. A [shared policy](../policies/README.md) is optional.
+
+```yaml
+- uses: astral-sh/setup-uv@v7
+- run: uv sync --locked
+- run: uv run --frozen smelt verify --format github
+```
+
+For a Smelt-only job, run the project's hooks and a full Smelt check. This
 example pins Smelt to the same version as the hook above; update both together.
 Install prek in the CI environment before running it (or use `uvx prek run`).
 
