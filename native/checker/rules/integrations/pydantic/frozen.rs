@@ -179,6 +179,15 @@ fn fields(
             return None;
         }
         let (kind, alternative) = mutable_collection(&field.annotation, bindings, true)?;
+        let advice = match kind.as_str() {
+            // Validation already copies the input, so the copy a dataclass needs is not
+            // worth the serializer that a MappingProxyType requires here.
+            "builtins.dict" => {
+                "Mapping[K, V]: Pydantic copies the input and a type checker rejects \
+                 writes, but the value stays a dict at run time"
+            }
+            _ => alternative,
+        };
         let (line, column) = parsed.text.position(usize::from(field.start()));
         Some(StructureFinding {
             message: format!(
@@ -194,7 +203,7 @@ fn fields(
                 "field": name,
                 "mutable_type": kind,
             }),
-            hint: format!("Review ownership and serialization. Consider {alternative}."),
+            hint: format!("Review ownership and serialization. Consider {advice}."),
             ..StructureFinding::default()
         })
     })

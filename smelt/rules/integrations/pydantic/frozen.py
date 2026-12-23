@@ -27,9 +27,21 @@ class MutableFieldInFrozenModel(Rule):
             "Smelt skips private attributes, class variables and abstract or "
             "nested collection types. A mutable payload may be intentional."
         ),
-        bad="class Snapshot(BaseModel):\n    model_config = ConfigDict(frozen=True)\n    items: list[str] = Field(default_factory=list)",
-        good="class Snapshot(BaseModel):\n    model_config = ConfigDict(frozen=True)\n    items: tuple[str, ...] = ()",
-        fix="Review ownership. Consider tuples or frozensets. A Mapping annotation alone cannot enforce immutability. For mappings consider a defensive copy behind a read-only proxy with explicit serialization. Check defaults, copying, schemas and JSON output before changing a public model.",
+        bad="class Snapshot(BaseModel):\n    model_config = ConfigDict(frozen=True)\n    items: list[str] = Field(default_factory=list)\n    labels: dict[str, str] = Field(default_factory=dict)",
+        good="class Snapshot(BaseModel):\n    model_config = ConfigDict(frozen=True)\n    items: tuple[str, ...] = ()\n    labels: Mapping[str, str] = Field(default_factory=dict)",
+        fix=(
+            "Review ownership. Consider a tuple for a list and a frozenset for a set. "
+            "For a dict, annotate the field as Mapping[K, V] first, also for a JSON "
+            "payload: Pydantic copies the input during validation and a type checker "
+            "rejects writes, but the value stays a dict at run time. Where writes must "
+            "fail at run time, Annotated[Mapping[K, V], AfterValidator(MappingProxyType)] "
+            "is stronger. It has a cost on a Pydantic model: JSON output needs a custom "
+            "serializer, and copy.deepcopy fails. Check defaults, copying, schemas and "
+            "JSON output before changing a public model."
+        ),
         canonical="Review mutable collection fields on frozen Pydantic models",
         config=("rules", "overrides"),
+        smell="A frozen model holds a list, dict or set that callers can still change in place.",
+        no_smell="The model deliberately carries a mutable payload.",
+        repair="Use a tuple for a list, a frozenset for a set and Mapping[K, V] for a dict. A Mapping stops type-checked writes, but the value stays a dict at run time.",
     )
