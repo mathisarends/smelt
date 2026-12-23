@@ -76,6 +76,8 @@ def effective_coverage(
         report["allowance_usage"] = facts["allowance_usage"]
     if "ignores" in facts:
         report["ignores"] = facts["ignores"]
+    if "unjudged_ignores" in facts:
+        report["unjudged_ignores"] = facts["unjudged_ignores"]
     if "unresolved_imports" in facts:
         report["unresolved_imports"] = facts["unresolved_imports"]
     if "ordering" in facts:

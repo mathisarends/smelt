@@ -369,6 +369,11 @@ An entry that only repeats what it inherits does not change the output. Compare 
 file is equivalent. Rules that run only in a package or workspace member are not
 listed; `smelt rules --all` shows them as `scoped`.
 
+`smelt config show` does not compare the configuration with the project's
+code, so it also prints a policy whose `overrides` pattern matches no package.
+`smelt check` and `smelt context` reject such a pattern. Run `smelt check` after
+changing the policy, even if the resolved output is the same.
+
 A list replaces the inherited one, so a project that wants to add an entry can
 drop others by accident. The first lines name every inherited entry that is
 missing from the effective list and the base it comes from:
@@ -696,7 +701,9 @@ Choose the narrowest mechanism that states why the code differs:
 `ignore` and `overrides` are separate on purpose. `ignore` hides
 findings and always needs a reason. `overrides` changes the policy that
 applies to a package and can also enable a rule there. Use `ignore` for test
-files; package overrides cover only production modules.
+files; package overrides cover only production modules. An override needs a
+package: a `match` that names a single module is an error. To turn a rule off in
+one module, use `ignore` with `modules` or `paths`.
 
 Findings an `ignore` entry hides are counted, apart from inline exceptions. The
 summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports
@@ -706,7 +713,10 @@ the findings it hid and its reason; JSON lists them in `coverage.ignores` with
 `--changed`, `--staged` and path-limited checks analyze the whole project and
 count the same findings as a full check of the selected rules. After a complete
 check, `meta/unused-suppression` reports an entry that hid nothing, such as one
-whose paths match no file. Limited checks do not judge entries. Neither do
+whose paths match no file. If an entry is in use, the rule reports each of its
+paths and modules that hid nothing, such as `gone.yaml` in
+`paths: [Bad-Name.yaml, gone.yaml]`. When two patterns cover the same finding,
+both count as used. Limited checks do not judge entries. Neither do
 checks that skip the entry's rule or a rule it depends on:
 
 | Entry for | Also needs |
@@ -716,6 +726,20 @@ checks that skip the entry's rule or a rule it depends on:
 | `meta/missing-rule-policy` | the enabled rules it checks for a policy |
 
 A rule that is off in the configuration is not needed.
+
+In a uv workspace, a member can be missing from the analysis, for example because
+its package is not in `project.root_packages`. Then an entry is judged only when
+both hold:
+
+- Its paths and modules cannot match a file of that member. A path that starts
+  with a wildcard, such as `**/api.py`, can.
+- Its rules look at one file at a time. Entries for rules that read imports,
+  definitions in other modules or tests are not judged.
+
+`--show-coverage` and `--verbose` name the entries that were not judged, the
+members and why they are missing. JSON reports them in `coverage.unjudged_ignores`.
+A package under `project.exclude` with a reason does not count as missing, because
+the exclusion holds for every check. Neither does a member without Python sources.
 
 API ownership can be stated separately from export-frequency review:
 

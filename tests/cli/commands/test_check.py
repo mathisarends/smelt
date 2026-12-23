@@ -731,6 +731,36 @@ def test_native_check_lists_ignore_entries_like_python(tmp_path: Path) -> None:
     )
 
 
+def test_native_check_names_unjudged_ignore_entries_like_python(
+    tmp_path: Path,
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 4\nproject: {workspace: uv, root_packages: [alpha]}\n"
+                "rules: {modeling/duplicate-str-enum: error}\n"
+                "ignore:\n  - {rule: modeling/duplicate-str-enum, "
+                "paths: [a/src/alpha/gone.py], reason: Probe.}\n"
+            ),
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["a", "b"]\n',
+            "a/src/alpha/__init__.py": "",
+            "b/src/beta/__init__.py": "",
+        },
+    )
+    code, report, fell_back = _check(tmp_path, ("--verbose",), native=True)
+
+    assert (code, report) == _check(tmp_path, ("--verbose",), native=False)[:2]
+    assert not fell_back
+    assert report.decode().splitlines()[-2:] == [
+        "Not checked for being unused, because workspace members are missing from "
+        "the analysis: ignore[0]",
+        "  b: not in project.root_packages: beta",
+    ]
+
+
 @pytest.fixture
 def packaged_policy_project(tmp_path: Path) -> Path:
     write_project(

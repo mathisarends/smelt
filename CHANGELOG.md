@@ -15,6 +15,13 @@ current configuration and complete rule contracts, see the [README](README.md),
   replacement needs Pydantic 2.10 or newer.
 - **Compatibility:** The [House Policy](policies/README.md) reports
   `pydantic/prefer-copy-replace` as an error.
+- `pydantic/mutable-field-in-frozen-model` suggests `Mapping[K, V]` for a `dict`
+  field instead of a copy behind `MappingProxyType`. The guide names the run-time
+  limit of `Mapping` and the costs of the proxy. The findings are unchanged.
+- **Compatibility:** `pydantic/mutable-field-in-frozen-model` follows multiple
+  inheritance between project models, which can produce new findings. The last
+  base that sets `frozen` decides, as in Pydantic. A mutable field that a frozen
+  model inherits from a mixin that is not frozen is reported once, in the mixin.
 - A fix that adds a name to an existing `from ... import` inserts it in Ruff's
   default order when the import has that order, so `I001` stays quiet:
   `from typing import Self, override` instead of `override, Self`. In a
@@ -34,6 +41,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
+- The error for an `overrides` pattern that matches a module but no package says
+  so and points to `ignore` for turning a rule off in one module. Before, it
+  read like a typo in the name.
 - The repair text of `pydantic/prefer-settings` says that a settings field parses
   empty and boolean values differently than `bool(os.getenv(...))` or
   `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
@@ -63,6 +73,16 @@ current configuration and complete rule contracts, see the [README](README.md),
   affected entries for `meta` rules, and entries for `api/prefer-facade-import`
   in runs without `meta/uncovered-package-facade`. If you removed such an entry
   on this advice, a complete check shows the finding again.
+- **Compatibility:** `meta/unused-suppression` also checks `ignore` entries in a
+  uv workspace with an omitted member, and can report new findings there. An
+  entry is judged when it covers only analyzed members and its rules look at one
+  file at a time. A package under `project.exclude` with a reason no longer turns
+  the check off. `--show-coverage` and `--verbose` name the entries that are still
+  not judged, with the omitted members and the reasons.
+- **Compatibility:** `meta/unused-suppression` reports each path and module of an
+  `ignore` entry that hides nothing, also when the rest of the entry is in use. A
+  dead path can hide future findings. An entry that hides nothing at all still
+  gets one finding.
 
 ## [0.33.0] - 2026-12-22
 

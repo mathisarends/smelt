@@ -156,7 +156,8 @@ that commit", not as a clean inventory. JSON check reports use `schema_version: 
 By default `coverage` contains only the mode, completeness, counts, policy hash,
 architecture presence, discovery errors and omitted workspace members. Use
 `--show-coverage` for the full policy, the per-file inventory and the findings each
-YAML `ignore` entry hid (`coverage.ignores`). These details include the source and test roots,
+YAML `ignore` entry hid (`coverage.ignores`), and the entries an omitted workspace
+member kept from being judged (`coverage.unjudged_ignores`). These details include the source and test roots,
 workspace members that are not analyzed, module counts per classification, the
 composition-root and wiring exemptions, third-party policies per layer, the import
 settings (`type_checking`, `transitive`, `cycles`), cross-feature allowances as fields,

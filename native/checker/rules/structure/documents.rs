@@ -113,7 +113,7 @@ pub(in crate::checker) fn briefs(
         let ignored: Vec<_> = ignores
             .entries
             .iter()
-            .filter(|entry| entry.paths.iter().any(|pattern| pattern.matches(path)))
+            .filter(|entry| entry.matches_path(path))
             .flat_map(|entry| entry.codes.iter().filter(|code| code.starts_with("docs/")))
             .collect();
         briefs[path] = json!({

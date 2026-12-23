@@ -128,6 +128,20 @@ pub const TEST_READING_RULES: [&str; 4] = [
     "visibility/prefer-private-symbol",
 ];
 
+/// Structure rules that decide each finding from one file or its name. Other modules
+/// change at most the hint, so a module the check does not know adds no finding.
+pub const SINGLE_FILE_RULES: [&str; 9] = [
+    "docs/excess-document-words",
+    "docs/excess-paragraph-words",
+    "docs/missing-document-budget",
+    "layout/excess-module-name-parts",
+    "layout/file-name-convention",
+    "layout/module-name-convention",
+    "layout/redundant-module-name",
+    "modeling/forbidden-class-affix",
+    "modeling/prefer-error-name",
+];
+
 /// The project-wide facts the structure rules read.
 pub struct StructureContext<'a> {
     pub files: &'a FileIndex,

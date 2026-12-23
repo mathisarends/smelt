@@ -382,10 +382,11 @@ impl<'a> Author<'a> {
         }
         let ignored = |code: &str| {
             (code == FACADE_IMPORT && path.ends_with("/__init__.py"))
-                || self.ignores.entries.iter().any(|entry| {
-                    entry.codes.contains(code)
-                        && entry.paths.iter().any(|pattern| pattern.matches(path))
-                })
+                || self
+                    .ignores
+                    .entries
+                    .iter()
+                    .any(|entry| entry.codes.contains(code) && entry.matches_path(path))
         };
         let support = self.project.is_test_support(path);
         self.catalog
