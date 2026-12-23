@@ -120,7 +120,11 @@ pub const STRUCTURE_RULES: [&str; 49] = [
 ];
 
 /// Structure rules that check both discovered tests and test support.
-pub const TEST_SOURCE_RULES: [&str; 2] = ["api/prefer-facade-import", "layout/forbidden-docstring"];
+pub const TEST_SOURCE_RULES: [&str; 3] = [
+    "api/prefer-facade-import",
+    "layout/forbidden-docstring",
+    "layout/import-style-convention",
+];
 
 /// Structure rules that use discovered tests alone for placement or usage evidence.
 pub const TEST_READING_RULES: [&str; 4] = [

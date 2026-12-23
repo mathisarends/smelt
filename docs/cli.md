@@ -266,8 +266,14 @@ cover the visible rules. `smelt rules --integrations` groups the library catalog
 by integration. `smelt rules --all` and `smelt rules --format json` keep the full
 catalog. Library entries include `integration` and `import_roots` in JSON. `smelt explain <family>` lists what each rule detects.
 `smelt explain <rule>` gives the project status, smell and repair. For active
-limits and style policies it shows project values (`project_options` in JSON). Check local
-overrides with `smelt context PATH --guide`. Add `--verbose` to an explanation
+limits and style policies it shows project values (`project_options` in JSON).
+An enabled rule can be quiet for a project's minimum Python version. For example,
+`pydantic/prefer-copy-replace` cannot report on a Python 3.12 target. The
+`Version` lines (`version_notes` in JSON when present) name affected projects
+in a workspace. A separate note asks you to check that the replacement has
+Pydantic 2.10 or newer when the project's direct dependencies do not guarantee
+it. The check still runs on Python 3.13 or newer.
+Check local overrides with `smelt context PATH --guide`. Add `--verbose` to an explanation
 for examples, rationale and configuration details.
 These commands work offline.
 

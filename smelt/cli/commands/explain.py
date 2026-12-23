@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from smelt.cli.project_settings import project_settings
 from smelt.cli.support import EXIT_OK, CliError, Console
 from smelt.config.errors import did_you_mean
+from smelt.engine.rules.requirements import version_notes
 from smelt.engine.rules.selection import rule_meta
 from smelt.engine.rules.settings import rule_usage
 from smelt.rules.base import Integration
@@ -17,8 +18,6 @@ from smelt.rules.renames import retired_hint
 if TYPE_CHECKING:
     import argparse
     from pathlib import Path
-
-    from pydantic import JsonValue
 
     from smelt.diagnostics.report import RuleMeta
     from smelt.engine.rules.settings import RuleSettings
@@ -31,7 +30,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     group = _rule_group(args.rule.strip().lower().removesuffix("/"), rules)
     if group is not None:
         if args.format == "json":
-            console.print(json.dumps(group.to_json(), indent=2))
+            console.print(group.document())
         else:
             console.print(group.heading)
             for member in group.members:
@@ -44,7 +43,7 @@ def explain(args: argparse.Namespace, console: Console, cwd: Path) -> int:
             f"{msg}; `smelt rules --all` lists them all", option="rule", value=args.rule
         )
     if args.format == "json":
-        console.print(json.dumps(_rule_document(rule, settings), indent=2))
+        console.print(_rule_document(rule, settings))
         return EXIT_OK
     lines = _rule_lines(rule, settings)
     if args.verbose:
@@ -60,11 +59,9 @@ class _RuleGroup:
     heading: str
     members: tuple[RuleMeta, ...]
 
-    def to_json(self) -> dict[str, JsonValue]:
-        return {
-            self.kind: self.name,
-            "rules": [member.to_json() for member in self.members],
-        }
+    def document(self) -> str:
+        members = [member.to_json() for member in self.members]
+        return json.dumps({self.kind: self.name, "rules": members}, indent=2)
 
 
 def _rule_group(name: str, rules: RuleSet) -> _RuleGroup | None:
@@ -82,14 +79,12 @@ def _rule_group(name: str, rules: RuleSet) -> _RuleGroup | None:
     return _RuleGroup(kind, name, heading, tuple(rule_meta(rule) for rule in selected))
 
 
-def _rule_document(
-    rule: RuleContract, settings: RuleSettings | None
-) -> dict[str, JsonValue]:
+def _rule_document(rule: RuleContract, settings: RuleSettings | None) -> str:
     doc = rule.explain()
     usage = rule_usage(rule)
     status = settings.status(rule) if settings else None
     project = settings.project_option(rule) if settings else None
-    return {
+    document = {
         **rule_meta(rule).to_json(),
         "enable": usage.enable,
         "options": list(usage.options),
@@ -108,6 +103,9 @@ def _rule_document(
         "config": list(doc.config),
         "example_language": doc.example_language,
     }
+    if notes := version_notes(settings, rule, status):
+        document["version_notes"] = notes
+    return json.dumps(document, indent=2)
 
 
 def _detail_lines(rule: RuleContract) -> list[str]:
@@ -135,6 +133,9 @@ def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
     if settings is not None and status is not None:
         origin = settings.status_origin(rule)
         lines.append(f"Status:    {status.summary()} {origin}".rstrip())
+        lines.extend(
+            f"Version:   {note}" for note in version_notes(settings, rule, status)
+        )
         if project := settings.project_option(rule):
             lines.append(
                 f"Project:   {project.key} {json.dumps(project.value, ensure_ascii=False)}"

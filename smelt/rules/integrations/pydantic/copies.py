@@ -29,8 +29,14 @@ class PreferCopyReplace(Rule):
             "quiet: ty and mypy give copy.replace(self, ...) the type of the class and "
             "reject it as Self, so only a cast would help. pyright accepts it. This "
             "covers Self, Self | None and a copy of self inside another type such as "
-            "tuple[Self, int]. Tests are not checked. The rule recognizes the "
-            "method by its name and does not check that the object is a Pydantic model."
+            "tuple[Self, int]. The same widening can lose a type variable. In "
+            "def change[T: A](item: T) -> T, keep item.model_copy so that a "
+            "subclass stays the return type. This applies to copies of parameters "
+            "annotated with a type variable that occurs in the return type, "
+            "including constrained variables and module-level TypeVar declarations. "
+            "Other copies in the function are still checked. Tests are not checked. "
+            "The rule recognizes the method by its name and does not check that "
+            "the object is a Pydantic model."
         ),
         bad=(
             "def rename(order: Order, title: str) -> Order:\n"
@@ -51,8 +57,8 @@ class PreferCopyReplace(Rule):
             "{pydantic/prefer-copy-replace: hint}, or select pydantic/prefer-copy-replace."
         ),
         canonical=(
-            "Copy Pydantic models with copy.replace(model, field=value), not "
-            "model_copy(update={...}), except for a copy that a method returns as Self"
+            "Copy Pydantic models with copy.replace(model, field=value) except "
+            "when the copy must preserve Self or a type variable"
         ),
         config=("rules", "overrides", "project.python_version"),
         subject="{fields}",

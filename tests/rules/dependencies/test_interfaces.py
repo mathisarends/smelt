@@ -219,7 +219,7 @@ def test_direct_private_import_forms_are_rejected(
 )
 @pytest.mark.parametrize("transitive", [True, False])
 def test_public_facade_symbol_reexports_are_allowed(
-    tmp_path: Path, statement: str, *, transitive: bool
+    tmp_path: Path, statement: str, transitive: bool
 ) -> None:
     config = CONFIG + f"\n  import_graph: {{transitive: {str(transitive).lower()}}}\n"
     _project(tmp_path, statement, config=config)
@@ -468,7 +468,7 @@ _MIRRORED = CONFIG.replace(
 
 @pytest.mark.parametrize(("config", "reported"), [(CONFIG, True), (_MIRRORED, False)])
 def test_mirrored_tests_may_import_internals_only_with_mirrored_test_access(
-    tmp_path: Path, config: str, *, reported: bool
+    tmp_path: Path, config: str, reported: bool
 ) -> None:
     _project(tmp_path, "", config=config)
     write_project(

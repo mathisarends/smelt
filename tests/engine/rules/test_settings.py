@@ -324,7 +324,7 @@ def test_select_accepts_the_same_canonical_name_as_yaml(
 )
 @pytest.mark.parametrize("scoped", [False, True])
 def test_duplicate_aliases_and_typos_are_config_errors(
-    tmp_path: Path, settings: str, *, scoped: bool
+    tmp_path: Path, settings: str, scoped: bool
 ) -> None:
     policy = (
         f"overrides:\n  api:\n    match: app\n    rules: {{{settings}}}\n"

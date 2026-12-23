@@ -92,8 +92,10 @@ ignore = [
 "tests/**" = [
     "S101",    # assert is fine in tests
     "PLR2004", # magic values are fine in tests
-    "ARG",     # the shared entry only covers folders beside the shared file
+    "ARG",     # repeats the House Policy, whose entries only match below its own folder
 ]
+# Repeats the House Policy for the same reason.
+"tests/**/test_*.py" = ["FBT001", "ASYNC110"]
 
 [tool.ruff.format]
 docstring-code-format = true

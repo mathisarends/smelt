@@ -264,7 +264,7 @@ def test_configured_imported_assertion_helper_remains_an_explicit_contract(
     ],
 )
 def test_checked_inline_python_assertions_are_static_evidence(
-    tmp_path: Path, body: str, *, flagged: bool
+    tmp_path: Path, body: str, flagged: bool
 ) -> None:
     write_project(
         tmp_path,
@@ -310,7 +310,7 @@ def test_child_assertion_failure_is_observed_by_the_parent(
         ("manager = lambda: pytest.raises(ValueError)", True),
     ],
 )
-def test_outcome_evidence(tmp_path: Path, body: str, *, flagged: bool) -> None:
+def test_outcome_evidence(tmp_path: Path, body: str, flagged: bool) -> None:
     write_project(
         tmp_path,
         {
@@ -436,7 +436,7 @@ def test_typed_conftest_mock_fixture_can_express_an_adapter_contract(
     "empty_output", [False, True], ids=["real-output", "empty-mutation"]
 )
 def test_codegen_review_is_backed_by_an_executed_empty_output_probe(
-    tmp_path: Path, *, complete_comparison: bool, empty_output: bool
+    tmp_path: Path, complete_comparison: bool, empty_output: bool
 ) -> None:
     body = (
         "assert generate() == expected"

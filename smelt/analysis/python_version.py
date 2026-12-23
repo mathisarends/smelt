@@ -4,7 +4,9 @@ import tomllib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 if TYPE_CHECKING:
@@ -39,6 +41,15 @@ class PythonTarget:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class DependencyFloor:
+    declaration: str
+    minimum: Version | None
+
+    def at_least(self, version: str) -> bool:
+        return self.minimum is not None and self.minimum >= Version(version)
+
+
 class PythonTargetResolver:
     def __init__(self, files: FileIndex, store: SourceStore) -> None:
         self.files = files
@@ -52,6 +63,9 @@ class PythonTargetResolver:
             return PythonTarget(
                 PythonVersion(int(major), int(minor)), "project.python_version"
             )
+        return self.declared_for_path(path)
+
+    def declared_for_path(self, path: Path | None) -> PythonTarget:
         directory = self.files.root
         if path is not None:
             directory = path.parent if path.suffix == ".py" else path
@@ -64,6 +78,42 @@ class PythonTargetResolver:
         if directory not in self._cache:
             self._search(directory, boundary)
         return self._cache[directory]
+
+    def dependency_floor(self, source: str, name: str) -> DependencyFloor | None:
+        if not source.endswith("pyproject.toml"):
+            return None
+        try:
+            data = tomllib.loads(self._store.read_text(self.files.root / source))
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+            return None
+        project = data.get("project")
+        dependencies = (
+            project.get("dependencies") if isinstance(project, dict) else None
+        )
+        if not isinstance(dependencies, list):
+            return None
+        requested = canonicalize_name(name)
+        for value in dependencies:
+            if not isinstance(value, str):
+                continue
+            try:
+                dependency = Requirement(value)
+            except InvalidRequirement:
+                continue
+            if (
+                dependency.marker is not None
+                or canonicalize_name(dependency.name) != requested
+            ):
+                continue
+            if not dependency.specifier:
+                return None
+            bounds = (
+                Version(spec.version.removesuffix(".*"))
+                for spec in dependency.specifier
+                if spec.operator in {">=", ">", "~=", "=="}
+            )
+            return DependencyFloor(str(dependency), max(bounds, default=None))
+        return None
 
     def _boundary(self, directory: Path) -> Path | None:
         root = self.files.root

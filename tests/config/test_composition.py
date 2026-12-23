@@ -195,6 +195,38 @@ def test_repository_house_policy_activates_every_rule_it_names(
     assert outcome.report.configuration_diagnostics == ()
 
 
+def test_house_policy_distinguishes_bounded_and_unbounded_test_polls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(_POLICIES))
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+                version: 4
+                extends: pkg:house_policy/base.yml
+                project: {root_packages: [app], test_roots: [tests]}
+                """,
+            "app/__init__.py": "",
+            "tests/test_worker.py": """\
+                import asyncio
+
+                async def test_result(ready):
+                    async with asyncio.timeout(1):
+                        while not ready():
+                            await asyncio.sleep(0)
+                    while not ready():
+                        await asyncio.sleep(0)
+                    assert ready()
+                """,
+        },
+    )
+
+    assert [(v.code, v.line) for v in check(tmp_path).report.violations] == [
+        ("tests/unbounded-wait", 7)
+    ]
+
+
 def test_house_policy_reports_ambiguous_pytest_cases(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

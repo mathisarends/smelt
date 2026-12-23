@@ -15,6 +15,7 @@ discovery picks `smelt.yml`.
 | `overrides` | Root-owned packages | Optional entries | Member-owned packages | The closest matching package that sets an option wins. |
 | `style.forbidden_names`, `style.file_naming` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
 | `architecture.features`, `layers`, `shared`, `composition_root`, `wiring`, `cross_feature` | Root-owned packages | Optional defaults for the root | Member-owned packages | Each project declares its own local layout. |
+| `architecture.default_third_party` | Workspace default | Optional default | Inherited or overridden | A layer's own `third_party.default` wins. |
 | `architecture.packages` | Package APIs of root-owned packages | Optional entries for the root | Package APIs of member-owned packages | Each applicable package API constrains its callers. |
 | `architecture.members`, `architecture.import_graph`, `architecture.canonical_exports` | Workspace-wide | Optional defaults | Unavailable | The root governs member boundaries, graph options and canonical exports. |
 | `tests` | Workspace-wide | Optional defaults | Inherited | Apply from the root throughout the workspace. |
@@ -532,6 +533,9 @@ architecture:
 - Every module it names (`features`, `shared`, `composition_root`, `modules`,
   `wiring`) must lie inside the member's own packages. Layers without features
   span the member's packages, not the whole workspace.
+- A [layer's third-party default](architecture.md#layer-placement-and-permissions)
+  falls back to the member's `architecture.default_third_party`, then the root's
+  value, including a value supplied by a base. Otherwise it defaults to `allow`.
 - Local layer, feature, shared and wiring rules judge dependencies between
   packages of the same owner. Third-party policies apply to imports by that
   owner's layers. Between owners, use `architecture.members` for dependency

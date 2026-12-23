@@ -16,8 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-    from pydantic import JsonValue
-
+    from smelt.config.documents import JsonObject
     from smelt.diagnostics.report import RuleMeta
     from smelt.engine.rules.settings import RuleSettings, RuleStatus
     from smelt.rules.base import RuleContract, RuleSet
@@ -108,8 +107,8 @@ def _listing_entry(
     counts: Mapping[str, int] | None,
     *,
     unused: set[str],
-) -> dict[str, JsonValue]:
-    entry: dict[str, JsonValue] = {**meta.to_json(), **status.to_json()}
+) -> JsonObject:
+    entry: JsonObject = {**meta.to_json(), **status.to_json()}
     if counts is not None:
         entry["findings"] = counts.get(meta.code)
         if meta.integration is not None:

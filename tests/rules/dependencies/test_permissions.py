@@ -361,7 +361,7 @@ _LAYERS = CheckOptions(
 
 @pytest.mark.parametrize(("indirect", "reported"), [("deny", True), ("allow", False)])
 def test_layers_reach_an_owned_dependency_through_its_owner_only_when_allowed(
-    tmp_path: Path, indirect: str, *, reported: bool
+    tmp_path: Path, indirect: str, reported: bool
 ) -> None:
     root = _owned(tmp_path, indirect, {})
 

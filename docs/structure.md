@@ -864,8 +864,12 @@ for siblings. Omitting `imports` preserves either form.
 The most specific enclosing package with an `imports` policy wins. Conflicting
 styles for the same concrete package are config errors. Initializers and namespace
 packages use their logical package, independently of filesystem source roots.
-layout/import-style-convention reports the expected form without rewriting bindings or aliases. As with
-other import rules, `architecture.import_graph.type_checking` controls guarded imports.
+`layout/import-style-convention` can rewrite the module in a `from` import with
+`smelt check --fix`, preserving bindings and aliases. Change a plain `import` by hand.
+Tests and support files under `project.test_roots` follow the same dot limit.
+Absolute style forbids even one dot. Test roots need not be Python packages,
+so Smelt accepts absolute imports there and leaves all test edits to the author.
+`architecture.import_graph.type_checking` controls guarded imports.
 Ruff's [TID252](https://docs.astral.sh/ruff/rules/relative-imports/) already covers
 forbidding parent-relative imports; Smelt additionally checks the preferred form
 under these style overrides.

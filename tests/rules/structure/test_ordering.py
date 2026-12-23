@@ -58,7 +58,7 @@ def test_fix_refusal_identifies_the_trigger_without_changing_source(
     [(None, False, 0), ("3.13", False, 0), ("3.14", False, 1), ("3.13", True, 1)],
 )
 def test_declared_version_and_future_control_annotation_dependencies(
-    tmp_path: Path, minimum: str | None, *, future: bool, count: int
+    tmp_path: Path, minimum: str | None, future: bool, count: int
 ) -> None:
     config = (
         CONFIG.replace(

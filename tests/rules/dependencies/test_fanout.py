@@ -288,7 +288,7 @@ def test_identical_thresholds_are_deduplicated_and_equal_rank_conflicts_are_erro
     ("cycle", "expected_check"), [(False, "no-cycle-found"), (True, "cycle")]
 )
 def test_mixed_facade_and_error_imports_propose_one_api_without_known_cycles(
-    tmp_path: Path, *, cycle: bool, expected_check: str
+    tmp_path: Path, cycle: bool, expected_check: str
 ) -> None:
     _project(
         tmp_path,

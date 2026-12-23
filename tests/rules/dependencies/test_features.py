@@ -495,7 +495,7 @@ class TestCentralModules:
 
     @pytest.mark.parametrize("grouped", [False, True])
     def test_central_module_must_not_import_a_feature(
-        self, tmp_path: Path, *, grouped: bool
+        self, tmp_path: Path, grouped: bool
     ) -> None:
         config = CENTRAL_CONFIG
         if grouped:

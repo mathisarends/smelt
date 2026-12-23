@@ -28,14 +28,25 @@ fn v4(value: &Yaml) -> bool {
 
 pub(super) fn expand(raw: &mut Yaml) -> Result<(), Issue> {
     let root_v4 = raw.get("version").is_some_and(v4);
-    if root_v4 {
+    let inherited = if root_v4 {
+        let default = raw
+            .get("architecture")
+            .and_then(|arch| arch.get("default_third_party"))
+            .cloned();
         scope(raw, "")?;
-    }
+        default
+    } else {
+        None
+    };
     if let Yaml::Map(fields) = raw
         && let Some(Yaml::Map(members)) = field(fields, "members")
     {
         for (name, member) in members {
-            if member.get("version").map_or(root_v4, v4) {
+            let member_v4 = member.get("version").map_or(root_v4, v4);
+            if let Some(default) = &inherited {
+                inherit_third_party(member, default, member_v4);
+            }
+            if member_v4 {
                 scope(
                     member,
                     &format!("members.{}.", name.as_str().unwrap_or_default()),
@@ -44,6 +55,23 @@ pub(super) fn expand(raw: &mut Yaml) -> Result<(), Issue> {
         }
     }
     Ok(())
+}
+
+fn inherit_third_party(member: &mut Yaml, default: &Yaml, member_v4: bool) {
+    if let Yaml::Map(fields) = member
+        && let Some(Yaml::Map(arch)) = field(fields, "architecture")
+        && field(arch, "default_third_party").is_none()
+    {
+        if member_v4 {
+            arch.push((key("default_third_party"), default.clone()));
+        } else if let Some(Yaml::Map(layers)) = field(arch, "layers") {
+            for (_, layer) in layers {
+                if let Yaml::Map(spec) = layer {
+                    apply_default(spec, default);
+                }
+            }
+        }
+    }
 }
 
 fn scope(raw: &mut Yaml, prefix: &str) -> Result<(), Issue> {
@@ -188,6 +216,11 @@ fn layer(
             format!("set {path}, modules or architecture.layer_root"),
         ));
     }
+    apply_default(spec, default);
+    Ok(())
+}
+
+fn apply_default(spec: &mut Fields, default: &Yaml) {
     match field(spec, "third_party") {
         None => spec.push((
             key("third_party"),
@@ -200,7 +233,6 @@ fn layer(
         }
         _ => (),
     }
-    Ok(())
 }
 
 fn extras(raw: &mut Fields, path: &str) -> Result<(), Issue> {

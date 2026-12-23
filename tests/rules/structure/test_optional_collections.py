@@ -74,6 +74,27 @@ def test_a_parameter_that_only_replaces_none_is_reported(
     }
 
 
+def test_a_repair_must_preserve_callers_that_forward_none(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        """
+        def send(options: Mapping[str, str] | None = None):
+            return _payload(options)
+
+        def _payload(options: Mapping[str, str] | None = None):
+            return dict({} if options is None else options)
+        """,
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.expected is not None
+    assert finding.expected["scope"] == "_payload"
+    assert finding.hint is not None
+    assert "Protocol" in finding.hint
+    assert "callers and fields that forward None" in finding.hint
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -173,6 +194,8 @@ def test_other_annotations_stay_quiet(tmp_path: Path, annotation: str) -> None:
             True,
         ),
         ("class Report:\n    def render(self, {p}): return columns or []\n", True),
+        ("class Report:\n    def __call__(self, {p}): return columns or []\n", False),
+        ("def __call__({p}): return columns or []\n", True),
         (
             "class Report:\n    @classmethod\n"
             "    def render(cls, {p}): return columns or []\n",
@@ -195,7 +218,7 @@ def test_other_annotations_stay_quiet(tmp_path: Path, annotation: str) -> None:
     ],
 )
 def test_signatures_defined_elsewhere_stay_quiet(
-    tmp_path: Path, source: str, *, reported: bool
+    tmp_path: Path, source: str, reported: bool
 ) -> None:
     root = _project(
         tmp_path, source.replace("{p}", "*, columns: Sequence[str] | None = None")

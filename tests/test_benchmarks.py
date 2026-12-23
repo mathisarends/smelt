@@ -32,7 +32,7 @@ def test_three_revisions_rotate_through_all_positions() -> None:
     ],
 )
 def test_budget_blocks_drift_even_when_all_revisions_are_equally_slow(
-    workload: str, *, hooks: bool, limit: float
+    workload: str, hooks: bool, limit: float
 ) -> None:
     samples = {name: [limit + 0.001] for name in ("base", "release", "candidate")}
 
@@ -79,7 +79,6 @@ def test_median_at_budget_passes_despite_outlier_without_a_release() -> None:
 )
 def test_either_reference_can_independently_block_a_change(
     workload: str,
-    *,
     hooks: bool,
     seconds: tuple[float, float, float],
     reference: str,

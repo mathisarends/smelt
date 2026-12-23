@@ -706,7 +706,6 @@ def test_migrate_accepts_an_installed_base_before_and_after_its_upgrade(
     shared_policy_project: Path,
     capsys: pytest.CaptureFixture[str],
     policy: str,
-    *,
     outdated: bool,
 ) -> None:
     base = shared_policy_project / "site/house_policy/base.yml"

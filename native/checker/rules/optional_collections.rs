@@ -181,12 +181,15 @@ impl Collection {
 
     fn hint(self) -> String {
         let default = self.default();
-        match self.annotation() {
+        let change = match self.annotation() {
             Some(annotation) => format!(
                 "Annotate it as {annotation}[...] with the default {default}. Copy it where it is stored as a mutable collection."
             ),
             None => format!("Remove None from the annotation and use the default {default}."),
-        }
+        };
+        format!(
+            "Keep None if a caller or Protocol requires it. Otherwise update callers and fields that forward None. {change}"
+        )
     }
 }
 
@@ -251,6 +254,9 @@ struct Forms<'a> {
 impl Forms<'_> {
     /// Whether nothing outside the function reads or fixes its parameter types.
     fn owns_signature(&self, function: &Function<'_>) -> bool {
+        if function.class.is_some() && function.node.name.as_str() == "__call__" {
+            return false;
+        }
         let transparent = function.node.decorator_list.iter().all(|decorator| {
             qualified_name(&decorator.expression, &self.stable)
                 .is_some_and(|name| TRANSPARENT_DECORATORS.contains(&name.as_str()))

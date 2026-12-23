@@ -105,7 +105,7 @@ def test_type_checking_imports_follow_existing_policy(
 
 @pytest.mark.parametrize("exempt", [True, False])
 def test_initializers_and_composition_roots_have_configurable_exemptions(
-    tmp_path: Path, *, exempt: bool
+    tmp_path: Path, exempt: bool
 ) -> None:
     settings = "rules: {complexity/excess-module-imports: {severity: hint, max: 2}}\n"
     if not exempt:

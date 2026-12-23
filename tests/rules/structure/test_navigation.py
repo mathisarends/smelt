@@ -376,7 +376,7 @@ _SDK_SOURCE = (
     [("", True), ("style: {navigation: {namespace_types: [sdk.Client]}}\n", False)],
 )
 def test_declared_namespace_types_exempt_sdk_domain_navigation(
-    tmp_path: Path, navigation: str, *, reported: bool
+    tmp_path: Path, navigation: str, reported: bool
 ) -> None:
     root = _project(tmp_path, _SDK_SOURCE, CONFIG + navigation)
 

@@ -435,7 +435,6 @@ def test_changed_facade_gap_tracks_new_callers_at_an_unchanged_definition(
 @pytest.mark.parametrize("committed", [False, True])
 def test_repository_capture_keeps_the_observed_head_when_head_moves(
     tmp_path: Path,
-    *,
     committed: bool,
 ) -> None:
     _git(tmp_path, "init", "-q", "-b", "main")
@@ -793,8 +792,8 @@ class TestChangedMode:
     def test_changed_attribute_exposure_reports_only_a_new_public_contract(
         self,
         repo: Path,
-        *,
         existing_exposure: bool,
+        *,
         expected: list[tuple[str, str, int]],
     ) -> None:
         add_rules(repo, {"visibility/prefer-private-symbol": "warning"})
@@ -1105,7 +1104,6 @@ class TestChangedMode:
         repo: Path,
         before: dict[str, str],
         after: dict[str, str],
-        *,
         introduced: bool,
     ) -> None:
         def write_edges(edges: dict[str, str]) -> None:

@@ -817,6 +817,9 @@ def test_polling_loops_are_reviewed_only_when_enabled(
         ),
         pytest.param("while not jobs[0].done: await asyncio.sleep(delay=0)", id="item"),
         pytest.param("while job.busy or not job.done: await sleep(0)", id="combined"),
+        pytest.param("while not done(): await sleep(0)", id="predicate"),
+        pytest.param("while not job.poll(): await aio.sleep(0)", id="method"),
+        pytest.param("while not job.done: await asyncio.sleep(0.01)", id="interval"),
     ],
 )
 def test_polling_loop_recognizes_state_reads(tmp_path: Path, loop: str) -> None:
@@ -833,7 +836,6 @@ def test_polling_loop_recognizes_state_reads(tmp_path: Path, loop: str) -> None:
     "body",
     [
         pytest.param("await asyncio.sleep(0)", id="standalone-yield"),
-        pytest.param("while not job.done: await asyncio.sleep(0.01)", id="real-sleep"),
         pytest.param("while not job.done: await asyncio.sleep(pause)", id="unknown"),
         pytest.param("for _ in range(5): await asyncio.sleep(0)", id="finite-loop"),
         pytest.param(
@@ -855,7 +857,11 @@ def test_polling_loop_recognizes_state_reads(tmp_path: Path, loop: str) -> None:
         pytest.param(
             "while job.now < job.deadline: await asyncio.sleep(0)", id="order"
         ),
-        pytest.param("while not job.poll(): await asyncio.sleep(0)", id="call"),
+        pytest.param("while not job.poll(1): await asyncio.sleep(0)", id="call"),
+        pytest.param(
+            "async with asyncio.timeout(1):\n    while not job.poll(): await asyncio.sleep(0.1)",
+            id="bounded-predicate",
+        ),
         pytest.param("while next(steps, None): await asyncio.sleep(0)", id="iterator"),
         pytest.param("while (step := job.step): await asyncio.sleep(0)", id="walrus"),
         pytest.param(

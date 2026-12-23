@@ -34,7 +34,7 @@ class TestAnalysisContext:
 
     @pytest.mark.parametrize("regular", [False, True])
     def test_ambiguous_packages_and_modules_name_both_paths(
-        self, tmp_path: Path, *, regular: bool
+        self, tmp_path: Path, regular: bool
     ) -> None:
         files = {
             "smelt.yml": LAYERED_CONFIG.replace(

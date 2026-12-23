@@ -101,6 +101,37 @@ def test_an_alias_used_at_run_time_stays_quiet(tmp_path: Path, use: str) -> None
     assert violations(root, _SELECTED) == []
 
 
+@pytest.mark.parametrize("argument", ["Variants", "variants=Variants"])
+def test_metadata_helper_receives_the_union_it_inspects(
+    tmp_path: Path, argument: str
+) -> None:
+    root = _project(
+        tmp_path,
+        "from typing import Annotated, Literal\n"
+        "from .tags import discriminator\n\n"
+        "Variants = Literal['light'] | Literal['room']\n"
+        f"Event = Annotated[Variants, discriminator({argument})]\n",
+    )
+    (root / "app/tags.py").write_text(
+        "from typing import get_args\n\n"
+        "def discriminator(variants):\n    return get_args(variants)\n",
+        encoding="utf-8",
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/schema.py", 5)]
+
+
+def test_cast_uses_the_alias_as_a_type(tmp_path: Path) -> None:
+    root = _project(
+        tmp_path,
+        "from typing import Literal, cast as narrow\n\n"
+        "Mode = Literal['on', 'off']\n"
+        "def parse(value):\n    return narrow(Mode, value)\n",
+    )
+
+    assert codes_at(violations(root, _SELECTED)) == [(_RULE, "app/schema.py", 3)]
+
+
 @pytest.mark.parametrize(
     "metadata",
     [

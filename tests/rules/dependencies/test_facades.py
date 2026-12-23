@@ -262,7 +262,7 @@ def test_repeated_aliases_and_local_or_relative_imports_count_distinct_modules(
 
 @pytest.mark.parametrize("count_tests", [False, True])
 def test_tests_only_drive_the_threshold_when_explicitly_requested(
-    tmp_path: Path, *, count_tests: bool
+    tmp_path: Path, count_tests: bool
 ) -> None:
     root = _project(
         tmp_path,

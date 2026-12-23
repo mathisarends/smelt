@@ -35,10 +35,16 @@ class ForbiddenBroadSuppress(Rule):
             "        await client.close()"
         ),
         fix=(
-            "Name the exceptions that the block is expected to raise. Where a cleanup "
-            "must continue after any error, catch Exception and log it with "
-            "logger.exception. Never suppress BaseException. If the error is really "
-            "irrelevant, keep the call with an inline exception and its reason. Enable "
+            "Remove suppress if the block cannot raise. Otherwise name the expected "
+            "exceptions. If the layer cannot import a library error, translate it to "
+            "a project error in the adapter. When stopping an asyncio task, call "
+            "task.cancel() then use results = await asyncio.gather(task, "
+            "return_exceptions=True). Inspect results[0] for a cleanup failure and "
+            "handle or log it. Cancellation of the waiting caller still propagates. "
+            "Catching CancelledError and passing can swallow that cancellation, "
+            "while except Exception does not catch asyncio.CancelledError. For "
+            "ordinary cleanup that must continue after an error, catch Exception "
+            "and log it with logger.exception. Never suppress BaseException. Enable "
             "rules: {idioms/forbidden-broad-suppress: warning}, or select "
             "idioms/forbidden-broad-suppress."
         ),
@@ -46,6 +52,6 @@ class ForbiddenBroadSuppress(Rule):
         config=("rules", "overrides"),
         smell="Any error in the block disappears without a trace.",
         no_smell="The last cleanup step of a process, with the reason in an inline exception.",
-        repair="Name the expected exceptions, or catch Exception and log it.",
+        repair="Remove redundant suppress blocks or name the expected exceptions. Preserve caller cancellation.",
         subject="{exception}",
     )

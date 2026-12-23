@@ -188,7 +188,7 @@ def test_type_checking_policy_applies_to_imports_and_reads(
     ],
 )
 def test_only_own_initializer_public_reexports_are_exempt(
-    tmp_path: Path, initializer: str, *, flagged: bool
+    tmp_path: Path, initializer: str, flagged: bool
 ) -> None:
     root = _symbol_project(tmp_path, "")
     write_project(
@@ -287,7 +287,7 @@ def test_private_reads_need_a_definition_in_the_target_module(
 
 @pytest.mark.parametrize("with_init", [True, False])
 def test_nested_relative_imports_and_namespace_source_layouts(
-    tmp_path: Path, *, with_init: bool
+    tmp_path: Path, with_init: bool
 ) -> None:
     files = {
         "smelt.yml": "version: 3\nproject: {root_packages: [app], source_roots: [src]}\n",

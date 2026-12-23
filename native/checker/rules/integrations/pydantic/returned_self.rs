@@ -1,52 +1,76 @@
-//! Which calls a method returns as `Self`.
+//! Which calls a function returns as `Self` or a type variable.
 use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
 use crate::checker::analysis::nodes::parse_eval;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprCall, Operator, Stmt, StmtFunctionDef};
+use ruff_python_ast::{Expr, ExprCall, Operator, Stmt, StmtFunctionDef, TypeParam};
 use ruff_text_size::{Ranged, TextRange};
 use std::collections::{HashMap, HashSet};
 
-/// The calls whose result a function returns or yields as `Self`.
-///
-/// In `Self` and `Self | None` every returned call counts. In another type, such as
-/// `tuple[Self, Item]`, only a call on the receiver of the method is known to be `Self`.
-pub fn returned_as_self(parsed: &ParsedSource) -> HashSet<TextRange> {
+/// Calls for which a more general return type would break the signature.
+pub fn generic_returns(parsed: &ParsedSource) -> HashSet<TextRange> {
     let mut functions = Functions {
         names: unshadowed_bindings(&parsed.text.text, parsed.module(), &[]),
+        variables: HashSet::new(),
         calls: HashSet::new(),
     };
+    for statement in &parsed.module().body {
+        if let Stmt::Assign(node) = statement
+            && let [Expr::Name(name)] = node.targets.as_slice()
+            && let Expr::Call(call) = node.value.as_ref()
+            && functions.is_typing(&call.func, "TypeVar")
+        {
+            functions.variables.insert(name.id.as_str());
+        }
+    }
     functions.visit_body(&parsed.module().body);
     functions.calls
 }
 
-struct Functions {
+struct Functions<'a> {
     names: HashMap<String, String>,
+    variables: HashSet<&'a str>,
     calls: HashSet<TextRange>,
 }
 
-impl<'a> Visitor<'a> for Functions {
+impl<'a> Visitor<'a> for Functions<'a> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
+        let parameters = match statement {
+            Stmt::FunctionDef(node) => node.type_params.as_deref(),
+            Stmt::ClassDef(node) => node.type_params.as_deref(),
+            _ => None,
+        };
+        let mut local = Vec::new();
+        if let Some(parameters) = parameters {
+            for parameter in &parameters.type_params {
+                if let TypeParam::TypeVar(item) = parameter
+                    && self.variables.insert(item.name.as_str())
+                {
+                    local.push(item.name.as_str());
+                }
+            }
+        }
         if let Stmt::FunctionDef(function) = statement
             && let Some(annotation) = function.returns.as_deref()
-            && let Some(place) = self.place_of_self(annotation)
         {
-            let receiver = first_parameter(function);
-            let own = |call: &ExprCall| receiver.is_some() && root_name(call) == receiver;
-            self.calls.extend(
-                returned_calls(function)
-                    .into_iter()
-                    .filter(|call| place == Place::Whole || own(call))
-                    .map(Ranged::range),
-            );
+            self.collect(function, annotation);
         }
         visitor::walk_stmt(self, statement);
+        for name in local {
+            self.variables.remove(name);
+        }
     }
 
     fn visit_expr(&mut self, _expression: &'a Expr) {}
 }
 
-/// Where an annotation names `Self`.
+#[derive(Clone, Copy)]
+enum Target<'a> {
+    SelfType,
+    Variable(&'a str),
+}
+
+/// Where an annotation names a type.
 #[derive(Clone, Copy, PartialEq)]
 enum Place {
     /// `Self` or `Self | None`.
@@ -55,33 +79,84 @@ enum Place {
     Part,
 }
 
-impl Functions {
-    fn place_of_self(&self, annotation: &Expr) -> Option<Place> {
+impl Functions<'_> {
+    fn collect(&mut self, function: &StmtFunctionDef, annotation: &Expr) {
+        let place = self.place(annotation, Target::SelfType);
+        let mut parameters = HashSet::new();
+        for variable in &self.variables {
+            let target = Target::Variable(variable);
+            if self.place(annotation, target).is_none() {
+                continue;
+            }
+            for item in function.parameters.iter_non_variadic_params() {
+                if let Some(parameter) = item.parameter.annotation()
+                    && self.place(parameter, target) == Some(Place::Whole)
+                {
+                    parameters.insert(item.parameter.name.as_str());
+                }
+            }
+        }
+        if place.is_none() && parameters.is_empty() {
+            return;
+        }
+        let receiver = first_parameter(function);
+        for call in returned_calls(function) {
+            let returned_self = place == Some(Place::Whole)
+                || (place == Some(Place::Part)
+                    && receiver.is_some()
+                    && root_name(call) == receiver);
+            let returned_parameter = call
+                .func
+                .as_attribute_expr()
+                .and_then(|method| method.value.as_name_expr())
+                .is_some_and(|model| parameters.contains(model.id.as_str()));
+            if returned_self || returned_parameter {
+                self.calls.insert(call.range());
+            }
+        }
+    }
+
+    fn place(&self, annotation: &Expr, target: Target<'_>) -> Option<Place> {
         match annotation {
             Expr::StringLiteral(text) => {
-                self.place_of_self(parse_eval(text.value.to_str())?.expr())
+                self.place(parse_eval(text.value.to_str())?.expr(), target)
             }
             Expr::BinOp(union) if union.op == Operator::BitOr => {
                 match (union.left.as_ref(), union.right.as_ref()) {
                     (Expr::NoneLiteral(_), other) | (other, Expr::NoneLiteral(_)) => {
-                        self.place_of_self(other)
+                        self.place(other, target)
                     }
-                    (left, right) => self.part([left, right]),
+                    (left, right) => self.part([left, right], target),
                 }
             }
             Expr::Subscript(item) if self.is_typing(&item.value, "Optional") => {
-                self.place_of_self(&item.slice)
+                self.place(&item.slice, target)
             }
-            Expr::Subscript(item) => self.part([item.slice.as_ref()]),
-            Expr::Tuple(items) => self.part(&items.elts),
-            name => self.is_typing(name, "Self").then_some(Place::Whole),
+            Expr::Subscript(item) if self.is_typing(&item.value, "Literal") => None,
+            Expr::Subscript(item) if self.is_typing(&item.value, "Annotated") => {
+                let first = item.slice.as_tuple_expr()?.elts.first()?;
+                self.place(first, target)
+            }
+            Expr::Subscript(item) => self.part([item.slice.as_ref()], target),
+            Expr::Tuple(items) => self.part(&items.elts, target),
+            name => match target {
+                Target::SelfType => self.is_typing(name, "Self"),
+                Target::Variable(variable) => name
+                    .as_name_expr()
+                    .is_some_and(|node| node.id.as_str() == variable),
+            }
+            .then_some(Place::Whole),
         }
     }
 
-    fn part<'a>(&self, items: impl IntoIterator<Item = &'a Expr>) -> Option<Place> {
+    fn part<'a>(
+        &self,
+        items: impl IntoIterator<Item = &'a Expr>,
+        target: Target<'_>,
+    ) -> Option<Place> {
         items
             .into_iter()
-            .any(|item| self.place_of_self(item).is_some())
+            .any(|item| self.place(item, target).is_some())
             .then_some(Place::Part)
     }
 

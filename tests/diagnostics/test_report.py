@@ -61,7 +61,7 @@ def test_the_summary_counts_configuration_diagnostics_with_the_findings() -> Non
     ids=["scoped-check", "full-check", "no-coverage"],
 )
 def test_only_a_scoped_check_reports_workspace_totals(
-    scope: tuple[str, ...], coverage: CoverageReport | None, *, expected: bool
+    scope: tuple[str, ...], coverage: CoverageReport | None, expected: bool
 ) -> None:
     report = Report(
         violations=(), modules=1, categories=(), scope=scope, coverage=coverage

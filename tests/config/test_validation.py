@@ -466,7 +466,7 @@ def test_test_quality_globs_are_canonical() -> None:
     ],
 )
 def test_migration_guide_tracks_release_builds(
-    tmp_path: Path, version: str, *, checkout: bool, ref: str
+    tmp_path: Path, version: str, checkout: bool, *, ref: str
 ) -> None:
     package = tmp_path / "smelt"
     (package / "config").mkdir(parents=True)
