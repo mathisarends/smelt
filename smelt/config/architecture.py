@@ -1,5 +1,6 @@
 import posixpath
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Literal, NamedTuple, Self
 
@@ -60,8 +61,8 @@ class FeaturesConfig(FrozenInputModel):
 
 class ThirdPartyPolicy(FrozenInputModel):
     default: Policy = "allow"
-    allow: list[str] = Field(default_factory=list)
-    deny: list[str] = Field(default_factory=list)
+    allow: tuple[str, ...] = Field(default_factory=tuple)
+    deny: tuple[str, ...] = Field(default_factory=tuple)
 
     @model_validator(mode="before")
     @classmethod
@@ -90,12 +91,12 @@ class LayerConfig(FrozenInputModel):
         default=None,
         description="Dotted layer path relative to a feature or root package.",
     )
-    modules: list[str] = Field(
-        default_factory=list,
+    modules: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Qualified module names or package prefixes outside the feature grid assigned to this layer.",
     )
-    may_depend_on: list[str] = Field(
-        default_factory=list, description="Layers this layer may import."
+    may_depend_on: tuple[str, ...] = Field(
+        default_factory=tuple, description="Layers this layer may import."
     )
     third_party: ThirdPartyPolicy = Field(
         default_factory=ThirdPartyPolicy,
@@ -111,7 +112,7 @@ class LayerConfig(FrozenInputModel):
 
     @field_validator("modules")
     @classmethod
-    def _modules_are_dotted(cls, values: list[str]) -> list[str]:
+    def _modules_are_dotted(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         return check_dotted(values)
 
     @model_validator(mode="after")
@@ -156,16 +157,16 @@ class CrossFeatureConfig(FrozenInputModel):
     default: Policy = Field(
         default="deny", description="Whether features may import each other at all."
     )
-    allow: list[str | CrossFeatureAllowance] = Field(
-        default_factory=list,
+    allow: tuple[str | CrossFeatureAllowance, ...] = Field(
+        default_factory=tuple,
         description='Allowed imports: "layer -> layer" for all features, or {from: feature.layer, to: feature.layer}.',
     )
 
     @field_validator("allow")
     @classmethod
     def _pairs_are_well_formed(
-        cls, values: list[str | CrossFeatureAllowance]
-    ) -> list[str | CrossFeatureAllowance]:
+        cls, values: tuple[str | CrossFeatureAllowance, ...]
+    ) -> tuple[str | CrossFeatureAllowance, ...]:
         for value in values:
             if isinstance(value, str) and not _LAYER_PAIR.match(value):
                 msg = f'"{value}" must look like "layer -> layer"'
@@ -226,8 +227,8 @@ class CrossFeatureConfig(FrozenInputModel):
 type CycleScope = Literal["features", "layers", "siblings", "modules"]
 
 
-def _all_cycle_scopes() -> list[CycleScope]:
-    return ["features", "layers", "siblings"]
+def _all_cycle_scopes() -> tuple[CycleScope, ...]:
+    return ("features", "layers", "siblings")
 
 
 class ImportsConfig(FrozenInputModel):
@@ -243,7 +244,7 @@ class ImportsConfig(FrozenInputModel):
         default=False,
         description="Also check indirect layer, feature, shared, composition-root and third-party dependencies through all reachable project modules. Reports a shortest import chain; external packages are leaves.",
     )
-    cycles: list[CycleScope] = Field(
+    cycles: tuple[CycleScope, ...] = Field(
         default_factory=_all_cycle_scopes,
         description="Where architecture/import-cycle looks for cycles.",
     )
@@ -274,15 +275,15 @@ class MemberBoundaryConfig(FrozenInputModel):
         }
     )
 
-    may_depend_on: list[str] = Field(
-        default_factory=list,
+    may_depend_on: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Workspace-relative member globs this member may import; [] forbids imports of other members. Overlapping source entries combine their allowances.",
     )
 
     @field_validator("may_depend_on")
     @classmethod
-    def _member_globs(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(_member_pattern(value) for value in values))
+    def _member_globs(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(_member_pattern(value) for value in values))
 
 
 class PackageTarget(FrozenInputModel):
@@ -310,7 +311,7 @@ class PublicSymbols(FrozenInputModel):
         }
     )
 
-    names: list[str] = Field(
+    names: tuple[str, ...] = Field(
         min_length=1,
         description="Names relative to the package: module.symbol, module.Class.member, or a name the package initializer defines.",
     )
@@ -320,8 +321,8 @@ class PublicSymbols(FrozenInputModel):
 
     @field_validator("names")
     @classmethod
-    def _names(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(check_dotted(values)))
+    def _names(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(check_dotted(values)))
 
 
 class PackageBoundary(PackageTarget):
@@ -331,15 +332,15 @@ class PackageBoundary(PackageTarget):
         }
     )
 
-    required: list[str] = Field(
-        default_factory=list,
+    required: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Relative dotted modules or packages that must exist in every matching package (api/missing-required-module).",
     )
-    public: list[str] | None = Field(
+    public: tuple[str, ...] | None = Field(
         default=None,
         description="Relative public module patterns (api/forbidden-module-import). '.' exposes the package facade; * matches one segment, ** any depth. Omitted: no interface restriction; []: private package. Each pattern must match analyzed code.",
     )
-    symbols: dict[str, dict[str, list[str]]] = Field(
+    symbols: Mapping[str, Mapping[str, tuple[str, ...]]] = Field(
         default_factory=dict,
         description="Exact public entry point to consumer selector and allowed exported names (api/forbidden-symbol-import).",
     )
@@ -361,8 +362,8 @@ class PackageBoundary(PackageTarget):
         default="public",
         description="How discovered tests may import this package (api/forbidden-module-import, api/excess-package-import-paths). public: through its public entry points, like any outside caller. mirrored: a test whose tests.mirror path mirrors a module inside the package counts as inside it; conftest.py and other tests stay outside callers.",
     )
-    public_symbols: list[PublicSymbols] = Field(
-        default_factory=list,
+    public_symbols: tuple[PublicSymbols, ...] = Field(
+        default_factory=tuple,
         description="Symbols that are public by design although no analyzed module outside their own uses them, such as test helpers for other repositories (visibility/prefer-private-symbol, complexity/unused-definition). Other rules still check them; a complete check warns about names no analyzed module defines.",
     )
 
@@ -377,12 +378,12 @@ class PackageBoundary(PackageTarget):
 
     @field_validator("required")
     @classmethod
-    def _required_modules(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(check_dotted(values)))
+    def _required_modules(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(check_dotted(values)))
 
     @field_validator("public")
     @classmethod
-    def _public_modules(cls, values: list[str] | None) -> list[str] | None:
+    def _public_modules(cls, values: tuple[str, ...] | None) -> tuple[str, ...] | None:
         if values is None:
             return None
         for value in values:
@@ -395,7 +396,7 @@ class PackageBoundary(PackageTarget):
                 raise ValueError(
                     "public entries must be relative dotted module patterns or '.'"
                 )
-        return list(dict.fromkeys(values))
+        return tuple(dict.fromkeys(values))
 
     @model_validator(mode="after")
     def _symbol_contracts(self) -> Self:
@@ -426,12 +427,12 @@ class LayerBinding:
 
 
 class ImporterPolicy(FrozenInputModel):
-    dependencies: list[str] | None = Field(
+    dependencies: tuple[str, ...] | None = Field(
         default=None,
         min_length=1,
         description="Import roots this policy governs; the key then names the policy. Omitted: the key is the one dependency.",
     )
-    only: list[str] = Field(
+    only: tuple[str, ...] = Field(
         description="Exact importer modules or explicit subtrees ending in .**."
     )
     reason: (
@@ -444,32 +445,34 @@ class ImporterPolicy(FrozenInputModel):
 
     @field_validator("dependencies")
     @classmethod
-    def _dependency_names(cls, values: list[str] | None) -> list[str] | None:
+    def _dependency_names(
+        cls, values: tuple[str, ...] | None
+    ) -> tuple[str, ...] | None:
         if values is None:
             return None
-        return list(dict.fromkeys(check_dotted(values)))
+        return tuple(dict.fromkeys(check_dotted(values)))
 
     @field_validator("only")
     @classmethod
-    def _selectors(cls, values: list[str]) -> list[str]:
+    def _selectors(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         module_names = [value.removesuffix(".**") for value in values]
         check_dotted(module_names)
         return values
 
 
 class OptionalImports(FrozenInputModel):
-    entries: list[str] = Field(
-        default_factory=list,
+    entries: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Local modules to keep importable without this extra, in addition to architecture.optional_import_entries.",
     )
-    imports: list[str] = Field(
+    imports: tuple[str, ...] = Field(
         min_length=1, description="Explicit Python import roots supplied by the extra."
     )
 
     @field_validator("entries", "imports")
     @classmethod
-    def _modules(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(check_dotted(values)))
+    def _modules(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(check_dotted(values)))
 
 
 class ArchitectureConfig(FrozenInputModel):
@@ -482,33 +485,33 @@ class ArchitectureConfig(FrozenInputModel):
     features: FeaturesConfig | None = Field(
         default=None, description="Where the features (vertical slices) live."
     )
-    shared: list[str] = Field(
-        default_factory=list,
+    shared: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Modules every feature may import; they must not import features.",
     )
-    composition_root: list[str] = Field(
-        default_factory=list,
+    composition_root: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Modules that wire everything; nothing may import them.",
     )
-    wiring: list[str] = Field(
-        default_factory=list,
+    wiring: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Provider modules (whole-segment * allowed) that may import across layers and features; they keep their feature and layer.",
     )
-    layers: dict[LayerName, LayerConfig] = Field(
+    layers: Mapping[LayerName, LayerConfig] = Field(
         default_factory=dict, description="The layers and what each may import."
     )
     cross_feature: CrossFeatureConfig = Field(
         default_factory=CrossFeatureConfig, description="Imports between features."
     )
-    optional_import_entries: list[str] = Field(
-        default_factory=list,
+    optional_import_entries: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Local modules every extra in optional_imports must keep importable; each extra adds its own entries.",
     )
-    optional_imports: dict[str, OptionalImports] = Field(
+    optional_imports: Mapping[str, OptionalImports] = Field(
         default_factory=dict,
         description="Optional extras and the entry modules that must not load them eagerly (architecture/eager-optional-import).",
     )
-    importers: dict[str, ImporterPolicy] = Field(
+    importers: Mapping[str, ImporterPolicy] = Field(
         default_factory=dict,
         description="Dependencies and their permitted direct importers (architecture/forbidden-importer).",
     )
@@ -516,16 +519,16 @@ class ArchitectureConfig(FrozenInputModel):
         default_factory=ImportsConfig,
         description="Which imports count in the architecture graph.",
     )
-    members: dict[str, MemberBoundaryConfig] = Field(
+    members: Mapping[str, MemberBoundaryConfig] = Field(
         default_factory=dict,
         description="Root-only uv workspace boundaries: source member path glob -> {may_depend_on: [target member globs]}. Unmatched source members are unrestricted; '.' names the root project. architecture/member-boundary checks direct imports.",
     )
 
-    packages: dict[str, PackageBoundary] = Field(
+    packages: Mapping[str, PackageBoundary] = Field(
         default_factory=dict,
         description="Public interfaces and required modules for matching packages.",
     )
-    canonical_exports: dict[str, str] = Field(
+    canonical_exports: Mapping[str, str] = Field(
         default_factory=dict,
         description="Definition or alias to its canonical public export.",
     )
@@ -559,8 +562,8 @@ class ArchitectureConfig(FrozenInputModel):
     @field_validator("importers")
     @classmethod
     def _dependencies(
-        cls, values: dict[str, ImporterPolicy]
-    ) -> dict[str, ImporterPolicy]:
+        cls, values: Mapping[str, ImporterPolicy]
+    ) -> Mapping[str, ImporterPolicy]:
         owners: dict[str, str] = {}
         for name, policy in values.items():
             if policy.dependencies is None:
@@ -583,8 +586,8 @@ class ArchitectureConfig(FrozenInputModel):
 
     @field_validator("optional_import_entries")
     @classmethod
-    def _optional_entries(cls, values: list[str]) -> list[str]:
-        return list(dict.fromkeys(check_dotted(values)))
+    def _optional_entries(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(check_dotted(values)))
 
     @model_validator(mode="after")
     def _extras_have_entries(self) -> Self:
@@ -598,7 +601,7 @@ class ArchitectureConfig(FrozenInputModel):
 
     @field_validator("canonical_exports")
     @classmethod
-    def _canonical_names(cls, values: dict[str, str]) -> dict[str, str]:
+    def _canonical_names(cls, values: Mapping[str, str]) -> Mapping[str, str]:
         names = [*values, *values.values()]
         check_dotted(names)
         if any("." not in name for name in names):
@@ -608,8 +611,8 @@ class ArchitectureConfig(FrozenInputModel):
     @field_validator("members")
     @classmethod
     def _member_patterns(
-        cls, values: dict[str, MemberBoundaryConfig]
-    ) -> dict[str, MemberBoundaryConfig]:
+        cls, values: Mapping[str, MemberBoundaryConfig]
+    ) -> Mapping[str, MemberBoundaryConfig]:
         result: dict[str, MemberBoundaryConfig] = {}
         for key, policy in values.items():
             pattern = _member_pattern(key)
@@ -620,12 +623,12 @@ class ArchitectureConfig(FrozenInputModel):
 
     @field_validator("shared", "composition_root")
     @classmethod
-    def _modules_are_dotted(cls, values: list[str]) -> list[str]:
+    def _modules_are_dotted(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         return check_dotted(values)
 
     @field_validator("wiring")
     @classmethod
-    def _wiring_patterns(cls, values: list[str]) -> list[str]:
+    def _wiring_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in values:
             if any(
                 segment != "*" and not DOTTED_NAME.fullmatch(segment)

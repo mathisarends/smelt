@@ -88,7 +88,7 @@ class TestLayerConfig:
 
 class TestCrossFeatureConfig:
     def test_a_layer_pair_applies_to_every_feature(self) -> None:
-        config = CrossFeatureConfig(allow=["application -> application"])
+        config = CrossFeatureConfig(allow=("application -> application",))
 
         assert config.allows(
             "orders", "application", "cart", target_layer="application"
@@ -142,14 +142,14 @@ class TestCrossFeatureConfig:
 
 class TestMemberBoundaryConfig:
     def test_globs_are_normalized_and_deduplicated(self) -> None:
-        config = MemberBoundaryConfig(may_depend_on=["libs\\core", "libs/./core"])
+        config = MemberBoundaryConfig(may_depend_on=("libs\\core", "libs/./core"))
 
-        assert config.may_depend_on == ["libs/core"]
+        assert config.may_depend_on == ("libs/core",)
 
     @pytest.mark.parametrize("glob", ["", "/libs", "C:/libs", "../libs"])
     def test_globs_stay_inside_the_workspace(self, glob: str) -> None:
         with pytest.raises(ValidationError, match="workspace-relative"):
-            MemberBoundaryConfig(may_depend_on=[glob])
+            MemberBoundaryConfig(may_depend_on=(glob,))
 
 
 class TestPackageBoundary:
@@ -159,16 +159,16 @@ class TestPackageBoundary:
             PackageTarget(match="app.api*")
 
     def test_public_entries_are_relative_patterns_or_the_facade(self) -> None:
-        boundary = PackageBoundary(match="app", public=[".", "api.**", "api.**"])
+        boundary = PackageBoundary(match="app", public=(".", "api.**", "api.**"))
 
-        assert boundary.public == [".", "api.**"]
+        assert boundary.public == (".", "api.**")
         with pytest.raises(ValidationError, match="relative dotted module patterns"):
-            PackageBoundary(match="app", public=["/api"])
+            PackageBoundary(match="app", public=("/api",))
 
     def test_symbols_need_an_exact_public_entry(self) -> None:
         with pytest.raises(ValidationError, match="exact entry in public"):
             PackageBoundary(
-                match="app", public=["api.*"], symbols={"api.*": {"app.web": ["X"]}}
+                match="app", public=("api.*",), symbols={"api.*": {"app.web": ("X",)}}
             )
 
     def test_counting_tests_needs_an_export_threshold(self) -> None:
@@ -182,4 +182,4 @@ class TestImporterPolicy:
         self, selector: str
     ) -> None:
         with pytest.raises(ValidationError, match="is not a dotted module name"):
-            ImporterPolicy(only=[selector])
+            ImporterPolicy(only=(selector,))

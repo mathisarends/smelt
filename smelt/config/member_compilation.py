@@ -105,8 +105,8 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
         raise ConfigError(issues)
     compiled = config.model_copy(
         update={
-            "ignore": ignore,
-            "project": config.project.model_copy(update={"exclude": exclude}),
+            "ignore": tuple(ignore),
+            "project": config.project.model_copy(update={"exclude": tuple(exclude)}),
             "members": {
                 path: member.with_packages(packages.get(path, []))
                 for path, member in config.members.items()
@@ -148,7 +148,7 @@ def _style_reason_issues(
 
 def _member_ignore(path: str, entry: IgnoreEntry) -> IgnoreEntry:
     return entry.model_copy(
-        update={"paths": [posixpath.join(path, item) for item in entry.paths]}
+        update={"paths": tuple(posixpath.join(path, item) for item in entry.paths)}
     )
 
 

@@ -33,7 +33,7 @@ def _member_roots(ctx: AnalysisContext, test_root: str) -> list[str]:
     shared = {root: _common_depth(ctx, root, test_root) for root in roots}
     best = max(shared.values(), default=0)
     if best == 0:
-        return roots
+        return list(roots)
     return [root for root in roots if shared[root] == best]
 
 

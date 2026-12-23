@@ -151,7 +151,7 @@ class TestInferConfig:
         assert inferred.wiring == ["backend.features.auth.infrastructure.di"]
         config, warnings = load_rendered(tmp_path, render_config(inferred))
         assert warnings == ()
-        assert config.architecture.wiring == inferred.wiring
+        assert config.architecture.wiring == tuple(inferred.wiring)
 
     def test_namespace_member_joins_and_skipped_members_are_named(
         self, tmp_path: Path
@@ -185,7 +185,7 @@ class TestInferConfig:
         ) in rendered
         config, warnings = load_rendered(tmp_path, rendered)
         assert warnings == ()
-        assert config.project.root_packages == ["backend", "e2e_stack"]
+        assert config.project.root_packages == ("backend", "e2e_stack")
 
     def test_features_root_with_layers(self, tmp_path: Path) -> None:
         write_project(
@@ -318,7 +318,7 @@ class TestDddWorkspace:
         assert warnings == ()
         assert config.tests.mirror == "{root}/{path}/test_{module}.py"
         assert config.tests.layout == "none"
-        assert config.structure.forbidden_names == []
-        assert config.architecture.layers["infrastructure"].modules == [
-            "backend.platform"
-        ]
+        assert config.structure.forbidden_names == ()
+        assert config.architecture.layers["infrastructure"].modules == (
+            "backend.platform",
+        )

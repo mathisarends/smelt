@@ -16,9 +16,9 @@ if TYPE_CHECKING:
 def test_roots_apply_inside_every_declared_member(tmp_path: Path) -> None:
     project = load_config(workspace(tmp_path) / "smelt.yml").config.project
 
-    assert project.source_roots == ["packages/core/src", "services/api/src"]
-    assert project.test_roots == ["tests", "services/api/tests"]
-    assert project.root_packages == ["core", "api"]
+    assert project.source_roots == ("packages/core/src", "services/api/src")
+    assert project.test_roots == ("tests", "services/api/tests")
+    assert project.root_packages == ("core", "api")
 
 
 @pytest.mark.parametrize("pattern", ["", "../outside", "/absolute", "C:\\absolute"])
@@ -64,7 +64,7 @@ def test_a_root_project_contributes_its_packages_but_not_member_folders(
 
     project = load_config(root / "smelt.yml").config.project
 
-    assert project.root_packages == ["gateway", "core", "api"]
+    assert project.root_packages == ("gateway", "core", "api")
 
 
 def test_regular_member_package_shadows_workspace_namespace_scaffolding(
@@ -205,7 +205,7 @@ def test_member_package_api_has_no_local_layers(tmp_path: Path) -> None:
 
     assert not loaded.members["packages/core"].governs_architecture
     contract = loaded.structure.contracts["packages/core:public-api"]
-    assert contract.public == ["."]
+    assert contract.public == (".",)
     assert contract.max_positional_parameters == 2
     assert not loaded.architecture.has_layout
 

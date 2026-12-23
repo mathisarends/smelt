@@ -95,7 +95,7 @@ def test_member_style_reasons_survive_compilation(tmp_path: Path) -> None:
     data = config.model_dump(mode="json", by_alias=True)
 
     assert contract.max_positional_parameters == 0
-    assert contract.dataclass_options == []
+    assert contract.dataclass_options == ()
     assert contract.reasons == {
         "max_positional_parameters": "Prefer named arguments.",
         "dataclass_options": "Generated classes predate slots.",
@@ -168,4 +168,4 @@ def test_member_paths_are_relative_to_the_member(tmp_path: Path) -> None:
     config = load_config(root / "smelt.yml").config
 
     assert config.project.exclude_patterns == ["services/api/src/api/generated/**"]
-    assert config.ignore[0].paths == ["services/api/tests/**"]
+    assert config.ignore[0].paths == ("services/api/tests/**",)

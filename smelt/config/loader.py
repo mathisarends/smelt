@@ -489,5 +489,5 @@ def _with_root_packages(
             source,
         )
     return config.model_copy(
-        update={"project": project.model_copy(update={"root_packages": found})}
+        update={"project": project.model_copy(update={"root_packages": tuple(found)})}
     )

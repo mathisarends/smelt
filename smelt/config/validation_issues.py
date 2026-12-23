@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import types
 import typing
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -20,6 +21,10 @@ if TYPE_CHECKING:
     from pydantic import ValidationError
 
 
+_YAML_TYPE_MESSAGES = {
+    "tuple_type": "Input should be a valid list",
+    "mapping_type": "Input should be a valid dictionary",
+}
 _REMOVED_SWITCHES = {
     "member_visibility": "visibility/prefer-private-symbol",
     "static_methods": "layout/misplaced-static-helper",
@@ -73,7 +78,9 @@ def issues_from_validation(
             ):
                 continue
             loc = (*loc[:exclusion_branch_index], *loc[exclusion_branch_index + 1 :])
-        message = str(error["msg"]).removeprefix("Value error, ")
+        message = _YAML_TYPE_MESSAGES.get(
+            error["type"], str(error["msg"]).removeprefix("Value error, ")
+        )
         if error["type"] == "extra_forbidden":
             key = str(loc[-1])
             known = _known_fields(SmeltConfig, loc[:-1])
@@ -185,9 +192,9 @@ def _step(annotation: Any, item: str | int) -> Any:
         return field.annotation if field else None
     origin = typing.get_origin(annotation)
     args = typing.get_args(annotation)
-    if origin is list and args:
+    if origin is tuple and args:
         return args[0]
-    if origin is dict and len(args) == 2:  # noqa: PLR2004 -- A parameterized dict has a key type and a value type.
+    if origin in (dict, Mapping) and len(args) == 2:  # noqa: PLR2004 -- A parameterized mapping has a key type and a value type.
         return args[1]
     return None
 

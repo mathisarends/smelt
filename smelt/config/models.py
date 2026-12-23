@@ -173,22 +173,22 @@ class ProjectConfig(FrozenInputModel):
     )
 
     root_packages: Annotated[
-        list[str],
+        tuple[str, ...],
         Field(
             default_factory=list,
             description="Top-level packages to check; discovered from source_roots when omitted.",
         ),
     ]
-    source_roots: list[str] = Field(
-        default_factory=lambda: ["."],
+    source_roots: tuple[str, ...] = Field(
+        default_factory=lambda: (".",),
         description="Directories that contain the root packages, e.g. [src].",
     )
-    test_roots: list[str] = Field(
-        default_factory=lambda: ["tests"],
+    test_roots: tuple[str, ...] = Field(
+        default_factory=lambda: ("tests",),
         description="Directories with the tests; with layout: mirror they must exist.",
     )
-    exclude: list[str | SourceExclusion] = Field(
-        default_factory=list,
+    exclude: tuple[str | SourceExclusion, ...] = Field(
+        default_factory=tuple,
         description="Path globs or {path, reason} entries smelt skips entirely. architecture/uncovered-source requires a reason for every exclusion.",
     )
     workspace: Literal["uv"] | None = Field(
@@ -213,14 +213,14 @@ class ProjectConfig(FrozenInputModel):
 
     @field_validator("source_roots", "test_roots")
     @classmethod
-    def _normalize_roots(cls, values: list[str]) -> list[str]:
-        return list(
+    def _normalize_roots(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(
             dict.fromkeys(posixpath.normpath(v.replace("\\", "/")) for v in values)
         )
 
     @field_validator("root_packages")
     @classmethod
-    def _root_packages_are_top_level(cls, values: list[str]) -> list[str]:
+    def _root_packages_are_top_level(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in check_dotted(values):
             if "." in value:
                 msg = f'"{value}" must be a top-level package name'
@@ -263,8 +263,8 @@ type ClassOrderSlot = Literal[
 ]
 
 
-def _module_order() -> list[ModuleOrderSlot]:
-    return [
+def _module_order() -> tuple[ModuleOrderSlot, ...]:
+    return (
         "docstring",
         "future-imports",
         "imports",
@@ -273,16 +273,16 @@ def _module_order() -> list[ModuleOrderSlot]:
         "public",
         "private",
         "main-guard",
-    ]
+    )
 
 
-def _class_order() -> list[ClassOrderSlot]:
-    return ["class-attributes", "init", "dunders", "public", "private"]
+def _class_order() -> tuple[ClassOrderSlot, ...]:
+    return ("class-attributes", "init", "dunders", "public", "private")
 
 
 class OrderingConfig(FrozenInputModel):
-    module: list[ModuleOrderSlot] = Field(default_factory=_module_order)
-    class_order: list[ClassOrderSlot] = Field(
+    module: tuple[ModuleOrderSlot, ...] = Field(default_factory=_module_order)
+    class_order: tuple[ClassOrderSlot, ...] = Field(
         default_factory=_class_order, alias="class"
     )
     constants_exempt: bool = Field(
@@ -300,7 +300,9 @@ class OrderingConfig(FrozenInputModel):
 
     @field_validator("module")
     @classmethod
-    def _module_slots(cls, values: list[ModuleOrderSlot]) -> list[ModuleOrderSlot]:
+    def _module_slots(
+        cls, values: tuple[ModuleOrderSlot, ...]
+    ) -> tuple[ModuleOrderSlot, ...]:
         if len(values) != len(set(values)) or set(values) != set(_module_order()):
             raise ValueError(
                 "module order must contain every module category exactly once"
@@ -308,7 +310,7 @@ class OrderingConfig(FrozenInputModel):
         if values.index("public") > values.index("private"):
             raise ValueError("layout/definition-order requires public before private")
         if (
-            values[:3] != ["docstring", "future-imports", "imports"]
+            values[:3] != ("docstring", "future-imports", "imports")
             or values[-1] != "main-guard"
         ):
             raise ValueError(
@@ -318,7 +320,9 @@ class OrderingConfig(FrozenInputModel):
 
     @field_validator("class_order")
     @classmethod
-    def _class_slots(cls, values: list[ClassOrderSlot]) -> list[ClassOrderSlot]:
+    def _class_slots(
+        cls, values: tuple[ClassOrderSlot, ...]
+    ) -> tuple[ClassOrderSlot, ...]:
         if len(values) != len(set(values)) or set(values) != set(_class_order()):
             raise ValueError(
                 "class order must contain every class category exactly once"
@@ -329,18 +333,18 @@ class OrderingConfig(FrozenInputModel):
 
 
 class NavigationConfig(FrozenInputModel):
-    namespace_types: list[str] = Field(
-        default_factory=list,
+    namespace_types: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Qualified classes whose instances complexity/excess-attribute-depth treats as namespaces, together with every attribute reached through them, e.g. an SDK client that groups domain APIs: [sdk.Client].",
     )
-    instance_factories: list[str] = Field(
-        default_factory=list,
+    instance_factories: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Qualified callables that return an instance of the class passed as their first positional argument, such as a typed state descriptor or a dependency marker: [framework.State]. complexity/excess-attribute-depth then types class attributes and constructor assignments made with them.",
     )
 
     @field_validator("namespace_types", "instance_factories")
     @classmethod
-    def _qualified_names(cls, values: list[str]) -> list[str]:
+    def _qualified_names(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in values:
             if not re.fullmatch(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)+", value):
                 msg = f"{value!r} is not a qualified name such as package.module.Name"
@@ -362,8 +366,8 @@ class ErrorPolicy(FrozenInputModel):
         default=None,
         description="Fully qualified project exception that production code raises instead of builtin exceptions (modeling/prefer-domain-exception), e.g. app.errors.AppError. Omitted: {} lifts an outer policy.",
     )
-    allow: list[str] = Field(
-        default_factory=list,
+    allow: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Builtin exception names that may still be raised, in addition to NotImplementedError, StopIteration, StopAsyncIteration, GeneratorExit, KeyboardInterrupt and SystemExit, e.g. [TypeError].",
     )
 
@@ -378,7 +382,7 @@ class ErrorPolicy(FrozenInputModel):
 
     @field_validator("allow")
     @classmethod
-    def _allow(cls, values: list[str]) -> list[str]:
+    def _allow(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         for value in values:
             if not isinstance(getattr(builtins, value, None), type) or not issubclass(
                 getattr(builtins, value), BaseException
@@ -386,7 +390,7 @@ class ErrorPolicy(FrozenInputModel):
                 raise ValueError(
                     f"errors.allow entries must be builtin exception names: {value!r}"
                 )
-        return list(dict.fromkeys(values))
+        return tuple(dict.fromkeys(values))
 
 
 class PackagePolicy(FrozenInputModel):
@@ -398,7 +402,7 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Package initializer re-export convention (api/reexport-convention). all uses __all__; alias uses same-name import aliases. allow permits either spelling. Selecting the rule alone uses all.",
     )
-    module_import_exemptions: list[ModuleImportExemption] | None = Field(
+    module_import_exemptions: tuple[ModuleImportExemption, ...] | None = Field(
         default=None,
         description="complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
     )
@@ -422,11 +426,11 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too and conflicts with layout/missing-interface-docstring; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
     )
-    docstring_readers: list[str] | None = Field(
+    docstring_readers: tuple[str, ...] | None = Field(
         default=None,
         description="Qualified decorators and base classes that read docstrings at runtime, e.g. [harnessed.tool, pydantic.BaseModel]. A function they decorate and a class derived from them keep their docstrings under docstrings: interfaces and forbid, as do the attribute docstrings of such a class unless attribute_docstring_readers is set. [] lifts an outer list.",
     )
-    attribute_docstring_readers: list[str] | None = Field(
+    attribute_docstring_readers: tuple[str, ...] | None = Field(
         default=None,
         description="Qualified base classes whose subclasses keep their attribute docstrings, the strings after a field, under docstrings: interfaces and forbid, for a library that reads them at runtime. Omitted means docstring_readers. [] exempts no attribute docstrings while docstring_readers still exempts class and function docstrings, and lifts an outer list. A base listed only here does not exempt the class docstring.",
     )
@@ -438,7 +442,7 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="Naming convention (layout/module-name-convention): forbid module and package names starting with _, except the special __init__.py and __main__.py files. Private functions and methods are unaffected.",
     )
-    forbidden_class_affixes: list[str] | None = Field(
+    forbidden_class_affixes: tuple[str, ...] | None = Field(
         default=None,
         description="Class-name prefixes and suffixes forbidden by modeling/forbidden-class-affix. Matching is case-sensitive. [] lifts the restriction. The omitted option preserves the Base convention.",
     )
@@ -466,15 +470,15 @@ class PackagePolicy(FrozenInputModel):
         default=None,
         description="StrEnum value convention (modeling/str-enum-value-convention): explicit reports auto() members; auto reports explicit strings that auto() derives, except in classes with custom values. Setting it enables modeling/str-enum-value-convention. Omitted means explicit.",
     )
-    dataclass_options: list[DataclassOption] | None = Field(
+    dataclass_options: tuple[DataclassOption, ...] | None = Field(
         default=None,
         description="Dataclass options every production @dataclass must set to True (modeling/missing-dataclass-option): frozen, slots or kw_only. [] lifts an outer requirement. Missing slots is not reported for classes with a base from outside the project or a functools.cached_property. No automatic rewrite.",
     )
-    bases: dict[str, str] | None = Field(
+    bases: Mapping[str, str] | None = Field(
         default=None,
         description="Map a base class from outside the project to the project base that classes must inherit instead (modeling/prefer-project-base-class), e.g. {pydantic.BaseModel: app.core.Options}. Keys and values are fully qualified names. Classes in the module that defines the project base are exempt; {} lifts an outer mapping. No automatic rewrite.",
     )
-    third_party_reexports: list[str] | None = Field(
+    third_party_reexports: tuple[str, ...] | None = Field(
         default=None,
         description="Top-level installed import packages, e.g. [fastapi, pydantic], whose initializer re-exports api/prefer-facade-import also suggests. Smelt reads their sources from the interpreter it runs in without importing them; packages it cannot find are skipped. [] lifts an outer list.",
     )
@@ -486,9 +490,9 @@ class PackagePolicy(FrozenInputModel):
     @field_validator("dataclass_options")
     @classmethod
     def _dataclass_options(
-        cls, values: list[DataclassOption] | None
-    ) -> list[DataclassOption] | None:
-        return None if values is None else list(dict.fromkeys(values))
+        cls, values: tuple[DataclassOption, ...] | None
+    ) -> tuple[DataclassOption, ...] | None:
+        return None if values is None else tuple(dict.fromkeys(values))
 
     @field_validator("module_logger_name", "discriminator_name")
     @classmethod
@@ -501,7 +505,7 @@ class PackagePolicy(FrozenInputModel):
 
     @field_validator("forbidden_class_affixes")
     @classmethod
-    def _class_affixes(cls, values: list[str] | None) -> list[str] | None:
+    def _class_affixes(cls, values: tuple[str, ...] | None) -> tuple[str, ...] | None:
         if values is None:
             return None
         for value in values:
@@ -511,16 +515,18 @@ class PackagePolicy(FrozenInputModel):
                 or not DOTTED_NAME.fullmatch(value)
             ):
                 raise ValueError(f"expected a class-name affix, got {value!r}")
-        return list(dict.fromkeys(values))
+        return tuple(dict.fromkeys(values))
 
     @field_validator("module_import_exemptions")
     @classmethod
-    def _unique(cls, values: list[str] | None) -> list[str] | None:
-        return None if values is None else list(dict.fromkeys(values))
+    def _unique(cls, values: tuple[str, ...] | None) -> tuple[str, ...] | None:
+        return None if values is None else tuple(dict.fromkeys(values))
 
     @field_validator("third_party_reexports")
     @classmethod
-    def _third_party_reexports(cls, values: list[str] | None) -> list[str] | None:
+    def _third_party_reexports(
+        cls, values: tuple[str, ...] | None
+    ) -> tuple[str, ...] | None:
         if values is None:
             return None
         for name in values:
@@ -528,13 +534,13 @@ class PackagePolicy(FrozenInputModel):
                 raise ValueError(
                     f"third_party_reexports entries must be top-level import names: {name!r}"
                 )
-        return list(dict.fromkeys(values))
+        return tuple(dict.fromkeys(values))
 
     @field_validator("docstring_readers", "attribute_docstring_readers")
     @classmethod
     def _docstring_readers(
-        cls, values: list[str] | None, info: ValidationInfo
-    ) -> list[str] | None:
+        cls, values: tuple[str, ...] | None, info: ValidationInfo
+    ) -> tuple[str, ...] | None:
         if values is None:
             return None
         for name in values:
@@ -542,11 +548,11 @@ class PackagePolicy(FrozenInputModel):
                 raise ValueError(
                     f"{info.field_name} entries must be qualified names: {name!r}"
                 )
-        return list(dict.fromkeys(values))
+        return tuple(dict.fromkeys(values))
 
     @field_validator("bases")
     @classmethod
-    def _bases(cls, values: dict[str, str] | None) -> dict[str, str] | None:
+    def _bases(cls, values: Mapping[str, str] | None) -> Mapping[str, str] | None:
         if values is None:
             return None
         for outside, project in values.items():
@@ -629,7 +635,7 @@ class _ReasonedStyleValue(FrozenInputModel):
 
 
 class _ReasonedStyle(PackagePolicy):
-    reasons: dict[str, _PolicyReason] = Field(default_factory=dict)
+    reasons: Mapping[str, _PolicyReason] = Field(default_factory=dict)
 
     @model_serializer(mode="wrap")
     def _inline_reasons(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
@@ -690,7 +696,7 @@ class StyleOverride(PackageTarget):
 
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
 
-    rules: dict[str, RuleSetting] = Field(
+    rules: Mapping[str, RuleSetting] = Field(
         default_factory=dict,
         description="Rule severities for production findings in this package. Enable individual rules by full name. Families and ALL can disable or cap active source rules. Individual entries override broad entries, and the closest package override wins.",
     )
@@ -700,7 +706,7 @@ class PackageContract(PackageBoundary, _ReasonedStyle, RuleLimits):
     model_config = ConfigDict(
         validate_by_name=True, validate_by_alias=True, json_schema_extra=None
     )
-    rules: dict[str, RuleSetting] = Field(default_factory=dict)
+    rules: Mapping[str, RuleSetting] = Field(default_factory=dict)
     _style_location: str | None = PrivateAttr(default=None)
     _style_override: bool = PrivateAttr(default=False)
     _override_order: int = PrivateAttr(default=0)
@@ -746,8 +752,8 @@ class FileNamingConfig(FrozenInputModel):
 
 
 class _ProjectStyle(_ReasonedStyle):
-    forbidden_names: list[str] = Field(
-        default_factory=list,
+    forbidden_names: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Package and module names to avoid (layout/module-name-convention).",
     )
     file_naming: FileNamingConfig = Field(default_factory=FileNamingConfig)
@@ -762,8 +768,8 @@ class StyleConfig(_ProjectStyle):
 
 
 class StructureConfig(_ProjectStyle, RuleLimits):
-    contracts: dict[str, PackageContract] = Field(default_factory=dict)
-    canonical_exports: dict[str, str] = Field(default_factory=dict)
+    contracts: Mapping[str, PackageContract] = Field(default_factory=dict)
+    canonical_exports: Mapping[str, str] = Field(default_factory=dict)
 
 
 TEST_PARAMETERS = {
@@ -815,27 +821,27 @@ class TestsConfig(FrozenInputModel):
         default="{path}/test_{module}.py",
         description="Test path relative to the test root; placeholders {root}, {path}, {module}.",
     )
-    mirror_exclude: list[str] = Field(
-        default_factory=list,
+    mirror_exclude: tuple[str, ...] = Field(
+        default_factory=tuple,
         description='Test path globs exempt from mirroring, e.g. ["tests/e2e/**"].',
     )
     mirror_suffixes: bool = Field(
         default=False, description="Also allow test_<module>_<topic>.py."
     )
-    quality_exclude: list[str] = Field(
-        default_factory=list,
+    quality_exclude: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Project-relative globs excluded from test-quality checks, independently of test mirroring.",
     )
-    forbidden_mock_paths: list[str] = Field(
-        default_factory=list,
+    forbidden_mock_paths: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Project-relative test globs forbidding recognized unittest.mock, pytest-mock and MonkeyPatch attribute replacement, including fixtures (tests/forbidden-mock). Environment/mapping setup is not counted as MonkeyPatch mocking.",
     )
-    assertion_helpers: list[str] = Field(
-        default_factory=list,
+    assertion_helpers: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Qualified callable names accepted as assertion evidence, e.g. tests.assertions.assert_user.",
     )
-    timeout_helpers: list[str] = Field(
-        default_factory=list,
+    timeout_helpers: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Qualified context managers, wrappers or test decorators known to bound async waits, e.g. tests.timing.deadline. They do not supply assertion evidence or bound synchronous subprocess calls.",
     )
     skip_reason_pattern: str = Field(
@@ -850,7 +856,7 @@ class TestsConfig(FrozenInputModel):
 
     @field_validator("quality_exclude", "forbidden_mock_paths")
     @classmethod
-    def _quality_patterns(cls, values: list[str]) -> list[str]:
+    def _quality_patterns(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         result: list[str] = []
         for value in values:
             pattern = value.strip().replace("\\", "/")
@@ -864,11 +870,11 @@ class TestsConfig(FrozenInputModel):
                     "test quality globs must be nonempty project-relative paths without '..'"
                 )
             result.append(posixpath.normpath(pattern))
-        return list(dict.fromkeys(result))
+        return tuple(dict.fromkeys(result))
 
     @field_validator("assertion_helpers", "timeout_helpers")
     @classmethod
-    def _assertion_helpers(cls, values: list[str]) -> list[str]:
+    def _assertion_helpers(cls, values: tuple[str, ...]) -> tuple[str, ...]:
         return check_dotted(values)
 
     @field_validator("mirror")
@@ -899,8 +905,8 @@ class IgnoreEntry(FrozenInputModel):
     rule: str = Field(
         description="Rule name, family or ALL to ignore within the specified scope."
     )
-    modules: list[str] = Field(default_factory=list)
-    paths: list[str] = Field(default_factory=list)
+    modules: tuple[str, ...] = Field(default_factory=tuple)
+    paths: tuple[str, ...] = Field(default_factory=tuple)
     reason: str
 
     @model_validator(mode="after")
@@ -921,14 +927,14 @@ class MemberProjectConfig(FrozenInputModel):
         }
     )
 
-    exclude: list[str | SourceExclusion] = Field(
-        default_factory=list,
+    exclude: tuple[str | SourceExclusion, ...] = Field(
+        default_factory=tuple,
         description="Member-relative path globs or {path, reason} entries; added to the root exclusions.",
     )
 
 
 class MemberStructureConfig(_ReasonedStyle, RuleLimits):
-    contracts: dict[str, PackageContract] = Field(default_factory=dict)
+    contracts: Mapping[str, PackageContract] = Field(default_factory=dict)
 
 
 class MemberConfig(FrozenInputModel):
@@ -941,13 +947,13 @@ class MemberConfig(FrozenInputModel):
     version: ConfigVersion | None = None
     project: MemberProjectConfig = Field(default_factory=MemberProjectConfig)
     style: MemberStyleConfig = Field(default_factory=MemberStyleConfig)
-    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
-    rules: dict[str, RuleSetting] = Field(
+    overrides: Mapping[str, StyleOverride] = Field(default_factory=dict)
+    rules: Mapping[str, RuleSetting] = Field(
         default_factory=dict,
         description="Rule settings for this member's source and test files. They replace the root settings for the same rules; package contracts still win.",
     )
-    ignore: list[IgnoreEntry] = Field(
-        default_factory=list,
+    ignore: tuple[IgnoreEntry, ...] = Field(
+        default_factory=tuple,
         description="Rules to skip; paths are relative to the member.",
     )
     architecture: ArchitectureConfig | None = Field(
@@ -1020,34 +1026,36 @@ class MemberConfig(FrozenInputModel):
 
     @field_validator("rules")
     @classmethod
-    def _rule_keys(cls, values: dict[str, RuleSetting]) -> dict[str, RuleSetting]:
+    def _rule_keys(cls, values: Mapping[str, RuleSetting]) -> Mapping[str, RuleSetting]:
         return _check_rule_keys(values)
 
 
 class DocsConfig(FrozenInputModel):
-    markdown: list[str] = Field(
-        default_factory=lambda: ["**/*.md"],
+    markdown: tuple[str, ...] = Field(
+        default_factory=lambda: ("**/*.md",),
         description="Markdown file globs for budget coverage and paragraph limits. File budgets and instruction limits retain their own paths.",
     )
-    budgets: dict[str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]] = Field(
-        default_factory=dict,
-        description="Project-relative file globs and word limits. The lowest matching limit applies to each file.",
+    budgets: Mapping[str, Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]] = (
+        Field(
+            default_factory=dict,
+            description="Project-relative file globs and word limits. The lowest matching limit applies to each file.",
+        )
     )
 
     @field_validator("markdown")
     @classmethod
-    def _markdown_paths(cls, paths: list[str]) -> list[str]:
+    def _markdown_paths(cls, paths: tuple[str, ...]) -> tuple[str, ...]:
         normalized: list[str] = []
         for raw in paths:
             pattern = document_glob(raw)
             if pattern in normalized:
                 raise ValueError(f'duplicate document glob "{pattern}"')
             normalized.append(pattern)
-        return normalized
+        return tuple(normalized)
 
     @field_validator("budgets")
     @classmethod
-    def _document_patterns(cls, values: dict[str, int]) -> dict[str, int]:
+    def _document_patterns(cls, values: Mapping[str, int]) -> Mapping[str, int]:
         budgets: dict[str, int] = {}
         for raw, maximum in values.items():
             pattern = document_glob(raw)
@@ -1059,28 +1067,28 @@ class DocsConfig(FrozenInputModel):
 
 class SmeltConfig(FrozenInputModel):
     version: ConfigVersion
-    extensions: list[str] = Field(
-        default_factory=list,
+    extensions: tuple[str, ...] = Field(
+        default_factory=tuple,
         description="Static rule files under .smelt, e.g. .smelt/rules/*.py. Each rule is enabled separately.",
     )
     project: ProjectConfig
     architecture: ArchitectureConfig = Field(default_factory=ArchitectureConfig)
     style: StyleConfig = Field(default_factory=StyleConfig)
-    overrides: dict[str, StyleOverride] = Field(default_factory=dict)
+    overrides: Mapping[str, StyleOverride] = Field(default_factory=dict)
     tests: TestsConfig = Field(default_factory=TestsConfig)
     docs: DocsConfig = Field(default_factory=DocsConfig)
-    rules: dict[str, RuleSetting] = Field(
+    rules: Mapping[str, RuleSetting] = Field(
         default_factory=dict,
         description="Enable individual checks by full name. on uses the catalog severity and off disables the check. Families and ALL can only disable or cap active rules.",
     )
-    ignore: list[IgnoreEntry] = Field(
-        default_factory=list, description="Rules to skip for modules or paths."
+    ignore: tuple[IgnoreEntry, ...] = Field(
+        default_factory=tuple, description="Rules to skip for modules or paths."
     )
     debt: str | None = Field(
         default=None,
         description="Debt file with known violations, e.g. .smelt/debt.json.",
     )
-    members: dict[str, MemberConfig] = Field(
+    members: Mapping[str, MemberConfig] = Field(
         default_factory=dict,
         description="Workspace member configs by member path, read from each member's own smelt.yml; never written in the root file.",
     )
@@ -1192,8 +1200,8 @@ class SmeltConfig(FrozenInputModel):
     @field_validator("rules")
     @classmethod
     def _rule_codes_are_well_formed(
-        cls, values: dict[str, RuleSetting]
-    ) -> dict[str, RuleSetting]:
+        cls, values: Mapping[str, RuleSetting]
+    ) -> Mapping[str, RuleSetting]:
         return _check_rule_keys(values)
 
 
@@ -1270,7 +1278,9 @@ def _with_limits[T: _ReasonedStyle](policy: T, rules: Mapping[str, RuleSetting])
     return policy.model_copy(update=update)
 
 
-def _check_rule_keys(values: dict[str, RuleSetting]) -> dict[str, RuleSetting]:
+def _check_rule_keys(
+    values: Mapping[str, RuleSetting],
+) -> Mapping[str, RuleSetting]:
     for key in values:
         if key != ALL_RULES and not (_RULE_CODE.match(key) or _RULE_NAME.match(key)):
             msg = (

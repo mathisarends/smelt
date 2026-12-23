@@ -114,6 +114,5 @@ rules:
   meta/uncovered-package-facade: hint
   modeling/anonymous-dict-return: hint
   modeling/anonymous-tuple-record: hint
-  pydantic/mutable-field-in-frozen-model: hint
   typing/untyped-dict-field: hint
   typing/untyped-dict-return: hint

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from .errors import ConfigError, ConfigIssue
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from .source import SourceStore
@@ -16,7 +17,7 @@ class ExtensionSource(NamedTuple):
 
 
 def extension_files(
-    path: Path, patterns: list[str], view: SourceStore
+    path: Path, patterns: Sequence[str], view: SourceStore
 ) -> dict[Path, str]:
     root = path.parent
     files: dict[Path, str] = {}
