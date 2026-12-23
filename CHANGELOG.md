@@ -29,6 +29,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   `idioms/forbidden-broad-suppress` as an error.
 - `idioms/fallback-on-falsy-value` suggests an empty default when the fallback
   is `[]`, `()` or `{}`. The findings are unchanged.
+- The error for an `overrides` pattern that matches a module but no package says
+  so and points to `ignore` for turning a rule off in one module. Before, it
+  read like a typo in the name.
 - The repair text of `pydantic/prefer-settings` says that a settings field parses
   empty and boolean values differently than `bool(os.getenv(...))` or
   `int(os.getenv(...) or "8000")`, and names `env_ignore_empty`. The findings are
