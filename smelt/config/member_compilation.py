@@ -20,25 +20,7 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
     contracts = dict(config.structure.contracts)
     ignore = list(config.ignore)
     exclude = list(config.project.exclude)
-    issues = [
-        ConfigIssue(
-            f"{section}.{name}.match",
-            f'"{policy.match}" can match packages in {", ".join(owners)}; '
-            "move the entry to the owning member config",
-        )
-        for section, entries in (
-            ("architecture.packages", config.architecture.packages),
-            ("overrides", config.overrides),
-        )
-        for name, policy in entries.items()
-        if (
-            owners := [
-                path
-                for path, names in sorted(packages.items())
-                if path and names and policy.match.split(".")[0] in ("*", *names)
-            ]
-        )
-    ]
+    issues = _shared_match_issues(config, packages)
     for path, member in config.members.items():
         names = packages.get(path, [])
         location = f"members.{path}"
@@ -111,6 +93,33 @@ def compile_members(config: SmeltConfig, packages: dict[str, list[str]]) -> Smel
     )
 
 
+def _shared_match_issues(
+    config: SmeltConfig, packages: dict[str, list[str]]
+) -> list[ConfigIssue]:
+    issues: list[ConfigIssue] = []
+    member_packages = {path: names for path, names in sorted(packages.items()) if path}
+    for section, entries in (
+        ("architecture.packages", config.architecture.packages),
+        ("overrides", config.overrides),
+    ):
+        for name, policy in entries.items():
+            top_level = policy.match.split(".")[0]
+            owners = [
+                path
+                for path, names in member_packages.items()
+                if names and top_level in ("*", *names)
+            ]
+            if owners:
+                issues.append(
+                    ConfigIssue(
+                        f"{section}.{name}.match",
+                        f'"{policy.match}" can match packages in {", ".join(owners)}; '
+                        "move the entry to the owning member config",
+                    )
+                )
+    return issues
+
+
 def _declared_options(policy: PackagePolicy) -> tuple[str, ...]:
     return tuple(
         name for name in POLICY_OPTIONS if getattr(policy, name, None) is not None
@@ -128,16 +137,18 @@ def _style_reason_issues(
     *,
     inherited: PackagePolicy,
 ) -> list[ConfigIssue]:
+    unexplained = [
+        name
+        for name in _declared_options(policy)
+        if name in PackagePolicy.model_fields and name not in policy.reasons
+    ]
     return [
         ConfigIssue(
             f"{location}.{name}",
             "changing the inherited value requires a reason; use {value: ..., reason: ...}",
         )
-        for name in _declared_options(policy)
-        if name in PackagePolicy.model_fields
-        and name not in policy.reasons
-        and (other := getattr(inherited, name)) is not None
-        and other != getattr(policy, name)
+        for name in unexplained
+        if getattr(inherited, name) not in (None, getattr(policy, name))
     ]
 
 

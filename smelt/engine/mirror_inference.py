@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import chain, product
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -64,11 +65,8 @@ def _clashing_test_roots(root: Path, test_roots: list[str]) -> tuple[str, ...]:
         directory = root / test_root
         if not directory.is_dir():
             continue
-        configs = [
-            base / name
-            for base in dict.fromkeys((root, directory.parent))
-            for name in _PYTEST_CONFIGS
-        ]
+        bases = dict.fromkeys((root, directory.parent))
+        configs = [base / name for base, name in product(bases, _PYTEST_CONFIGS)]
         if any(
             config.is_file()
             and _IMPORTLIB.search(config.read_text(encoding="utf-8", errors="replace"))
@@ -85,10 +83,10 @@ def _clashing_test_roots(root: Path, test_roots: list[str]) -> tuple[str, ...]:
                     break
                 names.append(parent.name)
             found[".".join(reversed(names))].add(path.relative_to(root).as_posix())
-    duplicates = sorted(
-        path for paths in found.values() if len(paths) > 1 for path in paths
+    duplicates = chain.from_iterable(
+        paths for paths in found.values() if len(paths) > 1
     )
-    return tuple(duplicates)
+    return tuple(sorted(duplicates))
 
 
 def _module_paths(package: Path) -> set[str]:

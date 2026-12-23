@@ -189,12 +189,10 @@ def _rules_for_test_file(
         path_matches(pattern, path) for pattern in ctx.config.project.exclude_patterns
     ):
         return []
-    ignored = {
-        code
-        for entry in ctx.config.ignore
-        if any(path_matches(pattern, path) for pattern in entry.paths)
-        for code in rules.matching_codes(entry.rule)
-    }
+    ignored: set[str] = set()
+    for entry in ctx.config.ignore:
+        if any(path_matches(pattern, path) for pattern in entry.paths):
+            ignored.update(rules.matching_codes(entry.rule))
     if path.endswith("/__init__.py"):
         ignored.add("api/prefer-facade-import")
     support = ctx.files.is_test_support(path)

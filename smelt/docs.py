@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urljoin
@@ -63,12 +64,9 @@ def write_generated_files(
 
 
 def _unexpected_generated_files(root: Path, generated: dict[str, str]) -> list[str]:
-    return sorted(
-        path.relative_to(root).as_posix()
-        for directory in (DOCS_DIR, INTEGRATIONS_DIR)
-        for path in (root / directory).rglob("*")
-        if path.is_file() and path.relative_to(root).as_posix() not in generated
-    )
+    found = chain((root / DOCS_DIR).rglob("*"), (root / INTEGRATIONS_DIR).rglob("*"))
+    files = (path.relative_to(root).as_posix() for path in found if path.is_file())
+    return sorted(file for file in files if file not in generated)
 
 
 def _generated_files() -> dict[str, str]:

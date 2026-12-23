@@ -76,12 +76,10 @@ def partial_layer_issues(raw: Mapping[str, object]) -> list[ConfigIssue]:
 
 def validate_semantics(config: SmeltConfig) -> SemanticIssues:
     scopes = architecture_scopes(config)
-    member_owners = {
-        package: path
-        for path, packages in config.workspace_packages.items()
-        if path
-        for package in packages
-    }
+    member_owners: dict[str, str] = {}
+    for path, packages in config.workspace_packages.items():
+        if path:
+            member_owners.update(dict.fromkeys(packages, path))
     validator = _Validator(
         config,
         architecture=config.architecture,
@@ -217,11 +215,12 @@ class _Validator:
 
     def _module_sets(self) -> None:
         arch = self.architecture
-        named = [
-            _NamedModule(f"{self.location}.{key}[{index}]", module)
-            for key in ("shared", "composition_root")
-            for index, module in enumerate(getattr(arch, key))
-        ]
+        named: list[_NamedModule] = []
+        for key in ("shared", "composition_root"):
+            named.extend(
+                _NamedModule(f"{self.location}.{key}[{index}]", module)
+                for index, module in enumerate(getattr(arch, key))
+            )
         bindings = arch.module_bindings()
         named.extend(
             _NamedModule(f"{self.location}.{binding.key}", binding.prefix)

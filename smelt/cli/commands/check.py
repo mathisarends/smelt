@@ -239,9 +239,8 @@ def _rule_brief(
 
 
 def _split_selectors(raw: list[str]) -> tuple[str, ...]:
-    return tuple(
-        code.strip() for codes in raw for code in codes.split(",") if code.strip()
-    )
+    names = (name.strip() for name in ",".join(raw).split(","))
+    return tuple(name for name in names if name)
 
 
 def _scope(loaded: LoadedConfig, cwd: Path, raw: list[str]) -> tuple[str, ...]:

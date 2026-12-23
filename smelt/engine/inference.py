@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from itertools import chain, product
 from typing import TYPE_CHECKING
 
 from smelt.analysis.workspace import import_root, workspace_members
@@ -100,13 +101,15 @@ def infer_config(root: Path, *, include_members: bool = True) -> InferredConfig 
         member_roots.append(root / member.path)
     if not packages:
         return None
-    test_roots = [name for name in ("tests", "test") if (root / name).is_dir()]
-    test_roots.extend(
-        (member / name).relative_to(root).as_posix()
-        for member in member_roots
-        for name in ("tests", "test")
-        if (member / name).is_dir()
+    test_directories = (
+        directory / name
+        for directory, name in product((root, *member_roots), ("tests", "test"))
     )
+    test_roots = [
+        directory.relative_to(root).as_posix()
+        for directory in test_directories
+        if directory.is_dir()
+    ]
     inferred = InferredConfig(
         root_packages=list(dict.fromkeys(p.name for p in packages)),
         source_roots=list(dict.fromkeys(source_roots)),
@@ -176,7 +179,7 @@ def _infer_features(inferred: InferredConfig, packages: list[Path]) -> None:
                     inferred.features_root = dotted
                     inferred.features = [c.name for c in children]
                     return
-    layer_names = {alias for aliases in _LAYER_ALIASES.values() for alias in aliases}
+    layer_names = set(chain.from_iterable(_LAYER_ALIASES.values()))
     for package in packages:
         layered = [
             child
@@ -203,9 +206,8 @@ def _layer_containers(inferred: InferredConfig, packages: list[Path]) -> list[Pa
 
 
 def _infer_layers(inferred: InferredConfig, containers: list[Path]) -> None:
-    counts: Counter[str] = Counter(
-        child.name for container in containers for child in child_packages(container)
-    )
+    children = chain.from_iterable(map(child_packages, containers))
+    counts = Counter(child.name for child in children)
     found: dict[str, str] = {}
     for name, aliases in _LAYER_ALIASES.items():
         count, _, alias = max(

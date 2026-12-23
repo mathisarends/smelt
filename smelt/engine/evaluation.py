@@ -9,6 +9,7 @@ import sys
 from collections import Counter, defaultdict, deque
 from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
+from itertools import chain
 from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
@@ -323,9 +324,7 @@ def _compare_reports(before: dict[str, Any], after: dict[str, Any]) -> ReportCom
         before=_rule_counts(before["violations"]),
         after=_rule_counts(after["violations"]),
         added=tuple(added),
-        removed=tuple(
-            finding for key in sorted(remaining) for finding in remaining[key]
-        ),
+        removed=tuple(chain.from_iterable(remaining[key] for key in sorted(remaining))),
         updated=tuple(updated),
     )
 

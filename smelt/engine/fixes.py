@@ -5,6 +5,7 @@ import difflib
 from collections import defaultdict
 from dataclasses import dataclass
 from functools import partial
+from itertools import chain, product
 from typing import TYPE_CHECKING, NamedTuple
 
 from smelt.analysis.errors import AnalysisError
@@ -38,8 +39,8 @@ def apply_fixes(
     failed: list[SkippedFix] = []
     for _ in range(_ROUNDS):
         plans = _plan(outcome, unsafe=unsafe)
-        skipped = [item for plan in plans for item in plan.skipped]
-        deferred = [item for plan in plans for item in plan.deferred]
+        skipped = list(chain.from_iterable(plan.skipped for plan in plans))
+        deferred = list(chain.from_iterable(plan.deferred for plan in plans))
         wrote = False
         for plan in plans:
             if plan.edit is None:
@@ -154,7 +155,7 @@ def _prepare(
         except _StaleEditError as exc:
             plan.skipped.append(_skip(violation, str(exc)))
             continue
-        if any(new.overlaps(old) for new in ranges for old in accepted):
+        if any(new.overlaps(old) for new, old in product(ranges, accepted)):
             plan.deferred.append(_skip(violation, _OVERLAP))
             continue
         accepted.extend(ranges)
