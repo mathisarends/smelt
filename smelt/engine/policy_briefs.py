@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, cast
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from smelt.config.models import LIMIT_RULES, POLICY_OPTIONS
 from smelt.config.patterns import path_matches
@@ -9,9 +10,12 @@ from smelt.rules.registry import build_rule_set
 from .rules.settings import RuleSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from smelt.analysis.context import AnalysisContext
     from smelt.analysis.contracts import PolicyOption
     from smelt.config.loader import LoadedConfig
+    from smelt.diagnostics.violation import Category
     from smelt.model import ModuleInfo
     from smelt.rules.base import RuleContract, RuleSet
 
@@ -27,10 +31,81 @@ _TEST_SOURCE_RULES = frozenset(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class PolicyOrigin:
+    key: str
+    source: str
+    reason: str | None = None
+
+    def to_json(self) -> dict[str, str | None]:
+        return {"key": self.key, "source": self.source, "reason": self.reason}
+
+
+@dataclass(frozen=True, slots=True)
+class StyleOption:
+    value: object
+    origin: PolicyOrigin
+
+    def to_json(self) -> dict[str, Any]:
+        return {"value": self.value, **self.origin.to_json()}
+
+
+@dataclass(frozen=True, slots=True)
+class RuleActivation:
+    mode: Literal["rules", "policy", "baseline"]
+    origin: PolicyOrigin | None = None
+    description: str | None = None
+
+    def to_json(self) -> dict[str, str | None]:
+        data: dict[str, str | None] = {"activation": self.mode}
+        if self.origin is not None:
+            data.update(self.origin.to_json())
+        if self.description is not None:
+            data["description"] = self.description
+        return data
+
+
+@dataclass(frozen=True, slots=True)
+class RuleDetail:
+    severity: str
+    scope: str
+    family: Category
+    activation: RuleActivation
+
+    @property
+    def reason(self) -> str | None:
+        origin = self.activation.origin
+        return origin.reason if origin is not None else None
+
+    def to_json(self) -> dict[str, str | None]:
+        return {
+            "severity": self.severity,
+            "scope": self.scope,
+            "family": self.family.value,
+            **self.activation.to_json(),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class LayerAssignment:
+    key: str
+    source: str
+    prefix: str
+    inherited: bool
+
+    def to_json(self) -> dict[str, str | bool]:
+        return {
+            "key": self.key,
+            "source": self.source,
+            "prefix": self.prefix,
+            "inherited": self.inherited,
+        }
+
+
 def style_brief(
     ctx: AnalysisContext, module: str | None, loaded: LoadedConfig
-) -> dict[str, dict[str, Any]]:
-    settings: dict[str, dict[str, Any]] = {}
+) -> dict[str, StyleOption]:
+    settings: dict[str, StyleOption] = {}
     for name in POLICY_OPTIONS:
         contract = ctx.contracts.policy_for(module or "", cast("PolicyOption", name))
         if contract is None:
@@ -39,12 +114,10 @@ def style_brief(
         location = _option_location(spec.style_location or "style", name)
         value = spec.model_dump(mode="json", include={name}, by_alias=True)[name]
         reason = spec.reasons.get(name)
-        settings[name] = {
-            "value": value["value"] if reason is not None else value,
-            "key": location,
-            "source": policy_source(loaded, location),
-            "reason": reason,
-        }
+        settings[name] = StyleOption(
+            value["value"] if reason is not None else value,
+            PolicyOrigin(location, policy_source(loaded, location), reason),
+        )
     return settings
 
 
@@ -54,12 +127,12 @@ def rule_brief(
     *,
     module: str | None,
     path: str | None,
-    style: dict[str, dict[str, Any]],
-) -> tuple[dict[str, str], dict[str, dict[str, Any]]]:
+    style: Mapping[str, StyleOption],
+) -> tuple[dict[str, str], dict[str, RuleDetail]]:
     rules = build_rule_set(loaded, lazy=True)
     policy = RuleSettings(rules, loaded)
     severities: dict[str, str] = {}
-    details: dict[str, dict[str, Any]] = {}
+    details: dict[str, RuleDetail] = {}
     applicable = list(rules.rules)
     if module is None and path and ctx.files.is_test_path(path):
         applicable = _rules_for_test_file(ctx, rules, path)
@@ -69,44 +142,36 @@ def rule_brief(
         severities[rule.name] = severity
         if decision.severity is None and decision.location is None:
             continue
-        entry: dict[str, Any] = {
-            "severity": severity,
-            "scope": getattr(rule, "scope", "source"),
-            "family": rule.category.value,
-        }
         if decision.location:
-            entry.update(
-                key=decision.location,
-                source=policy_source(loaded, decision.location, source=decision.source),
-                reason=decision.reason,
-                activation="rules",
+            origin = PolicyOrigin(
+                decision.location,
+                policy_source(loaded, decision.location, source=decision.source),
+                decision.reason,
             )
+            activation = RuleActivation("rules", origin)
         else:
-            entry.update(
-                _activation_brief(
-                    rule,
-                    loaded,
-                    style=style,
-                    member=ctx.workspace.member_for_path(path),
-                )
+            activation = _activation(
+                rule, loaded, style=style, member=ctx.workspace.member_for_path(path)
             )
-        details[rule.name] = entry
+        details[rule.name] = RuleDetail(
+            severity, getattr(rule, "scope", "source"), rule.category, activation
+        )
     return severities, details
 
 
 def layer_assignment(
     info: ModuleInfo | None, loaded: LoadedConfig, architecture_key: str
-) -> dict[str, str | bool] | None:
+) -> LayerAssignment | None:
     if info is None or info.layer_binding is None:
         return None
     binding = info.layer_binding
     key = f"{architecture_key}.{binding.key}"
-    return {
-        "key": key,
-        "source": policy_source(loaded, key),
-        "prefix": binding.prefix,
-        "inherited": binding.prefix != info.name,
-    }
+    return LayerAssignment(
+        key,
+        policy_source(loaded, key),
+        binding.prefix,
+        inherited=binding.prefix != info.name,
+    )
 
 
 def policy_source(
@@ -155,31 +220,23 @@ def _option_location(style: str, option: str) -> str:
     return f"{style}.{entry}"
 
 
-def _activation_brief(
+def _activation(
     rule: RuleContract,
     loaded: LoadedConfig,
     *,
-    style: dict[str, dict[str, Any]],
+    style: Mapping[str, StyleOption],
     member: str | None,
-) -> dict[str, Any]:
+) -> RuleActivation:
     activation = getattr(rule, "activation", None)
     if getattr(rule, "enabled_by_default", False) or activation is None:
-        return {"activation": "baseline"}
+        return RuleActivation("baseline")
     if (option := style.get(activation.option)) is not None:
-        return {
-            "activation": "policy",
-            "key": option["key"],
-            "source": option["source"],
-            "reason": option["reason"],
-        }
+        return RuleActivation("policy", option.origin)
     for pattern in rule.config:
         key = pattern.split("<", maxsplit=1)[0].rstrip(".")
         if member and member != "." and getattr(rule, "architecture_scoped", False):
             key = f"members.{member}.{key}"
         if key in loaded.origins:
-            return {
-                "activation": "policy",
-                "key": key,
-                "source": policy_source(loaded, key),
-            }
-    return {"activation": "policy", "description": activation.description}
+            origin = PolicyOrigin(key, policy_source(loaded, key))
+            return RuleActivation("policy", origin)
+    return RuleActivation("policy", description=activation.description)

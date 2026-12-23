@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
-from smelt.analysis.coverage import is_governed
+from smelt.analysis.coverage import CoverageEntry
 from smelt.config.loader import LoadedConfig
 from smelt.config.patterns import module_matches
 from smelt.diagnostics.violation import Severity
@@ -13,6 +13,7 @@ from smelt.model import ModuleKind, is_within
 from smelt.rules.testing.location import mirror_path
 
 from .coverage import policy_hash
+from .coverage_brief import CoverageBrief, PlannedPlacement, coverage_brief
 from .import_policies import ImportPolicies, import_policies
 from .policy_briefs import (
     layer_assignment,
@@ -26,10 +27,25 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from smelt.analysis.context import AnalysisContext
-    from smelt.config.architecture import ThirdPartyPolicy
+    from smelt.analysis.contracts import ContractBrief, OptionBrief, PolicyBrief
+    from smelt.analysis.python_version import PythonTarget
+    from smelt.config.architecture import CrossFeatureConfig, ThirdPartyPolicy
+    from smelt.config.models import (
+        ImportStyleConfig,
+        OrderingConfig,
+        TestsConfig,
+        TypeDispatchConfig,
+    )
     from smelt.config.replaced_lists import DroppedEntries
     from smelt.diagnostics.report import Report
     from smelt.model import ArchitectureModel, ModuleInfo
+
+    from .policy_briefs import LayerAssignment, RuleDetail, StyleOption
+
+
+class _Brief[DocumentT](Protocol):
+    def to_json(self) -> DocumentT:
+        """Return the brief as a value that json.dumps accepts."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,27 +87,28 @@ class Briefing:
     import_policies: ImportPolicies
     canonical_exports: Mapping[str, str]
     file_naming: Mapping[str, str]
-    cross_feature_policy: Mapping[str, Any] | None
+    cross_feature_policy: CrossFeatureConfig | None
     policy_hash: str
     analysis_error: str | None
     violations: Mapping[str, int]
     violation_codes: tuple[str, ...]
-    coverage: Mapping[str, Any]
-    contracts: tuple[dict[str, Any], ...]
-    import_style: Mapping[str, Any] | None
-    header_policy: Mapping[str, Any]
-    naming_policy: Mapping[str, Any]
-    ordering_policy: Mapping[str, Any] | None
-    python_target: Mapping[str, Any]
-    test_policy: Mapping[str, Any]
-    type_dispatch_policy: Mapping[str, Any] | None
+    coverage: CoverageBrief
+    contracts: tuple[ContractBrief, ...]
+    import_style: PolicyBrief[ImportStyleConfig] | None
+    header_policy: Mapping[str, OptionBrief]
+    naming_policy: Mapping[str, OptionBrief]
+    ordering_policy: PolicyBrief[OrderingConfig] | None
+    python_target: PythonTarget
+    test_policy: TestsConfig
+    max_patches_per_test: int | None
+    type_dispatch_policy: PolicyBrief[TypeDispatchConfig] | None
     rules: Mapping[str, str]
-    rule_details: Mapping[str, dict[str, Any]]
-    style: Mapping[str, dict[str, Any]]
+    rule_details: Mapping[str, RuleDetail]
+    style: Mapping[str, StyleOption]
     configuration_warnings: tuple[str, ...]
     dropped_entries: tuple[DroppedEntries, ...]
     workspace_policy: WorkspacePolicy | None
-    layer_assignment: Mapping[str, str | bool] | None
+    layer_assignment: LayerAssignment | None
 
     @property
     def feature_planned(self) -> bool:
@@ -110,7 +127,7 @@ class Briefing:
                 "planned": self.target.planned,
                 "document": asdict(self.target.document),
                 "rules": dict(self.rules),
-                "rule_details": dict(self.rule_details),
+                "rule_details": _serialized(self.rule_details),
                 "dropped_entries": [i.to_json() for i in self.dropped_entries],
                 "analysis_error": self.analysis_error,
                 "violations": None
@@ -127,25 +144,28 @@ class Briefing:
             "package": self.package,
             "module_kind": self.module_kind.value if self.module_kind else None,
             "layer": self.layer,
-            "layer_assignment": _serialize_policy(self.layer_assignment),
+            "layer_assignment": _optional(self.layer_assignment),
             "central": self.central,
             "is_wiring": self.is_wiring,
             "planned": self.target.planned,
             "boundary_policy": self.boundary_policy,
-            "coverage": dict(self.coverage),
-            "contracts": list(self.contracts),
+            "coverage": self.coverage.to_json(),
+            "contracts": [contract.to_json() for contract in self.contracts],
             "canonical_exports": dict(self.canonical_exports),
             "file_naming": dict(self.file_naming),
-            "import_style": _serialize_policy(self.import_style),
-            "header_policy": dict(self.header_policy),
-            "naming_policy": dict(self.naming_policy),
-            "ordering_policy": _serialize_policy(self.ordering_policy),
-            "python_target": dict(self.python_target),
-            "test_policy": dict(self.test_policy),
-            "type_dispatch_policy": _serialize_policy(self.type_dispatch_policy),
+            "import_style": _optional(self.import_style),
+            "header_policy": _serialized(self.header_policy),
+            "naming_policy": _serialized(self.naming_policy),
+            "ordering_policy": _optional(self.ordering_policy),
+            "python_target": self.python_target.to_json(),
+            "test_policy": {
+                **self.test_policy.model_dump(mode="json"),
+                "max_patches_per_test": self.max_patches_per_test,
+            },
+            "type_dispatch_policy": _optional(self.type_dispatch_policy),
             "rules": dict(self.rules),
-            "rule_details": dict(self.rule_details),
-            "style": dict(self.style),
+            "rule_details": _serialized(self.rule_details),
+            "style": _serialized(self.style),
             "configuration_warnings": list(self.configuration_warnings),
             "dropped_entries": [i.to_json() for i in self.dropped_entries],
             "member": self.workspace_policy.member if self.workspace_policy else None,
@@ -166,7 +186,12 @@ class Briefing:
             "features": list(self.features),
             "layers": [layer.to_json() for layer in self.layers],
             "cross_feature": self.cross_feature,
-            "cross_feature_policy": _serialize_policy(self.cross_feature_policy),
+            "cross_feature_policy": {
+                "default": self.cross_feature_policy.default,
+                "allow": self.cross_feature_policy.entries(),
+            }
+            if self.cross_feature_policy is not None
+            else None,
             "shared": list(self.shared),
             "composition_root": list(self.composition_root),
             "wiring": list(self.wiring),
@@ -178,8 +203,12 @@ class Briefing:
         }
 
 
-def _serialize_policy[T](policy: Mapping[str, T] | None) -> dict[str, T] | None:
-    return dict(policy) if policy is not None else None
+def _serialized[T](briefs: Mapping[str, _Brief[T]]) -> dict[str, T]:
+    return {name: brief.to_json() for name, brief in briefs.items()}
+
+
+def _optional[T](brief: _Brief[T] | None) -> T | None:
+    return brief.to_json() if brief is not None else None
 
 
 def build_briefing(
@@ -215,7 +244,7 @@ def build_briefing(
     )
     exempt = bool(info and (info.wiring or info.kind is ModuleKind.COMPOSITION_ROOT))
     cross_feature = _cross_feature(model) if model.has_features else None
-    coverage = _coverage_brief(ctx, target, info=info)
+    coverage = coverage_brief(ctx, target, info=info)
     target_path = target.path or ctx.files.path_for_module(package or "")
     module = target.module or package
     policy_file = (
@@ -234,7 +263,7 @@ def build_briefing(
         rule_details = {
             name: detail
             for name, detail in rule_details.items()
-            if target.document.applies(name) and detail["severity"] != "off"
+            if target.document.applies(name) and detail.severity != "off"
         }
     if target.kind in (TargetKind.DOCUMENT, TargetKind.TEST):
         rules = {name: rules[name] for name in rule_details}
@@ -248,9 +277,7 @@ def build_briefing(
         package=package,
         module_kind=info.kind if info else None,
         layer=info.layer if info else None,
-        layer_assignment=_readonly(
-            layer_assignment(info, policy_file, architecture_key)
-        ),
+        layer_assignment=layer_assignment(info, policy_file, architecture_key),
         features=tuple(sorted(model.features)),
         layers=layers,
         cross_feature=cross_feature,
@@ -278,14 +305,7 @@ def build_briefing(
         file_naming=MappingProxyType(
             ctx.config.structure.file_naming.model_dump(exclude_none=True)
         ),
-        cross_feature_policy=MappingProxyType(
-            {
-                "default": arch.cross_feature.default,
-                "allow": arch.cross_feature.entries(),
-            }
-        )
-        if model.has_features
-        else None,
+        cross_feature_policy=arch.cross_feature if model.has_features else None,
         policy_hash=policy_hash(
             ctx.config, extensions=loaded.extensions if loaded else ()
         ),
@@ -298,43 +318,31 @@ def build_briefing(
             }
         ),
         violation_codes=tuple(sorted(violation_codes)),
-        coverage=MappingProxyType(coverage),
-        contracts=tuple(ctx.contracts.describe(target.module or package)),
-        import_style=_readonly(ctx.contracts.style_brief(target.module or package)),
+        coverage=coverage,
+        contracts=tuple(ctx.contracts.describe(module)),
+        import_style=ctx.contracts.import_style(module),
         header_policy=MappingProxyType(
-            ctx.contracts.header_brief(target.module or package)
+            ctx.contracts.option_briefs(
+                module, ("module_docstrings", "future_annotations")
+            )
         ),
         naming_policy=MappingProxyType(
-            ctx.contracts.naming_brief(target.module or package)
+            ctx.contracts.option_briefs(module, ("private_modules",))
         ),
-        ordering_policy=_readonly(
-            ctx.contracts.ordering_brief(target.module or package)
-        ),
-        test_policy=MappingProxyType(
-            {
-                **ctx.config.tests.model_dump(mode="json"),
-                "max_patches_per_test": ctx.config.max_patches_per_test,
-            }
-        ),
-        type_dispatch_policy=_readonly(
-            ctx.contracts.dispatch_brief(target.module or package)
-        ),
+        ordering_policy=ctx.contracts.ordering(module),
+        test_policy=ctx.config.tests,
+        max_patches_per_test=ctx.config.max_patches_per_test,
+        type_dispatch_policy=ctx.contracts.type_dispatch(module),
         rules=MappingProxyType(rules),
         rule_details=MappingProxyType(rule_details),
         style=MappingProxyType(style),
         configuration_warnings=tuple(str(issue) for issue in policy_file.warnings),
         dropped_entries=policy_file.dropped_entries(),
         workspace_policy=workspace_policy,
-        python_target=MappingProxyType(
-            ctx.python_targets.for_path(
-                ctx.root / target_path if target_path else None
-            ).to_json()
+        python_target=ctx.resolve_python_target(
+            ctx.root / target_path if target_path else None
         ),
     )
-
-
-def _readonly[T](policy: dict[str, T] | None) -> Mapping[str, T] | None:
-    return MappingProxyType(policy.copy()) if policy is not None else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,38 +350,6 @@ class WorkspacePolicy:
     member: str
     architecture: str | None
     rules: tuple[str, ...]
-
-
-def _coverage_brief(
-    ctx: AnalysisContext, target: Target, *, info: ModuleInfo | None
-) -> dict[str, Any]:
-    mode = "strict" if ctx.config.strict_coverage else "configured"
-    if target.planned:
-        governed = is_governed(info, layers_declared=bool(ctx.model.layers))
-        return {
-            "mode": mode,
-            "status": "planned",
-            "policy_status": "governed" if governed else "unclassified",
-            "reason": "Planned placement; no source has been analyzed at this path yet.",
-        }
-    if target.path:
-        entry = ctx.coverage.for_path(target.path)
-        if entry is not None:
-            return {"mode": mode, **entry.to_json()}
-    entries = [
-        entry
-        for entry in ctx.coverage.entries
-        if target.feature is None or entry.feature == target.feature
-    ]
-    return {
-        "mode": mode,
-        "complete": ctx.coverage.complete
-        if target.feature is None
-        else all(
-            entry.status in ("governed", "facade", "excluded") for entry in entries
-        ),
-        "files": len(entries),
-    }
 
 
 def _workspace_sources(
@@ -417,19 +393,18 @@ def _workspace_sources(
     return WorkspacePolicy(member, architecture, tuple(sources))
 
 
-def _covered_policy(info: ModuleInfo | None, coverage: dict[str, Any]) -> str:
-    if coverage.get("status") == "uncovered":
-        return "This file is outside the analyzed packages. Select its package and source root, then assign an architecture role before implementing here."
-    if coverage.get("status") == "excluded":
-        return "This file is explicitly outside the analyzed policy. Review its exclusion reason before using it for new production code."
-    if coverage.get("status") == "facade":
-        return "Package facade: keep implementation and assembly in classified modules. Named exports retain their providers' restrictions when transitive import checking is enabled."
-    if (
-        coverage.get("status") == "planned"
-        and coverage.get("policy_status") == "unclassified"
-    ):
-        return "This planned placement has no architecture role. Choose a declared layer or explicitly assign the intended package before implementing here."
-    return _boundary_policy(info)
+def _covered_policy(info: ModuleInfo | None, coverage: CoverageBrief) -> str:
+    match coverage.found:
+        case CoverageEntry(status="uncovered"):
+            return "This file is outside the analyzed packages. Select its package and source root, then assign an architecture role before implementing here."
+        case CoverageEntry(status="excluded"):
+            return "This file is explicitly outside the analyzed policy. Review its exclusion reason before using it for new production code."
+        case CoverageEntry(status="facade"):
+            return "Package facade: keep implementation and assembly in classified modules. Named exports retain their providers' restrictions when transitive import checking is enabled."
+        case PlannedPlacement(policy_status="unclassified"):
+            return "This planned placement has no architecture role. Choose a declared layer or explicitly assign the intended package before implementing here."
+        case _:
+            return _boundary_policy(info)
 
 
 def _violation_in(ctx: AnalysisContext, path: str | None, target: Target) -> bool:

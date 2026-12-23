@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 from copy import copy
+from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from smelt.config.source import SourceStore
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
     from pathlib import Path
 
     from smelt.config.models import SmeltConfig
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from .contracts import ContractIndex
     from .coverage import CoverageIndex
     from .files import FileIndex
-    from .python_version import PythonTargetIndex
+    from .python_version import PythonTargetResolver
     from .workspace_policy import WorkspaceIndex
 
 
@@ -31,6 +31,17 @@ class Index(StrEnum):
     SYNTAX = "syntax"
     TESTS = "test_syntax"
     WORKSPACE = "workspace"
+
+
+@dataclass(frozen=True, slots=True)
+class StartupLoad:
+    entry: str
+    extra: str
+    imports: tuple[str, ...]
+    modules: frozenset[str]
+
+    def reaches(self, module: str | None) -> bool:
+        return module is not None and module != self.entry and module in self.modules
 
 
 class AnalysisContext:
@@ -101,7 +112,7 @@ class AnalysisContext:
         raise AnalysisError(msg)
 
     @cached_property
-    def startup_loads(self) -> tuple[Mapping[str, Any], ...]:
+    def startup_loads(self) -> tuple[StartupLoad, ...]:
         return ()
 
     @cached_property
@@ -121,9 +132,9 @@ class AnalysisContext:
         return ContractIndex(self.files)
 
     @cached_property
-    def python_targets(self) -> PythonTargetIndex:
+    def resolve_python_target(self) -> PythonTargetResolver:
         from .python_version import (  # noqa: PLC0415 -- Only version checks need the packaging parser.
-            PythonTargetIndex,
+            PythonTargetResolver,
         )
 
-        return PythonTargetIndex(self.files, self.store)
+        return PythonTargetResolver(self.files, self.store)

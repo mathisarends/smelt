@@ -8,6 +8,7 @@ from smelt.config import load_config
 from smelt.engine.briefing import build_briefing
 from smelt.engine.briefing_text import render_briefing
 from smelt.engine.check import CheckOptions, CheckOutcome
+from smelt.engine.coverage_brief import PlannedPlacement
 from smelt.engine.targets import TargetError, resolve_target
 from tests.helpers import MEMBER_ARCHITECTURES, check, write_project
 
@@ -555,7 +556,7 @@ class TestResolveTarget:
             ctx, resolve_target(ctx, "src/client/api.py"), outcome.report
         )
 
-        assert briefing.coverage["status"] == "uncovered"
+        assert briefing.coverage.to_json()["status"] == "uncovered"
         assert "outside the analyzed packages" in briefing.boundary_policy
         assert "Select its package" in briefing.boundary_policy
 
@@ -570,8 +571,7 @@ class TestResolveTarget:
             outcome.report,
         )
 
-        assert briefing.coverage["status"] == "planned"
-        assert briefing.coverage["policy_status"] == "governed"
+        assert briefing.coverage.found == PlannedPlacement("governed")
         assert briefing.target.planned
 
     def test_feature_name(self, outcome: CheckOutcome) -> None:
@@ -608,7 +608,7 @@ class TestResolveTarget:
         briefing = build_briefing(ctx, target, outcome.report)
 
         assert briefing.target.feature is None
-        assert briefing.coverage["policy_status"] == "unclassified"
+        assert briefing.coverage.found == PlannedPlacement("unclassified")
         assert briefing.to_json()["feature_planned"] is False
 
     def test_planned_feature_uses_the_member_pattern(self, tmp_path: Path) -> None:

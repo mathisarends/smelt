@@ -7,6 +7,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt context --format json` gives every rule that a declared policy enables a
+  `reason`, which is `null` when the policy names none. Rules enabled by a
+  feature such as `architecture.layers` left the key out.
+
 ## [0.34.0] - 2026-12-23
 
 See the [upgrade guide](docs/upgrading.md#upgrade-from-033-to-034). Entries

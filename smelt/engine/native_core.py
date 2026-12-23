@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Any
 from pydantic import ConfigDict, TypeAdapter
 
 from smelt.analysis import native
-from smelt.analysis.context import AnalysisContext
-from smelt.analysis.contracts import ResolvedContract, describe_contract
+from smelt.analysis.context import AnalysisContext, StartupLoad
+from smelt.analysis.contracts import ContractBrief, ResolvedContract
 from smelt.analysis.coverage import CoverageIndex
 from smelt.analysis.errors import AnalysisError
 from smelt.analysis.files import FileIndex
@@ -37,7 +37,7 @@ class NativeAnalysis:
     digests: Mapping[str, str]
     files: Mapping[str, Any]
     ownership_issues: tuple[ConfigIssue, ...]
-    startup_loads: tuple[Mapping[str, Any], ...]
+    startup_loads: tuple[StartupLoad, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,17 +108,25 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     if "error" in data:
         raise AnalysisError(data["error"])
     facts = data["coverage"]
-    startup_loads = tuple(facts.pop("startup_loads", []))
+    startup_loads = tuple(
+        StartupLoad(
+            load["entry"],
+            load["extra"],
+            tuple(load["imports"]),
+            frozenset(load["modules"]),
+        )
+        for load in facts.pop("startup_loads", ())
+    )
     facts["contracts"] = [
-        describe_contract(
+        ContractBrief(
             ResolvedContract(
                 entry["name"],
                 entry["package"],
                 loaded.config.structure.contracts[entry["name"]],
             ),
-            missing=entry["missing"],
-            missing_public=entry["missing_public"],
-        )
+            missing=tuple(entry["missing"]),
+            missing_public=tuple(entry["missing_public"]),
+        ).to_json()
         for entry in facts["contracts"]
     ]
     analysis = Analysis(

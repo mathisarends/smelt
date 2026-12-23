@@ -19,6 +19,9 @@ class PythonVersion(NamedTuple):
     major: int
     minor: int
 
+    def __str__(self) -> str:
+        return f"{self.major}.{self.minor}"
+
 
 @dataclass(frozen=True, slots=True)
 class PythonTarget:
@@ -29,20 +32,20 @@ class PythonTarget:
 
     def to_json(self) -> dict[str, Any]:
         return {
-            "minimum": ".".join(map(str, self.minimum)) if self.minimum else None,
+            "minimum": str(self.minimum) if self.minimum else None,
             "source": self.source,
             "requires_python": self.requires_python,
             "uncertainty": self.uncertainty,
         }
 
 
-class PythonTargetIndex:
+class PythonTargetResolver:
     def __init__(self, files: FileIndex, store: SourceStore) -> None:
         self.files = files
         self._store = store
         self._cache: dict[Path, PythonTarget] = {}
 
-    def for_path(self, path: Path | None = None) -> PythonTarget:
+    def __call__(self, path: Path | None = None) -> PythonTarget:
         override = self.files.config.project.python_version
         if override is not None:
             major, minor = override.split(".")
@@ -91,21 +94,6 @@ class PythonTargetIndex:
         for current in visited:
             self._cache[current] = result
         return result
-
-    def describe(self) -> list[dict[str, Any]]:
-        targets = {
-            self.for_path(source.absolute) for source in self.files.sources.values()
-        }
-        return [
-            target.to_json()
-            for target in sorted(
-                targets,
-                key=lambda item: (
-                    item.source or "",
-                    item.minimum or PythonVersion(0, 0),
-                ),
-            )
-        ]
 
     def _read(self, path: Path) -> PythonTarget | None:
         source = self.files.relative(path)

@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING, Any
 from smelt.config.patterns import module_matches
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Sequence
 
-    from smelt.analysis.context import AnalysisContext
+    from smelt.analysis.context import AnalysisContext, StartupLoad
     from smelt.config.architecture import ArchitectureConfig
 
 
@@ -21,7 +21,7 @@ class ImportPolicies:
     _symbols: tuple[_SymbolAccess, ...] = ()
     _importers: tuple[_Importers, ...] = ()
     _module: str | None = None
-    _startup: tuple[_Startup, ...] = ()
+    _startup: tuple[StartupLoad, ...] = ()
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -143,7 +143,7 @@ def import_policies(
     root: ArchitectureConfig,
     *,
     source: Callable[[str], str],
-    startup_loads: Sequence[Mapping[str, Any]] = (),
+    startup_loads: Sequence[StartupLoad] = (),
 ) -> ImportPolicies:
     return ImportPolicies(
         tuple(
@@ -165,11 +165,7 @@ def import_policies(
             for name, policy in root.importers.items()
         ),
         module,
-        tuple(
-            _Startup(load["entry"], load["extra"], tuple(load["imports"]))
-            for load in startup_loads
-            if _loads_at_startup(load, module)
-        ),
+        tuple(load for load in startup_loads if load.reaches(module)),
     )
 
 
@@ -196,13 +192,6 @@ class _SymbolAccess:
     allowed: tuple[str, ...]
     key: str
     source: str
-
-
-@dataclass(frozen=True, slots=True)
-class _Startup:
-    entry: str
-    extra: str
-    imports: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,10 +224,6 @@ def _symbol_access(
                     )
                 )
     return tuple(access)
-
-
-def _loads_at_startup(load: Mapping[str, Any], module: str | None) -> bool:
-    return module is not None and module != load["entry"] and module in load["modules"]
 
 
 def _plural(count: int, noun: str) -> str:

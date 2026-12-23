@@ -138,7 +138,7 @@ def _run_check(
         )
     if "coverage" not in ctx.__dict__:
         ctx.coverage = CoverageIndex.from_report(analyzed.coverage)
-    ctx.startup_loads = tuple(result.startup_loads)
+    ctx.startup_loads = result.startup_loads
     if result.ownership_issues:
         raise ConfigError(result.ownership_issues, loaded.path.name)
     if issues := missing_paths(ctx):
