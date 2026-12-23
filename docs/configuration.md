@@ -356,13 +356,23 @@ rules:
 | --- | --- |
 | `default` | it is on in every project |
 | `policy` | the named option declares the policy it checks |
-| `base` | a file listed in `extends` sets its severity |
-| `project` | the project's own `smelt.yml` sets its severity |
+| `base` | a file listed in `extends` sets its entry |
+| `project` | the project's own `smelt.yml` sets or changes its entry |
 
-An entry that only repeats the severity it inherits does not change the output.
-Compare the output before and after removing entries to confirm that a shorter
+The source is the last file that changes the entry: its severity, a parameter or
+the reason. If a base sets `tests/inline-cleanup: error` and the project adds
+`repeated_cleanup: {min_tests: 2}`, the source is `project`, although the severity
+comes from the base. Removing the project entry would drop the parameter. A plain
+severity drops the inherited parameters, so it is a change as well.
+
+An entry that only repeats what it inherits does not change the output. Compare the output before and after removing entries to confirm that a shorter
 file is equivalent. Rules that run only in a package or workspace member are not
 listed; `smelt rules --all` shows them as `scoped`.
+
+`smelt config show` does not compare the configuration with the project's
+code, so it also prints a policy whose `overrides` pattern matches no package.
+`smelt check` and `smelt context` reject such a pattern. Run `smelt check` after
+changing the policy, even if the resolved output is the same.
 
 A list replaces the inherited one, so a project that wants to add an entry can
 drop others by accident. The first lines name every inherited entry that is
@@ -381,7 +391,11 @@ first, then the root and member files), `origins` (explicit YAML key locations
 and their declaring files), `rule_selectors` (matches for broad selectors) and
 `rule_sources`: the `source` of each listed rule and, except for defaults, the
 deciding `key` and `file`. A workspace adds `workspace_members` containing the
-settings from each member file. `dropped_entries` lists the `key` and `file` of
+settings from each member file. For a rule entry,
+`origins` and `rule_sources` name the same file; `origins` omits an entry that
+only repeats a default or a declared policy. A key below an entry, such as
+`rules.tests/inline-cleanup.repeated_cleanup`, names the last file that sets that
+key. `dropped_entries` lists the `key` and `file` of
 each such list with the missing `entries` and their `base`. Defaults and
 discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
@@ -687,7 +701,9 @@ Choose the narrowest mechanism that states why the code differs:
 `ignore` and `overrides` are separate on purpose. `ignore` hides
 findings and always needs a reason. `overrides` changes the policy that
 applies to a package and can also enable a rule there. Use `ignore` for test
-files; package overrides cover only production modules.
+files; package overrides cover only production modules. An override needs a
+package: a `match` that names a single module is an error. To turn a rule off in
+one module, use `ignore` with `modules` or `paths`.
 
 Findings an `ignore` entry hides are counted, apart from inline exceptions. The
 summary reads `11 ignored by policy` next to `4 suppressed`, and JSON reports

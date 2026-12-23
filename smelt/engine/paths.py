@@ -86,15 +86,7 @@ def missing_paths(ctx: AnalysisContext) -> list[ConfigIssue]:
         issues.extend(_unknown_allowed_features(view, location))
     issues.extend(_unmatched_member_globs(ctx))
     issues.extend(_conflicting_package_policies(ctx))
-    matched_contracts = {contract.name for contract in ctx.contracts.resolved}
-    issues.extend(
-        ConfigIssue(
-            f"{'overrides' if contract.configured() or contract.rules else 'architecture.packages'}.{name}.match",
-            f'"{contract.match}" matches no analyzed package',
-        )
-        for name, contract in ctx.config.structure.contracts.items()
-        if name not in matched_contracts
-    )
+    issues.extend(_unmatched_contracts(ctx))
     return issues
 
 
@@ -246,4 +238,27 @@ def _missing_modules(ctx: AnalysisContext, location: str) -> list[ConfigIssue]:
                     f'"{pattern}" matches no module',
                 )
             )
+    return issues
+
+
+_MODULE_OVERRIDE_HELP = (
+    ", and overrides apply to packages; to turn a rule off in one module, "
+    "use an ignore entry with modules or paths and a reason"
+)
+
+
+def _unmatched_contracts(ctx: AnalysisContext) -> list[ConfigIssue]:
+    matched = {contract.name for contract in ctx.contracts.resolved}
+    issues: list[ConfigIssue] = []
+    for name, contract in ctx.config.structure.contracts.items():
+        if name in matched:
+            continue
+        override = contract.configured() or bool(contract.rules)
+        section = "overrides" if override else "architecture.packages"
+        message = f'"{contract.match}" matches no analyzed package'
+        if any(module_matches(contract.match, module) for module in ctx.files.sources):
+            message = f'"{contract.match}" matches a module but no package'
+            if override:
+                message += _MODULE_OVERRIDE_HELP
+        issues.append(ConfigIssue(f"{section}.{name}.match", message))
     return issues
