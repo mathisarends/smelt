@@ -413,12 +413,235 @@ def _body(statement: str) -> str:
     return f"async def run(client, items, flag):\n    {statement}\n"
 
 
-def test_one_severity_applies_to_all_three_kinds(tmp_path: Path) -> None:
+CONDITIONAL_SOURCE = """\
+def to_order(draft: Draft, placed_at: datetime) -> Order:
+    return Order(
+        draft.customer_id,
+        placed_at=placed_at,
+        shipping_address=draft.shipping_address
+        if draft.delivery == "home_delivery"
+        else None,
+    )
+"""
+CONDITIONAL = "items[0]\n        if flag\n        else None"
+
+
+def test_multiline_conditional_argument_is_reported_without_rewriting(
+    tmp_path: Path,
+) -> None:
+    root = _project(tmp_path, CONDITIONAL_SOURCE)
+    [finding] = violations(root, SELECT)
+    assert (finding.code, finding.path, finding.severity) == (
+        "complexity/inline-call-argument",
+        "app/mapping.py",
+        Severity.HINT,
+    )
+    assert (finding.line, finding.column, finding.end_line, finding.end_column) == (
+        5,
+        26,
+        7,
+        18,
+    )
+    assert finding.message == "Name the conditional value before passing it to Order()"
+    assert finding.expected == {
+        "kind": "conditional",
+        "call": "Order",
+        "argument": "shipping_address",
+        "lines": 3,
+        "suggested_variable": "shipping_address",
+        "automatic_rewrite": False,
+    }
+    assert finding.hint == (
+        "Assign the conditional expression to `shipping_address` before the call "
+        "and pass `shipping_address=shipping_address`; preserve evaluation order."
+    )
+    assert finding.fix is None
+    assert (root / "app/mapping.py").read_text() == CONDITIONAL_SOURCE
+
+
+@pytest.mark.parametrize(
+    ("statement", "call", "argument", "lines"),
+    [
+        pytest.param(
+            f"consume(\n        {CONDITIONAL},\n    )",
+            "consume",
+            None,
+            3,
+            id="positional",
+        ),
+        pytest.param(
+            f"client.send(\n        1,\n        value={CONDITIONAL},\n    )",
+            "client.send",
+            "value",
+            3,
+            id="keyword-after-positional",
+        ),
+        pytest.param(
+            "consume(\n        value=items[0] if flag\n        else None,\n    )",
+            "consume",
+            "value",
+            2,
+            id="two-lines",
+        ),
+        pytest.param(
+            f"consume(\n        value=(\n        {CONDITIONAL}\n        ),\n    )",
+            "consume",
+            "value",
+            3,
+            id="parenthesized",
+        ),
+        pytest.param(
+            f"outer(inner(\n        value={CONDITIONAL},\n    ))",
+            "inner",
+            "value",
+            3,
+            id="nested-call",
+        ),
+        pytest.param(
+            f"if flag:\n        consume(\n        {CONDITIONAL},\n        )",
+            "consume",
+            None,
+            3,
+            id="guarded-body",
+        ),
+    ],
+)
+def test_multiline_conditional_direct_arguments_are_reported(
+    tmp_path: Path,
+    statement: str,
+    call: str,
+    *,
+    argument: str | None,
+    lines: int,
+) -> None:
+    [finding] = violations(_project(tmp_path, _body(statement)), SELECT)
+    assert finding.expected is not None
+    assert finding.expected["kind"] == "conditional"
+    assert finding.expected["call"] == call
+    assert finding.expected["argument"] == argument
+    assert finding.expected["suggested_variable"] == argument
+    assert finding.expected["lines"] == lines
+
+
+def test_positional_conditional_argument_asks_for_a_named_variable(
+    tmp_path: Path,
+) -> None:
+    source = _body(f"consume(\n        {CONDITIONAL},\n    )")
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.hint == (
+        "Assign the conditional expression to a named local variable before the "
+        "call and pass that variable; preserve evaluation order."
+    )
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        pytest.param("consume(value=items[0] if flag else None)", id="one-line"),
+        pytest.param(
+            "consume(\n        client,\n        value=items[0] if flag else None,\n    )",
+            id="one-line-in-a-multiline-call",
+        ),
+        pytest.param(
+            "consume(\n        value=(\n            items[0] if flag else None\n        ),\n    )",
+            id="one-line-in-multiline-parentheses",
+        ),
+        pytest.param(
+            f"value = (\n        {CONDITIONAL}\n    )\n    consume(value=value)",
+            id="bound-to-a-name-first",
+        ),
+        pytest.param(
+            f"return (\n        {CONDITIONAL}\n    )",
+            id="returned",
+        ),
+        pytest.param(
+            f"consume(\n        *(\n        {CONDITIONAL}\n        ),\n    )",
+            id="starred",
+        ),
+        pytest.param(
+            f"consume(\n        **(\n        {CONDITIONAL}\n        ),\n    )",
+            id="keyword-unpacking",
+        ),
+        pytest.param(
+            f"consume([\n        {CONDITIONAL},\n    ])",
+            id="nested-in-a-list-argument",
+        ),
+        pytest.param(
+            f"consume(\n        1 + (\n        {CONDITIONAL}\n        ),\n    )",
+            id="nested-in-an-operation",
+        ),
+    ],
+)
+def test_one_line_named_or_nested_conditionals_are_not_reported(
+    tmp_path: Path, statement: str
+) -> None:
+    assert violations(_project(tmp_path, _body(statement)), SELECT) == []
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        pytest.param(
+            f"handler = lambda: consume(\n        {CONDITIONAL},\n    )", id="lambda"
+        ),
+        pytest.param(
+            f"values = [\n        consume(\n        {CONDITIONAL},\n        )\n"
+            "        for item in items\n    ]",
+            id="comprehension",
+        ),
+        pytest.param(
+            f"value = consume(\n        {CONDITIONAL},\n    ) if client else None",
+            id="conditional-expression",
+        ),
+        pytest.param(
+            f"value = flag and consume(\n        {CONDITIONAL},\n    )",
+            id="boolean-operator",
+        ),
+        pytest.param(
+            f"while consume(\n        {CONDITIONAL},\n    ): pass",
+            id="while-condition",
+        ),
+        pytest.param(
+            f"value = 0 < limit < consume(\n        {CONDITIONAL},\n    )",
+            id="chained-comparison",
+        ),
+        pytest.param(
+            f"assert flag, consume(\n        {CONDITIONAL},\n    )",
+            id="assert-message",
+        ),
+    ],
+)
+def test_multiline_conditional_arguments_in_skipped_contexts_are_not_reported(
+    tmp_path: Path, statement: str
+) -> None:
+    assert violations(_project(tmp_path, _body(statement)), SELECT) == []
+
+
+def test_multiline_conditional_arguments_in_tests_are_not_checked(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "",
+            "tests/test_mapping.py": CONDITIONAL_SOURCE,
+        },
+    )
+    assert violations(root, SELECT) == []
+
+
+def test_one_severity_applies_to_all_kinds(tmp_path: Path) -> None:
     source = (
-        "async def run(client, items):\n"
+        "async def run(client, items, flag):\n"
         "    consume(a=await client.fetch())\n"
         "    consume(b=[x for x in items])\n"
         "    consume(c=sum(x for x in items))\n"
+        "    consume(\n"
+        "        d=items[0]\n"
+        "        if flag\n"
+        "        else None,\n"
+        "    )\n"
     )
     root = _project(tmp_path, source)
     assert violations(root) == []
@@ -431,6 +654,7 @@ def test_one_severity_applies_to_all_three_kinds(tmp_path: Path) -> None:
         ("await", Severity.WARNING),
         ("comprehension", Severity.WARNING),
         ("aggregate", Severity.WARNING),
+        ("conditional", Severity.WARNING),
     ]
 
 

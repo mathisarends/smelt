@@ -100,9 +100,8 @@ def is_governed(info: ModuleInfo | None, *, layers_declared: bool = True) -> boo
     if info is None:
         return False
     governed_by_feature = info.feature is not None and not layers_declared
+    if info.layer or governed_by_feature:
+        return True
     return bool(
-        info.layer
-        or governed_by_feature
-        or info.wiring
-        or info.kind in (ModuleKind.SHARED, ModuleKind.COMPOSITION_ROOT)
+        info.wiring or info.kind in (ModuleKind.SHARED, ModuleKind.COMPOSITION_ROOT)
     )

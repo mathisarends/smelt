@@ -89,12 +89,8 @@ def validate_semantics(config: SmeltConfig) -> SemanticIssues:
     validator.run()
     validator.contracts()
     errors, warnings = validator.errors, validator.warnings
-    if (
-        scopes
-        and not scopes[0].packages
-        and config.architecture.has_layout
-        and not errors
-    ):
+    root_without_packages = bool(scopes) and not scopes[0].packages
+    if root_without_packages and config.architecture.has_layout and not errors:
         errors.append(
             ConfigIssue(
                 "architecture",

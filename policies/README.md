@@ -154,6 +154,7 @@ Project settings take precedence over the base. Mappings such as
 | No postponed annotations | `style: {future_annotations: forbid}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {max: 350}}` |
+| Conditions with up to five terms | `rules: {complexity/excess-boolean-terms: {max: 5}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
 The rows for postponed annotations and type dispatch replace the policy that a base rule checks, so
@@ -179,6 +180,28 @@ repeat the root. It leaves out `project`, because roots and packages describe th
 repository, and `rules` inside `overrides`, because their inherited value depends
 on the module.
 
+### Conditions
+
+The shared policy allows three terms in a condition. The default of
+`complexity/excess-boolean-terms` is five. Each operand of `and` and `or`
+counts once, and so does a call or a comparison.
+
+```python
+# Four terms
+if depth == 0 or path is None or path.name != "__init__.py" or module in seen:
+    return False
+
+# Three terms
+is_package = path is not None and path.name == "__init__.py"
+if depth == 0 or not is_package or module in seen:
+    return False
+```
+
+Name the terms that answer one question, or return early for a separate case.
+A name is computed before the condition. Where a term has a side effect or
+relies on an earlier term, use an early return or a function instead. Do not
+split into names that only repeat the expression.
+
 ### Pytest cases
 
 The shared policy reports four test conventions as errors.
@@ -201,6 +224,9 @@ The shared policy reports four test conventions as errors.
 | License headers, shebang and encoding lines | Every other `#` comment, also in interfaces |
 | Tool directives such as `# type: ignore[...]`, suppressions with their reason | Links and issue references |
 | Docstrings of Protocols, abstract classes and their abstract methods | Every other docstring, module docstrings included |
+
+No rule requires a docstring. Write one on an interface only for what the
+signature cannot say, such as errors, the meaning of `None`, ordering or units.
 
 For Pydantic inputs, put editor help in `Field(description=...)`. Use
 `ConfigDict(json_schema_extra={"description": ...})` for a description of

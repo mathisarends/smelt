@@ -27,7 +27,7 @@ from .architecture import (
     PackageTarget,
 )
 from .input_model import FrozenInputModel
-from .patterns import DOTTED_NAME, check_dotted, document_glob
+from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
 
 type ConfigVersion = Literal[3, 4]
 type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
@@ -137,6 +137,7 @@ LIMIT_RULES = {
     "max_positional_parameters": "complexity/excess-positional-parameters",
     "max_boolean_terms": "complexity/excess-boolean-terms",
     "max_boolean_nesting": "complexity/excess-boolean-nesting",
+    "max_branch_statements": "complexity/excess-branch-statements",
     "max_comprehension_loops": "complexity/excess-comprehension-steps",
     "max_constructor_decisions": "complexity/excess-constructor-decisions",
     "max_private_definitions": "complexity/excess-private-definitions",
@@ -412,7 +413,11 @@ class PackagePolicy(FrozenInputModel):
     )
     discriminator_name: str | None = Field(
         default=None,
-        description="Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+        description="Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
+    )
+    discriminator_position: Literal["first", "last"] | None = Field(
+        default=None,
+        description="Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
     )
     module_logger_name: str | None = Field(
         default=None,
@@ -424,7 +429,7 @@ class PackagePolicy(FrozenInputModel):
     )
     docstrings: Literal["allow", "interfaces", "forbid"] | None = Field(
         default=None,
-        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too and conflicts with layout/missing-interface-docstring; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
+        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
     )
     docstring_readers: tuple[str, ...] | None = Field(
         default=None,
@@ -584,6 +589,7 @@ class RuleLimits(FrozenInputModel):
     max_positional_parameters: int | None = None
     max_boolean_terms: int | None = None
     max_boolean_nesting: int | None = None
+    max_branch_statements: int | None = None
     max_comprehension_loops: int | None = None
     max_constructor_decisions: int | None = None
     max_constructor_parameters: int | None = None
@@ -615,6 +621,7 @@ class PolicyDefaults:
     max_positional_parameters: int = 5
     max_boolean_terms: int = 5
     max_boolean_nesting: int = 1
+    max_branch_statements: int = 10
     max_comprehension_loops: int = 1
     max_constructor_decisions: int = 2
     max_constructor_parameters: int = 8
@@ -875,12 +882,7 @@ class TestsConfig(FrozenInputModel):
         result: list[str] = []
         for value in values:
             pattern = value.strip().replace("\\", "/")
-            if (
-                not pattern
-                or pattern.startswith("/")
-                or re.match(r"^[A-Za-z]:", pattern)
-                or ".." in pattern.split("/")
-            ):
+            if not pattern or escapes_root(pattern):
                 raise ValueError(
                     "test quality globs must be nonempty project-relative paths without '..'"
                 )
@@ -1029,13 +1031,7 @@ class MemberConfig(FrozenInputModel):
         if value is None:
             return None
         path = value.strip().replace("\\", "/")
-        if (
-            not path
-            or path.startswith("/")
-            or re.match(r"^[A-Za-z]:", path)
-            or ".." in path.split("/")
-            or path == "."
-        ):
+        if not path or escapes_root(path) or path == ".":
             raise ValueError("debt must name a member-relative file without '..'")
         return posixpath.normpath(path)
 

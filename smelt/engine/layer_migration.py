@@ -29,11 +29,8 @@ class MigrateLayerModules:
         raw = effective.get("architecture")
         previous = self._inherited
         self._inherited = _legacy_layer_modules(raw, final=final)
-        if (
-            not previous
-            and not self._inherited
-            and (not isinstance(raw, dict) or "modules" not in raw)
-        ):
+        declares_modules = isinstance(raw, dict) and "modules" in raw
+        if not previous and not self._inherited and not declares_modules:
             return Migration(text, ())
 
         yaml, root = load_policy(text)

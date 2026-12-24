@@ -53,7 +53,7 @@ class TestContext:
         code, out, err = run_cli(capsys, "context", paths[0])
         assert (code, err) == (0, "")
         assert "Write no comments" in out
-        assert "Write docstrings only on Protocols" in out
+        assert "Only a Protocol, its members" in out
         assert "Give every noqa" in out
 
         code, out, err = run_cli(

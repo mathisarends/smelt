@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 
 CONFIG_FILENAME = "smelt.yml"
 CONFIG_FILENAMES = (CONFIG_FILENAME, "smelt.yaml")
+_SKIPPED_DIRECTORIES = frozenset(
+    {"venv", "env", "node_modules", "build", "dist", "__pycache__"}
+)
 
 
 def discover_config(start: Path, *, store: SourceStore | None = None) -> Path | None:
@@ -128,13 +131,11 @@ def declares_workspace(raw: dict[str, Any]) -> bool:
 
 def _workspace_config_paths(root: Path, store: SourceStore) -> Iterator[Path]:
     inventory = store.yaml_inventory(root)
-    skip = {"venv", "env", "node_modules", "build", "dist", "__pycache__"}
     if inventory is not None:
         for relative in inventory:
             candidate = root / relative
             if candidate.name in CONFIG_FILENAMES and not any(
-                part.startswith(".") or part in skip
-                for part in relative.split("/")[:-1]
+                map(_is_skipped, relative.split("/")[:-1])
             ):
                 yield candidate
         return
@@ -145,9 +146,12 @@ def _workspace_config_paths(root: Path, store: SourceStore) -> Iterator[Path]:
             if entry.name in CONFIG_FILENAMES and store.is_file(entry):
                 yield entry
             elif (
-                not entry.name.startswith(".")
-                and entry.name not in skip
+                not _is_skipped(entry.name)
                 and store.is_dir(entry)
                 and store.resolve(entry) == entry
             ):
                 pending.append(entry)
+
+
+def _is_skipped(directory: str) -> bool:
+    return directory.startswith(".") or directory in _SKIPPED_DIRECTORIES

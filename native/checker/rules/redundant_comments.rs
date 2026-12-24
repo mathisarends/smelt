@@ -1,11 +1,10 @@
 //! layout/redundant-comment: `layout/redundant-comment`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::dotted_name;
 use crate::checker::analysis::comments::Comments;
 use crate::checker::violation::Violation;
 use regex::Regex;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, Stmt, StmtClassDef};
+use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::{Ranged, TextSize};
 use serde_json::json;
 use std::collections::{BTreeSet, HashSet};
@@ -38,10 +37,7 @@ const HINT: &str =
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let comments = Comments::scan(input.parsed);
-    let mut collector = Documented {
-        found: Vec::new(),
-        interface: false,
-    };
+    let mut collector = Documented { found: Vec::new() };
     collector.visit_body(&input.parsed.module().body);
     let mut found = Vec::new();
     let module_name = input
@@ -61,10 +57,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     }
     for item in collector.found {
         if let Some(docstring) = docstring(item.body) {
-            let rule = item
-                .interface
-                .then_some("layout/missing-interface-docstring");
-            found.extend(restating_docstring(input, docstring, item.name, rule));
+            found.extend(restating_docstring(input, docstring, item.name, None));
         }
         let line = input.place(item.start).0;
         let mut block = comments.block_above(line);
@@ -215,43 +208,30 @@ struct Item<'a> {
     name: &'a str,
     start: TextSize,
     body: &'a [Stmt],
-    interface: bool,
 }
 
 struct Documented<'a> {
     found: Vec<Item<'a>>,
-    /// Whether the enclosing class is a `Protocol`.
-    interface: bool,
 }
 
 impl<'a> Visitor<'a> for Documented<'a> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
             Stmt::FunctionDef(node) => {
-                let abstract_ = node.decorator_list.iter().any(|decorator| {
-                    dotted_name(&decorator.expression)
-                        .is_some_and(|name| name.rsplit('.').next() == Some("abstractmethod"))
-                });
                 self.found.push(Item {
                     name: node.name.as_str(),
                     start: statement.start(),
                     body: &node.body,
-                    interface: self.interface || abstract_,
                 });
-                let interface = std::mem::replace(&mut self.interface, false);
                 self.visit_body(&node.body);
-                self.interface = interface;
             }
             Stmt::ClassDef(node) => {
                 self.found.push(Item {
                     name: node.name.as_str(),
                     start: statement.start(),
                     body: &node.body,
-                    interface: false,
                 });
-                let interface = std::mem::replace(&mut self.interface, is_protocol(node));
                 self.visit_body(&node.body);
-                self.interface = interface;
             }
             Stmt::Assign(node) => {
                 if let [Expr::Name(target)] = node.targets.as_slice() {
@@ -259,7 +239,6 @@ impl<'a> Visitor<'a> for Documented<'a> {
                         name: target.id.as_str(),
                         start: statement.start(),
                         body: &[],
-                        interface: false,
                     });
                 }
             }
@@ -269,7 +248,6 @@ impl<'a> Visitor<'a> for Documented<'a> {
                         name: target.id.as_str(),
                         start: statement.start(),
                         body: &[],
-                        interface: false,
                     });
                 }
             }
@@ -278,14 +256,4 @@ impl<'a> Visitor<'a> for Documented<'a> {
     }
 
     fn visit_expr(&mut self, _expression: &'a Expr) {}
-}
-
-fn is_protocol(node: &StmtClassDef) -> bool {
-    node.bases().iter().any(|base| {
-        let target = match base {
-            Expr::Subscript(item) => item.value.as_ref(),
-            other => other,
-        };
-        dotted_name(target).is_some_and(|name| name.rsplit('.').next() == Some("Protocol"))
-    })
 }

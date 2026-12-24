@@ -6,6 +6,7 @@ import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.config.models import RuleOverride
+from smelt.engine.check import CheckOptions
 from tests.helpers import check, write_project
 
 _SMELT_POLICY = (Path(__file__).parents[2] / "smelt/policy/base.yml").read_text(
@@ -270,6 +271,36 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
         ("tests/parameter-dependent-branch", "error"),
         ("tests/bundled-exception-cases", "error"),
     ]
+
+
+def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.base.yml": _SMELT_POLICY,
+            "smelt.yml": """\
+                version: 4
+                extends: smelt.base.yml
+                project: {root_packages: [app]}
+                architecture: {shared: [app]}
+                """,
+            "app/__init__.py": """\
+                def may_enter(door, visitor):
+                    if door.open and visitor.invited and not visitor.banned:
+                        return True
+                    if door.open and visitor.invited and visitor.sober and door.quiet:
+                        return True
+                    return False
+                """,
+        },
+    )
+
+    terms = CheckOptions(select=("complexity/excess-boolean-terms",))
+    [finding] = check(tmp_path, terms).report.violations
+
+    assert (finding.severity.value, finding.line) == ("error", 4)
+    assert finding.expected is not None
+    assert finding.expected["max_boolean_terms"] == 3
 
 
 def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(

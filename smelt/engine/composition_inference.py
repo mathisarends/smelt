@@ -78,12 +78,8 @@ class PackageSymbols:
             if _within_any(module, targets):
                 return True
             path = self.module_file(module)
-            if (
-                depth == 0
-                or path is None
-                or path.name != "__init__.py"
-                or module in seen
-            ):
+            is_package = path is not None and path.name == "__init__.py"
+            if depth == 0 or not is_package or module in seen:
                 return False
             seen.add(module)
             return any(
@@ -223,9 +219,11 @@ def infer_candidates(
     for root, parents in traces.items():
         for node in parents:
             package = ".".join(node[0].split(".")[:2])
+            sibling_of_root = (
+                package.count(".") == 1 and package.split(".")[0] == root.split(".")[0]
+            )
             if (
-                package.count(".") != 1
-                or package.split(".")[0] != root.split(".")[0]
+                not sibling_of_root
                 or _within_any(package, classified)
                 or package in found
             ):

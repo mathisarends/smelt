@@ -160,6 +160,29 @@ overrides:
     assert "1 switch" in other["complexity/excess-boolean-nesting"]
 
 
+def test_branch_guide_uses_the_matching_package_limit(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  complexity/excess-branch-statements: hint
+overrides:
+  - match: app.domain
+    rules:
+      complexity/excess-branch-statements: {max: 1}
+""",
+            **SOURCES,
+        },
+    )
+    local = _instructions(guide(root, "app/domain/order.py"))
+    assert "at most 1 statement;" in local["complexity/excess-branch-statements"]
+    other = _instructions(guide(root, "app/application/service.py"))
+    assert "at most 10 statements;" in other["complexity/excess-branch-statements"]
+
+
 def test_package_override_changes_the_instruction_for_its_modules(
     project: Path,
 ) -> None:
@@ -171,6 +194,32 @@ def test_package_override_changes_the_instruction_for_its_modules(
     assert (
         instructions["architecture/forbidden-layer-dependency"]
         == "From layer domain, import no other layer"
+    )
+
+
+def test_discriminator_guides_name_the_values_of_the_package(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type, discriminator_position: first}\noverrides:\n  domain:\n    match: app.domain\n    style: {discriminator_name: kind, discriminator_position: last}\n",
+            **SOURCES,
+        },
+    )
+
+    domain = _instructions(guide(root, "app/domain/order.py"))
+    other = _instructions(guide(root, "app/application/planned.py"))
+
+    assert domain["modeling/discriminator-name-convention"] == (
+        'Name the discriminator field of every union member kind, such as kind: Literal["started"]'
+    )
+    assert domain["modeling/misplaced-discriminator"] == (
+        "Declare the discriminator of a union member as the last of its fields"
+    )
+    assert other["modeling/discriminator-name-convention"] == (
+        'Name the discriminator field of every union member type, such as type: Literal["started"]'
+    )
+    assert other["modeling/misplaced-discriminator"] == (
+        "Declare the discriminator of a union member as the first of its fields"
     )
 
 

@@ -74,12 +74,9 @@ def _totals(report: Report, style: TextStyle) -> list[str]:
     if report.in_debt:
         totals.append(f"{report.in_debt} in debt")
     totals.append(plural(report.modules, "module"))
-    if (
-        style.compact
-        and report.coverage
-        and report.coverage.complete
-        and report.coverage.strict
-    ):
+    coverage = report.coverage
+    strict_coverage_complete = coverage and coverage.complete and coverage.strict
+    if style.compact and strict_coverage_complete:
         totals.append("strict coverage complete")
     scope = " in workspace" if report.workspace_totals else ""
     return [f"{total}{scope}" for total in totals]

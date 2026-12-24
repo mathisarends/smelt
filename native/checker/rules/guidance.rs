@@ -2,8 +2,8 @@
 //! names the limits, layers and conventions configured there.
 use super::structure::naming;
 use super::{
-    boolean_conditions, comprehensions, constructors, dependencies::fanout, dict_returns,
-    enum_styles, headers, private_definitions, reexport_convention,
+    boolean_conditions, branch_statements, comprehensions, constructors, dependencies::fanout,
+    dict_returns, enum_styles, headers, private_definitions, reexport_convention,
 };
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::ordering::OrderingConfig;
@@ -66,13 +66,14 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 36] = [
+const VARYING: [(&str, Guidance); 39] = [
     ("api/reexport-convention", reexports),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
     ("architecture/unknown-layer", declared_layers),
     ("complexity/excess-boolean-nesting", boolean_nesting),
     ("complexity/excess-boolean-terms", boolean_terms),
+    ("complexity/excess-branch-statements", branch_statements),
     ("complexity/excess-comprehension-steps", comprehension_steps),
     (
         "complexity/excess-constructor-decisions",
@@ -99,7 +100,9 @@ const VARYING: [(&str, Guidance); 36] = [
     ("layout/module-name-convention", module_names),
     ("layout/workspace-layout-convention", workspace_layout),
     ("modeling/anonymous-dict-return", dict_returns),
+    ("modeling/discriminator-name-convention", discriminator_name),
     ("modeling/forbidden-class-affix", class_affixes),
+    ("modeling/misplaced-discriminator", discriminator_position),
     ("modeling/missing-dataclass-option", dataclass_options),
     ("modeling/prefer-domain-exception", domain_exceptions),
     ("modeling/prefer-project-base-class", project_bases),
@@ -195,6 +198,15 @@ fn boolean_terms(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     Some(format!(
         "Use at most {} per condition and name separate decisions",
         counted(limit, "term")
+    ))
+}
+
+fn branch_statements(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let limit = site.limit("max_branch_statements", branch_statements::DEFAULT_LIMIT);
+    Some(format!(
+        "Keep each if, elif, else and case branch in a function to at most {}; \
+         move a longer branch into a named function or exit early",
+        counted(limit, "statement")
     ))
 }
 
@@ -308,8 +320,9 @@ fn docstrings(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let instruction = match site.mode("docstrings")? {
         "forbid" => "Write no class or function docstrings; say it in names, types and tests",
         "interfaces" => {
-            "Write docstrings only on Protocols with their members and on abstract classes \
-             with their abstract methods; say the rest in names, types and tests"
+            "Write no docstrings; say it in names, types and tests. Only a Protocol, its \
+             members, an abstract class and its abstract methods may have one, for what the \
+             signature cannot say: errors, the meaning of None, ordering or units"
         }
         _ => return None,
     };
@@ -379,6 +392,21 @@ fn module_logger(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let name = site.mode("module_logger_name")?;
     Some(format!(
         "Name the module logger {name}: {name} = logging.getLogger(__name__)"
+    ))
+}
+
+fn discriminator_name(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let name = site.mode("discriminator_name")?;
+    Some(format!(
+        "Name the discriminator field of every union member {name}, such as \
+         {name}: Literal[\"started\"]"
+    ))
+}
+
+fn discriminator_position(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let position = site.mode("discriminator_position")?;
+    Some(format!(
+        "Declare the discriminator of a union member as the {position} of its fields"
     ))
 }
 
