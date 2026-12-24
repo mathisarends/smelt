@@ -87,4 +87,5 @@ def _load_selected(
         rule_sources=tuple(composed.rule_sources),
         package_labels=types.MappingProxyType(labels),
         dropped=composed.dropped,
+        extended=composed.extended_lists(),
     )

@@ -4,6 +4,7 @@ import re
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
+from .extended_lists import EXTENDABLE_LISTS
 from .models import TEST_PARAMETERS, PackagePolicy, SmeltConfig
 
 if TYPE_CHECKING:
@@ -18,6 +19,14 @@ _MODELINE = re.compile(
     r"https://raw\.githubusercontent\.com/mathisarends/smelt/v\d+\.\d+\.\d+/smelt\.schema\.json",
     re.MULTILINE,
 )
+
+_REASON = {"type": "string", "minLength": 1, "pattern": r"\S"}
+_LIST_SECTIONS = {
+    "architecture.import_graph": "ImportsConfig",
+    "docs": "DocsConfig",
+    "style": "StyleConfig",
+    "tests": "TestsConfig",
+}
 
 
 def schema_url(version: str) -> str:
@@ -55,6 +64,7 @@ def config_json_schema() -> JsonObject:
         ]
     }
     _describe_style_values(schema["$defs"])
+    _describe_extensions(schema["$defs"])
     schema["properties"].pop("members", None)
     for name in ("MemberConfig", "MemberProjectConfig"):
         schema.get("$defs", {}).pop(name, None)
@@ -70,7 +80,7 @@ def config_json_schema() -> JsonObject:
             base,
             {"type": "array", "items": base, "minItems": 1, "uniqueItems": True},
         ],
-        "description": "The bases this file builds on, applied in order before it: a local file relative to this file, or pkg:<package>/<file> for a file of a package installed beside smelt. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
+        "description": "The bases this file builds on, applied in order before it: a local file relative to this file, or pkg:<package>/<file> for a file of a package installed beside smelt. Mappings merge; lists replace, and {extend: [...]} adds to a list of checks. All project paths remain relative to the selected workspace config.",
     }
     policy = schema.get("$defs", {}).get("ThirdPartyPolicy")
     if policy is not None:
@@ -207,6 +217,31 @@ def _targets_schema(definitions: dict[str, Any], name: str) -> JsonObject:
     }
 
 
+def _describe_extensions(definitions: dict[str, Any]) -> None:
+    for key in EXTENDABLE_LISTS:
+        section, _, name = key.rpartition(".")
+        option = definitions[_LIST_SECTIONS[section]]["properties"][name]
+        reasoned = name in PackagePolicy.model_fields
+        items = option["anyOf"][0]["anyOf"][0]["items"] if reasoned else option["items"]
+        extension: dict[str, Any] = {
+            "additionalProperties": False,
+            "required": ["extend"],
+            "properties": {
+                "extend": {
+                    "type": "array",
+                    "items": items,
+                    "minItems": 1,
+                    "description": "Entries to add to the list of a base.",
+                }
+            },
+        }
+        if reasoned:
+            extension["properties"]["reason"] = _REASON
+            option["anyOf"].append({"type": "object", **extension})
+        else:
+            option.update(type=["array", "object"], **extension)
+
+
 def _describe_style_values(definitions: dict[str, Any]) -> None:
     for model in ("StyleConfig", "MemberStyleConfig"):
         properties = definitions[model]["properties"]
@@ -223,11 +258,7 @@ def _describe_style_values(definitions: dict[str, Any]) -> None:
                         "required": ["value", "reason"],
                         "properties": {
                             "value": {"allOf": [option, {"not": {"type": "null"}}]},
-                            "reason": {
-                                "type": "string",
-                                "minLength": 1,
-                                "pattern": r"\S",
-                            },
+                            "reason": _REASON,
                         },
                     },
                 ],

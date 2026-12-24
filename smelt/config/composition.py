@@ -8,6 +8,7 @@ import yaml
 
 from .bases import is_package_reference, package_file
 from .errors import ConfigError, ConfigIssue, format_loc
+from .extended_lists import extended_lists, misplaced_extensions, resolve_extensions
 from .models import PackagePolicy
 from .replaced_lists import (
     DroppedEntries,
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 
     from .bases import PackageFile
     from .documents import JsonObject
+    from .extended_lists import ExtendedList
     from .source import SourceStore
 
 _MAX_DEPTH = 32
@@ -62,6 +64,9 @@ class ConfigComposition:
     def composite(self) -> bool:
         return len(self.files) > 1
 
+    def extended_lists(self) -> tuple[ExtendedList, ...]:
+        return extended_lists(self.raw, self.source_for)
+
     def source_for(self, location: str) -> str | None:
         candidates = [
             key
@@ -98,6 +103,8 @@ def add_member(
     if issues:
         raise ConfigError(issues, source)
     _check_tree(raw, (), frozenset(), source=source)
+    if issues := misplaced_extensions(raw):
+        raise ConfigError(issues, source)
     _merge(
         composed.raw.setdefault("members", {}),
         {member: raw},
@@ -138,7 +145,13 @@ def _visit(
         )
         if reference is not None:
             composed.installed.update(composed.files[inherited:])
-    own_options = {k: v for k, v in raw.items() if k != "extends"}
+    declared = {k: v for k, v in raw.items() if k != "extends"}
+    own_options, inherited_origins = resolve_extensions(
+        declared,
+        composed.raw,
+        source=source,
+        origin=composed.source_for,
+    )
     composed.dropped = track_dropped(
         composed.dropped,
         composed.raw,
@@ -153,6 +166,7 @@ def _visit(
         source=source,
         origins=composed.origins,
     )
+    composed.origins.update(inherited_origins)
     _collect_rules(raw, composed, source=source)
     composed.files.append(path)
 

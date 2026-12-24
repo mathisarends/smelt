@@ -119,19 +119,21 @@ wait for:
 | `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |
 
 Project settings take precedence over the base. Mappings such as
-`style.imports` merge key by key. Lists replace inherited lists.
+`style.imports` merge key by key. A plain list replaces the inherited list;
+`{extend: [...]}` [adds to it](../docs/configuration.md#adding-to-an-inherited-list).
 
 ### Deviations
 
 | Project convention | Entry |
 | --- | --- |
 | Absolute imports | `style: {imports: {style: absolute}}` |
+| More forbidden module names | `style: {forbidden_names: {extend: [manager, managers]}}` |
 | No postponed annotations | `style: {future_annotations: forbid}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {severity: error, max: 350}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
-The second and third rows replace the policy that a base rule checks, so
+The rows for postponed annotations and type dispatch replace the policy that a base rule checks, so
 `typing/redundant-future-annotations` and `idioms/prefer-match-type-dispatch`
 become dormant. They need no `off` entry.
 

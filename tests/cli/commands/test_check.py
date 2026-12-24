@@ -1287,6 +1287,32 @@ def test_native_check_reports_an_own_entry_without_its_policy(tmp_path: Path) ->
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
 
 
+def test_native_check_reads_extended_lists_like_python(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {layout/module-name-convention: error}\n"
+            "style: {forbidden_names: [utils]}\n",
+            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            "project: {root_packages: [app]}\n"
+            "style: {forbidden_names: {extend: [manager]}}\n",
+            "app/__init__.py": "",
+            "app/manager.py": "",
+            "app/utils.py": "",
+        },
+    )
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, fell_back) == (1, False)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    paths = {item["path"] for item in json.loads(report)["violations"]}
+    assert paths == {"app/manager.py", "app/utils.py"}
+
+
 def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

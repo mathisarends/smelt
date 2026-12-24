@@ -22,7 +22,7 @@ discovery picks `smelt.yml`.
 | [`docs.budgets`](#document-word-budgets) | Workspace-wide | Optional defaults | Inherited | File globs are relative to the project root. |
 | `ignore`, `debt` | Shared ignores and fallback debt | Optional defaults | Member-relative paths | Member ignores add to root ignores. A member debt file takes precedence for that member. |
 
-In the `extends` chain, mappings usually merge and lists replace. Each `rules`
+In the `extends` chain, mappings usually merge and lists replace unless they use `extend`. Each `rules`
 map is a layer. A reasoned style option replaces the entire inherited option,
 including any previous reason. Workspace members inherit root policy directly.
 The root and each member own their internal architecture.
@@ -217,8 +217,9 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   YAML keys are configuration errors. There is no remote loading or automatic
   cascading discovery.
 - Mappings merge recursively. Explicit child values win. Lists replace the entire
-  inherited list, including `[]`; allowances, exclusions and ignores never append
-  silently. `smelt config show`
+  inherited list, including `[]`. `{extend: [...]}`
+  [adds to a list of checks](#adding-to-an-inherited-list) instead; allowances,
+  exclusions and ignores never append. `smelt config show`
   [names the inherited entries](#inspecting-the-resolved-policy) a list drops. An empty mapping leaves inherited keys in place. Scalars and `null`
   replace inherited values; the result must satisfy the field's type.
 - Defaults, package discovery and cross-field validation run on the complete
@@ -246,11 +247,51 @@ applies first, then `../smelt.base.yml`, then the file itself:
 | Setting | `house_policy/base.yml` | `../smelt.base.yml` | `smelt.yml` | Result |
 | --- | --- | --- | --- | --- |
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
+| `style.forbidden_class_affixes` | `[Base, Impl]` | `{extend: [Api]}` | | `[Base, Impl, Api]`: `extend` adds |
 | `style.imports` | `{style: relative}` | `{max_relative_level: 2}` | | both keys: mappings merge |
 | `tests/misplaced-test` | `error` | | `warning` | `warning` |
 | `visibility/prefer-private-symbol` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
 
 `smelt config show --sources` names the file behind each effective value.
+
+### Adding to an inherited list
+
+`extend` adds entries to the list of a base, so a file names only its own:
+
+```yaml
+# smelt.base.yml
+style:
+  forbidden_names: [utils, helpers]
+
+# smelt.yml: forbids utils, helpers and manager
+extends: [smelt.base.yml]
+style:
+  forbidden_names: {extend: [manager]}
+```
+
+New entries follow the inherited ones in the written order. An entry that the
+list already has stays where it is. These lists accept `extend`:
+
+| List | An entry adds |
+| --- | --- |
+| `architecture.import_graph.cycles` | A scope that must stay free of cycles |
+| `docs.markdown` | Files that need a budget and short paragraphs |
+| `style.dataclass_options` | A required dataclass option |
+| `style.forbidden_class_affixes` | A forbidden prefix or suffix |
+| `style.forbidden_names` | A forbidden module name |
+| `style.third_party_reexports` | A library whose facade imports are checked |
+| `tests.forbidden_mock_paths` | Test files that must not mock |
+
+Every entry of these lists adds a check. Lists that permit something, such as
+`ignore`, `project.exclude` and `third_party.allow`, have to be written whole,
+so that a file shows every exception it relies on. A package override or a
+workspace member has no base to extend and writes its complete list too.
+
+- Without an inherited list, `extend` is a configuration error: the base is
+  missing from `extends` or does not set the option.
+- The four `style` options that accept `{value, reason}` accept
+  `{extend: [...], reason: ...}`. Without `reason`, the inherited reason stays.
+- A later file can extend the result again, or replace it with a plain list.
 
 ### Dormant rules
 
@@ -420,8 +461,15 @@ missing from the effective list and the base it comes from:
 # style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:house_policy/base.yml
 ```
 
-This is information only: `smelt check` does not report it. Repeat the inherited
-entries in the project list to keep them.
+This is information only: `smelt check` does not report it. Use
+[`extend`](#adding-to-an-inherited-list) to keep the inherited entries.
+
+An extended list is printed in full. A comment names the entries each file adds,
+without those that the base already has:
+
+```yaml
+# style.forbidden_names extends smelt.base.yml with manager from smelt.yml
+```
 
 [Dormant rules](#dormant-rules) are not in the list of active rules. A comment
 names each one and the policy it waits for:
@@ -441,7 +489,9 @@ settings from each member file. For a rule entry,
 only repeats a default or a declared policy. A key below an entry, such as
 `rules.tests/inline-cleanup.repeated_cleanup`, names the last file that sets that
 key. `dropped_entries` lists the `key` and `file` of
-each such list with the missing `entries` and their `base`. `dormant_rules` lists
+each such list with the missing `entries` and their `base`. `extended_lists` lists
+the `key` of each extended list and its `entries`, each with the `file` that
+declared it first. `dormant_rules` lists
 the `rule`, `severity`, `file` and `waits_for` of each dormant rule. Defaults and
 discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular

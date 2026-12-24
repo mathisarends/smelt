@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
+    from smelt.config.extended_lists import ExtendedList
     from smelt.config.replaced_lists import DroppedEntries
 
     from .rules.dormant import DormantRule
@@ -25,11 +26,13 @@ class EffectivePolicy:
     config: Mapping[str, JsonValue]
     rule_sources: Mapping[str, RuleOrigin]
     dropped_entries: tuple[DroppedEntries, ...]
+    extended_lists: tuple[ExtendedList, ...] = ()
     dormant_rules: tuple[DormantRule, ...] = ()
 
     def to_yaml(self) -> str:
         parts = [
             *(f"# {item.summary()}\n" for item in self.dropped_entries),
+            *(f"# {item.summary()}\n" for item in self.extended_lists),
             *(f"# {item.summary()}\n" for item in self.dormant_rules),
         ]
         for section, value in self.config.items():
@@ -65,6 +68,7 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
         ordered,
         sources,
         settings.loaded.dropped_entries(),
+        settings.loaded.extended_lists(),
         tuple(settings.dormant.values()),
     )
 

@@ -7,6 +7,34 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `{extend: [...]}` [adds entries](docs/configuration.md#adding-to-an-inherited-list)
+  to the list of a base. A plain list still replaces it. The form works for
+  `style.forbidden_names`, `style.forbidden_class_affixes`,
+  `style.dataclass_options`, `style.third_party_reexports`,
+  `architecture.import_graph.cycles`, `docs.markdown` and
+  `tests.forbidden_mock_paths`. Lists of exceptions such as `ignore` do not
+  accept it. After the upgrade, shorten each of these lists that repeats
+  entries of the base. Leave a list as it is if it drops an inherited entry on
+  purpose; `smelt config show` names dropped entries:
+
+  ```yaml
+  # before
+  style:
+    forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff, manager]
+    forbidden_class_affixes: [Base, Abstract, Impl, Api]
+  architecture:
+    import_graph: {cycles: [modules, features, layers]}
+
+  # after
+  style:
+    forbidden_names: {extend: [manager]}
+    forbidden_class_affixes: {extend: [Api]}
+  architecture:
+    import_graph: {cycles: {extend: [features, layers]}}
+  ```
+
+  `smelt config show` prints the combined list and names the entries each file
+  adds, as `extended_lists` with `--sources --format json`.
 - **Compatibility:** A rule that a base sets stays
   [dormant](docs/configuration.md#dormant-rules) until the project declares the
   policy it checks, instead of making the configuration invalid. It then applies

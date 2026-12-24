@@ -3,6 +3,7 @@ pub mod architecture;
 pub(crate) mod compose;
 pub(crate) mod discovery;
 pub mod errors;
+mod extend;
 mod extensions;
 pub mod load;
 pub mod models;
