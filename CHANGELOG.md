@@ -13,6 +13,10 @@ current configuration and complete rule contracts, see the [README](README.md),
 checks them together with Ruff, formatting and Smelt. If your project uses any of
 the four, follow the steps below.
 
+**Breaking change.** `extends` accepts only files in the repository. Every `pkg:`
+base is a configuration error. If your project extends a file from a package of
+its own, see [bases from your own package](#replace-a-base-from-your-own-package).
+
 ### Move from house-policy to Smelt Policy
 
 `extends` in the root `smelt.yml` shows where a project starts:
@@ -277,13 +281,32 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
 | `smelt-cli==0.34.0 does not have an extra named policy` | The old pin is still there. Repeat step 2 with the version. |
 | `No solution found`, with `ruff` in the explanation | The project pins an older Ruff. Remove that entry, step 2. |
 | `smelt.base.yml has no policy header` | The file comes from `house-policy`. Check it for edits, step 1, then use `--force`. |
-| `cannot find pkg:house_policy/base.yml` | `smelt.yml` still names the removed package, step 4. |
+| `bases from installed packages (pkg:) were removed` | `smelt.yml` still names the removed package, step 4. |
 | `Policy  inactive copies` | One of the two files is not extended. The next lines name the setting, steps 4 and 5. |
 | `Policy  out of date` | A copy was edited or belongs to another release. Move edits out, then run `smelt policy sync`. |
 | `Ruff is missing` | The `policy` extra is not installed, step 2. |
 | Ruff reports far fewer rules than `ruff.base.toml` lists | The project still has its own `select`, step 5. |
 | `Formatting  failed` only in `smelt verify`, not in the old hooks | Ruff also formats Python blocks in Markdown. Run `uv run ruff format`. A remaining Ruff format hook needs `types_or: [python, pyi, markdown]`. |
 | Tests fail or are skipped because a package is missing | uv removed extras or groups, step 2. |
+
+### Replace a base from your own package
+
+Commit a copy of the file and extend it with a relative path. After an upgrade of
+the package, copy the file again, so the diff shows what changed.
+
+```yaml
+# smelt.yml, before
+version: 4
+extends: [pkg:team_policy/base.yml]
+```
+
+```yaml
+# smelt.yml, after
+version: 4
+extends: [team.base.yml]
+```
+
+`extends` inside the copied file must also name a file in the repository.
 
 ### All changes
 
