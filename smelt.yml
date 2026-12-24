@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=smelt.schema.json
 # Run `uv run smelt check` from the repository root.
 version: 4
-extends: [policies/house_policy/base.yml]
+extends: [smelt/policy/base.yml]
 
 project:
   root_packages: [smelt, scripts]
@@ -9,7 +9,6 @@ project:
   test_roots: [tests]
   exclude:
     "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
-    "policies/**": A separate package, checked against its own policies/smelt.yml.
 
 architecture:
   # The documentation generator can use shared code without owning a layer.

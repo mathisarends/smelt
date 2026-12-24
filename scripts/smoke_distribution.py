@@ -54,6 +54,7 @@ def smoke(directory: Path) -> None:
             ):
                 run([str(binary), *arguments], root)
             check_skill(binary, root)
+            check_policy(binary, python, distribution, root=root)
             project = root / "project"
             package = project / "app/domain"
             package.mkdir(parents=True)
@@ -85,6 +86,37 @@ def smoke(directory: Path) -> None:
             ]:
                 raise AssertionError("installed checker lost the removed caller")
             sys.stdout.write(f"Installed and checked {distribution.name}\n")
+
+
+def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) -> None:
+    project = root / "policy-project"
+    (project / "app").mkdir(parents=True)
+    (project / "app/__init__.py").write_bytes(b"")
+    (project / "pyproject.toml").write_text(
+        '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
+    )
+    (project / "smelt.yml").write_text(
+        "version: 4\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
+        encoding="utf-8",
+    )
+    for action in ("sync", "check", "show"):
+        run([str(binary), "policy", action], project)
+    if distribution.suffix == ".whl":
+        run(
+            [
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                str(python),
+                f"smelt-cli[policy] @ {distribution.as_uri()}",
+            ],
+            root,
+        )
+        if not (binary.parent / ("ruff.exe" if os.name == "nt" else "ruff")).is_file():
+            raise AssertionError("the policy extra did not install Ruff")
+        if "All checks passed." not in run([str(binary), "verify"], project):
+            raise AssertionError("installed verify did not run all checks")
 
 
 def check_version(binary: Path, python: Path, root: Path) -> None:

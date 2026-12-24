@@ -17,8 +17,10 @@ if TYPE_CHECKING:
     from .explain import explain
     from .init import init
     from .migrate import config_migrate
+    from .policy import policy
     from .rules import rules
     from .skill import skill_install
+    from .verify import verify
 
 
 __all__ = [
@@ -31,8 +33,10 @@ __all__ = [
     "explain",
     "handler",
     "init",
+    "policy",
     "rules",
     "skill_install",
+    "verify",
 ]
 
 _MODULES = {
@@ -44,8 +48,10 @@ _MODULES = {
     "debt": "debt",
     "explain": "explain",
     "init": "init",
+    "policy": "policy",
     "rules": "rules",
     "skill_install": "skill",
+    "verify": "verify",
 }
 
 

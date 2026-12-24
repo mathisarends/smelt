@@ -893,20 +893,13 @@ def test_a_briefing_names_the_entries_a_project_list_drops(tmp_path: Path) -> No
     ) in render_briefing(briefing, ctx)
 
 
-def test_a_rule_from_an_installed_base_names_its_package_reference(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    site = write_project(
-        tmp_path / "site",
-        {"house_policy/base.yml": "rules: {modeling/prefer-error-name: error}\n"},
-    )
-    monkeypatch.syspath_prepend(str(site))
+def test_a_rule_from_a_base_names_that_file(tmp_path: Path) -> None:
     root = write_project(
-        tmp_path / "project",
+        tmp_path,
         {
+            "base.yml": "rules: {modeling/prefer-error-name: error}\n",
             "smelt.yml": (
-                "version: 3\nextends: [pkg:house_policy/base.yml]\n"
-                "project: {root_packages: [app]}\n"
+                "version: 3\nextends: [base.yml]\nproject: {root_packages: [app]}\n"
             ),
             "app/__init__.py": "",
         },
@@ -921,7 +914,7 @@ def test_a_rule_from_an_installed_base_names_its_package_reference(
     )
 
     detail = briefing.to_json()["rule_details"]["modeling/prefer-error-name"]
-    assert detail["source"] == "pkg:house_policy/base.yml"
-    assert "(pkg:house_policy/base.yml: rules.modeling/prefer-error-name)" in (
+    assert detail["source"] == "base.yml"
+    assert "(base.yml: rules.modeling/prefer-error-name)" in (
         render_briefing(briefing, ctx)
     )
