@@ -275,7 +275,15 @@ pub fn check_third_party(
             continue;
         }
         reported.insert(key);
-        let mut message = third_party_message(layer, detail, policy);
+        let (mut message, expected, hint) = if detail.leaves_top_level_package() {
+            outside_package(layer, detail, &chain)
+        } else {
+            (
+                third_party_message(layer, detail, policy),
+                third_party_expected(policy),
+                third_party_hint(context, detail, layer),
+            )
+        };
         if !item.chain.is_empty() {
             message.push_str(" (indirectly)");
         }
@@ -285,8 +293,8 @@ pub fn check_third_party(
             detail,
             ImportFinding {
                 message,
-                expected: third_party_expected(policy),
-                hint: Some(third_party_hint(context, detail, layer)),
+                expected,
+                hint: Some(hint),
                 chain: chain.into_owned(),
                 edge: None,
             },
@@ -343,6 +351,29 @@ fn imported_names(detail: &ImportDetail) -> Vec<&str> {
     } else {
         detail.names.iter().map(String::as_str).collect()
     }
+}
+
+/// The message, expectation and hint for a relative import that names no module. No
+/// third-party permission can allow it.
+fn outside_package(
+    layer: &str,
+    detail: &ImportDetail,
+    chain: &[ImportLink],
+) -> (String, Value, String) {
+    let written = &detail.imported;
+    let importer = chain.last().map_or(&detail.importer, |link| &link.importer);
+    let package = importer.split('.').next().unwrap_or_default();
+    (
+        format!(
+            "{layer} must not import from {written} (it leaves the top-level package {package})"
+        ),
+        json!({"top_level_package": package}),
+        format!(
+            "A relative import in {importer} cannot leave {package}. Import the module by its \
+             absolute name or move it into {package}. If {package} lies inside another package, \
+             name that package in project.root_packages."
+        ),
+    )
 }
 
 fn third_party_message(layer: &str, detail: &ImportDetail, policy: &ThirdParty) -> String {

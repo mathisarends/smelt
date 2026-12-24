@@ -81,11 +81,11 @@ def test_recognized_router_spellings(tmp_path: Path, source: str) -> None:
     ("path", "advice"),
     [
         (ROUTER_PATH, "Import it without an alias unless"),
-        ("app/release/changes.py", "use changes.router instead of an alias"),
-        ("app/release/__init__.py", "use release.router instead of an alias"),
+        ("app/release/pages.py", "from .pages import router as pages_router."),
+        ("app/release/__init__.py", "from .release import router as release_router."),
     ],
 )
-def test_the_hint_names_the_import_that_avoids_an_alias(
+def test_the_hint_names_the_import_for_several_routers(
     tmp_path: Path, path: str, advice: str
 ) -> None:
     root = _project(tmp_path, SOURCE, path=path)
@@ -95,6 +95,20 @@ def test_the_hint_names_the_import_that_avoids_an_alias(
     assert finding.hint is not None
     assert finding.hint.startswith("Rename release_router to router;")
     assert advice in finding.hint
+
+
+def test_aliases_where_several_routers_meet_stay_quiet(tmp_path: Path) -> None:
+    named = SOURCE.replace("release_router", "router")
+    root = _project(tmp_path, named, path="app/release/api.py")
+    _project(tmp_path, named, path="app/release/pages.py")
+    _project(
+        tmp_path,
+        "from .api import router as api_router\n"
+        "from .pages import router as pages_router\n"
+        "ROUTERS = (api_router, pages_router)\n",
+    )
+
+    assert violations(root, OPTIONS) == []
 
 
 def test_a_private_router_stays_private(tmp_path: Path) -> None:
