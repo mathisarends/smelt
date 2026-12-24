@@ -268,63 +268,6 @@ def test_unparseable_test_support_cannot_pass_a_docstring_check(tmp_path: Path) 
         check(tmp_path)
 
 
-REQUIRED = "rules: {layout/missing-interface-docstring: warning}\n"
-
-
-def test_interfaces_agrees_with_the_rule_that_requires_interface_docstrings(
-    tmp_path: Path,
-) -> None:
-    undocumented = PORT.replace('        """Deliver one event."""', "        ...")
-    _project(tmp_path, {"app/ports.py": undocumented}, config=INTERFACES + REQUIRED)
-    assert [v.code for v in violations(tmp_path)] == [
-        "layout/missing-interface-docstring"
-    ]
-
-    write_project(tmp_path, {"app/ports.py": PORT})
-
-    assert violations(tmp_path) == []
-
-
-LEGACY = "overrides:\n  legacy: {match: app.legacy, %s}\n"
-
-
-@pytest.mark.parametrize(
-    ("config", "location"),
-    [
-        (FORBID + REQUIRED, r"style\.docstrings"),
-        (
-            CONFIG + REQUIRED + LEGACY % "style: {docstrings: forbid}",
-            r"overrides\.legacy\.docstrings",
-        ),
-        (
-            FORBID + LEGACY % "rules: {layout/missing-interface-docstring: hint}",
-            r"style\.docstrings",
-        ),
-    ],
-)
-def test_forbid_contradicts_the_rule_that_requires_interface_docstrings(
-    tmp_path: Path, config: str, location: str
-) -> None:
-    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=config)
-
-    with pytest.raises(
-        ConfigError,
-        match=f"{location}.*forbid contradicts layout/missing-interface-docstring",
-    ):
-        check(tmp_path)
-
-
-def test_forbid_and_the_interface_rule_may_govern_separate_packages(
-    tmp_path: Path,
-) -> None:
-    off = LEGACY % (
-        "style: {docstrings: forbid}, rules: {layout/missing-interface-docstring: off}"
-    )
-    _project(tmp_path, {"app/legacy/__init__.py": ""}, config=CONFIG + REQUIRED + off)
-
-    assert violations(tmp_path) == []
-
-
 READERS = FORBID.replace(
     "style: {docstrings: forbid}",
     "style: {docstrings: forbid, docstring_readers: [harnessed.tool, pydantic.BaseModel]}",
@@ -557,9 +500,9 @@ def test_a_scoped_ignore_entry_hides_the_finding(tmp_path: Path) -> None:
         ),
         (
             "interfaces",
-            "Write docstrings only on Protocols with their members and on abstract"
-            " classes with their abstract methods; say the rest in names, types and"
-            " tests",
+            "Write no docstrings; say it in names, types and tests. Only a Protocol, its"
+            " members, an abstract class and its abstract methods may have one, for what"
+            " the signature cannot say: errors, the meaning of None, ordering or units",
         ),
     ],
 )
