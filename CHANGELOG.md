@@ -53,6 +53,10 @@ current configuration and complete rule contracts, see the [README](README.md),
   the line at the end.
 - The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
   dictionary had one field per line, in the layout of `ruff format`.
+- `architecture/forbidden-layer-dependency` names a relative import that leaves the
+  top-level package as written, such as `..other`, and says so. It no longer
+  suggests a third-party permission. `architecture/forbidden-importer` no longer
+  takes `yaml` in such an import (`from .. import yaml`) for the dependency.
 
 ## [0.34.0] - 2026-12-23
 
