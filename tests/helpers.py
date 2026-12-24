@@ -53,7 +53,7 @@ RULES_SINCE_V3 = frozenset(
         "fastapi-canon/redundant-channel-name",
         "typing/duplicate-annotated-type",
         "modeling/duplicate-str-enum",
-        "pydantic/discriminator-name-convention",
+        "modeling/discriminator-name-convention",
         "modeling/mutually-exclusive-boolean-parameters",
         "pydantic/type-adapter-naming-convention",
         "tests/bundled-exception-cases",

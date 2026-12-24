@@ -122,7 +122,7 @@ pub const PORTED: [&str; 160] = [
     "fastapi-canon/redundant-channel-name",
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
-    "pydantic/discriminator-name-convention",
+    "modeling/discriminator-name-convention",
     "modeling/mutually-exclusive-boolean-parameters",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
@@ -377,9 +377,6 @@ pub fn check(
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
         "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
         "typing/duplicate-annotated-type" => annotated::check(&input),
-        "pydantic/discriminator-name-convention" => {
-            integrations::pydantic::discriminator::check(&input)
-        }
         "modeling/mutually-exclusive-boolean-parameters" => exclusive_flags::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),

@@ -333,7 +333,7 @@ static POLICIES: [(&str, Activation); 48] = [
         }),
     ),
     (
-        "pydantic/discriminator-name-convention",
+        "modeling/discriminator-name-convention",
         option("discriminator_name", is_set),
     ),
     (

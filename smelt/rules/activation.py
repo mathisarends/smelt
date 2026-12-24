@@ -177,7 +177,7 @@ POLICIES = {
         "style or a package override sets module_docstrings to require or forbid.",
         lambda value: value in {"forbid", "require"},
     ),
-    "pydantic/discriminator-name-convention": option_policy(
+    "modeling/discriminator-name-convention": option_policy(
         "discriminator_name", "style or a package override sets discriminator_name."
     ),
     "layout/module-logger-name-convention": option_policy(
