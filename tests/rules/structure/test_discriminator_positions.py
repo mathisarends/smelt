@@ -151,6 +151,51 @@ def test_a_required_discriminator_cannot_move_below_defaults(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(
+    ("source", "needs_constructor_change"),
+    [
+        pytest.param(
+            "import attrs\n"
+            + _started(
+                "    sensor: str\n"
+                '    kind: Literal["started"] = attrs.field(default="started")',
+                "@attrs.define",
+            ),
+            True,
+            id="attrs-class",
+        ),
+        pytest.param(
+            "from typing import TypedDict\n\n"
+            "class Started(TypedDict):\n"
+            "    sensor: str\n"
+            '    kind: Literal["started"]\n' + _STOPPED,
+            False,
+            id="typed-dict",
+        ),
+        pytest.param(
+            "from typing import NamedTuple\n\n"
+            "class Started(NamedTuple):\n"
+            "    sensor: str\n"
+            '    kind: Literal["started"] = "started"\n' + _STOPPED,
+            False,
+            id="named-tuple-whose-constructor-is-not-known",
+        ),
+    ],
+)
+def test_other_records_are_reported_with_what_is_known_of_their_constructor(
+    tmp_path: Path, source: str, *, needs_constructor_change: bool
+) -> None:
+    root = _project(tmp_path, source)
+
+    [finding] = violations(root)
+
+    assert finding.message == (
+        'Started declares its discriminator "kind" as field 2 of 2, not first'
+    )
+    assert finding.expected is not None
+    assert finding.expected["needs_constructor_change"] is needs_constructor_change
+
+
+@pytest.mark.parametrize(
     "body",
     [
         pytest.param('    kind: Literal["started"] = "started"', id="only-field"),
