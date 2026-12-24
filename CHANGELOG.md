@@ -22,7 +22,7 @@ its own, see [bases from your own package](#replace-a-base-from-your-own-package
 `extends` in the root `smelt.yml` shows where a project starts:
 
 - **Copies:** `extends: [smelt.base.yml]`, a file that `house-policy sync` wrote.
-  Steps 4 and 5 are already done, except for the schema URL.
+  Of steps 4 and 5, only the two commands in step 4 are left.
 - **Package base:** `extends: [pkg:house_policy/base.yml]`. Such a project has
   never used the shared Ruff settings, so step 6 is most of the work.
 
@@ -92,8 +92,13 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
    extends: [smelt.base.yml]
    ```
 
-   If the first line names a schema URL, raise the version in it to the installed
-   release, which `uv run smelt --version` prints.
+   Then raise the version in the schema line of every `smelt.yml` and list the
+   settings that the base already provides. Delete those marked `(redundant)`.
+
+   ```console
+   uv run smelt policy sync
+   uv run smelt policy show
+   ```
 
 5. **Extend `ruff.base.toml`.** Until this is done, `smelt verify` reports
    `inactive copies`.
@@ -283,7 +288,7 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
 | `smelt.base.yml has no policy header` | The file comes from `house-policy`. Check it for edits, step 1, then use `--force`. |
 | `bases from installed packages (pkg:) were removed` | `smelt.yml` still names the removed package, step 4. |
 | `Policy  inactive copies` | One of the two files is not extended. The next lines name the setting, steps 4 and 5. |
-| `Policy  out of date` | A copy was edited or belongs to another release. Move edits out, then run `smelt policy sync`. |
+| `Policy  out of date` | A copy was edited, or a copy or schema line belongs to another release. Move edits out, then run `smelt policy sync`. |
 | `Ruff is missing` | The `policy` extra is not installed, step 2. |
 | Ruff reports far fewer rules than `ruff.base.toml` lists | The project still has its own `select`, step 5. |
 | `Formatting  failed` only in `smelt verify`, not in the old hooks | Ruff also formats Python blocks in Markdown. Run `uv run ruff format`. A remaining Ruff format hook needs `types_or: [python, pyi, markdown]`. |
@@ -326,6 +331,12 @@ extends: [team.base.yml]
 - `smelt policy sync`, `check` and `show` manage the optional
   [shared settings](policies/README.md). `smelt verify` checks managed copies,
   Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
+- `smelt policy show` marks [redundant settings](policies/README.md#redundant-settings)
+  in `smelt.yml`: entries, or parts such as `severity: error`, that a base or a
+  default already provides. Workspace member rules are compared with the root.
+- `smelt policy sync` raises the version in the schema line of `smelt.yml`, in the
+  root and in workspace members. `smelt policy check` and `smelt verify` report a
+  line that names another release.
 - `smelt explain` lists configured rules' Python version limits per project
   or member and the Pydantic requirement for the `copy.replace` fix.
 - `typing/redundant-optional-collection` skips `__call__` methods and warns

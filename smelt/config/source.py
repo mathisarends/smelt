@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from .strict_yaml import load_yaml
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
@@ -25,6 +27,9 @@ class SourceStore:
 
     def glob(self, path: Path, pattern: str) -> Iterator[Path]:
         yield from path.glob(pattern)
+
+    def read_yaml(self, path: Path) -> object:
+        return load_yaml(self.read_text(path))
 
     def read_text(self, path: Path, *, encoding: str = "utf-8") -> str:
         return (

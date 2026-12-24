@@ -175,6 +175,26 @@ def test_verify_without_policy_still_fails_on_smelt_warnings(
     assert "modeling/prefer-error-name" in out
 
 
+def test_an_outdated_schema_line_fails_the_policy_step(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    config = project / "smelt.yml"
+    url = "https://raw.githubusercontent.com/mathisarends/smelt/v0.1.0"
+    line = f"# yaml-language-server: $schema={url}/smelt.schema.json\n"
+    config.write_text(line + config.read_text(encoding="utf-8"), encoding="utf-8")
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "verify")
+
+    assert code == 1, (out, err)
+    assert "✗ Policy       out of date" in out
+    assert "smelt.yml  schema line out of date (0.1.0)" in out
+    assert "✓ Smelt" in out
+    assert main(["policy", "sync"]) == 0
+    assert main(["verify"]) == 0
+
+
 def test_missing_ruff_explains_the_extra_and_keeps_smelt_running(
     project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -6,56 +6,69 @@ from typing import TYPE_CHECKING
 from smelt import __version__
 from smelt.cli.policy_files import (
     PolicyCopy,
+    SchemaLine,
+    outdated_schemas,
     policy_copies,
+    policy_drift,
     project_config,
     ruff_settings,
 )
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config.composition import compose_config
 from smelt.config.source import SourceStore
-from smelt.config.strict_yaml import load_yaml
+from smelt.engine.migrated_files import shown_path
+from smelt.engine.redundant_settings import redundant_settings
 
 if TYPE_CHECKING:
     import argparse
+    from collections.abc import Iterable, Iterator, Sequence
     from pathlib import Path
+
+    from smelt.engine.redundant_settings import Location
+
+_HIDDEN = frozenset({"version", "extends", "extend"})
 
 
 def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     config = project_config(cwd, args.config)
     if not (config.parent / "pyproject.toml").is_file():
         raise CliError(f"{config.parent} has no pyproject.toml")
-    copies = policy_copies(config.parent)
     console.print(f"Smelt Policy {__version__}")
     if args.action == "sync":
-        _sync(copies, console, force=args.force)
+        _sync(config, console, force=args.force)
         return EXIT_OK
     if args.action == "check":
-        return check_copies(copies, console)
-    for copy in copies:
-        console.print(f"  {copy.path.name}  {copy.status}")
-    if not all(copy.current for copy in copies):
-        console.print("Run `smelt policy sync` to refresh both copies.")
+        return report_drift(policy_drift(config), console)
+    schemas = outdated_schemas(config)
+    copies = policy_copies(config.parent)
+    _show_files((*copies, *schemas), console)
+    if schemas or not all(copy.current for copy in copies):
+        console.print("Run `smelt policy sync` to refresh these files.")
     _show_smelt(config, console)
     _show_ruff(config.parent, console)
     return EXIT_OK
 
 
-def check_copies(copies: tuple[PolicyCopy, ...], console: Console) -> int:
-    outdated = [copy for copy in copies if not copy.current]
-    if not outdated:
+def report_drift(drift: Sequence[PolicyCopy | SchemaLine], console: Console) -> int:
+    if not drift:
         console.print("  Smelt and Ruff settings are up to date.")
         return EXIT_OK
-    for copy in outdated:
-        console.print(f"  {copy.path.name}  {copy.status}")
-    if any(copy.status == "modified" for copy in outdated):
+    _show_files(drift, console)
+    if any(file.status == "modified" for file in drift):
         console.print(
             "Sync overwrites edits. Move your own to smelt.yml or the Ruff settings."
         )
-    console.print("Run `smelt policy sync` and commit the updated copies.")
+    console.print("Run `smelt policy sync` and commit the updated files.")
     return EXIT_VIOLATIONS
 
 
-def _sync(copies: tuple[PolicyCopy, ...], console: Console, *, force: bool) -> None:
+def _show_files(files: Iterable[PolicyCopy | SchemaLine], console: Console) -> None:
+    for file in files:
+        console.print(f"  {file.name}  {file.status}")
+
+
+def _sync(config: Path, console: Console, *, force: bool) -> None:
+    copies = policy_copies(config.parent)
     for copy in copies:
         if copy.installed is not None and copy.version is None and not force:
             raise CliError(
@@ -68,6 +81,9 @@ def _sync(copies: tuple[PolicyCopy, ...], console: Console, *, force: bool) -> N
             console.print(f"  Wrote {copy.path.name}")
         else:
             console.print(f"  {copy.path.name}  up to date")
+    for schema in outdated_schemas(config):
+        schema.write()
+        console.print(f"  Updated the schema line in {schema.name}")
     console.print("Policy synchronized.")
     if any(copy.installed is None for copy in copies):
         console.print(
@@ -81,6 +97,8 @@ def _show_smelt(config: Path, console: Console) -> None:
     if not config.is_file():
         console.print(f"Smelt   {config.name} missing. Run `smelt init`.")
         return
+    config = config.resolve()
+    redundant = redundant_settings(config)
     store = SourceStore()
     composed = compose_config(config, store)
     console.print(f"Smelt   {config.name}")
@@ -89,7 +107,21 @@ def _show_smelt(config: Path, console: Console) -> None:
             console.print(f"  extends {_display(path, config.parent)}")
     if not composed.composite:
         console.print("  No base. To use the copy, set extends: [smelt.base.yml]")
-    _settings(load_yaml(store.read_text(config)), console)
+    count = 0
+    for file, locations in redundant.items():
+        if file != config and locations:
+            console.print(f"Smelt   {shown_path(file, config.parent)}")
+        for location, value in _settings(store.read_yaml(file)):
+            repeats = any(location[: len(entry)] == entry for entry in locations)
+            count += repeats
+            if repeats or file == config:
+                mark = "  (redundant)" if repeats else ""
+                console.print(f"  {_setting(location, value)}{mark}")
+    if count:
+        console.print(
+            f"Redundant settings: {count}. Each repeats a base or a default. "
+            "Without them, the resolved policy stays the same."
+        )
 
 
 def _show_ruff(root: Path, console: Console) -> None:
@@ -99,7 +131,8 @@ def _show_ruff(root: Path, console: Console) -> None:
         console.print(f"  extends {_display(base, root)}")
     if not ruff.bases:
         console.print('  No base. To use the copy, set extend = "ruff.base.toml"')
-    _settings(ruff.settings, console)
+    for location, value in _settings(ruff.settings):
+        console.print(f"  {_setting(location, value)}")
 
 
 def _display(path: Path, root: Path) -> str:
@@ -109,16 +142,21 @@ def _display(path: Path, root: Path) -> str:
         return path.as_posix()
 
 
-def _settings(data: object, console: Console, prefix: str = "") -> None:
-    if not isinstance(data, dict):
-        return
-    for name, value in data.items():
-        if not prefix and name in {"version", "extends", "extend"}:
-            continue
-        key = f"{prefix}{name}"
-        if isinstance(value, dict):
-            _settings(value, console, f"{key}.")
-        else:
-            console.print(
-                f"  {key} = {json.dumps(value, ensure_ascii=False, default=str)}"
-            )
+def _settings(data: object) -> Iterator[tuple[Location, object]]:
+    if isinstance(data, dict):
+        for name, value in data.items():
+            if name not in _HIDDEN:
+                yield from _leaves(value, (name,))
+
+
+def _leaves(value: object, location: Location) -> Iterator[tuple[Location, object]]:
+    if isinstance(value, dict) and value:
+        for name, child in value.items():
+            yield from _leaves(child, (*location, name))
+    else:
+        yield location, value
+
+
+def _setting(location: Location, value: object) -> str:
+    key = ".".join(map(str, location))
+    return f"{key} = {json.dumps(value, ensure_ascii=False, default=str)}"
