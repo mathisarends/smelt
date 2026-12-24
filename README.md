@@ -62,9 +62,16 @@ smelt check                 # enforce it
 `smelt init` writes [YAML version 4](docs/upgrading.md#upgrade-to-yaml-version-4).
 Version 3 files still work. For older files, see the [version 3 migration](docs/upgrading.md#upgrade-to-yaml-version-3).
 
+For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
+`uv run smelt verify`. To share the same conventions across repositories,
+[adopt Smelt Policy](policies/README.md) once per project.
+
 | You want to… | Command |
 | --- | --- |
 | Check the project | `smelt check --fail-on warning` |
+| Check policy, Ruff, formatting and Smelt | `smelt verify` |
+| Update the shared settings | `smelt policy sync` |
+| Check the copies or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged --fail-on warning` |
 | Plan an edit | `smelt context src/shop/application/refunds.py` |

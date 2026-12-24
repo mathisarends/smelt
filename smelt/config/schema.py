@@ -15,7 +15,7 @@ SCHEMA_ID = (
 _RELEASE = re.compile(r"\d+\.\d+\.\d+")
 _MODELINE = re.compile(
     r"^(# yaml-language-server: \$schema=)"
-    r"https://raw\.githubusercontent\.com/mathisarends/smelt/v\d+\.\d+\.\d+/smelt\.schema\.json",
+    r"https://raw\.githubusercontent\.com/mathisarends/smelt/v(\d+\.\d+\.\d+)/smelt\.schema\.json",
     re.MULTILINE,
 )
 
@@ -24,6 +24,11 @@ def schema_url(version: str) -> str:
     if _RELEASE.fullmatch(version) is None:
         return SCHEMA_ID
     return f"https://raw.githubusercontent.com/mathisarends/smelt/v{version}/smelt.schema.json"
+
+
+def schema_version(text: str) -> str | None:
+    match = _MODELINE.search(text)
+    return match[2] if match else None
 
 
 def update_schema_url(text: str, version: str) -> str:
@@ -70,7 +75,7 @@ def config_json_schema() -> JsonObject:
             base,
             {"type": "array", "items": base, "minItems": 1, "uniqueItems": True},
         ],
-        "description": "The bases this file builds on, applied in order before it: a local file relative to this file, or pkg:<package>/<file> for a file of a package installed beside smelt. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
+        "description": "The bases this file builds on, applied in order before it: local files relative to this file. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
     }
     policy = schema.get("$defs", {}).get("ThirdPartyPolicy")
     if policy is not None:

@@ -5,11 +5,12 @@ from pathlib import Path
 import pytest
 
 from smelt.config import ConfigError, load_config
-from smelt.config.locations import config_files
 from smelt.config.models import RuleOverride
 from tests.helpers import check, write_project
 
-_POLICIES = Path(__file__).resolve().parents[2] / "policies"
+_SMELT_POLICY = (Path(__file__).parents[2] / "smelt/policy/base.yml").read_text(
+    encoding="utf-8"
+)
 
 
 def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
@@ -145,37 +146,6 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
     assert loaded.origins["rules.tests/unbounded-wait"].endswith("team.yml")
 
 
-def test_package_base_is_read_from_the_import_search_path(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    site = tmp_path / "site"
-    write_project(
-        tmp_path,
-        {
-            "site/house_policy/python/base.yml": "extends: shared.yml\nrules: {tests/unbounded-wait: error}\n",
-            "site/house_policy/python/shared.yml": "rules: {architecture/import-cycle: error}\n",
-            "project/smelt.yml": "version: 3\nextends: pkg:house_policy/python/base.yml\nproject: {root_packages: [app]}\n",
-            "project/app/__init__.py": "",
-        },
-    )
-    monkeypatch.syspath_prepend(str(site))
-
-    loaded = load_config(tmp_path / "project/smelt.yml")
-
-    assert loaded.config.rules == {
-        "architecture/import-cycle": "error",
-        "tests/unbounded-wait": "error",
-    }
-    assert loaded.inputs == (
-        (site / "house_policy/python/shared.yml").resolve(),
-        (site / "house_policy/python/base.yml").resolve(),
-        (tmp_path / "project/smelt.yml").resolve(),
-    )
-    assert config_files(tmp_path / "project/smelt.yml").project == (
-        (tmp_path / "project/smelt.yml").resolve(),
-    )
-
-
 @pytest.mark.parametrize(
     ("project_policy", "dormant"),
     [
@@ -197,21 +167,18 @@ def test_package_base_is_read_from_the_import_search_path(
         ),
     ],
 )
-def test_repository_house_policy_activates_every_rule_with_a_policy(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    project_policy: str,
-    dormant: set[str],
+def test_smelt_policy_activates_every_rule_with_a_policy(
+    tmp_path: Path, project_policy: str, dormant: set[str]
 ) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nextends: [pkg:house_policy/base.yml]\n"
+            "smelt.base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 4\nextends: [smelt.base.yml]\n"
             f"project: {{root_packages: [app]}}\n{project_policy}",
             "app/__init__.py": "class AppError(Exception): ...\n",
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
 
     named = set(load_config(tmp_path / "smelt.yml").config.rules)
     outcome = check(tmp_path)
@@ -220,16 +187,16 @@ def test_repository_house_policy_activates_every_rule_with_a_policy(
     assert outcome.report.configuration_diagnostics == ()
 
 
-def test_house_policy_distinguishes_bounded_and_unbounded_test_polls(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.syspath_prepend(str(_POLICIES))
     write_project(
         tmp_path,
         {
+            "smelt.base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: smelt.base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -252,18 +219,16 @@ def test_house_policy_distinguishes_bounded_and_unbounded_test_polls(
     ]
 
 
-def test_house_policy_reports_ambiguous_pytest_cases(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.syspath_prepend(str(_POLICIES))
+def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     at_limit = ["a" * 100, "b" * 100]
     over_limit = ["a" * 101, "b" * 101]
     write_project(
         tmp_path,
         {
+            "smelt.base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: smelt.base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -307,15 +272,16 @@ def test_house_policy_reports_ambiguous_pytest_cases(
     ]
 
 
-def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
+    tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
+            "smelt.base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: smelt.base.yml
                 project: {root_packages: [app]}
                 architecture: {layers: {inputs: {modules: [app], third_party: {allow: [pydantic]}}}}
                 """,
@@ -334,7 +300,6 @@ def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
                 ''',
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
 
     result = check(tmp_path)
 
@@ -345,13 +310,14 @@ def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
     ]
 
 
-def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_distinguishes_optional_fields_from_keyword_contracts(
+    tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
+            "smelt.base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 4\nextends: smelt.base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -369,7 +335,6 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
             "app/validation.py": "import pydantic\n",
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
     result = check(tmp_path)
     assert {
         finding.code: finding.severity.value
@@ -389,21 +354,6 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
     }
 
 
-def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
-    write_project(
-        tmp_path, {"smelt.yml": "extends: pkg:smelt_absent_policy/base.yml\n"}
-    )
-
-    with pytest.raises(
-        ConfigError, match=r"cannot find pkg:smelt_absent_policy/base\.yml"
-    ) as caught:
-        load_config(tmp_path / "smelt.yml")
-
-    assert caught.value.issues[0].path == "extends"
-    assert caught.value.source is not None
-    assert caught.value.source.endswith("smelt.yml")
-
-
 @pytest.mark.parametrize(
     "value",
     [
@@ -414,16 +364,9 @@ def test_missing_package_base_names_the_reference(tmp_path: Path) -> None:
         "42",
         "[base.yml, 42]",
         "[base.yml, base.yml]",
-        "pkg:house_policy",
-        "pkg:house_policy/",
-        "pkg:house_policy/../base.yml",
-        "pkg:house.policy/base.yml",
-        "pkg:1policy/base.yml",
     ],
 )
-def test_extends_requires_local_relative_paths_or_package_files(
-    tmp_path: Path, value: str
-) -> None:
+def test_extends_requires_local_relative_paths(tmp_path: Path, value: str) -> None:
     write_project(tmp_path, {"smelt.yml": f"extends: {value}\n"})
 
     with pytest.raises(ConfigError, match="local relative file path") as caught:
@@ -589,3 +532,24 @@ def test_invalid_rule_layer_reports_the_declaring_file_and_yaml_key(
         "invalid configuration in smelt.yml\n"
         "  rules.complexity/excess-positional-parameters: a rule entry must set a severity or a rule parameter"
     )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("pkg:house_policy/base.yml", id="single"),
+        pytest.param("[base.yml, pkg:house_policy/base.yml]", id="listed"),
+        pytest.param("pkg:house_policy", id="without-a-file"),
+    ],
+)
+def test_a_package_base_names_the_command_that_replaces_it(
+    tmp_path: Path, value: str
+) -> None:
+    write_project(tmp_path, {"base.yml": "", "smelt.yml": f"extends: {value}\n"})
+
+    with pytest.raises(ConfigError) as caught:
+        load_config(tmp_path / "smelt.yml")
+
+    [issue] = caught.value.issues
+    assert issue.path == "extends"
+    assert "run `smelt policy sync` and set extends: [smelt.base.yml]" in issue.message

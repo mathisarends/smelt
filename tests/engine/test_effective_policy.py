@@ -123,15 +123,6 @@ def test_the_file_that_decides_the_severity_is_the_source(
     assert policy.rule_sources[PRIVATE] == origin
 
 
-@pytest.fixture(params=["base.yml", "pkg:house_policy/base.yml"])
-def base_reference(
-    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> str:
-    monkeypatch.syspath_prepend(str(tmp_path / "site"))
-    reference: str = request.param
-    return reference
-
-
 @pytest.mark.parametrize(
     ("inherited", "entry", "source"),
     [
@@ -182,30 +173,24 @@ def base_reference(
     ],
 )
 def test_the_last_file_that_changes_an_entry_is_its_source(
-    tmp_path: Path,
-    base_reference: str,
-    *,
-    inherited: str,
-    entry: str | None,
-    source: str,
+    tmp_path: Path, *, inherited: str, entry: str | None, source: str
 ) -> None:
     base = f"rules: {{{CLEANUP}: {inherited}}}\n"
     rules = f"rules: {{{CLEANUP}: {entry}}}\n" if entry else ""
-    write_project(tmp_path / "site", {"house_policy/base.yml": base})
     write_project(
-        tmp_path / "project",
+        tmp_path,
         {
             "base.yml": base,
             "smelt.yml": (
-                f"version: 4\nextends: ['{base_reference}']\n"
+                "version: 4\nextends: [base.yml]\n"
                 f"project: {{root_packages: [app]}}\n{rules}"
             ),
             "app/__init__.py": "",
         },
     )
-    settings = _settings(tmp_path / "project")
+    settings = _settings(tmp_path)
     policy = effective_policy(settings)
-    file = "smelt.yml" if source == "project" else base_reference
+    file = "smelt.yml" if source == "project" else "base.yml"
     key = f"rules.{CLEANUP}"
 
     assert policy.rule_sources[CLEANUP].to_json() == {

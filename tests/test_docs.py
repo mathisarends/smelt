@@ -6,8 +6,6 @@ import sys
 import tomllib
 from pathlib import Path
 
-from house_policy import __version__ as house_policy_version
-
 from smelt.config.schema import SCHEMA_ID
 from smelt.diagnostics.violation import DOCS_BASE_URL
 from smelt.docs import (
@@ -38,7 +36,6 @@ class TestReleaseMetadata:
         versions = [
             project["project"]["version"],
             cargo["package"]["version"],
-            house_policy_version,
         ]
         for filename in ("uv.lock", "Cargo.lock"):
             lock = tomllib.loads((ROOT / filename).read_text(encoding="utf-8"))

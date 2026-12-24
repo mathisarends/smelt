@@ -337,6 +337,102 @@ def test_a_copy_that_cannot_be_rewritten_safely_has_no_fix(
 
 
 @pytest.mark.parametrize(
+    "member",
+    [
+        "def copy(self) -> Self:\n        return self",
+        "copy: bool = False",
+        "copy = None",
+        "class copy: ...",
+        "@property\n    def copy(self): ...\n    @copy.setter\n    def copy(self, value): ...",
+    ],
+)
+@pytest.mark.parametrize("imports", ["", "import copy\n\n\n"])
+def test_a_class_member_named_copy_does_not_hide_the_module(
+    tmp_path: Path, member: str, imports: str
+) -> None:
+    source = (
+        f"class Quarantine:\n    {member}\n\n"
+        "    def change(self, item: Item, state: str) -> Item:\n"
+        "        return {changed}\n\n\n"
+        "def change(item: Item, state: str) -> Item:\n"
+        "    return {changed}\n"
+    )
+    root = _project(
+        tmp_path,
+        imports
+        + source.replace("{changed}", 'item.model_copy(update={"state": state})'),
+    )
+
+    assert _fixed(root) == "import copy\n\n\n" + source.replace(
+        "{changed}", "copy.replace(item, state=state)"
+    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Order:\n    copy = 1\n    changed = {copy}\n",
+        "class Order:\n    def copy(self): ...\n    changed = {copy}\n",
+        "class Order:\n    def copy(self): ...\n    def rename(self, item={copy}): ...\n",
+        "class Order:\n    def copy(self): ...\n    @register({copy})\n    def rename(self): ...\n",
+        "import copy\nclass Order:\n    copy = 1\n    changed = {copy}\n",
+        "class Order:\n    global copy\n    def copy(self): ...\n    def rename(self):\n        return {copy}\n",
+        "class Order:\n    def copy(self): ...\n    def rename(self, copy):\n        return {copy}\n",
+        "class Order:\n    def copy(self): ...\n    def rename(self):\n        copy = 1\n        return {copy}\n",
+        "def copy(): ...\nclass Order:\n    def copy(self): ...\n    def rename(self):\n        return {copy}\n",
+    ],
+)
+def test_a_name_that_hides_the_module_at_the_call_prevents_the_fix(
+    tmp_path: Path, source: str
+) -> None:
+    root = _project(
+        tmp_path, source.replace("{copy}", 'item.model_copy(update={"title": 1})')
+    )
+
+    [finding] = violations(root, _SELECTED)
+
+    assert finding.fix is None
+
+
+def test_a_call_in_a_class_body_uses_a_name_that_the_class_leaves_visible(
+    tmp_path: Path,
+) -> None:
+    call = 'item.model_copy(update={"title": 1})'
+    root = _project(
+        tmp_path,
+        "from copy import replace\n\n\n"
+        f"class Order:\n    replace = 1\n    changed = {call}\n",
+    )
+
+    assert _fixed(root) == (
+        "import copy\nfrom copy import replace\n\n\n"
+        "class Order:\n    replace = 1\n    changed = copy.replace(item, title=1)\n"
+    )
+
+
+def test_only_the_calls_in_the_class_body_itself_keep_the_old_form(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "import copy\n\n\n"
+        "class Order:\n"
+        "    copy = 1\n"
+        '    changed = item.model_copy(update={"title": 1})\n\n'
+        "    class Line:\n"
+        "        changed = {nested}\n\n"
+        "    def rename(self):\n"
+        "        return {method}\n"
+    )
+    call = 'item.model_copy(update={"title": 1})'
+    root = _project(
+        tmp_path, source.replace("{nested}", call).replace("{method}", call)
+    )
+
+    fixed = "copy.replace(item, title=1)"
+    assert _fixed(root) == source.replace("{nested}", fixed).replace("{method}", fixed)
+
+
+@pytest.mark.parametrize(
     ("imports", "expected"),
     [
         ("import copy as copying\n", "import copy as copying\nx = copying.replace("),

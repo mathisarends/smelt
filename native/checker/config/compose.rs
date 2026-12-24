@@ -5,7 +5,6 @@ use super::paths;
 use super::schema::key_segment;
 use super::workspace::member_raw_issues;
 use super::yaml::{self, Yaml};
-use crate::checker::analysis::installed;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 
@@ -21,8 +20,6 @@ pub struct Composition {
     pub origins: Origins,
     pub rule_layers: Vec<Yaml>,
     pub rule_sources: Vec<String>,
-    /// Whether a base came from an installed package.
-    pub installed: bool,
 }
 
 impl Composition {
@@ -90,7 +87,7 @@ pub fn source_for(origins: &Origins, location: &str) -> Option<String> {
 /// Read each file's bases first and merge raw values before applying defaults.
 pub fn compose_config(path: &Path) -> Result<Composition, ConfigError> {
     let mut composed = Composition::default();
-    visit(&paths::resolve(path), &mut Vec::new(), &mut composed, false)?;
+    visit(&paths::resolve(path), &mut Vec::new(), &mut composed)?;
     Ok(composed)
 }
 
@@ -157,7 +154,6 @@ fn visit(
     path: &Path,
     parents: &mut Vec<PathBuf>,
     composed: &mut Composition,
-    installed: bool,
 ) -> Result<(), ConfigError> {
     let source = paths::posix(path);
     let referring = parents.last().map(|parent| paths::posix(parent));
@@ -212,10 +208,10 @@ fn visit(
         ));
     };
     check_tree(&raw, &mut Vec::new(), &source)?;
-    // The Python CLI names the release or package to upgrade.
+    // The Python CLI names the release to upgrade to.
     if let Some(referring) = &referring
         && let Some(Yaml::Int(version)) = raw.get("version")
-        && (*version > READ_VERSION || (installed && *version < 3))
+        && *version > READ_VERSION
     {
         return Err(ConfigError::one(
             "extends",
@@ -224,24 +220,9 @@ fn visit(
         ));
     }
     for entry in bases(&raw, &source)? {
-        let from_package = package_file(entry).is_some();
-        let next = match package_file(entry) {
-            None => paths::resolve(&path.parent().unwrap_or(path).join(entry)),
-            Some((package, file)) => {
-                composed.installed = true;
-                installed::locate(package, file).ok_or_else(|| {
-                    ConfigError::one(
-                        "extends",
-                        format!(
-                            "cannot find {entry}: no import search path entry holds {package}/{file}; install the package into the environment that runs smelt"
-                        ),
-                        &source,
-                    )
-                })?
-            }
-        };
+        let next = paths::resolve(&path.parent().unwrap_or(path).join(entry));
         parents.push(path.to_path_buf());
-        let outcome = visit(&next, parents, composed, installed || from_package);
+        let outcome = visit(&next, parents, composed);
         parents.pop();
         outcome?;
     }
@@ -263,7 +244,9 @@ fn visit(
 
 /// The configuration format this release reads.
 const READ_VERSION: i128 = 4;
-const BASE_FORMS: &str = "each base must be a local relative file path or pkg:<package>/<file> for a file of an installed package; list several bases to apply them in order";
+const BASE_FORMS: &str =
+    "each base must be a local relative file path; list several bases to apply them in order";
+const PACKAGE_BASES: &str = "bases from installed packages (pkg:) were removed; run `smelt policy sync` and set extends: [smelt.base.yml]";
 
 /// The bases a file extends, in the order they apply.
 fn bases<'a>(raw: &'a Yaml, source: &str) -> Result<Vec<&'a str>, ConfigError> {
@@ -274,16 +257,21 @@ fn bases<'a>(raw: &'a Yaml, source: &str) -> Result<Vec<&'a str>, ConfigError> {
         Yaml::Seq(items) => items.iter().collect(),
         single => vec![single],
     };
-    if entries.iter().any(|entry| {
-        entry
-            .as_str()
-            .is_some_and(|text| text.starts_with("smelt:"))
-    }) {
+    let names = |scheme: &str| {
+        entries
+            .iter()
+            .filter_map(|entry| entry.as_str())
+            .any(|text| text.starts_with(scheme))
+    };
+    if names("smelt:") {
         return Err(ConfigError::one(
             "extends",
             "built-in presets were removed; list rules individually (smelt init --maintainability writes a starting list) or extend a base file",
             source,
         ));
+    }
+    if names("pkg:") {
+        return Err(ConfigError::one("extends", PACKAGE_BASES, source));
     }
     let named: Vec<&str> = entries
         .iter()
@@ -301,25 +289,7 @@ fn is_base(text: &str) -> bool {
     if text.trim().is_empty() {
         return false;
     }
-    if text.starts_with("pkg:") {
-        return package_file(text).is_some();
-    }
     !has_anchor(text) && !text.contains("://")
-}
-
-/// The package and file a valid `pkg:<package>/<file>` reference names.
-fn package_file(entry: &str) -> Option<(&str, &str)> {
-    let (package, file) = entry.strip_prefix("pkg:")?.split_once('/')?;
-    let mut characters = package.chars();
-    let identifier = characters
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
-        && characters.all(|character| character.is_ascii_alphanumeric() || character == '_');
-    let relative = !file.contains('\\')
-        && file
-            .split('/')
-            .all(|segment| !matches!(segment, "" | "." | ".."));
-    (identifier && relative).then_some((package, file))
 }
 
 fn has_anchor(text: &str) -> bool {

@@ -1,22 +1,14 @@
 from __future__ import annotations
 
-from functools import partial
 from typing import TYPE_CHECKING
 
 from smelt.config import ConfigError, load_config
 from smelt.config.locations import config_files, raw_config
-from smelt.config.source import SourceStore
 from smelt.rules.registry import build_rule_set
 
 from .debt_migration import empty_debt
 from .layer_migration import MigrateLayerModules
-from .migrated_files import (
-    InstalledBases,
-    MigratedConfig,
-    MigratedFile,
-    preview,
-    shown_path,
-)
+from .migrated_files import MigratedFile, preview, shown_path
 from .migration import (
     RuleEnablement,
     enable_rules,
@@ -32,14 +24,9 @@ if TYPE_CHECKING:
     from smelt.config import LoadedConfig
 
 
-def renamed_config(path: Path) -> MigratedConfig:
-    return MigratedConfig(_renamed_files(path), InstalledBases(rename_rules))
-
-
-def migrated_config(path: Path, *, enable_policies: bool) -> MigratedConfig:
+def migrated_config(path: Path, *, enable_policies: bool) -> dict[Path, MigratedFile]:
     files = _migrated_files(path)
-    bases = InstalledBases(migrate_policy)
-    loaded = load_config(path, store=preview(files, bases))
+    loaded = load_config(path, store=preview(files))
     rules = build_rule_set(loaded, lazy=True)
     settings = RuleSettings(rules, loaded, validate=False)
     root = files.get(loaded.path) or files.setdefault(
@@ -54,16 +41,14 @@ def migrated_config(path: Path, *, enable_policies: bool) -> MigratedConfig:
             for location in locations
         )
     root.apply(enable_rules(root.after, enablements))
-    return MigratedConfig(files | empty_debt(loaded), bases)
+    return files | empty_debt(loaded)
 
 
 def load_for_review(path: Path) -> LoadedConfig:
-    files = _migrated_files(path, review=True)
-    bases = InstalledBases(partial(migrate_policy, review=True))
-    return load_config(path, store=preview(files, bases))
+    return load_config(path, store=preview(_migrated_files(path, review=True)))
 
 
-def _renamed_files(path: Path) -> dict[Path, MigratedFile]:
+def renamed_config(path: Path) -> dict[Path, MigratedFile]:
     inputs = config_files(path)
     files = {
         source: MigratedFile(source) for source in (*inputs.project, *inputs.members)
@@ -91,8 +76,7 @@ def _migrated_files(path: Path, *, review: bool = False) -> dict[Path, MigratedF
     )
     bases = set(inputs.project[:-1])
     inherited_rules: frozenset[str] = frozenset()
-    disk = SourceStore()
-    original = preview(files, disk)
+    original = preview(files)
     migrate_project_layers = MigrateLayerModules()
     for source, file in files.items():
         migrate_layers = (

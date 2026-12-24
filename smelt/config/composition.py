@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 
-from .bases import is_package_reference, package_file
 from .errors import ConfigError, ConfigIssue, format_loc
 from .models import PackagePolicy
 from .replaced_lists import (
@@ -14,20 +13,22 @@ from .replaced_lists import (
     replaces_option,
     track_dropped,
 )
-from .strict_yaml import load_yaml
 from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .bases import PackageFile
     from .documents import JsonObject
     from .source import SourceStore
 
 _MAX_DEPTH = 32
 _BASE_FORMS = (
-    "each base must be a local relative file path or pkg:<package>/<file> "
-    "for a file of an installed package; list several bases to apply them in order"
+    "each base must be a local relative file path; list several bases to apply "
+    "them in order"
+)
+_PACKAGE_BASES = (
+    "bases from installed packages (pkg:) were removed; run `smelt policy sync` "
+    "and set extends: [smelt.base.yml]"
 )
 
 
@@ -43,20 +44,8 @@ class ConfigComposition:
         self.origins = dict(origins)
         self.rule_layers: list[dict[str, Any]] = []
         self.rule_sources: list[str] = []
-        self.installed: set[Path] = set()
-        self.packages: dict[Path, str] = {}
         self.versions: dict[Path, object] = {}
         self.dropped: tuple[DroppedEntries, ...] = ()
-
-    def labels(self) -> dict[str, str]:
-        found: dict[str, str] = {}
-        for file in self.installed:
-            for directory, package in self.packages.items():
-                if file.is_relative_to(directory):
-                    relative = file.relative_to(directory).as_posix()
-                    found[file.as_posix()] = f"pkg:{package}/{relative}"
-                    break
-        return found
 
     @property
     def composite(self) -> bool:
@@ -86,7 +75,7 @@ def add_member(
 ) -> None:
     source = path.as_posix()
     try:
-        raw = load_yaml(store.read_text(path))
+        raw = store.read_yaml(path)
     except (OSError, UnicodeError) as exc:
         raise ConfigError(
             [ConfigIssue("", f"cannot read {path}: {exc}")], source
@@ -122,22 +111,12 @@ def _visit(
     if "version" in raw:
         composed.versions[path] = raw["version"]
     for entry in _bases(raw, source):
-        reference = package_file(entry)
-        if reference is None:
-            base, reader = store.resolve(path.parent / entry), store
-        else:
-            base, reader = _installed_file(reference, entry, source), store.installed()
-            depth = len(Path(reference.file).parts)
-            composed.packages.setdefault(base.parents[depth - 1], reference.package)
-        inherited = len(composed.files)
         _visit(
-            base,
-            reader,
+            store.resolve(path.parent / entry),
+            store,
             parents=(*parents, path),
             composed=composed,
         )
-        if reference is not None:
-            composed.installed.update(composed.files[inherited:])
     own_options = {k: v for k, v in raw.items() if k != "extends"}
     composed.dropped = track_dropped(
         composed.dropped,
@@ -173,7 +152,7 @@ def _read_mapping(
 ) -> JsonObject:
     source = path.as_posix()
     try:
-        raw = load_yaml(store.read_text(path))
+        raw = store.read_yaml(path)
     except (OSError, UnicodeError) as exc:
         referring = parents[-1].as_posix() if parents else source
         raise ConfigError(
@@ -187,23 +166,6 @@ def _read_mapping(
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     return raw
-
-
-def _installed_file(reference: PackageFile, entry: str, source: str) -> Path:
-    found = reference.locate()
-    if found is None:
-        raise ConfigError(
-            [
-                ConfigIssue(
-                    "extends",
-                    f"cannot find {entry}: no import search path entry holds "
-                    f"{reference.package}/{reference.file}; install the "
-                    "package into the environment that runs smelt",
-                )
-            ],
-            source,
-        )
-    return found
 
 
 def _bases(raw: dict[str, Any], source: str) -> list[str]:
@@ -221,6 +183,8 @@ def _bases(raw: dict[str, Any], source: str) -> list[str]:
             ],
             source,
         )
+    if any(isinstance(entry, str) and entry.startswith("pkg:") for entry in entries):
+        raise ConfigError([ConfigIssue("extends", _PACKAGE_BASES)], source)
     if (
         not entries
         or not all(_is_base(entry) for entry in entries)
@@ -233,8 +197,6 @@ def _bases(raw: dict[str, Any], source: str) -> list[str]:
 def _is_base(entry: object) -> bool:
     if not isinstance(entry, str) or not entry.strip():
         return False
-    if is_package_reference(entry):
-        return package_file(entry) is not None
     return not Path(entry).anchor and "://" not in entry
 
 
@@ -289,9 +251,8 @@ def _merge(
         ):
             _merge(previous, value, location, source=source, origins=origins)
         else:
-            for old in list(origins):
-                if old == shown or old.startswith((shown + ".", shown + "[")):
-                    del origins[old]
+            if key in target:
+                _forget_origins(origins, shown)
             if isinstance(value, dict):
                 target[key] = {}
                 _merge(target[key], value, location, source=source, origins=origins)
@@ -300,6 +261,12 @@ def _merge(
             origins[shown] = source
         if isinstance(value, list):
             _list_origins(value, location, source, origins=origins)
+
+
+def _forget_origins(origins: dict[str, str], shown: str) -> None:
+    for old in list(origins):
+        if old == shown or old.startswith((shown + ".", shown + "[")):
+            del origins[old]
 
 
 def _drop_replaced_style_reasons(

@@ -19,7 +19,8 @@ pub struct ImportDetail {
     pub from_module: Option<String>,
     pub loader: Option<&'static str>,
     pub importer: String,
-    /// The resolved target; external packages are reduced to their top level.
+    /// The resolved target; external packages are reduced to their top level. A
+    /// relative import that leaves the top-level package keeps the module as written.
     pub imported: String,
     pub line: usize,
     pub line_contents: String,
@@ -33,7 +34,16 @@ pub struct ImportDetail {
 
 impl ImportDetail {
     pub fn top_level(&self) -> &str {
+        if self.leaves_top_level_package() {
+            return &self.imported;
+        }
         self.imported.split('.').next().unwrap_or_default()
+    }
+
+    /// Whether this is a relative import such as `from ..other` in `app.main`, which
+    /// Python rejects because it names no module.
+    pub fn leaves_top_level_package(&self) -> bool {
+        self.imported.starts_with('.')
     }
 }
 
@@ -335,10 +345,13 @@ impl<'a> Resolver<'a> {
                 .trim()
                 .to_owned();
             for name in statement.imported_objects() {
-                let Some(absolute) = absolute_name(module, source.is_package, &name) else {
-                    continue;
+                let absolute = absolute_name(module, source.is_package, &name);
+                let imported = if absolute.starts_with('.') {
+                    statement.written_module()
+                } else {
+                    self.resolve(&absolute)
                 };
-                if let Some(imported) = self.resolve(&absolute) {
+                if let Some(imported) = imported {
                     edges
                         .entry(imported)
                         .or_default()
@@ -507,11 +520,12 @@ impl<'a> Resolver<'a> {
     }
 }
 
-/// An imported name made absolute; `None` when it climbs above the top level.
-fn absolute_name(module: &str, is_package: bool, name: &str) -> Option<String> {
+/// An imported name made absolute. It keeps a leading dot when it leaves the
+/// top-level package.
+fn absolute_name(module: &str, is_package: bool, name: &str) -> String {
     let dots = name.chars().take_while(|item| *item == '.').count();
     if dots == 0 {
-        return Some(name.to_owned());
+        return name.to_owned();
     }
     let parts: Vec<&str> = module.split('.').collect();
     let base = if is_package && dots == 1 {
@@ -522,9 +536,9 @@ fn absolute_name(module: &str, is_package: bool, name: &str) -> Option<String> {
         } else {
             parts.len()
         };
-        parts[..kept.checked_sub(dots)?].join(".")
+        parts[..kept.saturating_sub(dots)].join(".")
     };
-    Some(format!("{base}.{}", &name[dots..]))
+    format!("{base}.{}", &name[dots..])
 }
 
 #[derive(Clone, Copy)]
@@ -537,6 +551,18 @@ impl<'a> ImportStatement<'a> {
     fn entry_module(self, source: &SourceFile) -> Option<String> {
         match self {
             Self::From(node) => Some(from_base(node, &source.module, source.is_package)),
+            Self::Plain(_) => None,
+        }
+    }
+
+    /// The module of a `from` import with its leading dots.
+    fn written_module(self) -> Option<String> {
+        match self {
+            Self::From(node) => {
+                let dots = ".".repeat(usize::try_from(node.level).unwrap_or(0));
+                let module = node.module.as_ref().map_or("", |name| name.as_str());
+                Some(format!("{dots}{module}"))
+            }
             Self::Plain(_) => None,
         }
     }
@@ -577,6 +603,9 @@ impl<'a> ImportStatement<'a> {
     }
 
     fn matches(self, module: &str, is_package: bool, imported: &str) -> bool {
+        if imported.starts_with('.') {
+            return self.written_module().as_deref() == Some(imported);
+        }
         let names: Vec<String> = match self {
             Self::Plain(node) => node.names.iter().map(|a| a.name.to_string()).collect(),
             Self::From(node) => {
@@ -792,7 +821,13 @@ fn describe_import_from(
         .filter(|name| is_within(name, imported) || is_within(imported, name))
         .cloned()
         .collect();
-    let selected = if matching.is_empty() { names } else { matching };
+    let selected = if imported.starts_with('.') {
+        vec![imported.to_owned()]
+    } else if matching.is_empty() {
+        names
+    } else {
+        matching
+    };
     if let [alias] = &*node.names
         && place(parsed, alias.start()).0 == line
     {

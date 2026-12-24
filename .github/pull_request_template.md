@@ -5,7 +5,7 @@
 ## Policy and compatibility
 
 <!-- For each new or changed rule, give its severity and options in
-     policies/house_policy/base.yml, which smelt.yml extends. Explain any
+     smelt/policy/base.yml, which smelt.yml extends. Explain any
      omission, and any deviation in smelt.yml. -->
 
 <!-- Existing rule fix or new rule? Code/name, default/opt-in behavior, config changes,

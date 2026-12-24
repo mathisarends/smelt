@@ -373,6 +373,11 @@ class RuleSettings:
             value = getattr(POLICY_DEFAULTS, name, None)
         return ProjectOption(f"style.{name}", value) if value is not None else None
 
+    def member_value(self, rule: RuleContract, member: str) -> str | None:
+        value = self.global_value(rule)
+        setting = self._members[member].get(rule.code)
+        return setting.apply(value) if setting is not None else value
+
     def global_value(self, rule: RuleContract) -> str | None:
         default = rule.default_severity.value if self._default_enabled(rule) else None
         return self._apply_layers(rule.code, default)
