@@ -19,7 +19,7 @@ from smelt.diagnostics.violation import Category, Severity
 from smelt.rules.renames import retired_hint
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
     from smelt.analysis.context import AnalysisContext
     from smelt.config import LoadedConfig
@@ -65,6 +65,11 @@ class _Setting:
         if inherited is None:
             return None
         return min(inherited, self.value, key=_RANK.__getitem__)
+
+
+class _BroadSetting(NamedTuple):
+    setting: _Setting
+    codes: Iterable[str]
 
 
 class _RuleScope(NamedTuple):
@@ -162,7 +167,7 @@ class RuleSettings:
         self.source = loaded.path.name
         self.loaded = loaded
         self.rules = rules
-        self.codes = _rule_codes(rules)
+        self.codes = rules.selectors()
         self._defaults = {
             rule.code: rule.default_severity.value for rule in rules.rules
         }
@@ -708,6 +713,12 @@ class RuleSettings:
         if issues:
             raise ConfigError(issues, self.source)
 
+    def _declared_value(self, rule: RuleContract) -> str | None:
+        option = getattr(getattr(rule, "activation", None), "option", None)
+        if option is not None and getattr(self.config.structure, option) is None:
+            return self._apply_layers(rule.code, None)
+        return self.global_value(rule)
+
     def _apply_layers(
         self, code: str, value: str | None, *, upto: int | None = None
     ) -> str | None:
@@ -731,8 +742,7 @@ class RuleSettings:
         issues: list[ConfigIssue] = []
         members = self.config.members
         for member_path, member in members.items():
-            scopes = [_RuleScope(f"members.{member_path}.rules", member.rules)]
-            scopes.extend(
+            overrides = (
                 _RuleScope(
                     f"members.{member_path}.overrides.{name}.rules",
                     contract.rules,
@@ -740,41 +750,48 @@ class RuleSettings:
                 )
                 for name, contract in member.structure.contracts.items()
             )
-            for location, raw, pattern in scopes:
-                lowered: dict[str, list[RuleContract]] = {}
-                entries = self._entries(raw, location, excluded=self._strict_guard())
-                for code, setting in entries.items():
-                    if code in self._strict_guard() or setting.reason is not None:
-                        continue
-                    rule = self.rules.by_code(code)
-                    if rule is None:
-                        continue
-                    activation = getattr(rule, "activation", None)
-                    option = getattr(activation, "option", None)
-                    default = root.global_value(rule)
-                    if (
-                        option is not None
-                        and getattr(root.config.structure, option) is None
-                    ):
-                        default = root._apply_layers(code, None)
-                    values = [default or "off"]
-                    if root_ctx is not None:
-                        values.extend(
-                            root._member_values(
-                                rule, root_ctx, member=member_path, pattern=pattern
-                            )
-                        )
-                    if _RANK[setting.value] < max(_RANK[value] for value in values):
-                        lowered.setdefault(setting.selector, []).append(rule)
+            for scope in (
+                _RuleScope(f"members.{member_path}.rules", member.rules),
+                *overrides,
+            ):
+                lowered = self._lowered_rules(scope, root, root_ctx, member=member_path)
                 issues.extend(
                     ConfigIssue(
-                        f"{location}.{selector}",
-                        self._weakening_message(selector, affected, raw[selector]),
+                        f"{scope.location}.{selector}",
+                        self._weakening_message(
+                            selector, affected, scope.rules[selector]
+                        ),
                     )
                     for selector, affected in lowered.items()
                 )
         if issues:
             raise ConfigError(issues, self.source)
+
+    def _lowered_rules(
+        self,
+        scope: _RuleScope,
+        root: RuleSettings,
+        root_ctx: AnalysisContext | None,
+        *,
+        member: str,
+    ) -> dict[str, list[RuleContract]]:
+        lowered: dict[str, list[RuleContract]] = {}
+        guard = self._strict_guard()
+        entries = self._entries(scope.rules, scope.location, excluded=guard)
+        for code, setting in entries.items():
+            rule = self.rules.by_code(code)
+            if rule is None or code in guard or setting.reason is not None:
+                continue
+            values = [root._declared_value(rule) or "off"]
+            if root_ctx is not None:
+                values.extend(
+                    root._member_values(
+                        rule, root_ctx, member=member, pattern=scope.pattern
+                    )
+                )
+            if _RANK[setting.value] < max(_RANK[value] for value in values):
+                lowered.setdefault(setting.selector, []).append(rule)
+        return lowered
 
     def _member_values(
         self,
@@ -856,7 +873,6 @@ class RuleSettings:
         source: str | None = None,
         pending: list[ConfigIssue] | None = None,
     ) -> dict[str, _Setting]:
-        result: dict[str, _Setting] = {}
         issues = self._limit_entry_issues(raw, location)
         raw = {
             key: value
@@ -867,28 +883,14 @@ class RuleSettings:
                 and not any(self.codes.get(key) in layer for layer in self._layers)
             )
         }
-        broad = sorted(
-            (selection[0], key, selection[1])
-            for key in raw
-            if (selection := self._broad_selection(key)) is not None
-        )
-        for _, key, codes in broad:
-            if _raw_value(raw[key]) == "on":
-                issues.append(ConfigIssue(f"{location}.{key}", self._broad_help(key)))
+        result: dict[str, _Setting] = {}
+        for setting, codes in self._broad_settings(raw, location, source=source):
+            if _raw_value(raw[setting.selector]) == "on":
+                message = self._broad_help(setting.selector)
+                issues.append(ConfigIssue(setting.location, message))
                 continue
-            value = raw[key]
-            for code in codes:
-                if code not in excluded:
-                    result[code] = _Setting(
-                        key,
-                        _raw_value(value) or "on",
-                        broad=True,
-                        location=f"{location}.{key}",
-                        reason=value.reason
-                        if isinstance(value, RuleOverride)
-                        else None,
-                        source=source,
-                    )
+            covered = [code for code in codes if code not in excluded]
+            result.update(dict.fromkeys(covered, setting))
         individual: set[str] = set()
         for key, value in raw.items():
             if self._broad_selection(key) is not None:
@@ -922,24 +924,34 @@ class RuleSettings:
             raise ConfigError(issues, self.source)
         return result
 
+    def _broad_settings(
+        self, raw: Mapping[str, RuleSetting], location: str, *, source: str | None
+    ) -> Iterator[_BroadSetting]:
+        broad = sorted(
+            (selection[0], key, selection[1])
+            for key in raw
+            if (selection := self._broad_selection(key)) is not None
+        )
+        for _, key, codes in broad:
+            value = raw[key]
+            setting = _Setting(
+                key,
+                _raw_value(value) or "on",
+                broad=True,
+                location=f"{location}.{key}",
+                reason=value.reason if isinstance(value, RuleOverride) else None,
+                source=source,
+            )
+            yield _BroadSetting(setting, codes)
+
     def _limit_entry_issues(
         self, raw: Mapping[str, RuleSetting], location: str
     ) -> list[ConfigIssue]:
-        issues = []
+        issues: list[ConfigIssue] = []
         for key, value in raw.items():
             if not isinstance(value, RuleOverride):
                 continue
-            for field, rule in RULE_PARAMETERS.items():
-                if getattr(value, field) is None:
-                    continue
-                if self.codes.get(key) != rule:
-                    issues.append(
-                        ConfigIssue(
-                            f"{location}.{key}.{field}", f"{field} belongs to {rule}"
-                        )
-                    )
-                elif location != "rules" and field != "min_keys":
-                    issues.append(ConfigIssue(f"{location}.{key}.{field}", _ROOT_SCOPE))
+            issues.extend(self._parameter_issues(key, value, location))
             if value.max is None:
                 continue
             where = f"{location}.{key}.max"
@@ -960,6 +972,18 @@ class RuleSettings:
                     )
                 )
         return issues
+
+    def _parameter_issues(
+        self, key: str, value: RuleOverride, location: str
+    ) -> Iterator[ConfigIssue]:
+        for field, rule in RULE_PARAMETERS.items():
+            if getattr(value, field) is None:
+                continue
+            where = f"{location}.{key}.{field}"
+            if self.codes.get(key) != rule:
+                yield ConfigIssue(where, f"{field} belongs to {rule}")
+            elif location != "rules" and field != "min_keys":
+                yield ConfigIssue(where, _ROOT_SCOPE)
 
     def _strict_guard(self) -> frozenset[str]:
         if self.config.strict_coverage:
@@ -1107,16 +1131,12 @@ def unknown_selectors(raw: Mapping[str, object], rules: RuleSet) -> list[ConfigI
         for index, entry in enumerate(ignore if isinstance(ignore, list) else [])
         if isinstance(entry, dict) and isinstance(entry.get("rule"), str)
     )
-    codes = _rule_codes(rules)
+    codes = rules.selectors()
     return [
         ConfigIssue(location, f'unknown rule "{name}"{_suggestion(name, codes)}')
         for location, name in found
         if not rules.matching_codes(name)
     ]
-
-
-def _rule_codes(rules: RuleSet) -> dict[str, str]:
-    return rules.selectors()
 
 
 def _merged_parameters(inherited: JsonObject, entry: RuleSetting) -> JsonObject:

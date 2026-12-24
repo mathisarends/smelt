@@ -97,6 +97,30 @@ def outdated_violations(
     return violations if isinstance(violations, list) else None
 
 
+def _claim(available: Counter[str], key: str) -> bool:
+    if available[key] <= 0:
+        return False
+    available[key] -= 1
+    return True
+
+
+def _has_legacy_fingerprint(violation: Violation) -> bool:
+    if violation.code == "idioms/fallback-on-falsy-value" and _scope(violation):
+        return False
+    return not _semantic_edges(violation)
+
+
+def _matched_part(
+    violation: Violation, keys: list[str], matched: set[str]
+) -> Violation:
+    if len(matched) == len(keys):
+        return violation
+    edges = zip(_semantic_edges(violation), keys, strict=True)
+    known = [edge for edge, key in edges if key in matched]
+    field = _edge_field(violation) or "cyclic_edges"
+    return replace(violation, expected={**(violation.expected or {}), field: known})
+
+
 def _scope(violation: Violation) -> str | None:
     expected = violation.expected or {}
     value = expected.get("definition") or expected.get("scope")
@@ -267,47 +291,17 @@ class Debt:
                 else snippet(violation)
             )
             keys = _fingerprints(violation, text)
-            matched: set[str] = set()
-            for key in keys:
-                if available[key] > 0:
-                    available[key] -= 1
-                    matched.add(key)
-            if (
-                not matched
-                and not _semantic_edges(violation)
-                and not (
-                    violation.code == "idioms/fallback-on-falsy-value"
-                    and _scope(violation)
-                )
-            ):
+            matched = {key for key in keys if _claim(available, key)}
+            if not matched and _has_legacy_fingerprint(violation):
                 if violation.target_module:
                     text = snippet(violation)
-                key = fingerprint(violation, text, legacy=True)
-                if available[key] > 0:
-                    available[key] -= 1
+                if _claim(available, fingerprint(violation, text, legacy=True)):
                     matched.add(keys[0])
             if matched:
-                existing = violation
-                if len(matched) < len(keys):
-                    existing = replace(
-                        violation,
-                        expected={
-                            **(violation.expected or {}),
-                            (_edge_field(violation) or "cyclic_edges"): [
-                                edge
-                                for edge, key in zip(
-                                    _semantic_edges(violation), keys, strict=True
-                                )
-                                if key in matched
-                            ],
-                        },
-                    )
-                known.append(existing)
+                known.append(_matched_part(violation, keys, matched))
             if len(matched) < len(keys):
                 new.append(violation)
-        resolved: list[DebtEntry] = []
-        for entry in self.entries:
-            if available[entry.fingerprint] > 0:
-                available[entry.fingerprint] -= 1
-                resolved.append(entry)
+        resolved = [
+            entry for entry in self.entries if _claim(available, entry.fingerprint)
+        ]
         return DebtMatch(new, known, resolved)

@@ -18,6 +18,7 @@ from .workspace import member_raw_issues
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from .documents import JsonObject
     from .source import SourceStore
 
 _MAX_DEPTH = 32
@@ -103,36 +104,9 @@ def _visit(
     parents: tuple[Path, ...],
     composed: ConfigComposition,
 ) -> None:
+    _check_chain(path, parents)
     source = path.as_posix()
-    if path in parents:
-        chain = " -> ".join(p.as_posix() for p in (*parents, path))
-        raise ConfigError(
-            [ConfigIssue("extends", f"configuration inheritance cycle: {chain}")],
-            parents[-1].as_posix(),
-        )
-    if len(parents) >= _MAX_DEPTH:
-        raise ConfigError(
-            [
-                ConfigIssue(
-                    "extends", f"configuration inheritance exceeds {_MAX_DEPTH} files"
-                )
-            ],
-            parents[-1].as_posix(),
-        )
-    try:
-        raw = store.read_yaml(path)
-    except (OSError, UnicodeError) as exc:
-        referring = parents[-1].as_posix() if parents else source
-        raise ConfigError(
-            [ConfigIssue("extends" if parents else "", f"cannot read {path}: {exc}")],
-            referring,
-        ) from exc
-    except yaml.YAMLError as exc:
-        raise ConfigError([ConfigIssue("", f"invalid YAML: {exc}")], source) from exc
-    if raw is None:
-        raw = {}
-    if not isinstance(raw, dict):
-        raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
+    raw = _read_mapping(path, store, parents)
     _check_tree(raw, (), frozenset(), source=source)
     if "version" in raw:
         composed.versions[path] = raw["version"]
@@ -160,6 +134,38 @@ def _visit(
     )
     _collect_rules(raw, composed, source=source)
     composed.files.append(path)
+
+
+def _check_chain(path: Path, parents: tuple[Path, ...]) -> None:
+    if path in parents:
+        chain = " -> ".join(p.as_posix() for p in (*parents, path))
+        message = f"configuration inheritance cycle: {chain}"
+    elif len(parents) >= _MAX_DEPTH:
+        message = f"configuration inheritance exceeds {_MAX_DEPTH} files"
+    else:
+        return
+    raise ConfigError([ConfigIssue("extends", message)], parents[-1].as_posix())
+
+
+def _read_mapping(
+    path: Path, store: SourceStore, parents: tuple[Path, ...]
+) -> JsonObject:
+    source = path.as_posix()
+    try:
+        raw = store.read_yaml(path)
+    except (OSError, UnicodeError) as exc:
+        referring = parents[-1].as_posix() if parents else source
+        raise ConfigError(
+            [ConfigIssue("extends" if parents else "", f"cannot read {path}: {exc}")],
+            referring,
+        ) from exc
+    except yaml.YAMLError as exc:
+        raise ConfigError([ConfigIssue("", f"invalid YAML: {exc}")], source) from exc
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
+    return raw
 
 
 def _bases(raw: dict[str, Any], source: str) -> list[str]:

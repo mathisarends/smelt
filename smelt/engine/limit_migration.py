@@ -28,20 +28,7 @@ def migrate_limits(
     *,
     inherited_rules: frozenset[str],
 ) -> None:
-    style = root.get("style")
-    scopes = [
-        _LimitScope("style", style, root),
-        _LimitScope("tests", root.get("tests"), root),
-    ]
-    if isinstance(style, CommentedMap) and isinstance(
-        overrides := style.get("overrides"), CommentedMap
-    ):
-        scopes.extend(
-            _LimitScope(f"style.overrides.{name}", policy, policy)
-            for name, policy in overrides.items()
-            if isinstance(policy, CommentedMap)
-        )
-    for location, options, owner in scopes:
+    for location, options, owner in _limit_scopes(root):
         if not isinstance(options, CommentedMap):
             continue
         configured = inherited_rules | configured_rules(root.get("rules"), catalog)
@@ -49,30 +36,19 @@ def migrate_limits(
             if option not in options:
                 continue
             value = options.pop(option)
-            reason = None
-            if isinstance(value, dict) and "value" in value:
-                value, reason = value["value"], value.get("reason")
             rules = child_mapping(owner, "rules")
-            if key not in rules:
-                entry = CommentedMap()
+            if key in rules:
+                _set_max(rules, key, value)
+            else:
+                severity = None
                 if key not in configured:
                     rule = catalog.lookup(key)
-                    entry["severity"] = (
+                    severity = (
                         _limit_severity(rule, root.get("rules"), rules)
                         if rule
                         else "warning"
                     )
-                entry["max"] = value
-                if reason is not None:
-                    entry["reason"] = reason
-                entry.fa.set_flow_style()
-                append_entry(rules, key, entry)
-            elif isinstance(current := rules[key], dict):
-                current["max"] = value
-            else:
-                entry = CommentedMap([("severity", current), ("max", value)])
-                entry.fa.set_flow_style()
-                rules[key] = entry
+                append_entry(rules, key, _limit_entry(value, severity))
             prefix = "" if owner is root else f"{location}."
             notes.append(f"Moved {location}.{option} to {prefix}rules.{key}.max.")
         if not options and owner is root:
@@ -117,6 +93,48 @@ def severity_rank(setting: Any, default: str) -> int:
             [ConfigIssue("rules", f"cannot merge unknown severity {value!r}")]
         )
     return _LEVELS.index(value)
+
+
+def _limit_scopes(root: CommentedMap) -> list[_LimitScope]:
+    style = root.get("style")
+    scopes = [
+        _LimitScope("style", style, root),
+        _LimitScope("tests", root.get("tests"), root),
+    ]
+    if isinstance(style, CommentedMap) and isinstance(
+        overrides := style.get("overrides"), CommentedMap
+    ):
+        scopes.extend(
+            _LimitScope(f"style.overrides.{name}", policy, policy)
+            for name, policy in overrides.items()
+            if isinstance(policy, CommentedMap)
+        )
+    return scopes
+
+
+def _limit_entry(value: object, severity: str | None) -> CommentedMap:
+    entry = CommentedMap()
+    if severity is not None:
+        entry["severity"] = severity
+    if isinstance(value, dict) and "value" in value:
+        entry["max"] = value["value"]
+        if value.get("reason") is not None:
+            entry["reason"] = value["reason"]
+    else:
+        entry["max"] = value
+    entry.fa.set_flow_style()
+    return entry
+
+
+def _set_max(rules: CommentedMap, key: str, value: object) -> None:
+    if isinstance(value, dict) and "value" in value:
+        value = value["value"]
+    if isinstance(current := rules[key], dict):
+        current["max"] = value
+        return
+    entry = CommentedMap([("severity", current), ("max", value)])
+    entry.fa.set_flow_style()
+    rules[key] = entry
 
 
 def _limit_severity(rule: RuleContract, *layers: object) -> str:

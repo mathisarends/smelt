@@ -5,7 +5,8 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from .evidence import decision, subject_name
-from .text import fixable_summary, render_text
+from .summary import fixable_summary
+from .text import render_text
 
 if TYPE_CHECKING:
     from smelt.diagnostics.report import LineReader, Report

@@ -9,6 +9,8 @@ from smelt.config.workspace import member_directories
 from .errors import AnalysisError
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from smelt.config.documents import TomlTable
 
     from .files import FileIndex
@@ -47,11 +49,6 @@ class WorkspaceIndex:
 
     @cached_property
     def dependencies(self) -> dict[str, frozenset[str]]:
-        from packaging.requirements import (  # noqa: PLC0415 -- Member lookups do not parse requirements.
-            InvalidRequirement,
-            Requirement,
-        )
-
         names = self._project_names()
         root_sources = _sources(self.metadata.get(".", {}))
         declared: dict[str, frozenset[str]] = {}
@@ -65,31 +62,29 @@ class WorkspaceIndex:
             local_sources = _sources(data)
             sources = {**root_sources, **local_sources}
             targets: set[str] = set()
-            for dependency in dependencies:
-                try:
-                    name = _canonical_name(Requirement(dependency).name)
-                except InvalidRequirement as exc:
-                    raise AnalysisError(
-                        f"{path}/pyproject.toml: invalid dependency {dependency!r}: {exc}"
-                    ) from exc
-                if name not in names:
+            for name in _dependency_names(dependencies, path):
+                member = names.get(name)
+                if member is None:
                     continue
-                member = names[name]
-                if name not in sources:
+                base = path if name in local_sources else "."
+                if name not in sources or self._is_source(
+                    member, sources[name], base=base
+                ):
                     targets.add(member)
-                for entry in _source_entries(sources.get(name)):
-                    if entry.get("workspace") is True:
-                        targets.add(member)
-                    target = entry.get("path")
-                    if isinstance(target, str):
-                        base = path if name in local_sources else "."
-                        directory = self._store.resolve(
-                            self._files.root / base / target
-                        )
-                        if self._store.resolve(self._files.root / member) == directory:
-                            targets.add(member)
             declared[path] = frozenset(targets)
         return declared
+
+    def _is_source(self, member: str, source: object, *, base: str) -> bool:
+        root = self._files.root
+        for entry in _source_entries(source):
+            if entry.get("workspace") is True:
+                return True
+            target = entry.get("path")
+            if isinstance(target, str) and self._store.resolve(
+                root / base / target
+            ) == self._store.resolve(root / member):
+                return True
+        return False
 
     def _project_names(self) -> dict[str, str]:
         names: dict[str, str] = {}
@@ -115,6 +110,22 @@ class WorkspaceIndex:
             raise AnalysisError(
                 f"{member}/pyproject.toml: cannot read workspace metadata: {exc}"
             ) from exc
+
+
+def _dependency_names(dependencies: list[str], path: str) -> Iterator[str]:
+    from packaging.requirements import (  # noqa: PLC0415 -- Member lookups do not parse requirements.
+        InvalidRequirement,
+        Requirement,
+    )
+
+    for dependency in dependencies:
+        try:
+            name = Requirement(dependency).name
+        except InvalidRequirement as exc:
+            raise AnalysisError(
+                f"{path}/pyproject.toml: invalid dependency {dependency!r}: {exc}"
+            ) from exc
+        yield _canonical_name(name)
 
 
 def _canonical_name(name: str) -> str:

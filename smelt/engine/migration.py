@@ -88,21 +88,7 @@ def migrate_policy(
         )
     migrate_limits(root, catalog, notes, inherited_rules=inherited_rules)
     _v3_layout(root, notes)
-    ignore = root.get("ignore")
-    if isinstance(ignore, list):
-        for index in reversed(range(len(ignore))):
-            entry = ignore[index]
-            if not isinstance(entry, dict) or not isinstance(
-                old := entry.get("rule"), str
-            ):
-                continue
-            replacements = replacement_selectors(old)
-            if replacements:
-                entry["rule"] = replacements[0]
-                for new in reversed(replacements[1:]):
-                    extra = deepcopy(entry)
-                    extra["rule"] = new
-                    ignore.insert(index + 1, extra)
+    _split_ignored_selectors(root.get("ignore"))
     configured = inherited_rules | configured_rules(root.get("rules"), catalog)
     return replace(
         write_migration(yaml, root, original, notes=notes), configured_rules=configured
@@ -136,6 +122,22 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
     return write_migration(yaml, root, original, notes=notes)
+
+
+def _split_ignored_selectors(ignore: object) -> None:
+    if not isinstance(ignore, list):
+        return
+    for index in reversed(range(len(ignore))):
+        entry = ignore[index]
+        if not isinstance(entry, dict) or not isinstance(old := entry.get("rule"), str):
+            continue
+        replacements = replacement_selectors(old)
+        if replacements:
+            entry["rule"] = replacements[0]
+            for new in reversed(replacements[1:]):
+                extra = deepcopy(entry)
+                extra["rule"] = new
+                ignore.insert(index + 1, extra)
 
 
 def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:

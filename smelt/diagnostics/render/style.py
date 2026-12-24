@@ -19,8 +19,8 @@ SEVERITY_COLORS = {
 class TextStyle:
     def __init__(
         self,
-        color: bool,
         *,
+        color: bool,
         concise: bool = False,
         compact: bool = False,
         statistics_by: str = "rule",

@@ -4,7 +4,6 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
-from smelt.diagnostics.fixes import Applicability
 from smelt.diagnostics.group_records import ImportCounts, SharedHelper
 from smelt.diagnostics.groups import collapse_indirect, group_findings
 from smelt.diagnostics.violation import Severity, Violation
@@ -14,14 +13,12 @@ from .coverage import coverage_lines
 from .finding import render_finding
 from .style import (
     BOLD,
-    GREEN,
-    RED,
     SEVERITY_COLORS,
-    YELLOW,
     TextStyle,
     plural,
     wrap,
 )
+from .summary import summary_line
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -48,7 +45,7 @@ def render_text(  # noqa: PLR0913 - CLI rendering options
     return _render(
         report,
         read_line,
-        TextStyle(color, compact=compact, statistics_by=by, verbose=verbose),
+        TextStyle(color=color, compact=compact, statistics_by=by, verbose=verbose),
         show_hints=show_hints,
         statistics=statistics,
     )
@@ -65,26 +62,10 @@ def render_concise(
     return _render(
         report,
         lambda _path, _line: "",
-        TextStyle(False, concise=True, statistics_by=by, verbose=verbose),
+        TextStyle(color=False, concise=True, statistics_by=by, verbose=verbose),
         show_hints=show_hints,
         statistics=statistics,
     )
-
-
-def fixable_summary(violations: Sequence[Violation]) -> list[str]:
-    counts = Counter(v.fix.applicability for v in violations if v.fix)
-    safe, unsafe = counts[Applicability.SAFE], counts[Applicability.UNSAFE]
-    suggested = counts[Applicability.DISPLAY]
-    parts: list[str] = []
-    if safe and unsafe:
-        parts.append(f"{safe} fixable with --fix, {unsafe} more with --unsafe-fixes")
-    elif safe:
-        parts.append(f"{safe} fixable with --fix")
-    elif unsafe:
-        parts.append(f"{unsafe} fixable with --fix --unsafe-fixes")
-    if suggested:
-        parts.append(f"{plural(suggested, 'suggestion')} with --diff --suggestions")
-    return parts
 
 
 def _render(
@@ -133,20 +114,26 @@ def _render(
         )
     elif len(shown) > _STATISTICS_THRESHOLD and many_rules:
         lines.extend([_statistics(shown, style), ""])
-    if report.scope:
-        lines.append(
-            f"Scope: {', '.join(report.scope)} ({report.checked_files} analyzed source/test files)"
-        )
-    if report.comparison and report.comparison.staged:
-        lines.append("Scope: staged Git index; new findings since the compared commit.")
+    lines.extend(_scope_lines(report))
     if not style.concise and any(v.usage_limited for v in shown):
         lines.append(
             "Usage limits: excluded files (including maintainer scripts), unselected "
             "packages and external/dynamic consumers were not assessed; review them before renaming."
         )
     lines.extend(coverage_lines(report, style))
-    lines.append(_summary(report, style, show_hints=show_hints))
+    lines.append(summary_line(report, style, show_hints=show_hints))
     return "\n".join(lines) + "\n"
+
+
+def _scope_lines(report: Report) -> list[str]:
+    lines: list[str] = []
+    if report.scope:
+        lines.append(
+            f"Scope: {', '.join(report.scope)} ({report.checked_files} analyzed source/test files)"
+        )
+    if report.comparison and report.comparison.staged:
+        lines.append("Scope: staged Git index; new findings since the compared commit.")
+    return lines
 
 
 def _finding_blocks(
@@ -278,63 +265,3 @@ def _shared_repair_lines(shared: Mapping[_Repair, int], style: TextStyle) -> lis
         label, text = f"{code} ({count}x): ", " ".join(hint.split())
         lines.append(f"  {label}{text}" if style.concise else wrap(label, text))
     return lines
-
-
-def _summary(report: Report, style: TextStyle, *, show_hints: bool) -> str:
-    errors = report.count(Severity.ERROR)
-    warnings = report.count(Severity.WARNING)
-    hints = report.count(Severity.HINT)
-    hint_text = plural(hints, "hint")
-    if not show_hints and any(v.severity is Severity.HINT for v in report.violations):
-        hint_text += " (use --show-hints)"
-    tail: list[str] = []
-    scope = " in workspace" if report.workspace_totals else ""
-    if report.suppressed:
-        tail.append(f"{report.suppressed} suppressed{scope}")
-    if report.ignored:
-        tail.append(f"{report.ignored} ignored by policy{scope}")
-    if report.in_debt:
-        tail.append(f"{report.in_debt} in debt{scope}")
-    tail.append(plural(report.modules, "module") + scope)
-    if (
-        style.compact
-        and report.coverage
-        and report.coverage.complete
-        and report.coverage.strict
-    ):
-        tail.append(f"strict coverage complete{scope}")
-    tail.extend(fixable_summary(report.violations))
-
-    if report.skipped:
-        label = f"Not evaluated · {report.skipped.rule} · {report.skipped.reason.replace('_', ' ')}"
-        if not (errors or warnings or hints):
-            return " · ".join([label, *tail])
-        tail.append(label)
-    if errors == 0 and warnings == 0:
-        parts = [_clean_label(report, style, hints)]
-        if hints:
-            parts.append(hint_text)
-        return " · ".join([*parts, *tail])
-    mark = style("✗", RED) if report.failed else style("!", YELLOW)
-    indirect = Counter(v.severity for v in report.violations if v.is_transitive)
-    counts: list[str] = []
-    for severity, total, word in (
-        (Severity.ERROR, errors, "error"),
-        (Severity.WARNING, warnings, "warning"),
-    ):
-        count = plural(total, word)
-        if indirect[severity]:
-            count += f" ({total - indirect[severity]} direct)"
-        counts.append(count)
-    return f"{mark} " + " · ".join([*counts, hint_text, *tail])
-
-
-def _clean_label(report: Report, style: TextStyle, hints: int) -> str:
-    if not style.compact:
-        checks = " ".join(style(f"✓ {c.value}", GREEN) for c in report.categories)
-        return checks or style("✓ nothing to check", GREEN)
-    if hints:
-        return style("No errors or warnings", GREEN)
-    if not report.rules:
-        return "No active checks"
-    return style("No new findings" if report.comparison else "No findings", GREEN)

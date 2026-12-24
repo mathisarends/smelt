@@ -10,6 +10,7 @@ from smelt.model import is_within
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from smelt.config.documents import JsonObject
     from smelt.config.input_model import FrozenInputModel
     from smelt.config.models import (
         ImportStyleConfig,
@@ -175,16 +176,17 @@ class ContractBrief:
                 }
                 for entry in spec.public_symbols
             ]
-        if spec.type_dispatch:
-            description["type_dispatch"] = spec.type_dispatch.model_dump(mode="json")
-        if spec.errors:
-            description["errors"] = spec.errors.model_dump(mode="json")
-        if spec.navigation:
-            description["navigation"] = spec.navigation.model_dump(mode="json")
-        if spec.ordering:
-            description["ordering"] = spec.ordering.model_dump(
-                mode="json", by_alias=True
-            )
+        sections = {
+            "type_dispatch": spec.type_dispatch,
+            "errors": spec.errors,
+            "navigation": spec.navigation,
+            "ordering": spec.ordering,
+        }
+        for section, policy in sections.items():
+            if policy:
+                description[section] = policy.model_dump(
+                    mode="json", by_alias=policy is spec.ordering
+                )
         description["target_public"] = self.target_public
         if spec.imports:
             description["imports"] = spec.imports.model_dump(mode="json")
@@ -193,6 +195,10 @@ class ContractBrief:
         if spec.min_importers_to_export is not None:
             description["min_importers_to_export"] = spec.min_importers_to_export
             description["count_tests"] = spec.count_tests
+        return description | self._options()
+
+    def _options(self) -> JsonObject:
+        options: JsonObject = {}
         for key in (
             "module_docstrings",
             "discriminator_name",
@@ -220,9 +226,9 @@ class ContractBrief:
             "bases",
             "third_party_reexports",
         ):
-            if (value := getattr(spec, key)) is not None:
-                description[key] = list(value) if isinstance(value, tuple) else value
-        return description
+            if (value := getattr(self.contract.spec, key)) is not None:
+                options[key] = list(value) if isinstance(value, tuple) else value
+        return options
 
 
 class ContractIndex:

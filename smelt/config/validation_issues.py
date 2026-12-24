@@ -19,11 +19,16 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from pydantic import ValidationError
+    from pydantic_core import ErrorDetails
 
 
 _YAML_TYPE_MESSAGES = {
     "tuple_type": "Input should be a valid list",
     "mapping_type": "Input should be a valid dictionary",
+}
+_ENTRY_MODELS = {
+    ("architecture", "cross_feature", "allow"): "function-after",
+    ("project", "exclude"): "SourceExclusion",
 }
 _REMOVED_SWITCHES = {
     "member_visibility": "visibility/prefer-private-symbol",
@@ -45,52 +50,46 @@ def issues_from_validation(
     exc: ValidationError, *, prefix: tuple[str, ...] = ()
 ) -> list[ConfigIssue]:
     issues: list[ConfigIssue] = []
-    allowance_prefix = ("architecture", "cross_feature", "allow")
-    branch_index = len(allowance_prefix) + 1
-    exclusion_prefix = ("project", "exclude")
-    exclusion_branch_index = len(exclusion_prefix) + 1
     for error in exc.errors():
-        loc = _rule_setting_location((*prefix, *error["loc"]), value=error.get("input"))
-        if loc is None:
-            continue
-        if loc[: len(allowance_prefix)] == allowance_prefix and len(loc) > branch_index:
-            branch = str(loc[branch_index])
-            if branch == "str" and isinstance(error.get("input"), dict):
-                continue
-            if (
-                len(loc) == branch_index + 1
-                and branch.startswith("function-after")
-                and isinstance(error.get("input"), str)
-            ):
-                continue
-            loc = (*loc[:branch_index], *loc[branch_index + 1 :])
-        elif (
-            loc[: len(exclusion_prefix)] == exclusion_prefix
-            and len(loc) > exclusion_branch_index
-        ):
-            branch = str(loc[exclusion_branch_index])
-            if branch == "str" and isinstance(error.get("input"), dict):
-                continue
-            if (
-                len(loc) == exclusion_branch_index + 1
-                and branch == "SourceExclusion"
-                and isinstance(error.get("input"), str)
-            ):
-                continue
-            loc = (*loc[:exclusion_branch_index], *loc[exclusion_branch_index + 1 :])
-        message = _YAML_TYPE_MESSAGES.get(
-            error["type"], str(error["msg"]).removeprefix("Value error, ")
-        )
-        if error["type"] == "extra_forbidden":
-            key = str(loc[-1])
-            known = _known_fields(SmeltConfig, loc[:-1])
-            message = _unknown_key_message(key, known, loc)
-        elif error["type"] == "missing":
-            message = "required key is missing"
-        elif error["type"] == "literal_error":
-            message = f"{message}, got {error.get('input')!r}"
-        issues.append(ConfigIssue(format_loc(loc), message))
+        value = error.get("input")
+        loc = _rule_setting_location((*prefix, *error["loc"]), value=value)
+        if loc is not None:
+            loc = _entry_location(loc, value=value)
+        if loc is not None:
+            issues.append(ConfigIssue(format_loc(loc), _message(error, loc)))
     return issues
+
+
+def _message(error: ErrorDetails, loc: tuple[str | int, ...]) -> str:
+    match error["type"]:
+        case "extra_forbidden":
+            known = _known_fields(SmeltConfig, loc[:-1])
+            return _unknown_key_message(str(loc[-1]), known, loc)
+        case "missing":
+            return "required key is missing"
+    message = _YAML_TYPE_MESSAGES.get(
+        error["type"], error["msg"].removeprefix("Value error, ")
+    )
+    if error["type"] == "literal_error":
+        return f"{message}, got {error.get('input')!r}"
+    return message
+
+
+def _entry_location(
+    loc: tuple[str | int, ...], *, value: object
+) -> tuple[str | int, ...] | None:
+    for path, model in _ENTRY_MODELS.items():
+        index = len(path) + 1
+        if loc[: len(path)] != path or len(loc) <= index:
+            continue
+        branch = str(loc[index])
+        is_text = isinstance(value, str)
+        if branch == "str" and isinstance(value, dict):
+            return None
+        if is_text and len(loc) == index + 1 and branch.startswith(model):
+            return None
+        return (*loc[:index], *loc[index + 1 :])
+    return loc
 
 
 def _rule_setting_location(

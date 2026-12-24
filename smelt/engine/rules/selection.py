@@ -28,45 +28,20 @@ def active_rules(
     select: tuple[str, ...] = (),
     ignore: tuple[str, ...] = (),
 ) -> list[tuple[RuleContract, Severity]]:
-    policy = RuleSettings(rules, loaded)
-    known = {rule.code for rule in rules.rules}
-    normalized: dict[str, tuple[str, ...]] = {}
-    for key, given in (("select", select), ("ignore", ignore)):
-        selectors: list[str] = []
-        for prefix in given:
-            matches = rules.matching_codes(prefix)
-            if not matches:
-                msg = (
-                    f'unknown rule selector "{prefix}" for --{key}{retired_hint(prefix, {}) or did_you_mean(prefix, sorted(known))}; '
-                    "`smelt rules --all` lists valid names"
-                )
-                raise InvalidOptionError(msg, option=f"--{key}", value=prefix)
-            selectors.extend(matches)
-        normalized[key] = tuple(selectors)
-    select, ignore = normalized["select"], normalized["ignore"]
-
+    settings = RuleSettings(rules, loaded)
+    selected = _matching_codes(rules, select, option="--select")
+    ignored = _matching_codes(rules, ignore, option="--ignore")
     active: list[tuple[RuleContract, Severity]] = []
     for rule in rules.rules:
-        setting = policy.global_value(rule)
         if rule.code == _COVERAGE and loaded.config.strict_coverage:
-            _validate_strict_coverage(loaded, ignore, setting)
+            _validate_strict_coverage(loaded, ignored, settings.global_value(rule))
             active.append((rule, Severity.ERROR))
             continue
-        explicitly_selected = rule.code in select
-        package_enabled = policy.has_package_activation(rule.code)
-        if setting == "off" and not package_enabled:
+        if rule.code in ignored or (selected and rule.code not in selected):
             continue
-        if setting is not None and setting != "off":
-            severity = Severity(setting)
-        elif explicitly_selected or package_enabled:
-            severity = rule.default_severity
-        else:
-            continue
-        if select and not explicitly_selected:
-            continue
-        if rule.code in ignore:
-            continue
-        active.append((rule, severity))
+        severity = _active_severity(rule, settings, selected=bool(selected))
+        if severity is not None:
+            active.append((rule, severity))
     return active
 
 
@@ -124,6 +99,34 @@ def rule_meta(rule: RuleContract) -> RuleMeta:
         scope=getattr(rule, "scope", "source"),
         fix=getattr(rule, "fix_availability", FixAvailability.NONE),
     )
+
+
+def _matching_codes(
+    rules: RuleSet, selectors: tuple[str, ...], *, option: str
+) -> tuple[str, ...]:
+    codes: list[str] = []
+    for selector in selectors:
+        matches = rules.matching_codes(selector)
+        if not matches:
+            known = sorted(rule.code for rule in rules.rules)
+            msg = (
+                f'unknown rule selector "{selector}" for {option}{retired_hint(selector, {}) or did_you_mean(selector, known)}; '
+                "`smelt rules --all` lists valid names"
+            )
+            raise InvalidOptionError(msg, option=option, value=selector)
+        codes.extend(matches)
+    return tuple(codes)
+
+
+def _active_severity(
+    rule: RuleContract, settings: RuleSettings, *, selected: bool
+) -> Severity | None:
+    setting = settings.global_value(rule)
+    if setting is not None and setting != "off":
+        return Severity(setting)
+    if settings.has_package_activation(rule.code) or (selected and setting is None):
+        return rule.default_severity
+    return None
 
 
 def _validate_strict_coverage(

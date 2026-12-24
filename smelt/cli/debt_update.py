@@ -56,20 +56,12 @@ def update_debt(
         and violation.severity is not Severity.HINT
     ]
     existing = Debt.load(path)
-    policy = RuleSettings(outcome.rules, loaded)
-    active = {
-        rule.code: rule
-        for rule, _ in outcome.active
-        if rule.code != "meta/resolved-debt"
-    }
-    eligible: list[DebtEntry] = []
-    for entry in existing.entries:
-        rule = active.get(entry.code)
-        if rule is None or debt_scope_for_path(targets, entry.path) != scope:
-            continue
-        severity = policy.severity_for_path(rule, outcome.context, entry.path)
-        if severity not in (None, Severity.HINT):
-            eligible.append(entry)
+    scoped_entries = [
+        entry
+        for entry in existing.entries
+        if debt_scope_for_path(targets, entry.path) == scope
+    ]
+    eligible = _assessed_entries(scoped_entries, loaded, outcome)
     dormant = [entry for entry in existing.entries if entry not in eligible]
     if args.prune:
         checked = Debt(tuple(eligible))
@@ -114,3 +106,23 @@ def update_debt(
         console.print(
             f"Added `debt: {local}` to {file.relative_to(loaded.root).as_posix()}"
         )
+
+
+def _assessed_entries(
+    entries: list[DebtEntry], loaded: LoadedConfig, outcome: CheckOutcome
+) -> list[DebtEntry]:
+    settings = RuleSettings(outcome.rules, loaded)
+    active = {
+        rule.code: rule
+        for rule, _ in outcome.active
+        if rule.code != "meta/resolved-debt"
+    }
+    assessed: list[DebtEntry] = []
+    for entry in entries:
+        rule = active.get(entry.code)
+        if rule is None:
+            continue
+        severity = settings.severity_for_path(rule, outcome.context, entry.path)
+        if severity not in (None, Severity.HINT):
+            assessed.append(entry)
+    return assessed

@@ -12,8 +12,6 @@ from smelt.config.models import (
     RuleOverride,
     SmeltConfig,
     StyleConfig,
-)
-from smelt.config.models import (
     TestsConfig as _TestsConfig,
 )
 
