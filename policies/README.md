@@ -78,8 +78,7 @@ by members. A member can override the default and an individual layer can
 override its member. When migrating a layer with a deny list, give it
 `third_party: {default: allow, deny: [requests]}` to keep that behavior.
 A project adds what only it knows: its
-roots, test layout, layers, package APIs and exception base. Three rules read
-that project policy, so the base cannot enable them:
+roots, test layout, layers, package APIs and exception base:
 
 ```yaml
 version: 4
@@ -102,16 +101,22 @@ tests:
 
 style:
   errors: {base: app.errors.AppError}
-
-rules:
-  api/excess-package-import-paths: error
-  api/missing-facade-export: error
-  modeling/prefer-domain-exception: error
 ```
 
 Replace `app.orders` with the package that owns the public API. If you have
-no such package, omit the `architecture` block above and both `api/` rules.
+no such package, omit the `architecture` block above.
 `layout: mirror` runs `tests/misplaced-test` as an error.
+
+The base also sets rules that read such project policy. Each one stays dormant
+until the project declares its policy, and then reports an error without an
+entry of its own. `smelt config show` names the dormant rules and what they
+wait for:
+
+| Rule | Runs once the project declares |
+| --- | --- |
+| `api/excess-package-import-paths` | `min_imports_to_bundle` in a package API |
+| `api/missing-facade-export` | `min_importers_to_export` in a package API |
+| `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |
 
 Project settings take precedence over the base. Mappings such as
 `style.imports` merge key by key. Lists replace inherited lists.
@@ -121,14 +126,14 @@ Project settings take precedence over the base. Mappings such as
 | Project convention | Entry |
 | --- | --- |
 | Absolute imports | `style: {imports: {style: absolute}}` |
-| No postponed annotations | `style: {future_annotations: forbid}` and `rules: {typing/redundant-future-annotations: off}` |
-| `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` and `rules: {idioms/prefer-match-type-dispatch: off}` |
+| No postponed annotations | `style: {future_annotations: forbid}` |
+| `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` |
 | Longer agent instructions | `rules: {docs/excess-instruction-words: {severity: error, max: 350}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
-The base enables the rules in the second and third rows. Without their policy
-the configuration is invalid, so a project that changes the root policy also
-turns off its rule. A package override with `style: allow` needs no rule entry.
+The second and third rows replace the policy that a base rule checks, so
+`typing/redundant-future-annotations` and `idioms/prefer-match-type-dispatch`
+become dormant. They need no `off` entry.
 
 ### Pytest cases
 

@@ -93,8 +93,6 @@ overrides:
   - match: smelt.analysis
     style:
       errors: {base: smelt.analysis.errors.AnalysisError}
-    rules:
-      modeling/prefer-domain-exception: error
 
 docs:
   # Cover the numbered walkthroughs and the two entry points for contributors.

@@ -43,6 +43,7 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
                 name: origin.to_json() for name, origin in policy.rule_sources.items()
             },
             "dropped_entries": [item.to_json() for item in policy.dropped_entries],
+            "dormant_rules": [item.to_json() for item in policy.dormant_rules],
         }
         if config.project.workspace == "uv":
             data["workspace_members"] = {

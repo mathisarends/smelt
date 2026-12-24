@@ -366,3 +366,23 @@ def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> N
         "version: 4",
     ]
     assert yaml.safe_load(text) == policy.config
+
+
+def test_dormant_rules_are_comments_and_not_part_of_the_policy(tmp_path: Path) -> None:
+    rule = "modeling/prefer-domain-exception"
+    policy = _policy(
+        tmp_path,
+        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n",
+        f"rules: {{{rule}: error}}\n",
+    )
+
+    text = policy.to_yaml()
+
+    assert text.splitlines()[:2] == [
+        f"# {rule} (error in base.yml) is dormant until style or a package override "
+        "sets errors, including {}",
+        "version: 4",
+    ]
+    assert yaml.safe_load(text) == policy.config
+    assert rule not in _rules(policy)
+    assert rule not in policy.rule_sources

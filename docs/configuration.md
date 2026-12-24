@@ -234,6 +234,9 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
   named setting can replace an earlier setting. Families and `ALL` can
   cap or disable active rules.
   Unknown rules, invalid severities and strict-coverage restrictions still fail.
+- **A base can set a rule before the project declares its policy.** Such a rule is
+  dormant: it reports nothing until the policy exists, and then applies with the
+  severity and options of the base. See [dormant rules](#dormant-rules).
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
@@ -248,6 +251,40 @@ applies first, then `../smelt.base.yml`, then the file itself:
 | `visibility/prefer-private-symbol` | `warning` | `error` | `visibility: hint` | `hint`: a family caps |
 
 `smelt config show --sources` names the file behind each effective value.
+
+### Dormant rules
+
+Some rules check a policy that only a project can declare. A base can still set
+them for every project:
+
+```yaml
+# smelt.base.yml
+rules:
+  modeling/prefer-domain-exception: error
+```
+
+A project without `style.errors` extends this base unchanged, and the rule is
+dormant. It becomes an error with the first declaration, with no entry under
+`rules`:
+
+```yaml
+# smelt.yml
+extends: [smelt.base.yml]
+style:
+  errors: {base: app.errors.AppError}
+```
+
+| Situation | Result |
+| --- | --- |
+| A package override or a workspace member declares the policy | The rule applies there |
+| Several bases set the rule | The last one decides, as for every rule |
+| The project turns the rule or its family `off` | The rule is off, also after the policy is declared |
+| The project caps the family, such as `modeling: hint` | The rule stays dormant and later reports hints |
+| The project, a member or an override sets the rule itself without its policy | A configuration error, because that entry has no effect |
+
+`smelt rules --all` and `smelt explain` show a dormant rule as `needs policy`,
+`smelt check --select` reports that it was not evaluated, and `smelt context`
+gives no instruction for it.
 
 ### Policy from an installed package
 
@@ -386,6 +423,13 @@ missing from the effective list and the base it comes from:
 This is information only: `smelt check` does not report it. Repeat the inherited
 entries in the project list to keep them.
 
+[Dormant rules](#dormant-rules) are not in the list of active rules. A comment
+names each one and the policy it waits for:
+
+```yaml
+# modeling/prefer-domain-exception (error in smelt.base.yml) is dormant until style or a package override sets errors, including {}
+```
+
 Use `--format json` for structured output. JSON has no comments, so add
 `--sources` to read the sources there. It prints `config`, `sources` (bases
 first, then the root and member files), `origins` (explicit YAML key locations
@@ -397,7 +441,8 @@ settings from each member file. For a rule entry,
 only repeats a default or a declared policy. A key below an entry, such as
 `rules.tests/inline-cleanup.repeated_cleanup`, names the last file that sets that
 key. `dropped_entries` lists the `key` and `file` of
-each such list with the missing `entries` and their `base`. Defaults and
+each such list with the missing `entries` and their `base`. `dormant_rules` lists
+the `rule`, `severity`, `file` and `waits_for` of each dormant rule. Defaults and
 discovered package names have no declared origin. Use
 `smelt context PATH --verbose` to see which values, rules and reasons govern a particular
 module, including a planned path. It names dropped entries too, and

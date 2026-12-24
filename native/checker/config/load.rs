@@ -30,6 +30,17 @@ pub struct LoadedConfig {
     pub installed_bases: bool,
 }
 
+impl LoadedConfig {
+    /// How many rule layers come from bases; they precede the project's own.
+    pub fn inherited_layers(&self) -> usize {
+        let project = paths::posix(&self.path);
+        self.rule_sources
+            .iter()
+            .take_while(|source| **source != project)
+            .count()
+    }
+}
+
 /// Load a project config; a workspace member's config selects its root.
 pub fn load_config(path: &Path) -> Result<LoadedConfig, ConfigError> {
     let mut path = paths::resolve(path);

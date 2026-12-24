@@ -280,6 +280,30 @@ _SINGLE: dict[str, Any] = {
     ],
     "debt": ".smelt/debt.json",
 }
+_DORMANT_BASE: dict[str, Any] = {
+    "rules": {
+        "api/missing-facade-export": "error",
+        "modeling/prefer-domain-exception": {"severity": "error", "reason": "shared"},
+        "typing/redundant-future-annotations": "error",
+    }
+}
+_DORMANT_PROJECTS: dict[str, dict[str, Any]] = {
+    "without a policy": {},
+    "with a style policy": {"style": {"errors": {"base": "app.E"}}},
+    "with a policy in one package": {
+        "overrides": {"app": {"style": {"errors": {"base": "app.E"}}}}
+    },
+    "with an own entry": {"rules": {"modeling/prefer-domain-exception": "error"}},
+    "with an own parameter": {
+        "rules": {"modeling/prefer-domain-exception": {"severity": "hint"}}
+    },
+    "turned off": {"rules": {"modeling/prefer-domain-exception": "off"}},
+    "with a capped family": {"rules": {"modeling": "hint", "typing": "off"}},
+    "with an opposing policy": {"style": {"future_annotations": "forbid"}},
+    "with an entry in one package": {
+        "overrides": {"app": {"rules": {"modeling/prefer-domain-exception": "error"}}}
+    },
+}
 _WORKSPACE_ROOT: dict[str, Any] = {
     "version": 3,
     "project": {"workspace": "uv"},
@@ -393,7 +417,11 @@ def main() -> int:
             tally.compare(workspace, case, native)
         composed = _project(
             root / "composed",
-            {"app/__init__.py": "", "base.yml": _dump(_SINGLE)},
+            {
+                "app/__init__.py": "",
+                "base.yml": _dump(_SINGLE),
+                "dormant.yml": _dump(_DORMANT_BASE),
+            },
         )
         for case in _composed_cases(
             random.Random(args.seed + 2),  # noqa: S311
@@ -664,6 +692,14 @@ def _composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
             "smelt.yml",
             _dump({**child, "extends": parent}),
         )
+    for label, document in _DORMANT_PROJECTS.items():
+        for bases in (["dormant.yml"], ["base.yml", "dormant.yml"]):
+            project = {"version": 4, "project": {"root_packages": ["app"]}}
+            yield Case(
+                f"dormant rule {label} extends {bases}",
+                "smelt.yml",
+                _dump({**project, "extends": bases, **document}),
+            )
     yield from _sampled(
         (
             Case(f"child {label}", "smelt.yml", _dump(document))

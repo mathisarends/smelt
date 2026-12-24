@@ -7,6 +7,44 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- **Compatibility:** A rule that a base sets stays
+  [dormant](docs/configuration.md#dormant-rules) until the project declares the
+  policy it checks, instead of making the configuration invalid. It then applies
+  with the severity and options of the base. An entry in the project's own
+  `smelt.yml` without the policy is still an error. `smelt config show` names the
+  dormant rules and their policies, as `dormant_rules` with
+  `--sources --format json`.
+- **Compatibility:** The [House Policy](policies/README.md) sets
+  `api/excess-package-import-paths`, `api/missing-facade-export` and
+  `modeling/prefer-domain-exception` as errors. A project that declares their
+  policy without the rule gets new findings. After the upgrade, delete the entries
+  that only repeat the base or turn off a rule whose policy the project replaced:
+
+  ```yaml
+  # before
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  rules:
+    api/excess-package-import-paths: error
+    api/missing-facade-export: error
+    modeling/prefer-domain-exception: error
+    typing/redundant-future-annotations: off
+    idioms/prefer-match-type-dispatch: off
+
+  # after
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  ```
+
+  Delete `modeling/prefer-domain-exception: error` from the `rules` of a package
+  override too. An `off` entry for one of the three rules stays if the project
+  declares the policy and does not want the rule. Keep an entry with its own
+  severity or parameters. The base must be the one from this release: run
+  `uv run house-policy sync` first.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a

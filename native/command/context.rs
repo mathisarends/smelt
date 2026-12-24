@@ -123,7 +123,8 @@ fn parse(arguments: &[OsString]) -> Option<(Option<String>, Options)> {
 fn write(loaded: &LoadedConfig, cwd: &Path, options: &Options) -> Result<String, String> {
     let catalog = Catalog::new(catalog(&loaded.plans)?);
     let layers: Vec<Value> = rule_layers(&loaded.config).into_iter().cloned().collect();
-    Policy::new(&catalog, &loaded.config, &layers).map_err(|()| "invalid rule settings")?;
+    Policy::new(&catalog, &loaded.config, &layers, loaded.inherited_layers())
+        .map_err(|()| "invalid rule settings")?;
     let found = guides(loaded, cwd, &options.targets)?;
     let resolved: Vec<Resolved> = found
         .contracts

@@ -249,7 +249,10 @@ def test_explain_names_the_file_that_decides_the_status(
 ) -> None:
     site = write_project(
         tmp_path / "site",
-        {"house_policy/base.yml": "rules: {modeling/prefer-error-name: error}\n"},
+        {
+            "house_policy/base.yml": "rules: {modeling/prefer-error-name: error, "
+            "modeling/prefer-domain-exception: error}\n"
+        },
     )
     monkeypatch.syspath_prepend(str(site))
     project = write_project(
@@ -269,6 +272,7 @@ def test_explain_names_the_file_that_decides_the_status(
     statuses = {}
     for rule in (
         "modeling/prefer-error-name",
+        "modeling/prefer-domain-exception",
         "complexity/excess-comprehension-steps",
         "tests/missing-skip-reason",
         "meta/unused-suppression",
@@ -280,6 +284,7 @@ def test_explain_names_the_file_that_decides_the_status(
 
     assert statuses == {
         "modeling/prefer-error-name": "Status:    on (error) in pkg:house_policy/base.yml",
+        "modeling/prefer-domain-exception": "Status:    needs policy (error) in pkg:house_policy/base.yml",
         "complexity/excess-comprehension-steps": "Status:    on (warning) in local.yml",
         "tests/missing-skip-reason": "Status:    on (error) in smelt.yml",
         "meta/unused-suppression": "Status:    on (warning) by default",
