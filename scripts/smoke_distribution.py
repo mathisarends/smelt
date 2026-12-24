@@ -1,7 +1,3 @@
-"""Install native distributions in clean environments outside the checkout."""
-
-from __future__ import annotations
-
 import json
 import os
 import subprocess
@@ -10,56 +6,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-# Installing the source distribution compiles the native core in release mode.
-BUILD_TIMEOUT = 900
-
-
-def run(command: list[str], root: Path, *, timeout: int = 240) -> str:
-    completed = subprocess.run(
-        command,
-        cwd=root,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-        timeout=timeout,
-    )
-    if completed.returncode:
-        raise RuntimeError(f"{command[0]} failed:\n{completed.stderr}")
-    return completed.stdout
-
-
-def check_version(binary: Path, python: Path, root: Path) -> None:
-    manifest = Path(__file__).resolve().parent.parent / "pyproject.toml"
-    expected_version = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"][
-        "version"
-    ]
-    version = run([str(binary), "--version"], root).strip()
-    metadata_version = run(
-        [
-            str(python),
-            "-c",
-            "from importlib.metadata import version; print(version('smelt-cli'))",
-        ],
-        root,
-    ).strip()
-    if version != f"smelt {expected_version}" or metadata_version != expected_version:
-        raise AssertionError("distribution version differs from release manifest")
-
-
-def check_skill(binary: Path, root: Path) -> None:
-    run([str(binary), "skill", "install"], root)
-    skill = root / ".agents/skills/smelt"
-    if {path.name for path in skill.iterdir()} != {"SKILL.md", "VERSION"}:
-        raise AssertionError("expected only the skill and its version")
-    installed_version = (skill / "VERSION").read_text(encoding="utf-8").strip()
-    if run([str(binary), "--version"], root).strip() != f"smelt {installed_version}":
-        raise AssertionError("skill version differs from installed CLI")
-    stale = skill / "obsolete.md"
-    stale.write_text("old skill content", encoding="utf-8")
-    run([str(binary), "skill", "install", "--force"], root)
-    if stale.exists() or not (skill / "SKILL.md").is_file():
-        raise AssertionError("skill replacement retained stale files")
+_COMMAND_TIMEOUT_SECONDS = 240
+_NATIVE_BUILD_TIMEOUT_SECONDS = 900
 
 
 def smoke(directory: Path) -> None:
@@ -68,7 +16,8 @@ def smoke(directory: Path) -> None:
         raise ValueError("no distributions to smoke-test")
     for distribution in distributions:
         with tempfile.TemporaryDirectory(prefix="smelt-wheel-") as temporary:
-            root = Path(temporary).resolve()
+            temporary_root = Path(temporary)
+            root = temporary_root.resolve()
             environment = root / "environment"
             run(["uv", "venv", "--python", sys.executable, str(environment)], root)
             scripts = environment / ("Scripts" if os.name == "nt" else "bin")
@@ -77,7 +26,7 @@ def smoke(directory: Path) -> None:
             run(
                 ["uv", "pip", "install", "--python", str(python), str(distribution)],
                 root,
-                timeout=BUILD_TIMEOUT,
+                timeout_seconds=_NATIVE_BUILD_TIMEOUT_SECONDS,
             )
             package = Path(
                 run(
@@ -135,7 +84,60 @@ def smoke(directory: Path) -> None:
                 "complexity/unused-definition"
             ]:
                 raise AssertionError("installed checker lost the removed caller")
-            print(f"Installed and checked {distribution.name}")  # noqa: T201
+            sys.stdout.write(f"Installed and checked {distribution.name}\n")
+
+
+def check_version(binary: Path, python: Path, root: Path) -> None:
+    manifest = Path(__file__).resolve().parent.parent / "pyproject.toml"
+    expected_version = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"][
+        "version"
+    ]
+    version = run([str(binary), "--version"], root).strip()
+    metadata_version = run(
+        [
+            str(python),
+            "-c",
+            "from importlib.metadata import version; print(version('smelt-cli'))",
+        ],
+        root,
+    ).strip()
+    if version != f"smelt {expected_version}" or metadata_version != expected_version:
+        raise AssertionError("distribution version differs from release manifest")
+
+
+def check_skill(binary: Path, root: Path) -> None:
+    run([str(binary), "skill", "install"], root)
+    skill = root / ".agents/skills/smelt"
+    if {path.name for path in skill.iterdir()} != {"SKILL.md", "VERSION"}:
+        raise AssertionError("expected only the skill and its version")
+    installed_version = (skill / "VERSION").read_text(encoding="utf-8").strip()
+    if run([str(binary), "--version"], root).strip() != f"smelt {installed_version}":
+        raise AssertionError("skill version differs from installed CLI")
+    stale = skill / "obsolete.md"
+    stale.write_text("old skill content", encoding="utf-8")
+    run([str(binary), "skill", "install", "--force"], root)
+    if stale.exists() or not (skill / "SKILL.md").is_file():
+        raise AssertionError("skill replacement retained stale files")
+
+
+def run(
+    command: list[str],
+    root: Path,
+    *,
+    timeout_seconds: int = _COMMAND_TIMEOUT_SECONDS,
+) -> str:
+    completed = subprocess.run(
+        command,
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=timeout_seconds,
+    )
+    if completed.returncode:
+        raise RuntimeError(f"{command[0]} failed:\n{completed.stderr}")
+    return completed.stdout
 
 
 if __name__ == "__main__":

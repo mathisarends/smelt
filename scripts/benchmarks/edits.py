@@ -1,5 +1,3 @@
-"""Time the repository's complete pre-commit chain on fresh staged Python edits."""
-
 from __future__ import annotations
 
 import argparse
@@ -9,11 +7,9 @@ import tempfile
 import time
 from pathlib import Path
 
-from benchmark_installs import command, git, install, isolated_env
-from benchmark_latency import report, revisions, sample_order
+from .installs import command, git, install, isolated_env
+from .latency import publish, revisions, sample_order, summarize
 
-# Change executable Python in existing, independently passing files. A missing
-# anchor is a broken workload and must fail rather than time an unchanged check.
 _EDITS = {
     "test body": (
         "tests/engine/test_git_source.py",
@@ -29,10 +25,46 @@ _EDITS = {
 }
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Time the repository's complete pre-commit chain on fresh staged Python edits."
+    )
+    parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument(
+        "--release", help="also compare against this published revision"
+    )
+    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument(
+        "--installations",
+        type=Path,
+        help="keep the built revisions here, and reuse the ones already present",
+    )
+    parser.add_argument(
+        "--wheels",
+        type=Path,
+        help="keep one built wheel per commit here, and reuse the ones already present",
+    )
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("repeats must be positive")
+    with tempfile.TemporaryDirectory(prefix="smelt-hook-edits-") as temporary:
+        samples = benchmark(args, args.installations or Path(temporary))
+    args.output.write_text(json.dumps(samples, indent=2) + "\n", encoding="utf-8")
+    table, failures = summarize(
+        samples,
+        list(samples["test body"]),
+        hooks=True,
+        compare_release=args.release is not None,
+    )
+    publish(table, failures)
+
+
 def benchmark(
     args: argparse.Namespace, parent: Path
 ) -> dict[str, dict[str, list[float]]]:
-    repo = Path(__file__).resolve().parents[1]
+    repo = Path(__file__).resolve().parents[2]
     env = isolated_env(repo)
     hooks = ["uv", "run", "--frozen", "prek", "run"]
     roots = install(
@@ -96,39 +128,6 @@ def benchmark(
                 path,
             )
     return times
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="origin/main")
-    parser.add_argument("--candidate", default="HEAD")
-    parser.add_argument(
-        "--release", help="also compare against this published revision"
-    )
-    parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument(
-        "--installations",
-        type=Path,
-        help="keep the built revisions here, and reuse the ones already present",
-    )
-    parser.add_argument(
-        "--wheels",
-        type=Path,
-        help="keep one built wheel per commit here, and reuse the ones already present",
-    )
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
-    if args.repeats < 1:
-        parser.error("repeats must be positive")
-    with tempfile.TemporaryDirectory(prefix="smelt-hook-edits-") as temporary:
-        samples = benchmark(args, args.installations or Path(temporary))
-    args.output.write_text(json.dumps(samples, indent=2) + "\n", encoding="utf-8")
-    report(
-        samples,
-        list(samples["test body"]),
-        hooks=True,
-        compare_release=args.release is not None,
-    )
 
 
 if __name__ == "__main__":

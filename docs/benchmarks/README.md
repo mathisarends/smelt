@@ -37,7 +37,7 @@ The new ceilings allow for runner variation across 20 successful main runs
 through `a613e3af`. The parameter-group case retains its original limit. The
 `context` ceiling rests on one run with a median of 17 ms. Starting Python
 exceeds it.
-Review changes to [the thresholds](../../scripts/benchmark_latency.py) against
+Review changes to [the thresholds](../../scripts/benchmarks/latency.py) against
 recorded runs. Inspect the native profiles in the `latency` artifact to locate
 a regression.
 
@@ -51,8 +51,8 @@ and release tags, run these commands from the repository root.
 release=$(gh release view --json tagName --jq .tagName)
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 CARGO_PROFILE_RELEASE_LTO=off
 export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
-uv run python scripts/benchmark_check.py --base origin/main --release "$release" --output check-times.json
-uv run python scripts/benchmark_staged_edits.py --base origin/main --release "$release" --output hook-times.json
+uv run python -m scripts.benchmarks.check --base origin/main --release "$release" --output check-times.json
+uv run python -m scripts.benchmarks.edits --base origin/main --release "$release" --output hook-times.json
 ```
 
 The candidate defaults to committed `HEAD`. Both scripts accept the same

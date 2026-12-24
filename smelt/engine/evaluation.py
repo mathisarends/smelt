@@ -191,7 +191,7 @@ class _PackageCheck:
 
 def evaluate(
     options: EvaluationOptions,
-) -> Evaluation:  # smelt: ignore[visibility/prefer-private-symbol] -- Public evaluation entry point called by excluded scripts/evaluate.py.
+) -> Evaluation:
     if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
         raise ValueError("timeout must be finite and positive")
     config = options.config.resolve()
