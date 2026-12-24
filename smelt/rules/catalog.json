@@ -903,13 +903,13 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
+    "summary": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument.",
     "config": [
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Bind awaited results, comprehensions and builtin reductions to a local name before passing them as arguments",
+    "instruction": "Bind awaited results, comprehensions, builtin reductions and conditional expressions that span more than one line to a local name before passing them as arguments",
     "activation": null
   },
   {

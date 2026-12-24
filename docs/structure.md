@@ -135,17 +135,18 @@ name. Keep a call such as `can_retry()` behind its original guard so it
 still runs only when needed. Both rules leave rewrites to the author.
 
 Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
-three kinds of direct call arguments: awaited results (`await`), list, set and
-dict comprehensions (`comprehension`) and builtin `all`, `any`, `max`, `min`,
-`sorted` or `sum` reductions of a generator (`aggregate`). Enable
+four kinds of direct call arguments: awaited results (`await`), list, set and
+dict comprehensions (`comprehension`), builtin `all`, `any`, `max`, `min`,
+`sorted` or `sum` reductions of a generator (`aggregate`) and conditional
+expressions that span more than one line (`conditional`). Enable
 `rules: {complexity/inline-call-argument: hint}` to ask for named intermediate
-values before construction or consumption. All three forms share one
+values before construction or consumption. All four forms share one
 severity. A package override can adjust or disable the entire review.
 
 Unlike complexity/excess-comprehension-steps, comprehensions include simple mappings: the concern is separating
 calculation from the consuming call. Generator expressions passed directly,
-starred arguments and conditionally or repeatedly evaluated expression contexts
-are excluded; a reported reduction is named as a whole so its generator stays
+conditional expressions on one line, starred arguments and conditionally or
+repeatedly evaluated expression contexts are excluded; a reported reduction is named as a whole so its generator stays
 lazy. Each finding carries its `kind` in the machine-readable payload. No
 automatic rewrite is performed; preserve callable lookup and argument evaluation
 order when extracting a variable.

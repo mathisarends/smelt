@@ -30,13 +30,18 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         .into_iter()
         .filter(|name| bindings.get(*name).map(String::as_str) == Some(&format!("builtins.{name}")))
         .collect();
-    let mut arguments = ComprehensionArguments {
+    let mut arguments = NamedValueArguments {
+        source,
         aggregates: &aggregates,
         found: Vec::new(),
     };
     arguments.visit_body(&module.body);
     for argument in arguments.found {
-        found.push(transformation_finding(input, &argument));
+        found.push(if argument.expression.is_if_expr() {
+            conditional_finding(input, &argument)
+        } else {
+            transformation_finding(input, &argument)
+        });
     }
     found
 }
@@ -178,18 +183,7 @@ fn transformation_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Vio
         || "the comprehension".to_owned(),
         |aggregate| format!("the {aggregate}() result"),
     );
-    let hint = keyword.map_or_else(
-        || {
-            format!(
-                "Assign {subject} to a named local variable before the call and pass that variable; preserve evaluation order."
-            )
-        },
-        |variable| {
-            format!(
-                "Assign {subject} to `{variable}` before the call and pass `{variable}={variable}`; preserve evaluation order."
-            )
-        },
-    );
+    let hint = binding_hint(&subject, keyword);
     let (line, column) = input.place(expression.start());
     let (end_line, end_column) = input.place(expression.end());
     input.violation(Finding {
@@ -208,6 +202,46 @@ fn transformation_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Vio
             "automatic_rewrite": false,
         }),
         hint,
+        fix: None,
+    })
+}
+
+fn binding_hint(subject: &str, keyword: Option<&str>) -> String {
+    keyword.map_or_else(
+        || {
+            format!(
+                "Assign {subject} to a named local variable before the call and pass that variable; preserve evaluation order."
+            )
+        },
+        |variable| {
+            format!(
+                "Assign {subject} to `{variable}` before the call and pass `{variable}={variable}`; preserve evaluation order."
+            )
+        },
+    )
+}
+
+fn conditional_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation {
+    let expression = argument.expression;
+    let keyword = argument.keyword;
+    let name = callee(input.parsed.text.text.as_str(), argument.call);
+    let (line, column) = input.place(expression.start());
+    let (end_line, end_column) = input.place(expression.end());
+    input.violation(Finding {
+        message: format!("Name the conditional value before passing it to {name}()"),
+        line,
+        column,
+        end_line: Some(end_line),
+        end_column: Some(end_column),
+        expected: json!({
+            "kind": "conditional",
+            "call": name,
+            "argument": keyword,
+            "lines": end_line - line + 1,
+            "suggested_variable": keyword,
+            "automatic_rewrite": false,
+        }),
+        hint: binding_hint("the conditional expression", keyword),
         fix: None,
     })
 }
@@ -277,17 +311,24 @@ impl<'a> Visitor<'a> for AwaitedArguments<'a> {
     }
 }
 
-struct ComprehensionArguments<'a, 'b> {
+struct NamedValueArguments<'a, 'b> {
+    source: &'b str,
     aggregates: &'b HashSet<&'b str>,
     found: Vec<Argument<'a>>,
 }
 
-impl ComprehensionArguments<'_, '_> {
+impl NamedValueArguments<'_, '_> {
     fn is_extractable(&self, node: &Expr) -> bool {
         matches!(
             node,
             Expr::ListComp(_) | Expr::SetComp(_) | Expr::DictComp(_)
         ) || self.is_aggregate_reduction(node)
+            || self.is_multiline_conditional(node)
+    }
+
+    /// The formatter keeps a conditional expression on one line when it fits.
+    fn is_multiline_conditional(&self, node: &Expr) -> bool {
+        node.is_if_expr() && self.source[node.range()].contains(['\n', '\r'])
     }
 
     fn is_aggregate_reduction(&self, node: &Expr) -> bool {
@@ -313,7 +354,7 @@ impl ComprehensionArguments<'_, '_> {
     }
 }
 
-impl<'a> Visitor<'a> for ComprehensionArguments<'a, '_> {
+impl<'a> Visitor<'a> for NamedValueArguments<'a, '_> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
             Stmt::While(node) => {

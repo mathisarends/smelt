@@ -315,6 +315,12 @@ extends: [team.base.yml]
 
 ### All changes
 
+- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+  also reports a conditional expression (`a if test else b`) that is passed
+  directly as a positional or named keyword argument and spans more than one
+  line. Bind it to a local name before the call. A conditional expression on one
+  line stays quiet. Projects with the rule enabled, including those that use
+  Smelt Policy, can see new findings; the payload `kind` is `conditional`.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
