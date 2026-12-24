@@ -326,6 +326,13 @@ extends: [team.base.yml]
   pytest files under `tests/`, Ruff leaves polling deadlines to Smelt and
   accepts boolean parameters. With `polling_loops`, Smelt also checks
   negated zero-argument predicates and fixed positive sleep intervals.
+- **Compatibility:** Smelt Policy allows three terms in a condition:
+  `complexity/excess-boolean-terms: {severity: error, max: 3}`. The base used the
+  rule's default of five. After the next `smelt policy sync`, production
+  conditions with four or five terms are errors. Name the terms that answer one
+  question, or return early for a separate case, and keep the evaluation order.
+  See [Conditions](policies/README.md#conditions). To keep the old limit, add
+  `rules: {complexity/excess-boolean-terms: {max: 5}}` to `smelt.yml`.
 - The shared Ruff settings accept `×` in strings, comments and docstrings, for
   example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
 - `smelt policy sync`, `check` and `show` manage the optional
