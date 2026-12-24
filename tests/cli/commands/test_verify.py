@@ -43,7 +43,7 @@ def test_verify_clean_project(
     assert "up to date" in out
     assert "✓ Ruff" in out
     assert "0 violations" in out
-    assert "✓ Formatting" in out
+    assert "✓ Formatting   up to date" in out
     assert "✓ Smelt" in out
     assert "1 module" in out
     assert "All checks passed." in out
@@ -70,8 +70,12 @@ def test_verify_reports_all_failures_without_applying_configured_fixes(
 
     assert code == 1, (out, err)
     assert "smelt.base.yml  modified" in out
+    assert "Sync overwrites edits." in out
     assert "F401" in out
     assert "✗ Formatting" in out
+    assert "unformatted: File would be reformatted" in out
+    assert "+x = 1" not in out
+    assert ("::error title=ruff (unformatted)" in out) == (output == "github")
     assert "layout/forbidden-comment" in out
     assert ("::error" in out) == (output == "github")
     assert "All checks passed." not in out

@@ -47,6 +47,10 @@ def check_copies(copies: tuple[PolicyCopy, ...], console: Console) -> int:
         return EXIT_OK
     for copy in outdated:
         console.print(f"  {copy.path.name}  {copy.status}")
+    if any(copy.status == "modified" for copy in outdated):
+        console.print(
+            "Sync overwrites edits. Move your own to smelt.yml or the Ruff settings."
+        )
     console.print("Run `smelt policy sync` and commit the updated copies.")
     return EXIT_VIOLATIONS
 
@@ -67,7 +71,7 @@ def _sync(copies: tuple[PolicyCopy, ...], console: Console, *, force: bool) -> N
     console.print("Policy synchronized.")
     if any(copy.installed is None for copy in copies):
         console.print(
-            "To adopt the settings, add extends: [smelt.base.yml] in smelt.yml"
+            "To adopt the settings, set extends: [smelt.base.yml] in smelt.yml"
         )
         console.print('and extend = "ruff.base.toml" in [tool.ruff] or your Ruff file.')
     console.print("Run `smelt policy show` to review the project settings.")

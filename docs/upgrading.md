@@ -45,9 +45,7 @@ No configuration edits are required to keep running. Some rules find more:
 - The router rules recognize `Router` from fastapi-canon 0.42 or newer. Projects
   on such a version can get new findings.
 
-The House Policy can now keep checked-in copies of its Smelt and Ruff settings
-and offers a [shared CI workflow](../policies/README.md#adopt). Update
-[hook and CI pins](integrations.md) and refresh a checked-in editor schema with
+Update [hook and CI pins](integrations.md) and refresh a checked-in editor schema with
 `smelt config schema > .smelt.schema.json`.
 
 ## Upgrade from 0.32 to 0.33

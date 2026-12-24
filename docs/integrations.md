@@ -93,7 +93,7 @@ In CI, pass it with `uvx --with`:
 `uvx --with "acme-policy @ git+https://github.com/acme/acme-policy@v3" --from smelt-cli==0.34.0 smelt check`.
 
 Projects already depending on Smelt can instead use a local `language: system`
-hook with `entry: uv run --locked smelt check --staged --fail-on warning`.
+hook with `entry: uv run --frozen smelt check --staged --fail-on warning`.
 Use the project environment when `style.third_party_reexports` lists packages
 for api/prefer-facade-import. Smelt can inspect only the packages available to its interpreter.
 

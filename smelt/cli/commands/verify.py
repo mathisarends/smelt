@@ -52,7 +52,8 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     report = run_check(loaded, CheckOptions(fail_on=Severity.WARNING)).report
     smelt = EXIT_VIOLATIONS if report.failed else EXIT_OK
     unit = "module" if report.modules == 1 else "modules"
-    _result(console, "Smelt", smelt, detail=f"{report.modules} {unit}")
+    detail = "failed" if report.failed else f"{report.modules} {unit}"
+    _result(console, "Smelt", smelt, detail=detail)
     if report.failed or report.configuration_diagnostics or report.violations:
         console.print(
             render_github(report) if github else render_concise(report), end=""
@@ -90,12 +91,12 @@ def _ruff(root: Path, console: Console, *, github: bool) -> int:
     output = "github" if github else "concise"
     status = EXIT_OK
     for label, options in (
-        ("Ruff", ("check", "--no-fix", "--no-fix-only", "--output-format", output)),
+        ("Ruff", ("check", "--no-fix", "--no-fix-only")),
         ("Formatting", ("format", "--check")),
     ):
         try:
             result = subprocess.run(
-                [executable, *options, "--no-cache"],
+                [executable, *options, "--output-format", output, "--no-cache"],
                 cwd=root,
                 capture_output=True,
                 encoding="utf-8",
@@ -110,7 +111,7 @@ def _ruff(root: Path, console: Console, *, github: bool) -> int:
         if code not in {EXIT_OK, EXIT_VIOLATIONS}:
             code = EXIT_ERROR
         status = max(status, code)
-        detail = "0 violations" if label == "Ruff" else result.stdout.strip()
+        detail = "0 violations" if label == "Ruff" else "up to date"
         if code:
             detail = "failed"
         _result(console, label, code, detail=detail)
