@@ -800,95 +800,40 @@ def test_native_check_names_unjudged_ignore_entries_like_python(
     ]
 
 
-@pytest.fixture
-def packaged_policy_project(tmp_path: Path) -> Path:
-    write_project(
-        tmp_path,
-        {
-            "site/house_policy/base.yml": "rules: {idioms/redundant-name-alias: error}\n",
-            "project/smelt.yml": (
-                "version: 3\n"
-                "extends: [pkg:house_policy/base.yml, local.yml]\n"
-                "project: {root_packages: [app]}\n"
-            ),
-            "project/local.yml": "rules: {idioms/fallback-on-falsy-value: warning}\n",
-            "project/app/__init__.py": "class Password:\n    pass\n\n\nSecret = Password\n",
-        },
-    )
-    return tmp_path
-
-
-def test_native_check_reads_installed_bases_like_python(
-    packaged_policy_project: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    if not NATIVE.is_file():
-        pytest.skip("install the native client")
-    monkeypatch.setenv("PYTHONPATH", str(packaged_policy_project / "site"))
-    project = packaged_policy_project / "project"
-    args = ("--format", "json")
-
-    code, report, fell_back = _check(project, args, native=True)
-
-    assert not fell_back
-    assert (code, report) == _check(project, args, native=False)[:2]
-    assert [v["rule"] for v in json.loads(report)["violations"]] == [
-        "idioms/redundant-name-alias"
-    ]
-
-
-def test_native_check_leaves_a_missing_installed_base_to_python(
-    packaged_policy_project: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    if not NATIVE.is_file():
-        pytest.skip("install the native client")
-    monkeypatch.delenv("PYTHONPATH", raising=False)
-    project = packaged_policy_project / "project"
-    args = ("--format", "json")
-
-    code, report, fell_back = _check(project, args, native=True)
-
-    assert fell_back
-    assert (code, report) == _check(project, args, native=False)[:2]
-    assert code == 2
-    assert b"cannot find pkg:house_policy/base.yml" in report
-
-
 @pytest.mark.parametrize(
     ("base", "expected"),
     [
-        ("version: 5\n", b"base.yml uses version 5, which smelt"),
-        (
-            "version: 2\nrules: {CPX003: error}\n",
-            b"base.yml uses version 2, which smelt",
+        pytest.param(
+            "local.yml", b"local.yml uses version 5, which smelt", id="newer-release"
         ),
-        (
-            "version: 3\nrules: {CPX003: error, IDM001: warning}\n",
-            b"base.yml uses former settings (rules.CPX003, rules.IDM001)",
+        pytest.param(
+            "pkg:house_policy/base.yml", b"run `smelt policy sync`", id="package"
         ),
     ],
 )
-def test_native_check_leaves_a_base_for_another_release_to_python(
-    packaged_policy_project: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    base: str,
-    expected: bytes,
+def test_native_check_leaves_an_unreadable_base_to_python(
+    tmp_path: Path, base: str, expected: bytes
 ) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")
-    (packaged_policy_project / "site/house_policy/base.yml").write_text(
-        base, encoding="utf-8"
+    write_project(
+        tmp_path,
+        {
+            "local.yml": "version: 5\n",
+            "smelt.yml": (
+                f"version: 3\nextends: [{base}]\nproject: {{root_packages: [app]}}\n"
+            ),
+            "app/__init__.py": "",
+        },
     )
-    monkeypatch.setenv("PYTHONPATH", str(packaged_policy_project / "site"))
-    project = packaged_policy_project / "project"
     args = ("--format", "json")
 
-    code, report, fell_back = _check(project, args, native=True)
+    code, report, fell_back = _check(tmp_path, args, native=True)
 
     assert fell_back
-    assert (code, report) == _check(project, args, native=False)[:2]
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
     assert code == 2
     assert expected in report
-    assert b"renamed to" not in report
 
 
 def test_native_check_writes_workspace_layout_findings(tmp_path: Path) -> None:

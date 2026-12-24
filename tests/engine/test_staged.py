@@ -458,39 +458,6 @@ def test_staged_inheritance_uses_parent_blobs(
     assert error["error"]["config"]["issues"][0]["location"] == "extends"
 
 
-def test_staged_check_reads_an_installed_base_from_its_package(
-    repo: Path,
-    tmp_path_factory: pytest.TempPathFactory,
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    site = tmp_path_factory.mktemp("site")
-    write_project(
-        site,
-        {
-            "house_policy/base.yml": "rules: {visibility/prefer-private-symbol: warning}\n"
-        },
-    )
-    monkeypatch.syspath_prepend(str(site))
-    write_project(
-        repo,
-        {
-            "smelt.yml": "version: 3\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n"
-        },
-    )
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "installed policy")
-    (repo / "app/consumer.py").write_text("", encoding="utf-8")
-    _git(repo, "add", "app/consumer.py")
-
-    code, report = _check(repo, capsys)
-
-    assert code == 1
-    assert [v["rule"] for v in report["violations"]] == [
-        "visibility/prefer-private-symbol"
-    ]
-
-
 def test_changed_inheritance_checks_old_and_new_sources_with_current_policy(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

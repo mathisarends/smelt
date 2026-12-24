@@ -67,6 +67,27 @@ def test_sync_and_check_only_manage_the_copies(
     assert b"\r\n" in smelt.read_bytes()
 
 
+def test_sync_works_while_the_project_still_extends_a_package_base(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = project / "smelt.yml"
+    text = config.read_text(encoding="utf-8")
+    config.write_text(
+        text.replace("smelt.base.yml", "pkg:house_policy/base.yml"), encoding="utf-8"
+    )
+
+    code, _, err = run_cli(capsys, "check")
+    assert code == 2
+    assert "run `smelt policy sync` and set extends: [smelt.base.yml]" in err
+
+    assert main(["policy", "sync"]) == 0
+    config.write_text(text, encoding="utf-8")
+    capsys.readouterr()
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert "extends smelt.base.yml" in out
+
+
 def test_show_lists_sources_and_only_project_settings(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

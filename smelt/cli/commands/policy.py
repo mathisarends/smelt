@@ -83,12 +83,10 @@ def _show_smelt(config: Path, console: Console) -> None:
         return
     store = SourceStore()
     composed = compose_config(config, store)
-    labels = composed.labels()
     console.print(f"Smelt   {config.name}")
     for path in composed.files:
         if path != config:
-            display = labels.get(path.as_posix()) or _display(path, config.parent)
-            console.print(f"  extends {display}")
+            console.print(f"  extends {_display(path, config.parent)}")
     if not composed.composite:
         console.print("  No base. To use the copy, set extends: [smelt.base.yml]")
     _settings(load_yaml(store.read_text(config)), console)

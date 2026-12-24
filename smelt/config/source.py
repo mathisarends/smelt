@@ -46,8 +46,5 @@ class SourceStore:
     def inventory(self) -> Iterable[Path] | None:
         return None
 
-    def installed(self) -> SourceStore:
-        return SourceStore()
-
     def yaml_inventory(self, root: Path) -> Iterable[str] | None:  # noqa: ARG002 -- Stores with a snapshot use the root.
         return None

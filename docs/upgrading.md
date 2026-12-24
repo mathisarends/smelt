@@ -2,10 +2,11 @@
 
 ## After 0.34
 
-**Breaking change.** The `house-policy` package, `pkg:house_policy/base.yml` and
-the workflow `style.yml` are gone. The changelog has the
+**Breaking change.** The `house-policy` package, all `pkg:` bases and the
+workflow `style.yml` are gone. The changelog has the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy), with
-the configuration before and after.
+the configuration before and after. Follow them first, also when you skip
+releases: `smelt config migrate` cannot read a file that extends a `pkg:` base.
 
 **Compatibility for uv workspaces.** A version 4 root's
 `architecture.default_third_party` now applies to member layers, including
@@ -30,10 +31,9 @@ already at its limit.
 
 No configuration edits are required to keep running. Some rules find more:
 
-- If you extend the [House Policy](../policies/README.md), raise both pins
-  [in the project environment](#upgrade-with-a-policy-package). It reports three
-  more rules as errors: `idioms/forbidden-broad-suppress`,
-  `pydantic/prefer-copy-replace` and `typing/redundant-optional-collection`.
+- The [House Policy](../policies/README.md) reports three more rules as errors:
+  `idioms/forbidden-broad-suppress`, `pydantic/prefer-copy-replace` and
+  `typing/redundant-optional-collection`.
 - `smelt check --fix --unsafe-fixes --select pydantic/prefer-copy-replace`
   repairs the findings of that rule. It needs Python 3.13 and Pydantic 2.10.
   Review the diff.
@@ -52,10 +52,9 @@ Update [hook and CI pins](integrations.md) and refresh a checked-in editor schem
 
 No configuration edits are required to keep running. Some rules find more:
 
-- If you extend the [House Policy](../policies/README.md), raise both pins
-  [in the project environment](#upgrade-with-a-policy-package). It reports eight
-  more rules as errors; the [changelog](../CHANGELOG.md#0330---2026-12-22) names
-  them. Remove your own entries for them.
+- The [House Policy](../policies/README.md) reports eight more rules as errors;
+  the [changelog](../CHANGELOG.md#0330---2026-12-22) names them. Remove your own
+  entries for them.
 - `smelt check --fix --unsafe-fixes --select typing/prefer-self-return` repairs
   the findings of that rule if the project requires Python 3.11 or later. Review
   the diff.
@@ -75,9 +74,7 @@ schema with `smelt config schema > .smelt.schema.json`.
 ## Upgrade from 0.31 to 0.32
 
 No configuration edits are required. The [House Policy](../policies/README.md)
-enables the same rules as before. If you extend it, raise both pins
-[in the project environment](#upgrade-with-a-policy-package). Some rules find more
-or less:
+enables the same rules as before. Some rules find more or less:
 
 - Run a full `smelt check` if you list modules under `project.exclude`. An
   import of an excluded module now targets that module, so boundary checks can
@@ -97,8 +94,7 @@ The new rules are off until you enable them. The
 
 ## Upgrade from 0.30 to 0.31
 
-- If you extend the [House Policy](../policies/README.md), update both pins
-  [in the project environment](#upgrade-with-a-policy-package). The new base
+- If you extend the [House Policy](../policies/README.md), its new base
   requires [YAML version 4](#upgrade-to-yaml-version-4). Convert layer paths
   and optional imports by hand. Check your local `default_third_party` and
   layer permissions before relying on the base's deny default. The base now
@@ -110,21 +106,6 @@ The new rules are off until you enable them. The
   Use `smelt context README.md` to inspect the effective budget for a page.
 - Refresh a checked-in editor schema with
   `smelt config schema > .smelt.schema.json` and update [hook and CI pins](integrations.md).
-
-## Upgrade with a policy package
-
-Smelt reads a `pkg:<package>/<file>` base from the environment that runs it.
-An isolated `uv tool install` cannot find the package, and
-`smelt config migrate` never changes an installed package. Upgrade both in the
-project environment:
-
-1. Raise the pins of `smelt-cli` and of the policy package together.
-2. Run `uv lock`, then `uv sync`.
-3. Run `uv run smelt config migrate` for the project's own files, and
-   continue the release steps with `uv run smelt`.
-
-When the two do not match, `smelt check` names the package, its installed
-version and the format it uses.
 
 ## Upgrade to YAML version 4
 
@@ -195,8 +176,7 @@ the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
 1. Install 0.34.0 locally, for example with `uv tool install smelt-cli==0.34.0`.
-   For a `pkg:` base, follow [Upgrade with a policy package](#upgrade-with-a-policy-package)
-   instead. The [House Policy](../policies/README.md) also requires the
+   The [House Policy](../policies/README.md) also requires the
    [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
@@ -212,10 +192,6 @@ that uses version 2; the migration also knows the rule names they had.
    updates the release in the editor schema URL. Refresh a local copy with
    `smelt config schema > .smelt.schema.json`. Anchors and `<<` merge keys
    survive; the summary names each entry the command had to write out.
-
-   You can upgrade a shared installed policy before or after this step. The
-   command reads either version and leaves the package alone, but `smelt check`
-   needs the upgraded policy.
 4. Run `smelt check --select meta/unused-suppression --fix` to rename the
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
@@ -244,7 +220,7 @@ is rejected with the new name in the message.
 | `frameworks/prefer-secret-type` | `pydantic/prefer-secret-type` |
 | `frameworks/redundant-dishka-provider` | `dishka/redundant-provider` |
 
-1. Upgrade Smelt and a [policy package](#upgrade-with-a-policy-package) together.
+1. Upgrade Smelt.
 2. Run `smelt config migrate` to preview and `smelt config migrate --write` to
    apply. It renames the entries under `rules`, `overrides` and `ignore` in the
    root file, its local bases and the workspace members. Comments, quotes and
@@ -362,18 +338,9 @@ order before introducing a local variable.
 
 1. Update your [hook and CI pins](integrations.md) to 0.23.0 and refresh the
    bundled agent reference with `smelt skill install --force`.
-2. Optionally move the rules and conventions you repeat in every repository
-   into one [installed policy package](configuration.md#policy-from-an-installed-package).
-   Create a package that holds a `base.yml`, install it beside `smelt-cli` in
-   the dependency group, hook and CI, and replace the copied entries with:
-
-   ```yaml
-   extends: [pkg:house_policy/base.yml]
-   ```
-
-   Keep project-specific architecture and deviations in the project's file.
-   `smelt config show --sources` lists the files a project loads. An existing
-   `extends: ../smelt.base.yml` needs no change.
+2. `extends` accepts a list of [local bases](configuration.md#shared-local-policy).
+   An existing `extends: ../smelt.base.yml` needs no change.
+   `smelt config show --sources` lists the files a project loads.
 3. A declared policy now enables the rule that checks it. If 0.22 reported the
    configuration warning `... is not enabled; add "<rule>: <severity>" under
    rules`, that rule now runs at its catalog severity instead:

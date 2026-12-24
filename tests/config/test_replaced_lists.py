@@ -87,24 +87,20 @@ def test_a_list_that_no_longer_exists_drops_nothing(tmp_path: Path) -> None:
     assert load_config(tmp_path / "smelt.yml").dropped_entries() == ()
 
 
-def test_dropped_entries_name_the_installed_base_and_nested_keys(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_dropped_entries_name_the_base_and_nested_keys(tmp_path: Path) -> None:
     base = "architecture: {layers: {app: {modules: [app], third_party: {deny: [jinja2, flask]}}}}\nignore: [{rule: docs, paths: [notes/**]}]\n"
-    write_project(tmp_path / "site", {"house_policy/base.yml": base})
-    monkeypatch.syspath_prepend(str(tmp_path / "site"))
-    policy = "version: 3\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\narchitecture: {layers: {app: {third_party: {deny: [flask]}}}}\nignore: []\n"
-    write_project(tmp_path / "project", {"smelt.yml": policy})
+    policy = "version: 3\nextends: base.yml\nproject: {root_packages: [app]}\narchitecture: {layers: {app: {third_party: {deny: [flask]}}}}\nignore: []\n"
+    write_project(tmp_path, {"base.yml": base, "smelt.yml": policy})
 
-    found = load_config(tmp_path / "project/smelt.yml").dropped_entries()
+    found = load_config(tmp_path / "smelt.yml").dropped_entries()
 
     assert [item.summary() for item in found] == [
-        "architecture.layers.app.third_party.deny in smelt.yml drops jinja2 from pkg:house_policy/base.yml",
-        'ignore in smelt.yml drops {"rule": "docs", "paths": ["notes/**"]} from pkg:house_policy/base.yml',
+        "architecture.layers.app.third_party.deny in smelt.yml drops jinja2 from base.yml",
+        'ignore in smelt.yml drops {"rule": "docs", "paths": ["notes/**"]} from base.yml',
     ]
     assert found[1].to_json() == {
         "key": "ignore",
         "file": "smelt.yml",
         "entries": [{"rule": "docs", "paths": ["notes/**"]}],
-        "base": "pkg:house_policy/base.yml",
+        "base": "base.yml",
     }
