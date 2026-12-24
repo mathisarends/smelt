@@ -31,9 +31,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 
 def check_generated_files(
     root: Path,
-) -> list[
-    str
-]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
+) -> list[str]:
     generated = _generated_files()
     drift = [
         name
@@ -46,9 +44,7 @@ def check_generated_files(
 
 def write_generated_files(
     root: Path,
-) -> list[
-    str
-]:  # smelt: ignore[visibility/prefer-private-symbol] -- Public maintainer entry point called by excluded scripts/generate.py.
+) -> list[str]:
     changed = []
     generated = _generated_files()
     for name, content in generated.items():

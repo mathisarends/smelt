@@ -1,5 +1,3 @@
-"""Synchronize or check the schema, catalogs, rule pages and PyPI README."""
-
 import argparse
 import sys
 from pathlib import Path
@@ -10,7 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Synchronize or check the schema, catalogs, rule pages and PyPI README."
+    )
     parser.add_argument(
         "--check", action="store_true", help="report drift without writing files"
     )
