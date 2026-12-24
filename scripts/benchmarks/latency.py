@@ -1,5 +1,3 @@
-"""Shared latency policy for the check and hook benchmarks. All times are seconds."""
-
 import os
 import statistics
 import sys
@@ -32,9 +30,17 @@ def revisions(base: str, candidate: str, *, release: str | None) -> dict[str, st
 
 
 def sample_order(names: list[str], sample: int) -> list[str]:
-    """Rotate all installations through the first, middle and last positions."""
     offset = sample % len(names)
     return names[offset:] + names[:offset]
+
+
+def publish(table: str, failures: list[str], *, enforce: bool = True) -> None:
+    sys.stdout.write(table)
+    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(summary_path).open("a", encoding="utf-8") as output:
+            output.write(table)
+    if failures and enforce:
+        sys.exit("Latency regression: " + ", ".join(failures))
 
 
 def summarize(
@@ -44,7 +50,6 @@ def summarize(
     hooks: bool,
     compare_release: bool,
 ) -> tuple[str, list[str]]:
-    """Compare the last installation with each baseline and the fixed budget."""
     title = "Staged edit latency" if hooks else "Check latency"
     budgets = HOOK_BUDGETS if hooks else CHECK_BUDGETS
     margins = {names[0]: (0.25, 0.35 if hooks else 0.10)}
@@ -77,22 +82,3 @@ def summarize(
         lines.append(f"| {workload} | " + " | ".join(cells) + " |")
     lines.extend(["", *(f"- {failure}" for failure in failures)])
     return "\n".join(lines) + "\n", failures
-
-
-def report(
-    times: dict[str, dict[str, list[float]]],
-    names: list[str],
-    *,
-    hooks: bool,
-    compare_release: bool,
-    enforce: bool = True,
-) -> None:
-    table, failures = summarize(
-        times, names, hooks=hooks, compare_release=compare_release
-    )
-    sys.stdout.write(table)
-    if summary_path := os.environ.get("GITHUB_STEP_SUMMARY"):
-        with Path(summary_path).open("a", encoding="utf-8") as output:
-            output.write(table)
-    if failures and enforce:
-        sys.exit("Latency regression: " + ", ".join(failures))

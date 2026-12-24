@@ -7,7 +7,7 @@ discovery picks `smelt.yml`.
 | Key | Root | `extends` base | uv member | How policy resolves |
 | --- | --- | --- | --- | --- |
 | `version` | Required after composition | Optional | Optional | The root uses version 3 or 4. A member can set its own version. |
-| `extends` | Local files, installed package files | Local files, installed package files | Unavailable | Bases apply first, in the listed order. A local path is relative to the file declaring it. |
+| `extends` | Local files | Local files | Unavailable | Bases apply first, in the listed order. A path is relative to the file declaring it. |
 | [`extensions`](project-rules.md) | Static rule files | List replaces earlier lists | Unavailable | Paths resolve under the project's `.smelt/`. Enable each rule in `rules`. |
 | `project` | Roots, package selection, workspace, exclusions | Optional defaults | `exclude` only | Root source/test roots apply inside each member. Member exclusions add to the root exclusions. |
 | `rules` | Shared rule settings | Optional layer | Member settings | Base, root, member, then closest applicable `overrides` entry. A member needs a reason to lower inherited severity. |
@@ -179,6 +179,10 @@ reasoned exclusion.
 
 ## Shared local policy
 
+To share the conventions maintained with Smelt, see
+[Smelt Policy](../policies/README.md). `smelt policy sync` writes two
+managed copies. You can also maintain your own base files as shown below.
+
 Independent projects can share explicit policy through `extends`. Each
 project still has its own configuration and `--config` invocation.
 For one policy across a uv workspace, see [uv workspaces](#uv-workspaces)
@@ -209,13 +213,13 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 `smelt check` from `runtime/`; both select the same project and paths.
 
 - `extends` names one base or a list of bases. A base is a relative local file
-  path, resolved from the file containing it, or
-  [`pkg:<package>/<file>`](#policy-from-an-installed-package). Listed bases
+  path, resolved from the file containing it. Listed bases
   apply in order, so a later base overrides an earlier one and the file itself
   overrides both. A base may extend other bases, up to 32 files deep. Missing
   files, inheritance cycles, a base listed twice, invalid YAML and duplicate
   YAML keys are configuration errors. There is no remote loading or automatic
-  cascading discovery.
+  cascading discovery. To share your own base between repositories, commit a copy
+  of the file in each of them.
 - Mappings merge recursively. Explicit child values win. Lists replace the entire
   inherited list, including `[]`. `{extend: [...]}`
   [adds to a list of checks](#adding-to-an-inherited-list) instead; allowances,
@@ -241,10 +245,10 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
-With `extends: [pkg:house_policy/base.yml, ../smelt.base.yml]` the package base
-applies first, then `../smelt.base.yml`, then the file itself:
+With `extends: [../smelt.base.yml, ../team.yml]`, `../smelt.base.yml` applies
+first, then `../team.yml`, then the file itself:
 
-| Setting | `house_policy/base.yml` | `../smelt.base.yml` | `smelt.yml` | Result |
+| Setting | `../smelt.base.yml` | `../team.yml` | `smelt.yml` | Result |
 | --- | --- | --- | --- | --- |
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
 | `style.forbidden_class_affixes` | `[Base, Impl]` | `{extend: [Api]}` | | `[Base, Impl, Api]`: `extend` adds |
@@ -327,42 +331,6 @@ style:
 `smelt check --select` reports that it was not evaluated, and `smelt context`
 gives no instruction for it.
 
-### Policy from an installed package
-
-One policy can serve many repositories as a small Python package that holds
-only YAML:
-
-```text
-house-policy/
-  pyproject.toml
-  house_policy/
-    base.yml
-```
-
-```yaml
-# smelt.yml in each project
-version: 3
-extends: [pkg:house_policy/base.yml]
-project:
-  root_packages: [shop]
-```
-
-`pkg:<package>/<file>` names a file inside a top-level package directory on
-the import search path of the Python environment that runs Smelt. Install the
-policy beside `smelt-cli`, pinned like it: a Git tag is enough, for example
-`house-policy @ git+https://github.com/acme/house-policy@v3` in the dependency
-group or the hook's `additional_dependencies`. Smelt reads the file without
-importing the package, so the package needs no code and none of it runs.
-
-- The package name is one import name (`house_policy`); the file is a relative
-  path below it without `..`.
-- A package base can extend files beside it with a relative path, and other
-  packages with `pkg:`.
-- `smelt config migrate --write` rewrites the project's own files only. Migrate
-  the policy package in its repository, through a project that extends the base
-  by its relative path.
-- A missing package is a configuration error that names the reference.
-
 ### Reviewing the v3 rule catalog
 
 Run `smelt config migrate --review-v3` on a valid v2 project to inspect the
@@ -426,7 +394,7 @@ without an entry. A comment names what activates each one:
 ```yaml
 rules:
   architecture/unknown-layer: error  # default
-  complexity/unused-definition: warning  # base: pkg:house_policy/base.yml
+  complexity/unused-definition: warning  # base: smelt.base.yml
   modeling/duplicate-class-name: hint  # project: smelt.yml
   tests/misplaced-test: error  # policy: tests.layout in smelt.yml
 ```
@@ -458,7 +426,7 @@ drop others by accident. The first lines name every inherited entry that is
 missing from the effective list and the base it comes from:
 
 ```yaml
-# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:house_policy/base.yml
+# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from smelt.base.yml
 ```
 
 This is information only: `smelt check` does not report it. Use
@@ -499,9 +467,8 @@ module, including a planned path. It names dropped entries too, and
 `smelt context PATH --format json` has the same `dropped_entries`.
 
 Every check reloads policy inputs before analysis reuse. Staged checks read every
-local base from the captured Git index, never from unstaged working files; local
-bases must therefore be staged and inside the repository. A package base is
-read from the installed package. Editing a base invalidates dependent
+base from the captured Git index, never from unstaged working files; bases
+must therefore be staged and inside the repository. Editing a base invalidates dependent
 staged results, including when the project YAML itself is unchanged. `--changed`
 and `--staged` continue comparing old and new source under the same effective
 current/index policy. Run a full check to inventory findings after changing policy.

@@ -229,6 +229,22 @@ def test_a_misspelled_importer_dependency_is_reported_with_a_suggestion(
     )
 
 
+def test_an_import_beyond_the_top_level_package_is_no_suggestion(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        "  importers:\n                yamll: {only: [app.other]}",
+        **{"app/m.py": "from ..yaml import load\n"},
+    )
+
+    report = check(root).report
+
+    assert [d.message for d in report.configuration_diagnostics] == [
+        f"yamll {_NO_MATCH}"
+    ]
+
+
 def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
@@ -420,3 +436,27 @@ def test_context_shows_the_effective_rule_for_other_layers(tmp_path: Path) -> No
     assert "Direct importers of yaml (smelt.yml): app.skills.files" in rendered(
         "app/skills/files.py"
     )
+
+
+def test_an_import_beyond_the_top_level_package_is_no_dependency(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 4
+            project: {root_packages: [app]}
+            architecture:
+              importers:
+                yaml: {only: [app.adapter]}
+            """,
+            "app/__init__.py": "",
+            "app/broken.py": "from .. import yaml\n",
+            "app/direct.py": "import yaml\n",
+        },
+    )
+
+    assert [(v.code, v.path) for v in violations(root)] == [
+        ("architecture/forbidden-importer", "app/direct.py")
+    ]

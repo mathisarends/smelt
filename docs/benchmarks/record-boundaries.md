@@ -144,12 +144,12 @@ with tempfile.TemporaryDirectory() as work:
         subprocess.run(["git", "-C", repo, "fetch", "-q", "--depth=1", url, revision], check=True)
     with out.open("wb") as stream:
         subprocess.run([
-            sys.executable, "scripts/probe_record_boundaries.py", manifest, work,
+            sys.executable, "scripts/record_probe.py", manifest, work,
             "--smelt", Path(sys.executable).with_name("smelt.exe" if sys.platform == "win32" else "smelt"),
         ], stdout=stream, check=True)
 ```
 
-The [probe](../../scripts/probe_record_boundaries.py) reads Git archives. It includes shipped helpers and hand-written generators. Package selection keeps standalone scripts, tests, examples, migrations and benchmarks outside the sample. Generated CDP and Hermes domains, generated Hermes headers, templates and generated directories are excluded. Both notionary content module forms enter the AST pass. The duplicate `notionary/page/content.py` is omitted from Smelt because its package has the same import name. For diagnostics the probe copies source into a fresh root with a uniform version 4 configuration. It checks the module count and uses explicit selection, visible hints and no debt.
+The [probe](../../scripts/record_probe.py) reads Git archives. It includes shipped helpers and hand-written generators. Package selection keeps standalone scripts, tests, examples, migrations and benchmarks outside the sample. Generated CDP and Hermes domains, generated Hermes headers, templates and generated directories are excluded. Both notionary content module forms enter the AST pass. The duplicate `notionary/page/content.py` is omitted from Smelt because its package has the same import name. For diagnostics the probe copies source into a fresh root with a uniform version 4 configuration. It checks the module count and uses explicit selection, visible hints and no debt.
 
 For each JSON row, count `dumps` and `groups`, flatten each group's `runs`, and count the true `required` flags. A dump records the file, line, zero-based position or keyword, callee and argument. B records statement lines, read kinds and keys. For a run compare keys only on its recorded lines. The final column counts diagnostics with rule `idioms/inline-dict-lookup`.
 

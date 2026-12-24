@@ -99,6 +99,7 @@ pub fn unmatched(
         .collect();
     let candidates: Vec<&str> = details
         .iter()
+        .filter(|detail| !detail.leaves_top_level_package())
         .map(|detail| detail.imported.as_str())
         .collect::<BTreeSet<_>>()
         .into_iter()

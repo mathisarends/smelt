@@ -36,8 +36,7 @@ def _load_selected(
     path: Path, view: SourceStore, *, member: str | None, store: SourceStore | None
 ) -> LoadedConfig:
     composed = compose_config(path, view)
-    labels = composed.labels()
-    if issues := version_issues(composed.versions, labels, path):
+    if issues := version_issues(composed.versions, path):
         raise ConfigError(issues, path.name)
     if "members" in composed.raw:
         raise ConfigError(
@@ -61,7 +60,7 @@ def _load_selected(
         )
     except ConfigError as exc:
         if composed.composite:
-            raise with_origins(exc, composed, labels) from exc
+            raise with_origins(exc, composed) from exc
         raise
     if len(composed.rule_layers) > 1:
         layers = parse_rule_layers(composed.rule_layers, composed.rule_sources)
@@ -85,7 +84,6 @@ def _load_selected(
         origins=types.MappingProxyType(composed.origins),
         member=member,
         rule_sources=tuple(composed.rule_sources),
-        package_labels=types.MappingProxyType(labels),
         dropped=composed.dropped,
         extended=composed.extended_lists(),
     )

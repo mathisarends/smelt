@@ -30,7 +30,7 @@ uv run prek install
 - Python runs `smelt context --verbose`, `--format json` without `--guide`, and
   every invocation that fails, to explain the error.
 - The configuration has a Python and a Rust loader. After changing one, run
-  `uv run python scripts/compare_rust_config.py`.
+  `uv run python -m scripts.config_parity`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
   read sees unstaged content during a staged check.
 - `docs/rules/`, `docs/integrations/`, `smelt.schema.json`, `README.pypi.md`, the JSON catalogs in
@@ -67,10 +67,11 @@ Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).
 
 For each new or changed rule, decide whether it applies across the Python
-projects that share the [House Policy](policies/README.md). Enable broadly
-applicable conventions in `policies/house_policy/base.yml`. Smelt's own
+projects that share [Smelt Policy](policies/README.md). Enable broadly
+applicable conventions in `smelt/policy/base.yml`. Smelt's own
 `smelt.yml` extends that file, so fix the new findings in the same PR. List a
 deviation in `smelt.yml` only when the PR explains it.
+Edit Ruff settings in `smelt/policy/ruff.toml`.
 Keep the CLI defaults independent of these decisions.
 
 Published names stay taken. Record a renamed or removed rule in
@@ -98,11 +99,11 @@ with its base, the published release and fixed time budgets.
 
 ## Release
 
-1. Bump the version in `pyproject.toml`, `Cargo.toml` and
-   `policies/house_policy/__init__.py`, then run `uv lock` and `cargo check`.
+1. Bump the version in `pyproject.toml` and `Cargo.toml`, then run `uv lock`
+   and `cargo check`.
    Move the `Unreleased` entries to a dated section, update the comparison links
-   and the pins in `README.md`, `docs/04-agent-loop.md`, `docs/integrations.md`,
-   `docs/upgrading.md` and `policies/README.md`.
+   and the pins in `README.md`, `docs/04-agent-loop.md`, `docs/integrations.md`
+   and `docs/upgrading.md`.
    Regenerate with `uv run python scripts/generate.py` and merge into `main`.
 2. Tag the merge commit and push the tag: `git tag v0.8.0`, then
    `git push origin v0.8.0`. `release.yml` validates it and publishes to PyPI

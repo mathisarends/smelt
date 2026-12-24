@@ -5,7 +5,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .base_versions import collapse_installed
 from .composition import ConfigComposition
 from .errors import ConfigError
 
@@ -33,9 +32,6 @@ class LoadedConfig:
     )
     member: str | None = None
     rule_sources: tuple[str, ...] = ()
-    package_labels: Mapping[str, str] = field(
-        default_factory=lambda: types.MappingProxyType({})
-    )
     dropped: tuple[DroppedEntries, ...] = ()
     extended: tuple[ExtendedList, ...] = ()
 
@@ -51,14 +47,11 @@ class LoadedConfig:
             ConfigComposition(
                 raw={"members": self.config.members}, origins=self.origins
             ),
-            self.package_labels,
         ).relative_to(self.root)
 
     def display_source(self, source: str | None) -> str:
         if source is None:
             return self.path.name
-        if (label := self.package_labels.get(Path(source).as_posix())) is not None:
-            return label
         path = Path(source)
         if not path.is_absolute():
             return path.as_posix()
@@ -86,9 +79,7 @@ class LoadedConfig:
         return composition.source_for(location)
 
 
-def with_origins(
-    error: ConfigError, composed: ConfigComposition, labels: Mapping[str, str]
-) -> ConfigError:
+def with_origins(error: ConfigError, composed: ConfigComposition) -> ConfigError:
     issues = [
         replace(
             issue,
@@ -97,7 +88,7 @@ def with_origins(
         )
         for issue in error.issues
     ]
-    return ConfigError(collapse_installed(issues, labels), error.source)
+    return ConfigError(issues, error.source)
 
 
 def _member_relative(location: str, composed: ConfigComposition) -> str:
