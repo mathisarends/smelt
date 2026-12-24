@@ -308,8 +308,9 @@ fn docstrings(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let instruction = match site.mode("docstrings")? {
         "forbid" => "Write no class or function docstrings; say it in names, types and tests",
         "interfaces" => {
-            "Write docstrings only on Protocols with their members and on abstract classes \
-             with their abstract methods; say the rest in names, types and tests"
+            "Write no docstrings; say it in names, types and tests. Only a Protocol, its \
+             members, an abstract class and its abstract methods may have one, for what the \
+             signature cannot say: errors, the meaning of None, ordering or units"
         }
         _ => return None,
     };

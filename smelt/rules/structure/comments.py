@@ -46,10 +46,9 @@ class RedundantComment(Rule):
         ),
         fix=(
             "Say why the code exists or what is non-obvious about it, or remove the "
-            "comment. When layout/module-docstring-convention or "
-            "layout/missing-interface-docstring requires the docstring, the "
-            "finding says so: write a better docstring instead of removing it. No "
-            "source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
+            "comment. When layout/module-docstring-convention requires the "
+            "docstring, the finding says so: write a better docstring instead of "
+            "removing it. No source is rewritten. Enable rules: {layout/redundant-comment: hint}, or "
             "select layout/redundant-comment."
         ),
         canonical="Avoid comments and docstrings that only repeat a name",

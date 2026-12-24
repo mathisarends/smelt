@@ -154,6 +154,9 @@ _REMOVED_RULES = {
     "idioms/missing-broad-except-reason": (
         "a comment does not make a swallowed error visible"
     ),
+    "layout/missing-interface-docstring": (
+        "a required docstring often only repeats the signature"
+    ),
     "tests/missing-mirror-test": (
         "a test file at the mirrored path does not show that the module is tested"
     ),

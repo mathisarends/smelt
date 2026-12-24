@@ -1259,9 +1259,9 @@ overrides:
   interface, so the contract is written once. It also reports every string
   statement outside a docstring position, such as attribute docstrings, the
   strings after a field that Python discards; a Protocol keeps those too.
-- `forbid` reports the docstrings of interfaces as well. Where
-  [layout/missing-interface-docstring](rules/layout/missing-interface-docstring.md)
-  is on, `forbid` is a configuration error: no code satisfies both.
+  No rule requires these docstrings. Write one only for what the signature
+  cannot say, such as errors, the meaning of `None`, ordering or units.
+- `forbid` reports the docstrings of interfaces as well.
 - `allow` exempts a more specific package.
 
 `docstring_readers` lists qualified decorators and base classes that read a
