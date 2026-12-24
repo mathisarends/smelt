@@ -104,6 +104,16 @@ def test_relative_depth_is_configurable(tmp_path: Path) -> None:
     assert found[0].expected["relative_base"] == "..domain"
 
 
+def test_an_import_far_beyond_the_top_level_package_is_no_import_of_it(
+    tmp_path: Path,
+) -> None:
+    _project(
+        tmp_path, "from ....domain import Entity\nfrom ..domain import Entity as E"
+    )
+
+    assert [v.line for v in violations(tmp_path, OPTIONS)] == [2]
+
+
 def test_absolute_mode_rejects_even_single_dot_imports(tmp_path: Path) -> None:
     _project(
         tmp_path,

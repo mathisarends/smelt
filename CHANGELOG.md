@@ -57,6 +57,11 @@ current configuration and complete rule contracts, see the [README](README.md),
   top-level package as written, such as `..other`, and says so. It no longer
   suggests a third-party permission. `architecture/forbidden-importer` no longer
   takes `yaml` in such an import (`from .. import yaml`) for the dependency.
+- **Compatibility:** `architecture/forbidden-layer-dependency` also reports a
+  relative import that climbs further, such as `from ...other import thing` in
+  `app/main.py`. In deeper packages, Smelt could take it for a module of the same
+  package, and the safe fix of `layout/import-style-convention` then imported that
+  module.
 - `pydantic/prefer-copy-replace` offers its fix when only a class member, such as
   a method, is named `copy`. A call directly in the body of that class still has
   no fix, because the member hides the module there.

@@ -345,9 +345,7 @@ impl<'a> Resolver<'a> {
                 .trim()
                 .to_owned();
             for name in statement.imported_objects() {
-                let Some(absolute) = absolute_name(module, source.is_package, &name) else {
-                    continue;
-                };
+                let absolute = absolute_name(module, source.is_package, &name);
                 let imported = if absolute.starts_with('.') {
                     statement.written_module()
                 } else {
@@ -523,11 +521,11 @@ impl<'a> Resolver<'a> {
 }
 
 /// An imported name made absolute. It keeps a leading dot when it leaves the
-/// top-level package by one level and is `None` when it climbs further.
-fn absolute_name(module: &str, is_package: bool, name: &str) -> Option<String> {
+/// top-level package.
+fn absolute_name(module: &str, is_package: bool, name: &str) -> String {
     let dots = name.chars().take_while(|item| *item == '.').count();
     if dots == 0 {
-        return Some(name.to_owned());
+        return name.to_owned();
     }
     let parts: Vec<&str> = module.split('.').collect();
     let base = if is_package && dots == 1 {
@@ -538,9 +536,9 @@ fn absolute_name(module: &str, is_package: bool, name: &str) -> Option<String> {
         } else {
             parts.len()
         };
-        parts[..kept.checked_sub(dots)?].join(".")
+        parts[..kept.saturating_sub(dots)].join(".")
     };
-    Some(format!("{base}.{}", &name[dots..]))
+    format!("{base}.{}", &name[dots..])
 }
 
 #[derive(Clone, Copy)]
