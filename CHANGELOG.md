@@ -341,6 +341,12 @@ extends: [team.base.yml]
 - `docstrings: forbid` no longer conflicts with another rule. A
   `layout/redundant-comment` finding on an interface now suggests removing the
   docstring.
+- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+  also reports a conditional expression (`a if test else b`) that is passed
+  directly as a positional or named keyword argument and spans more than one
+  line. Bind it to a local name before the call. A conditional expression on one
+  line stays quiet. Projects with the rule enabled, including those that use
+  Smelt Policy, can see new findings; the payload `kind` is `conditional`.
 - **Compatibility:** [modeling/discriminator-name-convention](docs/rules/modeling/discriminator-name-convention.md)
   also checks unions without a Pydantic `Field(discriminator=...)`: a top-level
   alias such as `type Event = Started | Stopped` whose members are project classes
