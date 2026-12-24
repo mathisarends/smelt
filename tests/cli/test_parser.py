@@ -48,6 +48,10 @@ class TestCommands:
         "argv",
         [
             pytest.param(["check"], id="check"),
+            pytest.param(["verify"], id="verify"),
+            pytest.param(["policy", "sync"], id="policy-sync"),
+            pytest.param(["policy", "show"], id="policy-show"),
+            pytest.param(["policy", "check"], id="policy-check"),
             pytest.param(["explain", "layout/definition-order"], id="explain"),
             pytest.param(["rules"], id="rules"),
             pytest.param(["context", "app"], id="context"),

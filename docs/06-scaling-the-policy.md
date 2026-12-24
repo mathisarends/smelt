@@ -59,18 +59,17 @@ ignore:
 extends: ../smelt.base.yml
 ```
 
-To reuse one policy across repositories, install it as a package beside Smelt
-and list it first:
+To reuse one policy across repositories, commit a copy of the base in each of
+them. `smelt policy sync` does that for the conventions that ship with Smelt, see
+[Smelt Policy](../policies/README.md). A file can list several bases:
 
 ```yaml
-extends: [pkg:house_policy/base.yml, ../smelt.base.yml]
+extends: [../smelt.base.yml, ../team.yml]
 ```
 
 Bases apply in order, mappings merge, lists replace. `smelt config show
 --sources` shows where each value came from and which inherited entries a list
-drops. See
-[shared local policy](configuration.md#shared-local-policy) and
-[policy from an installed package](configuration.md#policy-from-an-installed-package).
+drops. See [shared local policy](configuration.md#shared-local-policy).
 
 ## uv workspaces
 

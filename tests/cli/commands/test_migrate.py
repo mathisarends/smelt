@@ -676,80 +676,6 @@ tests:
     )
 
 
-_OUTDATED_BASE = "rules: {typing/unstructured-kwargs: warning, IDM011: warning, typing/anonymous-dict-type: {severity: hint, min_keys: 4}}\n"
-_UPGRADED_BASE = "rules: {typing/implicit-keyword-contract: warning, modeling/anonymous-dict-return: {severity: hint, min_keys: 4}}\n"
-
-
-@pytest.fixture
-def shared_policy_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    write_project(
-        tmp_path,
-        {
-            "site/house_policy/base.yml": _OUTDATED_BASE,
-            "project/smelt.yml": (
-                "version: 2\n"
-                "extends: [pkg:house_policy/base.yml]\n"
-                "project: {root_packages: [app]}\n"
-                "rules: {IMP004: warning}\n"
-            ),
-            "project/app/__init__.py": "",
-        },
-    )
-    monkeypatch.syspath_prepend(tmp_path / "site")
-    return tmp_path
-
-
-@pytest.mark.parametrize(
-    ("policy", "outdated"), [(_OUTDATED_BASE, True), (_UPGRADED_BASE, False)]
-)
-def test_migrate_accepts_an_installed_base_before_and_after_its_upgrade(
-    shared_policy_project: Path,
-    capsys: pytest.CaptureFixture[str],
-    policy: str,
-    outdated: bool,
-) -> None:
-    base = shared_policy_project / "site/house_policy/base.yml"
-    base.write_text(policy, encoding="utf-8")
-    path = shared_policy_project / "project/smelt.yml"
-    args = ["--config", str(path), "config", "migrate"]
-
-    assert main([*args, "--review-v3"]) == 0
-    assert "root: typing/implicit-keyword-contract: warning" in capsys.readouterr().out
-    assert main([*args, "--write"]) == 0
-
-    noted = "this installed base still uses retired names" in capsys.readouterr().out
-    assert noted is outdated
-    assert base.read_text(encoding="utf-8") == policy
-    migrated = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert migrated["version"] == 3
-    assert migrated["rules"] == {"api/prefer-facade-import": "warning"}
-
-
-def test_merged_rule_name_settles_a_conflict_with_an_upgraded_base(
-    shared_policy_project: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    base = shared_policy_project / "site/house_policy/base.yml"
-    base.write_text(_UPGRADED_BASE, encoding="utf-8")
-    path = shared_policy_project / "project/smelt.yml"
-    partial = path.read_text(encoding="utf-8").replace(
-        "IMP004: warning", "TYP011: hint"
-    )
-    path.write_text(partial, encoding="utf-8")
-    args = ["--config", str(path), "config", "migrate"]
-
-    assert main([*args, "--write"]) == 2
-    assert "choose one severity for typing/implicit-keyword-contract" in (
-        capsys.readouterr().err
-    )
-
-    chosen = partial.replace("TYP011", "typing/implicit-keyword-contract")
-    path.write_text(chosen, encoding="utf-8")
-    assert main([*args, "--write"]) == 0
-    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == {
-        "typing/implicit-keyword-contract": "hint"
-    }
-
-
 def test_merged_rule_name_accepts_the_wider_scope_of_an_exception(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1009,21 +935,3 @@ rules:
         capsys.readouterr().err
     )
     assert path.read_text(encoding="utf-8") == source
-
-
-def test_migrate_accepts_renamed_rules_in_an_installed_base(
-    shared_policy_project: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    base = shared_policy_project / "site/house_policy/base.yml"
-    policy = "version: 3\nrules: {frameworks/prefer-secret-type: error}\n"
-    base.write_text(policy, encoding="utf-8")
-    path = shared_policy_project / "project/smelt.yml"
-    path.write_text(
-        "version: 3\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
-        encoding="utf-8",
-    )
-
-    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
-
-    assert "this installed base still uses retired names" in capsys.readouterr().out
-    assert base.read_text(encoding="utf-8") == policy
