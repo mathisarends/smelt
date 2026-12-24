@@ -791,13 +791,22 @@ architecture:
         ("app/main.py", "from ..other import (\n    first,\n    second,\n)", "..other"),
         ("app/main.py", "from .. import other", ".."),
         ("app/__init__.py", "from ..other import thing", "..other"),
+        ("app/main.py", "from ...other import thing", "...other"),
+        ("app/main.py", "from ... import other", "..."),
+        ("app/api/routes.py", "from ....other import thing", "....other"),
     ],
 )
 def test_an_import_beyond_the_top_level_package_is_named_as_written(
     tmp_path: Path, path: str, statement: str, written: str
 ) -> None:
     root = write_project(
-        tmp_path, {"smelt.yml": _DENYING, "app/__init__.py": "", path: statement}
+        tmp_path,
+        {
+            "smelt.yml": _DENYING,
+            "app/__init__.py": "",
+            "app/api/__init__.py": "",
+            path: statement,
+        },
     )
 
     [found] = violations(root, ONLY_ARC001)
