@@ -125,8 +125,8 @@ fn hint(module: &str, name: &str, suggested: &str) -> String {
         )
     } else {
         format!(
-            "{rename} Where a module needs several routers, import their modules and use \
-             {segment}.{NAME} instead of an alias."
+            "{rename} Where a module needs several routers, import each under an alias, such \
+             as from .{segment} import {NAME} as {segment}_{NAME}."
         )
     }
 }

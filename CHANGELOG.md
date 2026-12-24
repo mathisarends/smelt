@@ -60,6 +60,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 - `pydantic/prefer-copy-replace` offers its fix when only a class member, such as
   a method, is named `copy`. A call directly in the body of that class still has
   no fix, because the member hides the module there.
+- `fastapi/redundant-router-name` recommends an alias at the import, such as
+  `from .pages import router as pages_router`, where a module needs several
+  routers. Its page advised against the aliases that the rule accepts.
 
 ## [0.34.0] - 2026-12-23
 
