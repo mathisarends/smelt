@@ -191,6 +191,7 @@ SINGLE: JsonObject = {
         "module_import_exemptions": ["facades"],
         "module_docstrings": "allow",
         "discriminator_name": "kind",
+        "discriminator_position": "first",
         "module_logger_name": "logger",
         "comments": "allow",
         "docstrings": "interfaces",

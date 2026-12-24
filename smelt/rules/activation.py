@@ -180,6 +180,10 @@ POLICIES = {
     "modeling/discriminator-name-convention": option_policy(
         "discriminator_name", "style or a package override sets discriminator_name."
     ),
+    "modeling/misplaced-discriminator": option_policy(
+        "discriminator_position",
+        "style or a package override sets discriminator_position.",
+    ),
     "layout/module-logger-name-convention": option_policy(
         "module_logger_name", "style or a package override sets module_logger_name."
     ),

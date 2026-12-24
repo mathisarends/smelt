@@ -93,6 +93,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
 | [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy | error |
 | [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
+| [modeling/misplaced-discriminator](modeling/misplaced-discriminator.md) | modeling | policy | error |
 | [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |
 | [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit | warning |
 | [modeling/mutually-exclusive-boolean-parameters](modeling/mutually-exclusive-boolean-parameters.md) | modeling | explicit | hint |

@@ -72,7 +72,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 160] = [
+pub const PORTED: [&str; 161] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -123,6 +123,7 @@ pub const PORTED: [&str; 160] = [
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
     "modeling/discriminator-name-convention",
+    "modeling/misplaced-discriminator",
     "modeling/mutually-exclusive-boolean-parameters",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",

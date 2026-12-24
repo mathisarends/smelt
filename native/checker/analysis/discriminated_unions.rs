@@ -63,7 +63,7 @@ pub struct DiscriminatedUnion<'a> {
 /// uniquely bound project class, and exactly one field is declared in every member with
 /// a single string or enum member in its `Literal`, different in each.
 pub fn discriminated_unions<'a>(
-    definitions: &'a Definitions<'a>,
+    definitions: &Definitions<'a>,
     sources: &'a [(&'a SourceFile, &'a ParsedSource)],
 ) -> Vec<DiscriminatedUnion<'a>> {
     sources
@@ -207,14 +207,14 @@ enum Tag {
     EnumMember(String),
 }
 
-struct Resolver<'a> {
-    definitions: &'a Definitions<'a>,
+struct Resolver<'d, 'a> {
+    definitions: &'d Definitions<'a>,
     sources: &'a [(&'a SourceFile, &'a ParsedSource)],
     /// The binding counts of each module a union's names were looked up in.
     counts: HashMap<usize, BindingCounts<'a>>,
 }
 
-impl<'a> Resolver<'a> {
+impl<'a> Resolver<'_, 'a> {
     fn structural(&mut self, module: usize, statement: &'a Stmt) -> Option<DiscriminatedUnion<'a>> {
         let (alias, value) = self.alias(module, statement)?;
         if !self.is_union(module, value, 0) {

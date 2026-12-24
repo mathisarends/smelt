@@ -23,6 +23,7 @@ _POLICY_LABELS = {
     "imports": "import styles",
     "module_docstrings": "module docstring policies",
     "discriminator_name": "discriminator names",
+    "discriminator_position": "discriminator positions",
     "module_logger_name": "module logger names",
     "comments": "comment policies",
     "docstrings": "docstring policies",

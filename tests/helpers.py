@@ -54,6 +54,7 @@ RULES_SINCE_V3 = frozenset(
         "typing/duplicate-annotated-type",
         "modeling/duplicate-str-enum",
         "modeling/discriminator-name-convention",
+        "modeling/misplaced-discriminator",
         "modeling/mutually-exclusive-boolean-parameters",
         "pydantic/type-adapter-naming-convention",
         "tests/bundled-exception-cases",
