@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.benchmark_latency import report, revisions, sample_order, summarize
+from scripts.benchmarks.latency import publish, revisions, sample_order, summarize
 
 
 def test_three_revisions_rotate_through_all_positions() -> None:
@@ -100,13 +100,14 @@ def test_job_writes_failure_to_summary_before_exiting(
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     samples = {"base": [0.27], "release": [0.24], "candidate": [0.29]}
 
+    table, failures = summarize(
+        {"synthetic: full check": samples},
+        list(samples),
+        hooks=False,
+        compare_release=True,
+    )
     with pytest.raises(SystemExit, match="regressed against release"):
-        report(
-            {"synthetic: full check": samples},
-            list(samples),
-            hooks=False,
-            compare_release=True,
-        )
+        publish(table, failures)
 
     assert "- synthetic: full check regressed against release" in summary.read_text(
         encoding="utf-8"

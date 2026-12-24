@@ -28,7 +28,7 @@ runs:
         GH_TOKEN: ${{ github.token }}
         BASE: ${{ inputs.base }}
         # Same compiler, build settings and build steps, or the wheels do not compare.
-        WHEEL_KEY: latency-wheel-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('.github/actions/latency/action.yml', 'scripts/benchmark_installs.py') }}
+        WHEEL_KEY: latency-wheel-${{ runner.os }}-${{ steps.toolchain.outputs.cachekey }}-${{ hashFiles('.github/actions/latency/action.yml', 'scripts/benchmarks/installs.py') }}
       run: |
         tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
         [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -65,14 +65,14 @@ runs:
     - name: Compare check latency
       shell: bash
       run: >-
-        uv run --no-project python scripts/benchmark_check.py
+        uv run --no-project python -m scripts.benchmarks.check
         --base "$BASE_SHA" --release "$RELEASE_SHA"
         --installations "$RUNNER_TEMP/installations" --wheels "$WHEELS" --output check-times.json
     - name: Compare staged edit latency
       if: ${{ !cancelled() && steps.references.outcome == 'success' }}
       shell: bash
       run: >-
-        uv run --no-project python scripts/benchmark_staged_edits.py
+        uv run --no-project python -m scripts.benchmarks.edits
         --base "$BASE_SHA" --release "$RELEASE_SHA"
         --installations "$RUNNER_TEMP/installations" --wheels "$WHEELS" --output hook-times.json
     - uses: actions/cache/save@v6

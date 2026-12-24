@@ -4,17 +4,17 @@ version: 4
 extends: [smelt/policy/base.yml]
 
 project:
-  root_packages: [smelt]
+  root_packages: [smelt, scripts]
   source_roots: ["."]
   test_roots: [tests]
   exclude:
     "tests/fixtures/**": Deliberately violating example projects, checked by the test suite.
-    "scripts/**": Maintainer schema and documentation generator, checked by Ruff and test_docs.
 
 architecture:
   # The documentation generator can use shared code without owning a layer.
   shared: [smelt.docs]
-  composition_root: [smelt.__main__]
+  # Maintainer programs wire the layers together and are not shipped.
+  composition_root: [smelt.__main__, scripts]
 
   layer_root: smelt
   layers:
@@ -53,7 +53,7 @@ architecture:
       only: [smelt.config.**, smelt.diagnostics.**, smelt.engine.**]
       indirect: allow
     yaml:
-      only: [smelt.config.**, smelt.engine.**]
+      only: [smelt.config.**, smelt.engine.**, scripts.config_parity.cases]
       indirect: allow
     ruamel.yaml:
       only:
@@ -108,8 +108,6 @@ docs:
 
 tests:
   layout: mirror
-  # Benchmarks live in scripts/ outside the installed smelt package.
-  mirror_exclude: [tests/test_benchmarks.py]
   # Rule tests exercise the checker on real source fixtures.
   forbidden_mock_paths: ['tests/rules/**']
 

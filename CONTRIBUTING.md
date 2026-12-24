@@ -30,7 +30,7 @@ uv run prek install
 - Python runs `smelt context --verbose`, `--format json` without `--guide`, and
   every invocation that fails, to explain the error.
 - The configuration has a Python and a Rust loader. After changing one, run
-  `uv run python scripts/compare_rust_config.py`.
+  `uv run python -m scripts.config_parity`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
   read sees unstaged content during a staged check.
 - `docs/rules/`, `docs/integrations/`, `smelt.schema.json`, `README.pypi.md`, the JSON catalogs in

@@ -1,5 +1,3 @@
-"""Compare two Smelt import roots on one policy; optionally execute selected pytest targets."""
-
 import argparse
 import json
 import sys
@@ -9,7 +7,9 @@ from smelt.engine.evaluation import TEST_QUALITY_CODES, EvaluationOptions, evalu
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Compare two Smelt import roots on one policy; optionally execute selected pytest targets."
+    )
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument(
         "--baseline",

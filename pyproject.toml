@@ -114,7 +114,7 @@ python_version = "3.12"
 strict = true
 warn_unreachable = true
 pretty = true
-files = ["smelt", "tests"]
+files = ["smelt", "scripts", "tests"]
 exclude = ["^tests/fixtures/"]
 
 # --------------------------------------------------------------------------- #

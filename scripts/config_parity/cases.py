@@ -1,0 +1,563 @@
+import copy
+import random
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from typing import Any, NamedTuple
+
+import yaml
+
+from smelt.config.documents import JsonObject
+
+_WRONG_VALUES: tuple[Any, ...] = (
+    None,
+    True,
+    False,
+    0,
+    1,
+    -1,
+    2,
+    3,
+    1.5,
+    "",
+    " ",
+    "x",
+    "a.b",
+    "allow",
+    "2",
+    "yes",
+    [],
+    ["x"],
+    [1],
+    [None],
+    {},
+    {"x": 1},
+    {"value": 1},
+    {"reason": "r"},
+    {"value": "x", "reason": "r"},
+    {1: "x"},
+)
+_UNKNOWN_KEYS = (
+    "unknown_key",
+    "structure",
+    "modules",
+    "imports",
+    "contracts",
+    "coverage",
+    "enabled",
+    "preset",
+    "export_at",
+    "max_module_imports",
+    "member_visibility",
+)
+_SCALARS = (
+    "yes",
+    "no",
+    "on",
+    "off",
+    "y",
+    "n",
+    "true",
+    "True",
+    "TRUE",
+    "false",
+    "null",
+    "Null",
+    "~",
+    "0",
+    "007",
+    "0o7",
+    "0x1F",
+    "0b101",
+    "1_000",
+    "+1",
+    "-1",
+    "1.5",
+    "1.",
+    ".5",
+    "-.5",
+    "1e3",
+    "1.0e+3",
+    "1_0.5",
+    ".inf",
+    "-.INF",
+    ".nan",
+    "12:30",
+    "12:30:15",
+    "1:20.5",
+    "2020-01-01",
+    "2020-1-1 10:00:00",
+    '"quoted"',
+    "'single'",
+    "'it''s'",
+    '"tab\\there"',
+    "!!str 1",
+    "!!int '2'",
+    "!!bool 'yes'",
+    "!!float 1",
+    "!!null ''",
+    "!!python/name:os.system",
+    "[1, 2]",
+    "{a: 1}",
+    "|\n    text",
+    ">\n    folded",
+)
+_STRUCTURES = (
+    "",
+    "# only a comment\n",
+    "---\n",
+    "---\nversion: 2\n---\nversion: 2\n",
+    "- a\n- b\n",
+    "plain\n",
+    "version: 3\nversion: 2\n",
+    "version: 3\nproject: &p {root_packages: [app]}\nstyle: *p\n",
+    "base: &b {root_packages: [app]}\nversion: 2\nproject:\n  <<: *b\n",
+    "version: 3\nproject:\n  <<: {root_packages: [app]}\n  root_packages: [other]\n",
+    "version: 3\nproject:\n  <<: [{root_packages: [app]}, {source_roots: [.]}]\n",
+    "version: 3\nproject:\n  <<: 1\n",
+    "version: 3\nproject: &p\n  self: *p\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: &r [*r]\n",
+    "version: 3\nproject: *missing\n",
+    "version: 3\nproject: {root_packages: [app]\n",
+    "version: 3\n  project: {}\n",
+    "? [a]\n: 1\n",
+    "1: a\n1.0: b\n",
+    "true: a\n1: b\n",
+    "version: 3\nproject: {root_packages: [app]}\n1: x\n",
+    "version: 3\nproject: {root_packages: [app]}\n-1: x\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: {1: off}\n",
+    "version: 3\nproject: {root_packages: [app]}\nrules: {null: off}\n",
+    "\ufeffversion: 2\nproject: {root_packages: [app]}\n",
+    "version: 3\r\nproject: {root_packages: [app]}\r\n",
+    "version: 1\n",
+    "version: 3.0\nproject: {root_packages: [app]}\n",
+    "version: '2'\nproject: {root_packages: [app]}\n",
+    "version: true\nproject: {root_packages: [app]}\n",
+)
+SINGLE: JsonObject = {
+    "version": 3,
+    "project": {
+        "root_packages": ["app"],
+        "source_roots": ["."],
+        "test_roots": ["tests"],
+        "exclude": ["app/generated", {"path": "app/vendor", "reason": "vendored"}],
+        "python_version": "3.12",
+    },
+    "architecture": {
+        "features": {"root": "app.features"},
+        "shared": ["app.shared"],
+        "composition_root": ["app.main"],
+        "wiring": ["app.*.wiring"],
+        "layers": {
+            "domain": {
+                "path": "domain",
+                "third_party": {"default": "deny", "allow": ["pydantic"]},
+            },
+            "application": {"path": "application", "may_depend_on": ["domain"]},
+            "infrastructure": {
+                "modules": ["app.infra"],
+                "may_depend_on": ["application", "domain"],
+                "third_party": "allow",
+            },
+        },
+        "cross_feature": {
+            "default": "deny",
+            "allow": [
+                "application -> domain",
+                {"from": "a.application", "to": "b.domain"},
+            ],
+        },
+        "import_graph": {
+            "type_checking": "ignore",
+            "transitive": True,
+            "cycles": ["features", "modules"],
+            "type_checking_cycles": "ignore",
+        },
+        "packages": {
+            "api": {
+                "match": "app.features.*",
+                "required": ["service"],
+                "public": ["service", "."],
+                "min_imports_to_bundle": 2,
+                "min_importers_to_export": 2,
+                "count_tests": True,
+                "test_access": "mirrored",
+            }
+        },
+        "canonical_exports": {"app.shared.errors.Base": "app.shared.Base"},
+    },
+    "style": {
+        "imports": {"style": "absolute", "max_relative_level": 2},
+        "reexports": {"value": "alias", "reason": "legacy packages"},
+        "module_import_exemptions": ["facades"],
+        "module_docstrings": "allow",
+        "discriminator_name": "kind",
+        "module_logger_name": "logger",
+        "comments": "allow",
+        "docstrings": "interfaces",
+        "docstring_readers": ["harnessed.tool", "pydantic.BaseModel"],
+        "attribute_docstring_readers": ["app.shared.Model"],
+        "future_annotations": "forbid",
+        "private_modules": "allow",
+        "public_attribute_boundary": "module",
+        "private_attribute_boundary": "package",
+        "ordering": {"constants_exempt": True, "constants_first": True, "fix": "off"},
+        "type_dispatch": {"style": "match", "min_branches": 4},
+        "navigation": {"namespace_types": ["a.b.C"], "instance_factories": ["a.b.f"]},
+        "str_enum_values": "auto",
+        "dataclass_options": ["frozen"],
+        "bases": {"pydantic.BaseModel": "app.shared.Model"},
+        "third_party_reexports": ["fastapi"],
+        "errors": {"base": "app.shared.Error", "allow": ["ValueError"]},
+        "forbidden_names": ["utils"],
+        "file_naming": {"yaml_extension": "yml", "compose_basename": "compose"},
+    },
+    "overrides": {
+        "api": {
+            "match": "app.features.*",
+            "style": {"reexports": "all"},
+            "rules": {
+                "complexity/excess-positional-parameters": {
+                    "max": 3,
+                    "reason": "small interface",
+                }
+            },
+        }
+    },
+    "tests": {
+        "layout": "mirror",
+        "mirror": "{path}/test_{module}.py",
+        "mirror_exclude": ["app/main.py"],
+        "mirror_suffixes": True,
+        "quality_exclude": ["tests/legacy/**"],
+        "forbidden_mock_paths": ["tests/domain/**"],
+        "assertion_helpers": ["tests.helpers.check"],
+        "timeout_helpers": ["tests.helpers.wait"],
+    },
+    "rules": {
+        "complexity/excess-positional-parameters": {"severity": "warning", "max": 4},
+        "complexity/excess-module-imports": {"max": 10, "reason": "large facade"},
+        "layout/excess-module-name-parts": {"severity": "hint", "max": 2},
+        "layout/duplicate-module-prefix": "hint",
+        "architecture/uncovered-source": "error",
+        "modeling": "off",
+        "modeling/anonymous-dict-return": {"min_keys": 4},
+        "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
+        "tests/missing-skip-reason": {"reason_pattern": "#[0-9]+"},
+        "tests/duplicate-test-double": {"min_modules": 2},
+        "tests/unbounded-wait": {"polling_loops": True},
+        "tests/parameter-dependent-branch": {"expected_values": True},
+        "tests/missing-case-id": {"max_string_length": 100},
+        "tests/independent-case-loop": {"exception_loops": True},
+    },
+    "ignore": [
+        {
+            "rule": "complexity/excess-positional-parameters",
+            "modules": ["app.legacy"],
+            "paths": ["app/old.py"],
+            "reason": "scheduled for removal",
+        }
+    ],
+    "debt": ".smelt/debt.json",
+}
+WORKSPACE_ROOT: JsonObject = {
+    "version": 3,
+    "project": {"workspace": "uv"},
+    "architecture": {
+        "members": {"packages/a": {"may_depend_on": ["packages/b"]}},
+    },
+    "style": {"reexports": "all", "module_docstrings": "allow"},
+    "rules": {"complexity/excess-positional-parameters": "warning"},
+}
+WORKSPACE_MEMBER: JsonObject = {
+    "version": 3,
+    "project": {"exclude": ["generated", {"path": "vendor", "reason": "vendored"}]},
+    "style": {
+        "module_docstrings": {"value": "require", "reason": "public library"},
+    },
+    "overrides": {
+        "inner": {
+            "match": "a.core",
+            "style": {
+                "reexports": {"value": "alias", "reason": "legacy"},
+                "attribute_docstring_readers": {"value": [], "reason": "unpublished"},
+            },
+            "rules": {"complexity/excess-positional-parameters": {"max": 2}},
+        }
+    },
+    "rules": {
+        "complexity/forbidden-nested-conditional": "error",
+        "complexity/excess-positional-parameters": {"max": 3, "reason": "small api"},
+    },
+    "ignore": [
+        {
+            "rule": "complexity/forbidden-nested-conditional",
+            "paths": ["src/a/old.py"],
+            "reason": "legacy",
+        }
+    ],
+    "architecture": {
+        "layers": {
+            "domain": {"modules": ["a.domain"]},
+            "app": {"modules": ["a.app"], "may_depend_on": ["domain"]},
+        },
+        "packages": {"inner": {"match": "a.core", "public": ["."]}},
+    },
+    "debt": "debt.json",
+}
+
+
+class _Mutation(NamedTuple):
+    label: str
+    document: JsonObject
+
+
+@dataclass(frozen=True, slots=True)
+class Case:
+    label: str
+    file: str
+    text: str
+
+
+def single_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    yield from _format_cases()
+    yield Case("valid single project", "smelt.yml", dump(SINGLE))
+    minimal = {"version": 3, "project": {"root_packages": ["app"]}}
+    yield Case("minimal project", "smelt.yml", dump(minimal))
+    yield Case("discovered packages", "smelt.yml", dump({"version": 3, "project": {}}))
+    for text in _STRUCTURES:
+        yield Case(f"structure {text!r}", "smelt.yml", text)
+    for scalar in _SCALARS:
+        for key in ("reexports", "ordering", "call_argument_kinds"):
+            text = (
+                "version: 3\nproject: {root_packages: [app]}\n"
+                f"style:\n  {key}: {scalar}\n"
+            )
+            yield Case(f"scalar {key}={scalar!r}", "smelt.yml", text)
+        limit_rule = (
+            "version: 3\nproject: {root_packages: [app]}\n"
+            f"tests:\n  mirror_suffixes: {scalar}\n"
+            f"rules:\n  complexity/excess-positional-parameters:\n    max: {scalar}\n    severity: warning\n"
+        )
+        yield Case(f"scalar limit={scalar!r}", "smelt.yml", limit_rule)
+    yield from _sampled(
+        (
+            Case(label, "smelt.yml", dump(document))
+            for label, document in _mutations(SINGLE)
+        ),
+        generator,
+        limit,
+    )
+
+
+def workspace_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    root = WORKSPACE_ROOT | {"version": 4}
+    yield Case("v4 workspace", "smelt.yml", dump(root))
+    yield Case(
+        "v4 workspace default on v3 member layers",
+        "smelt.yml",
+        dump(root | {"architecture": {"default_third_party": "deny"}}),
+    )
+    member = WORKSPACE_MEMBER | {
+        "version": 4,
+        "architecture": {
+            "layer_root": "a",
+            "layers": {"domain": {}, "app": {"may_depend_on": ["domain"]}},
+        },
+    }
+    yield Case("v4 member", "packages/a/smelt.yml", dump(member))
+    yield Case("valid workspace", "smelt.yml", dump(WORKSPACE_ROOT))
+    yield Case("selected member", "packages/a/smelt.yml", dump(WORKSPACE_MEMBER))
+    root_cases = (
+        Case(f"root {label}", "smelt.yml", dump(document))
+        for label, document in _mutations(WORKSPACE_ROOT)
+    )
+    member_cases = (
+        Case(f"member {label}", "packages/a/smelt.yml", dump(document))
+        for label, document in _mutations(WORKSPACE_MEMBER)
+    )
+    yield from _sampled(root_cases, generator, limit // 3)
+    yield from _sampled(member_cases, generator, limit)
+
+
+def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
+    child: JsonObject = {
+        "extends": "base.yml",
+        "style": {"reexports": "all"},
+        "overrides": {"api": {"style": {"reexports": "alias"}}},
+        "rules": {
+            "modeling": "warning",
+            "complexity/excess-positional-parameters": "off",
+        },
+        "ignore": [
+            {
+                "rule": "complexity/forbidden-nested-conditional",
+                "paths": ["app/x.py"],
+                "reason": "new",
+            }
+        ],
+    }
+    yield Case("valid extends", "smelt.yml", dump(child))
+    parents: tuple[object, ...] = (
+        "missing.yml",
+        "smelt:strict",
+        "/abs.yml",
+        "a://b",
+        "",
+        "smelt.yml",
+        ["base.yml"],
+        ["base.yml", "base.yml"],
+        ["base.yml", "missing.yml"],
+        ["base.yml", 3],
+        ["smelt:strict"],
+        [],
+        "pkg:policy/base.yml",
+        ["base.yml", "pkg:policy/base.yml"],
+    )
+    for parent in parents:
+        yield Case(
+            f"extends {parent!r}",
+            "smelt.yml",
+            dump({**child, "extends": parent}),
+        )
+    yield from _sampled(
+        (
+            Case(f"child {label}", "smelt.yml", dump(document))
+            for label, document in _mutations(child)
+        ),
+        generator,
+        limit,
+    )
+
+
+def dump(document: Any) -> str:
+    return yaml.safe_dump(document, sort_keys=False, allow_unicode=True)
+
+
+def _mutations(document: JsonObject) -> Iterator[_Mutation]:
+    paths = list(_paths(document))
+    for path in paths:
+        shown = ".".join(str(part) for part in path)
+        for value in _WRONG_VALUES:
+            changed = copy.deepcopy(document)
+            _descend(changed, path[:-1])[path[-1]] = copy.deepcopy(value)
+            yield _Mutation(f"{shown} = {value!r}", changed)
+        changed = copy.deepcopy(document)
+        del _descend(changed, path[:-1])[path[-1]]
+        yield _Mutation(f"without {shown}", changed)
+    for path in [(), *paths]:
+        if not isinstance(_descend(document, path), dict):
+            continue
+        shown = ".".join(str(part) for part in path) or "<root>"
+        for key in _UNKNOWN_KEYS:
+            changed = copy.deepcopy(document)
+            _descend(changed, path)[key] = 1
+            yield _Mutation(f"{shown} + {key}", changed)
+
+
+def _paths(value: Any, prefix: tuple[Any, ...] = ()) -> Iterator[tuple[Any, ...]]:
+    keys: Iterable[Any]
+    match value:
+        case dict():
+            keys = value
+        case list():
+            keys = range(len(value))
+        case _:
+            return
+    for key in keys:
+        yield (*prefix, key)
+        yield from _paths(value[key], (*prefix, key))
+
+
+def _descend(document: Any, path: tuple[Any, ...]) -> Any:
+    for key in path:
+        document = document[key]
+    return document
+
+
+def _sampled(
+    cases: Iterator[Case], generator: random.Random, limit: int
+) -> Iterator[Case]:
+    all_cases = list(cases)
+    if len(all_cases) > limit:
+        all_cases = generator.sample(all_cases, limit)
+    yield from all_cases
+
+
+def _format_cases() -> Iterator[Case]:
+    project = "version: 4\nproject: {root_packages: [app], exclude: {'build/**': Generated.}}\n"
+    yield Case(
+        "v4 policy",
+        "smelt.yml",
+        project
+        + """\
+docs:
+  markdown: [README.md, "docs/**/*.md"]
+  budgets:
+    README.md: 0
+    "**/SKILL.md": 500
+rules:
+  docs/excess-paragraph-words: {max: 75}
+  docs/missing-document-budget: warning
+architecture:
+  features: {root: app.features}
+  layer_root: app
+  default_third_party: deny
+  layers:
+    core: {may_depend_on: []}
+    domain: {feature_path: domain, third_party: {allow: [pydantic]}}
+    api:
+      feature_path: presentation
+      modules: [app.platform]
+      may_depend_on: [domain]
+      third_party: {default: allow, deny: [sqlalchemy]}
+  cross_feature:
+    allow: {orders.api: [billing.domain, catalog.domain]}
+  optional_imports:
+    default_entries: [app]
+    extras:
+      skills: {imports: [yaml], add_entries: [app.skills]}
+      tests: {imports: [pytest], entries: [app.testing]}
+  packages:
+    - match: [app.core, app.platform]
+      required: [models]
+    - match: app.core
+      public: ['.']
+overrides:
+  - match: [app.core, app.platform]
+    style: {reexports: all, future_annotations: when-needed}
+    rules: {layout/definition-order: error}
+  - match: app.platform
+    style: {reexports: alias}
+    rules: {layout/definition-order: warning}
+""",
+    )
+    for budgets in (
+        '{"a.md": -1}',
+        '{"a.md": true}',
+        '{"a.md": 1.5}',
+        '{"a.md": "20"}',
+        '{"../a.md": 2}',
+        '{"a.md": 3, "./a.md": 2}',
+        '{"docs/": 100}',
+        '{"docs/[ab].md": 100}',
+        '{"docs/{a,b}.md": 100}',
+    ):
+        yield Case(
+            f"document budgets {budgets}",
+            "smelt.yml",
+            project + f"docs:\n  budgets: {budgets}\n",
+        )
+    for fields in (
+        "layers: {core: {root_path: core}}",
+        "layers: {core: {feature_path: core}}",
+        "layers: {core: {path: core}}",
+        "default_third_party: none",
+        "layer_root: app/invalid",
+        "cross_feature: {allow: {a.api: []}}",
+        "packages: [{match: []}]",
+        "optional_import_entries: [app]",
+        "optional_imports: {extras: {x: {entries: [app], add_entries: [app.cli]}}}",
+    ):
+        yield Case(
+            f"v4 {fields}", "smelt.yml", project + "architecture:\n  " + fields + "\n"
+        )
