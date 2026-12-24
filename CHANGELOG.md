@@ -17,6 +17,20 @@ the four, follow the steps below.
 base is a configuration error. If your project extends a file from a package of
 its own, see [bases from your own package](#replace-a-base-from-your-own-package).
 
+**Breaking change.** `pydantic/discriminator-name-convention` is now
+`modeling/discriminator-name-convention`. `style.discriminator_name` keeps its
+name and still enables the rule, so a project that only sets the option changes
+nothing. Where a project names the rule, replace
+`pydantic/discriminator-name-convention` with
+`modeling/discriminator-name-convention`:
+
+- in `smelt.yml` under `rules`, in the `rules` of an override and in the `rule` of
+  an `ignore` entry: `smelt config migrate --write` rewrites these lines;
+- in `# smelt: ignore[...]` comments: `smelt check --fix` rewrites them;
+- in `--select` and `--ignore` arguments of scripts, hooks and CI: by hand.
+
+Recorded debt keeps matching.
+
 ### Move from house-policy to Smelt Policy
 
 `extends` in the root `smelt.yml` shows where a project starts:
@@ -353,6 +367,44 @@ extends: [team.base.yml]
   declares the policy and does not want the rule. Keep an entry with its own
   severity or parameters. The base must be the one from this release: run
   `uv run smelt policy sync` first.
+- **Breaking:** `layout/missing-interface-docstring` (formerly IDM005) was removed,
+  also from Smelt Policy. It required a docstring on every abstract and Protocol
+  method without a body, and agents often met it by repeating the signature.
+  `docstrings: interfaces` still allows these docstrings. A configuration that
+  names the rule fails and says why, also when it sets it to `off`: delete it from
+  `rules` and `ignore`, and run `smelt policy sync` if the project uses Smelt
+  Policy. [Upgrade notes](docs/upgrading.md#remove-layoutmissing-interface-docstring).
+- `smelt context --guide` asks for a docstring on an interface only for what the
+  signature cannot say: errors, the meaning of `None`, ordering or units.
+- `docstrings: forbid` no longer conflicts with another rule. A
+  `layout/redundant-comment` finding on an interface now suggests removing the
+  docstring.
+- New opt-in rule [complexity/excess-branch-statements](docs/rules/complexity/excess-branch-statements.md)
+  reports an `if`, `elif`, `else` or `case` branch in a production function
+  whose body holds more statements than `max` (default 10, minimum 1). Enable it
+  with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
+  rule or a package override. Smelt Policy does not enable it.
+- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+  also reports a conditional expression (`a if test else b`) that is passed
+  directly as a positional or named keyword argument and spans more than one
+  line. Bind it to a local name before the call. A conditional expression on one
+  line stays quiet. Projects with the rule enabled, including those that use
+  Smelt Policy, can see new findings; the payload `kind` is `conditional`.
+- **Compatibility:** [modeling/discriminator-name-convention](docs/rules/modeling/discriminator-name-convention.md)
+  also checks unions without a Pydantic `Field(discriminator=...)`: a top-level
+  alias such as `type Event = Started | Stopped` whose members are project classes
+  that each declare the same field with a different single `Literal` value. This
+  covers dataclasses, TypedDicts and plain classes. A project that sets
+  `style.discriminator_name` can get new findings, one per union, at the alias.
+  An alias that repeats the members of a union with a `Field(discriminator=...)`
+  is not reported a second time.
+- New opt-in rule [modeling/misplaced-discriminator](docs/rules/modeling/misplaced-discriminator.md):
+  `style.discriminator_position: first` or `last` fixes where a member of a
+  discriminated union declares its discriminator among the fields of its own
+  class body. The option has no default and a package override can set the
+  other value. The rule reads the same unions as
+  `modeling/discriminator-name-convention`. In a dataclass the finding says
+  when the move needs `field(default=..., init=False)` or a keyword-only class.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
@@ -364,6 +416,13 @@ extends: [team.base.yml]
   pytest files under `tests/`, Ruff leaves polling deadlines to Smelt and
   accepts boolean parameters. With `polling_loops`, Smelt also checks
   negated zero-argument predicates and fixed positive sleep intervals.
+- **Compatibility:** Smelt Policy allows three terms in a condition:
+  `complexity/excess-boolean-terms: {severity: error, max: 3}`. The base used the
+  rule's default of five. After the next `smelt policy sync`, production
+  conditions with four or five terms are errors. Name the terms that answer one
+  question, or return early for a separate case, and keep the evaluation order.
+  See [Conditions](policies/README.md#conditions). To keep the old limit, add
+  `rules: {complexity/excess-boolean-terms: {max: 5}}` to `smelt.yml`.
 - The shared Ruff settings accept `×` in strings, comments and docstrings, for
   example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
 - `smelt policy sync`, `check` and `show` manage the optional
@@ -2426,7 +2485,7 @@ No baseline rewrite is required. See the
   evaluation. Simple fallbacks and independent conditionals remain valid. Enable
   `rules: {nested-conditional-expression: hint}`; no automatic rewrite. Implements
   [#152](https://github.com/mathisarends/smelt/issues/152).
-- Optional review [SMT348](docs/rules/layout/missing-interface-docstring.md) `missing-interface-docstring`
+- Optional review [SMT348](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/rules/layout/missing-interface-docstring.md) `missing-interface-docstring`
   reports `@abstractmethod` and `typing.Protocol` methods whose body is only
   `...`, `pass` or `raise NotImplementedError` and which have no docstring, so
   ports state their contract where implementers read it. Default

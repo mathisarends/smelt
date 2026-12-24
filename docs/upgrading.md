@@ -8,6 +8,14 @@ workflow `style.yml` are gone. The changelog has the
 the configuration before and after. Follow them first, also when you skip
 releases: `smelt config migrate` cannot read a file that extends a `pkg:` base.
 
+**Breaking change.** `pydantic/discriminator-name-convention` is now
+`modeling/discriminator-name-convention`, and it also checks top-level aliases of
+dataclasses, TypedDicts and plain classes that share one single-value `Literal`
+field. `style.discriminator_name` is unchanged. If your project names the rule,
+run `smelt config migrate --write` for `smelt.yml` and `smelt check --fix` for
+inline suppressions, and edit `--select` and `--ignore` arguments by hand. Then
+review the new findings: each lists the member classes whose field to rename.
+
 **Compatibility for uv workspaces.** A version 4 root's
 `architecture.default_third_party` now applies to member layers, including
 those in version 3 files. A root that extends Smelt Policy inherits
@@ -19,6 +27,9 @@ explicit with `third_party: {default: allow, deny: [requests]}`. A bare
 `deny` list conflicts with an inherited deny default. A version 4 member
 can also set its own `architecture.default_third_party` for all its layers.
 See [layer permissions](architecture.md#layer-placement-and-permissions).
+
+`layout/missing-interface-docstring` is gone. Delete it from your configuration as
+described in [its section](#remove-layoutmissing-interface-docstring).
 
 Review `typing/redundant-optional-collection` exceptions on `__call__` methods.
 Before applying unsafe fixes to aliases or model copies, run the project's
@@ -257,6 +268,20 @@ declares `plugins` is a configuration error, even with an empty list.
 
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
+
+## Remove layout/missing-interface-docstring
+
+The release after 0.34 removes `layout/missing-interface-docstring` without a
+replacement. Delete it from `rules` and `ignore`, also where it is `off`; until
+then the configuration is rejected. In a project with Smelt Policy, run
+`smelt policy sync` to replace `smelt.base.yml`. Run
+`smelt check --select meta/unused-suppression --fix` to delete the rule from
+inline exceptions, and delete its entries from the debt file.
+
+Docstrings on interfaces stay allowed under `docstrings: interfaces`. Keep those
+that say what the signature cannot, such as errors, the meaning of `None`,
+ordering or units, and delete the rest. A method whose body was only the
+docstring then needs `...`.
 
 ## Remove tests/missing-mirror-test
 
@@ -1121,7 +1146,7 @@ new rules require explicit selection or package policy. See the
 
    | Rule | Activation | Review |
    | --- | --- | --- |
-   | [SMT348](rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
+   | [SMT348](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
    | [SMT349](rules/modeling/dataclass-field-mutation.md) | `rules: {stateful-dataclass: hint}` | Dataclasses that mutate their fields after construction |
    | [SMT350](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/rules/idioms/missing-broad-except-reason.md) | `rules: {missing-broad-except-reason: hint}` | Broad exception handlers without an explanatory comment |
    | [SMT351](rules/modeling/missing-dataclass-option.md) | `structure.contracts.<name>: {match: app, dataclass_options: [slots]}` | Dataclasses missing required `frozen`, `slots` or `kw_only` options |

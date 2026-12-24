@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from .input_model import FrozenInputModel
-from .patterns import DOTTED_NAME, check_dotted
+from .patterns import DOTTED_NAME, check_dotted, escapes_root
 
 type Policy = Literal["allow", "deny"]
 type TypeCheckingEdges = Literal["include", "ignore"]
@@ -262,12 +262,7 @@ class ImportsConfig(FrozenInputModel):
 
 def _member_pattern(value: str) -> str:
     pattern = value.strip().replace("\\", "/")
-    if (
-        not pattern
-        or pattern.startswith("/")
-        or re.match(r"^[A-Za-z]:", pattern)
-        or ".." in pattern.split("/")
-    ):
+    if not pattern or escapes_root(pattern):
         raise ValueError(
             "member globs must be nonempty workspace-relative paths without '..'"
         )
@@ -374,13 +369,12 @@ class PackageBoundary(PackageTarget):
     )
 
     def declares_policy(self) -> bool:
-        return bool(
-            self.required
-            or self.public is not None
-            or self.min_imports_to_bundle is not None
+        entry_points = bool(self.required) or self.public is not None
+        facade_hints = (
+            self.min_imports_to_bundle is not None
             or self.min_importers_to_export is not None
-            or self.public_symbols
         )
+        return entry_points or facade_hints or bool(self.public_symbols)
 
     @field_validator("required")
     @classmethod

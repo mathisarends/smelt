@@ -1270,6 +1270,32 @@ def test_discriminator_policy_has_native_parity(tmp_path: Path) -> None:
     assert item["expected"] == {"actual": "kind", "discriminator_name": "type"}
 
 
+def test_discriminator_position_has_native_parity(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {discriminator_position: first}\n",
+            "app/__init__.py": "from dataclasses import dataclass\nfrom typing import Literal\n@dataclass\nclass Started:\n    sensor: str\n    kind: Literal['started'] = 'started'\n@dataclass\nclass Stopped:\n    kind: Literal['stopped']\n    reason: str\ntype Event = Started | Stopped\n",
+        },
+    )
+    args = ("--format", "json")
+    code, report, fell_back = _check(tmp_path, args, native=True)
+    assert not fell_back
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+    [item] = json.loads(report)["violations"]
+    assert item["rule"] == "modeling/misplaced-discriminator"
+    assert item["expected"] == {
+        "class": "Started",
+        "field": "kind",
+        "position": 2,
+        "fields": 2,
+        "discriminator_position": "first",
+        "needs_constructor_change": True,
+    }
+
+
 def test_type_adapter_names_have_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

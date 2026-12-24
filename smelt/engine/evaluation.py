@@ -261,16 +261,19 @@ def _check_package(
         report = json.loads(run.stdout)
     except ValueError:
         return _PackageCheck(run.failed("invalid-json"))
-    if (
-        run.exit not in (0, 1)
-        or not isinstance(report, dict)
-        or report.get("status") not in ("passed", "failed")
-        or not isinstance(report.get("violations"), list)
-    ):
+    if run.exit not in (0, 1) or not _is_report(report):
         return _PackageCheck(run.failed("analysis-failed"))
     if not all(map(_is_finding, report["violations"])):
         return _PackageCheck(run.failed("invalid-report"))
     return _PackageCheck(run, report)
+
+
+def _is_report(report: object) -> bool:
+    return (
+        isinstance(report, dict)
+        and report.get("status") in ("passed", "failed")
+        and isinstance(report.get("violations"), list)
+    )
 
 
 def _is_finding(finding: object) -> bool:

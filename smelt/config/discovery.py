@@ -29,9 +29,10 @@ IGNORED_DIRS = frozenset(
 
 def has_python(directory: Path, *, store: SourceStore | None = None) -> bool:
     store = store or SourceStore()
+    if not store.is_dir(directory):
+        return False
     return (
-        store.is_dir(directory)
-        and directory.name.isidentifier()
+        directory.name.isidentifier()
         and directory.name not in IGNORED_DIRS
         and any(store.glob(directory, "**/*.py"))
     )

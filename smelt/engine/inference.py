@@ -282,7 +282,8 @@ def _wiring_patterns(modules: list[str], known: set[str]) -> list[str]:
             pattern = ".".join([*parts[:index], "*", *parts[index + 1 :]])
             group = [m for m in remaining if module_matches(pattern, m)]
             exact = all(m in modules for m in known if module_matches(pattern, m))
-            if len(group) > 1 and exact and (best is None or len(group) > len(best[1])):
+            larger = best is None or len(group) > len(best[1])
+            if len(group) > 1 and exact and larger:
                 best = (pattern, group)
         if best is None:
             patterns.append(remaining.pop(0))

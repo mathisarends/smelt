@@ -7,6 +7,7 @@ pub mod comments;
 pub mod coverage;
 pub mod definitions;
 pub mod dictionaries;
+pub mod discriminated_unions;
 pub mod dump;
 pub mod edits;
 pub mod facade_usage;

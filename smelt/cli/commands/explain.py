@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.diagnostics.report import RuleMeta
-    from smelt.engine.rules.settings import RuleSettings
+    from smelt.engine.rules.settings import RuleSettings, RuleStatus
     from smelt.rules.base import RuleContract, RuleSet
 
 
@@ -152,18 +152,21 @@ def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
     lines.extend(f"{label + ':':<10} {text}" for label, text in brief if text)
     if usage.requires and (status is None or status.state == "needs policy"):
         lines.append(f"Requires:  {usage.requires}")
-    elif (
-        settings
-        and settings.global_value(rule) == "off"
-        and status
-        and status.state == "off"
-    ):
+    elif _disabled_explicitly(rule, settings, status):
         lines.append("Disabled explicitly. --select respects this setting.")
     else:
         if (status is None or status.state == "off") and not usage.requires:
             lines.append(f"Enable:    {usage.enable}")
         lines.append(f"Findings:  smelt check --select {rule.code}")
     return lines
+
+
+def _disabled_explicitly(
+    rule: RuleContract, settings: RuleSettings | None, status: RuleStatus | None
+) -> bool:
+    if not settings or settings.global_value(rule) != "off":
+        return False
+    return bool(status and status.state == "off")
 
 
 def _suggestion(raw: str, rules: RuleSet) -> str:

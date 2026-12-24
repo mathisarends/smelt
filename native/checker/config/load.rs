@@ -335,9 +335,9 @@ fn parse_config(
         )]));
     }
     if !config["project"]["workspace"].is_null() {
-        expand_workspace(&mut config, root).map_err(&fail)?;
+        expand_workspace(&mut config, root).map_err(fail)?;
     }
-    with_root_packages(&mut config, root).map_err(&fail)?;
+    with_root_packages(&mut config, root).map_err(fail)?;
     let (errors, warnings) = validate_semantics(&config);
     if !errors.is_empty() {
         return Err(fail(errors));
