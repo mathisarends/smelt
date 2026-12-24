@@ -38,7 +38,8 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
    top level of that file. Keep the base beside it so Ruff resolves paths
    relative to the project.
 
-3. Inspect the sources and local settings, then check the whole project.
+3. Inspect the sources and local settings, delete the
+   [redundant ones](#redundant-settings), then check the whole project.
 
    ```console
    uv run smelt policy show
@@ -145,12 +146,31 @@ Project settings take precedence over the base. Mappings such as
 | Absolute imports | `style: {imports: {style: absolute}}` |
 | No postponed annotations | `style: {future_annotations: forbid}` and `rules: {typing/redundant-future-annotations: off}` |
 | `isinstance` chains for type dispatch | `style: {type_dispatch: {style: allow}}` and `rules: {idioms/prefer-match-type-dispatch: off}` |
-| Longer agent instructions | `rules: {docs/excess-instruction-words: {severity: error, max: 350}}` |
+| Longer agent instructions | `rules: {docs/excess-instruction-words: {max: 350}}` |
 | A module that owns a wire format | A reasoned `ignore` entry for `typing/untyped-dict-return`, `typing/untyped-dict-field` and `pydantic/mutable-field-in-frozen-model` |
 
 The base enables the rules in the second and third rows. Without their policy
 the configuration is invalid, so a project that changes the root policy also
 turns off its rule. A package override with `style: allow` needs no rule entry.
+
+### Redundant settings
+
+`smelt policy show` marks settings that a base or a default already provides:
+
+```text
+Smelt   smelt.yml
+  extends smelt.base.yml
+  rules.idioms/forbidden-broad-suppress = "error"  (redundant)
+  rules.docs/excess-instruction-words.severity = "error"  (redundant)
+  rules.docs/excess-instruction-words.max = 350
+Redundant settings: 2. Each repeats a base or a default. Without them, the resolved policy stays the same.
+```
+
+You can delete all of them together. Keep one if it should hold even after the
+base changes. For workspace members, the command lists the `rules` entries that
+repeat the root. It leaves out `project`, because roots and packages describe the
+repository, and `rules` inside `overrides`, because their inherited value depends
+on the module.
 
 ### Pytest cases
 
@@ -303,8 +323,13 @@ if needed. Do not add a runtime base solely to silence a linter.
 ## Upgrade
 
 Update the Smelt dependency and lockfile, run `uv run smelt policy sync`,
-review the diff of the copies and run `uv run smelt verify`. Commit both
-copies with the lockfile. Local settings belong in the files that extend them.
+review the diff and run `uv run smelt verify`. Commit the changed files with the
+lockfile. Local settings belong in the files that extend the copies.
+
+`sync` also raises the version in the schema line of `smelt.yml`, in the root and
+in every workspace member. Editors use that line to check the file. `smelt policy
+check` and `smelt verify` report a line that names another version. A local schema
+path, another host and `main` stay as they are.
 
 Projects that use the former `house-policy` package follow the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).

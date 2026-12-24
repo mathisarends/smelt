@@ -13,7 +13,6 @@ from .replaced_lists import (
     replaces_option,
     track_dropped,
 )
-from .strict_yaml import load_yaml
 from .workspace import member_raw_issues
 
 if TYPE_CHECKING:
@@ -75,7 +74,7 @@ def add_member(
 ) -> None:
     source = path.as_posix()
     try:
-        raw = load_yaml(store.read_text(path))
+        raw = store.read_yaml(path)
     except (OSError, UnicodeError) as exc:
         raise ConfigError(
             [ConfigIssue("", f"cannot read {path}: {exc}")], source
@@ -121,7 +120,7 @@ def _visit(
             parents[-1].as_posix(),
         )
     try:
-        raw = load_yaml(store.read_text(path))
+        raw = store.read_yaml(path)
     except (OSError, UnicodeError) as exc:
         referring = parents[-1].as_posix() if parents else source
         raise ConfigError(
@@ -246,9 +245,8 @@ def _merge(
         ):
             _merge(previous, value, location, source=source, origins=origins)
         else:
-            for old in list(origins):
-                if old == shown or old.startswith((shown + ".", shown + "[")):
-                    del origins[old]
+            if key in target:
+                _forget_origins(origins, shown)
             if isinstance(value, dict):
                 target[key] = {}
                 _merge(target[key], value, location, source=source, origins=origins)
@@ -257,6 +255,12 @@ def _merge(
             origins[shown] = source
         if isinstance(value, list):
             _list_origins(value, location, source, origins=origins)
+
+
+def _forget_origins(origins: dict[str, str], shown: str) -> None:
+    for old in list(origins):
+        if old == shown or old.startswith((shown + ".", shown + "[")):
+            del origins[old]
 
 
 def _drop_replaced_style_reasons(

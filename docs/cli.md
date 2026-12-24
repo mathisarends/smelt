@@ -114,10 +114,13 @@ tool error. Use `smelt check` for scoped checks and structured reports.
 
 To opt in to the [shared conventions](../policies/README.md), run
 `smelt policy sync` beside `pyproject.toml` and extend both copies.
-The command leaves your project settings alone. Review any existing file
+The command leaves your project settings alone. It only raises the version in the
+schema line of each `smelt.yml`, including those of workspace members. Review any existing file
 without a recognized header before replacing it with `smelt policy sync --force`.
-Use `smelt policy check` to compare just the copies against this release.
-`smelt policy show` lists the sources and settings declared by the project.
+Use `smelt policy check` to compare just the copies and schema lines against this
+release. `smelt policy show` lists the sources and settings declared by the project
+and marks [redundant ones](../policies/README.md#redundant-settings), which repeat
+a base or a default.
 `smelt config show --sources` explains the resolved Smelt configuration.
 
 ## Adopting one rule

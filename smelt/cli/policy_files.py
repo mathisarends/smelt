@@ -10,9 +10,13 @@ from typing import TYPE_CHECKING
 
 from smelt import __version__
 from smelt.config import CONFIG_FILENAME, discover_config
-from smelt.config.locations import workspace_of
+from smelt.config.locations import declares_workspace, raw_config, workspace_of
+from smelt.config.schema import schema_version
 from smelt.config.source import SourceStore
+from smelt.config.workspace import member_config_files
+from smelt.engine.migrated_files import MigratedFile, shown_path
 
+from .file_replacement import replace_file
 from .support import CliError
 
 if TYPE_CHECKING:
@@ -26,6 +30,10 @@ class PolicyCopy:
     path: Path
     expected: str
     installed: str | None
+
+    @property
+    def name(self) -> str:
+        return self.path.name
 
     @property
     def version(self) -> str | None:
@@ -62,10 +70,31 @@ class PolicyCopy:
 
 
 @dataclass(frozen=True, slots=True)
+class SchemaLine:
+    name: str
+    version: str
+    config: MigratedFile
+
+    @property
+    def status(self) -> str:
+        return f"schema line out of date ({self.version})"
+
+    def write(self) -> None:
+        file = self.config
+        replace_file(file.path, file.original, file.content)
+
+
+@dataclass(frozen=True, slots=True)
 class RuffSettings:
     path: Path
     settings: TomlTable
     bases: tuple[Path, ...]
+
+
+def policy_drift(config: Path) -> tuple[PolicyCopy | SchemaLine, ...]:
+    copies = policy_copies(config.parent)
+    outdated = (copy for copy in copies if not copy.current)
+    return (*outdated, *outdated_schemas(config))
 
 
 def policy_copies(root: Path) -> tuple[PolicyCopy, ...]:
@@ -73,6 +102,22 @@ def policy_copies(root: Path) -> tuple[PolicyCopy, ...]:
         _copy(root / "smelt.base.yml", "base.yml", "smelt.yml"),
         _copy(root / "ruff.base.toml", "ruff.toml", "[tool.ruff] in pyproject.toml"),
     )
+
+
+def outdated_schemas(config: Path) -> tuple[SchemaLine, ...]:
+    if not config.is_file():
+        return ()
+    config = config.resolve()
+    paths = [config]
+    if declares_workspace(raw_config(config)):
+        paths.extend(member_config_files(config.parent).values())
+    outdated = []
+    for path in paths:
+        file = MigratedFile(path)
+        file.update_schema()
+        if file.changed and (version := schema_version(file.before)):
+            outdated.append(SchemaLine(shown_path(path, config.parent), version, file))
+    return tuple(outdated)
 
 
 def project_config(cwd: Path, custom: str | None) -> Path:

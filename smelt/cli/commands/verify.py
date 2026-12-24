@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from smelt import __version__
-from smelt.cli.policy_files import detached_copies, policy_copies, project_config
+from smelt.cli.policy_files import (
+    detached_copies,
+    policy_copies,
+    policy_drift,
+    project_config,
+)
 from smelt.cli.support import (
     EXIT_ERROR,
     EXIT_OK,
@@ -24,7 +29,7 @@ from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.check_run import run_check
 
-from .policy import check_copies
+from .policy import report_drift
 
 if TYPE_CHECKING:
     import argparse
@@ -40,7 +45,7 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         if not config.is_file() and not args.config:
             console.error("Create smelt.yml with `smelt init`.")
         elif any("smelt.base.yml" in str(issue) for issue in exc.issues):
-            check_copies(policy_copies(config.parent), console)
+            report_drift(policy_drift(config), console)
         _ruff(config.parent, console, github=github)
         raise
     try:
@@ -65,13 +70,12 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 
 
 def _policy(config: Path, inputs: tuple[Path, ...], console: Console) -> int:
-    copies = policy_copies(config.parent)
-    if not any(copy.managed for copy in copies):
+    if not any(copy.managed for copy in policy_copies(config.parent)):
         console.print("  - Policy       no managed copies")
         return EXIT_OK
-    if not all(copy.current for copy in copies):
+    if drift := policy_drift(config):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="out of date")
-        return check_copies(copies, console)
+        return report_drift(drift, console)
     if issues := detached_copies(config, inputs):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="inactive copies")
         for issue in issues:

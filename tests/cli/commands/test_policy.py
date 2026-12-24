@@ -106,6 +106,135 @@ def test_show_lists_sources_and_only_project_settings(
     assert "example" not in out
 
 
+def test_show_marks_settings_that_only_repeat_the_base(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "smelt.yml": """\
+                version: 4
+                extends: [smelt.base.yml]
+                project: {root_packages: [app]}
+                rules:
+                  idioms/forbidden-broad-suppress: error
+                  docs/excess-instruction-words: {severity: error, max: 350}
+                """
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    capsys.readouterr()
+
+    code, out, err = run_cli(capsys, "policy", "show")
+
+    assert code == 0, err
+    limit = "rules.docs/excess-instruction-words"
+    lines = [line.strip() for line in out.splitlines()]
+    assert 'rules.idioms/forbidden-broad-suppress = "error"  (redundant)' in lines, out
+    assert f'{limit}.severity = "error"  (redundant)' in lines
+    assert f"{limit}.max = 350" in lines
+    assert 'project.root_packages = ["app"]' in lines
+    assert "Redundant settings: 2." in out
+
+
+def _schema_line(version: str) -> str:
+    url = "https://raw.githubusercontent.com/mathisarends/smelt"
+    return f"# yaml-language-server: $schema={url}/{version}/smelt.schema.json\n"
+
+
+def test_sync_raises_the_schema_line_of_the_root_and_its_members(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = "version: 4\nextends: [smelt.base.yml]\nproject: {workspace: uv}\n"
+    write_project(
+        project,
+        {
+            "pyproject.toml": """\
+                [tool.uv.workspace]
+                members = ["members/*"]
+
+                [tool.ruff]
+                extend = "ruff.base.toml"
+                """,
+            "smelt.yml": _schema_line("v0.1.0") + root,
+            "members/api/pyproject.toml": '[project]\nname = "api"\n',
+            "members/api/api/__init__.py": "",
+            "members/web/pyproject.toml": '[project]\nname = "web"\n',
+            "members/web/web/__init__.py": "",
+            "members/web/smelt.yml": _schema_line(f"v{__version__}") + "rules: {}\n",
+        },
+    )
+    member = project / "members/api/smelt.yml"
+    member.write_bytes(
+        (_schema_line("v0.2.0") + "rules: {}\n").replace("\n", "\r\n").encode()
+    )
+    current = (project / "members/web/smelt.yml").read_bytes()
+    code, out, _ = run_cli(capsys, "policy", "check")
+    assert code == 1
+    assert "  smelt.yml  schema line out of date (0.1.0)" in out
+
+    assert main(["policy", "sync"]) == 0
+
+    expected = _schema_line(f"v{__version__}")
+    assert (project / "smelt.yml").read_text(encoding="utf-8") == expected + root
+    assert (
+        member.read_bytes() == (expected + "rules: {}\n").replace("\n", "\r\n").encode()
+    )
+    assert (project / "members/web/smelt.yml").read_bytes() == current
+    assert main(["policy", "check"]) == 0
+
+
+def test_check_names_an_outdated_schema_line_of_a_member(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
+            "smelt.yml": "version: 4\nproject: {workspace: uv}\n",
+            "members/api/pyproject.toml": '[project]\nname = "api"\n',
+            "members/api/smelt.yml": "rules: {}\n",
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    member = project / "members/api/smelt.yml"
+    outdated = _schema_line("v0.2.0") + "rules: {}\n"
+    member.write_text(outdated, encoding="utf-8")
+    capsys.readouterr()
+
+    code, out, _ = run_cli(capsys, "policy", "check")
+
+    assert code == 1
+    assert "members/api/smelt.yml  schema line out of date (0.2.0)" in out
+    assert "smelt.base.yml" not in out
+    assert member.read_text(encoding="utf-8") == outdated
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param(_schema_line("main"), id="main-branch"),
+        pytest.param(
+            "# yaml-language-server: $schema=./smelt.schema.json\n", id="local-path"
+        ),
+        pytest.param(
+            _schema_line("v0.1.0").replace("raw.githubusercontent.com", "example.com"),
+            id="other-host",
+        ),
+        pytest.param("", id="no-line"),
+    ],
+)
+def test_other_schema_lines_stay_untouched(project: Path, line: str) -> None:
+    config = project / "smelt.yml"
+    text = line + config.read_text(encoding="utf-8")
+    config.write_text(text, encoding="utf-8")
+
+    assert main(["policy", "sync"]) == 0
+
+    assert main(["policy", "check"]) == 0
+    assert config.read_text(encoding="utf-8") == text
+
+
 def test_old_version_and_edits_are_reported_without_repairing_them(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
