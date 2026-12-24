@@ -8,7 +8,7 @@ use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 use ruff_python_ast::token::TokenKind;
 use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprCall, ExprDict};
+use ruff_python_ast::{Expr, ExprCall, ExprDict, Stmt, StmtClassDef};
 use ruff_text_size::{Ranged, TextRange, TextSize};
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -32,11 +32,11 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     copies
         .found
         .retain(|copy| !kept.contains(&copy.call.range()));
-    let replace = replace_function(input);
+    let spellings = Spellings::new(input, &copies.classes);
     copies
         .found
-        .into_iter()
-        .map(|copy| finding(input, &copy, replace.as_ref()))
+        .iter()
+        .map(|copy| finding(input, copy, spellings.at(copy).as_ref()))
         .collect()
 }
 
@@ -46,6 +46,8 @@ struct ModelCopy<'a> {
     model: &'a Expr,
     update: &'a ExprDict,
     fields: Vec<Field<'a>>,
+    /// The class whose body evaluates the call, so its members hide module names.
+    class: Option<&'a StmtClassDef>,
 }
 
 struct Field<'a> {
@@ -57,18 +59,51 @@ struct Field<'a> {
 #[derive(Default)]
 struct Copies<'a> {
     found: Vec<ModelCopy<'a>>,
+    classes: Vec<&'a StmtClassDef>,
+    class: Option<&'a StmtClassDef>,
 }
 
 impl<'a> Visitor<'a> for Copies<'a> {
+    fn visit_stmt(&mut self, statement: &'a Stmt) {
+        // Decorators, defaults, annotations and bases belong to the scope around the body.
+        let (decorators, type_params, body) = match statement {
+            Stmt::FunctionDef(node) => (&node.decorator_list, &node.type_params, &node.body),
+            Stmt::ClassDef(node) => (&node.decorator_list, &node.type_params, &node.body),
+            _ => return visitor::walk_stmt(self, statement),
+        };
+        for decorator in decorators {
+            self.visit_decorator(decorator);
+        }
+        if let Some(type_params) = type_params {
+            self.visit_type_params(type_params);
+        }
+        if let Stmt::FunctionDef(node) = statement {
+            self.visit_parameters(&node.parameters);
+            if let Some(returns) = &node.returns {
+                self.visit_annotation(returns);
+            }
+        }
+        let class = statement.as_class_def_stmt();
+        if let Some(class) = class {
+            self.classes.push(class);
+            if let Some(arguments) = &class.arguments {
+                self.visit_arguments(arguments);
+            }
+        }
+        let outer = std::mem::replace(&mut self.class, class);
+        self.visit_body(body);
+        self.class = outer;
+    }
+
     fn visit_expr(&mut self, expression: &'a Expr) {
         if let Expr::Call(call) = expression {
-            self.found.extend(model_copy(call));
+            self.found.extend(model_copy(call, self.class));
         }
         visitor::walk_expr(self, expression);
     }
 }
 
-fn model_copy(call: &ExprCall) -> Option<ModelCopy<'_>> {
+fn model_copy<'a>(call: &'a ExprCall, class: Option<&'a StmtClassDef>) -> Option<ModelCopy<'a>> {
     let method = call.func.as_attribute_expr()?;
     if method.attr.as_str() != "model_copy" || is_super(&method.value) {
         return None;
@@ -99,6 +134,7 @@ fn model_copy(call: &ExprCall) -> Option<ModelCopy<'_>> {
         model: &method.value,
         update,
         fields,
+        class,
     })
 }
 
@@ -110,34 +146,73 @@ fn is_super(model: &Expr) -> bool {
         .is_some_and(|name| name.id.as_str() == "super")
 }
 
-/// How this module spells `copy.replace`, and the edit that imports it.
+/// How a call can spell `copy.replace`, and the edit that imports it.
 struct ReplaceFunction {
     name: String,
     import: Option<Value>,
 }
 
-fn replace_function(input: &RuleInput<'_>) -> Option<ReplaceFunction> {
-    let module = input.parsed.module();
-    let bound = BindingCounts::new(module, Coverage::Full);
-    if bound.get("*") > 0 {
-        return None;
+/// The spellings of `copy.replace` that the names of the module leave open.
+#[derive(Default)]
+struct Spellings<'a> {
+    /// The local name each import binds, with the function it leads to.
+    imported: Vec<(&'a str, String)>,
+    /// The edit that adds `import copy`, unless the module binds that name.
+    import: Option<Value>,
+}
+
+impl<'a> Spellings<'a> {
+    fn new(input: &RuleInput<'a>, classes: &[&'a StmtClassDef]) -> Self {
+        let module = input.parsed.module();
+        let bound = BindingCounts::new(module, Coverage::Full);
+        if bound.get("*") > 0 {
+            return Self::default();
+        }
+        // A method named copy hides no import from the functions of the module.
+        let members: Vec<_> = classes
+            .iter()
+            .map(|class| BindingCounts::of_class(class))
+            .collect();
+        let outside_classes = |name: &str| {
+            bound.get(name) - members.iter().map(|class| class.get(name)).sum::<usize>()
+        };
+        let imported =
+            direct_import_bindings(module, &input.source.module, input.source.is_package)
+                .into_iter()
+                .filter(|(local, _)| outside_classes(local) == 1)
+                .filter_map(|(local, target)| match target.as_str() {
+                    "copy" => Some((local, format!("{local}.replace"))),
+                    "copy.replace" => Some((local, local.to_owned())),
+                    _ => None,
+                })
+                .collect();
+        Self {
+            imported,
+            import: (outside_classes("copy") == 0).then(|| add_import(input.parsed, "copy")),
+        }
     }
-    let imported = direct_import_bindings(module, &input.source.module, input.source.is_package)
-        .into_iter()
-        .filter(|(local, _)| bound.get(local) == 1)
-        .filter_map(|(local, target)| match target.as_str() {
-            "copy" => Some(format!("{local}.replace")),
-            "copy.replace" => Some(local.to_owned()),
-            _ => None,
+
+    fn at(&self, copy: &ModelCopy<'_>) -> Option<ReplaceFunction> {
+        let members = copy.class.map(BindingCounts::of_class);
+        let visible = |name: &str| members.as_ref().is_none_or(|class| class.get(name) == 0);
+        let imported = self
+            .imported
+            .iter()
+            .filter(|(local, _)| visible(local))
+            .map(|(_, function)| function)
+            .min();
+        if let Some(name) = imported {
+            return Some(ReplaceFunction {
+                name: name.clone(),
+                import: None,
+            });
+        }
+        let import = self.import.clone().filter(|_| visible("copy"))?;
+        Some(ReplaceFunction {
+            name: "copy.replace".to_owned(),
+            import: Some(import),
         })
-        .min();
-    if let Some(name) = imported {
-        return Some(ReplaceFunction { name, import: None });
     }
-    (bound.get("copy") == 0).then(|| ReplaceFunction {
-        name: "copy.replace".to_owned(),
-        import: Some(add_import(input.parsed, "copy")),
-    })
 }
 
 fn finding(

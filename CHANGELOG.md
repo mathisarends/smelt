@@ -57,6 +57,9 @@ current configuration and complete rule contracts, see the [README](README.md),
   top-level package as written, such as `..other`, and says so. It no longer
   suggests a third-party permission. `architecture/forbidden-importer` no longer
   takes `yaml` in such an import (`from .. import yaml`) for the dependency.
+- `pydantic/prefer-copy-replace` offers its fix when only a class member, such as
+  a method, is named `copy`. A call directly in the body of that class still has
+  no fix, because the member hides the module there.
 
 ## [0.34.0] - 2026-12-23
 
