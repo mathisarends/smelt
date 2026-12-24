@@ -45,12 +45,10 @@ def decision(violation: Violation, keys: tuple[str, ...]) -> str:
 
 
 def machine_only(key: str, expected: Mapping[str, Any]) -> bool:
-    return (
-        key in _MACHINE_ONLY
-        or key.startswith("automatic_")
-        or key.endswith("_edges")
-        or _SUPERSEDED.get(key, "") in expected
+    named_for_tools = (
+        key in _MACHINE_ONLY or key.startswith("automatic_") or key.endswith("_edges")
     )
+    return named_for_tools or _SUPERSEDED.get(key, "") in expected
 
 
 def format_value(value: object) -> str:

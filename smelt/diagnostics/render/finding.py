@@ -110,12 +110,13 @@ def _expected(violation: Violation, expected: Mapping[str, Any]) -> list[str]:
     for key, value in expected.items():
         if (value is None or value in ([], (), {})) and key != "may_depend_on":
             continue
+        repeats_hint = (
+            key == "fix_reason" and violation.hint and str(value) in violation.hint
+        )
         if key == "may_depend_on" and violation.layer:
             targets = ", ".join(value) if value else "(nothing)"
             lines.append(f"  Allowed: {violation.layer} → {targets}")
-        elif machine_only(key, expected) or (
-            key == "fix_reason" and violation.hint and str(value) in violation.hint
-        ):
+        elif machine_only(key, expected) or repeats_hint:
             continue
         elif key == "candidates":
             lines.extend(_candidate_lines(value))

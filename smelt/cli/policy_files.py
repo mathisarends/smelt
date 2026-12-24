@@ -169,11 +169,8 @@ def ruff_settings(root: Path) -> RuffSettings:
 
 
 def _copy(path: Path, source: str, overrides: str) -> PolicyCopy:
-    if (
-        path.is_symlink()
-        or path.is_junction()
-        or (path.exists() and not path.is_file())
-    ):
+    is_link = path.is_symlink() or path.is_junction()
+    if is_link or (path.exists() and not path.is_file()):
         raise CliError(f"expected a regular policy file at {path}")
     resource = files("smelt").joinpath("policy", source)
     expected = (

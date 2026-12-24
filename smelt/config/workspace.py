@@ -388,14 +388,10 @@ def _pyproject(
 def _strings(
     value: object, *, strict: bool = False, field: str = "workspace"
 ) -> list[str]:
-    if (
-        strict
-        and value is not None
-        and (
-            not isinstance(value, list)
-            or not all(isinstance(item, str) for item in value)
-        )
-    ):
+    string_list = isinstance(value, list) and all(
+        isinstance(item, str) for item in value
+    )
+    if strict and value is not None and not string_list:
         raise WorkspaceError(f"pyproject.toml: {field} must be a list of strings")
     if not isinstance(value, list):
         return []
