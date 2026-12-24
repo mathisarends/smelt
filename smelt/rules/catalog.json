@@ -1727,7 +1727,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": "Write docstrings only on interfaces: Protocols and abstract methods",
+    "instruction": "Write no docstrings, except on an interface for what its signature cannot say",
     "activation": {
       "description": "style or a package override sets docstrings to interfaces or forbid.",
       "option": "docstrings",
@@ -1827,27 +1827,6 @@
     ],
     "before_edit": false,
     "instruction": "Write internal static helpers as private module functions, not @staticmethod",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
-    "code": "layout/missing-interface-docstring",
-    "name": "layout/missing-interface-docstring",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
-    "config": [
-      "rules"
-    ],
-    "before_edit": false,
-    "instruction": "Give abstract and Protocol methods a docstring body that states their contract",
     "activation": null
   },
   {

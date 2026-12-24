@@ -126,7 +126,6 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.untyped_fields:UntypedDictField",
     "smelt.rules.structure.untyped_returns:UntypedDictReturn",
     "smelt.rules.structure.delegates:RedundantPrivateDelegate",
-    "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
     "smelt.rules.structure.stateful_dataclasses:StatefulDataclass",
     "smelt.rules.structure.dataclass_options:MissingDataclassOption",
     "smelt.rules.structure.duplicate_classes:DuplicateClassName",

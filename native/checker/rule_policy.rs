@@ -1,8 +1,6 @@
-//! meta/missing-rule-policy: explicitly enabled rules missing the policy they enforce,
-//! and the policies that contradict an enabled rule.
+//! meta/missing-rule-policy: explicitly enabled rules missing the policy they enforce.
 use super::config::Request;
 use super::config::compose::source_for;
-use super::config::errors::ConfigError;
 use super::config::paths::read_text;
 use super::config::yaml::key_position;
 use super::contracts::Contracts;
@@ -34,43 +32,6 @@ const REQUIRED: [(&str, &str); 4] = [
 /// The rules meta/missing-rule-policy checks for a policy.
 pub fn rules_with_policy() -> impl Iterator<Item = &'static str> {
     REQUIRED.iter().map(|(code, _)| *code)
-}
-
-/// The rule that requires the interface docstrings `docstrings: forbid` reports.
-pub const INTERFACE_DOCSTRING: &str = "layout/missing-interface-docstring";
-
-/// Refuse `docstrings: forbid` in a module where the rule requiring interface docstrings
-/// is on: no code there satisfies both.
-pub fn refuse_docstring_conflict(
-    rule: &CatalogRule,
-    settings: &Settings<'_>,
-    contracts: &Contracts<'_>,
-    files: &FileIndex,
-) -> Result<(), ConfigError> {
-    for source in files.sources.values() {
-        let Some(policy) = contracts
-            .policy_for(&source.module, "docstrings")
-            .filter(|policy| policy.value == "forbid")
-        else {
-            continue;
-        };
-        if settings
-            .severity(rule, contracts, &source.module, &source.path, false)
-            .is_none()
-        {
-            continue;
-        }
-        return Err(ConfigError::one(
-            &format!("{}.docstrings", policy.location),
-            format!(
-                "forbid contradicts {INTERFACE_DOCSTRING}, which requires the docstrings of \
-                 interfaces in {}; set docstrings: interfaces or turn the rule off there",
-                source.module
-            ),
-            "smelt configuration",
-        ));
-    }
-    Ok(())
 }
 
 /// What meta/missing-rule-policy reads from the run.

@@ -425,7 +425,7 @@ class PackagePolicy(FrozenInputModel):
     )
     docstrings: Literal["allow", "interfaces", "forbid"] | None = Field(
         default=None,
-        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too and conflicts with layout/missing-interface-docstring; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
+        description="Docstring convention for classes and functions (layout/forbidden-docstring): interfaces keeps docstrings only on interfaces, a Protocol with its members and an abstract class with its abstract methods, and reports every other class and function docstring and every string statement outside a docstring position, such as attribute docstrings, in production and test modules; forbid reports the interfaces too; allow exempts a more specific package. Module docstrings belong to module_docstrings.",
     )
     docstring_readers: tuple[str, ...] | None = Field(
         default=None,

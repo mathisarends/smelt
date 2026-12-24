@@ -31,9 +31,10 @@ class ForbiddenDocstring(Rule):
             "position is reported in analyzed production modules, tests and test "
             "support files. That includes the concrete methods of an abstract class and "
             "the classes and methods that implement an interface, so the contract "
-            "is written once. docstrings: forbid reports the interfaces too; where "
-            "layout/missing-interface-docstring is on, it is a configuration "
-            "error. A docstring that code reads at runtime stays when "
+            "is written once. No rule requires an interface docstring: write one "
+            "only for what the signature cannot say, such as errors, the meaning "
+            "of None, ordering or units. docstrings: forbid reports the "
+            "interfaces too. A docstring that code reads at runtime stays when "
             "style.docstring_readers lists the decorator of the function or a "
             "base class of the class, directly or through a project class, for "
             "example harnessed.tool for tool descriptions or pydantic.BaseModel "
@@ -62,7 +63,7 @@ class ForbiddenDocstring(Rule):
             "rewritten. Set style.docstrings to interfaces or forbid, or the "
             "option in a package override, to enable the rule."
         ),
-        canonical="Write docstrings only on interfaces: Protocols and abstract methods",
+        canonical="Write no docstrings, except on an interface for what its signature cannot say",
         config=(
             "style.docstrings",
             "style.docstring_readers",
@@ -75,8 +76,8 @@ class ForbiddenDocstring(Rule):
             "discards."
         ),
         no_smell=(
-            "Under docstrings: interfaces the contracts of Protocols and abstract "
-            "methods keep their docstrings. A docstring that code reads at runtime "
+            "Under docstrings: interfaces a Protocol or abstract method keeps a "
+            "docstring for what its signature cannot say. A docstring that code reads at runtime "
             "stays by listing its decorator or base class in "
             "style.docstring_readers; style.attribute_docstring_readers decides "
             "separately which bases keep attribute docstrings."
