@@ -2,9 +2,14 @@
 
 ## After 0.34
 
+**Breaking change.** The `house-policy` package, `pkg:house_policy/base.yml` and
+the workflow `style.yml` are gone. The changelog has the
+[migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy), with
+the configuration before and after.
+
 **Compatibility for uv workspaces.** A version 4 root's
 `architecture.default_third_party` now applies to member layers, including
-those in version 3 files. A root that extends the House Policy inherits
+those in version 3 files. A root that extends Smelt Policy inherits
 `deny`. Run `smelt check` at the root and review new imports by layer.
 List permitted packages under `third_party.allow` in the layer that needs them.
 
@@ -13,14 +18,6 @@ explicit with `third_party: {default: allow, deny: [requests]}`. A bare
 `deny` list conflicts with an inherited deny default. A version 4 member
 can also set its own `architecture.default_third_party` for all its layers.
 See [layer permissions](architecture.md#layer-placement-and-permissions).
-
-**House Policy.** Upgrade Ruff to at least 0.16.0 in the lockfile and any
-separately pinned hook. Sync the copies and check for unused suppressions.
-In `tests/**/test_*.py` and `tests/**/*_test.py`, remove local exceptions for
-`ASYNC110` and `FBT001` that the shared policy now covers. Review broader
-`FBT` exemptions separately. Positional boolean arguments at call sites still
-count. Smelt checks import depth in test roots and polling deadlines in tests.
-See the [shared settings](../policies/README.md#ruff-settings).
 
 Review `typing/redundant-optional-collection` exceptions on `__call__` methods.
 Before applying unsafe fixes to aliases or model copies, run the project's
@@ -48,9 +45,7 @@ No configuration edits are required to keep running. Some rules find more:
 - The router rules recognize `Router` from fastapi-canon 0.42 or newer. Projects
   on such a version can get new findings.
 
-The House Policy can now keep checked-in copies of its Smelt and Ruff settings
-and offers a [shared CI workflow](../policies/README.md#adopt). Update
-[hook and CI pins](integrations.md) and refresh a checked-in editor schema with
+Update [hook and CI pins](integrations.md) and refresh a checked-in editor schema with
 `smelt config schema > .smelt.schema.json`.
 
 ## Upgrade from 0.32 to 0.33

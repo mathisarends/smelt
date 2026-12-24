@@ -19,6 +19,9 @@ dependencies = [
     "ruamel-yaml>=0.19.1",
 ]
 
+[project.optional-dependencies]
+policy = ["ruff>=0.16.0"]
+
 [project.urls]
 Repository = "https://github.com/mathisarends/smelt"
 Issues = "https://github.com/mathisarends/smelt/issues"
@@ -34,6 +37,8 @@ module-name = "smelt"
 python-source = "."
 python-packages = ["smelt"]
 include = [
+    { path = "smelt/policy/*.yml", format = ["sdist", "wheel"] },
+    { path = "smelt/policy/*.toml", format = ["sdist", "wheel"] },
     { path = "smelt/rules/catalog.json", format = ["sdist", "wheel"] },
     { path = "smelt/skills/smelt/SKILL.md", format = ["sdist", "wheel"] },
 ]
@@ -45,6 +50,7 @@ cache-keys = [
     { file = "Cargo.lock" },
     { file = "native/**/*.rs" },
     { file = "smelt/rules/catalog.json" },
+    { file = "smelt/policy/*" },
 ]
 
 [dependency-groups]
@@ -123,7 +129,7 @@ python_version = "3.12"
 strict = true
 warn_unreachable = true
 pretty = true
-files = ["smelt", "tests", "policies"]
+files = ["smelt", "tests"]
 exclude = ["^tests/fixtures/"]
 
 # --------------------------------------------------------------------------- #
@@ -131,8 +137,7 @@ exclude = ["^tests/fixtures/"]
 # --------------------------------------------------------------------------- #
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["tests", "policies/tests"]
-pythonpath = ["policies"]
+testpaths = ["tests"]
 norecursedirs = ["tests/fixtures"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true

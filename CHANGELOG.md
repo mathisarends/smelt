@@ -7,6 +7,286 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+**Breaking change.** The `house-policy` package and its command, the base
+`pkg:house_policy/base.yml` and the reusable workflow `style.yml` are gone.
+`smelt policy sync` writes the shared settings into a project, and `smelt verify`
+checks them together with Ruff, formatting and Smelt. If your project uses any of
+the four, follow the steps below.
+
+### Move from house-policy to Smelt Policy
+
+`extends` in the root `smelt.yml` shows where a project starts:
+
+- **Copies:** `extends: [smelt.base.yml]`, a file that `house-policy sync` wrote.
+  Steps 4 and 5 are already done, except for the schema URL.
+- **Package base:** `extends: [pkg:house_policy/base.yml]`. Such a project has
+  never used the shared Ruff settings, so step 6 is most of the work.
+
+Start on a new branch without uncommitted changes. Run every command beside the
+root `pyproject.toml`. In a uv workspace, only the root needs these steps.
+
+1. **Copies only: look for edits.** Step 3 overwrites both copies.
+
+   ```console
+   uv run house-policy sync --check
+   ```
+
+   If a copy differs, compare it with the packaged file and move your own lines to
+   `smelt.yml` or to the Ruff settings from step 5.
+
+2. **Replace the dependencies.** The `policy` extra installs a suitable Ruff, so
+   remove your own `ruff` entry as well. Leave it out of the first command if the
+   project has none.
+
+   ```console
+   uv remove --dev house-policy ruff
+   uv add --dev "smelt-cli[policy]>0.34.0"
+   ```
+
+   Keep the version in the second command. Without it, uv keeps an old
+   `smelt-cli==0.34.0` pin and only prints a warning. If the project pins exact
+   versions, write the installed one into `pyproject.toml` and run `uv lock`.
+
+   Both commands uninstall extras and groups that are not default. Install them
+   again before you run tests, with the command from the project's CI, such as
+   `uv sync --locked --all-extras`.
+
+   ```toml
+   # pyproject.toml, before
+   [dependency-groups]
+   dev = ["house-policy", "ruff==0.14.13", "smelt-cli==0.34.0"]
+
+   [tool.uv.sources]
+   house-policy = { git = "https://github.com/mathisarends/smelt", tag = "v0.34.0", subdirectory = "policies" }
+   ```
+
+   ```toml
+   # pyproject.toml, after
+   [dependency-groups]
+   dev = ["smelt-cli[policy]>0.34.0"]
+   ```
+
+3. **Write the new copies** `smelt.base.yml` and `ruff.base.toml`. Never edit them.
+
+   ```console
+   uv run smelt policy sync --force  # copies: replaces the files of house-policy
+   uv run smelt policy sync          # package base: the files do not exist yet
+   ```
+
+4. **Extend `smelt.base.yml`** instead of the package. Leave the rest of the file
+   as it is.
+
+   ```yaml
+   # smelt.yml, before
+   version: 4
+   extends: [pkg:house_policy/base.yml]
+   ```
+
+   ```yaml
+   # smelt.yml, after
+   version: 4
+   extends: [smelt.base.yml]
+   ```
+
+   If the first line names a schema URL, raise the version in it to the installed
+   release, which `uv run smelt --version` prints.
+
+5. **Extend `ruff.base.toml`.** Until this is done, `smelt verify` reports
+   `inactive copies`.
+
+   ```toml
+   # pyproject.toml, before
+   [tool.ruff]
+   line-length = 88
+   target-version = "py313"
+
+   [tool.ruff.lint]
+   select = ["E4", "E7", "E9", "F", "I", "N", "TID252"]
+
+   [tool.ruff.lint.per-file-ignores]
+   "scripts/**" = ["PLR0915"]
+
+   [tool.ruff.lint.flake8-tidy-imports]
+   ban-relative-imports = "all"
+   ```
+
+   ```toml
+   # pyproject.toml, after
+   [tool.ruff]
+   extend = "ruff.base.toml"
+   target-version = "py313"
+
+   [tool.ruff.lint]
+   extend-select = ["N"]
+
+   [tool.ruff.lint.extend-per-file-ignores]
+   "scripts/**" = ["PLR0915"]
+   ```
+
+   - Delete `select`. It would replace the shared list. Move the rules that
+     `ruff.base.toml` lacks to `extend-select`.
+   - Rename `per-file-ignores` to `extend-per-file-ignores` for the same reason.
+   - Delete settings that repeat `ruff.base.toml`, such as `line-length = 88`.
+   - Delete `TID252` and `ban-relative-imports`. Smelt checks import style. A
+     project with absolute imports sets `style: {imports: {style: absolute}}` in
+     `smelt.yml`.
+   - In a `ruff.toml` or `.ruff.toml`, write the same keys without `tool.ruff.`.
+     Ruff then ignores `[tool.ruff]` in `pyproject.toml`.
+
+6. **Work through the Ruff findings**, in this order. First commit steps 2 to 5,
+   with `smelt.base.yml`, `ruff.base.toml` and `uv.lock`. Installed hooks fail until
+   the findings are fixed, so commit with `--no-verify` until step 8.
+
+   1. Apply the safe fixes and format. Run the tests and commit the result on its
+      own, because the diff can be large. Skip the commit if nothing changed.
+
+      ```console
+      uv run ruff check --fix
+      uv run ruff format
+      ```
+
+   2. Fix the rest in the code, one rule at a time.
+
+      ```console
+      uv run ruff check --statistics
+      uv run ruff check --select BLE001
+      ```
+
+      Do not apply `--unsafe-fixes` to the whole project. For a single rule,
+      preview them with `--diff --unsafe-fixes --select <rule>` and run the tests.
+      Most findings are usually `E501`: wrap the line and split long strings.
+   3. Record what must stay, as narrowly as possible: `# noqa: BLE001 -- <reason>`
+      for one line, `extend-per-file-ignores` for files, `ignore` for a rule that
+      does not fit the project. Never add a `select` of your own. Good reasons are
+      a published signature (`FBT001`, `ASYNC109`, `ARG002`) or a file of verbatim
+      text, such as prompts (`E501`).
+
+      `E501` also counts a `# smelt: ignore[...]` comment at the end of a line.
+      Move a long one above the line, as `# smelt: ignore-next[<rule>] -- <reason>`.
+   4. Remove exceptions that nothing needs any more. `RUF100` reports unused
+      `noqa` comments. For `tests/**/test_*.py` and `tests/**/*_test.py`, the
+      shared settings already leave out `ASYNC110`, `FBT001`, `ARG` and `E501`.
+
+7. **Work through the Smelt findings.** The entries marked **Compatibility** below
+   explain new ones. Do not record debt to get a green result.
+
+   ```console
+   uv run smelt check --fail-on warning
+   uv run smelt check --fix
+   ```
+
+   Some fixes need `--fix --unsafe-fixes --select <rule>`; review their diff. Then
+   run Ruff again. Repeat steps 6 and 7 until both are quiet, because a repair for
+   one tool can cause a finding in the other.
+
+8. **Change CI and hooks.** `smelt verify` runs once in CI, as a step or as a hook.
+
+   **CI does not run the project's hooks:** use the step. Local hooks for Ruff and
+   `smelt check --staged` may stay. Delete only the `house-policy` hook.
+
+   ```yaml
+   # .github/workflows/ci.yml, before
+   jobs:
+     style:
+       uses: mathisarends/smelt/.github/workflows/style.yml@v0.34.0
+   ```
+
+   ```yaml
+   # .github/workflows/ci.yml, after
+   jobs:
+     style:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v7
+         - uses: astral-sh/setup-uv@v7
+         - run: uv sync --locked
+         - run: uv run --frozen smelt verify --format github
+   ```
+
+   The check on GitHub is now called `style` instead of `style / style`. Update it
+   where branch protection requires it.
+
+   **CI already runs every hook** with prek or pre-commit: delete the `style` job
+   without a replacement and change the hooks instead.
+
+   ```yaml
+   # .pre-commit-config.yaml or .yml, before
+   repos:
+     - repo: https://github.com/astral-sh/ruff-pre-commit
+       rev: v0.14.13
+       hooks:
+         - id: ruff-check
+         - id: ruff-format
+     - repo: local
+       hooks:
+         - id: house-policy
+           name: Copies of the House Policy
+           entry: uv run --locked --no-sync house-policy sync --check
+           language: system
+           pass_filenames: false
+           always_run: true
+         - id: smelt
+           name: smelt
+           entry: uv run --locked smelt check --strict-coverage --fail-on warning
+           language: system
+           pass_filenames: false
+           always_run: true
+   ```
+
+   ```yaml
+   # .pre-commit-config.yaml or .yml, after
+   repos:
+     - repo: local
+       hooks:
+         - id: smelt-verify
+           name: smelt verify
+           entry: uv run --frozen smelt verify
+           language: system
+           pass_filenames: false
+           always_run: true
+           require_serial: true
+   ```
+
+   Keep all hooks for other tools. In both cases, a Ruff hook that applies fixes
+   may stay. Raise its `rev` to the Ruff version in `uv.lock`, or run it with
+   `uv run --frozen ruff`.
+
+9. **Delete what is left**, also in `AGENTS.md`, `README.md` and `docs/`. In
+   instructions, `uv run smelt verify` replaces a list of Ruff and Smelt commands.
+   Afterwards this search may find only history, such as old entries in the
+   project's changelog:
+
+   ```console
+   git grep -niE "house[-_ ]policy|smelt/.github/workflows/style.yml|strict-coverage"
+   ```
+
+   `--strict-coverage` is unnecessary because the base always enables that check.
+
+10. **Finish.** `smelt verify` must end with `All checks passed.`
+
+    ```console
+    uv lock --check
+    uv run smelt verify
+    ```
+
+    Then run the project's tests and type checker, and the new CI step or hook
+    once. The last commit must pass the installed hooks without `--no-verify`.
+
+| Message | Cause and repair |
+| --- | --- |
+| `smelt-cli==0.34.0 does not have an extra named policy` | The old pin is still there. Repeat step 2 with the version. |
+| `No solution found`, with `ruff` in the explanation | The project pins an older Ruff. Remove that entry, step 2. |
+| `smelt.base.yml has no policy header` | The file comes from `house-policy`. Check it for edits, step 1, then use `--force`. |
+| `cannot find pkg:house_policy/base.yml` | `smelt.yml` still names the removed package, step 4. |
+| `Policy  inactive copies` | One of the two files is not extended. The next lines name the setting, steps 4 and 5. |
+| `Policy  out of date` | A copy was edited or belongs to another release. Move edits out, then run `smelt policy sync`. |
+| `Ruff is missing` | The `policy` extra is not installed, step 2. |
+| Ruff reports far fewer rules than `ruff.base.toml` lists | The project still has its own `select`, step 5. |
+| `Formatting  failed` only in `smelt verify`, not in the old hooks | Ruff also formats Python blocks in Markdown. Run `uv run ruff format`. A remaining Ruff format hook needs `types_or: [python, pyi, markdown]`. |
+| Tests fail or are skipped because a package is missing | uv removed extras or groups, step 2. |
+
+### All changes
+
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
@@ -14,12 +294,15 @@ current configuration and complete rule contracts, see the [README](README.md),
 - **Compatibility:** `layout/import-style-convention` checks the relative
   import limit in tests and test support. Smelt leaves these imports to the
   author to rewrite because a test path need not be a package path.
-- **Compatibility:** The House Policy requires Ruff 0.16.0 or newer. In
+- **Compatibility:** Smelt Policy requires Ruff 0.16.0 or newer. In
   pytest files under `tests/`, Ruff leaves polling deadlines to Smelt and
   accepts boolean parameters. With `polling_loops`, Smelt also checks
   negated zero-argument predicates and fixed positive sleep intervals.
-- `house-policy sync` now names the Smelt and Ruff commands that lint code.
-  `house-policy sync --check` compares the two settings files.
+- The shared Ruff settings accept `×` in strings, comments and docstrings, for
+  example in `1920 × 1080`. `RUF001` to `RUF003` still report the en dash.
+- `smelt policy sync`, `check` and `show` manage the optional
+  [shared settings](policies/README.md). `smelt verify` checks managed copies,
+  Ruff, formatting and Smelt in one pass. Install `smelt-cli[policy]` for Ruff.
 - `smelt explain` lists configured rules' Python version limits per project
   or member and the Pydantic requirement for the `copy.replace` fix.
 - `typing/redundant-optional-collection` skips `__call__` methods and warns
@@ -125,7 +408,7 @@ marked **Compatibility** can change findings.
   `house-policy sync --check` fails in CI when a copy was edited or is outdated.
   `extends: [pkg:house_policy/base.yml]` works as before.
 - Other repositories can call the workflow
-  [`style.yml`](.github/workflows/style.yml) to run Ruff, Smelt and
+  [`style.yml`](https://github.com/mathisarends/smelt/blob/v0.34.0/.github/workflows/style.yml) to run Ruff, Smelt and
   `house-policy sync --check` with the versions from their lockfile. The
   [House Policy](policies/README.md) shows the call.
 - `complexity/excess-attribute-depth` accepts `get_secret_value()` on a record

@@ -25,8 +25,10 @@ fix the cause, and rerun the checks until they pass. Review and stage any hook
 changes before committing. Do not relax policy or record debt just to pass.
 ```
 
-If your project adopts strict coverage, add `--strict-coverage` to the check.
-It is a project-wide gate even when reporting only changed findings. Changed
+To require strict coverage permanently, set `architecture/uncovered-source: error`
+under `rules` in the root `smelt.yml`. [Smelt Policy](../policies/README.md) already
+does. `--strict-coverage` enables the same rule for one run. The rule
+is a project-wide gate even when reporting only changed findings. Changed
 checks default to comparison with `HEAD`, so they include staged and unstaged
 work but do not compare existing commits with the target branch; use
 `--changed --base origin/main` for that comparison and make sure the base is
@@ -84,14 +86,14 @@ belongs in the same environment. Add it next to the Smelt pin:
 ```yaml
         additional_dependencies:
           - smelt-cli==0.34.0
-          - house-policy @ git+https://github.com/acme/house-policy@v3
+          - acme-policy @ git+https://github.com/acme/acme-policy@v3
 ```
 
 In CI, pass it with `uvx --with`:
-`uvx --with "house-policy @ git+https://github.com/acme/house-policy@v3" --from smelt-cli==0.34.0 smelt check`.
+`uvx --with "acme-policy @ git+https://github.com/acme/acme-policy@v3" --from smelt-cli==0.34.0 smelt check`.
 
 Projects already depending on Smelt can instead use a local `language: system`
-hook with `entry: uv run --locked smelt check --staged --fail-on warning`.
+hook with `entry: uv run --frozen smelt check --staged --fail-on warning`.
 Use the project environment when `style.third_party_reexports` lists packages
 for api/prefer-facade-import. Smelt can inspect only the packages available to its interpreter.
 
@@ -110,7 +112,19 @@ published hooks.
 
 ## GitHub Actions
 
-After checkout, run the project's hooks and a full Smelt check. This
+For projects using both Ruff and Smelt, install `smelt-cli[policy]` in the
+development group and commit the lockfile. Use the same command locally and
+in CI. A [shared policy](../policies/README.md) is optional. If CI already runs
+the project's hooks, use [one hook](../policies/README.md#ci-and-hooks) instead of
+the last step.
+
+```yaml
+- uses: astral-sh/setup-uv@v7
+- run: uv sync --locked
+- run: uv run --frozen smelt verify --format github
+```
+
+For a Smelt-only job, run the project's hooks and a full Smelt check. This
 example pins Smelt to the same version as the hook above; update both together.
 Install prek in the CI environment before running it (or use `uvx prek run`).
 

@@ -179,6 +179,10 @@ reasoned exclusion.
 
 ## Shared local policy
 
+To share the conventions maintained with Smelt, see
+[Smelt Policy](../policies/README.md). `smelt policy sync` writes two
+managed copies. You can also maintain your own base files as shown below.
+
 Independent projects can share explicit policy through `extends`. Each
 project still has its own configuration and `--config` invocation.
 For one policy across a uv workspace, see [uv workspaces](#uv-workspaces)
@@ -237,10 +241,10 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
-With `extends: [pkg:house_policy/base.yml, ../smelt.base.yml]` the package base
+With `extends: [pkg:acme_policy/base.yml, ../smelt.base.yml]` the package base
 applies first, then `../smelt.base.yml`, then the file itself:
 
-| Setting | `house_policy/base.yml` | `../smelt.base.yml` | `smelt.yml` | Result |
+| Setting | `acme_policy/base.yml` | `../smelt.base.yml` | `smelt.yml` | Result |
 | --- | --- | --- | --- | --- |
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
 | `style.imports` | `{style: relative}` | `{max_relative_level: 2}` | | both keys: mappings merge |
@@ -255,16 +259,16 @@ One policy can serve many repositories as a small Python package that holds
 only YAML:
 
 ```text
-house-policy/
+acme-policy/
   pyproject.toml
-  house_policy/
+  acme_policy/
     base.yml
 ```
 
 ```yaml
 # smelt.yml in each project
 version: 3
-extends: [pkg:house_policy/base.yml]
+extends: [pkg:acme_policy/base.yml]
 project:
   root_packages: [shop]
 ```
@@ -272,11 +276,11 @@ project:
 `pkg:<package>/<file>` names a file inside a top-level package directory on
 the import search path of the Python environment that runs Smelt. Install the
 policy beside `smelt-cli`, pinned like it: a Git tag is enough, for example
-`house-policy @ git+https://github.com/acme/house-policy@v3` in the dependency
+`acme-policy @ git+https://github.com/acme/acme-policy@v3` in the dependency
 group or the hook's `additional_dependencies`. Smelt reads the file without
 importing the package, so the package needs no code and none of it runs.
 
-- The package name is one import name (`house_policy`); the file is a relative
+- The package name is one import name (`acme_policy`); the file is a relative
   path below it without `..`.
 - A package base can extend files beside it with a relative path, and other
   packages with `pkg:`.
@@ -348,7 +352,7 @@ without an entry. A comment names what activates each one:
 ```yaml
 rules:
   architecture/unknown-layer: error  # default
-  complexity/unused-definition: warning  # base: pkg:house_policy/base.yml
+  complexity/unused-definition: warning  # base: pkg:acme_policy/base.yml
   modeling/duplicate-class-name: hint  # project: smelt.yml
   tests/misplaced-test: error  # policy: tests.layout in smelt.yml
 ```
@@ -380,7 +384,7 @@ drop others by accident. The first lines name every inherited entry that is
 missing from the effective list and the base it comes from:
 
 ```yaml
-# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:house_policy/base.yml
+# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from pkg:acme_policy/base.yml
 ```
 
 This is information only: `smelt check` does not report it. Repeat the inherited

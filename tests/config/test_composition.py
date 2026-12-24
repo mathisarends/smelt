@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -9,7 +9,8 @@ from smelt.config.locations import config_files
 from smelt.config.models import RuleOverride
 from tests.helpers import check, write_project
 
-_POLICIES = Path(__file__).resolve().parents[2] / "policies"
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def test_shared_policy_is_composed_before_defaults_and_workspace_discovery(
@@ -176,17 +177,14 @@ def test_package_base_is_read_from_the_import_search_path(
     )
 
 
-def test_repository_house_policy_activates_every_rule_it_names(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_smelt_policy_activates_every_rule_it_names(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nextends: [pkg:house_policy/base.yml]\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 4\nextends: [pkg:smelt/policy/base.yml]\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
 
     named = set(load_config(tmp_path / "smelt.yml").config.rules)
     outcome = check(tmp_path)
@@ -195,16 +193,15 @@ def test_repository_house_policy_activates_every_rule_it_names(
     assert outcome.report.configuration_diagnostics == ()
 
 
-def test_house_policy_distinguishes_bounded_and_unbounded_test_polls(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.syspath_prepend(str(_POLICIES))
     write_project(
         tmp_path,
         {
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: pkg:smelt/policy/base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -227,10 +224,7 @@ def test_house_policy_distinguishes_bounded_and_unbounded_test_polls(
     ]
 
 
-def test_house_policy_reports_ambiguous_pytest_cases(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.syspath_prepend(str(_POLICIES))
+def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     at_limit = ["a" * 100, "b" * 100]
     over_limit = ["a" * 101, "b" * 101]
     write_project(
@@ -238,7 +232,7 @@ def test_house_policy_reports_ambiguous_pytest_cases(
         {
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: pkg:smelt/policy/base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -282,15 +276,15 @@ def test_house_policy_reports_ambiguous_pytest_cases(
     ]
 
 
-def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
+    tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
             "smelt.yml": """\
                 version: 4
-                extends: pkg:house_policy/base.yml
+                extends: pkg:smelt/policy/base.yml
                 project: {root_packages: [app]}
                 architecture: {layers: {inputs: {modules: [app], third_party: {allow: [pydantic]}}}}
                 """,
@@ -309,7 +303,6 @@ def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
                 ''',
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
 
     result = check(tmp_path)
 
@@ -320,13 +313,13 @@ def test_house_policy_allows_schema_descriptions_but_reports_model_prose(
     ]
 
 
-def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_smelt_policy_distinguishes_optional_fields_from_keyword_contracts(
+    tmp_path: Path,
 ) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nextends: pkg:house_policy/base.yml\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 4\nextends: pkg:smelt/policy/base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -344,7 +337,6 @@ def test_house_policy_distinguishes_optional_fields_from_keyword_contracts(
             "app/validation.py": "import pydantic\n",
         },
     )
-    monkeypatch.syspath_prepend(str(_POLICIES))
     result = check(tmp_path)
     assert {
         finding.code: finding.severity.value

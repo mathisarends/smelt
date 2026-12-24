@@ -44,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
     _add_discovery(sub)
     _add_check(sub)
+    _add_policy(sub)
     _add_maintenance(sub)
     _add_config(sub)
     _add_skill(sub)
@@ -304,6 +305,42 @@ def _add_config(sub: _Subparsers) -> None:
     migrate.set_defaults(handler=commands.handler("config_migrate"))
     schema = config_sub.add_parser("schema", help="print the JSON schema")
     schema.set_defaults(handler=commands.handler("config_schema"))
+
+
+def _add_policy(sub: _Subparsers) -> None:
+    policy = sub.add_parser(
+        "policy",
+        help="manage shared Smelt and Ruff settings",
+        description="Manage the optional Smelt and Ruff base files beside pyproject.toml.",
+    )
+    actions = policy.add_subparsers(dest="action", metavar="ACTION", required=True)
+    for action, help_text in (
+        ("sync", "write smelt.base.yml and ruff.base.toml"),
+        ("check", "compare the policy copies without changing them"),
+        ("show", "show policy versions, sources and project settings"),
+    ):
+        command = actions.add_parser(action, help=help_text, description=help_text)
+        command.set_defaults(handler=commands.handler("policy"))
+        if action == "sync":
+            command.add_argument(
+                "--force", action="store_true", help="replace unrecognized policy files"
+            )
+    verify = sub.add_parser(
+        "verify",
+        help="check policy copies, Ruff, formatting and Smelt",
+        description=(
+            "Check managed policy copies, Ruff lint, formatting and Smelt without "
+            "applying fixes. Smelt warnings fail the check."
+        ),
+        epilog='Install Ruff alongside Smelt with uv add --dev "smelt-cli[policy]".',
+    )
+    verify.add_argument(
+        "--format",
+        choices=["text", "github"],
+        default="text",
+        help="report findings as text or GitHub Actions annotations",
+    )
+    verify.set_defaults(handler=commands.handler("verify"))
 
 
 def _add_skill(sub: _Subparsers) -> None:
