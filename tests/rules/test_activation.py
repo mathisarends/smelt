@@ -394,7 +394,7 @@ SHARED_OPTIONS = [
     ({"module_import_exemptions": []}, {"complexity/excess-module-imports"}),
     ({"imports": {"style": "absolute"}}, {"layout/import-style-convention"}),
     ({"module_docstrings": "require"}, {"layout/module-docstring-convention"}),
-    ({"discriminator_name": "kind"}, {"pydantic/discriminator-name-convention"}),
+    ({"discriminator_name": "kind"}, {"modeling/discriminator-name-convention"}),
     ({"module_logger_name": "logger"}, {"layout/module-logger-name-convention"}),
     (
         {"future_annotations": "when-needed"},

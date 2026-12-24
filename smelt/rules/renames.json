@@ -3,5 +3,6 @@
   "frameworks/forbidden-settings-default": "pydantic/forbidden-settings-default",
   "frameworks/prefer-pydantic-model": "pydantic/prefer-model",
   "frameworks/prefer-secret-type": "pydantic/prefer-secret-type",
-  "frameworks/redundant-dishka-provider": "dishka/redundant-provider"
+  "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
+  "pydantic/discriminator-name-convention": "modeling/discriminator-name-convention"
 }

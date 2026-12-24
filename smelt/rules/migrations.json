@@ -308,6 +308,7 @@
   "private-symbol-import": "visibility/foreign-private-access",
   "private-test-access": "tests/private-access",
   "public-definitions-first": "layout/definition-order",
+  "pydantic/discriminator-name-convention": "modeling/discriminator-name-convention",
   "redundant-dishka-provider": "dishka/redundant-provider",
   "redundant-module-name": "layout/redundant-module-name",
   "redundant-name-alias": "idioms/redundant-name-alias",

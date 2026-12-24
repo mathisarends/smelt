@@ -242,8 +242,9 @@ def test_only_a_baseline_with_old_findings_requires_review(
 
 def _retired_selectors_naming_each_rule_once() -> list[tuple[str, ...]]:
     spellings: dict[str, list[str]] = defaultdict(list)
-    for key in sorted(migration_catalog()):
-        if not v2_rule_names(key):
+    for key, target in sorted(migration_catalog().items()):
+        known_before_v3 = target not in RULES_SINCE_V3
+        if known_before_v3 and not v2_rule_names(key):
             spellings[v2_rule_name(key)].append(key)
     return [
         tuple(key for key in policy if key is not None)

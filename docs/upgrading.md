@@ -8,6 +8,14 @@ workflow `style.yml` are gone. The changelog has the
 the configuration before and after. Follow them first, also when you skip
 releases: `smelt config migrate` cannot read a file that extends a `pkg:` base.
 
+**Breaking change.** `pydantic/discriminator-name-convention` is now
+`modeling/discriminator-name-convention`, and it also checks top-level aliases of
+dataclasses, TypedDicts and plain classes that share one single-value `Literal`
+field. `style.discriminator_name` is unchanged. If your project names the rule,
+run `smelt config migrate --write` for `smelt.yml` and `smelt check --fix` for
+inline suppressions, and edit `--select` and `--ignore` arguments by hand. Then
+review the new findings: each lists the member classes whose field to rename.
+
 **Compatibility for uv workspaces.** A version 4 root's
 `architecture.default_third_party` now applies to member layers, including
 those in version 3 files. A root that extends Smelt Policy inherits

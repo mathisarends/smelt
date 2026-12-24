@@ -412,7 +412,7 @@ class PackagePolicy(FrozenInputModel):
     )
     discriminator_name: str | None = Field(
         default=None,
-        description="Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+        description="Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
     )
     module_logger_name: str | None = Field(
         default=None,

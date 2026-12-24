@@ -87,6 +87,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [modeling/anonymous-dict-return](modeling/anonymous-dict-return.md) | modeling | policy | hint |
 | [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit | hint |
 | [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit | hint |
+| [modeling/discriminator-name-convention](modeling/discriminator-name-convention.md) | modeling | policy | error |
 | [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit | warning |
 | [modeling/duplicate-str-enum](modeling/duplicate-str-enum.md) | modeling | explicit | hint |
 | [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
