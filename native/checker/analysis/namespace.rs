@@ -48,14 +48,8 @@ pub fn resolve_relative(
     }
     if level > 1 {
         let removed = usize::try_from(level - 1).unwrap_or(usize::MAX);
-        let length = parts.len();
-        // Python slices `parts[:length - removed]`; a negative end counts from the back.
-        let end = if removed <= length {
-            length - removed
-        } else {
-            length.saturating_sub(removed - length)
-        };
-        parts.truncate(end);
+        // Nothing remains when the import leaves the top-level package.
+        parts.truncate(parts.len().saturating_sub(removed));
     }
     let base = parts.join(".");
     match target {

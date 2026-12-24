@@ -53,6 +53,21 @@ current configuration and complete rule contracts, see the [README](README.md),
   the line at the end.
 - The fix of `pydantic/prefer-copy-replace` writes one argument per line when the
   dictionary had one field per line, in the layout of `ruff format`.
+- `architecture/forbidden-layer-dependency` names a relative import that leaves the
+  top-level package as written, such as `..other`, and says so. It no longer
+  suggests a third-party permission. `architecture/forbidden-importer` no longer
+  takes `yaml` in such an import (`from .. import yaml`) for the dependency.
+- **Compatibility:** `architecture/forbidden-layer-dependency` also reports a
+  relative import that climbs further, such as `from ...other import thing` in
+  `app/main.py`. In deeper packages, Smelt could take it for a module of the same
+  package, and the safe fix of `layout/import-style-convention` then imported that
+  module.
+- `pydantic/prefer-copy-replace` offers its fix when only a class member, such as
+  a method, is named `copy`. A call directly in the body of that class still has
+  no fix, because the member hides the module there.
+- `fastapi/redundant-router-name` recommends an alias at the import, such as
+  `from .pages import router as pages_router`, where a module needs several
+  routers. Its page advised against the aliases that the rule accepts.
 
 ## [0.34.0] - 2026-12-23
 

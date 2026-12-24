@@ -772,3 +772,110 @@ class TestTransitiveExternalDependencies:
         )
 
         assert len(violations(root, ONLY_ARC003)) == int(type_checking == "include")
+
+
+_DENYING = """
+version: 4
+project: {root_packages: [app]}
+architecture:
+  default_third_party: deny
+  layers:
+    core: {modules: [app], may_depend_on: []}
+"""
+
+
+@pytest.mark.parametrize(
+    ("path", "statement", "written"),
+    [
+        ("app/main.py", "from ..other import thing", "..other"),
+        ("app/main.py", "from ..other import (\n    first,\n    second,\n)", "..other"),
+        ("app/main.py", "from .. import other", ".."),
+        ("app/__init__.py", "from ..other import thing", "..other"),
+        ("app/main.py", "from ...other import thing", "...other"),
+        ("app/main.py", "from ... import other", "..."),
+        ("app/api/routes.py", "from ....other import thing", "....other"),
+    ],
+)
+def test_an_import_beyond_the_top_level_package_is_named_as_written(
+    tmp_path: Path, path: str, statement: str, written: str
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _DENYING,
+            "app/__init__.py": "",
+            "app/api/__init__.py": "",
+            path: statement,
+        },
+    )
+
+    [found] = violations(root, ONLY_ARC001)
+
+    assert found.message == (
+        f"core must not import from {written} (it leaves the top-level package app)"
+    )
+    assert found.target_module == written
+    assert found.edge == f"core -> {written}"
+    assert found.expected == {"top_level_package": "app"}
+    assert found.hint is not None
+    assert "third_party" not in found.hint
+
+
+def test_relative_and_third_party_imports_beside_it_keep_their_result(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": _DENYING,
+            "app/__init__.py": "",
+            "app/other.py": "thing = 1\n",
+            "app/main.py": "import requests\n\nfrom .other import thing\n",
+        },
+    )
+
+    [found] = violations(root, ONLY_ARC001)
+
+    assert (found.line, found.message) == (
+        1,
+        "core must not import requests (core allows no third-party packages)",
+    )
+    assert found.hint == (
+        "No layer allows requests; add it to a layer's third_party policy."
+    )
+
+
+def test_an_indirect_import_beyond_the_top_level_package_names_its_module(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """
+            version: 4
+            project: {root_packages: [app]}
+            architecture:
+              import_graph: {transitive: true}
+              layers:
+                core:
+                  modules: [app.core]
+                  may_depend_on: [db]
+                  third_party: deny
+                db: {modules: [app.db]}
+            """,
+            "app/__init__.py": "",
+            "app/core.py": "from app import db\n",
+            "app/db.py": "from ..other import thing\n",
+        },
+    )
+
+    [found] = violations(root, ONLY_ARC001)
+
+    assert (found.path, found.message) == (
+        "app/core.py",
+        "core must not import from ..other (it leaves the top-level package app) "
+        "(indirectly)",
+    )
+    assert [link.imported for link in found.import_chain] == ["app.db", "..other"]
+    assert found.hint is not None
+    assert "app.db" in found.hint
