@@ -223,6 +223,7 @@ RENAMED_RULES: dict[str, str] = {
     "frameworks/prefer-pydantic-model": "pydantic/prefer-model",
     "frameworks/prefer-secret-type": "pydantic/prefer-secret-type",
     "frameworks/redundant-dishka-provider": "dishka/redundant-provider",
+    "pydantic/discriminator-name-convention": "modeling/discriminator-name-convention",
 }
 
 _PUBLISHED_NAMES = {new: old for old, new in RENAMED_RULES.items()}

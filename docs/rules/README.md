@@ -32,6 +32,7 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [complexity/excess-attribute-depth](complexity/excess-attribute-depth.md) | complexity | policy | hint |
 | [complexity/excess-boolean-nesting](complexity/excess-boolean-nesting.md) | complexity | explicit | hint |
 | [complexity/excess-boolean-terms](complexity/excess-boolean-terms.md) | complexity | explicit | hint |
+| [complexity/excess-branch-statements](complexity/excess-branch-statements.md) | complexity | explicit | hint |
 | [complexity/excess-comprehension-steps](complexity/excess-comprehension-steps.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-decisions](complexity/excess-constructor-decisions.md) | complexity | explicit | hint |
 | [complexity/excess-constructor-parameters](complexity/excess-constructor-parameters.md) | complexity | explicit | hint |
@@ -71,7 +72,6 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit | warning |
 | [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit | warning |
 | [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit | hint |
-| [layout/missing-interface-docstring](layout/missing-interface-docstring.md) | layout | explicit | hint |
 | [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy | error |
 | [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy | error |
 | [layout/module-name-convention](layout/module-name-convention.md) | layout | policy | error |
@@ -88,11 +88,13 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [modeling/anonymous-dict-return](modeling/anonymous-dict-return.md) | modeling | policy | hint |
 | [modeling/anonymous-tuple-record](modeling/anonymous-tuple-record.md) | modeling | explicit | hint |
 | [modeling/dataclass-field-mutation](modeling/dataclass-field-mutation.md) | modeling | explicit | hint |
+| [modeling/discriminator-name-convention](modeling/discriminator-name-convention.md) | modeling | policy | error |
 | [modeling/duplicate-class-name](modeling/duplicate-class-name.md) | modeling | explicit | warning |
 | [modeling/duplicate-str-enum](modeling/duplicate-str-enum.md) | modeling | explicit | hint |
 | [modeling/excess-literal-key-lookups](modeling/excess-literal-key-lookups.md) | modeling | explicit | hint |
 | [modeling/forbidden-class-affix](modeling/forbidden-class-affix.md) | modeling | policy | error |
 | [modeling/implicit-duration-unit](modeling/implicit-duration-unit.md) | modeling | explicit | warning |
+| [modeling/misplaced-discriminator](modeling/misplaced-discriminator.md) | modeling | policy | error |
 | [modeling/missing-dataclass-option](modeling/missing-dataclass-option.md) | modeling | policy | warning |
 | [modeling/mutable-field-in-frozen-dataclass](modeling/mutable-field-in-frozen-dataclass.md) | modeling | explicit | warning |
 | [modeling/mutually-exclusive-boolean-parameters](modeling/mutually-exclusive-boolean-parameters.md) | modeling | explicit | hint |

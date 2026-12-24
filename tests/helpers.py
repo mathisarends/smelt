@@ -24,6 +24,7 @@ RULES_SINCE_V3 = frozenset(
     {
         "complexity/excess-boolean-nesting",
         "complexity/excess-boolean-terms",
+        "complexity/excess-branch-statements",
         "complexity/forbidden-generator-unpacking",
         "complexity/repeated-numeric-factor",
         "complexity/unused-definition",
@@ -53,7 +54,8 @@ RULES_SINCE_V3 = frozenset(
         "fastapi-canon/redundant-channel-name",
         "typing/duplicate-annotated-type",
         "modeling/duplicate-str-enum",
-        "pydantic/discriminator-name-convention",
+        "modeling/discriminator-name-convention",
+        "modeling/misplaced-discriminator",
         "modeling/mutually-exclusive-boolean-parameters",
         "pydantic/type-adapter-naming-convention",
         "tests/bundled-exception-cases",
@@ -75,7 +77,11 @@ RULES_SINCE_V3 = frozenset(
     }
 )
 RULES_REMOVED_SINCE_V3 = frozenset(
-    {"idioms/missing-broad-except-reason", "tests/missing-mirror-test"}
+    {
+        "idioms/missing-broad-except-reason",
+        "layout/missing-interface-docstring",
+        "tests/missing-mirror-test",
+    }
 )
 
 

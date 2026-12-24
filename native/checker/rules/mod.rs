@@ -4,6 +4,7 @@ mod annotated;
 mod annotation_quotes;
 mod assignments;
 mod boolean_conditions;
+mod branch_statements;
 mod broad_suppress;
 mod call_arguments;
 mod call_order;
@@ -35,7 +36,6 @@ pub mod guidance;
 mod headers;
 mod inline_dict_lookup;
 pub(in crate::checker) mod integrations;
-mod interface_docstrings;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
@@ -73,7 +73,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 161] = [
+pub const PORTED: [&str; 162] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -103,6 +103,7 @@ pub const PORTED: [&str; 161] = [
     "complexity/repeated-numeric-factor",
     "complexity/excess-boolean-terms",
     "complexity/excess-boolean-nesting",
+    "complexity/excess-branch-statements",
     "complexity/excess-comprehension-steps",
     "complexity/excess-constructor-decisions",
     "complexity/inline-constructor-receiver",
@@ -123,7 +124,8 @@ pub const PORTED: [&str; 161] = [
     "fastapi-canon/redundant-channel-name",
     "typing/duplicate-annotated-type",
     "modeling/duplicate-str-enum",
-    "pydantic/discriminator-name-convention",
+    "modeling/discriminator-name-convention",
+    "modeling/misplaced-discriminator",
     "modeling/mutually-exclusive-boolean-parameters",
     "pydantic/type-adapter-naming-convention",
     "idioms/bundled-instance-assignment",
@@ -131,7 +133,6 @@ pub const PORTED: [&str; 161] = [
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
-    "layout/missing-interface-docstring",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
     "idioms/redundant-getattr",
@@ -371,6 +372,7 @@ pub fn check(
         "complexity/excess-boolean-nesting" => {
             boolean_conditions::check(&input, boolean_conditions::Metric::Nesting)
         }
+        "complexity/excess-branch-statements" => branch_statements::check(&input),
         "complexity/excess-comprehension-steps" => comprehensions::check(&input),
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),
@@ -379,9 +381,6 @@ pub fn check(
         "fastapi-canon/redundant-server-name" => integrations::fastapi_canon::names::check(&input),
         "fastapi-canon/redundant-channel-name" => integrations::fastapi_canon::names::check(&input),
         "typing/duplicate-annotated-type" => annotated::check(&input),
-        "pydantic/discriminator-name-convention" => {
-            integrations::pydantic::discriminator::check(&input)
-        }
         "modeling/mutually-exclusive-boolean-parameters" => exclusive_flags::check(&input),
         "pydantic/type-adapter-naming-convention" => adapter_names::check(&input),
         "dishka/redundant-provider" => providers::check(&input),
@@ -393,7 +392,6 @@ pub fn check(
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
-        "layout/missing-interface-docstring" => interface_docstrings::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),

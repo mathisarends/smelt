@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 REMOVED = "a test file at the mirrored path does not show that the module is tested"
 REMOVED_REASON_RULE = "a comment does not make a swallowed error visible"
+REMOVED_DOCSTRING_RULE = "a required docstring often only repeats the signature"
 CODES = {
     "modeling/forbidden-class-affix": "modeling/forbidden-class-affix",
 }
@@ -42,6 +43,11 @@ CODES = {
             "frameworks/prefer-pydantic-model",
             '; renamed to "pydantic/prefer-model"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",
+        ),
+        (
+            "pydantic/discriminator-name-convention",
+            '; renamed to "modeling/discriminator-name-convention"; run '
+            f"`smelt config migrate` (see {UPGRADE_GUIDE_URL})",
         ),
         (
             "FWK004",
@@ -74,6 +80,11 @@ def test_retired_hint_points_to_the_replacement(key: str, hint: str) -> None:
         ("missing-broad-except-reason", REMOVED_REASON_RULE),
         ("IDM006", REMOVED_REASON_RULE),
         ("SMT350", REMOVED_REASON_RULE),
+        ("layout/missing-interface-docstring", REMOVED_DOCSTRING_RULE),
+        ("idioms/missing-interface-docstring", REMOVED_DOCSTRING_RULE),
+        ("missing-interface-docstring", REMOVED_DOCSTRING_RULE),
+        ("IDM005", REMOVED_DOCSTRING_RULE),
+        ("SMT348", REMOVED_DOCSTRING_RULE),
     ],
 )
 def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
@@ -94,6 +105,10 @@ def test_a_removed_rule_has_no_replacement(key: str, reason: str) -> None:
         (
             "rules: {idioms/missing-broad-except-reason: warning}",
             f'unknown rule "idioms/missing-broad-except-reason"; removed because {REMOVED_REASON_RULE}',
+        ),
+        (
+            "rules: {layout/missing-interface-docstring: off}",
+            f'unknown rule "layout/missing-interface-docstring"; removed because {REMOVED_DOCSTRING_RULE}',
         ),
         (
             "ignore: [{rule: TST012, paths: [app/__init__.py], reason: Legacy.}]",

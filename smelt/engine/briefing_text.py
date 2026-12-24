@@ -46,11 +46,12 @@ def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
     lines.append(
         textwrap.fill(f"Coverage: {briefing.architecture.coverage.summary()}", width=88)
     )
-    lines.append(
+    imports = (
         "Imports: direct and transitive dependencies checked (layers, features, shared, composition roots, third-party)"
         if briefing.architecture.import_graph.transitive
         else "Imports: direct only (indirect chains require architecture.import_graph.transitive: true)"
     )
+    lines.append(imports)
     lines.extend(briefing.architecture.import_policies.lines())
     lines.extend(_contract_lines(briefing))
     if briefing.architecture.import_graph.type_checking_cycles != "include":

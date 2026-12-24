@@ -708,6 +708,28 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.branch_statements:ExcessBranchStatements",
+    "code": "complexity/excess-branch-statements",
+    "name": "complexity/excess-branch-statements",
+    "category": "complexity",
+    "default_severity": "hint",
+    "requires": [
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A branch body contains more statements than the configured limit.",
+    "config": [
+      "rules",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Keep each branch in a function within the statement limit; move a longer branch into a named function or exit early",
+    "activation": null
+  },
+  {
     "target": "smelt.rules.structure.comprehensions:ComplexComprehension",
     "code": "complexity/excess-comprehension-steps",
     "name": "complexity/excess-comprehension-steps",
@@ -903,13 +925,13 @@
     "architecture_scoped": false,
     "scope": "source",
     "fix_availability": "none",
-    "summary": "An awaited result, eager comprehension or builtin reduction is passed directly as a call argument.",
+    "summary": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument.",
     "config": [
       "rules",
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Bind awaited results, comprehensions and builtin reductions to a local name before passing them as arguments",
+    "instruction": "Bind awaited results, comprehensions, builtin reductions and conditional expressions that span more than one line to a local name before passing them as arguments",
     "activation": null
   },
   {
@@ -1705,7 +1727,7 @@
       "overrides"
     ],
     "before_edit": true,
-    "instruction": "Write docstrings only on interfaces: Protocols and abstract methods",
+    "instruction": "Write no docstrings, except on an interface for what its signature cannot say",
     "activation": {
       "description": "style or a package override sets docstrings to interfaces or forbid.",
       "option": "docstrings",
@@ -1805,27 +1827,6 @@
     ],
     "before_edit": false,
     "instruction": "Write internal static helpers as private module functions, not @staticmethod",
-    "activation": null
-  },
-  {
-    "target": "smelt.rules.structure.interface_docstrings:MissingInterfaceDocstring",
-    "code": "layout/missing-interface-docstring",
-    "name": "layout/missing-interface-docstring",
-    "category": "layout",
-    "default_severity": "hint",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "An abstract or Protocol method has a placeholder body and no docstring.",
-    "config": [
-      "rules"
-    ],
-    "before_edit": false,
-    "instruction": "Give abstract and Protocol methods a docstring body that states their contract",
     "activation": null
   },
   {
@@ -2194,6 +2195,33 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.discriminator_names:DiscriminatorNameConvention",
+    "code": "modeling/discriminator-name-convention",
+    "name": "modeling/discriminator-name-convention",
+    "category": "modeling",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A union tells its members apart by a field other than the configured name.",
+    "config": [
+      "style.discriminator_name",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Use the configured field name for the discriminator of a union",
+    "activation": {
+      "description": "style or a package override sets discriminator_name.",
+      "option": "discriminator_name",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.duplicate_classes:DuplicateClassName",
     "code": "modeling/duplicate-class-name",
     "name": "modeling/duplicate-class-name",
@@ -2307,6 +2335,33 @@
     "before_edit": false,
     "instruction": "Put the unit in duration names (timeout_seconds) or use timedelta; avoid inline numbers",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.discriminator_positions:MisplacedDiscriminator",
+    "code": "modeling/misplaced-discriminator",
+    "name": "modeling/misplaced-discriminator",
+    "category": "modeling",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A member of a discriminated union declares its discriminator at another place among its fields than configured.",
+    "config": [
+      "style.discriminator_position",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare the discriminator of a union member at the configured end of its fields",
+    "activation": {
+      "description": "style or a package override sets discriminator_position.",
+      "option": "discriminator_position",
+      "required": true
+    }
   },
   {
     "target": "smelt.rules.structure.dataclass_options:MissingDataclassOption",
@@ -2616,36 +2671,6 @@
       "option": "str_enum_values",
       "required": false
     }
-  },
-  {
-    "target": "smelt.rules.integrations.pydantic.discriminator:DiscriminatorNameConvention",
-    "code": "pydantic/discriminator-name-convention",
-    "name": "pydantic/discriminator-name-convention",
-    "category": "pydantic",
-    "default_severity": "error",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A Pydantic union uses a discriminator field other than the configured name.",
-    "config": [
-      "style.discriminator_name",
-      "overrides"
-    ],
-    "before_edit": false,
-    "instruction": "Use the configured Python field name for Pydantic union discriminators",
-    "activation": {
-      "description": "style or a package override sets discriminator_name.",
-      "option": "discriminator_name",
-      "required": true
-    },
-    "integration": "pydantic",
-    "import_roots": [
-      "pydantic"
-    ]
   },
   {
     "target": "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",

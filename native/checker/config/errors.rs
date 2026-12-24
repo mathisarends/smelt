@@ -126,7 +126,7 @@ fn relative_path(path: &Path, root: &Path) -> Option<String> {
     };
     let from: Vec<Component<'_>> = root.components().collect();
     let to: Vec<Component<'_>> = path.components().collect();
-    if from.first().map(&key) != to.first().map(&key) {
+    if from.first().map(key) != to.first().map(key) {
         return None;
     }
     let common = from

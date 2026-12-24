@@ -76,7 +76,6 @@ rules:
   layout/misplaced-module-logger: error
   layout/misplaced-private-constant: error
   layout/misplaced-static-helper: error
-  layout/missing-interface-docstring: error
   layout/redundant-comment: error
   layout/redundant-module-name: error
   meta/missing-rule-policy: error

@@ -883,6 +883,33 @@ def test_migrate_renames_rules_of_a_current_policy_in_place(
     assert "already uses the current keys" in capsys.readouterr().out
 
 
+def test_migrate_renames_the_discriminator_rule_and_keeps_its_option(
+    tmp_path: Path,
+) -> None:
+    policy = (
+        "version: 4\nproject: {{root_packages: [app]}}\n"
+        "style: {{discriminator_name: type}}\n"
+        "rules: {{{rule}: warning}}\n"
+        "ignore:\n- rule: {rule}\n  paths: [app/legacy.py]\n"
+        "  reason: The partner schema names the field.\n"
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": policy.format(rule="pydantic/discriminator-name-convention"),
+            "app/__init__.py": "",
+            "app/legacy.py": "",
+        },
+    )
+    path = tmp_path / "smelt.yml"
+
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert path.read_text(encoding="utf-8") == policy.format(
+        rule="modeling/discriminator-name-convention"
+    )
+
+
 def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> None:
     files = {
         "base.yml": "version: 3\nrules: {frameworks/redundant-dishka-provider: hint}\n",

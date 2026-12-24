@@ -218,6 +218,9 @@ The shared policy reports four test conventions as errors.
 | Tool directives such as `# type: ignore[...]`, suppressions with their reason | Links and issue references |
 | Docstrings of Protocols, abstract classes and their abstract methods | Every other docstring, module docstrings included |
 
+No rule requires a docstring. Write one on an interface only for what the
+signature cannot say, such as errors, the meaning of `None`, ordering or units.
+
 For Pydantic inputs, put editor help in `Field(description=...)`. Use
 `ConfigDict(json_schema_extra={"description": ...})` for a description of
 the whole object. Neither requires a docstring exception.
