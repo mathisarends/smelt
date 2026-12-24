@@ -20,6 +20,9 @@ explicit with `third_party: {default: allow, deny: [requests]}`. A bare
 can also set its own `architecture.default_third_party` for all its layers.
 See [layer permissions](architecture.md#layer-placement-and-permissions).
 
+`layout/missing-interface-docstring` is gone. Delete it from your configuration as
+described in [its section](#remove-layoutmissing-interface-docstring).
+
 Review `typing/redundant-optional-collection` exceptions on `__call__` methods.
 Before applying unsafe fixes to aliases or model copies, run the project's
 tests and type checks and compare any generated schemas before and after.
@@ -257,6 +260,20 @@ declares `plugins` is a configuration error, even with an empty list.
 
 Python code can no longer import `Rule`, `calls` or `references` from
 `smelt.rules`. Policies without `plugins` keep their findings and policy hash.
+
+## Remove layout/missing-interface-docstring
+
+The release after 0.34 removes `layout/missing-interface-docstring` without a
+replacement. Delete it from `rules` and `ignore`, also where it is `off`; until
+then the configuration is rejected. In a project with Smelt Policy, run
+`smelt policy sync` to replace `smelt.base.yml`. Run
+`smelt check --select meta/unused-suppression --fix` to delete the rule from
+inline exceptions, and delete its entries from the debt file.
+
+Docstrings on interfaces stay allowed under `docstrings: interfaces`. Keep those
+that say what the signature cannot, such as errors, the meaning of `None`,
+ordering or units, and delete the rest. A method whose body was only the
+docstring then needs `...`.
 
 ## Remove tests/missing-mirror-test
 
@@ -1121,7 +1138,7 @@ new rules require explicit selection or package policy. See the
 
    | Rule | Activation | Review |
    | --- | --- | --- |
-   | [SMT348](rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
+   | [SMT348](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/rules/layout/missing-interface-docstring.md) | `rules: {missing-interface-docstring: hint}` | Abstract and Protocol method contracts without docstrings |
    | [SMT349](rules/modeling/dataclass-field-mutation.md) | `rules: {stateful-dataclass: hint}` | Dataclasses that mutate their fields after construction |
    | [SMT350](https://github.com/mathisarends/smelt/blob/v0.25.0/docs/rules/idioms/missing-broad-except-reason.md) | `rules: {missing-broad-except-reason: hint}` | Broad exception handlers without an explanatory comment |
    | [SMT351](rules/modeling/missing-dataclass-option.md) | `structure.contracts.<name>: {match: app, dataclass_options: [slots]}` | Dataclasses missing required `frozen`, `slots` or `kw_only` options |

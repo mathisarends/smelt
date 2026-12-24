@@ -75,7 +75,11 @@ RULES_SINCE_V3 = frozenset(
     }
 )
 RULES_REMOVED_SINCE_V3 = frozenset(
-    {"idioms/missing-broad-except-reason", "tests/missing-mirror-test"}
+    {
+        "idioms/missing-broad-except-reason",
+        "layout/missing-interface-docstring",
+        "tests/missing-mirror-test",
+    }
 )
 
 

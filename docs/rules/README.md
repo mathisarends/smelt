@@ -71,7 +71,6 @@ See [library integrations](../integrations/README.md) and [project rules](../pro
 | [layout/misplaced-module-logger](layout/misplaced-module-logger.md) | layout | explicit | warning |
 | [layout/misplaced-private-constant](layout/misplaced-private-constant.md) | layout | explicit | warning |
 | [layout/misplaced-static-helper](layout/misplaced-static-helper.md) | layout | explicit | hint |
-| [layout/missing-interface-docstring](layout/missing-interface-docstring.md) | layout | explicit | hint |
 | [layout/module-docstring-convention](layout/module-docstring-convention.md) | layout | policy | error |
 | [layout/module-logger-name-convention](layout/module-logger-name-convention.md) | layout | policy | error |
 | [layout/module-name-convention](layout/module-name-convention.md) | layout | policy | error |

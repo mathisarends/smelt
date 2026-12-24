@@ -35,7 +35,6 @@ pub mod guidance;
 mod headers;
 mod inline_dict_lookup;
 pub(in crate::checker) mod integrations;
-mod interface_docstrings;
 mod loop_collections;
 mod narrowing_asserts;
 mod none_defaults;
@@ -73,7 +72,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 161] = [
+pub const PORTED: [&str; 160] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -131,7 +130,6 @@ pub const PORTED: [&str; 161] = [
     "idioms/prefer-match-type-dispatch",
     "idioms/prefer-callable-instance",
     "idioms/redundant-name-alias",
-    "layout/missing-interface-docstring",
     "idioms/duplicate-narrowing-assert",
     "idioms/loop-invariant-collection",
     "idioms/redundant-getattr",
@@ -393,7 +391,6 @@ pub fn check(
         "idioms/prefer-match-type-dispatch" => type_dispatch::check(&input),
         "idioms/prefer-callable-instance" => callables::check(&input),
         "idioms/redundant-name-alias" => aliases::check(&input),
-        "layout/missing-interface-docstring" => interface_docstrings::check(&input),
         "idioms/duplicate-narrowing-assert" => narrowing_asserts::check(&input),
         "idioms/loop-invariant-collection" => loop_collections::check(&input),
         "idioms/conditional-dict-unpacking" => unpacking::conditional(&input),

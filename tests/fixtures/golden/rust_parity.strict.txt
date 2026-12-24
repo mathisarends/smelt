@@ -1668,26 +1668,6 @@ layout/misplaced-private-constant parity/class_constants.py:96:5 warning move pr
 layout/misplaced-private-constant parity/class_constants.py:9:5 warning fix move private constant Controller._MAPPING to module scope
 layout/misplaced-private-constant parity/class_constants_eof.py:3:5 warning fix move private constant Tail._LAST to module scope
 layout/misplaced-static-helper parity/private_delegates.py:151:5 hint Frames._decorated_callee is an internal static helper; prefer a private module function
-layout/missing-interface-docstring parity/interfaces.py:103:5 hint Protocol method Shape.area has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:117:5 hint Protocol method Shape.many has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:121:5 hint Protocol method Shape.__call__ has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:125:5 hint Protocol method Parametrized.get has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:129:5 hint Protocol method Dotted.get has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:133:5 hint Protocol method Combined.get has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:13:5 hint Abstract method Port.ellipsis has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:142:9 hint Protocol method Inner.nested has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:147:13 hint Abstract method Local.local has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:16:5 hint Abstract method Port.passes has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:20:5 hint Abstract method Port.raises_name has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:24:5 hint Abstract method Port.raises_call has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:28:5 hint Abstract method Port.raises_from has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:36:5 hint Abstract method Port.several has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:61:5 hint Abstract method Port.dotted has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:65:5 hint Abstract method Port.prop has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:76:5 hint Abstract method Port.old_property has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:79:5 hint Abstract method Port.old_class has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:82:5 hint Abstract method Port.old_static has a placeholder body and no docstring
-layout/missing-interface-docstring parity/interfaces.py:92:5 hint Abstract method Port.__call__ has a placeholder body and no docstring
 layout/module-docstring-convention parity/doc_policy/forbidden/__init__.py:1:1 error contract "docs_forbidden" forbids module docstrings
 layout/module-docstring-convention parity/doc_policy/forbidden/empty_doc.py:1:1 error contract "docs_forbidden" forbids module docstrings
 layout/module-docstring-convention parity/doc_policy/forbidden/indented_after_comment.py:3:1 error contract "docs_forbidden" forbids module docstrings

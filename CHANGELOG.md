@@ -315,6 +315,18 @@ extends: [team.base.yml]
 
 ### All changes
 
+- **Breaking:** `layout/missing-interface-docstring` (formerly IDM005) was removed,
+  also from Smelt Policy. It required a docstring on every abstract and Protocol
+  method without a body, and agents often met it by repeating the signature.
+  `docstrings: interfaces` still allows these docstrings. A configuration that
+  names the rule fails and says why, also when it sets it to `off`: delete it from
+  `rules` and `ignore`, and run `smelt policy sync` if the project uses Smelt
+  Policy. [Upgrade notes](docs/upgrading.md#remove-layoutmissing-interface-docstring).
+- `smelt context --guide` asks for a docstring on an interface only for what the
+  signature cannot say: errors, the meaning of `None`, ordering or units.
+- `docstrings: forbid` no longer conflicts with another rule. A
+  `layout/redundant-comment` finding on an interface now suggests removing the
+  docstring.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
@@ -2388,7 +2400,7 @@ No baseline rewrite is required. See the
   evaluation. Simple fallbacks and independent conditionals remain valid. Enable
   `rules: {nested-conditional-expression: hint}`; no automatic rewrite. Implements
   [#152](https://github.com/mathisarends/smelt/issues/152).
-- Optional review [SMT348](docs/rules/layout/missing-interface-docstring.md) `missing-interface-docstring`
+- Optional review [SMT348](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/rules/layout/missing-interface-docstring.md) `missing-interface-docstring`
   reports `@abstractmethod` and `typing.Protocol` methods whose body is only
   `...`, `pass` or `raise NotImplementedError` and which have no docstring, so
   ports state their contract where implementers read it. Default
