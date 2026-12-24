@@ -2,8 +2,8 @@
 //! names the limits, layers and conventions configured there.
 use super::structure::naming;
 use super::{
-    boolean_conditions, comprehensions, constructors, dependencies::fanout, dict_returns,
-    enum_styles, headers, private_definitions, reexport_convention,
+    boolean_conditions, branch_statements, comprehensions, constructors, dependencies::fanout,
+    dict_returns, enum_styles, headers, private_definitions, reexport_convention,
 };
 use crate::checker::analysis::architecture::{ArchitectureModel, ModuleInfo, ModuleKind};
 use crate::checker::analysis::ordering::OrderingConfig;
@@ -66,13 +66,14 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 36] = [
+const VARYING: [(&str, Guidance); 37] = [
     ("api/reexport-convention", reexports),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
     ("architecture/unknown-layer", declared_layers),
     ("complexity/excess-boolean-nesting", boolean_nesting),
     ("complexity/excess-boolean-terms", boolean_terms),
+    ("complexity/excess-branch-statements", branch_statements),
     ("complexity/excess-comprehension-steps", comprehension_steps),
     (
         "complexity/excess-constructor-decisions",
@@ -195,6 +196,15 @@ fn boolean_terms(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     Some(format!(
         "Use at most {} per condition and name separate decisions",
         counted(limit, "term")
+    ))
+}
+
+fn branch_statements(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let limit = site.limit("max_branch_statements", branch_statements::DEFAULT_LIMIT);
+    Some(format!(
+        "Keep each if, elif, else and case branch in a function to at most {}; \
+         move a longer branch into a named function or exit early",
+        counted(limit, "statement")
     ))
 }
 

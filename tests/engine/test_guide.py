@@ -160,6 +160,29 @@ overrides:
     assert "1 switch" in other["complexity/excess-boolean-nesting"]
 
 
+def test_branch_guide_uses_the_matching_package_limit(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  complexity/excess-branch-statements: hint
+overrides:
+  - match: app.domain
+    rules:
+      complexity/excess-branch-statements: {max: 1}
+""",
+            **SOURCES,
+        },
+    )
+    local = _instructions(guide(root, "app/domain/order.py"))
+    assert "at most 1 statement;" in local["complexity/excess-branch-statements"]
+    other = _instructions(guide(root, "app/application/service.py"))
+    assert "at most 10 statements;" in other["complexity/excess-branch-statements"]
+
+
 def test_package_override_changes_the_instruction_for_its_modules(
     project: Path,
 ) -> None:

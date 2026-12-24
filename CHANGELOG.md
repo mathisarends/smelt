@@ -315,6 +315,11 @@ extends: [team.base.yml]
 
 ### All changes
 
+- New opt-in rule [complexity/excess-branch-statements](docs/rules/complexity/excess-branch-statements.md)
+  reports an `if`, `elif`, `else` or `case` branch in a production function
+  whose body holds more statements than `max` (default 10, minimum 1). Enable it
+  with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
+  rule or a package override. Smelt Policy does not enable it.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a

@@ -4,6 +4,7 @@ mod annotated;
 mod annotation_quotes;
 mod assignments;
 mod boolean_conditions;
+mod branch_statements;
 mod broad_suppress;
 mod call_arguments;
 mod call_order;
@@ -73,7 +74,7 @@ use integrations::{
 use ruff_text_size::TextSize;
 use serde_json::Value;
 
-pub const PORTED: [&str; 161] = [
+pub const PORTED: [&str; 162] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -103,6 +104,7 @@ pub const PORTED: [&str; 161] = [
     "complexity/repeated-numeric-factor",
     "complexity/excess-boolean-terms",
     "complexity/excess-boolean-nesting",
+    "complexity/excess-branch-statements",
     "complexity/excess-comprehension-steps",
     "complexity/excess-constructor-decisions",
     "complexity/inline-constructor-receiver",
@@ -371,6 +373,7 @@ pub fn check(
         "complexity/excess-boolean-nesting" => {
             boolean_conditions::check(&input, boolean_conditions::Metric::Nesting)
         }
+        "complexity/excess-branch-statements" => branch_statements::check(&input),
         "complexity/excess-comprehension-steps" => comprehensions::check(&input),
         "complexity/excess-constructor-decisions" => constructors::check(&input),
         "complexity/excess-constructor-parameters" => constructors::check_parameters(&input),

@@ -139,6 +139,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.structure.numeric_factors:RepeatedNumericFactor",
     "smelt.rules.structure.boolean_conditions:ExcessBooleanTerms",
     "smelt.rules.structure.boolean_conditions:ExcessBooleanNesting",
+    "smelt.rules.structure.branch_statements:ExcessBranchStatements",
     "smelt.rules.structure.comprehensions:ComplexComprehension",
     "smelt.rules.structure.constructors:ConstructorLogic",
     "smelt.rules.structure.constructors:ExcessConstructorParameters",
