@@ -8,7 +8,7 @@ use crate::checker::settings::CatalogRule;
 use crate::checker::violation::{ImportLink, Violation};
 use serde_json::{Value, json};
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 const SHARED_MAY_IMPORT: &str = "shared code and third-party packages, no feature";
 const CENTRAL_MAY_IMPORT: &str =
@@ -237,6 +237,8 @@ pub fn check_third_party(
     imports: &[BoundaryImport<'_>],
 ) -> Vec<Violation> {
     let mut reported: HashSet<(&str, &str)> = HashSet::new();
+    // A module reaches many names of one owner, and all of them share its chain.
+    let mut chains: HashMap<(&str, &str), Option<Vec<ImportLink>>> = HashMap::new();
     let mut found = Vec::new();
     for item in imports {
         let detail = item.detail.as_ref();
@@ -265,10 +267,13 @@ pub fn check_third_party(
         {
             // Reaching the dependency through an allowed importer needs no grant; a
             // path around every allowed importer still does.
-            let Some(path) = chain_around(context, &detail.importer, owner) else {
+            let around = chains
+                .entry((&detail.importer, &owner.name))
+                .or_insert_with(|| chain_around(context, &detail.importer, owner));
+            let Some(path) = around else {
                 continue;
             };
-            chain = Cow::Owned(path);
+            chain = Cow::Owned(path.clone());
         }
         let key = (detail.importer.as_str(), detail.imported.as_str());
         if !item.chain.is_empty() && reported.contains(&key) {
