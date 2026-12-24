@@ -653,10 +653,8 @@ def _composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
         ["base.yml", 3],
         ["smelt:strict"],
         [],
-        "pkg:smelt_absent_policy/base.yml",
-        "pkg:smelt_absent_policy",
-        "pkg:smelt_absent_policy/../base.yml",
-        "pkg:1policy/base.yml",
+        "pkg:policy/base.yml",
+        ["base.yml", "pkg:policy/base.yml"],
     )
     for parent in parents:
         yield Case(

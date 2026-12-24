@@ -70,7 +70,7 @@ def config_json_schema() -> JsonObject:
             base,
             {"type": "array", "items": base, "minItems": 1, "uniqueItems": True},
         ],
-        "description": "The bases this file builds on, applied in order before it: a local file relative to this file, or pkg:<package>/<file> for a file of a package installed beside smelt. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
+        "description": "The bases this file builds on, applied in order before it: local files relative to this file. Mappings merge; lists replace. All project paths remain relative to the selected workspace config.",
     }
     policy = schema.get("$defs", {}).get("ThirdPartyPolicy")
     if policy is not None:

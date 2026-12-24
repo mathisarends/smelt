@@ -1193,7 +1193,7 @@ before-and-after example.
   `smelt config migrate` never changes installed packages. A base with a newer
   version than Smelt reads asks for a newer `smelt-cli`. **Compatibility:**
   a base declaring another version used to load when its keys were valid. The
-  [upgrade guide](docs/upgrading.md#upgrade-with-a-policy-package) has a path
+  [upgrade guide](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/upgrading.md#upgrade-with-a-policy-package) has a path
   for projects with a policy package.
 - The text report no longer prints hashes or raw dictionaries. Evidence keys
   that end in `_edges`, such as `decision_edges`, keep debt fingerprints stable
@@ -1294,7 +1294,7 @@ See [upgrading from 0.22.1](docs/upgrading.md#0221-to-0230) for the steps.
   `pkg:<package>/<file>`, a YAML file of a package installed beside Smelt.
   Bases apply in the listed order; staged checks read a package base from the
   installed package. See
-  [policy from an installed package](docs/configuration.md#policy-from-an-installed-package).
+  [policy from an installed package](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/configuration.md#policy-from-an-installed-package).
   **Compatibility:** a single local path keeps working. The message for an
   invalid `extends` value changed.
 - A declared policy enables the rule that checks it. `tests.layout: mirror`,
