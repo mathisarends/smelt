@@ -25,8 +25,10 @@ fix the cause, and rerun the checks until they pass. Review and stage any hook
 changes before committing. Do not relax policy or record debt just to pass.
 ```
 
-If your project adopts strict coverage, add `--strict-coverage` to the check.
-It is a project-wide gate even when reporting only changed findings. Changed
+To require strict coverage permanently, set `architecture/uncovered-source: error`
+under `rules` in the root `smelt.yml`. [Smelt Policy](../policies/README.md) already
+does. `--strict-coverage` enables the same rule for one run. The rule
+is a project-wide gate even when reporting only changed findings. Changed
 checks default to comparison with `HEAD`, so they include staged and unstaged
 work but do not compare existing commits with the target branch; use
 `--changed --base origin/main` for that comparison and make sure the base is
@@ -112,7 +114,9 @@ published hooks.
 
 For projects using both Ruff and Smelt, install `smelt-cli[policy]` in the
 development group and commit the lockfile. Use the same command locally and
-in CI. A [shared policy](../policies/README.md) is optional.
+in CI. A [shared policy](../policies/README.md) is optional. If CI already runs
+the project's hooks, use [one hook](../policies/README.md#ci-and-hooks) instead of
+the last step.
 
 ```yaml
 - uses: astral-sh/setup-uv@v7

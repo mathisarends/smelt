@@ -15,12 +15,14 @@ it before an edit, at commit time and in CI.
 ## What it is not
 
 - A replacement for Ruff, a type checker or tests.
-- An AI reviewer. It does not judge whether code is good.
+- An AI reviewer that judges whether code is good.
 - An opinion. Each project decides its own conventions.
 
 ## What we do not implement
 
-- Presets, or conventions that switch on by themselves.
+- Conventions that switch on by themselves. Smelt ships
+  [policy files](policies/README.md) that only `extends` activates; upgrades
+  change no project.
 - Plugins, or anything that runs project code.
 - Rules that only check whether a test exists.
 - Guesses about meaning or relevance, by heuristic or LLM.

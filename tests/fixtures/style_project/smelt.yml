@@ -1,7 +1,0 @@
-version: 4
-
-project:
-  root_packages: [app]
-
-rules:
-  modeling/prefer-error-name: error

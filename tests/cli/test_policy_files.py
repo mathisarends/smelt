@@ -74,6 +74,25 @@ async def test_flag(flag: bool) -> None:
     ]
 
 
+def test_ruff_accepts_the_multiplication_sign_but_not_the_en_dash(
+    project: Path,
+) -> None:
+    (project / "pyproject.toml").write_text(
+        '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
+    )
+    for name, sign in (("size.py", "\u00d7"), ("option.py", "\u2013")):
+        (project / name).write_text(
+            f'"""Read 2 {sign} 3."""\n\nTEXT = "2 {sign} 3"  # 2 {sign} 3\n',
+            encoding="utf-8",
+        )
+
+    assert _ruff_findings() == [
+        ("option.py", "RUF001"),
+        ("option.py", "RUF002"),
+        ("option.py", "RUF003"),
+    ]
+
+
 def test_ruff_keeps_local_imports_and_unused_arguments_visible_outside_contracts(
     project: Path,
 ) -> None:

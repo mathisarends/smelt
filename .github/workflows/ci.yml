@@ -121,12 +121,6 @@ jobs:
       - name: Install and smoke-test the built wheel on Python 3.15
         run: uv run --no-project --python 3.15 python scripts/smoke_distribution.py dist
 
-  # Other repositories call this workflow. A small project shows that it runs.
-  style:
-    uses: ./.github/workflows/style.yml
-    with:
-      working-directory: tests/fixtures/style_project
-
   latency:
     runs-on: ubuntu-latest
     timeout-minutes: 30

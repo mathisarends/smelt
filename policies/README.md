@@ -50,17 +50,46 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
    only the contents of both copies, run `uv run smelt policy check`.
    To run Smelt on its own, use `uv run smelt check`.
 
-## CI
+## CI and hooks
 
-After checkout and uv setup, use the project's lockfile.
+Run `smelt verify` once in CI, as a step or as a hook. Both take every tool from
+the project's lockfile.
+
+**As a step**, when CI does not run the project's hooks. Findings appear as
+annotations in the pull request. Add this after checkout and uv setup:
 
 ```yaml
 - run: uv sync --locked
 - run: uv run --frozen smelt verify --format github
 ```
 
-The [reusable style workflow](../.github/workflows/style.yml) performs these
-steps. Pin the workflow to the same release tag as the CLI.
+**As a hook**, when CI already runs `prek run --all-files` or pre-commit. The same
+check then also runs before each commit. Add one local hook:
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: smelt-verify
+        name: smelt verify
+        entry: uv run --frozen smelt verify
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+```
+
+The hook replaces separate hooks for Ruff, formatting and Smelt. Keep a Ruff hook
+with `--fix` only if commits should apply fixes. `always_run` matters: an edited
+copy can fail the check without a changed Python file. The hook reads the working
+tree, including unstaged edits.
+
+You do not need both. A CI job with the step and the hook checks everything twice.
+If the full check is too slow for each commit, use the step in CI and the
+[staged hook](../docs/integrations.md#prek-hooks) locally.
+
+The base enables `architecture/uncovered-source`, so strict coverage is always on.
+Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
 
 ## Smelt settings
 
@@ -178,7 +207,9 @@ is pinned, upgrade its revision with the lock.
 Ruff orders imports. Smelt checks import style in source packages and
 the dot limit in tests and test support. With those test roots declared,
 there is no need to add `TID252`. The base uses 88 columns and allows
-`print` in scripts and command-line programs.
+`print` in scripts and command-line programs. `RUF001` to `RUF003` accept `×`,
+as in `1920 × 1080`. They still report the en dash, which is easy to mistake for
+the hyphen of an option or a range in code.
 
 A project adds its deviations with the settings that extend a list:
 
@@ -275,5 +306,5 @@ Update the Smelt dependency and lockfile, run `uv run smelt policy sync`,
 review the diff of the copies and run `uv run smelt verify`. Commit both
 copies with the lockfile. Local settings belong in the files that extend them.
 
-For projects moving from the standalone package, follow the
-[migration guide](../docs/upgrading.md#after-034).
+Projects that use the former `house-policy` package follow the
+[migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).
