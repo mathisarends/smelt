@@ -3,7 +3,7 @@ use super::namespace::{namespace_of, resolve_relative};
 use super::nodes::{parse_eval, walk_statements};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{
-    ExceptHandler, Expr, ExprContext, ModModule, Parameter, Pattern, Stmt, TypeParam,
+    ExceptHandler, Expr, ExprContext, ModModule, Parameter, Pattern, Stmt, StmtClassDef, TypeParam,
 };
 use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
@@ -47,6 +47,20 @@ impl<'a> BindingCounts<'a> {
     /// receiver unbound.
     pub fn direct_of_statements(statements: impl IntoIterator<Item = &'a Stmt>) -> Self {
         Self::counted(statements, Coverage::Direct)
+    }
+
+    /// The methods, nested classes and assigned names in the body of `class`.
+    ///
+    /// Only code directly in that body reads them without a receiver. Each one also
+    /// counts in `new`; a `global` declaration counts only there.
+    pub fn of_class(class: &'a StmtClassDef) -> Self {
+        let mut members = Members {
+            counts: HashMap::new(),
+        };
+        members.visit_body(&class.body);
+        Self {
+            counts: members.counts,
+        }
     }
 
     fn counted(statements: impl IntoIterator<Item = &'a Stmt>, coverage: Coverage) -> Self {
@@ -177,6 +191,36 @@ impl<'a> Visitor<'a> for Counter<'a> {
             _ => {}
         }
         visitor::walk_pattern(self, pattern);
+    }
+}
+
+/// Counts bindings in a class body without entering the scopes inside it.
+struct Members<'a> {
+    counts: HashMap<&'a str, usize>,
+}
+
+impl<'a> Visitor<'a> for Members<'a> {
+    fn visit_stmt(&mut self, statement: &'a Stmt) {
+        let name = match statement {
+            Stmt::FunctionDef(node) => node.name.as_str(),
+            Stmt::ClassDef(node) => node.name.as_str(),
+            _ => return visitor::walk_stmt(self, statement),
+        };
+        *self.counts.entry(name).or_insert(0) += 1;
+    }
+
+    fn visit_expr(&mut self, expression: &'a Expr) {
+        match expression {
+            Expr::Name(node) if node.ctx != ExprContext::Load => {
+                *self.counts.entry(node.id.as_str()).or_insert(0) += 1;
+            }
+            Expr::Lambda(_)
+            | Expr::ListComp(_)
+            | Expr::SetComp(_)
+            | Expr::DictComp(_)
+            | Expr::Generator(_) => {}
+            _ => visitor::walk_expr(self, expression),
+        }
     }
 }
 
