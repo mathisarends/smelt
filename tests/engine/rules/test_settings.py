@@ -49,6 +49,7 @@ def test_repository_policy_reviews_every_opt_in_rule(
         "fastapi-canon/redundant-channel-name",
         "fastapi-canon/redundant-server-name",
         "layout/workspace-layout-convention",
+        "modeling/misplaced-discriminator",
         "pydantic/prefer-settings",
     }
 

@@ -28,6 +28,7 @@ type PolicyOption = Literal[
     "reexports",
     "module_docstrings",
     "discriminator_name",
+    "discriminator_position",
     "module_logger_name",
     "comments",
     "docstrings",
@@ -203,6 +204,7 @@ class ContractBrief:
         for key in (
             "module_docstrings",
             "discriminator_name",
+            "discriminator_position",
             "module_logger_name",
             "comments",
             "docstrings",

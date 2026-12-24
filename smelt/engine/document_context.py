@@ -25,6 +25,11 @@ class DocumentContext:
         raw = ctx.files.document_briefs.get(path)
         if raw is None:
             return None
+        instruction_limit = (
+            ctx.config.max_instruction_words
+            if path.rsplit("/", 1)[-1] in ("AGENTS.md", "CLAUDE.md")
+            else None
+        )
         return cls(
             excluded=raw["excluded"],
             planned=raw["planned"],
@@ -35,9 +40,7 @@ class DocumentContext:
             remaining=raw["remaining"],
             ignored=tuple(raw["ignored"]),
             paragraph_limit=ctx.config.max_paragraph_words if raw["markdown"] else None,
-            instruction_limit=ctx.config.max_instruction_words
-            if path.rsplit("/", 1)[-1] in ("AGENTS.md", "CLAUDE.md")
-            else None,
+            instruction_limit=instruction_limit,
         )
 
     def applies(self, name: str) -> bool:

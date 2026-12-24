@@ -205,6 +205,23 @@ impl<'a> Definitions<'a> {
         })
     }
 
+    /// Where the attribute chain `expression` ends, such as the enum member in
+    /// `Kind.STARTED`, following each step through the modules that pass it on.
+    ///
+    /// `None` when the chain does not start at a name the module imports or defines.
+    pub fn attribute_path(&self, module: usize, expression: &Expr) -> Option<String> {
+        match expression {
+            Expr::Name(_) => self
+                .qualified(module, expression)
+                .filter(|name| !name.starts_with("builtins.")),
+            Expr::Attribute(node) => {
+                let owner = self.attribute_path(module, &node.value)?;
+                Some(self.imports.canonical(&format!("{owner}.{}", node.attr)))
+            }
+            _ => None,
+        }
+    }
+
     pub fn get(&self, canonical: &str) -> Option<Located<'a>> {
         self.located.get(canonical).copied().flatten()
     }

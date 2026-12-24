@@ -52,6 +52,8 @@ Setting an option enables its rule:
 | `navigation` | complexity/excess-attribute-depth | none |
 | `str_enum_values` | modeling/str-enum-value-convention | `explicit` |
 | `dataclass_options` | modeling/missing-dataclass-option | none |
+| `discriminator_name` | [modeling/discriminator-name-convention](rules/modeling/discriminator-name-convention.md) | none |
+| `discriminator_position` | [modeling/misplaced-discriminator](rules/modeling/misplaced-discriminator.md) | none |
 | `bases` | modeling/prefer-project-base-class | none |
 | `third_party_reexports` | api/prefer-facade-import | none |
 | `errors` | modeling/prefer-domain-exception | none |
@@ -144,17 +146,18 @@ function named after its case, or handle the shorter case first with an early
 exit. Branches at module and class level and loop bodies are not counted.
 
 Opt-in [complexity/inline-call-argument](rules/complexity/inline-call-argument.md) reviews
-three kinds of direct call arguments: awaited results (`await`), list, set and
-dict comprehensions (`comprehension`) and builtin `all`, `any`, `max`, `min`,
-`sorted` or `sum` reductions of a generator (`aggregate`). Enable
+four kinds of direct call arguments: awaited results (`await`), list, set and
+dict comprehensions (`comprehension`), builtin `all`, `any`, `max`, `min`,
+`sorted` or `sum` reductions of a generator (`aggregate`) and conditional
+expressions that span more than one line (`conditional`). Enable
 `rules: {complexity/inline-call-argument: hint}` to ask for named intermediate
-values before construction or consumption. All three forms share one
+values before construction or consumption. All four forms share one
 severity. A package override can adjust or disable the entire review.
 
 Unlike complexity/excess-comprehension-steps, comprehensions include simple mappings: the concern is separating
 calculation from the consuming call. Generator expressions passed directly,
-starred arguments and conditionally or repeatedly evaluated expression contexts
-are excluded; a reported reduction is named as a whole so its generator stays
+conditional expressions on one line, starred arguments and conditionally or
+repeatedly evaluated expression contexts are excluded; a reported reduction is named as a whole so its generator stays
 lazy. Each finding carries its `kind` in the machine-readable payload. No
 automatic rewrite is performed; preserve callable lookup and argument evaluation
 order when extracting a variable.
@@ -783,6 +786,49 @@ Subjects annotated with a `Literal` or an enum already name their values. When
 both rules are enabled, a parameter that `typing/prefer-narrow-string-parameter`
 reports gets only that advice. Projects whose declared minimum is older than
 Python 3.11 have no `StrEnum` and are skipped.
+
+## Discriminated unions
+
+`discriminator_name` and `discriminator_position` fix how the members of a
+discriminated union declare the field that tells them apart. Neither option has
+a default, and each enables its own rule:
+
+```yaml
+style:
+  discriminator_name: type
+  discriminator_position: first
+overrides:
+  legacy:
+    match: app.legacy
+    style: {discriminator_position: last}
+```
+
+Smelt finds a discriminated union in two ways: a literal Pydantic
+`Field(discriminator="...")` on a union written in place, and a top-level alias
+such as `type Event = Started | Stopped` whose members are project classes that
+each declare the same field with a different single `Literal` value. A union
+written only in a parameter, return or field annotation is not read.
+
+[modeling/discriminator-name-convention](rules/modeling/discriminator-name-convention.md)
+reports a union once when that field has another name than `discriminator_name`.
+
+[modeling/misplaced-discriminator](rules/modeling/misplaced-discriminator.md)
+reports each member class whose discriminator is not the `first` or the `last`
+of the fields the class declares in its own body:
+
+```python
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Started:
+    sensor: str
+    type: Literal["started"] = "started"
+```
+
+With `discriminator_position: first`, `type` moves above `sensor`. Inherited
+fields do not count, and a class with one field is never reported. Field order
+is also the order of positional arguments, class patterns and serialized output.
+In a dataclass that is not keyword-only, a field with a default cannot stand
+before a required field unless it is declared with
+`field(default=..., init=False)`; the finding says so when the move needs it.
 
 ## Type dispatch with match/case
 

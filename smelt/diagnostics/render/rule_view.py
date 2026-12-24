@@ -176,11 +176,8 @@ def _item_lines(
         short = []
         detail = name or _squash(violation.message)
         repair = "" if hint in ("", shown) else f" -> {hint}"
-        lines.append(
-            f"{prefix}{place}  {detail}{repair}"
-            if place
-            else f"{prefix}{detail}{repair}"
-        )
+        position = f"{place}  " if place else ""
+        lines.append(f"{prefix}{position}{detail}{repair}")
     lines.extend(_packed(short, prefix))
     return lines
 

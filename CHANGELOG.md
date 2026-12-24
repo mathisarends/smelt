@@ -17,6 +17,20 @@ the four, follow the steps below.
 base is a configuration error. If your project extends a file from a package of
 its own, see [bases from your own package](#replace-a-base-from-your-own-package).
 
+**Breaking change.** `pydantic/discriminator-name-convention` is now
+`modeling/discriminator-name-convention`. `style.discriminator_name` keeps its
+name and still enables the rule, so a project that only sets the option changes
+nothing. Where a project names the rule, replace
+`pydantic/discriminator-name-convention` with
+`modeling/discriminator-name-convention`:
+
+- in `smelt.yml` under `rules`, in the `rules` of an override and in the `rule` of
+  an `ignore` entry: `smelt config migrate --write` rewrites these lines;
+- in `# smelt: ignore[...]` comments: `smelt check --fix` rewrites them;
+- in `--select` and `--ignore` arguments of scripts, hooks and CI: by hand.
+
+Recorded debt keeps matching.
+
 ### Move from house-policy to Smelt Policy
 
 `extends` in the root `smelt.yml` shows where a project starts:
@@ -332,6 +346,27 @@ extends: [team.base.yml]
   whose body holds more statements than `max` (default 10, minimum 1). Enable it
   with `rules: {complexity/excess-branch-statements: hint}` and set `max` on the
   rule or a package override. Smelt Policy does not enable it.
+- **Compatibility:** [complexity/inline-call-argument](docs/rules/complexity/inline-call-argument.md)
+  also reports a conditional expression (`a if test else b`) that is passed
+  directly as a positional or named keyword argument and spans more than one
+  line. Bind it to a local name before the call. A conditional expression on one
+  line stays quiet. Projects with the rule enabled, including those that use
+  Smelt Policy, can see new findings; the payload `kind` is `conditional`.
+- **Compatibility:** [modeling/discriminator-name-convention](docs/rules/modeling/discriminator-name-convention.md)
+  also checks unions without a Pydantic `Field(discriminator=...)`: a top-level
+  alias such as `type Event = Started | Stopped` whose members are project classes
+  that each declare the same field with a different single `Literal` value. This
+  covers dataclasses, TypedDicts and plain classes. A project that sets
+  `style.discriminator_name` can get new findings, one per union, at the alias.
+  An alias that repeats the members of a union with a `Field(discriminator=...)`
+  is not reported a second time.
+- New opt-in rule [modeling/misplaced-discriminator](docs/rules/modeling/misplaced-discriminator.md):
+  `style.discriminator_position: first` or `last` fixes where a member of a
+  discriminated union declares its discriminator among the fields of its own
+  class body. The option has no default and a package override can set the
+  other value. The rule reads the same unions as
+  `modeling/discriminator-name-convention`. In a dataclass the finding says
+  when the move needs `field(default=..., init=False)` or a keyword-only class.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a
