@@ -2173,6 +2173,33 @@
     "activation": null
   },
   {
+    "target": "smelt.rules.structure.discriminator_names:DiscriminatorNameConvention",
+    "code": "modeling/discriminator-name-convention",
+    "name": "modeling/discriminator-name-convention",
+    "category": "modeling",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A union tells its members apart by a field other than the configured name.",
+    "config": [
+      "style.discriminator_name",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Use the configured field name for the discriminator of a union",
+    "activation": {
+      "description": "style or a package override sets discriminator_name.",
+      "option": "discriminator_name",
+      "required": true
+    }
+  },
+  {
     "target": "smelt.rules.structure.duplicate_classes:DuplicateClassName",
     "code": "modeling/duplicate-class-name",
     "name": "modeling/duplicate-class-name",
@@ -2286,6 +2313,33 @@
     "before_edit": false,
     "instruction": "Put the unit in duration names (timeout_seconds) or use timedelta; avoid inline numbers",
     "activation": null
+  },
+  {
+    "target": "smelt.rules.structure.discriminator_positions:MisplacedDiscriminator",
+    "code": "modeling/misplaced-discriminator",
+    "name": "modeling/misplaced-discriminator",
+    "category": "modeling",
+    "default_severity": "error",
+    "requires": [
+      "files",
+      "syntax"
+    ],
+    "enabled_by_default": false,
+    "architecture_scoped": false,
+    "scope": "source",
+    "fix_availability": "none",
+    "summary": "A member of a discriminated union declares its discriminator at another place among its fields than configured.",
+    "config": [
+      "style.discriminator_position",
+      "overrides"
+    ],
+    "before_edit": false,
+    "instruction": "Declare the discriminator of a union member at the configured end of its fields",
+    "activation": {
+      "description": "style or a package override sets discriminator_position.",
+      "option": "discriminator_position",
+      "required": true
+    }
   },
   {
     "target": "smelt.rules.structure.dataclass_options:MissingDataclassOption",
@@ -2595,36 +2649,6 @@
       "option": "str_enum_values",
       "required": false
     }
-  },
-  {
-    "target": "smelt.rules.integrations.pydantic.discriminator:DiscriminatorNameConvention",
-    "code": "pydantic/discriminator-name-convention",
-    "name": "pydantic/discriminator-name-convention",
-    "category": "pydantic",
-    "default_severity": "error",
-    "requires": [
-      "syntax"
-    ],
-    "enabled_by_default": false,
-    "architecture_scoped": false,
-    "scope": "source",
-    "fix_availability": "none",
-    "summary": "A Pydantic union uses a discriminator field other than the configured name.",
-    "config": [
-      "style.discriminator_name",
-      "overrides"
-    ],
-    "before_edit": false,
-    "instruction": "Use the configured Python field name for Pydantic union discriminators",
-    "activation": {
-      "description": "style or a package override sets discriminator_name.",
-      "option": "discriminator_name",
-      "required": true
-    },
-    "integration": "pydantic",
-    "import_roots": [
-      "pydantic"
-    ]
   },
   {
     "target": "smelt.rules.integrations.pydantic.settings_defaults:SettingsFieldDefault",

@@ -13,12 +13,13 @@ use std::sync::LazyLock;
 
 pub const ALL_RULES: &str = "ALL";
 pub const UNCOVERED_SOURCE: &str = "architecture/uncovered-source";
-pub const POLICY_FIELDS: [&str; 23] = [
+pub const POLICY_FIELDS: [&str; 24] = [
     "imports",
     "reexports",
     "module_import_exemptions",
     "module_docstrings",
     "discriminator_name",
+    "discriminator_position",
     "module_logger_name",
     "comments",
     "docstrings",
@@ -1170,6 +1171,7 @@ fn policy_fields() -> Vec<Field> {
             }),
             Value::Null,
         ),
+        optional("discriminator_position", Ty::Lit(&["first", "last"])),
         with_default(
             "module_logger_name",
             checked(opt(Ty::Str), |value| {

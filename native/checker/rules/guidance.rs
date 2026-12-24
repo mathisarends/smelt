@@ -66,7 +66,7 @@ impl<'a> Site<'a> {
 type Guidance = fn(&CatalogRule, &Site<'_>) -> Option<String>;
 
 /// The rules whose instruction depends on the target.
-const VARYING: [(&str, Guidance); 36] = [
+const VARYING: [(&str, Guidance); 38] = [
     ("api/reexport-convention", reexports),
     ("architecture/forbidden-layer-dependency", layer_imports),
     ("architecture/shared-imports-feature", feature_imports),
@@ -99,7 +99,9 @@ const VARYING: [(&str, Guidance); 36] = [
     ("layout/module-name-convention", module_names),
     ("layout/workspace-layout-convention", workspace_layout),
     ("modeling/anonymous-dict-return", dict_returns),
+    ("modeling/discriminator-name-convention", discriminator_name),
     ("modeling/forbidden-class-affix", class_affixes),
+    ("modeling/misplaced-discriminator", discriminator_position),
     ("modeling/missing-dataclass-option", dataclass_options),
     ("modeling/prefer-domain-exception", domain_exceptions),
     ("modeling/prefer-project-base-class", project_bases),
@@ -380,6 +382,21 @@ fn module_logger(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
     let name = site.mode("module_logger_name")?;
     Some(format!(
         "Name the module logger {name}: {name} = logging.getLogger(__name__)"
+    ))
+}
+
+fn discriminator_name(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let name = site.mode("discriminator_name")?;
+    Some(format!(
+        "Name the discriminator field of every union member {name}, such as \
+         {name}: Literal[\"started\"]"
+    ))
+}
+
+fn discriminator_position(_: &CatalogRule, site: &Site<'_>) -> Option<String> {
+    let position = site.mode("discriminator_position")?;
+    Some(format!(
+        "Declare the discriminator of a union member as the {position} of its fields"
     ))
 }
 

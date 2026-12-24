@@ -45,6 +45,11 @@ CODES = {
             f"(see {UPGRADE_GUIDE_URL})",
         ),
         (
+            "pydantic/discriminator-name-convention",
+            '; renamed to "modeling/discriminator-name-convention"; run '
+            f"`smelt config migrate` (see {UPGRADE_GUIDE_URL})",
+        ),
+        (
             "FWK004",
             '; renamed to "fastapi-canon/contract-in-router"; run `smelt config migrate` '
             f"(see {UPGRADE_GUIDE_URL})",

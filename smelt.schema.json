@@ -765,7 +765,7 @@
           ]
         },
         "discriminator_name": {
-          "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+          "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
           "anyOf": [
             {
               "anyOf": [
@@ -777,7 +777,7 @@
                 }
               ],
               "default": null,
-              "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+              "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
               "title": "Discriminator Name"
             },
             {
@@ -800,8 +800,71 @@
                         }
                       ],
                       "default": null,
-                      "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+                      "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
                       "title": "Discriminator Name"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "discriminator_position": {
+          "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "enum": [
+                    "first",
+                    "last"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+              "title": "Discriminator Position"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "first",
+                            "last"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+                      "title": "Discriminator Position"
                     },
                     {
                       "not": {
@@ -2716,7 +2779,7 @@
           ]
         },
         "discriminator_name": {
-          "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+          "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
           "anyOf": [
             {
               "anyOf": [
@@ -2728,7 +2791,7 @@
                 }
               ],
               "default": null,
-              "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+              "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
               "title": "Discriminator Name"
             },
             {
@@ -2751,8 +2814,71 @@
                         }
                       ],
                       "default": null,
-                      "description": "Python field name for Pydantic union discriminators. Setting it enables pydantic/discriminator-name-convention.",
+                      "description": "Python field name that tells the members of a union apart, such as type or kind (modeling/discriminator-name-convention). Setting it enables the rule; a package override sets another name for its package. Must be a Python identifier. Renaming stays manual.",
                       "title": "Discriminator Name"
+                    },
+                    {
+                      "not": {
+                        "type": "null"
+                      }
+                    }
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                }
+              }
+            }
+          ]
+        },
+        "discriminator_position": {
+          "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "enum": [
+                    "first",
+                    "last"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+              "title": "Discriminator Position"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "reason"
+              ],
+              "properties": {
+                "value": {
+                  "allOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "first",
+                            "last"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "Where a member of a discriminated union declares its discriminator among its own fields: first or last (modeling/misplaced-discriminator). Setting it enables the rule; a package override sets the other value for its package. Moving the field stays manual.",
+                      "title": "Discriminator Position"
                     },
                     {
                       "not": {
@@ -6266,6 +6392,26 @@
         "hint"
       ]
     },
+    "Rule.modeling.discriminator-name-convention": {
+      "$ref": "#/$defs/RuleSetting",
+      "properties": {
+        "max": false,
+        "expected_values": false,
+        "max_string_length": false,
+        "reason_pattern": false,
+        "min_modules": false,
+        "repeated_cleanup": false,
+        "polling_loops": false,
+        "exception_loops": false,
+        "min_keys": false
+      },
+      "title": "modeling/discriminator-name-convention",
+      "description": "A union tells its members apart by a field other than the configured name. Run `smelt explain modeling/discriminator-name-convention --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A union tells its members apart by a field other than the configured name.\n\n**Problem**\n```python\n# style: {discriminator_name: type}\n@dataclass(frozen=True, slots=True)\nclass Started:\n    kind: Literal[\"started\"] = \"started\"\n\n@dataclass(frozen=True, slots=True)\nclass Stopped:\n    kind: Literal[\"stopped\"] = \"stopped\"\n\ntype Event = Started | Stopped\nMessage = Annotated[Ping | Pong, Field(discriminator=\"kind\")]\n```\n\n**Preferred**\n```python\n# style: {discriminator_name: type}\n@dataclass(frozen=True, slots=True)\nclass Started:\n    type: Literal[\"started\"] = \"started\"\n\n@dataclass(frozen=True, slots=True)\nclass Stopped:\n    type: Literal[\"stopped\"] = \"stopped\"\n\ntype Event = Started | Stopped\nMessage = Annotated[Ping | Pong, Field(discriminator=\"type\")]\n```\n\nRename the field in every member the finding lists, and the discriminator of a Pydantic Field with it. Update attribute reads, keyword arguments and match patterns. To keep an external key on a Pydantic model, give every member the same alias, such as type: Literal[\"started\"] = Field(alias=\"kind\"), and verify validation, by-alias output and the generated schema. Stored or sent data of a dataclass or TypedDict carries the field name, so migrate it or exclude the protocol with a package override.\n\nRun `smelt explain modeling/discriminator-name-convention --verbose` for the rationale and analysis limits.",
+      "examples": [
+        "error"
+      ]
+    },
     "Rule.modeling.duplicate-class-name": {
       "$ref": "#/$defs/RuleSetting",
       "properties": {
@@ -6364,6 +6510,26 @@
       "markdownDescription": "A numeric duration is named without its unit or written as an inline number.\n\n**Problem**\n```python\n_FRAME_TIMEOUT = 2.0\n\n\nasync def settle(page):\n    async with asyncio.timeout(2.5):\n        await page.settle()\n```\n\n**Preferred**\n```python\n_FRAME_TIMEOUT_SECONDS = 2.0\nSETTLE_TIMEOUT_SECONDS = 2.5\n\n\nasync def settle(page):\n    async with asyncio.timeout(SETTLE_TIMEOUT_SECONDS):\n        await page.settle()\n```\n\nAppend the unit to the name, e.g. _SECONDS or _ms, and convert once where the value enters the code, or type the value as datetime.timedelta. Move an inline duration into a module constant or configuration field whose name states its purpose and unit, and reuse it at every call site that means the same wait. No automatic rewrite is performed. Enable rules: {modeling/implicit-duration-unit: warning}, or select modeling/implicit-duration-unit.\n\nRun `smelt explain modeling/implicit-duration-unit --verbose` for the rationale and analysis limits.",
       "examples": [
         "warning"
+      ]
+    },
+    "Rule.modeling.misplaced-discriminator": {
+      "$ref": "#/$defs/RuleSetting",
+      "properties": {
+        "max": false,
+        "expected_values": false,
+        "max_string_length": false,
+        "reason_pattern": false,
+        "min_modules": false,
+        "repeated_cleanup": false,
+        "polling_loops": false,
+        "exception_loops": false,
+        "min_keys": false
+      },
+      "title": "modeling/misplaced-discriminator",
+      "description": "A member of a discriminated union declares its discriminator at another place among its fields than configured. Run `smelt explain modeling/misplaced-discriminator --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A member of a discriminated union declares its discriminator at another place among its fields than configured.\n\n**Problem**\n```python\n# style: {discriminator_position: first}\n@dataclass(frozen=True, slots=True)\nclass Started:\n    sensor: str\n    kind: Literal[\"started\"] = field(default=\"started\", init=False)\n\n@dataclass(frozen=True, slots=True)\nclass Stopped:\n    reason: str\n    kind: Literal[\"stopped\"] = field(default=\"stopped\", init=False)\n\ntype Event = Started | Stopped\n```\n\n**Preferred**\n```python\n# style: {discriminator_position: first}\n@dataclass(frozen=True, slots=True)\nclass Started:\n    kind: Literal[\"started\"] = field(default=\"started\", init=False)\n    sensor: str\n\n@dataclass(frozen=True, slots=True)\nclass Stopped:\n    kind: Literal[\"stopped\"] = field(default=\"stopped\", init=False)\n    reason: str\n\ntype Event = Started | Stopped\n```\n\nMove the discriminator to the configured end of the class's own fields. In a dataclass, a field with a default can stand before required fields only as field(default=..., init=False) or in a keyword-only class (kw_only=True); a required field can stand after fields with defaults only in a keyword-only class. Field order is also the order of positional arguments, class patterns and serialized output, so check constructor calls, match statements and stored or compared output. Exclude a package with an override.\n\nRun `smelt explain modeling/misplaced-discriminator --verbose` for the rationale and analysis limits.",
+      "examples": [
+        "error"
       ]
     },
     "Rule.modeling.missing-dataclass-option": {
@@ -6624,26 +6790,6 @@
       "markdownDescription": "A StrEnum spells its values against the configured auto/explicit convention.\n\n**Problem**\n```python\n# style: {str_enum_values: explicit}\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = auto()\n    READY = auto()\n```\n\n**Preferred**\n```python\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = \"description\"\n    READY = \"ready\"\n```\n\nUnder explicit, spell each reported auto() member as its lowercased name, the value auto() produces for a StrEnum. Under auto, replace each reported explicit string with auto(), or spell the auto() members of a class with custom values explicitly. check --fix rewrites the reported members and adds or removes the auto import; a class that overrides _generate_next_value_ is left for a manual edit. Enable rules: {modeling/str-enum-value-convention: hint}, select modeling/str-enum-value-convention, or set str_enum_values under style or in a style override. Reasoned inline suppressions are supported.\n\nRun `smelt explain modeling/str-enum-value-convention --verbose` for the rationale and analysis limits.",
       "examples": [
         "hint"
-      ]
-    },
-    "Rule.pydantic.discriminator-name-convention": {
-      "$ref": "#/$defs/RuleSetting",
-      "properties": {
-        "max": false,
-        "expected_values": false,
-        "max_string_length": false,
-        "reason_pattern": false,
-        "min_modules": false,
-        "repeated_cleanup": false,
-        "polling_loops": false,
-        "exception_loops": false,
-        "min_keys": false
-      },
-      "title": "pydantic/discriminator-name-convention",
-      "description": "A Pydantic union uses a discriminator field other than the configured name. Run `smelt explain pydantic/discriminator-name-convention --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A Pydantic union uses a discriminator field other than the configured name.\n\n**Problem**\n```python\n# style: {discriminator_name: type}\nEvent = Annotated[Started | Stopped, Field(discriminator=\"kind\")]\n```\n\n**Preferred**\n```python\n# style: {discriminator_name: type}\nclass Started(BaseModel):\n    type: Literal[\"started\"] = Field(alias=\"kind\")\n\nclass Stopped(BaseModel):\n    type: Literal[\"stopped\"] = Field(alias=\"kind\")\n\nEvent = Annotated[Started | Stopped, Field(discriminator=\"type\")]\n```\n\nUpdate every variant and its discriminator together. To keep an external key, use the same alias on every variant as above. Verify validation, by-alias output and generated schema. Exclude incompatible protocols or configure a package override.\n\nRun `smelt explain pydantic/discriminator-name-convention --verbose` for the rationale and analysis limits.",
-      "examples": [
-        "error"
       ]
     },
     "Rule.pydantic.forbidden-settings-default": {
@@ -7986,6 +8132,9 @@
         "modeling/dataclass-field-mutation": {
           "$ref": "#/$defs/Rule.modeling.dataclass-field-mutation"
         },
+        "modeling/discriminator-name-convention": {
+          "$ref": "#/$defs/Rule.modeling.discriminator-name-convention"
+        },
         "modeling/duplicate-class-name": {
           "$ref": "#/$defs/Rule.modeling.duplicate-class-name"
         },
@@ -8000,6 +8149,9 @@
         },
         "modeling/implicit-duration-unit": {
           "$ref": "#/$defs/Rule.modeling.implicit-duration-unit"
+        },
+        "modeling/misplaced-discriminator": {
+          "$ref": "#/$defs/Rule.modeling.misplaced-discriminator"
         },
         "modeling/missing-dataclass-option": {
           "$ref": "#/$defs/Rule.modeling.missing-dataclass-option"
@@ -8039,9 +8191,6 @@
         },
         "modeling/str-enum-value-convention": {
           "$ref": "#/$defs/Rule.modeling.str-enum-value-convention"
-        },
-        "pydantic/discriminator-name-convention": {
-          "$ref": "#/$defs/Rule.pydantic.discriminator-name-convention"
         },
         "pydantic/forbidden-settings-default": {
           "$ref": "#/$defs/Rule.pydantic.forbidden-settings-default"
@@ -8234,7 +8383,7 @@
         "modeling": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "modeling: every rule in the modeling family",
-          "description": "modeling: every rule in the modeling family. Members: modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "modeling: every rule in the modeling family. Members: modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8290,7 +8439,7 @@
         "pydantic": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "pydantic: every rule in the pydantic family",
-          "description": "pydantic: every rule in the pydantic family. Members: pydantic/discriminator-name-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "pydantic: every rule in the pydantic family. Members: pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8330,7 +8479,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every rule in the catalog",
-          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, docs/excess-document-words, docs/excess-instruction-words, docs/excess-paragraph-words, docs/missing-document-budget, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/discriminator-name-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/uncovered-source, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, docs/excess-document-words, docs/excess-instruction-words, docs/excess-paragraph-words, docs/missing-document-budget, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/file-name-convention, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, layout/workspace-layout-convention, meta/missing-rule-policy, meta/missing-suppression-reason, meta/missing-tool-suppression-reason, meta/resolved-debt, meta/uncovered-package-facade, meta/unused-allowance, meta/unused-suppression, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, tests/bundled-exception-cases, tests/duplicate-test-double, tests/echoed-expectation, tests/elapsed-time-assertion, tests/excess-patches, tests/fixture-shadowing, tests/forbidden-mock, tests/forbidden-test-import, tests/independent-case-loop, tests/inline-cleanup, tests/misplaced-test, tests/missing-await-assertion, tests/missing-case-id, tests/missing-mock-spec, tests/missing-outcome-check, tests/missing-skip-reason, tests/nondeterministic-data, tests/opaque-assertion, tests/parameter-dependent-branch, tests/private-access, tests/real-time-wait, tests/redundant-parametrization, tests/string-patch-target, tests/stubbed-subject, tests/unbounded-wait, tests/vacuous-assertion, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8589,6 +8738,9 @@
         "modeling/dataclass-field-mutation": {
           "$ref": "#/$defs/Rule.modeling.dataclass-field-mutation"
         },
+        "modeling/discriminator-name-convention": {
+          "$ref": "#/$defs/Rule.modeling.discriminator-name-convention"
+        },
         "modeling/duplicate-class-name": {
           "$ref": "#/$defs/Rule.modeling.duplicate-class-name"
         },
@@ -8603,6 +8755,9 @@
         },
         "modeling/implicit-duration-unit": {
           "$ref": "#/$defs/Rule.modeling.implicit-duration-unit"
+        },
+        "modeling/misplaced-discriminator": {
+          "$ref": "#/$defs/Rule.modeling.misplaced-discriminator"
         },
         "modeling/missing-dataclass-option": {
           "$ref": "#/$defs/Rule.modeling.missing-dataclass-option"
@@ -8642,9 +8797,6 @@
         },
         "modeling/str-enum-value-convention": {
           "$ref": "#/$defs/Rule.modeling.str-enum-value-convention"
-        },
-        "pydantic/discriminator-name-convention": {
-          "$ref": "#/$defs/Rule.pydantic.discriminator-name-convention"
         },
         "pydantic/forbidden-settings-default": {
           "$ref": "#/$defs/Rule.pydantic.forbidden-settings-default"
@@ -8759,7 +8911,7 @@
         "modeling": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "modeling: the source rules in the modeling family",
-          "description": "modeling: the source rules in the modeling family. Members: modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "modeling: the source rules in the modeling family. Members: modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8815,7 +8967,7 @@
         "pydantic": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "pydantic: the source rules in the pydantic family",
-          "description": "pydantic: the source rules in the pydantic family. Members: pydantic/discriminator-name-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention. Disable or cap active rules; individual entries take precedence.",
+          "description": "pydantic: the source rules in the pydantic family. Members: pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
@@ -8839,7 +8991,7 @@
         "ALL": {
           "$ref": "#/$defs/BroadRuleSetting",
           "title": "ALL: every source rule in the catalog",
-          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/discriminator-name-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
+          "description": "ALL: every source rule in the catalog. Members: api/deep-reexport, api/excess-package-import-paths, api/forbidden-module-import, api/forbidden-symbol-import, api/foreign-reexport, api/misplaced-dunder-all, api/missing-facade-export, api/missing-required-module, api/prefer-facade-import, api/reexport-convention, api/reexport-only-module, architecture/composition-root-leak, architecture/cross-feature-import, architecture/eager-optional-import, architecture/forbidden-importer, architecture/forbidden-layer-dependency, architecture/import-cycle, architecture/member-boundary, architecture/shared-imports-feature, architecture/unclassified-module, architecture/undeclared-member-dependency, architecture/unknown-layer, complexity/duplicate-function, complexity/duplicate-parameter-group, complexity/excess-attribute-depth, complexity/excess-boolean-nesting, complexity/excess-boolean-terms, complexity/excess-comprehension-steps, complexity/excess-constructor-decisions, complexity/excess-constructor-parameters, complexity/excess-module-imports, complexity/excess-positional-parameters, complexity/excess-private-definitions, complexity/forbidden-generator-unpacking, complexity/forbidden-nested-conditional, complexity/inline-call-argument, complexity/inline-constructor-receiver, complexity/repeated-numeric-factor, complexity/unused-definition, dishka/redundant-provider, fastapi-canon/contract-in-router, fastapi-canon/prefer-empty-response, fastapi-canon/redundant-channel-name, fastapi-canon/redundant-server-name, fastapi/missing-route-contract, fastapi/redundant-router-name, idioms/bundled-instance-assignment, idioms/conditional-dict-unpacking, idioms/duplicate-narrowing-assert, idioms/fallback-on-falsy-value, idioms/forbidden-broad-suppress, idioms/inline-dict-lookup, idioms/loop-invariant-collection, idioms/prefer-callable-instance, idioms/prefer-explicit-else, idioms/prefer-match-type-dispatch, idioms/redundant-getattr, idioms/redundant-name-alias, layout/callee-before-caller, layout/definition-order, layout/duplicate-module-prefix, layout/excess-module-name-parts, layout/forbidden-comment, layout/forbidden-docstring, layout/import-style-convention, layout/misplaced-module-logger, layout/misplaced-private-constant, layout/misplaced-static-helper, layout/module-docstring-convention, layout/module-logger-name-convention, layout/module-name-convention, layout/redundant-comment, layout/redundant-module-name, meta/missing-tool-suppression-reason, modeling/anonymous-dict-return, modeling/anonymous-tuple-record, modeling/dataclass-field-mutation, modeling/discriminator-name-convention, modeling/duplicate-class-name, modeling/duplicate-str-enum, modeling/excess-literal-key-lookups, modeling/forbidden-class-affix, modeling/implicit-duration-unit, modeling/misplaced-discriminator, modeling/missing-dataclass-option, modeling/mutable-field-in-frozen-dataclass, modeling/mutually-exclusive-boolean-parameters, modeling/parallel-mapping-fields, modeling/parallel-record-fields, modeling/prefer-domain-exception, modeling/prefer-error-name, modeling/prefer-project-base-class, modeling/prefer-str-enum-alias, modeling/prefer-str-enum-discriminator, modeling/prefer-str-enum-dispatch, modeling/redundant-str-enum-value, modeling/str-enum-value-convention, pydantic/forbidden-settings-default, pydantic/mutable-field-in-frozen-model, pydantic/prefer-copy-replace, pydantic/prefer-model, pydantic/prefer-secret-type, pydantic/prefer-settings, pydantic/type-adapter-naming-convention, typing/deprecated-async-contextmanager-return, typing/duplicate-annotated-type, typing/duplicate-literal-type, typing/forbidden-future-annotations, typing/implicit-keyword-contract, typing/literal-duplicates-enum, typing/prefer-inline-type-parameters, typing/prefer-named-mapping-key, typing/prefer-narrow-string-parameter, typing/prefer-self-return, typing/prefer-type-statement, typing/prefer-unquoted-annotations, typing/redundant-future-annotations, typing/redundant-optional-collection, typing/untyped-dict-field, typing/untyped-dict-return, visibility/foreign-private-access, visibility/prefer-private-symbol, visibility/redundant-private-delegate. Disable or cap active rules; individual entries take precedence.",
           "examples": [
             "off"
           ]
