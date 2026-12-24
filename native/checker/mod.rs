@@ -1058,6 +1058,7 @@ fn check_files(
                         member_usage: OnceLock::new(),
                         test_modules: OnceLock::new(),
                         definitions: OnceLock::new(),
+                        discriminated_unions: OnceLock::new(),
                     };
                     structure::findings(structure_rules, &context, severity)
                 };

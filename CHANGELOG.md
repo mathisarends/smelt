@@ -349,6 +349,13 @@ extends: [team.base.yml]
   `style.discriminator_name` can get new findings, one per union, at the alias.
   An alias that repeats the members of a union with a `Field(discriminator=...)`
   is not reported a second time.
+- New opt-in rule [modeling/misplaced-discriminator](docs/rules/modeling/misplaced-discriminator.md):
+  `style.discriminator_position: first` or `last` fixes where a member of a
+  discriminated union declares its discriminator among the fields of its own
+  class body. The option has no default and a package override can set the
+  other value. The rule reads the same unions as
+  `modeling/discriminator-name-convention`. In a dataclass the finding says
+  when the move needs `field(default=..., init=False)` or a keyword-only class.
 - **Compatibility:** In version 4 workspaces, member layers inherit the root
   `architecture.default_third_party`, including a default from a base policy.
   Layer settings take precedence over member settings, then the root. Give a

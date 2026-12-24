@@ -1,15 +1,13 @@
 //! modeling/discriminator-name-convention: a project-selected Python field name for the
 //! discriminator of a union, independent of serialized aliases.
 use super::{StructureContext, StructureFinding, last_segment};
-use crate::checker::analysis::discriminated_unions::{
-    DiscriminatedUnion, discriminated_unions, own_field,
-};
+use crate::checker::analysis::discriminated_unions::{DiscriminatedUnion, own_field};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
-    let unions = discriminated_unions(context.definitions(), context.sources);
+    let unions = context.discriminated_unions();
     let reported: Vec<Reported<'_>> = unions
         .iter()
         .filter_map(|union| {

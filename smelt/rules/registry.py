@@ -190,6 +190,7 @@ _IMPLEMENTATIONS = (
     "smelt.rules.annotated:DuplicateAnnotatedType",
     "smelt.rules.structure.duplicate_enums:DuplicateStrEnum",
     "smelt.rules.structure.discriminator_names:DiscriminatorNameConvention",
+    "smelt.rules.structure.discriminator_positions:MisplacedDiscriminator",
     "smelt.rules.exclusive_flags:MutuallyExclusiveBooleanParameters",
     "smelt.rules.integrations.pydantic.adapter_names:TypeAdapterNamingConvention",
     "smelt.rules.integrations.pydantic.models:PreferPydanticModel",

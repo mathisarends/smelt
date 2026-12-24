@@ -174,6 +174,32 @@ def test_package_override_changes_the_instruction_for_its_modules(
     )
 
 
+def test_discriminator_guides_name_the_values_of_the_package(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nstyle: {discriminator_name: type, discriminator_position: first}\noverrides:\n  domain:\n    match: app.domain\n    style: {discriminator_name: kind, discriminator_position: last}\n",
+            **SOURCES,
+        },
+    )
+
+    domain = _instructions(guide(root, "app/domain/order.py"))
+    other = _instructions(guide(root, "app/application/planned.py"))
+
+    assert domain["modeling/discriminator-name-convention"] == (
+        'Name the discriminator field of every union member kind, such as kind: Literal["started"]'
+    )
+    assert domain["modeling/misplaced-discriminator"] == (
+        "Declare the discriminator of a union member as the last of its fields"
+    )
+    assert other["modeling/discriminator-name-convention"] == (
+        'Name the discriminator field of every union member type, such as type: Literal["started"]'
+    )
+    assert other["modeling/misplaced-discriminator"] == (
+        "Declare the discriminator of a union member as the first of its fields"
+    )
+
+
 @pytest.mark.parametrize(
     ("ordering", "before_public"),
     [

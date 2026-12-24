@@ -5,6 +5,7 @@ mod coverage;
 mod declared_public;
 mod deep_reexports;
 mod discriminator_names;
+mod discriminator_positions;
 mod docstrings;
 mod documents;
 mod duplicate_enums;
@@ -47,6 +48,7 @@ use super::self_returns;
 use crate::checker::analysis::architecture::ArchitectureModel;
 use crate::checker::analysis::coverage::Coverage;
 use crate::checker::analysis::definitions::Definitions;
+use crate::checker::analysis::discriminated_unions::{DiscriminatedUnion, discriminated_unions};
 use crate::checker::analysis::members::MemberUsageIndex;
 use crate::checker::analysis::namespace::project_namespaces;
 use crate::checker::analysis::python_target::PythonTargets;
@@ -68,7 +70,7 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 50] = [
+pub const STRUCTURE_RULES: [&str; 51] = [
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -80,6 +82,7 @@ pub const STRUCTURE_RULES: [&str; 50] = [
     "complexity/excess-attribute-depth",
     "modeling/duplicate-str-enum",
     "modeling/discriminator-name-convention",
+    "modeling/misplaced-discriminator",
     "complexity/duplicate-function",
     "complexity/duplicate-parameter-group",
     "complexity/unused-definition",
@@ -180,6 +183,7 @@ pub struct StructureContext<'a> {
     pub member_usage: OnceLock<MemberUsageIndex<'a>>,
     pub test_modules: OnceLock<Vec<TestModule<'a>>>,
     pub definitions: OnceLock<Definitions<'a>>,
+    pub discriminated_unions: OnceLock<Vec<DiscriminatedUnion<'a>>>,
 }
 
 /// The rules that read each lazily built fact, which `prepare` builds first.
@@ -189,8 +193,9 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 10] = [
+const DEFINITION_RULES: [&str; 11] = [
     "modeling/discriminator-name-convention",
+    "modeling/misplaced-discriminator",
     "modeling/duplicate-str-enum",
     "modeling/excess-literal-key-lookups",
     "modeling/parallel-mapping-fields",
@@ -200,6 +205,11 @@ const DEFINITION_RULES: [&str; 10] = [
     "typing/prefer-self-return",
     "typing/untyped-dict-field",
     "typing/untyped-dict-return",
+];
+
+const UNION_RULES: [&str; 2] = [
+    "modeling/discriminator-name-convention",
+    "modeling/misplaced-discriminator",
 ];
 
 impl<'a> StructureContext<'a> {
@@ -214,6 +224,9 @@ impl<'a> StructureContext<'a> {
                 )
             },
         );
+        if reads_fact(rules, &UNION_RULES) {
+            self.discriminated_unions();
+        }
     }
 
     /// Built once, for the first rule that asks.
@@ -228,6 +241,13 @@ impl<'a> StructureContext<'a> {
     /// What the project's top-level names are defined as.
     pub(super) fn definitions(&self) -> &Definitions<'a> {
         shared_fact(&self.definitions, || Definitions::new(self.sources))
+    }
+
+    /// The unions whose members one field tells apart.
+    pub(super) fn discriminated_unions(&self) -> &[DiscriminatedUnion<'a>] {
+        shared_fact(&self.discriminated_unions, || {
+            discriminated_unions(self.definitions(), self.sources)
+        })
     }
 
     /// The analyzed tests outside `tests.quality_exclude`.
@@ -306,6 +326,7 @@ fn rule_findings<'r>(
             "complexity/excess-attribute-depth" => navigation::check(context),
             "modeling/duplicate-str-enum" => duplicate_enums::check(context),
             "modeling/discriminator-name-convention" => discriminator_names::check(context),
+            "modeling/misplaced-discriminator" => discriminator_positions::check(context),
             "complexity/duplicate-function" => duplicate_functions::check(context),
             "complexity/duplicate-parameter-group" => parameter_groups::check(context),
             "docs/excess-document-words" => documents::check(context),

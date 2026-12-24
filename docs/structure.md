@@ -52,6 +52,8 @@ Setting an option enables its rule:
 | `navigation` | complexity/excess-attribute-depth | none |
 | `str_enum_values` | modeling/str-enum-value-convention | `explicit` |
 | `dataclass_options` | modeling/missing-dataclass-option | none |
+| `discriminator_name` | [modeling/discriminator-name-convention](rules/modeling/discriminator-name-convention.md) | none |
+| `discriminator_position` | [modeling/misplaced-discriminator](rules/modeling/misplaced-discriminator.md) | none |
 | `bases` | modeling/prefer-project-base-class | none |
 | `third_party_reexports` | api/prefer-facade-import | none |
 | `errors` | modeling/prefer-domain-exception | none |
@@ -774,6 +776,49 @@ Subjects annotated with a `Literal` or an enum already name their values. When
 both rules are enabled, a parameter that `typing/prefer-narrow-string-parameter`
 reports gets only that advice. Projects whose declared minimum is older than
 Python 3.11 have no `StrEnum` and are skipped.
+
+## Discriminated unions
+
+`discriminator_name` and `discriminator_position` fix how the members of a
+discriminated union declare the field that tells them apart. Neither option has
+a default, and each enables its own rule:
+
+```yaml
+style:
+  discriminator_name: type
+  discriminator_position: first
+overrides:
+  legacy:
+    match: app.legacy
+    style: {discriminator_position: last}
+```
+
+Smelt finds a discriminated union in two ways: a literal Pydantic
+`Field(discriminator="...")` on a union written in place, and a top-level alias
+such as `type Event = Started | Stopped` whose members are project classes that
+each declare the same field with a different single `Literal` value. A union
+written only in a parameter, return or field annotation is not read.
+
+[modeling/discriminator-name-convention](rules/modeling/discriminator-name-convention.md)
+reports a union once when that field has another name than `discriminator_name`.
+
+[modeling/misplaced-discriminator](rules/modeling/misplaced-discriminator.md)
+reports each member class whose discriminator is not the `first` or the `last`
+of the fields the class declares in its own body:
+
+```python
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Started:
+    sensor: str
+    type: Literal["started"] = "started"
+```
+
+With `discriminator_position: first`, `type` moves above `sensor`. Inherited
+fields do not count, and a class with one field is never reported. Field order
+is also the order of positional arguments, class patterns and serialized output.
+In a dataclass that is not keyword-only, a field with a default cannot stand
+before a required field unless it is declared with
+`field(default=..., init=False)`; the finding says so when the move needs it.
 
 ## Type dispatch with match/case
 
