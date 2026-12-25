@@ -13,6 +13,13 @@ their order and discards a warm-up run. The check suite takes seven samples per
 revision. The hook suite takes five fresh edits per scenario, including a
 separate strict check after each test edit.
 
+Both strict self-checks run on the candidate's source for every revision, each
+under its own `smelt.yml` and base, because a revision knows only its own
+rules. Growth of this repository then slows all of them alike, while a rule
+added to the policy still counts against the candidate. If a revision's policy
+rejects that source, for example because a layer has moved, the revision checks
+its own checkout. The hook chains always run in each revision's own checkout.
+
 ## What fails
 
 Each candidate median must stay within its budget. It must also pass both
@@ -67,7 +74,8 @@ Completed `main` measurements, including regressions, go to the
 [`latency-history` branch](https://github.com/mathisarends/smelt/tree/latency-history)
 in monthly JSON Lines files. Each line contains the UTC timestamp, commit,
 base, release tag and SHA, Actions run and attempt, and individual samples
-in seconds. Only the separate history job on pushes to `main` can write them.
+in seconds. Self-check samples recorded before 2026-12-25 come from each
+revision's own checkout. Only the separate history job on pushes to `main` can write them.
 For example, read the full-check medians without switching branches.
 
 ```bash
