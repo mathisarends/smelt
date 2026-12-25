@@ -12,6 +12,7 @@ from .policy_document import (
     OriginalPolicy,
     child_mapping,
     load_policy,
+    move_entry,
     write_migration,
 )
 
@@ -65,6 +66,27 @@ class MigrateLayerModules:
         return write_migration(
             yaml, root, original, notes=notes if root != original.tree else []
         )
+
+
+def migrate_architecture(root: CommentedMap, path_key: str) -> None:
+    arch = root.get("architecture")
+    if not isinstance(arch, CommentedMap):
+        return
+    layers = arch.get("layers")
+    if isinstance(layers, dict):
+        for spec in layers.values():
+            if isinstance(spec, CommentedMap):
+                move_entry(spec, "path", spec, new=path_key)
+    if "optional_import_entries" not in arch and "optional_imports" not in arch:
+        return
+    extras = child_mapping(arch, "optional_imports")
+    for policy in extras.values():
+        if isinstance(policy, CommentedMap):
+            move_entry(policy, "entries", policy, new="add_entries")
+    optional = CommentedMap()
+    move_entry(arch, "optional_import_entries", optional, new="default_entries")
+    optional["extras"] = extras
+    arch["optional_imports"] = optional
 
 
 def _detach_merged_modules(

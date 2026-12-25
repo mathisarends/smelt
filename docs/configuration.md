@@ -331,6 +331,20 @@ style:
 `smelt check --select` reports that it was not evaluated, and `smelt context`
 gives no instruction for it.
 
+### Previewing binding rules
+
+Run `smelt config migrate --review-v5` on a version 3 or 4 project before
+switching to binding rules. Review the proposed changes to local bases, the
+project and workspace members. The command writes nothing. It groups current
+hint and warning findings by rule and path after applying overrides, ignores
+and recorded debt. It also lists configuration diagnostics. Exit 1 means new
+failures under the default check. Exit 0
+means none today. Exit 2 means the policy needs manual attention.
+
+For example, `complexity/excess-positional-parameters: {severity: hint, max: 3}`
+becomes `{state: on, max: 3}`. Fix the listed signatures or explicitly disable
+the rule if the limit does not belong in your project.
+
 ### Reviewing the v3 rule catalog
 
 Run `smelt config migrate --review-v3` on a valid v2 project to inspect the

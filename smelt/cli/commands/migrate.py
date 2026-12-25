@@ -3,20 +3,19 @@ from __future__ import annotations
 import difflib
 from typing import TYPE_CHECKING
 
-from smelt.analysis.context import AnalysisContext
 from smelt.cli.file_replacement import replace_file
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError
-from smelt.config import ConfigError, ConfigIssue, discover_config, load_config
+from smelt.config import ConfigError, ConfigIssue, discover_config
 from smelt.config.locations import config_files, raw_config
+from smelt.engine.binding_migration import review_bindings
 from smelt.engine.config_migration import (
     load_for_review,
     migrated_config,
     renamed_config,
+    validate_migration,
 )
-from smelt.engine.migrated_files import preview, shown_path
+from smelt.engine.migrated_files import shown_path
 from smelt.engine.rules.migration import review_rules
-from smelt.engine.rules.settings import RuleSettings
-from smelt.rules.registry import build_rule_set
 
 if TYPE_CHECKING:
     import argparse
@@ -38,6 +37,8 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
         )
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
+    if args.review_v5:
+        return _review_v5(root_path, console)
     if version in _SUPPORTED_VERSIONS:
         files = renamed_config(path)
     elif args.review_v3:
@@ -56,6 +57,16 @@ def _require_decided(path: Path) -> None:
         raise ConfigError(issues)
 
 
+def _review_v5(path: Path, console: Console) -> int:
+    files, findings = review_bindings(path)
+    console.print("Binding rules preview (read-only).")
+    _show_changes(path, files, console=console)
+    for (rule, level, target), count in sorted(findings.items()):
+        console.print(f"  {count} {level}  {rule}  {target}")
+    console.print(f"{findings.total()} findings would start failing the default check.")
+    return EXIT_VIOLATIONS if findings else EXIT_OK
+
+
 def _finish(
     path: Path,
     files: Mapping[Path, MigratedFile],
@@ -63,6 +74,23 @@ def _finish(
     console: Console,
     write: bool,
 ) -> int:
+    _show_changes(path, files, console=console)
+    validate_migration(path, files)
+    changed = [file for file in files.values() if file.changed]
+    if not changed:
+        console.print("Configuration already uses the current keys and selectors.")
+    elif write:
+        for file in changed:
+            replace_file(file.path, file.original, file.content)
+    return EXIT_OK
+
+
+def _show_changes(
+    path: Path,
+    files: Mapping[Path, MigratedFile],
+    *,
+    console: Console,
+) -> None:
     base = config_files(path).project[-1].parent
     for file in files.values():
         label = shown_path(file.path, base)
@@ -80,17 +108,6 @@ def _finish(
                 ),
                 end="",
             )
-    store = preview(files)
-    loaded = load_config(path, store=store)
-    policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
-    policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
-    changed = [file for file in files.values() if file.changed]
-    if not changed:
-        console.print("Configuration already uses the current keys and selectors.")
-    elif write:
-        for file in changed:
-            replace_file(file.path, file.original, file.content)
-    return EXIT_OK
 
 
 def _review_v3(path: Path, console: Console) -> int:

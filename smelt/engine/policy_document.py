@@ -14,6 +14,8 @@ from smelt.config.errors import ConfigError, ConfigIssue
 from .merge_keys import restore_merge_keys
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from .merge_keys import MergeKey
 
 
@@ -67,6 +69,20 @@ def write_migration(
                 "to the same policy."
             )
     return Migration(output, tuple(notes))
+
+
+def rule_maps(root: CommentedMap) -> Iterator[tuple[str, CommentedMap]]:
+    if isinstance(rules := root.get("rules"), CommentedMap):
+        yield "rules", rules
+    overrides = root.get("overrides")
+    if isinstance(overrides, list):
+        overrides = dict(enumerate(overrides))
+    if isinstance(overrides, dict):
+        for name, entry in overrides.items():
+            if isinstance(entry, CommentedMap) and isinstance(
+                rules := entry.get("rules"), CommentedMap
+            ):
+                yield f"overrides.{name}.rules", rules
 
 
 def append_entry(mapping: CommentedMap, key: str, value: object) -> None:

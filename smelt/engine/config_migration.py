@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from smelt.analysis.context import AnalysisContext
 from smelt.config import ConfigError, load_config
 from smelt.config.locations import config_files, raw_config
 from smelt.rules.registry import build_rule_set
@@ -19,6 +20,7 @@ from .rules.renaming import rename_rules
 from .rules.settings import RuleSettings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from smelt.config import LoadedConfig
@@ -64,6 +66,13 @@ def renamed_config(path: Path) -> dict[Path, MigratedFile]:
             file.apply(renamed)
             file.update_schema()
     return files
+
+
+def validate_migration(path: Path, files: Mapping[Path, MigratedFile]) -> None:
+    store = preview(files)
+    loaded = load_config(path, store=store)
+    policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
+    policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
 
 
 def _migrated_files(path: Path, *, review: bool = False) -> dict[Path, MigratedFile]:
