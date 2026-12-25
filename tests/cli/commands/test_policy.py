@@ -106,6 +106,31 @@ def test_show_lists_sources_and_only_project_settings(
     assert "example" not in out
 
 
+def test_sync_and_show_explain_ruff_replacement_but_check_only_compares_copies(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "ruff.toml").write_text(
+        """\
+extend = "ruff.base.toml"
+# The select = setting below replaces the shared list.
+[lint]
+select = ["F", "FBT", "ANN", "T20"]
+extend-select = ["ANN", "PT"]
+""",
+        encoding="utf-8",
+    )
+
+    for action in ("sync", "show"):
+        code, out, err = run_cli(capsys, "policy", action)
+        assert code == 0, (out, err)
+        assert "ruff.toml:4" in out
+        assert 'extend-select = ["ANN", "PT", "T20"]' in out
+
+    code, out, err = run_cli(capsys, "policy", "check")
+    assert code == 0, (out, err)
+    assert "extend-select" not in out
+
+
 def test_show_marks_settings_that_only_repeat_the_base(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -108,6 +108,9 @@ Install Ruff alongside Smelt with `uv add --dev "smelt-cli[policy]"`.
 that fails on warnings. It runs from the project root and never requests
 fixes, even if Ruff normally applies them. With managed copies it also
 checks their contents and that the root configurations extend both files.
+If Ruff's `select` drops shared selectors, verification fails and suggests
+the [local additions to keep](../policies/README.md#ruff-settings).
+Replacing `per-file-ignores` produces a hint.
 Projects without copies skip that step. Exit code 1 means a finding, a
 formatting change or policy drift. Exit code 2 means a configuration or
 tool error. Use `smelt check` for scoped checks and structured reports.

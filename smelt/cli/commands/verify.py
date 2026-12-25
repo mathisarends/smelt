@@ -13,6 +13,7 @@ from smelt.cli.policy_files import (
     policy_copies,
     policy_drift,
     project_config,
+    ruff_settings,
 )
 from smelt.cli.support import (
     EXIT_ERROR,
@@ -29,7 +30,7 @@ from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.check_run import run_check
 
-from .policy import report_drift
+from .policy import report_drift, report_ruff_overrides
 
 if TYPE_CHECKING:
     import argparse
@@ -49,11 +50,11 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         _ruff(config.parent, console, github=github)
         raise
     try:
-        policy = _policy(loaded.path, loaded.inputs, console)
+        policy = _policy(loaded.path, loaded.inputs, console, github=github)
     except (CliError, OSError, UnicodeError) as exc:
         _result(console, "Policy", EXIT_ERROR, detail=str(exc))
         policy = EXIT_ERROR
-    ruff = _ruff(loaded.root, console, github=github)
+    ruff = _ruff(loaded.root, console, github=github, policy_failed=policy != EXIT_OK)
     report = run_check(loaded, CheckOptions(fail_on=Severity.WARNING)).report
     smelt = EXIT_VIOLATIONS if report.failed else EXIT_OK
     unit = "module" if report.modules == 1 else "modules"
@@ -69,23 +70,32 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     return status
 
 
-def _policy(config: Path, inputs: tuple[Path, ...], console: Console) -> int:
+def _policy(
+    config: Path, inputs: tuple[Path, ...], console: Console, *, github: bool
+) -> int:
     if not any(copy.managed for copy in policy_copies(config.parent)):
         console.print("  - Policy       no managed copies")
         return EXIT_OK
     if drift := policy_drift(config):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="out of date")
         return report_drift(drift, console)
-    if issues := detached_copies(config, inputs):
+    ruff = ruff_settings(config.parent)
+    if issues := detached_copies(config, inputs, ruff):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="inactive copies")
         for issue in issues:
             console.print(f"    {issue}")
         return EXIT_VIOLATIONS
-    _result(console, "Policy", EXIT_OK, detail="up to date")
-    return EXIT_OK
+    failed = any(issue.severity == Severity.ERROR for issue in ruff.overrides)
+    status = EXIT_VIOLATIONS if failed else EXIT_OK
+    detail = "Ruff rules overridden" if failed else "up to date"
+    _result(console, "Policy", status, detail=detail)
+    report_ruff_overrides(ruff.overrides, console, github=github)
+    return status
 
 
-def _ruff(root: Path, console: Console, *, github: bool) -> int:
+def _ruff(
+    root: Path, console: Console, *, github: bool, policy_failed: bool = False
+) -> int:
     executable = _ruff_executable()
     if executable is None:
         console.error(
@@ -116,6 +126,8 @@ def _ruff(root: Path, console: Console, *, github: bool) -> int:
             code = EXIT_ERROR
         status = max(status, code)
         detail = "0 violations" if label == "Ruff" else "up to date"
+        if policy_failed and label == "Ruff":
+            detail += " with current settings"
         if code:
             detail = "failed"
         _result(console, label, code, detail=detail)

@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import re
 import tempfile
-import tomllib
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from smelt import __version__
 from smelt.config import CONFIG_FILENAME, discover_config
@@ -17,10 +15,8 @@ from smelt.config.workspace import member_config_files
 from smelt.engine.migrated_files import MigratedFile, shown_path
 
 from .file_replacement import replace_file
+from .ruff_policy import RuffSettings
 from .support import CliError
-
-if TYPE_CHECKING:
-    from smelt.config.documents import TomlTable
 
 _HEADER = re.compile(r"^# Smelt Policy (\S+)\. `smelt policy sync` writes this file\.")
 
@@ -84,13 +80,6 @@ class SchemaLine:
         replace_file(file.path, file.original, file.content)
 
 
-@dataclass(frozen=True, slots=True)
-class RuffSettings:
-    path: Path
-    settings: TomlTable
-    bases: tuple[Path, ...]
-
-
 def policy_drift(config: Path) -> tuple[PolicyCopy | SchemaLine, ...]:
     copies = policy_copies(config.parent)
     outdated = (copy for copy in copies if not copy.current)
@@ -133,12 +122,13 @@ def project_config(cwd: Path, custom: str | None) -> Path:
     return found
 
 
-def detached_copies(config: Path, inputs: tuple[Path, ...]) -> list[str]:
+def detached_copies(
+    config: Path, inputs: tuple[Path, ...], ruff: RuffSettings
+) -> list[str]:
     root = config.parent
     issues = []
     if root / "smelt.base.yml" not in inputs:
         issues.append(f"Set extends: [smelt.base.yml] in {config.name}.")
-    ruff = ruff_settings(root)
     if root / "ruff.base.toml" not in ruff.bases:
         target = ruff.path.name
         if target == "pyproject.toml":
@@ -153,19 +143,7 @@ def ruff_settings(root: Path) -> RuffSettings:
         if (root / name).is_file():
             path = root / name
             break
-    settings = _ruff_table(path) if path.is_file() else {}
-    bases = []
-    current = path
-    extended = settings.get("extend")
-    while isinstance(extended, str):
-        current = (current.parent / extended).resolve()
-        if current == path or current in bases:
-            raise CliError(f"Ruff configuration cycle at {current}")
-        bases.append(current)
-        if not current.is_file():
-            break
-        extended = _ruff_table(current).get("extend")
-    return RuffSettings(path, settings, tuple(bases))
+    return RuffSettings.read(path)
 
 
 def _copy(path: Path, source: str, overrides: str) -> PolicyCopy:
@@ -180,17 +158,3 @@ def _copy(path: Path, source: str, overrides: str) -> PolicyCopy:
     )
     existing = path.read_text(encoding="utf-8") if path.is_file() else None
     return PolicyCopy(path, expected, existing)
-
-
-def _ruff_table(path: Path) -> TomlTable:
-    try:
-        data: TomlTable = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as exc:
-        raise CliError(f"cannot read {path.name}: {exc}") from exc
-    if path.name == "pyproject.toml":
-        tool = data.get("tool")
-        ruff = tool.get("ruff", {}) if isinstance(tool, dict) else {}
-        if not isinstance(ruff, dict):
-            raise CliError(f"expected a [tool.ruff] table in {path.name}")
-        return ruff
-    return data

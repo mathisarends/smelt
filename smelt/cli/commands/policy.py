@@ -16,6 +16,7 @@ from smelt.cli.policy_files import (
 from smelt.cli.support import EXIT_OK, EXIT_VIOLATIONS, CliError, Console
 from smelt.config.composition import compose_config
 from smelt.config.source import SourceStore
+from smelt.diagnostics.render.machine import github_annotation
 from smelt.engine.migrated_files import shown_path
 from smelt.engine.redundant_settings import redundant_settings
 
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
     from pathlib import Path
 
+    from smelt.diagnostics.violation import Violation
     from smelt.engine.redundant_settings import Location
 
 _HIDDEN = frozenset({"version", "extends", "extend"})
@@ -45,8 +47,20 @@ def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if schemas or not all(copy.current for copy in copies):
         console.print("Run `smelt policy sync` to refresh these files.")
     _show_smelt(config, console)
-    _show_ruff(config.parent, console)
+    _show_ruff(config.parent, console, managed=copies[1].current)
     return EXIT_OK
+
+
+def report_ruff_overrides(
+    issues: Sequence[Violation], console: Console, *, github: bool = False
+) -> None:
+    for issue in issues:
+        if github:
+            console.print(github_annotation(issue))
+            continue
+        location = f"{issue.path}:{issue.line}" if issue.line else issue.path
+        console.print(f"  {location}  {issue.message}")
+        console.print(f"    {issue.hint}")
 
 
 def report_drift(drift: Sequence[PolicyCopy | SchemaLine], console: Console) -> int:
@@ -85,6 +99,12 @@ def _sync(config: Path, console: Console, *, force: bool) -> None:
         schema.write()
         console.print(f"  Updated the schema line in {schema.name}")
     console.print("Policy synchronized.")
+    try:
+        ruff = ruff_settings(config.parent)
+    except (CliError, OSError, UnicodeError) as exc:
+        console.print(f"Could not inspect Ruff settings: {exc}")
+    else:
+        report_ruff_overrides(ruff.overrides, console)
     if any(copy.installed is None for copy in copies):
         console.print(
             "To adopt the settings, set extends: [smelt.base.yml] in smelt.yml"
@@ -124,7 +144,7 @@ def _show_smelt(config: Path, console: Console) -> None:
         )
 
 
-def _show_ruff(root: Path, console: Console) -> None:
+def _show_ruff(root: Path, console: Console, *, managed: bool) -> None:
     ruff = ruff_settings(root)
     console.print(f"Ruff    {ruff.path.name}")
     for base in ruff.bases:
@@ -133,6 +153,8 @@ def _show_ruff(root: Path, console: Console) -> None:
         console.print('  No base. To use the copy, set extend = "ruff.base.toml"')
     for location, value in _settings(ruff.settings):
         console.print(f"  {_setting(location, value)}")
+    if managed:
+        report_ruff_overrides(ruff.overrides, console)
 
 
 def _display(path: Path, root: Path) -> str:
