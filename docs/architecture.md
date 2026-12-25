@@ -362,7 +362,8 @@ precedence over relative `path` matching. The most specific prefix wins, and
 conflicting layers for the same prefix are rejected. A child assignment that
 repeats its nearest parent's layer produces an advisory configuration warning.
 
-Before adding a file, run `smelt context sdk/error/registry.py --format json`.
+To see which layer a planned file gets, run
+`smelt context sdk/error/registry.py --format json`.
 `layer_assignment` identifies the matching prefix, declaring file, config key
 and whether the assignment was inherited. An inherited match needs no extra YAML.
 When the new code belongs to another layer, add the narrowest intended prefix to
@@ -437,4 +438,4 @@ complete coverage first. Resolve the placement or document a deliberate exclusio
 `smelt context <path> --format json` includes the file's coverage status and policy.
 It also explains uncovered source discovered outside `root_packages`. A planned
 path reports whether its placement has a role without claiming the file has been
-analyzed. Use this before writing code, then run the strict check after editing.
+analyzed. Run the strict check after editing.

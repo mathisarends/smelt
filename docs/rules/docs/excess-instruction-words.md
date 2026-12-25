@@ -25,7 +25,7 @@ Agents load these files into every session and rarely delete from them, so each 
 ## Good
 
 ```text
-# AGENTS.md: 300 words that point to `smelt context --guide` and keep the instructions that need judgment
+# AGENTS.md: 300 words that point to `smelt check --changed` and keep the instructions that need judgment
 ```
 
 ## How to fix

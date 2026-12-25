@@ -15,9 +15,8 @@ the compiled core.
 Add this to your `AGENTS.md` or `CLAUDE.md`:
 
 ```md
-Before implementing, run `smelt context PATH [PATH ...]` for shared conventions
-and local differences. Add `--guide` for all rules or `--verbose` for architecture.
-After editing, run `smelt check --changed` and fix new findings.
+Write code in the style of its neighbors. Then run `smelt check --changed` and
+fix new findings.
 Use `smelt explain <rule>` when unsure, then run focused tests. Stage the intended
 changes and run `smelt check --staged --fail-on warning` and `prek run --all-files`.
 If a hook changes files or fails, inspect its output,

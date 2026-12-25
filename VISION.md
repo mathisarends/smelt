@@ -3,7 +3,7 @@
 ## What it is
 
 A Python style guide enforced by code. `smelt.yml` is the guide, and Smelt checks
-it before an edit, at commit time and in CI.
+it after an edit, at commit time and in CI.
 
 ## What it stands for
 

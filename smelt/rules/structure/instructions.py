@@ -23,7 +23,7 @@ class ExcessInstructionWords(Rule):
             "again for every 50 words it gains."
         ),
         bad="# rules: {docs/excess-instruction-words: {max: 500}}\n# AGENTS.md: 2,268 words that restate the policy and the history of past changes",
-        good="# AGENTS.md: 300 words that point to `smelt context --guide` and keep the instructions that need judgment",
+        good="# AGENTS.md: 300 words that point to `smelt check --changed` and keep the instructions that need judgment",
         fix="Delete what a check, the code or smelt context already says, and descriptions of past changes. Turn a correction you repeat into a check. Move instructions for one part of the project into an instruction file in that directory.",
         canonical="Keep agent instruction files within the word budget",
         config=("rules", "project.exclude", "ignore"),

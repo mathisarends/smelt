@@ -34,8 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "Find a rule      smelt rules  →  smelt explain FAMILY  →  smelt explain RULE\n"
             "Try it           smelt check --select RULE\n"
-            "Before editing   smelt context PATH [PATH ...]\n"
             "Verify edits     smelt check --changed  →  smelt check --staged\n"
+            "Inspect policy   smelt context PATH [PATH ...]\n"
             "Review policy    smelt rules --unconfigured --counts  →  smelt check"
         ),
     )
@@ -210,7 +210,7 @@ def _add_discovery(sub: _Subparsers) -> None:
 
     context = sub.add_parser(
         "context",
-        help="show conventions before writing or moving code",
+        help="show which policy applies to a feature, module or path",
     )
     context.add_argument("targets", nargs="*", metavar="FEATURE|MODULE|PATH")
     context.add_argument("--format", choices=["text", "json"], default="text")
