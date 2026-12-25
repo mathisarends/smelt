@@ -201,3 +201,21 @@ def test_invalid_filename_policy_is_rejected(tmp_path: Path, policy: str) -> Non
     )
     with pytest.raises(ConfigError, match=r"style\.file_naming"):
         check(tmp_path)
+
+
+def test_only_skill_metadata_keeps_its_required_yaml_extension(tmp_path: Path) -> None:
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG + "style: {file_naming: {yaml_extension: yml}}\n",
+            "app/__init__.py": "",
+            ".agents/skills/search/agents/openai.yaml": "",
+            "skills/search/agents/openai.yaml": "",
+            "other/agents/openai.yaml": "",
+            "skills/search/agents/options.yaml": "",
+        },
+    )
+    assert {v.path for v in check(tmp_path).report.violations} == {
+        "other/agents/openai.yaml",
+        "skills/search/agents/options.yaml",
+    }

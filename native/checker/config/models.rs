@@ -1157,7 +1157,7 @@ fn policy_fields() -> Vec<Field> {
         with_default(
             "module_import_exemptions",
             checked(
-                opt(list(Ty::Lit(&["facades", "composition_root"]))),
+                opt(list(Ty::Lit(&["facades", "composition_root", "wiring"]))),
                 unique_options,
             ),
             Value::Null,

@@ -152,6 +152,9 @@ def _rule_lines(rule: RuleContract, settings: RuleSettings | None) -> list[str]:
         lines.append(f"Requires:  {usage.requires}")
     elif _disabled_explicitly(rule, settings, status):
         lines.append("Disabled explicitly. --select respects this setting.")
+    elif rule.code == "meta/unused-suppression":
+        lines.append("Findings:  smelt check")
+        lines.append(f"Inline:    smelt check --select {rule.code}")
     else:
         if (status is None or status.state == "off") and not usage.requires:
             lines.append(f"Enable:    {usage.enable}")

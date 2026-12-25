@@ -43,7 +43,14 @@ pub fn check_forbidden_names(context: &StructureContext<'_>) -> Vec<StructureFin
     let mut found = Vec::new();
     for package in &context.files.packages {
         let segment = last_segment(package);
-        if forbidden.contains(segment) {
+        if forbidden.contains(segment)
+            && !context
+                .model
+                .part_for(package)
+                .config
+                .shared
+                .contains(package)
+        {
             found.push(StructureFinding {
                 message: format!("package name \"{segment}\" is not allowed ({package})"),
                 expected: json!({"forbidden_names": forbidden}),

@@ -9,14 +9,41 @@ upgrading their YAML. The editor schema now lives at
 keep working. If your editor tracks `main`, run `smelt policy sync` for a
 managed project or update the path in the schema line of `smelt.yml`.
 
+## Upgrade directly from 0.34 to 0.36
+
+Projects that used House Policy need the new base **before** migrating their
+YAML. Use Smelt 0.36.0 for these steps. Projects without House Policy can
+skip to [the YAML migration](#upgrade-to-yaml-version-5).
+
+1. For a package base, replace `pkg:house_policy/base.yml` in `extends` with
+   `.smelt/base.yml`. For copies written by `house-policy sync`, replace
+   `smelt.base.yml` with `.smelt/base.yml` instead. Keep other local bases.
+   Update Ruff's `extend` to `".smelt/ruff.toml"` in the root Ruff settings.
+2. If `smelt.base.yml` or `ruff.base.toml` exists at the root, move both
+   old copies out of the project for comparison. Otherwise `sync` may still
+   select the old paths. Run the following from the project root. If you already moved unmarked copies into `.smelt/`, back up
+   local edits before using `smelt policy sync --force` for the first step.
+
+   ```console
+   smelt policy sync
+   smelt config migrate --review-v5
+   smelt config migrate --write
+   smelt check
+   ```
+
+   Review the preview before writing. Exit code 1 means new blocking findings.
+   A regular check still rejects version 4 until the write succeeds.
+3. Review the diff, move any local choices into the extending files and
+   check that nothing extends the old copies. Update the CLI pin,
+   lockfile, CI and hooks together. Remove `--fail-on` and `--show-hints`.
+
 ## Upgrade to YAML version 5
 
 An enabled rule is binding. A check returns `0` when clean, `1` for any
 reported finding and `2` when Smelt cannot complete the check. Fix the
 findings before switching the check in CI.
 
-1. If your project uses `extends: pkg:...`, first
-   [replace the package base](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).
+1. For House Policy, follow the [direct upgrade](#upgrade-directly-from-034-to-036).
    Include local base files, workspace members and the current managed
    policy in the migration. If projects share a local base, preview every
    project before writing the first one.
@@ -56,6 +83,10 @@ checks. The converter removes simple level caps that enabled no rules. If
 a cap masks `ALL: off` or carries a reason, name the affected rules
 individually before retrying.
 
+The converter lists removed selectors and their reasons. Run
+`smelt check --select meta/unused-suppression --fix` for retired or unused
+inline comments, then `smelt check` to include unused YAML ignore entries.
+
 If a base caps a family or `ALL` and a later file only supplies parameters,
 removing the cap can activate a rule. When the preview names such a rule,
 set `severity: on` or `severity: off` alongside its parameters in the old
@@ -86,8 +117,8 @@ The older upgrade notes below describe their respective releases.
 **Breaking change.** The `house-policy` package, all `pkg:` bases and the
 workflow `style.yml` are gone. The changelog has the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy), with
-the configuration before and after. Follow them first, also when you skip
-releases: `smelt config migrate` cannot read a file that extends a `pkg:` base.
+the configuration before and after. If you skip 0.35, use the
+[direct upgrade](#upgrade-directly-from-034-to-036) instead.
 
 **Breaking change.** `pydantic/discriminator-name-convention` is now
 `modeling/discriminator-name-convention`, and it also checks top-level aliases of
@@ -107,10 +138,11 @@ If a layer deliberately allows everything except a few packages, make that
 explicit with `third_party: {default: allow, deny: [requests]}`. A bare
 `deny` list conflicts with an inherited deny default. A version 4 member
 can also set its own `architecture.default_third_party` for all its layers.
+Members can drop a repeated value once they inherit it from the root.
 See [layer permissions](architecture.md#layer-placement-and-permissions).
 
-`layout/missing-interface-docstring` is gone. Delete it from your configuration as
-described in [its section](#remove-layoutmissing-interface-docstring).
+`layout/missing-interface-docstring` is gone. See
+[how to remove it](#remove-layoutmissing-interface-docstring).
 
 Review `typing/redundant-optional-collection` exceptions on `__call__` methods.
 Before applying unsafe fixes to aliases or model copies, run the project's
@@ -353,9 +385,10 @@ Python code can no longer import `Rule`, `calls` or `references` from
 ## Remove layout/missing-interface-docstring
 
 Smelt 0.35 removes `layout/missing-interface-docstring` without a
-replacement. Delete it from `rules` and `ignore`, also where it is `off`; until
-then the configuration is rejected. In a project with Smelt Policy, run
-`smelt policy sync` to replace `smelt.base.yml`. Run
+replacement. For House Policy copies, follow the
+[direct upgrade](#upgrade-directly-from-034-to-036) first. Use
+`smelt config migrate --write` to remove it from `rules` and `ignore`, even
+when the rule was off. Run
 `smelt check --select meta/unused-suppression --fix` to delete the rule from
 inline exceptions, and delete its entries from the debt file.
 
@@ -367,17 +400,16 @@ docstring then needs `...`.
 ## Remove tests/missing-mirror-test
 
 Smelt 0.26.0 removes `tests/missing-mirror-test` without a
-replacement. Delete it from `rules` and `ignore`; until then the configuration
-is rejected. `smelt config migrate` drops it from a version 2 file. Run
+replacement. Use `smelt config migrate --write` to remove it from `rules`
+and `ignore`. Run
 `smelt check --select meta/unused-suppression --fix` to delete it from inline
 exceptions, and delete its entries from the debt file. Keep
 `tests.layout: mirror` to check where existing tests live.
 
 ## Remove idioms/missing-broad-except-reason
 
-Smelt 0.26.0 removes `idioms/missing-broad-except-reason`. Delete it
-from `rules` and `ignore`; until then the configuration is rejected.
-`smelt config migrate` drops it from a version 2 file. Run
+Smelt 0.26.0 removes `idioms/missing-broad-except-reason`. Use
+`smelt config migrate --write` to remove it from `rules` and `ignore`. Run
 `smelt check --select meta/unused-suppression --fix` to delete it from inline
 exceptions, and delete its entries from the debt file.
 

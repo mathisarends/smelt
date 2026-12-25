@@ -223,3 +223,30 @@ def _ruff_findings() -> list[tuple[str, str]]:
         (Path(item["filename"]).name, item["code"])
         for item in json.loads(result.stdout)
     )
+
+
+def test_ruff_keeps_explicit_loops_and_smelt_reasons(project: Path) -> None:
+    (project / "pyproject.toml").write_text(
+        '[tool.ruff]\nextend = ".smelt/ruff.toml"\n', encoding="utf-8"
+    )
+    (project / "app.py").write_text(
+        """\
+def decode(values, decoder):
+    decoded = []
+    for item in values:
+        decoded.append(None if item is None else decoder(item))
+    return decoded
+
+
+async def record(stream, into: list[int]):
+    async for event in stream:
+        into.append(event)
+
+
+# smelt: ignore-next[modeling/mutually-exclusive-boolean-parameters] -- the API takes two distinct fields
+FLAGS = {}  # smelt: ignore[modeling/anonymous-dict-return] -- the serializer requires this mapping
+# A normal comment of this length should still be reported to keep long explanations readable.
+""",
+        encoding="utf-8",
+    )
+    assert _ruff_findings() == [("app.py", "E501")]

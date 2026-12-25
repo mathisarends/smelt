@@ -50,6 +50,7 @@ cache-keys = [
     { file = "Cargo.lock" },
     { file = "native/**/*.rs" },
     { file = "smelt/rules/catalog.json" },
+    { file = "smelt/skills/smelt/SKILL.md" },
     { file = "smelt/policy/*" },
 ]
 

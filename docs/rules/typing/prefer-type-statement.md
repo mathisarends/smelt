@@ -35,7 +35,7 @@ type State = Literal["checked", "unchecked"]
 
 ## How to fix
 
-Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can add a named definition under $defs. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.
+Write type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can publish even a private alias name under $defs. A $ref can also move a field description away from a tool parameter. If a published schema would change, keep the assignment with a reasoned suppression. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.
 
 ## Config
 

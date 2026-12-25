@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import tomllib
 from dataclasses import dataclass
@@ -24,7 +25,7 @@ _SELECTOR_EXAMPLES = 6
 class RuffSettings:
     path: Path
     settings: TomlTable
-    bases: tuple[Path, ...]
+    bases: Mapping[Path, TomlTable]
     overrides: tuple[Violation, ...]
     file_exceptions: str | None
 
@@ -41,7 +42,117 @@ class RuffSettings:
             tables[current] = _ruff_table(current) if current.is_file() else {}
             extended = tables[current].get("extend")
         issues, exceptions = _overrides(path.parent, tables)
-        return cls(path, settings, tuple(tables)[1:], issues, exceptions)
+        del tables[path]
+        return cls(path, settings, tables, issues, exceptions)
+
+    def missing_roots(self, roots: tuple[str, ...]) -> list[str]:
+        paths = [root for root in roots if root.endswith("/src")]
+        if not paths:
+            return []
+        patterns = next(
+            (
+                table["src"]
+                for table in (self.settings, *self.bases.values())
+                if "src" in table
+            ),
+            [".", "src"],
+        )
+        if not isinstance(patterns, list):
+            return []
+        covered: set[Path] = set()
+        for pattern in patterns:
+            if not isinstance(pattern, str):
+                continue
+            directory = posixpath.normpath(pattern.replace("\\", "/"))
+            if "*" in directory or "?" in directory or "[" in directory:
+                try:
+                    covered.update(self.path.parent.glob(directory))
+                except (ValueError, NotImplementedError):
+                    continue
+            else:
+                covered.add(self.path.parent / directory)
+        return [root for root in paths if self.path.parent / root not in covered]
+
+    def repetition(self, location: tuple[str, ...], value: object) -> str:
+        if isinstance(value, (str, int, float)):
+            for table in self.bases.values():
+                previous = _option(table, location)
+                if previous is not None:
+                    return (
+                        "  (redundant)"
+                        if type(previous) is type(value) and previous == value
+                        else ""
+                    )
+        if not isinstance(value, list) or not value:
+            return ""
+        lint = _lint(self.settings)
+        match location:
+            case ("lint", "extend-select") if "select" not in lint:
+                repeated = self._repeated_selectors(value)
+            case ("lint", "extend-per-file-ignores", pattern):
+                codes = self._ignored(pattern)
+                repeated = [
+                    code
+                    for code in value
+                    if isinstance(code, str) and _covered(code, codes)
+                ]
+            case _:
+                return ""
+        if not repeated:
+            return ""
+        if len(repeated) == len(value):
+            return "  (redundant)"
+        return f"  (redundant: {', '.join(repeated)})"
+
+    def _repeated_selectors(self, selectors: list[object]) -> list[str]:
+        codes: list[str] = []
+        ignored = _selectors(_lint(self.settings), "ignore")
+        for table in self.bases.values():
+            lint = _lint(table)
+            ignored.extend(_selectors(lint, "ignore"))
+            codes.extend(_selectors(lint, "extend-select"))
+            if "select" in lint:
+                codes.extend(_selectors(lint, "select"))
+                break
+        active = [code for code in selectors if isinstance(code, str)]
+        return [
+            code
+            for code in active
+            if _covered(code, codes) and not _covered(code, ignored)
+        ]
+
+    def _ignored(self, pattern: str) -> list[str]:
+        codes: list[str] = []
+        replaced = "per-file-ignores" in _lint(self.settings)
+        for path, table in self.bases.items():
+            lint = _lint(table)
+            for key in ("extend-per-file-ignores", "per-file-ignores"):
+                patterns = lint.get(key)
+                if not isinstance(patterns, dict):
+                    continue
+                if key == "per-file-ignores":
+                    if replaced:
+                        continue
+                    replaced = True
+                for glob in patterns:
+                    if _same_pattern(self.path, pattern, base=path, glob=glob):
+                        codes.extend(_selectors(patterns, glob))
+        return codes
+
+
+def _same_pattern(path: Path, pattern: str, *, base: Path, glob: str) -> bool:
+    prefix = posixpath.relpath(base.parent.as_posix(), path.parent.as_posix())
+    inherited = posixpath.normpath(posixpath.join(prefix, glob))
+    return inherited in (pattern, f"**/{pattern}")
+
+
+def _option(table: TomlTable, location: tuple[str, ...]) -> object:
+    current: object = table
+    for key in location:
+        if not isinstance(current, dict):
+            return None
+        current = current.get(key)
+    return current
 
 
 @dataclass(frozen=True, slots=True)

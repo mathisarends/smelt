@@ -1,6 +1,6 @@
 //! modeling/anonymous-dict-return reviews return literals whose string keys spell out a record.
 use super::{Finding, RuleInput, tuples};
-use crate::checker::analysis::bindings::{qualified_name, root_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::{qualified_name, root_name};
 use crate::checker::analysis::dictionaries::{assignment, plain_mapping, string_keys};
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -26,7 +26,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         DEFAULT_MIN_KEYS,
     );
     let tree = input.parsed.module();
-    let bindings = unshadowed_bindings(&input.parsed.text.text, tree, &["dict", "str"]);
+    let bindings = input.bindings.unshadowed(&["dict", "str"]);
     let mut returns = Returns {
         bindings: &bindings,
         eligible: false,
@@ -43,7 +43,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             message: format!("returned dictionary has {} fixed string keys", keys.len()),
             line, column, end_line: None, end_column: None,
             expected: json!({"keys": keys, "count": keys.len(), "min_keys": minimum}),
-            hint: "Use a dataclass for an internal record, a Pydantic model for validation or a TypedDict for a required dictionary interface.".to_owned(),
+            hint: "Use a dataclass for an internal record or a Pydantic model for validation. For dictionary output from a validated model, use model_dump(include=...) and check the serialized fields.".to_owned(),
             fix: None,
         }))
     }).collect()

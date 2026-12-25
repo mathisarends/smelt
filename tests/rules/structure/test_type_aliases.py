@@ -216,3 +216,24 @@ def test_an_inline_exception_keeps_an_assignment(tmp_path: Path) -> None:
     )
 
     assert violations(root, _SELECTED) == []
+
+
+def test_repair_keeps_assignment_when_published_schema_would_change(
+    tmp_path: Path,
+) -> None:
+    root = _project(
+        tmp_path,
+        """\
+        from typing import Annotated
+        from pydantic import BaseModel, Field
+
+        _Id = Annotated[str, Field(min_length=1)]
+
+        class Lamp(BaseModel):
+            id: _Id
+        """,
+    )
+    [finding] = violations(root, _SELECTED)
+    assert finding.hint is not None
+    assert "$defs" in finding.hint
+    assert "keep the assignment" in finding.hint

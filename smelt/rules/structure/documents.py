@@ -20,7 +20,8 @@ class ExcessDocumentWords(Rule):
             "The lowest matching limit applies once per file. Smelt counts whitespace-separated "
             "words in the file itself, including examples and front matter. It does not follow "
             "links or @imports. Use docs/excess-instruction-words to budget imported instructions "
-            "separately. Changed checks and debt track each started block of 50 excess words."
+            "separately. Changed checks and debt track each started block of 50 excess words. "
+            "An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md is exempt."
         ),
         bad='docs:\n  budgets:\n    "**/SKILL.md": 500\n# A 1,600-word skill repeats the rule catalog.',
         good='docs:\n  budgets:\n    "**/SKILL.md": 500\n# A 100-word skill points agents to smelt rules.',
@@ -46,7 +47,8 @@ class MissingDocumentBudget(Rule):
             "A new page can escape every per-file limit. Enable this rule explicitly "
             "to require coverage of all .md files or just those matching docs.markdown. "
             "The presence of docs.budgets alone leaves this check off. "
-            "Any matching budget covers the file, including a zero-word budget."
+            "Any matching budget covers the file, including a zero-word budget. "
+            "An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md needs no budget."
         ),
         bad='docs:\n  budgets: {"docs/0*.md": 800}\n# docs/20-routers.md has no budget.',
         good='docs:\n  budgets: {"docs/**/*.md": 1500, "docs/0*.md": 800}',

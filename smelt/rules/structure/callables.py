@@ -23,7 +23,10 @@ class PreferCallableInstance(Rule):
             "This keeps inherited APIs, descriptors, dataclasses and explicit protocols outside this "
             "bounded syntax review. Test files are excluded. A single method does not prove a design "
             "defect: published named APIs and stateful lifecycles can justify keeping the class as it is. "
-            "Dynamic monkey-patching and external API consumers are not resolved."
+            "A method that only indexes an instance field or calls its get method with "
+            "a simple key stays named. So does a method ending in while True without "
+            "a visible break or return. Dynamic monkey-patching and external API "
+            "consumers are not resolved."
         ),
         bad=(
             "class ReportService:\n"
@@ -43,7 +46,7 @@ class PreferCallableInstance(Rule):
             "Consider renaming the sole public method to __call__ and naming the class after its "
             "operation (for example, ReportService.generate becomes GenerateReport.__call__). "
             "Preserve the constructor signature, call-time parameters, defaults, return annotations "
-            "and async behavior; do not move constructor dependencies into __call__. Review callers, "
+            "and async behavior; do not move constructor dependencies into __call__. Review structural Protocol requirements, callers, "
             "dependency injection registrations and public compatibility before changing either name. "
             "No names, arguments or callers are rewritten automatically. Enable rules: "
             "{idioms/prefer-callable-instance: on}, globally or in a style override, or --select idioms/prefer-callable-instance. "

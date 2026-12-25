@@ -2,7 +2,7 @@
 use super::engine::Fact;
 use super::plan::{Plan, Query};
 use crate::checker::Analysis;
-use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::{FileBindings, qualified_name};
 use crate::checker::files::{FileIndex, SourceFile};
 use crate::checker::rules::{Finding, RuleInput};
 use crate::checker::settings::CatalogRule;
@@ -26,7 +26,7 @@ struct Scan<'a> {
     comments: Vec<Target<'a>>,
     classes: Vec<Target<'a>>,
     calls: HashMap<&'a str, Vec<Target<'a>>>,
-    bindings: HashMap<String, String>,
+    bindings: Option<&'a HashMap<String, String>>,
     found: Vec<Violation>,
 }
 
@@ -88,8 +88,8 @@ impl<'ast> Visitor<'ast> for Scan<'_> {
 
     fn visit_expr(&mut self, expr: &'ast Expr) {
         if let Expr::Call(call) = expr
-            && !self.calls.is_empty()
-            && let Some(name) = qualified_name(&call.func, &self.bindings)
+            && let Some(bindings) = self.bindings
+            && let Some(name) = qualified_name(&call.func, bindings)
             && let Some(targets) = self.calls.get(name.as_str())
         {
             evaluate(
@@ -112,6 +112,7 @@ pub(in crate::checker) fn check(
     files: &FileIndex,
     analysis: &Analysis<'_>,
 ) -> Vec<Violation> {
+    let bindings = FileBindings::new(parsed);
     let mut scan = Scan {
         layer,
         ..Scan::default()
@@ -138,6 +139,7 @@ pub(in crate::checker) fn check(
             rule,
             source,
             parsed,
+            bindings: &bindings,
             contracts: project.contracts,
             targets: project.targets,
             roots: project.roots,
@@ -184,7 +186,7 @@ pub(in crate::checker) fn check(
         }
     }
     if !scan.calls.is_empty() {
-        scan.bindings = unshadowed_bindings(&parsed.text.text, parsed.module(), &[]);
+        scan.bindings = Some(bindings.imports());
     }
     if !scan.classes.is_empty() || !scan.calls.is_empty() {
         scan.visit_body(&parsed.module().body);

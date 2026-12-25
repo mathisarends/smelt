@@ -1,13 +1,11 @@
 //! fastapi/missing-route-contract: FastAPI routes that leave their OpenAPI contract to defaults.
 use crate::checker::analysis::bindings::Coverage;
-use crate::checker::analysis::fastapi_routes::{FASTAPI_ROUTERS, Routes};
+use crate::checker::analysis::fastapi_routes::{APPLICATIONS, FASTAPI_ROUTERS, Routes};
 use crate::checker::rules::{Finding, RuleInput};
 use crate::checker::violation::Violation;
 use ruff_python_ast::{Arguments, Decorator, Expr, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use serde_json::json;
-
-const APPLICATIONS: [&str; 2] = ["fastapi.FastAPI", "fastapi.applications.FastAPI"];
 
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if !input.parsed.text.text.contains("fastapi") {

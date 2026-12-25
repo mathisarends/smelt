@@ -53,6 +53,7 @@ def test_reports_the_checkpoint_discriminator_without_changing_source(
     assert finding.expected["automatic_rewrite"] is False
     assert finding.hint is not None
     assert "Literal[EnumType.MEMBER]" in finding.hint
+    assert "different features" in finding.hint
     assert (root / "app/events.py").read_bytes() == before
 
 

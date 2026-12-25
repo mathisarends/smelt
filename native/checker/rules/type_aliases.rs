@@ -1,8 +1,6 @@
 //! typing/prefer-type-statement: assigned type aliases on a Python 3.12+ target.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{
-    BindingCounts, Coverage, qualified_name, unshadowed_bindings,
-};
+use crate::checker::analysis::bindings::qualified_name;
 use crate::checker::analysis::edits::fix;
 use crate::checker::analysis::nodes::{names_in, subscript_parts};
 use crate::checker::violation::Violation;
@@ -39,7 +37,7 @@ const FIELD_ONLY: [&str; 13] = [
     "validate_default",
     "validation_alias",
 ];
-const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic moves the type to $defs.";
+const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic may publish the alias name under $defs. If a published schema would change, keep the assignment with a reasoned suppression.";
 
 type Bindings = HashMap<String, String>;
 
@@ -59,11 +57,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         return Vec::new();
     }
     let module = input.parsed.module();
-    let bindings = unshadowed_bindings(
-        &input.parsed.text.text,
-        module,
-        &["isinstance", "issubclass"],
-    );
+    let bindings = input.bindings.unshadowed(&["isinstance", "issubclass"]);
     let candidates: Vec<Candidate<'_>> = module
         .body
         .iter()
@@ -81,7 +75,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     if candidates.is_empty() {
         return Vec::new();
     }
-    let counts = BindingCounts::new(module, Coverage::Full);
+    let counts = input.bindings.counts();
     let variables = type_variables(module, &bindings);
     let runtime = runtime_uses(module, &bindings);
     candidates

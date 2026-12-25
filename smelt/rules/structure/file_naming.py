@@ -25,7 +25,7 @@ class FileNameConvention(Rule):
             "options gets one finding with the fully corrected path. "
             ".pre-commit-config.yaml, .pre-commit-hooks.yaml and pnpm-lock.yaml "
             "are never reported, because pre-commit and pnpm require these exact "
-            "names. Custom "
+            "names. Skill metadata keeps the required path skills/*/agents/openai.yaml. Custom "
             "filenames such as stack.yaml are not classified by content. Project "
             "exclusions and tool/cache directories are skipped. No YAML contents "
             "are parsed, and an omitted option permits either spelling even with "

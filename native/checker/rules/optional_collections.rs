@@ -1,8 +1,6 @@
 //! typing/redundant-optional-collection: parameters where None only means an empty collection.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{
-    BindingCounts, Names, import_bindings, qualified_name, unshadowed_bindings,
-};
+use crate::checker::analysis::bindings::{BindingCounts, Names, import_bindings, qualified_name};
 use crate::checker::analysis::nodes::{parse_eval, subscript_parts};
 use crate::checker::analysis::repr::str_repr;
 use crate::checker::violation::Violation;
@@ -69,7 +67,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let forms = Forms {
         imports: import_bindings(module, &input.source.module, input.source.is_package),
-        stable: unshadowed_bindings(&input.parsed.text.text, module, &BUILTINS),
+        stable: input.bindings.unshadowed(&BUILTINS),
     };
     let mut functions = Functions::default();
     functions.visit_body(&module.body);

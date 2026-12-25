@@ -1,7 +1,8 @@
 //! idioms/prefer-callable-instance: `idioms/prefer-callable-instance`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::nodes::all_classes;
+use crate::checker::analysis::nodes::{all_classes, has_docstring};
 use crate::checker::analysis::unparse::unparse_without_receiver;
+use crate::checker::analysis::walk::{TreeNode, nodes_below};
 use crate::checker::violation::Violation;
 use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef};
 use serde_json::json;
@@ -20,7 +21,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         let (Some(method), None) = (public.next(), public.next()) else {
             continue;
         };
-        if methods.iter().any(|item| item.name.as_str() == "__call__") {
+        if methods.iter().any(|item| item.name.as_str() == "__call__") || named_operation(method) {
             continue;
         }
         let constructor = methods
@@ -55,6 +56,49 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         }));
     }
     found
+}
+
+/// Read-only accessors and loops that run until cancellation have useful named APIs.
+fn named_operation(method: &StmtFunctionDef) -> bool {
+    let body = &method.body[usize::from(has_docstring(&method.body))..];
+    if let Some(Stmt::While(item)) = body.last()
+        && matches!(item.test.as_ref(), Expr::BooleanLiteral(value) if value.value)
+    {
+        return !body
+            .iter()
+            .flat_map(|node| nodes_below(TreeNode::Statement(node)))
+            .any(|node| matches!(node, TreeNode::Statement(Stmt::Return(_) | Stmt::Break(_))));
+    }
+    let [Stmt::Return(ret)] = body else {
+        return false;
+    };
+    let Some(receiver) = method.parameters.iter_non_variadic_params().next() else {
+        return false;
+    };
+    let field = |expr: &Expr| {
+        matches!(expr, Expr::Attribute(attr)
+        if matches!(attr.value.as_ref(), Expr::Name(name) if name.id.as_str() == receiver.parameter.name.as_str()))
+    };
+    let simple = |expr: &Expr| {
+        matches!(
+            expr,
+            Expr::Name(_)
+                | Expr::StringLiteral(_)
+                | Expr::NumberLiteral(_)
+                | Expr::NoneLiteral(_)
+                | Expr::BooleanLiteral(_)
+        )
+    };
+    match ret.value.as_deref() {
+        Some(Expr::Subscript(item)) => field(&item.value) && simple(&item.slice),
+        Some(Expr::Call(call)) => {
+            matches!(call.func.as_ref(), Expr::Attribute(attr) if attr.attr.as_str() == "get" && field(&attr.value))
+                && matches!(call.arguments.args.len(), 1 | 2)
+                && call.arguments.keywords.is_empty()
+                && call.arguments.args.iter().all(simple)
+        }
+        _ => false,
+    }
 }
 
 fn plain_methods(class: &StmtClassDef) -> Vec<&StmtFunctionDef> {

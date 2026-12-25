@@ -90,7 +90,7 @@ def _check_loaded(
     outcome = run_check(loaded, options)
     if args.diff:
         diff = fix_diff(outcome, unsafe=args.unsafe_fixes, suggestions=args.suggestions)
-        console.print(diff, end="")
+        console.patch(diff)
         return EXIT_VIOLATIONS if diff else EXIT_OK
     if args.fix:
         outcome, fixes = apply_fixes(
@@ -102,6 +102,10 @@ def _check_loaded(
             console.print(
                 f"Fixed {_plural(fixes.applied, 'finding')} in {_plural(len(fixes.files), 'file')}; {len(fixes.skipped)} skipped."
             )
+            if fixes.pass_limit_reached:
+                console.print(
+                    "Fix pass limit reached. Review the changes and run --fix again to continue."
+                )
     report = outcome.report
     if args.staged:
         report = replace(report, project=project_paths(origin))

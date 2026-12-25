@@ -33,7 +33,9 @@ class ImportStyle(Rule):
             "an absolute import. Preserve aliases and update references if converting "
             "an import statement changes its binding. check --fix rewrites the "
             "module of a from-import, which keeps every binding; a plain import "
-            "statement is left for a manual edit."
+            "statement is left for a manual edit. A module with a __main__ guard "
+            "outside a package's __main__.py gets only a suggestion for relative "
+            "imports. Keep absolute imports for scripts run by path or use python -m."
         ),
         canonical="Follow the package's relative/absolute import style",
         config=(

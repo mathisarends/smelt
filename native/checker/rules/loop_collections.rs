@@ -1,8 +1,6 @@
 //! idioms/loop-invariant-collection: `idioms/loop-invariant-collection`.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{
-    BindingCounts, Coverage, qualified_name, root_name, unshadowed_bindings,
-};
+use crate::checker::analysis::bindings::{BindingCounts, Coverage, qualified_name, root_name};
 use crate::checker::analysis::dump::{dump_expr, dump_expr_renamed};
 use crate::checker::analysis::nodes::{is_constant, parse_eval};
 use crate::checker::analysis::unparse::unparse;
@@ -229,7 +227,7 @@ fn is_int_constant(node: &Expr) -> bool {
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let source = input.parsed.text.text.as_str();
-    let bindings = unshadowed_bindings(source, module, &BUILTINS);
+    let bindings = input.bindings.unshadowed(&BUILTINS);
     let facts = Facts {
         records: records(module, &bindings),
         bindings,

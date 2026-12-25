@@ -234,3 +234,25 @@ def test_test_imports_follow_type_checking_and_exclusions(tmp_path: Path) -> Non
     write_project(tmp_path, {"tests/generated.py": "from .a import T\n"})
 
     assert violations(tmp_path, OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    ("path", "guard", "applicability"),
+    [
+        ("app/pkg/job.py", '__name__ == "__main__"', "display"),
+        ("app/pkg/job.py", '"__main__" == __name__', "display"),
+        ("app/pkg/__main__.py", '__name__ == "__main__"', "safe"),
+        ("app/pkg/job.py", 'mode == "__main__"', "safe"),
+    ],
+)
+def test_scripts_keep_absolute_imports_on_fix(
+    tmp_path: Path, path: str, guard: str, applicability: str
+) -> None:
+    _project(
+        tmp_path,
+        f"from app.pkg.models import Record\nif {guard}: Record()\n",
+        path=path,
+    )
+    [finding] = violations(tmp_path, OPTIONS)
+    assert finding.fix is not None
+    assert finding.fix.applicability.value == applicability

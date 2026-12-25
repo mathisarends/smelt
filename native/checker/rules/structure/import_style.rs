@@ -4,6 +4,7 @@ use crate::checker::analysis::edits::{fix, rewrite_from_module};
 use crate::checker::analysis::imports::type_checking_lines;
 use crate::checker::analysis::namespace::resolve_relative;
 use crate::checker::analysis::nodes::walk_statements;
+use crate::checker::analysis::ordering::is_main_guard;
 use crate::checker::contracts::PolicyOrigin;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
@@ -14,6 +15,7 @@ use serde_json::{Value, json};
 struct Style<'a> {
     origin: PolicyOrigin<'a>,
     relative: bool,
+    script: bool,
     max_level: usize,
 }
 
@@ -35,6 +37,8 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
             continue;
         };
         let style = Style {
+            script: !source.path.ends_with("/__main__.py")
+                && parsed.module().body.iter().any(is_main_guard),
             relative: origin.value["style"].as_str() != Some("absolute"),
             max_level: origin.value["max_relative_level"]
                 .as_u64()
@@ -164,6 +168,11 @@ fn check_target(
         _ => {}
     }
     let (expected_style, article, hint) = match &relative {
+        Some(_) if style.script => (
+            "relative",
+            "a",
+            "Keep absolute imports when running this file by path. To use relative imports, run it as a module with python -m.".to_owned(),
+        ),
         Some(spelling) => (
             "relative",
             "a",
@@ -180,10 +189,18 @@ fn check_target(
     let (line, column) = text.position(usize::from(statement.node.start()));
     let (end_line, end_column) = text.position(usize::from(statement.node.end()));
     let edit_fix = statement.from_module.as_deref().and_then(|written| {
-        // Both spellings of a from-import bind the same names to the same objects.
+        let applicability = if style.script && relative.is_some() {
+            "display"
+        } else {
+            "safe"
+        };
         let edit =
             rewrite_from_module(text, usize::from(statement.node.start()), written, spelling)?;
-        Some(fix("safe", &format!("Import from {spelling}"), vec![edit]))
+        Some(fix(
+            applicability,
+            &format!("Import from {spelling}"),
+            vec![edit],
+        ))
     });
     Some(StructureFinding {
         message: format!(

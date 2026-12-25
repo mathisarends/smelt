@@ -20,7 +20,9 @@ class ForbiddenLayerDependency(Rule):
             "used without the database, HTTP client or framework behind it. With "
             "architecture.import_graph.transitive, the allowlist also applies to every "
             "reachable layer, including paths through allowed layers and helpers. "
-            "Indirect findings include a shortest import chain. External packages are checked only against an explicit third_party policy. An internal allowlist alone never prohibits third-party imports."
+            "Indirect findings include a shortest import chain. A layer without "
+            "third_party inherits architecture.default_third_party from its member, "
+            "workspace root or base. Smelt Policy sets this default to deny."
         ),
         bad=(
             "# voice/application/session.py\n"
@@ -33,7 +35,10 @@ class ForbiddenLayerDependency(Rule):
         ),
         fix=(
             "Depend on an abstraction (a port) owned by the importing layer or an allowed "
-            "layer, and wire the concrete implementation in the composition root."
+            "layer, and wire the concrete implementation in the composition root. "
+            "For external packages, inspect the default with smelt policy show. "
+            "An open outer layer can declare third_party: allow. A closed layer "
+            "can grant specific packages with third_party: {default: deny, allow: [httpx]}."
         ),
         canonical=(
             "Import only from layers this layer may depend on; reach other "
@@ -42,6 +47,8 @@ class ForbiddenLayerDependency(Rule):
         config=(
             "architecture.layers.<layer>.may_depend_on",
             "architecture.layers.<layer>.modules",
+            "architecture.layers.<layer>.third_party",
+            "architecture.default_third_party",
             "architecture.import_graph.transitive",
             "architecture.import_graph.type_checking",
         ),

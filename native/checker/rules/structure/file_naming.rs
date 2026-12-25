@@ -30,6 +30,7 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         if let Some(extension) = policy.yaml_extension.as_deref()
             && suffix != extension
             && !TOOL_REQUIRED_NAMES.contains(&name)
+            && !skill_metadata(directory, name)
         {
             suffix = extension;
             expected.insert("yaml_extension".to_owned(), json!(extension));
@@ -72,4 +73,9 @@ pub fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
         });
     }
     found
+}
+
+fn skill_metadata(directory: &str, name: &str) -> bool {
+    let mut parts = directory.rsplit('/');
+    name == "openai.yaml" && parts.next() == Some("agents") && parts.nth(1) == Some("skills")
 }

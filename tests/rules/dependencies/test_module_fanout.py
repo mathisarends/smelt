@@ -263,3 +263,19 @@ def _project(
             "other/pay.py": "Pay = 1\n",
         },
     )
+
+
+@pytest.mark.parametrize("exempt", [True, False])
+def test_wiring_exemption_is_explicit_and_scoped(tmp_path: Path, exempt: bool) -> None:
+    settings = (
+        "rules: {complexity/excess-module-imports: {state: on, max: 2}}\n"
+        "architecture: {wiring: [app.providers]}\n"
+    )
+    if exempt:
+        settings += "style: {module_import_exemptions: [wiring]}\n"
+    root = _project(tmp_path, IMPORTS, settings=settings)
+    write_project(root, {"app/providers.py": IMPORTS})
+    paths = [item.path for item in violations(root, SELECT)]
+    assert paths == (
+        ["app/client.py"] if exempt else ["app/client.py", "app/providers.py"]
+    )

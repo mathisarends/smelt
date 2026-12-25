@@ -1,6 +1,6 @@
 //! idioms/forbidden-broad-suppress: `contextlib.suppress` with an exception that hides bugs.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::{qualified_name, unshadowed_bindings};
+use crate::checker::analysis::bindings::qualified_name;
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall};
@@ -15,7 +15,7 @@ const CANCELLATION_HINT: &str = "Name the expected exceptions and preserve calle
 pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
     let mut calls = SuppressCalls {
-        names: unshadowed_bindings(&input.parsed.text.text, module, &BROAD),
+        names: input.bindings.unshadowed(&BROAD),
         found: Vec::new(),
     };
     calls.visit_body(&module.body);

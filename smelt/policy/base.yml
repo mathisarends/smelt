@@ -19,6 +19,7 @@ style:
   forbidden_names: [utils, util, helpers, helper, common, misc, shared, stuff]
   future_annotations: when-needed
   imports: {style: relative, max_relative_level: 1}
+  module_import_exemptions: [facades, composition_root, wiring]
   module_logger_name: logger
   ordering: {constants_first: true}
   private_modules: forbid

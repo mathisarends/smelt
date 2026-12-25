@@ -70,6 +70,27 @@ def test_sync_and_check_only_manage_the_copies(
     assert b"\r\n" in smelt.read_bytes()
 
 
+@pytest.mark.parametrize(
+    "command", [("policy", "check"), ("verify",)], ids=["policy-check", "verify"]
+)
+def test_managed_skill_version_must_match(
+    project: Path, capsys: pytest.CaptureFixture[str], command: tuple[str, ...]
+) -> None:
+    assert main(["policy", "sync"]) == 0
+    assert main(["skill", "install"]) == 0
+    assert main(list(command)) == 0
+    capsys.readouterr()
+    marker = project / ".agents/skills/smelt/VERSION"
+    marker.write_text("0.34.0\n", encoding="utf-8")
+    code, out, err = run_cli(capsys, *command)
+    assert code == 1, (out, err)
+    assert ".agents/skills/smelt/VERSION" in out
+    assert "0.34.0" in out
+    assert "smelt skill install --force" in out
+    assert "smelt policy sync" not in out
+    assert marker.read_text(encoding="utf-8") == "0.34.0\n"
+
+
 def test_sync_works_while_the_project_still_extends_a_package_base(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -163,6 +184,130 @@ def test_show_marks_settings_that_only_repeat_the_base(
     assert f"{limit}.max = 350" in lines
     assert 'project.root_packages = ["app"]' in lines
     assert "Redundant settings: 2." in out
+
+
+def test_show_distinguishes_dropped_options_and_extendable_lists(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "smelt.yml": """\
+        version: 5
+        extends: [.smelt/base.yml]
+        project: {root_packages: [app]}
+        architecture:
+          layers:
+            web: {modules: [app]}
+            data: {modules: [app.data], third_party: allow}
+        style:
+          forbidden_class_affixes: [Base, Abstract, Impl, Api]
+          forbidden_names: [helpers, util, extras]
+        rules:
+          tests/unbounded-wait: on
+          tests/independent-case-loop: off
+        """
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    before = (project / "smelt.yml").read_bytes()
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert "web inherits default_third_party: deny from .smelt/base.yml" in out
+    assert "data inherits" not in out
+    assert 'tests/unbounded-wait = "on"  (drops polling_loops: true)' in out
+    assert "drops exception_loops" not in out
+    assert '{extend: ["Api"]}' in out
+    assert out.count("{extend:") == 1
+    assert (project / "smelt.yml").read_bytes() == before
+
+
+def test_show_marks_only_covered_ruff_settings(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "ruff.toml": """\
+        extend = ".smelt/ruff.toml"
+        line-length = 88
+        [lint]
+        extend-select = ["E", "B006", "T20"]
+        [lint.extend-per-file-ignores]
+        "tests/**/test_*.py" = ["FBT001", "ASYNC110"]
+        "other/*.py" = ["FBT001"]
+        """
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert "line-length = 88  (redundant)" in out
+    assert '["E", "B006", "T20"]  (redundant: E, B006)' in out
+    assert 'tests/**/test_*.py = ["FBT001", "ASYNC110"]  (redundant)' in out
+    assert 'other/*.py = ["FBT001"]  (redundant)' not in out
+
+
+def test_show_keeps_ruff_replacements_and_reenabled_selectors(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "ruff.toml": """\
+        extend = ".smelt/ruff.toml"
+        [lint]
+        ignore = ["E"]
+        extend-select = ["E501"]
+        [lint.per-file-ignores]
+        "other/*.py" = ["E501"]
+        [lint.extend-per-file-ignores]
+        "tests/**/test_*.py" = ["FBT001", "ASYNC110"]
+        """
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert "redundant" not in out
+
+
+def test_show_explains_member_defaults_and_missing_ruff_source_roots(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(
+        project,
+        {
+            "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
+            "ruff.toml": 'extend = ".smelt/ruff.toml"\n',
+            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\nproject: {workspace: uv}\n",
+            "libs/shop/pyproject.toml": '[project]\nname = "shop"\n',
+            "libs/shop/src/shop/__init__.py": "",
+            "libs/shop/smelt.yml": """\
+            architecture:
+              default_third_party: deny
+              layers:
+                domain: {modules: [shop]}
+            """,
+            "libs/billing/src/billing/__init__.py": "",
+            "libs/billing/pyproject.toml": '[project]\nname = "billing"\n',
+            "libs/billing/smelt.yml": "architecture: {layers: {web: {modules: [billing]}}}\n",
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert 'architecture.default_third_party = "deny"  (redundant)' in out
+    assert "web inherits default_third_party: deny from .smelt/base.yml" in out
+    assert "libs/shop/src" in out
+    assert "libs/billing/src" in out
+    write_project(
+        project, {"ruff.toml": 'extend = ".smelt/ruff.toml"\nsrc = ["libs/*/src"]\n'}
+    )
+    code, out, err = run_cli(capsys, "policy", "show")
+    assert code == 0, err
+    assert "libs/shop/src" not in out
+    assert "libs/billing/src" not in out
 
 
 def _schema_line(version: str) -> str:
@@ -383,3 +528,20 @@ def test_sync_rejects_a_linked_policy_directory(project: Path) -> None:
 
     assert main(["policy", "sync", "--force"]) == 2
     assert not list(other.iterdir())
+
+
+def test_sync_explains_how_to_retire_house_policy_copies(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    old = project / "smelt.base.yml"
+    header = "# House Policy 0.34.0. `house-policy sync` writes this file.\n"
+    old.write_text(header + "# Deviations belong in smelt.yml.\n", encoding="utf-8")
+    code, _, err = run_cli(capsys, "policy", "sync")
+    assert code == 2
+    assert "smelt.base.yml" in err
+    assert "ruff.base.toml" in err
+    assert "smelt policy sync" in err
+    assert old.read_text(encoding="utf-8").startswith(header)
+    old.rename(project / "smelt.base.yml.bak")
+    assert main(["policy", "sync"]) == 0
+    assert (project / ".smelt/base.yml").is_file()

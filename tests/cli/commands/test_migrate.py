@@ -807,6 +807,51 @@ def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
     assert path.read_bytes() == expected.replace("\n", "\r\n").encode()
 
 
+def test_v5_preview_and_write_drop_retired_rules_and_ignores(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """\
+version: 4
+project: {root_packages: [app]}
+rules:
+  layout/missing-interface-docstring: error
+  typing/prefer-self-return: error
+ignore:
+  - {rule: layout/missing-interface-docstring, paths: [app/api.py], reason: Generated.}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    args = ["config", "migrate", "--config", str(path)]
+    assert main([*args, "--review-v5"]) == 0
+    preview = capsys.readouterr().out
+    assert "Binding rules preview" in preview
+    assert "Removed rules.layout/missing-interface-docstring" in preview
+    assert "only repeats the signature" in preview
+    assert path.read_text(encoding="utf-8") == source
+    assert main([*args, "--write"]) == 0
+    migrated = _document(path.read_text(encoding="utf-8"))
+    assert migrated["rules"] == {"typing/prefer-self-return": "on"}
+    assert migrated["ignore"] == []
+
+
+def test_refused_v5_migration_never_reports_success_or_a_diff(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = """\
+version: 4
+project: {root_packages: [app]}
+rules: {layout/typo: error}
+"""
+    write_project(tmp_path, {"smelt.yml": source, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["config", "migrate", "--config", str(path), "--write"]) == 2
+    output = capsys.readouterr()
+    assert "layout/typo" in output.err
+    assert "Updated version" not in output.out
+    assert "+++ smelt.yml" not in output.out
+    assert path.read_text(encoding="utf-8") == source
+
+
 def test_migrate_deletes_a_removed_rule(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

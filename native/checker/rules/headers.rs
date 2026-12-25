@@ -27,8 +27,7 @@ const FUTURE_HINT: &str = "Follow the package convention and verify forward refe
 /// layout/misplaced-module-logger.
 pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
     let module = input.parsed.module();
-    let source = input.parsed.text.text.as_str();
-    let bindings = unshadowed_bindings(source, module, &[]);
+    let bindings = input.bindings.imports();
     if !bindings
         .values()
         .any(|target| matches!(target.as_str(), "logging" | "logging.getLogger"))
@@ -46,7 +45,7 @@ pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
     for statement in body {
         if in_header && guarded_imports(statement) {
             misplaced.append(&mut pending);
-        } else if let Some(target) = logger_target(statement, &bindings) {
+        } else if let Some(target) = logger_target(statement, bindings) {
             if in_header {
                 pending.push((statement, target));
             } else {
@@ -72,7 +71,7 @@ pub fn check_logger(input: &RuleInput<'_>) -> Vec<Violation> {
                 end_column: Some(end_column),
                 expected: json!({"logger": target.id.as_str(), "placement": "after-imports"}),
                 hint: LOGGER_HINT.to_owned(),
-                fix: logger_fix(input, statement, target.id.as_str(), &bindings),
+                fix: logger_fix(input, statement, target.id.as_str(), bindings),
             })
         })
         .collect()

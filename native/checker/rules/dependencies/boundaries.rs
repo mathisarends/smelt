@@ -286,6 +286,19 @@ pub fn check_third_party(
         let detail = item.detail();
         let (mut message, expected, hint) = if item.target.leaves_top_level_package() {
             outside_package(layer, &detail, &chain)
+        } else if let Some(source) = &policy.default_source {
+            let package = detail.top_level();
+            let mut expected = third_party_expected(policy);
+            expected["default_source"] = json!(source);
+            (
+                format!(
+                    "{layer} must not import {package} (inherits default_third_party: deny from {source})"
+                ),
+                expected,
+                format!(
+                    "For an open outer layer set third_party: allow on {layer}. For a closed layer, grant only the needed packages with third_party: {{allow: [{package}]}} or move the import to an allowed layer."
+                ),
+            )
         } else {
             (
                 third_party_message(layer, &detail, policy),

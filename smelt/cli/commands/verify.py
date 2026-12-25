@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from smelt import __version__
 from smelt.cli.policy_files import (
     detached_copies,
+    outdated_skill,
     policy_copies,
     policy_drift,
     project_config,
@@ -80,6 +81,9 @@ def _policy(
 ) -> int:
     copies = policy_copies(config.parent)
     if not any(copy.managed for copy in copies):
+        if skill := outdated_skill(config.parent):
+            _result(console, "Policy", EXIT_VIOLATIONS, detail="out of date")
+            return report_drift(skill, console)
         console.print("  - Policy       no managed copies")
         return EXIT_OK
     if drift := policy_drift(config, copies):
@@ -105,7 +109,8 @@ def _ruff(
     executable = _ruff_executable()
     if executable is None:
         console.error(
-            'Ruff is missing. Install it with `uv add --dev "smelt-cli[policy]"`.'
+            'Ruff is missing. Install it with `uv add --dev "smelt-cli[policy]"` '
+            f'or run `uvx --from "smelt-cli[policy]=={__version__}" --with "ruff==0.17.8" smelt verify` outside the application lockfile.'
         )
         return EXIT_ERROR
     output = "github" if github else "concise"

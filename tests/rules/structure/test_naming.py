@@ -45,6 +45,27 @@ class TestForbiddenPackageName:
         ]
         assert found[1].message == 'package name "utils" is not allowed (app.utils)'
 
+    def test_only_the_declared_shared_package_is_exempt(self, tmp_path: Path) -> None:
+        root = write_project(
+            tmp_path,
+            {
+                "smelt.yml": CONFIG.replace("[utils, helpers]", "[shared, helpers]")
+                + "architecture: {shared: [app.shared]}\n",
+                "app/__init__.py": "",
+                "app/shared/__init__.py": "",
+                "app/shared/helpers.py": "",
+                "app/orders/__init__.py": "",
+                "app/orders/shared/__init__.py": "",
+            },
+        )
+        found = violations(
+            root, CheckOptions(select=("layout/module-name-convention",))
+        )
+        assert {item.path for item in found} == {
+            "app/shared/helpers.py",
+            "app/orders/shared/__init__.py",
+        }
+
     def test_no_names_configured(self, tmp_path: Path) -> None:
         root = write_project(
             tmp_path,

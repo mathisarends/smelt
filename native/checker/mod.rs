@@ -25,6 +25,7 @@ pub(crate) mod vfs;
 pub(crate) mod violation;
 
 use analysis::architecture::{ArchitectureModel, Scope};
+use analysis::bindings::FileBindings;
 use analysis::facade_usage::FacadeUsage;
 use analysis::imports::{ImportIndex, TestImports};
 pub(crate) use analysis::installed::{await_search_path, search_path_unanswered};
@@ -724,11 +725,24 @@ fn check_files(
     let settings = Settings::new(&catalog, request);
     let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
     // The meta rules judge the run after filtering instead of checking sources.
-    let (meta_rules, active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
+    let (meta_rules, mut active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
         .active(&request.select)
         .into_iter()
         .filter(|rule| !ignored(rule))
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
+    // A standalone audit needs the same inline evidence as a configured run. A
+    // combined selection intentionally scopes that evidence to the other rules.
+    let audit_only = request.select == ["meta/unused-suppression"]
+        && meta_rules
+            .iter()
+            .any(|rule| rule.code == "meta/unused-suppression");
+    if audit_only {
+        active = settings
+            .active(&[])
+            .into_iter()
+            .filter(|rule| !ignored(rule) && !META_RULES.contains(&rule.code.as_str()))
+            .collect();
+    }
     // The rules a full run with this configuration executes, as meta/missing-rule-policy and meta/uncovered-package-facade judge it.
     let configured: HashSet<&str> = settings
         .active(&[])
@@ -816,7 +830,7 @@ fn check_files(
             roots: &request.project.root_packages,
         },
         settings: &settings,
-        selected: !request.select.is_empty(),
+        selected: !request.select.is_empty() && !audit_only,
     };
     let sources: Vec<&SourceFile> = files.sources.values().collect();
     let quality_exclude = path_patterns(&request.tests.quality_exclude)?;
@@ -1220,6 +1234,9 @@ fn check_files(
             violations.extend(found);
             suppressed += hidden;
         }
+        if audit_only {
+            violations.retain(|v| v.code == "meta/unused-suppression" || v.code == STRICT_COVERAGE);
+        }
         // The text each fix was planned against, so applying it can tell an edit since.
         let digests: BTreeMap<String, String> = violations
             .iter()
@@ -1450,6 +1467,7 @@ struct Analysis<'a> {
 impl Analysis<'_> {
     fn file(&self, source: &SourceFile, parsed: &ParsedSource) -> Vec<Violation> {
         let mut found = Vec::new();
+        let bindings = FileBindings::new(parsed);
         for rule in self.active {
             if self.settings.enabled(
                 rule,
@@ -1458,7 +1476,7 @@ impl Analysis<'_> {
                 &source.path,
                 self.selected,
             ) {
-                found.extend(rules::check(rule, source, parsed, self.project));
+                found.extend(rules::check(rule, source, &bindings, self.project));
             }
         }
         found
@@ -1472,6 +1490,7 @@ impl Analysis<'_> {
         parsed: &ParsedSource,
     ) -> Vec<Violation> {
         let mut found = Vec::new();
+        let bindings = FileBindings::new(parsed);
         for rule in rules {
             if !self
                 .settings
@@ -1479,7 +1498,7 @@ impl Analysis<'_> {
             {
                 continue;
             }
-            for mut violation in rules::check(rule, test, parsed, self.project) {
+            for mut violation in rules::check(rule, test, &bindings, self.project) {
                 violation.source_module = None;
                 found.push(violation);
             }

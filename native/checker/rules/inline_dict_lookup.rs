@@ -19,12 +19,12 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     lookups.found
 }
 
-struct Lookups<'a> {
-    input: &'a RuleInput<'a>,
+struct Lookups<'a, 'b> {
+    input: &'a RuleInput<'b>,
     found: Vec<Violation>,
 }
 
-impl<'a> Visitor<'a> for Lookups<'_> {
+impl<'a> Visitor<'a> for Lookups<'_, '_> {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         if let Stmt::Return(node) = statement
             && let Some(value) = &node.value

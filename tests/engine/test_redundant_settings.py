@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from smelt.engine.redundant_settings import redundant_settings
+from smelt.engine.redundant_settings import review_settings
 from tests.helpers import write_project
 
 if TYPE_CHECKING:
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 def _redundant(root: Path, file: str = "smelt.yml") -> set[str]:
-    found = redundant_settings((root / "smelt.yml").resolve())
+    found = review_settings((root / "smelt.yml").resolve()).redundant
     locations = found[(root / file).resolve()]
     return {".".join(map(str, location)) for location in locations}
 

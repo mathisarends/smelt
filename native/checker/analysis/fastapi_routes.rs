@@ -6,7 +6,10 @@ use crate::checker::analysis::nodes::assigned_call;
 use crate::checker::files::SourceFile;
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{Arguments, Decorator, Expr};
+use ruff_text_size::{Ranged, TextSize};
 use std::collections::HashSet;
+
+pub const APPLICATIONS: [&str; 2] = ["fastapi.FastAPI", "fastapi.applications.FastAPI"];
 
 pub const FASTAPI_ROUTERS: [&str; 2] = ["fastapi.APIRouter", "fastapi.routing.APIRouter"];
 /// fastapi-canon 0.42 renamed its `APIRouter` to `Router`.
@@ -74,4 +77,30 @@ impl<'a> Routes<'a> {
         (METHODS.contains(&method.attr.as_str()) && self.routers.contains(owner.id.as_str()))
             .then_some(&call.arguments)
     }
+}
+
+/// HTTP handlers whose parameters are supplied by the router at dispatch.
+pub fn handlers(source: &SourceFile, parsed: &ParsedSource) -> HashSet<TextSize> {
+    if !parsed.text.text.contains("fastapi") {
+        return HashSet::new();
+    }
+    let Some(routes) = Routes::resolve(source, parsed, Coverage::Direct, |constructor, _| {
+        FASTAPI_ROUTERS.contains(&constructor)
+            || CANON_ROUTERS.contains(&constructor)
+            || APPLICATIONS.contains(&constructor)
+    }) else {
+        return HashSet::new();
+    };
+    parsed
+        .module()
+        .body
+        .iter()
+        .filter_map(ruff_python_ast::Stmt::as_function_def_stmt)
+        .filter(|func| {
+            func.decorator_list
+                .iter()
+                .any(|d| routes.arguments(d).is_some())
+        })
+        .map(Ranged::start)
+        .collect()
 }

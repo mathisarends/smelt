@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from pydantic import ValidationError
 
 from smelt.config import ConfigError, load_config
+from smelt.config.composition import compose_config
+from smelt.config.extended_lists import EXTENDABLE_LISTS
 from smelt.config.models import RuleOverride
 from smelt.config.workspace import member_config_files
 from smelt.rules.registry import build_rule_set
@@ -17,6 +19,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from smelt.config import LoadedConfig
+    from smelt.config.composition import ConfigComposition
     from smelt.config.documents import JsonObject
     from smelt.config.models import RuleSetting
 
@@ -25,12 +28,75 @@ type Location = tuple[Any, ...]
 _UNCOMPARED = frozenset({"version", "extends", "project", "rules"})
 
 
-def redundant_settings(config: Path) -> dict[Path, tuple[Location, ...]]:
+class SettingsReview(NamedTuple):
+    redundant: dict[Path, tuple[Location, ...]]
+    bases: tuple[Path, ...]
+    source_roots: tuple[str, ...]
+    inherited: dict[Path, list[str]]
+    dropped: dict[Location, JsonObject]
+    extensions: dict[Location, list[str]]
+
+
+def review_settings(config: Path) -> SettingsReview:
     find = _FindRedundant(config)
+    inherited = find.inherited_layers()
+    base = find.base_options()
+    dropped = _dropped_options(base, find.document)
+    extensions = _extensions(base, find.document)
     found: dict[Path, list[Location]] = {file: [] for file in find.files}
     for file, location in find():
         found[file].append(location)
-    return {file: tuple(locations) for file, locations in found.items()}
+    repeated = {file: tuple(locations) for file, locations in found.items()}
+    return SettingsReview(
+        repeated,
+        tuple(base.files[:-1]),
+        find.source_roots,
+        inherited,
+        dropped,
+        extensions,
+    )
+
+
+def _dropped_options(
+    base: ConfigComposition, document: JsonObject
+) -> dict[Location, JsonObject]:
+    inherited = base.raw.get("rules")
+    rules = document.get("rules")
+    if not isinstance(inherited, dict) or not isinstance(rules, dict):
+        return {}
+    found: dict[Location, JsonObject] = {}
+    for name, value in rules.items():
+        prior = inherited.get(name)
+        if value == "on" and isinstance(prior, dict):
+            options = {k: v for k, v in prior.items() if k not in {"state", "reason"}}
+            if options:
+                found["rules", name] = options
+    return found
+
+
+def _extensions(
+    base: ConfigComposition, document: JsonObject
+) -> dict[Location, list[str]]:
+    found: dict[Location, list[str]] = {}
+    for key in EXTENDABLE_LISTS:
+        path = tuple(key.split("."))
+        inherited = _at(base.raw, path)
+        local = _at(document, path)
+        if not isinstance(inherited, list) or not isinstance(local, list):
+            continue
+        if inherited and local[: len(inherited)] == inherited:
+            additions = local[len(inherited) :]
+            if additions and len(set(local)) == len(local):
+                found[path] = additions
+    return found
+
+
+def _at(value: object, path: Location) -> object:
+    for name in path:
+        if not isinstance(value, dict):
+            return None
+        value = value.get(name)
+    return value
 
 
 class _Entry(NamedTuple):
@@ -48,12 +114,16 @@ class _FindRedundant:
     def __init__(self, config: Path) -> None:
         self._drafts = ConfigDrafts()
         loaded = load_config(config, store=self._drafts)
+        self._loaded = loaded
+        self.document = self._drafts.document(loaded.path)
+        self.source_roots: tuple[str, ...] = ()
         self._path = loaded.path
         self._catalog = build_rule_set(loaded, lazy=True)
         self._codes = RuleSettings(self._catalog, loaded).codes
         self._resolved = self._resolve(loaded)
         self.files: dict[Path, str | None] = {loaded.path: None}
         if loaded.config.project.workspace == "uv":
+            self.source_roots = loaded.config.project.source_roots
             members = member_config_files(loaded.root, store=self._drafts)
             self.files |= {file: member for member, file in members.items()}
 
@@ -64,7 +134,55 @@ class _FindRedundant:
             for key in self._drafts.document(root)
             if key not in _UNCOMPARED
         ]
+        default = ("architecture", "default_third_party")
+        inherited = (
+            _at(compose_config(root, self._drafts).raw, default) if members else None
+        )
+        if inherited is not None:
+            sections.extend(
+                _Entry(file, default)
+                for file in members
+                if _at(self._drafts.document(file), default) == inherited
+            )
         return self._each(sections) + self._rules([root]) + self._rules(members)
+
+    def base_options(self) -> ConfigComposition:
+        before = self._drafts.without(
+            (self._path, (key,)) for key in self.document if key != "extends"
+        )
+        try:
+            return compose_config(self._path, self._drafts)
+        finally:
+            self._drafts.restore(before)
+
+    def inherited_layers(self) -> dict[Path, list[str]]:
+        loaded = self._loaded
+        source = loaded.origins.get("architecture.default_third_party")
+        notes: dict[Path, list[str]] = {}
+        if source is None:
+            return notes
+        for file, member in self.files.items():
+            prefix = f"members.{member}." if member else ""
+            if file.as_posix() == source:
+                continue
+            if member and f"{prefix}architecture.default_third_party" in loaded.origins:
+                continue
+            arch = (
+                loaded.config.members[member].architecture
+                if member
+                else loaded.config.architecture
+            )
+            if arch is None:
+                continue
+            for name, layer in arch.layers.items():
+                if (
+                    f"{prefix}architecture.layers.{name}.third_party"
+                    not in loaded.origins
+                ):
+                    notes.setdefault(file, []).append(
+                        f"{name} inherits default_third_party: {layer.third_party.default} from {loaded.display_source(source)}"
+                    )
+        return notes
 
     def _rules(self, files: Iterable[Path]) -> list[_Entry]:
         entries: list[_Entry] = []

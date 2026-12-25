@@ -57,7 +57,10 @@ class PreferTypeStatement(Rule):
             "Check runtime consumers such as discriminator factories, which can "
             "silently select a fallback model when they see no variants. Test the "
             "concrete models and compare generated OpenAPI and tool schemas, "
-            "where Pydantic can add a named definition under $defs. "
+            "where Pydantic can publish even a private alias name under $defs. "
+            "A $ref can also move a field description away from a tool parameter. "
+            "If a published schema would change, keep the assignment with a "
+            "reasoned suppression. "
             "Enable rules: {typing/prefer-type-statement: on}, or select "
             "typing/prefer-type-statement."
         ),
