@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from .errors import ConfigIssue
+    from .extended_lists import ExtendedList
     from .extensions import ExtensionSource
     from .models import SmeltConfig
     from .replaced_lists import DroppedEntries
@@ -32,6 +33,7 @@ class LoadedConfig:
     member: str | None = None
     rule_sources: tuple[str, ...] = ()
     dropped: tuple[DroppedEntries, ...] = ()
+    extended: tuple[ExtendedList, ...] = ()
 
     @property
     def root(self) -> Path:
@@ -68,6 +70,9 @@ class LoadedConfig:
             )
             for item in self.dropped
         )
+
+    def extended_lists(self) -> tuple[ExtendedList, ...]:
+        return tuple(item.displayed(self.display_source) for item in self.extended)
 
     def source_for(self, location: str) -> str | None:
         composition = ConfigComposition(origins=self.origins)

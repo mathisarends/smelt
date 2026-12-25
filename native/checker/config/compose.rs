@@ -1,5 +1,6 @@
 //! Explicit policy composition from named bases, as in `smelt.config.composition`.
 use super::errors::{ConfigError, Issue, Segment, format_loc};
+use super::extend::{misplaced_extensions, resolve_extensions};
 use super::models::POLICY_FIELDS;
 use super::paths;
 use super::schema::key_segment;
@@ -123,6 +124,10 @@ pub fn add_member(
         return Err(ConfigError::new(issues, Some(source)));
     }
     check_tree(&raw, &mut Vec::new(), &source)?;
+    let issues = misplaced_extensions(&raw);
+    if !issues.is_empty() {
+        return Err(ConfigError::new(issues, Some(source)));
+    }
     let incoming = vec![(Yaml::Str(member.to_owned()), raw)];
     let index = match composed
         .raw
@@ -231,7 +236,17 @@ fn visit(
         .filter(|(key, _)| key.as_str() != Some("extends"))
         .cloned()
         .collect();
-    merge(&mut composed.raw, &own, &[], &source, &mut composed.origins);
+    let own = resolve_extensions(&own, &composed.raw, &source, &|location| {
+        composed.source_for(location)
+    })?;
+    merge(
+        &mut composed.raw,
+        &own.options,
+        &[],
+        &source,
+        &mut composed.origins,
+    );
+    composed.origins.extend(own.origins);
     if let Some(rules @ Yaml::Map(entries)) = raw.get("rules")
         && !entries.is_empty()
     {

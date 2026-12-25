@@ -284,6 +284,62 @@ _DORMANT_PROJECTS: dict[str, JsonObject] = {
         "overrides": {"app": {"rules": {"modeling/prefer-domain-exception": "error"}}}
     },
 }
+LISTS_BASE: JsonObject = {
+    "architecture": {"import_graph": {"cycles": ["modules"]}},
+    "docs": {"markdown": ["README.md"]},
+    "ignore": [{"rule": "docs", "paths": ["a.md"], "reason": "shared"}],
+    "style": {
+        "dataclass_options": ["frozen"],
+        "forbidden_class_affixes": {"value": ["Base", "Impl"], "reason": "shared"},
+        "forbidden_names": ["utils", "helpers"],
+        "reasons": {"dataclass_options": "shared"},
+    },
+}
+_LISTS_PROJECT: JsonObject = {
+    "version": 4,
+    "extends": ["lists.yml"],
+    "project": {"root_packages": ["app"]},
+    "architecture": {"import_graph": {"cycles": {"extend": ["layers", "modules"]}}},
+    "docs": {"markdown": {"extend": ["docs/*.md"]}},
+    "style": {
+        "dataclass_options": {"extend": ["slots"]},
+        "forbidden_class_affixes": {"extend": ["Api", "Base"], "reason": "own"},
+        "forbidden_names": {"extend": ["helpers", "manager", "manager"]},
+    },
+}
+_LISTS_EXTENSIONS: dict[str, JsonObject] = {
+    "an inherited reason": {
+        "style": {"forbidden_class_affixes": {"extend": ["Api"]}},
+    },
+    "a separate reason": {
+        "style": {
+            "dataclass_options": {"extend": ["slots"]},
+            "forbidden_class_affixes": {"extend": ["Api"]},
+            "reasons": {"dataclass_options": "own", "forbidden_class_affixes": "own"},
+        }
+    },
+    "two separate reasons": {
+        "style": {
+            "dataclass_options": {"extend": ["slots"], "reason": "own"},
+            "reasons": {"dataclass_options": "own"},
+        }
+    },
+    "nothing new": {"style": {"forbidden_names": {"extend": ["utils"]}}},
+    "no inherited list": {
+        "tests": {"forbidden_mock_paths": {"extend": ["tests/**"]}},
+        "style": {"third_party_reexports": {"extend": ["fastapi"]}},
+    },
+    "a value": {"style": {"dataclass_options": {"extend": ["slots"], "value": []}}},
+    "an exception": {"ignore": {"extend": [{"rule": "docs", "paths": ["b.md"]}]}},
+    "a package override": {
+        "overrides": [
+            {"match": "app", "style": {"dataclass_options": {"extend": ["slots"]}}}
+        ]
+    },
+    "a feature named extend": {
+        "architecture": {"cross_feature": {"allow": {"extend": ["billing"]}}}
+    },
+}
 WORKSPACE_ROOT: JsonObject = {
     "version": 3,
     "project": {"workspace": "uv"},
@@ -452,6 +508,22 @@ def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
                 "smelt.yml",
                 dump({**project, "extends": bases, **document}),
             )
+    yield Case("valid extended lists", "smelt.yml", dump(_LISTS_PROJECT))
+    for label, document in _LISTS_EXTENSIONS.items():
+        fragment = {**_LISTS_PROJECT, "architecture": {}, "docs": {}, "style": {}}
+        yield Case(
+            f"extended list with {label}",
+            "smelt.yml",
+            dump({**fragment, **document}),
+        )
+    yield from _sampled(
+        (
+            Case(f"extended list {label}", "smelt.yml", dump(document))
+            for label, document in _mutations(_LISTS_PROJECT)
+        ),
+        generator,
+        limit,
+    )
     yield from _sampled(
         (
             Case(f"child {label}", "smelt.yml", dump(document))

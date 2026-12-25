@@ -353,6 +353,32 @@ def test_dropped_list_entries_are_comments_above_the_policy(tmp_path: Path) -> N
     assert yaml.safe_load(text) == policy.config
 
 
+def test_extended_lists_are_complete_and_name_their_files(tmp_path: Path) -> None:
+    policy = _policy(
+        tmp_path,
+        "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n"
+        "style: {forbidden_names: {extend: [utils, manager]}}\n",
+        "style: {forbidden_names: [utils, helpers]}\n",
+    )
+
+    text = policy.to_yaml()
+    assert text.splitlines()[0] == (
+        "# style.forbidden_names extends base.yml with manager from smelt.yml"
+    )
+    names = yaml.safe_load(text)["style"]["forbidden_names"]
+    assert names == ["utils", "helpers", "manager"]
+    assert [item.to_json() for item in policy.extended_lists] == [
+        {
+            "key": "style.forbidden_names",
+            "entries": [
+                {"entry": "utils", "file": "base.yml"},
+                {"entry": "helpers", "file": "base.yml"},
+                {"entry": "manager", "file": "smelt.yml"},
+            ],
+        }
+    ]
+
+
 def test_dormant_rules_are_comments_and_not_part_of_the_policy(tmp_path: Path) -> None:
     rule = "modeling/prefer-domain-exception"
     policy = _policy(
