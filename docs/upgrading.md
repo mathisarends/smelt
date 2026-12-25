@@ -20,12 +20,18 @@ findings before switching the check in CI.
    Include local base files, workspace members and the current managed
    policy in the migration. If projects share a local base, preview every
    project before writing the first one.
-2. On YAML version 3 or 4 run `smelt config migrate --review-v5`. The preview
-   reads the project and lists findings that would newly fail the old default
-   check, grouped by rule and path. It returns `1` if there are any, `0` if
+2. On YAML version 3 or 4, preview the change without updating your project pin.
+
+   ```console
+   uvx --from smelt-cli==0.36.0 smelt config migrate --review-v5
+   ```
+
+   The preview lists findings that would newly fail the old default check,
+   grouped by rule and path. It returns `1` if there are any, `0` if
    there are none and `2` for invalid input. If you already enforced warnings
    in CI, some of these findings were already blocking there.
-3. Run `smelt config migrate` to inspect the diff. For version 2 first
+3. Use Smelt 0.36.0 for the remaining commands. Run `smelt config migrate`
+   to inspect the diff. For version 2 first
    resolve the decisions reported by `smelt config migrate --review-v3`.
    Use `smelt config migrate --write` to update all the files together.
    For a shared local base, update each project that extends it in the same
@@ -261,9 +267,9 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.35.0 locally, for example with `uv tool install smelt-cli==0.35.0`.
-   [Smelt Policy](policy.md) also requires the
-   [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
+1. Install 0.36.0 locally, for example with `uv tool install smelt-cli==0.36.0`.
+   The converter now continues through [version 5](#upgrade-to-yaml-version-5)
+   in the same run.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
    Reconcile incompatible severities and partial selections in each affected scope.
@@ -281,16 +287,16 @@ that uses version 2; the migration also knows the rule names they had.
 4. Run `smelt check --select meta/unused-suppression --fix` to rename the
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
-   `smelt check --show-hints`.
-5. Update your [hook and CI pins](integrations.md) to 0.35.0 and refresh the
+   `smelt check`.
+5. Update your [hook and CI pins](integrations.md) to 0.36.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
-The [billing example](proposals/billing-v3.yml) shows the resulting layout.
+The [billing example](proposals/billing-v3.yml) shows the intermediate v3 layout.
 Move package policies from `style.overrides` to `overrides` and put their
 conventions under `style`. Set thresholds on the [rule itself](configuration.md#rule-parameters).
 Declared policies activate their checks in scope. Use `rules` to select
-extra reviews, change severities or disable individual checks.
+or disable individual checks.
 
 ## Rename the framework rules
 

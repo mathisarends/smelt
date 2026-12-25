@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-25
+
 ### Project layout
 
 - New `smelt policy sync` installations use `.smelt/base.yml` and
@@ -39,8 +41,9 @@ for older projects, workspace overrides and CI.
   Use `RuleSettings.enabled`, `enabled_for_path` and `decision(...).enabled`
   to test activation. Read `RuleStatus.state` for catalog status.
 
-If you extend several policy files, put `smelt.base.yml` first when running
-`smelt policy sync`. The base no longer repeats default or policy-driven
+If you extend several policy files, put the managed base first. Use
+`.smelt/base.yml` for new installations or keep `smelt.base.yml` for existing
+root copies. The base no longer repeats default or policy-driven
 checks in `rules`. Limits and parameters alone preserve an earlier `off`.
 Run `smelt config show` and set `state: on` on any such rule that should run.
 
@@ -3461,7 +3464,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/mathisarends/smelt/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/mathisarends/smelt/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/mathisarends/smelt/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/mathisarends/smelt/compare/v0.32.0...v0.33.0
