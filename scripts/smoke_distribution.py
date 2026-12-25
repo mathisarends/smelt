@@ -91,14 +91,10 @@ def smoke(directory: Path) -> None:
 def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) -> None:
     project = root / "policy-project"
     (project / "app").mkdir(parents=True)
-    (project / "app/__init__.py").write_bytes(b"")
     (project / "pyproject.toml").write_text(
         '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
     )
-    (project / "smelt.yml").write_text(
-        "version: 5\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
-        encoding="utf-8",
-    )
+    check_policy_upgrade(binary, project)
     for action in ("sync", "check", "show"):
         run([str(binary), "policy", action], project)
     if distribution.suffix == ".whl":
@@ -117,6 +113,49 @@ def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) 
             raise AssertionError("the policy extra did not install Ruff")
         if "All checks passed." not in run([str(binary), "verify"], project):
             raise AssertionError("installed verify did not run all checks")
+
+
+def check_policy_upgrade(binary: Path, project: Path) -> None:
+    config = project / "smelt.yml"
+    base = project / "smelt.base.yml"
+    source = project / "app/__init__.py"
+    rule = "complexity/excess-boolean-terms"
+    config.write_text(
+        "version: 4\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n"
+        "architecture: {shared: [app]}\n",
+        encoding="utf-8",
+    )
+    base.write_text(
+        "# Smelt Policy 0.35.0. `smelt policy sync` writes this file.\n"
+        f"rules:\n  {rule}: {{severity: hint, max: 3}}\n",
+        encoding="utf-8",
+    )
+    source.write_text(
+        "def ready(task):\n"
+        "    if task.due and task.active and task.assigned and task.open:\n"
+        "        return True\n    return False\n",
+        encoding="utf-8",
+    )
+    before = config.read_bytes(), base.read_bytes()
+    migrate = [str(binary), "config", "migrate"]
+    preview = run([*migrate, "--review-v5"], project, expected_exit=1)
+    if f"1  {rule}  app/__init__.py" not in preview:
+        raise AssertionError("the preview missed a newly binding rule")
+    if (config.read_bytes(), base.read_bytes()) != before:
+        raise AssertionError("the preview wrote the project or its base")
+    run([*migrate, "--write"], project)
+    check = [str(binary), "check", "--format", "json"]
+    report = json.loads(run(check, project, expected_exit=1))
+    if report["summary"]["findings"] != 1 or report["violations"][0]["rule"] != rule:
+        raise AssertionError("the migrated rule must fail the check")
+    source.write_text(
+        "def ready(task):\n"
+        "    if not task.due:\n"
+        "        return False\n"
+        "    return task.active and task.assigned and task.open\n",
+        encoding="utf-8",
+    )
+    run(check, project)
 
 
 def check_version(binary: Path, python: Path, root: Path) -> None:

@@ -1,8 +1,8 @@
 # Shared conventions and rule settings for the maintainer's Python projects.
 # A project extends this file and adds its own roots, test layout, layers,
 # packages and error base; its own entries win.
-# Every enabled rule is binding. Rules enabled by a declared policy,
-# such as architecture/forbidden-layer-dependency, need no entry here.
+# Defaults and declared conventions already enable their checks.
+# Give a limit or option once, next to its rule.
 # Rules that read a policy only a project knows, such as its error base, stay
 # dormant until the project declares it.
 
@@ -38,7 +38,6 @@ rules:
   api/misplaced-dunder-all: on
   api/missing-facade-export: on
   api/prefer-facade-import: on
-  api/reexport-convention: on
   api/reexport-only-module: on
   architecture/import-cycle: on
   architecture/unclassified-module: on
@@ -47,20 +46,20 @@ rules:
   complexity/duplicate-parameter-group: on
   complexity/excess-attribute-depth: on
   complexity/excess-boolean-nesting: on
-  complexity/excess-boolean-terms: {state: on, max: 3}
-  complexity/excess-comprehension-steps: {state: on, max: 1}
-  complexity/excess-constructor-decisions: {state: on, max: 2}
+  complexity/excess-boolean-terms: {max: 3}
+  complexity/excess-comprehension-steps: {max: 1}
+  complexity/excess-constructor-decisions: {max: 2}
   complexity/excess-constructor-parameters: on
-  complexity/excess-module-imports: {state: on, max: 10}
-  complexity/excess-positional-parameters: {state: on, max: 3}
-  complexity/excess-private-definitions: {state: on, max: 12}
+  complexity/excess-module-imports: {max: 10}
+  complexity/excess-positional-parameters: {max: 3}
+  complexity/excess-private-definitions: {max: 12}
   complexity/forbidden-generator-unpacking: on
   complexity/forbidden-nested-conditional: on
   complexity/inline-call-argument: on
   complexity/inline-constructor-receiver: on
   complexity/repeated-numeric-factor: on
   complexity/unused-definition: on
-  docs/excess-instruction-words: {state: on, max: 250}
+  docs/excess-instruction-words: {max: 250}
   docs/excess-paragraph-words: on
   idioms/bundled-instance-assignment: on
   idioms/conditional-dict-unpacking: on
@@ -71,7 +70,6 @@ rules:
   idioms/loop-invariant-collection: on
   idioms/prefer-callable-instance: on
   idioms/prefer-explicit-else: on
-  idioms/prefer-match-type-dispatch: on
   idioms/redundant-getattr: on
   idioms/redundant-name-alias: on
   layout/callee-before-caller: on
@@ -83,21 +81,15 @@ rules:
   layout/misplaced-static-helper: on
   layout/redundant-comment: on
   layout/redundant-module-name: on
-  meta/missing-rule-policy: on
   meta/missing-tool-suppression-reason: on
-  meta/resolved-debt: on
-  meta/uncovered-package-facade: on
   meta/unused-allowance: on
-  meta/unused-suppression: on
   modeling/anonymous-dict-return: on
   modeling/anonymous-tuple-record: on
   modeling/dataclass-field-mutation: on
   modeling/duplicate-class-name: on
   modeling/duplicate-str-enum: on
   modeling/excess-literal-key-lookups: on
-  modeling/forbidden-class-affix: on
   modeling/implicit-duration-unit: on
-  modeling/missing-dataclass-option: on
   modeling/mutable-field-in-frozen-dataclass: on
   modeling/mutually-exclusive-boolean-parameters: on
   modeling/parallel-mapping-fields: on
@@ -109,30 +101,29 @@ rules:
   modeling/prefer-str-enum-discriminator: on
   modeling/prefer-str-enum-dispatch: on
   modeling/redundant-str-enum-value: on
-  modeling/str-enum-value-convention: on
   tests/bundled-exception-cases: on
   tests/duplicate-test-double: on
   tests/echoed-expectation: on
   tests/elapsed-time-assertion: on
-  tests/excess-patches: {state: on, max: 2}
+  tests/excess-patches: {max: 2}
   tests/fixture-shadowing: on
   tests/forbidden-test-import: on
-  tests/independent-case-loop: {state: on, exception_loops: true}
+  tests/independent-case-loop: {exception_loops: true}
   tests/inline-cleanup: on
   tests/missing-await-assertion: on
-  tests/missing-case-id: {state: on, max_string_length: 100}
+  tests/missing-case-id: {max_string_length: 100}
   tests/missing-mock-spec: on
   tests/missing-outcome-check: on
   tests/missing-skip-reason: on
   tests/nondeterministic-data: on
   tests/opaque-assertion: on
-  tests/parameter-dependent-branch: {state: on, expected_values: true}
+  tests/parameter-dependent-branch: {expected_values: true}
   tests/private-access: on
   tests/real-time-wait: on
   tests/redundant-parametrization: on
   tests/string-patch-target: on
   tests/stubbed-subject: on
-  tests/unbounded-wait: {state: on, polling_loops: true}
+  tests/unbounded-wait: {polling_loops: true}
   tests/vacuous-assertion: on
   typing/deprecated-async-contextmanager-return: on
   typing/duplicate-annotated-type: on
@@ -145,7 +136,6 @@ rules:
   typing/prefer-self-return: on
   typing/prefer-type-statement: on
   typing/prefer-unquoted-annotations: on
-  typing/redundant-future-annotations: on
   typing/redundant-optional-collection: on
   typing/untyped-dict-field: on
   typing/untyped-dict-return: on

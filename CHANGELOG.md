@@ -29,6 +29,11 @@ for older projects, workspace overrides and CI.
   Use `RuleSettings.enabled`, `enabled_for_path` and `decision(...).enabled`
   to test activation. Read `RuleStatus.state` for catalog status.
 
+If you extend several policy files, put `smelt.base.yml` first when running
+`smelt policy sync`. The base no longer repeats default or policy-driven
+checks in `rules`. Limits and parameters alone preserve an earlier `off`.
+Run `smelt config show` and set `state: on` on any such rule that should run.
+
 After `smelt policy sync`, the shared policy enforces a project's paragraph
 limit and base class mappings. Keep the `max` entry for
 `docs/excess-paragraph-words` and the mappings in `style.bases`. Remove
