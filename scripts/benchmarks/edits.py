@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from .installs import command, git, install, isolated_env
 from .latency import publish, revisions, sample_order, summarize
+from .sources import CHECK_EXIT_CODES, SELF_CHECK, executable, shared_sources
 
 _EDITS = {
     "test body": (
@@ -74,24 +76,20 @@ def benchmark(
         env=env,
         wheels=args.wheels,
     )
-    full_check: dict[str, list[float]] = {name: [] for name in roots}
-    times = {"strict full check after test edit": full_check}
-    for scenario, (path, anchor, replacement) in _EDITS.items():
+    smelts = {name: executable(root) for name, root in roots.items()}
+    sources = shared_sources(roots, smelts, parent=parent)
+    times = {
+        "strict full check after test edit": _time_full_checks(
+            roots, sources, repeats=args.repeats, env=env
+        )
+    }
+    for scenario in _EDITS:
         samples: dict[str, list[float]] = {name: [] for name in roots}
         times[scenario] = samples
-        originals = {name: (root / path).read_bytes() for name, root in roots.items()}
         for i in range(args.repeats + 1):
             for name in sample_order(list(roots), i):
                 root = roots[name]
-                original = originals[name]
-                if original.count(anchor.encode()) != 1:
-                    raise ValueError(f"Expected one {anchor!r} in {name}/{path}")
-                (root / path).write_bytes(
-                    original.replace(
-                        anchor.encode(), replacement.format(i + 3).encode()
-                    )
-                )
-                git(root, "add", "--", path)
+                _stage_edit(root, scenario, i)
                 start = time.perf_counter()
                 command(root, hooks, env=env)
                 elapsed = time.perf_counter() - start
@@ -99,35 +97,50 @@ def benchmark(
                     samples[name].append(elapsed)
                 sys.stdout.write(f"{scenario}, {name}, sample {i}: {elapsed:.2f}s\n")
                 sys.stdout.flush()
-                if scenario == "test body":
-                    start = time.perf_counter()
-                    command(
-                        root,
-                        [
-                            "uv",
-                            "run",
-                            "--frozen",
-                            "smelt",
-                            "check",
-                            "--strict-coverage",
-                            "--fail-on",
-                            "warning",
-                        ],
-                        env=env,
-                    )
-                    if i:
-                        full_check[name].append(time.perf_counter() - start)
         for root in roots.values():
-            git(
-                root,
-                "restore",
-                "--source=HEAD",
-                "--staged",
-                "--worktree",
-                "--",
-                path,
-            )
+            _restore(root, scenario)
     return times
+
+
+def _time_full_checks(
+    roots: dict[str, Path],
+    sources: dict[str, Path],
+    *,
+    repeats: int,
+    env: dict[str, str],
+) -> dict[str, list[float]]:
+    samples: dict[str, list[float]] = {name: [] for name in roots}
+    for i in range(repeats + 1):
+        for name in sample_order(list(roots), i):
+            _stage_edit(sources[name], "test body", i)
+            check = ["uv", "run", "--frozen", "--project", str(roots[name]), "smelt"]
+            start = time.perf_counter()
+            command(
+                sources[name],
+                [*check, *SELF_CHECK],
+                env=env,
+                exit_codes=CHECK_EXIT_CODES,
+            )
+            if i:
+                samples[name].append(time.perf_counter() - start)
+    for source in sources.values():
+        _restore(source, "test body")
+    return samples
+
+
+def _stage_edit(root: Path, scenario: str, sample: int) -> None:
+    path, anchor, replacement = _EDITS[scenario]
+    original = subprocess.check_output(["git", "show", f"HEAD:{path}"], cwd=root)  # noqa: S607 -- Use Git from PATH, like the hooks under measurement.
+    if original.count(anchor.encode()) != 1:
+        raise ValueError(f"Expected one {anchor!r} in {root}/{path}")
+    edited = original.replace(anchor.encode(), replacement.format(sample + 3).encode())
+    (root / path).write_bytes(edited)
+    git(root, "add", "--", path)
+
+
+def _restore(root: Path, scenario: str) -> None:
+    path, _, _ = _EDITS[scenario]
+    git(root, "restore", "--source=HEAD", "--staged", "--worktree", "--", path)
 
 
 if __name__ == "__main__":
