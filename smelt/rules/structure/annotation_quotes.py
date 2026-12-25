@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class PreferDeferredAnnotations(Rule):
     name = "typing/prefer-unquoted-annotations"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -50,7 +49,7 @@ class PreferDeferredAnnotations(Rule):
             "targets where annotations are evaluated on access, needs "
             "--unsafe-fixes. Quoted text that is not a single-line expression is "
             "left for a manual edit. Enable rules: "
-            "{typing/prefer-unquoted-annotations: hint}, or select typing/prefer-unquoted-annotations."
+            "{typing/prefer-unquoted-annotations: on}, or select typing/prefer-unquoted-annotations."
         ),
         canonical="Write annotations without quotes and rely on deferred evaluation",
         config=("rules", "overrides", "project.python_version"),

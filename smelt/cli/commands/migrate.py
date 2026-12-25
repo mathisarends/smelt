@@ -9,6 +9,7 @@ from smelt.config import ConfigError, ConfigIssue, discover_config
 from smelt.config.locations import config_files, raw_config
 from smelt.engine.binding_migration import review_bindings
 from smelt.engine.config_migration import (
+    convert_bindings,
     load_for_review,
     migrated_config,
     renamed_config,
@@ -26,7 +27,8 @@ if TYPE_CHECKING:
     from smelt.engine.migrated_files import MigratedFile
 
 _REVIEW_VERSION = 2
-_SUPPORTED_VERSIONS = (3, 4)
+_LEGACY_VERSIONS = (3, 4)
+_CURRENT_VERSION = 5
 
 
 def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int:
@@ -38,11 +40,20 @@ def config_migrate(args: argparse.Namespace, console: Console, cwd: Path) -> int
     root_path = config_files(path).project[-1]
     version = raw_config(root_path).get("version")
     if args.review_v5:
+        if version not in _LEGACY_VERSIONS:
+            raise ConfigError(
+                [ConfigIssue("version", "--review-v5 requires version 3 or 4")]
+            )
         return _review_v5(root_path, console)
-    if version in _SUPPORTED_VERSIONS:
-        files = renamed_config(path)
-    elif args.review_v3:
+    if args.review_v3:
+        if version != _REVIEW_VERSION:
+            raise ConfigError(
+                [ConfigIssue("version", "--review-v3 requires version 2")]
+            )
         return _review_v3(path, console)
+    if version in (*_LEGACY_VERSIONS, _CURRENT_VERSION):
+        files = renamed_config(root_path)
+        convert_bindings(root_path, files)
     else:
         if version == _REVIEW_VERSION:
             _require_decided(path)
@@ -58,11 +69,12 @@ def _require_decided(path: Path) -> None:
 
 
 def _review_v5(path: Path, console: Console) -> int:
-    files, findings = review_bindings(path)
+    files = renamed_config(path)
+    findings = review_bindings(path, files)
     console.print("Binding rules preview (read-only).")
     _show_changes(path, files, console=console)
-    for (rule, level, target), count in sorted(findings.items()):
-        console.print(f"  {count} {level}  {rule}  {target}")
+    for (rule, target), count in sorted(findings.items()):
+        console.print(f"  {count}  {rule}  {target}")
     console.print(f"{findings.total()} findings would start failing the default check.")
     return EXIT_VIOLATIONS if findings else EXIT_OK
 

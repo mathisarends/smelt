@@ -4,7 +4,6 @@ An awaited result, eager comprehension, builtin reduction or conditional express
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Bind awaited results, comprehensions, builtin reductions and conditional expressions that span more than one line to a local name before passing them as arguments
 

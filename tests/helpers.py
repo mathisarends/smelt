@@ -11,7 +11,7 @@ from smelt.config import load_config
 from smelt.engine.check import CheckOptions, CheckOutcome
 from smelt.engine.check_run import run_check
 from smelt.engine.guide import write_guide
-from smelt.engine.migration import RuleEnablement, enable_rules
+from smelt.engine.policy_document import child_mapping, load_policy
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -95,12 +95,10 @@ def write_project(root: Path, files: dict[str, str]) -> Path:
 
 def add_rules(root: Path, rules: dict[str, str]) -> None:
     path = root / "smelt.yml"
-    entries = [
-        RuleEnablement(("rules",), name, severity) for name, severity in rules.items()
-    ]
-    path.write_text(
-        enable_rules(path.read_text(encoding="utf-8"), entries).text, encoding="utf-8"
-    )
+    yaml, policy = load_policy(path.read_text(encoding="utf-8"))
+    child_mapping(policy, "rules").update(rules)
+    with path.open("w", encoding="utf-8") as stream:
+        yaml.dump(policy, stream)
 
 
 def check(root: Path, options: CheckOptions | None = None) -> CheckOutcome:
@@ -122,35 +120,35 @@ def codes_at(found: Sequence[Violation]) -> list[tuple[str, str | None, int | No
 
 
 LAYERED_POLICY = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 architecture:
   layers:
     domain:
-      path: domain
+      root_path: domain
     application:
-      path: application
+      root_path: application
       may_depend_on: [domain]
     infrastructure:
-      path: infra
+      root_path: infra
       may_depend_on: [domain, application]
 """
 LAYERED_CONFIG = LAYERED_POLICY.replace(
-    "version: 3\n",
-    "version: 3\nrules: {architecture/forbidden-layer-dependency: error}\n",
+    "version: 5\n",
+    "version: 5\nrules: {architecture/forbidden-layer-dependency: on}\n",
     1,
 )
 
 MEMBER_ARCHITECTURES = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\n',
-    "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\nrules: {architecture/uncovered-source: error}\n",
+    "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\nrules: {architecture/uncovered-source: on}\n",
     "services/api/smelt.yml": """
         architecture:
           features: {root: api.features}
           layers:
-            domain: {path: domain}
-            application: {path: application, may_depend_on: [domain]}
+            domain: {feature_path: domain}
+            application: {feature_path: application, may_depend_on: [domain]}
         """,
     "services/api/src/api/__init__.py": "",
     "services/api/src/api/features/__init__.py": "",
@@ -165,8 +163,8 @@ MEMBER_ARCHITECTURES = {
     "packages/core/smelt.yml": """
         architecture:
           layers:
-            domain: {path: domain, third_party: deny}
-            infra: {path: infra, may_depend_on: [domain]}
+            domain: {root_path: domain, third_party: deny}
+            infra: {root_path: infra, may_depend_on: [domain]}
         """,
     "packages/core/src/core/__init__.py": "",
     "packages/core/src/core/domain/__init__.py": "",
@@ -178,7 +176,7 @@ MEMBER_ARCHITECTURES = {
 MEMBER_BOUNDARIES = {
     "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\n',
     "smelt.yml": """
-        version: 3
+        version: 5
         project: {workspace: uv, source_roots: [src]}
         architecture:
           members:

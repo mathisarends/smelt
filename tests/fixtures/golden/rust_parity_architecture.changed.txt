@@ -1,217 +1,217 @@
 modules: 138, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 24, "governed": 38, "test_support": 0, "unclassified": 76, "uncovered": 0} complete=False
-api/forbidden-module-import shop/main_copy.py:1:45 error shop.main_copy imports private module shop.features.billing.providers of contract "slices"
-api/forbidden-module-import shop/main_copy.py:2:44 error shop.main_copy imports private module shop.features.orders.providers of contract "slices"
-api/forbidden-module-import shop/tools/style/sibling_copy.py:20:27 error shop.tools.style.sibling_copy imports private module shop.platform.auth of contract "platform_api"
-api/missing-required-module shop/platform/__init__.py:None:None error contract "platform_api" on shop.platform is missing public entry point shop.platform.auth.guard
-api/prefer-facade-import shop/main_copy.py:2:1 hint fix import these names from the existing shop.features.orders package API
-architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 error shop.features.billing.providers_copy must not import the composition root shop.main
-architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 error shop.features.billing.providers_copy must not import the wiring module shop.features.billing.providers
-architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 error shop.features.billing.providers_copy must not import the wiring module shop.features.orders.providers
-architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 error shop.features.orders.__init___copy must not import the composition root shop.main
-architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 error shop.features.orders.__init___copy must not import the wiring module shop.features.billing.providers
-architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 error shop.features.orders.__init___copy must not import the wiring module shop.features.orders.providers
-architecture/composition-root-leak shop/main_copy.py:1:45 error shop.main_copy must not import the composition root shop.main
-architecture/composition-root-leak shop/main_copy.py:1:45 error shop.main_copy must not import the wiring module shop.features.billing.providers
-architecture/composition-root-leak shop/main_copy.py:2:44 error shop.main_copy must not import the wiring module shop.features.orders.providers
-architecture/cross-feature-import shop/features/billing/infra/gateway.py:2:55 error feature billing must not import feature orders (infra -> domain)
-architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 error feature billing must not import feature orders ((feature root) -> (feature root))
-architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 error feature billing must not import feature orders ((feature root) -> application)
-architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 error feature billing must not import feature orders ((feature root) -> domain)
-architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 error feature billing must not import feature orders ((feature root) -> domain)
-architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 error feature orders must not import feature billing ((feature root) -> (feature root))
-architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 error feature orders must not import feature billing ((feature root) -> application)
-architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 error feature orders must not import feature billing ((feature root) -> infra)
-architecture/shared-imports-feature shop/shared/wired.py:2:44 error shared module shop.shared.wired must not import feature orders
-architecture/unclassified-module shop/__main___copy.py:None:None warning shop.__main___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/main_copy.py:None:None warning shop.main_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/__init___copy.py:None:None warning shop.tools.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/_tools/tools_inner_copy.py:None:None warning shop.tools._tools.tools_inner_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/address/address_book_copy.py:None:None warning shop.tools.address.address_book_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/bus/bu_stop_copy.py:None:None warning shop.tools.bus.bu_stop_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/dupes/one_copy.py:None:None warning shop.tools.dupes.one_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/dupes/two_copy.py:None:None warning shop.tools.dupes.two_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/enums/kinds_copy.py:None:None warning shop.tools.enums.kinds_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/enums/star_copy.py:None:None warning shop.tools.enums.star_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/helpers/__init___copy.py:None:None warning shop.tools.helpers.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/literals/__init___copy.py:None:None warning shop.tools.literals.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/literals/second_copy.py:None:None warning shop.tools.literals.second_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/misc_copy.py:None:None warning shop.tools.misc_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/pkg_a/one_copy.py:None:None warning shop.tools.pkg_a.one_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/pkg_b/two_copy.py:None:None warning shop.tools.pkg_b.two_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/ring_b_copy.py:None:None warning shop.tools.ring_b_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/shapes/__init___copy.py:None:None warning shop.tools.shapes.__init___copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/shapes/many/copy_1_copy.py:None:None warning shop.tools.shapes.many.copy_1_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/shapes/many/copy_4_copy.py:None:None warning shop.tools.shapes.many.copy_4_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/shapes/one_copy.py:None:None warning shop.tools.shapes.one_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/status/statu_line_copy.py:None:None warning shop.tools.status.statu_line_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/style/nested/leaf_copy.py:None:None warning shop.tools.style.nested.leaf_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/style/sibling_copy.py:None:None warning shop.tools.style.sibling_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/style/strict/sibling_copy.py:None:None warning shop.tools.style.strict.sibling_copy is not part of a feature, layer, shared or composition root
-architecture/unclassified-module shop/tools/typed_right_copy.py:None:None warning shop.tools.typed_right_copy is not part of a feature, layer, shared or composition root
-architecture/unknown-layer shop/features/billing/__init___copy.py:None:None error billing contains module __init___copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
-architecture/unknown-layer shop/features/billing/providers_copy.py:None:None error billing contains module providers_copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
-architecture/unknown-layer shop/features/catalog/nested/loose_copy.py:None:None error catalog contains module loose_copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
-architecture/unknown-layer shop/features/orders/__init___copy.py:None:None error orders contains module __init___copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
-complexity/duplicate-function shop/tools/dupes/two.py:11:1 warning Function nested repeats nested in shop/tools/dupes/two_copy.py
-complexity/duplicate-function shop/tools/dupes/two_copy.py:11:1 warning Function nested repeats nested in shop/tools/dupes/two.py
-complexity/duplicate-function shop/tools/shapes/many/copy_1_copy.py:1:1 warning Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
-complexity/duplicate-function shop/tools/shapes/many/copy_4_copy.py:1:1 warning Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
-complexity/duplicate-function shop/tools/shapes/one.py:79:5 warning Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one_copy.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:15:1 warning Function beta repeats beta in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:31:1 warning Function elif_counts repeats elif_counts in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:38:1 warning Function else_does_not_count repeats else_does_not_count in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:46:1 warning Function decorated repeats decorated in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:52:1 warning Function generic repeats generic in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:58:1 warning Function nested_blocks repeats nested_blocks in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:5:1 warning Function alpha repeats alpha in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/shapes/one_copy.py:79:5 warning Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one.py
-complexity/duplicate-function shop/tools/style/sibling.py:39:1 warning Function function repeats function in shop/tools/style/sibling_copy.py
-complexity/duplicate-function shop/tools/style/sibling_copy.py:39:1 warning Function function repeats function in shop/tools/style/sibling.py
-complexity/unused-definition shop/tools/dupes/one_copy.py:1:1 warning class Shared has no observed use
-complexity/unused-definition shop/tools/dupes/one_copy.py:4:1 warning class _Hidden has no observed use
-complexity/unused-definition shop/tools/dupes/two_copy.py:11:1 warning function nested has no observed use
-complexity/unused-definition shop/tools/dupes/two_copy.py:7:1 warning class Twice has no observed use
-complexity/unused-definition shop/tools/dupes/two_copy.py:8:1 warning class _Hidden has no observed use
-complexity/unused-definition shop/tools/shapes/many/copy_1_copy.py:1:1 warning function repeated has no observed use
-complexity/unused-definition shop/tools/shapes/many/copy_4_copy.py:1:1 warning function repeated has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:15:1 warning function beta has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:21:1 warning function too_short has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:25:1 warning function docstring_is_not_counted has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:31:1 warning function elif_counts has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:38:1 warning function else_does_not_count has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:52:1 warning function generic has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:58:1 warning function nested_blocks has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:5:1 warning function alpha has no observed use
-complexity/unused-definition shop/tools/shapes/one_copy.py:78:1 warning class Holder has no observed use
-complexity/unused-definition shop/tools/style/sibling_copy.py:39:1 warning function function has no observed use
-complexity/unused-definition shop/tools/style/sibling_copy.py:45:1 warning class Holder has no observed use
-idioms/prefer-callable-instance shop/tools/shapes/one_copy.py:78:1 hint review Holder.method_is_ignored as __call__ with an operation-based class name
-layout/definition-order shop/tools/dupes/__init__.py:5:None error imports appear after later definition groups
-layout/definition-order shop/tools/dupes/sub/three.py:4:None error imports appear after later definition groups
-layout/definition-order shop/tools/enums/attribute_write.py:9:None error imports appear after later definition groups
-layout/definition-order shop/tools/enums/shadowed_elsewhere.py:11:None error imports appear after later definition groups
-layout/definition-order shop/tools/literals/origin.py:6:None error imports appear after later definition groups
-layout/definition-order shop/tools/literals/star.py:6:None error imports appear after later definition groups
-layout/definition-order shop/tools/shapes/many/copy_0.py:7:None error imports appear after later definition groups
-layout/definition-order shop/tools/shapes/many/copy_3.py:7:None error imports appear after later definition groups
-layout/definition-order shop/tools/shapes/many/copy_6.py:7:None error imports appear after later definition groups
-layout/definition-order shop/tools/typed_left.py:8:None error imports appear after later definition groups
-layout/excess-module-name-parts shop/features/billing/infra/_billing_client_copy.py:None:None hint module name "_billing_client_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/features/orders/application/order_service_copy.py:None:None hint module name "order_service_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/_tools/tools_inner_copy.py:None:None hint module name "tools_inner_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/address/address_book_copy.py:None:None hint module name "address_book_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/bus/bu_stop_copy.py:None:None hint module name "bu_stop_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/ring_b_copy.py:None:None hint module name "ring_b_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/shapes/many/copy_1_copy.py:None:None hint module name "copy_1_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/shapes/many/copy_4_copy.py:None:None hint module name "copy_4_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/status/statu_line_copy.py:None:None hint module name "statu_line_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts shop/tools/typed_right_copy.py:None:None hint module name "typed_right_copy" has 3 parts (limit 2)
-layout/import-style-convention shop/features/billing/providers_copy.py:1:1 error fix style expects a relative import of shop.features.billing.infra.gateway
-layout/import-style-convention shop/main_copy.py:1:1 error fix style expects a relative import of shop.features.billing.providers
-layout/import-style-convention shop/main_copy.py:2:1 error fix style expects a relative import of shop.features.orders.providers
-layout/import-style-convention shop/tools/style/nested/leaf_copy.py:1:1 error fix style expects an absolute import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/nested/leaf_copy.py:2:1 error fix style expects an absolute import of shop.tools.fan
-layout/import-style-convention shop/tools/style/nested/leaf_copy.py:4:1 error fix style expects a relative import of shop.tools.style.nested
-layout/import-style-convention shop/tools/style/sibling_copy.py:13:1 error fix style expects an absolute import of shop.tools
-layout/import-style-convention shop/tools/style/sibling_copy.py:14:1 error fix style expects an absolute import of shop.tools.fan
-layout/import-style-convention shop/tools/style/sibling_copy.py:15:1 error fix style expects an absolute import of shop
-layout/import-style-convention shop/tools/style/sibling_copy.py:17:1 error fix style expects a relative import of shop.tools.style
-layout/import-style-convention shop/tools/style/sibling_copy.py:18:1 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:19:1 error fix style expects a relative import of shop.tools.style.nested.leaf
-layout/import-style-convention shop/tools/style/sibling_copy.py:21:1 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:22:1 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:23:1 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:27:1 error style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:29:1 error style expects a relative import of shop.tools.style
-layout/import-style-convention shop/tools/style/sibling_copy.py:30:1 error style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:30:32 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:34:5 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:35:5 error fix style expects an absolute import of shop.tools.fan
-layout/import-style-convention shop/tools/style/sibling_copy.py:36:5 error style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:40:5 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:41:5 error fix style expects an absolute import of shop.tools.fan
-layout/import-style-convention shop/tools/style/sibling_copy.py:42:5 error style expects a relative import of shop.tools.style.nested
-layout/import-style-convention shop/tools/style/sibling_copy.py:46:5 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:50:5 error fix style expects a relative import of shop.tools.style.other
-layout/import-style-convention shop/tools/style/sibling_copy.py:52:5 error fix style expects an absolute import of shop.tools.fan
-layout/import-style-convention shop/tools/style/sibling_copy.py:8:1 error style expects a relative import of shop.tools.style.other
-layout/module-name-convention shop/__main___copy.py:None:None error style forbids underscore-prefixed module name "__main___copy" (shop.__main___copy)
-layout/module-name-convention shop/features/billing/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.__init___copy)
-layout/module-name-convention shop/features/billing/domain/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.domain.__init___copy)
-layout/module-name-convention shop/features/billing/infra/_billing_client_copy.py:None:None error style forbids underscore-prefixed module name "_billing_client_copy" (shop.features.billing.infra._billing_client_copy)
-layout/module-name-convention shop/features/catalog/alpha/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.catalog.alpha.__init___copy)
-layout/module-name-convention shop/features/catalog/nested/beta/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.catalog.nested.beta.__init___copy)
-layout/module-name-convention shop/features/orders/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.__init___copy)
-layout/module-name-convention shop/features/orders/application/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.application.__init___copy)
-layout/module-name-convention shop/features/orders/domain/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.domain.__init___copy)
-layout/module-name-convention shop/features/orders/infra/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.infra.__init___copy)
-layout/module-name-convention shop/features/orders/models/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.models.__init___copy)
-layout/module-name-convention shop/tools/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.tools.__init___copy)
-layout/module-name-convention shop/tools/helpers/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.tools.helpers.__init___copy)
-layout/module-name-convention shop/tools/literals/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.tools.literals.__init___copy)
-layout/module-name-convention shop/tools/shapes/__init___copy.py:None:None error style forbids underscore-prefixed module name "__init___copy" (shop.tools.shapes.__init___copy)
-layout/redundant-module-name shop/features/billing/infra/_billing_client_copy.py:None:None hint module name "_billing_client_copy" repeats "billing" from package "shop.features.billing"
-layout/redundant-module-name shop/features/orders/application/order_service_copy.py:None:None hint module name "order_service_copy" repeats "order" from package "shop.features.orders"
-layout/redundant-module-name shop/tools/_tools/tools_inner_copy.py:None:None hint module name "tools_inner_copy" repeats "tools" from package "shop.tools._tools"
-layout/redundant-module-name shop/tools/address/address_book_copy.py:None:None hint module name "address_book_copy" repeats "address" from package "shop.tools.address"
-modeling/duplicate-class-name shop/tools/dupes/one_copy.py:1:1 warning Class Shared is also defined in shop.tools.dupes:2, shop.tools.dupes.one:1, shop.tools.dupes.two:6, shop.tools.dupes.two_copy:6
-modeling/duplicate-class-name shop/tools/dupes/one_copy.py:2:1 warning Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7
-modeling/duplicate-class-name shop/tools/dupes/one_copy.py:3:1 warning Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7
-modeling/duplicate-class-name shop/tools/dupes/two_copy.py:6:1 warning Class Shared is also defined in shop.tools.dupes:2, shop.tools.dupes.one:1, shop.tools.dupes.one_copy:1, shop.tools.dupes.two:6
-modeling/duplicate-class-name shop/tools/dupes/two_copy.py:7:1 warning Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.one_copy:2, shop.tools.dupes.one_copy:3, shop.tools.dupes.two:7
-modeling/duplicate-class-name shop/tools/enums/kinds.py:25:1 warning Class Dotted is also defined in shop.tools.enums.kinds_copy:25
-modeling/duplicate-class-name shop/tools/enums/kinds.py:29:1 warning Class Aliased is also defined in shop.tools.enums.kinds_copy:29
-modeling/duplicate-class-name shop/tools/enums/kinds.py:33:1 warning Class PlainEnum is also defined in shop.tools.enums.kinds_copy:33
-modeling/duplicate-class-name shop/tools/enums/kinds.py:37:1 warning Class MixedIn is also defined in shop.tools.enums.kinds_copy:37
-modeling/duplicate-class-name shop/tools/enums/kinds.py:41:1 warning Class Reserved is also defined in shop.tools.enums.kinds_copy:41
-modeling/duplicate-class-name shop/tools/enums/kinds.py:46:1 warning Class ReservedWalrus is also defined in shop.tools.enums.kinds_copy:46
-modeling/duplicate-class-name shop/tools/enums/kinds.py:50:1 warning Class ReservedLambda is also defined in shop.tools.enums.kinds_copy:50
-modeling/duplicate-class-name shop/tools/enums/kinds.py:54:1 warning Class ReservedMethod is also defined in shop.tools.enums.kinds_copy:54
-modeling/duplicate-class-name shop/tools/enums/kinds.py:61:1 warning Class ReservedImport is also defined in shop.tools.enums.kinds_copy:61
-modeling/duplicate-class-name shop/tools/enums/kinds.py:66:1 warning Class ReservedGlobal is also defined in shop.tools.enums.kinds_copy:66
-modeling/duplicate-class-name shop/tools/enums/kinds.py:71:1 warning Class Keyworded is also defined in shop.tools.enums.kinds_copy:71
-modeling/duplicate-class-name shop/tools/enums/kinds.py:7:1 warning Class Color is also defined in shop.tools.enums.kinds_copy:7
-modeling/duplicate-class-name shop/tools/enums/kinds.py:80:1 warning Class Decorated is also defined in shop.tools.enums.kinds_copy:80
-modeling/duplicate-class-name shop/tools/enums/kinds.py:84:1 warning Class Rebound is also defined in shop.tools.enums.kinds_copy:84
-modeling/duplicate-class-name shop/tools/enums/kinds.py:91:1 warning Class Child is also defined in shop.tools.enums.kinds_copy:91
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:25:1 warning Class Dotted is also defined in shop.tools.enums.kinds:25
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:29:1 warning Class Aliased is also defined in shop.tools.enums.kinds:29
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:33:1 warning Class PlainEnum is also defined in shop.tools.enums.kinds:33
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:37:1 warning Class MixedIn is also defined in shop.tools.enums.kinds:37
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:41:1 warning Class Reserved is also defined in shop.tools.enums.kinds:41
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:46:1 warning Class ReservedWalrus is also defined in shop.tools.enums.kinds:46
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:50:1 warning Class ReservedLambda is also defined in shop.tools.enums.kinds:50
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:54:1 warning Class ReservedMethod is also defined in shop.tools.enums.kinds:54
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:61:1 warning Class ReservedImport is also defined in shop.tools.enums.kinds:61
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:66:1 warning Class ReservedGlobal is also defined in shop.tools.enums.kinds:66
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:71:1 warning Class Keyworded is also defined in shop.tools.enums.kinds:71
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:7:1 warning Class Color is also defined in shop.tools.enums.kinds:7
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:80:1 warning Class Decorated is also defined in shop.tools.enums.kinds:80
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:84:1 warning Class Rebound is also defined in shop.tools.enums.kinds:84
-modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:91:1 warning Class Child is also defined in shop.tools.enums.kinds:91
-modeling/duplicate-class-name shop/tools/shapes/one.py:78:1 warning Class Holder is also defined in shop.tools.shapes.one_copy:78
-modeling/duplicate-class-name shop/tools/shapes/one_copy.py:78:1 warning Class Holder is also defined in shop.tools.shapes.one:78
-modeling/duplicate-class-name shop/tools/style/sibling.py:45:1 warning Class Holder is also defined in shop.tools.style.sibling_copy:45
-modeling/duplicate-class-name shop/tools/style/sibling_copy.py:45:1 warning Class Holder is also defined in shop.tools.style.sibling:45
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:100:8 hint consider Color.GREEN directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:101:11 hint consider Color.ALIAS directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:103:9 hint consider Color.TYPED directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:105:28 hint consider Color.SECOND directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:105:9 hint consider Color.FIRST directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:108:26 hint consider Color.DOTTED_AUTO directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:108:8 hint consider Color.MADE directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:111:5 hint consider Dotted.ONE directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:112:5 hint consider Aliased.ONE directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:127:11 hint consider Color.RED directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:127:31 hint consider Color.GREEN directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:128:16 hint consider Color.RED directly; StrEnum members are already strings
-modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:99:8 hint consider Color.RED directly; StrEnum members are already strings
-modeling/str-enum-value-convention shop/tools/enums/kinds_copy.py:7:1 hint fix StrEnum Color derives values with auto()
-typing/duplicate-literal-type shop/tools/literals/second.py:4:7 hint consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
-typing/duplicate-literal-type shop/tools/literals/second_copy.py:3:7 hint consider a shared alias for Literal['left', 'right']; 2 occurrences in shop
-typing/duplicate-literal-type shop/tools/literals/second_copy.py:4:7 hint consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
-typing/duplicate-literal-type shop/tools/literals/second_copy.py:5:11 hint consider a shared alias for Literal['down', 'up']; 2 occurrences in shop
-typing/implicit-keyword-contract shop/tools/shapes/one_copy.py:5:54 warning alpha accepts arbitrary keys and values through **extra
-visibility/prefer-private-symbol shop/tools/dupes/two_copy.py:1:1 warning decorator is public, but has no observed use outside its module
-visibility/prefer-private-symbol shop/tools/enums/kinds_copy.py:75:1 warning decorator is public, but has no observed use outside its module
+api/forbidden-module-import shop/main_copy.py:1:45 shop.main_copy imports private module shop.features.billing.providers of contract "slices"
+api/forbidden-module-import shop/main_copy.py:2:44 shop.main_copy imports private module shop.features.orders.providers of contract "slices"
+api/forbidden-module-import shop/tools/style/sibling_copy.py:20:27 shop.tools.style.sibling_copy imports private module shop.platform.auth of contract "platform_api"
+api/missing-required-module shop/platform/__init__.py:None:None contract "platform_api" on shop.platform is missing public entry point shop.platform.auth.guard
+api/prefer-facade-import shop/main_copy.py:2:1 fix import these names from the existing shop.features.orders package API
+architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 shop.features.billing.providers_copy must not import the composition root shop.main
+architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 shop.features.billing.providers_copy must not import the wiring module shop.features.billing.providers
+architecture/composition-root-leak shop/features/billing/providers_copy.py:1:49 shop.features.billing.providers_copy must not import the wiring module shop.features.orders.providers
+architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 shop.features.orders.__init___copy must not import the composition root shop.main
+architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 shop.features.orders.__init___copy must not import the wiring module shop.features.billing.providers
+architecture/composition-root-leak shop/features/orders/__init___copy.py:1:24 shop.features.orders.__init___copy must not import the wiring module shop.features.orders.providers
+architecture/composition-root-leak shop/main_copy.py:1:45 shop.main_copy must not import the composition root shop.main
+architecture/composition-root-leak shop/main_copy.py:1:45 shop.main_copy must not import the wiring module shop.features.billing.providers
+architecture/composition-root-leak shop/main_copy.py:2:44 shop.main_copy must not import the wiring module shop.features.orders.providers
+architecture/cross-feature-import shop/features/billing/infra/gateway.py:2:55 feature billing must not import feature orders (infra -> domain)
+architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 feature billing must not import feature orders ((feature root) -> (feature root))
+architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 feature billing must not import feature orders ((feature root) -> application)
+architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 feature billing must not import feature orders ((feature root) -> domain)
+architecture/cross-feature-import shop/features/billing/providers_copy.py:1:49 feature billing must not import feature orders ((feature root) -> domain)
+architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> (feature root))
+architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> application)
+architecture/cross-feature-import shop/features/orders/__init___copy.py:1:24 feature orders must not import feature billing ((feature root) -> infra)
+architecture/shared-imports-feature shop/shared/wired.py:2:44 shared module shop.shared.wired must not import feature orders
+architecture/unclassified-module shop/__main___copy.py:None:None shop.__main___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/main_copy.py:None:None shop.main_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/__init___copy.py:None:None shop.tools.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/_tools/tools_inner_copy.py:None:None shop.tools._tools.tools_inner_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/address/address_book_copy.py:None:None shop.tools.address.address_book_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/bus/bu_stop_copy.py:None:None shop.tools.bus.bu_stop_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/dupes/one_copy.py:None:None shop.tools.dupes.one_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/dupes/two_copy.py:None:None shop.tools.dupes.two_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/enums/kinds_copy.py:None:None shop.tools.enums.kinds_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/enums/star_copy.py:None:None shop.tools.enums.star_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/helpers/__init___copy.py:None:None shop.tools.helpers.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/literals/__init___copy.py:None:None shop.tools.literals.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/literals/second_copy.py:None:None shop.tools.literals.second_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/misc_copy.py:None:None shop.tools.misc_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/pkg_a/one_copy.py:None:None shop.tools.pkg_a.one_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/pkg_b/two_copy.py:None:None shop.tools.pkg_b.two_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/ring_b_copy.py:None:None shop.tools.ring_b_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/shapes/__init___copy.py:None:None shop.tools.shapes.__init___copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/shapes/many/copy_1_copy.py:None:None shop.tools.shapes.many.copy_1_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/shapes/many/copy_4_copy.py:None:None shop.tools.shapes.many.copy_4_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/shapes/one_copy.py:None:None shop.tools.shapes.one_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/status/statu_line_copy.py:None:None shop.tools.status.statu_line_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/style/nested/leaf_copy.py:None:None shop.tools.style.nested.leaf_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/style/sibling_copy.py:None:None shop.tools.style.sibling_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/style/strict/sibling_copy.py:None:None shop.tools.style.strict.sibling_copy is not part of a feature, layer, shared or composition root
+architecture/unclassified-module shop/tools/typed_right_copy.py:None:None shop.tools.typed_right_copy is not part of a feature, layer, shared or composition root
+architecture/unknown-layer shop/features/billing/__init___copy.py:None:None billing contains module __init___copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
+architecture/unknown-layer shop/features/billing/providers_copy.py:None:None billing contains module providers_copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
+architecture/unknown-layer shop/features/catalog/nested/loose_copy.py:None:None catalog contains module loose_copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
+architecture/unknown-layer shop/features/orders/__init___copy.py:None:None orders contains module __init___copy.py, which is in no layer (domain, application, infra, alpha, beta, platform)
+complexity/duplicate-function shop/tools/dupes/two.py:11:1 Function nested repeats nested in shop/tools/dupes/two_copy.py
+complexity/duplicate-function shop/tools/dupes/two_copy.py:11:1 Function nested repeats nested in shop/tools/dupes/two.py
+complexity/duplicate-function shop/tools/shapes/many/copy_1_copy.py:1:1 Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
+complexity/duplicate-function shop/tools/shapes/many/copy_4_copy.py:1:1 Function repeated repeats repeated in shop/tools/shapes/many/__init__.py and 6 more
+complexity/duplicate-function shop/tools/shapes/one.py:79:5 Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one_copy.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:15:1 Function beta repeats beta in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:31:1 Function elif_counts repeats elif_counts in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:38:1 Function else_does_not_count repeats else_does_not_count in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:46:1 Function decorated repeats decorated in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:52:1 Function generic repeats generic in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:58:1 Function nested_blocks repeats nested_blocks in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:5:1 Function alpha repeats alpha in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/shapes/one_copy.py:79:5 Method Holder.method_is_ignored repeats Holder.method_is_ignored in shop/tools/shapes/one.py
+complexity/duplicate-function shop/tools/style/sibling.py:39:1 Function function repeats function in shop/tools/style/sibling_copy.py
+complexity/duplicate-function shop/tools/style/sibling_copy.py:39:1 Function function repeats function in shop/tools/style/sibling.py
+complexity/unused-definition shop/tools/dupes/one_copy.py:1:1 class Shared has no observed use
+complexity/unused-definition shop/tools/dupes/one_copy.py:4:1 class _Hidden has no observed use
+complexity/unused-definition shop/tools/dupes/two_copy.py:11:1 function nested has no observed use
+complexity/unused-definition shop/tools/dupes/two_copy.py:7:1 class Twice has no observed use
+complexity/unused-definition shop/tools/dupes/two_copy.py:8:1 class _Hidden has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_1_copy.py:1:1 function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/many/copy_4_copy.py:1:1 function repeated has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:15:1 function beta has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:21:1 function too_short has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:25:1 function docstring_is_not_counted has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:31:1 function elif_counts has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:38:1 function else_does_not_count has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:52:1 function generic has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:58:1 function nested_blocks has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:5:1 function alpha has no observed use
+complexity/unused-definition shop/tools/shapes/one_copy.py:78:1 class Holder has no observed use
+complexity/unused-definition shop/tools/style/sibling_copy.py:39:1 function function has no observed use
+complexity/unused-definition shop/tools/style/sibling_copy.py:45:1 class Holder has no observed use
+idioms/prefer-callable-instance shop/tools/shapes/one_copy.py:78:1 review Holder.method_is_ignored as __call__ with an operation-based class name
+layout/definition-order shop/tools/dupes/__init__.py:5:None imports appear after later definition groups
+layout/definition-order shop/tools/dupes/sub/three.py:4:None imports appear after later definition groups
+layout/definition-order shop/tools/enums/attribute_write.py:9:None imports appear after later definition groups
+layout/definition-order shop/tools/enums/shadowed_elsewhere.py:11:None imports appear after later definition groups
+layout/definition-order shop/tools/literals/origin.py:6:None imports appear after later definition groups
+layout/definition-order shop/tools/literals/star.py:6:None imports appear after later definition groups
+layout/definition-order shop/tools/shapes/many/copy_0.py:7:None imports appear after later definition groups
+layout/definition-order shop/tools/shapes/many/copy_3.py:7:None imports appear after later definition groups
+layout/definition-order shop/tools/shapes/many/copy_6.py:7:None imports appear after later definition groups
+layout/definition-order shop/tools/typed_left.py:8:None imports appear after later definition groups
+layout/excess-module-name-parts shop/features/billing/infra/_billing_client_copy.py:None:None module name "_billing_client_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/features/orders/application/order_service_copy.py:None:None module name "order_service_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/_tools/tools_inner_copy.py:None:None module name "tools_inner_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/address/address_book_copy.py:None:None module name "address_book_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/bus/bu_stop_copy.py:None:None module name "bu_stop_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/ring_b_copy.py:None:None module name "ring_b_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/shapes/many/copy_1_copy.py:None:None module name "copy_1_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/shapes/many/copy_4_copy.py:None:None module name "copy_4_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/status/statu_line_copy.py:None:None module name "statu_line_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts shop/tools/typed_right_copy.py:None:None module name "typed_right_copy" has 3 parts (limit 2)
+layout/import-style-convention shop/features/billing/providers_copy.py:1:1 fix style expects a relative import of shop.features.billing.infra.gateway
+layout/import-style-convention shop/main_copy.py:1:1 fix style expects a relative import of shop.features.billing.providers
+layout/import-style-convention shop/main_copy.py:2:1 fix style expects a relative import of shop.features.orders.providers
+layout/import-style-convention shop/tools/style/nested/leaf_copy.py:1:1 fix style expects an absolute import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/nested/leaf_copy.py:2:1 fix style expects an absolute import of shop.tools.fan
+layout/import-style-convention shop/tools/style/nested/leaf_copy.py:4:1 fix style expects a relative import of shop.tools.style.nested
+layout/import-style-convention shop/tools/style/sibling_copy.py:13:1 fix style expects an absolute import of shop.tools
+layout/import-style-convention shop/tools/style/sibling_copy.py:14:1 fix style expects an absolute import of shop.tools.fan
+layout/import-style-convention shop/tools/style/sibling_copy.py:15:1 fix style expects an absolute import of shop
+layout/import-style-convention shop/tools/style/sibling_copy.py:17:1 fix style expects a relative import of shop.tools.style
+layout/import-style-convention shop/tools/style/sibling_copy.py:18:1 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:19:1 fix style expects a relative import of shop.tools.style.nested.leaf
+layout/import-style-convention shop/tools/style/sibling_copy.py:21:1 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:22:1 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:23:1 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:27:1 style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:29:1 style expects a relative import of shop.tools.style
+layout/import-style-convention shop/tools/style/sibling_copy.py:30:1 style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:30:32 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:34:5 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:35:5 fix style expects an absolute import of shop.tools.fan
+layout/import-style-convention shop/tools/style/sibling_copy.py:36:5 style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:40:5 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:41:5 fix style expects an absolute import of shop.tools.fan
+layout/import-style-convention shop/tools/style/sibling_copy.py:42:5 style expects a relative import of shop.tools.style.nested
+layout/import-style-convention shop/tools/style/sibling_copy.py:46:5 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:50:5 fix style expects a relative import of shop.tools.style.other
+layout/import-style-convention shop/tools/style/sibling_copy.py:52:5 fix style expects an absolute import of shop.tools.fan
+layout/import-style-convention shop/tools/style/sibling_copy.py:8:1 style expects a relative import of shop.tools.style.other
+layout/module-name-convention shop/__main___copy.py:None:None style forbids underscore-prefixed module name "__main___copy" (shop.__main___copy)
+layout/module-name-convention shop/features/billing/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.__init___copy)
+layout/module-name-convention shop/features/billing/domain/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.billing.domain.__init___copy)
+layout/module-name-convention shop/features/billing/infra/_billing_client_copy.py:None:None style forbids underscore-prefixed module name "_billing_client_copy" (shop.features.billing.infra._billing_client_copy)
+layout/module-name-convention shop/features/catalog/alpha/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.catalog.alpha.__init___copy)
+layout/module-name-convention shop/features/catalog/nested/beta/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.catalog.nested.beta.__init___copy)
+layout/module-name-convention shop/features/orders/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.__init___copy)
+layout/module-name-convention shop/features/orders/application/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.application.__init___copy)
+layout/module-name-convention shop/features/orders/domain/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.domain.__init___copy)
+layout/module-name-convention shop/features/orders/infra/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.infra.__init___copy)
+layout/module-name-convention shop/features/orders/models/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.features.orders.models.__init___copy)
+layout/module-name-convention shop/tools/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.tools.__init___copy)
+layout/module-name-convention shop/tools/helpers/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.tools.helpers.__init___copy)
+layout/module-name-convention shop/tools/literals/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.tools.literals.__init___copy)
+layout/module-name-convention shop/tools/shapes/__init___copy.py:None:None style forbids underscore-prefixed module name "__init___copy" (shop.tools.shapes.__init___copy)
+layout/redundant-module-name shop/features/billing/infra/_billing_client_copy.py:None:None module name "_billing_client_copy" repeats "billing" from package "shop.features.billing"
+layout/redundant-module-name shop/features/orders/application/order_service_copy.py:None:None module name "order_service_copy" repeats "order" from package "shop.features.orders"
+layout/redundant-module-name shop/tools/_tools/tools_inner_copy.py:None:None module name "tools_inner_copy" repeats "tools" from package "shop.tools._tools"
+layout/redundant-module-name shop/tools/address/address_book_copy.py:None:None module name "address_book_copy" repeats "address" from package "shop.tools.address"
+modeling/duplicate-class-name shop/tools/dupes/one_copy.py:1:1 Class Shared is also defined in shop.tools.dupes:2, shop.tools.dupes.one:1, shop.tools.dupes.two:6, shop.tools.dupes.two_copy:6
+modeling/duplicate-class-name shop/tools/dupes/one_copy.py:2:1 Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7
+modeling/duplicate-class-name shop/tools/dupes/one_copy.py:3:1 Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.two:7, shop.tools.dupes.two_copy:7
+modeling/duplicate-class-name shop/tools/dupes/two_copy.py:6:1 Class Shared is also defined in shop.tools.dupes:2, shop.tools.dupes.one:1, shop.tools.dupes.one_copy:1, shop.tools.dupes.two:6
+modeling/duplicate-class-name shop/tools/dupes/two_copy.py:7:1 Class Twice is also defined in shop.tools.dupes.one:2, shop.tools.dupes.one:3, shop.tools.dupes.one_copy:2, shop.tools.dupes.one_copy:3, shop.tools.dupes.two:7
+modeling/duplicate-class-name shop/tools/enums/kinds.py:25:1 Class Dotted is also defined in shop.tools.enums.kinds_copy:25
+modeling/duplicate-class-name shop/tools/enums/kinds.py:29:1 Class Aliased is also defined in shop.tools.enums.kinds_copy:29
+modeling/duplicate-class-name shop/tools/enums/kinds.py:33:1 Class PlainEnum is also defined in shop.tools.enums.kinds_copy:33
+modeling/duplicate-class-name shop/tools/enums/kinds.py:37:1 Class MixedIn is also defined in shop.tools.enums.kinds_copy:37
+modeling/duplicate-class-name shop/tools/enums/kinds.py:41:1 Class Reserved is also defined in shop.tools.enums.kinds_copy:41
+modeling/duplicate-class-name shop/tools/enums/kinds.py:46:1 Class ReservedWalrus is also defined in shop.tools.enums.kinds_copy:46
+modeling/duplicate-class-name shop/tools/enums/kinds.py:50:1 Class ReservedLambda is also defined in shop.tools.enums.kinds_copy:50
+modeling/duplicate-class-name shop/tools/enums/kinds.py:54:1 Class ReservedMethod is also defined in shop.tools.enums.kinds_copy:54
+modeling/duplicate-class-name shop/tools/enums/kinds.py:61:1 Class ReservedImport is also defined in shop.tools.enums.kinds_copy:61
+modeling/duplicate-class-name shop/tools/enums/kinds.py:66:1 Class ReservedGlobal is also defined in shop.tools.enums.kinds_copy:66
+modeling/duplicate-class-name shop/tools/enums/kinds.py:71:1 Class Keyworded is also defined in shop.tools.enums.kinds_copy:71
+modeling/duplicate-class-name shop/tools/enums/kinds.py:7:1 Class Color is also defined in shop.tools.enums.kinds_copy:7
+modeling/duplicate-class-name shop/tools/enums/kinds.py:80:1 Class Decorated is also defined in shop.tools.enums.kinds_copy:80
+modeling/duplicate-class-name shop/tools/enums/kinds.py:84:1 Class Rebound is also defined in shop.tools.enums.kinds_copy:84
+modeling/duplicate-class-name shop/tools/enums/kinds.py:91:1 Class Child is also defined in shop.tools.enums.kinds_copy:91
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:25:1 Class Dotted is also defined in shop.tools.enums.kinds:25
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:29:1 Class Aliased is also defined in shop.tools.enums.kinds:29
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:33:1 Class PlainEnum is also defined in shop.tools.enums.kinds:33
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:37:1 Class MixedIn is also defined in shop.tools.enums.kinds:37
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:41:1 Class Reserved is also defined in shop.tools.enums.kinds:41
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:46:1 Class ReservedWalrus is also defined in shop.tools.enums.kinds:46
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:50:1 Class ReservedLambda is also defined in shop.tools.enums.kinds:50
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:54:1 Class ReservedMethod is also defined in shop.tools.enums.kinds:54
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:61:1 Class ReservedImport is also defined in shop.tools.enums.kinds:61
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:66:1 Class ReservedGlobal is also defined in shop.tools.enums.kinds:66
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:71:1 Class Keyworded is also defined in shop.tools.enums.kinds:71
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:7:1 Class Color is also defined in shop.tools.enums.kinds:7
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:80:1 Class Decorated is also defined in shop.tools.enums.kinds:80
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:84:1 Class Rebound is also defined in shop.tools.enums.kinds:84
+modeling/duplicate-class-name shop/tools/enums/kinds_copy.py:91:1 Class Child is also defined in shop.tools.enums.kinds:91
+modeling/duplicate-class-name shop/tools/shapes/one.py:78:1 Class Holder is also defined in shop.tools.shapes.one_copy:78
+modeling/duplicate-class-name shop/tools/shapes/one_copy.py:78:1 Class Holder is also defined in shop.tools.shapes.one:78
+modeling/duplicate-class-name shop/tools/style/sibling.py:45:1 Class Holder is also defined in shop.tools.style.sibling_copy:45
+modeling/duplicate-class-name shop/tools/style/sibling_copy.py:45:1 Class Holder is also defined in shop.tools.style.sibling:45
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:100:8 consider Color.GREEN directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:101:11 consider Color.ALIAS directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:103:9 consider Color.TYPED directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:105:28 consider Color.SECOND directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:105:9 consider Color.FIRST directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:108:26 consider Color.DOTTED_AUTO directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:108:8 consider Color.MADE directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:111:5 consider Dotted.ONE directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:112:5 consider Aliased.ONE directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:127:11 consider Color.RED directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:127:31 consider Color.GREEN directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:128:16 consider Color.RED directly; StrEnum members are already strings
+modeling/redundant-str-enum-value shop/tools/enums/kinds_copy.py:99:8 consider Color.RED directly; StrEnum members are already strings
+modeling/str-enum-value-convention shop/tools/enums/kinds_copy.py:7:1 fix StrEnum Color derives values with auto()
+typing/duplicate-literal-type shop/tools/literals/second.py:4:7 consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
+typing/duplicate-literal-type shop/tools/literals/second_copy.py:3:7 consider a shared alias for Literal['left', 'right']; 2 occurrences in shop
+typing/duplicate-literal-type shop/tools/literals/second_copy.py:4:7 consider a shared alias for Literal['other', 'solo']; 2 occurrences in shop
+typing/duplicate-literal-type shop/tools/literals/second_copy.py:5:11 consider a shared alias for Literal['down', 'up']; 2 occurrences in shop
+typing/implicit-keyword-contract shop/tools/shapes/one_copy.py:5:54 alpha accepts arbitrary keys and values through **extra
+visibility/prefer-private-symbol shop/tools/dupes/two_copy.py:1:1 decorator is public, but has no observed use outside its module
+visibility/prefer-private-symbol shop/tools/enums/kinds_copy.py:75:1 decorator is public, but has no observed use outside its module

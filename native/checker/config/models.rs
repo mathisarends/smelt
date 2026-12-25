@@ -323,12 +323,12 @@ fn rule_override_after(out: &mut Out) -> Result<(), String> {
     if !missing("min_keys") || TEST_PARAMETERS.iter().any(|&(_, _, key)| !missing(key)) {
         return Ok(());
     }
-    if missing("max") && missing("severity") {
-        return Err("a rule entry must set a severity or a rule parameter".to_owned());
+    if missing("max") && missing("state") {
+        return Err("a rule entry must set a state or a rule parameter".to_owned());
     }
     if missing("max") && missing("reason") {
         return Err(
-            "reason is required when the entry sets only a severity; write the severity directly otherwise"
+            "reason is required when the entry sets only a state; write the state directly otherwise"
                 .to_owned(),
         );
     }
@@ -339,10 +339,7 @@ pub static RULE_OVERRIDE: LazyLock<ModelDef> = LazyLock::new(|| {
     ModelDef::new(
         "RuleOverride",
         vec![
-            optional(
-                "severity",
-                Ty::Lit(&["error", "warning", "hint", "on", "off"]),
-            ),
+            optional("state", Ty::Lit(&["on", "off"])),
             optional("min_keys", Ty::Int(Some(2))),
             optional("reason_pattern", checked(Ty::Str, reason_pattern)),
             optional("min_modules", Ty::Int(Some(2))),
@@ -1638,11 +1635,7 @@ fn member_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(
-            &packages,
-            &overrides,
-            out.get("version") == Some(&json!(4)),
-        )?),
+        Value::Object(combine_packages(&packages, &overrides)?),
     );
     let rules = out
         .get("rules")
@@ -1699,11 +1692,7 @@ fn smelt_after(out: &mut Out) -> Result<(), String> {
     }
     structure.insert(
         "contracts".to_owned(),
-        Value::Object(combine_packages(
-            &packages,
-            &overrides,
-            out.get("version") == Some(&json!(4)),
-        )?),
+        Value::Object(combine_packages(&packages, &overrides)?),
     );
     structure.insert(
         "canonical_exports".to_owned(),
@@ -1810,7 +1799,7 @@ pub static SMELT: LazyLock<ModelDef> = LazyLock::new(|| {
     .after(smelt_after)
 });
 
-fn combine_packages(boundaries: &Out, overrides: &Out, ordered: bool) -> Result<Out, String> {
+fn combine_packages(boundaries: &Out, overrides: &Out) -> Result<Out, String> {
     let positions: BTreeMap<_, _> = overrides
         .keys()
         .enumerate()
@@ -1890,9 +1879,7 @@ fn combine_packages(boundaries: &Out, overrides: &Out, ordered: bool) -> Result<
                 "__style_location__".to_owned(),
                 Value::String(format!("overrides.{name}")),
             );
-            if ordered {
-                contract.insert("__override_order__".to_owned(), json!(positions[name]));
-            }
+            contract.insert("__override_order__".to_owned(), json!(positions[name]));
             contract.insert("__style_override__".to_owned(), Value::Bool(true));
         } else {
             contract.insert("__style_override__".to_owned(), Value::Bool(false));

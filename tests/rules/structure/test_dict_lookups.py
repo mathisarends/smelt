@@ -2,13 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
 _RULE = "idioms/inline-dict-lookup"
 _SELECT = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_embedded_lookups_report_the_dictionary_span(tmp_path: Path) -> None:
@@ -38,7 +37,6 @@ def test_embedded_lookups_report_the_dictionary_span(tmp_path: Path) -> None:
     assert found[0].expected == {"form": "subscript", "entries": 3}
     assert found[1].expected == {"form": "get", "entries": 3}
     assert (found[1].end_line, found[1].end_column) == (4, 2)
-    assert found[0].severity == Severity.HINT
     assert found[0].fix is None
 
 
@@ -78,9 +76,9 @@ def test_suppression_and_independent_dictionary_rules(tmp_path: Path) -> None:
             "smelt.yml": _CONFIG
             + """\
 rules:
-  idioms/inline-dict-lookup: warning
-  idioms/conditional-dict-unpacking: error
-  modeling/anonymous-dict-return: hint
+  idioms/inline-dict-lookup: on
+  idioms/conditional-dict-unpacking: on
+  modeling/anonymous-dict-return: on
 """,
             "app/__init__.py": """\
                 x = {1:a, 2:b, 3:c}[k]  # smelt: ignore[idioms/inline-dict-lookup] -- generated
@@ -97,4 +95,3 @@ rules:
         ("idioms/conditional-dict-unpacking", "app/__init__.py", 3),
         ("modeling/anonymous-dict-return", "app/__init__.py", 5),
     ]
-    assert found[0].severity == Severity.WARNING

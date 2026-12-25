@@ -28,7 +28,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                 line-length = 100
                 """,
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [smelt.base.yml]
                 project: {root_packages: [app]}
                 style: {imports: absolute}
@@ -55,7 +55,7 @@ def test_sync_and_check_only_manage_the_copies(
     smelt = project / "smelt.base.yml"
     ruff = project / "ruff.base.toml"
     assert f"# Smelt Policy {__version__}" in smelt.read_text(encoding="utf-8")
-    assert "typing/prefer-type-statement: error" in smelt.read_text(encoding="utf-8")
+    assert "typing/prefer-type-statement: on" in smelt.read_text(encoding="utf-8")
     assert 'required-version = ">=0.16.0"' in ruff.read_text(encoding="utf-8")
     smelt.write_text(
         smelt.read_text(encoding="utf-8"), encoding="utf-8", newline="\r\n"
@@ -138,12 +138,12 @@ def test_show_marks_settings_that_only_repeat_the_base(
         project,
         {
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [smelt.base.yml]
                 project: {root_packages: [app]}
                 rules:
-                  idioms/forbidden-broad-suppress: error
-                  docs/excess-instruction-words: {severity: error, max: 350}
+                  idioms/forbidden-broad-suppress: on
+                  docs/excess-instruction-words: {state: on, max: 350}
                 """
         },
     )
@@ -155,8 +155,8 @@ def test_show_marks_settings_that_only_repeat_the_base(
     assert code == 0, err
     limit = "rules.docs/excess-instruction-words"
     lines = [line.strip() for line in out.splitlines()]
-    assert 'rules.idioms/forbidden-broad-suppress = "error"  (redundant)' in lines, out
-    assert f'{limit}.severity = "error"  (redundant)' in lines
+    assert 'rules.idioms/forbidden-broad-suppress = "on"  (redundant)' in lines, out
+    assert f'{limit}.state = "on"  (redundant)' in lines
     assert f"{limit}.max = 350" in lines
     assert 'project.root_packages = ["app"]' in lines
     assert "Redundant settings: 2." in out
@@ -170,7 +170,7 @@ def _schema_line(version: str) -> str:
 def test_sync_raises_the_schema_line_of_the_root_and_its_members(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    root = "version: 4\nextends: [smelt.base.yml]\nproject: {workspace: uv}\n"
+    root = "version: 5\nextends: [smelt.base.yml]\nproject: {workspace: uv}\n"
     write_project(
         project,
         {
@@ -216,7 +216,7 @@ def test_check_names_an_outdated_schema_line_of_a_member(
         project,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
-            "smelt.yml": "version: 4\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
             "members/api/pyproject.toml": '[project]\nname = "api"\n',
             "members/api/smelt.yml": "rules: {}\n",
         },
@@ -316,7 +316,7 @@ def test_workspace_member_uses_the_root_copies(
         project,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
-            "smelt.yml": "version: 4\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
             "members/app/pyproject.toml": '[project]\nname = "app"\n',
         },
     )

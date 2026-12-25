@@ -11,13 +11,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 3
+version: 5
 project: {root_packages: [app]}
 overrides:
   signatures:
     match: app
     rules:
-      complexity/excess-positional-parameters: {severity: warning, max: {limit}}
+      complexity/excess-positional-parameters: {state: on, max: {limit}}
 """
 SELECT = CheckOptions(select=("complexity/excess-positional-parameters",))
 
@@ -131,7 +131,7 @@ def test_inactive_without_policy(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/browser.py": "def connect(a, b, c):\n    return 1\n",
         },
@@ -174,9 +174,9 @@ def test_structure_limit_applies_to_every_package(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
-            rules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}
+            rules: {complexity/excess-positional-parameters: {state: on, max: 1}}
             """,
             "app/__init__.py": "",
             "app/browser.py": "def connect(user, run):\n    return 1\n",
@@ -195,9 +195,9 @@ def test_rule_selection_without_a_limit_uses_the_default(tmp_path: Path) -> None
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
-            rules: {complexity/excess-positional-parameters: warning}
+            rules: {complexity/excess-positional-parameters: on}
             """,
             "app/__init__.py": "",
             "app/browser.py": (
@@ -217,10 +217,10 @@ def test_contract_activation_is_limited_to_its_package(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             overrides:
-              api: {match: app.api, rules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}}
+              api: {match: app.api, rules: {complexity/excess-positional-parameters: {state: on, max: 1}}}
             """,
             "app/__init__.py": "",
             "app/core.py": "def wide(a, b, c, d, e, f):\n    return 1\n",

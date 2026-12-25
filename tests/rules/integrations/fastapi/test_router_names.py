@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 RULE = "fastapi/redundant-router-name"
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=(RULE,))
 ROUTER_PATH = "app/release/router.py"
 ENDPOINT = '@release_router.post("/release")\nasync def release() -> None: ...\n'
@@ -187,4 +187,4 @@ def test_the_rule_is_off_until_the_policy_names_it(tmp_path: Path) -> None:
 
     _project(tmp_path, SOURCE, config=CONFIG + f"rules: {{{RULE}: on}}\n")
 
-    assert [(v.code, v.severity.value) for v in violations(root)] == [(RULE, "error")]
+    assert [v.code for v in violations(root)] == [RULE]

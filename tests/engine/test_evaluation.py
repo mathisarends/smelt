@@ -30,7 +30,7 @@ def _policy(root: Path) -> Path:
     write_project(
         root,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}",
             "app/__init__.py": "",
         },
     )
@@ -101,7 +101,7 @@ def test_real_comparison_and_explicit_pytest_targets(
     project = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: warning\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/missing-outcome-check: on\n",
             "app/__init__.py": "",
             "tests/test_run.py": test_source,
         },
@@ -134,7 +134,7 @@ def test_invalid_baseline_still_runs_candidate_and_never_executes_tests(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}",
             "app/__init__.py": "",
             "broken/smelt/__init__.py": "",
             "broken/smelt/cli.py": "def main(args):\n    print('invalid json')\n    return 0",
@@ -163,7 +163,7 @@ def test_missing_baseline_cannot_fall_back_to_the_installed_candidate(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}",
             "app/__init__.py": "",
         },
     )
@@ -188,7 +188,7 @@ def test_comparison_rejects_changes_to_an_inherited_policy(tmp_path: Path) -> No
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: warning}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: on}\n",
             "smelt.yml": "extends: base.yml\n",
             "app/__init__.py": "",
             "baseline/smelt/__init__.py": "",
@@ -196,7 +196,7 @@ def test_comparison_rejects_changes_to_an_inherited_policy(tmp_path: Path) -> No
             from pathlib import Path
             def main(args):
                 base = Path('base.yml')
-                base.write_text(base.read_text().replace('warning', 'error'))
+                base.write_text(base.read_text().replace(': on', ': off'))
                 print('{"status": "passed", "violations": []}')
                 return 0
         """,

@@ -4,7 +4,6 @@ A union tells its members apart by a field other than the configured name.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets discriminator_name.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use the configured field name for the discriminator of a union
 

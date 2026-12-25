@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "typing/untyped-dict-field"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def _project(root: Path, source: str) -> Path:
@@ -156,7 +156,7 @@ def test_a_package_can_enable_the_rule_on_its_own(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": _CONFIG
-            + f"overrides:\n  reports: {{match: app.reports, rules: {{{_RULE}: warning}}}}\n",
+            + f"overrides:\n  reports: {{match: app.reports, rules: {{{_RULE}: on}}}}\n",
             "app/__init__.py": "",
             "app/reports/__init__.py": source,
             "app/wire/__init__.py": source,

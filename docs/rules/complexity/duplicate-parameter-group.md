@@ -4,7 +4,6 @@ A group of parameter names travels together through several functions.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Pass a group of values that travel together as one named value object
 - **Smell:** The same five or more parameters are passed together through several unrelated functions.

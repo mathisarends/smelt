@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/excess-constructor-decisions",))
 SOURCE = """\
 class Client:
@@ -32,7 +31,7 @@ def test_constructor_parameter_budget_counts_keyword_only_and_named_positional(
         {
             "smelt.yml": CONFIG
             + """
-rules: {complexity/excess-constructor-parameters: hint}
+rules: {complexity/excess-constructor-parameters: on}
 overrides:
   wide: {match: app.records, rules: {complexity/excess-constructor-parameters: {max: 10}}}
 """,
@@ -87,7 +86,6 @@ def test_reports_one_method_with_counted_node_locations(tmp_path: Path) -> None:
         2,
         5,
     )
-    assert finding.severity == Severity.HINT
     assert finding.expected is not None
     assert {
         key: value for key, value in finding.expected.items() if key != "decision_edges"
@@ -171,7 +169,7 @@ def test_zero_limit_counts_each_documented_decision(
     root = _project(
         tmp_path,
         source,
-        settings="rules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-constructor-decisions: {state: on, max: 0}}\n",
     )
     [finding] = violations(root, SELECT)
     assert finding.expected is not None
@@ -197,7 +195,7 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         tmp_path,
         SOURCE,
         settings="""\
-rules: {complexity/excess-constructor-decisions: {severity: warning, max: 3}}
+rules: {complexity/excess-constructor-decisions: {state: on, max: 3}}
 overrides:
   outer: {match: app, rules: {complexity/excess-constructor-decisions: {max: 0}}}
   inner: {match: app.legacy, rules: {complexity/excess-constructor-decisions: {max: 3}}}
@@ -205,12 +203,12 @@ overrides:
     )
     write_project(root, {"app/legacy/__init__.py": "", "app/legacy/model.py": SOURCE})
     [finding] = violations(root)
-    assert (finding.path, finding.severity) == ("app/model.py", Severity.WARNING)
+    assert finding.path == "app/model.py"
     assert finding.expected is not None
     assert finding.expected["max_constructor_decisions"] == 0
     (root / "smelt.yml").write_text(
         CONFIG
-        + "rules: {complexity/excess-constructor-decisions: {severity: hint, max: 3}}\n",
+        + "rules: {complexity/excess-constructor-decisions: {state: on, max: 3}}\n",
         encoding="utf-8",
     )
     assert violations(root) == []
@@ -220,7 +218,7 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         SOURCE,
-        settings="rules: {complexity/excess-constructor-decisions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-constructor-decisions: {state: on, max: 0}}\n",
     )
     assert [v.code for v in violations(root)] == [
         "complexity/excess-constructor-decisions"
@@ -230,7 +228,7 @@ def test_opt_in_off_override_and_suppression(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/excess-constructor-decisions: warning}
+rules: {complexity/excess-constructor-decisions: on}
 overrides:
   quiet: {match: app.quiet, rules: {complexity/excess-constructor-decisions: off}}
 """,
@@ -248,7 +246,7 @@ overrides:
 @pytest.mark.parametrize(
     "setting",
     [
-        "rules: {complexity/excess-constructor-decisions: {severity: hint, max: -1}}",
+        "rules: {complexity/excess-constructor-decisions: {state: on, max: -1}}",
         "overrides: {bad: {match: app, rules: {complexity/excess-constructor-decisions: {max: -1}}}}",
     ],
 )

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 _RULE = "pydantic/prefer-copy-replace"
 _SELECTED = CheckOptions(select=(_RULE,))
-_PROJECT = "version: 4\nproject:\n  root_packages: [app]\n"
+_PROJECT = "version: 5\nproject:\n  root_packages: [app]\n"
 
 
 def _project(root: Path, source: str, *, python: str | None = "3.13") -> Path:

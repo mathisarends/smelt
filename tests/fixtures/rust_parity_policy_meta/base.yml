@@ -1,5 +1,5 @@
 # A shared base that enables a rule; only the billing package sets its policy.
-version: 3
+version: 5
 
 rules:
-  layout/import-style-convention: error
+  layout/import-style-convention: on

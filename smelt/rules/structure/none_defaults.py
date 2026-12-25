@@ -2,7 +2,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class ImplicitOptionalDefault(Rule):
     name = "idioms/fallback-on-falsy-value"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(

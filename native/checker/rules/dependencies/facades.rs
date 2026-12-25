@@ -89,7 +89,6 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Result<Vec<Viola
                 code: rule.code.clone(),
                 rule: rule.name.clone(),
                 category: rule.category.clone(),
-                severity: rule.default_severity.clone(),
                 message: format!(
                     "{qualified} has {} outside importers but is not exported by {package}",
                     importers.len()

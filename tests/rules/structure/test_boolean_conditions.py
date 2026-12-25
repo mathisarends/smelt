@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
@@ -15,7 +14,7 @@ if TYPE_CHECKING:
 TERMS = "complexity/excess-boolean-terms"
 NESTING = "complexity/excess-boolean-nesting"
 BOTH = CheckOptions(select=(TERMS, NESTING))
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 @pytest.mark.parametrize(
@@ -34,7 +33,7 @@ def test_counts_terms_in_decision_positions(tmp_path: Path, source: str) -> None
     root = _project(tmp_path, source)
     assert violations(root) == []
     [finding] = violations(root, BOTH)
-    assert (finding.code, finding.severity) == (TERMS, Severity.HINT)
+    assert finding.code == TERMS
     assert finding.expected is not None
     assert finding.expected["count"] == 6
     assert finding.expected["max_boolean_terms"] == 5
@@ -110,7 +109,7 @@ if a and (b or (c and (x if d and (e or (f and g)) else y))): pass
     ]
 
 
-def test_limits_inherit_severity_and_respect_scope_and_suppression(
+def test_limits_respect_scope_and_suppression(
     tmp_path: Path,
 ) -> None:
     source = "if a and (b or c): pass\n"
@@ -119,8 +118,8 @@ def test_limits_inherit_severity_and_respect_scope_and_suppression(
         source,
         f"""\
 rules:
-  {TERMS}: {{severity: warning, max: 2}}
-  {NESTING}: {{severity: error, max: 1}}
+  {TERMS}: {{state: on, max: 2}}
+  {NESTING}: {{state: on, max: 1}}
 overrides:
   - match: app.nested
     rules:
@@ -139,14 +138,14 @@ overrides:
             "tests/test_model.py": source,
         },
     )
-    assert {(v.code, v.path, v.severity) for v in violations(root)} == {
-        (TERMS, "app/model.py", Severity.WARNING),
-        (NESTING, "app/nested/__init__.py", Severity.ERROR),
+    assert {(v.code, v.path) for v in violations(root)} == {
+        (TERMS, "app/model.py"),
+        (NESTING, "app/nested/__init__.py"),
     }
 
 
 def test_rejects_zero_terms(tmp_path: Path) -> None:
-    root = _project(tmp_path, "", f"rules: {{{TERMS}: {{severity: hint, max: 0}}}}\n")
+    root = _project(tmp_path, "", f"rules: {{{TERMS}: {{state: on, max: 0}}}}\n")
     with pytest.raises(ConfigError, match="max must be at least 1"):
         violations(root)
 

@@ -1,18 +1,18 @@
 modules: 23, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 9, "governed": 0, "test_support": 1, "unclassified": 14, "uncovered": 0} complete=False
-complexity/unused-definition app/errors.py:2:1 warning class Failure has no observed use
-complexity/unused-definition app/memory.py:1:1 warning function remember has no observed use
-complexity/unused-definition app/memory_copy.py:1:1 warning function remember has no observed use
-complexity/unused-definition app/orders/service_copy.py:1:1 warning function place has no observed use
-layout/definition-order app/billing/payment.py:5:None error imports appear after later definition groups
-layout/definition-order app/errors.py:5:None error imports appear after later definition groups
-layout/definition-order app/health/presentation/router.py:5:None error imports appear after later definition groups
-layout/definition-order app/orders/repository.py:5:None error imports appear after later definition groups
-layout/definition-order app/other/service.py:5:None error imports appear after later definition groups
-layout/definition-order app/session/infrastructure/repository.py:5:None error imports appear after later definition groups
-tests/misplaced-test tests/app/billing/test_payment_copy.py:None:None error test_payment_copy.py has no source module at its mirrored path app/app/billing/payment_copy.py
-tests/misplaced-test tests/billing/test_invoice.py:None:None error test_invoice.py has no source module at its mirrored path app/billing/invoice.py
-tests/misplaced-test tests/billing/test_invoise_copy.py:None:None error test_invoise_copy.py has no source module at its mirrored path app/billing/invoise_copy.py
-tests/misplaced-test tests/health/presentation/test_health_presentation_router_copy.py:None:None error test_health_presentation_router_copy.py has no source module at its mirrored path app/health/presentation/health_presentation_router_copy.py
-tests/misplaced-test tests/test_orders_copy.py:None:None error test_orders_copy.py has no source module at its mirrored path app/orders_copy.py
-tests/misplaced-test tests/test_session_infrastructure_repository_copy.py:None:None error test_session_infrastructure_repository_copy.py has no source module at its mirrored path app/session_infrastructure_repository_copy.py
+complexity/unused-definition app/errors.py:2:1 class Failure has no observed use
+complexity/unused-definition app/memory.py:1:1 function remember has no observed use
+complexity/unused-definition app/memory_copy.py:1:1 function remember has no observed use
+complexity/unused-definition app/orders/service_copy.py:1:1 function place has no observed use
+layout/definition-order app/billing/payment.py:5:None imports appear after later definition groups
+layout/definition-order app/errors.py:5:None imports appear after later definition groups
+layout/definition-order app/health/presentation/router.py:5:None imports appear after later definition groups
+layout/definition-order app/orders/repository.py:5:None imports appear after later definition groups
+layout/definition-order app/other/service.py:5:None imports appear after later definition groups
+layout/definition-order app/session/infrastructure/repository.py:5:None imports appear after later definition groups
+tests/misplaced-test tests/app/billing/test_payment_copy.py:None:None test_payment_copy.py has no source module at its mirrored path app/app/billing/payment_copy.py
+tests/misplaced-test tests/billing/test_invoice.py:None:None test_invoice.py has no source module at its mirrored path app/billing/invoice.py
+tests/misplaced-test tests/billing/test_invoise_copy.py:None:None test_invoise_copy.py has no source module at its mirrored path app/billing/invoise_copy.py
+tests/misplaced-test tests/health/presentation/test_health_presentation_router_copy.py:None:None test_health_presentation_router_copy.py has no source module at its mirrored path app/health/presentation/health_presentation_router_copy.py
+tests/misplaced-test tests/test_orders_copy.py:None:None test_orders_copy.py has no source module at its mirrored path app/orders_copy.py
+tests/misplaced-test tests/test_session_infrastructure_repository_copy.py:None:None test_session_infrastructure_repository_copy.py has no source module at its mirrored path app/session_infrastructure_repository_copy.py

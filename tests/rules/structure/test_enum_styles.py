@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from smelt.engine.fixes import apply_fixes
 from tests.helpers import check, violations, write_project
@@ -14,7 +13,7 @@ if TYPE_CHECKING:
 
     from smelt.diagnostics.violation import Violation
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 AUTO_CONFIG = CONFIG + "style: {str_enum_values: auto}\n"
 SELECT = CheckOptions(select=("modeling/str-enum-value-convention",))
 HEADER = "from enum import StrEnum, auto"
@@ -165,7 +164,7 @@ def test_tests_are_not_checked(tmp_path: Path) -> None:
     ("base", "members"),
     [(AUTO_CONFIG, ('A = "a"',)), (CONFIG, ("A = auto()",))],
 )
-def test_rule_is_opt_in_and_uses_configured_severity(
+def test_rule_is_opt_in_and_blocks_when_enabled(
     tmp_path: Path, base: str, members: tuple[str, ...]
 ) -> None:
     source = _enum(*members)
@@ -173,9 +172,6 @@ def test_rule_is_opt_in_and_uses_configured_severity(
     assert [v.code for v in default] == (
         ["modeling/str-enum-value-convention"] if base == AUTO_CONFIG else []
     )
-    config = base + "rules: {modeling/str-enum-value-convention: warning}\n"
+    config = base + "rules: {modeling/str-enum-value-convention: on}\n"
     [finding] = violations(_project(tmp_path / "enabled", source, config=config))
-    assert (finding.code, finding.severity) == (
-        "modeling/str-enum-value-convention",
-        Severity.WARNING,
-    )
+    assert finding.code == "modeling/str-enum-value-convention"

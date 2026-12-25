@@ -31,12 +31,12 @@ _FAMILIES = {
     Category.PROJECT: "Project conventions declared in extensions",
 }
 _STATUS_LEGEND = (
-    ("on", "  on: runs project-wide at the shown severity"),
+    ("on", "  on: runs project-wide"),
     (
         "scoped",
         "  scoped: runs only where a style override or workspace member enables it",
     ),
-    ("off", "  off: not enabled; add it under rules: (catalog severity shown)"),
+    ("off", "  off: not enabled; add it under rules"),
     (
         "needs policy",
         "  needs policy: declare the policy it needs first; `smelt explain CODE` names it",
@@ -53,7 +53,7 @@ def print_listing(
     source: str | None,
 ) -> None:
     width = max((len(meta.name) for meta in metas), default=0)
-    console.print(f"  {'rule':<{width}} {'status':<12} severity")
+    console.print(f"  {'rule':<{width}} status")
     groups = (
         [item.value for item in Integration]
         if integrations
@@ -70,8 +70,7 @@ def print_listing(
         console.print(f"{group}:")
         for meta in members:
             status = statuses[meta.code]
-            severity = status.severity or meta.default_severity.value
-            console.print(f"  {meta.name:<{width}} {status.state:<12} {severity}")
+            console.print(f"  {meta.name:<{width}} {status.state}")
     states = {status.state for status in statuses.values()}
     scope = f"in {source}" if source else "without a smelt.yml"
     legend = [text for state, text in _STATUS_LEGEND if state in states]
@@ -108,13 +107,9 @@ def print_queue(
         (meta for meta in metas if meta.code in findings),
         key=lambda meta: (findings[meta.code], meta.code),
     )
-    width = max((len(meta.name) for meta in ready), default=0)
-    console.print(f"  {'findings':>8}  {'rule':<{width}} severity")
+    console.print(f"  {'findings':>8}  rule")
     for meta in ready:
-        console.print(
-            f"  {findings[meta.code]:>8}  {meta.name:<{width}} "
-            f"{meta.default_severity.value}"
-        )
+        console.print(f"  {findings[meta.code]:>8}  {meta.name}")
     waiting = [meta for meta in metas if meta.code not in findings]
     if waiting:
         console.print(
@@ -126,5 +121,5 @@ def print_queue(
     console.print(
         f"\n{clean} of {len(ready)} rules have no findings and can be enabled as they are. "
         "Review one with `smelt check --select RULE`. "
-        "Counts include hints and ignore recorded debt."
+        "Counts ignore recorded debt."
     )

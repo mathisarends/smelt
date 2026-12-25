@@ -19,7 +19,7 @@ def _issues(
     raw: Mapping[str, object], *, prefix: tuple[str, ...] = ()
 ) -> list[tuple[str, str]]:
     with pytest.raises(ValidationError) as caught:
-        SmeltConfig.model_validate({"version": 3, "project": PROJECT, **raw})
+        SmeltConfig.model_validate({"version": 5, "project": PROJECT, **raw})
     return [
         (issue.path, issue.message)
         for issue in issues_from_validation(caught.value, prefix=prefix)
@@ -92,7 +92,7 @@ class TestUnknownKeys:
 
         assert message.endswith(
             "this switch was removed: configure rules.tests/missing-outcome-check "
-            "with error, warning, hint or off instead"
+            "with on or off instead"
         )
 
     def test_an_ordering_switch_points_to_the_ordering_rule(self) -> None:
@@ -104,12 +104,11 @@ class TestUnknownKeys:
 
 
 class TestLocations:
-    def test_rule_severities_are_reported_at_the_rule_key(self) -> None:
+    def test_rule_states_are_reported_at_the_rule_key(self) -> None:
         assert _issues({"rules": {"layout/definition-order": "sometimes"}}) == [
             (
                 "rules.layout/definition-order",
-                "Input should be 'error', 'warning', 'hint', 'on' or 'off', "
-                "got 'sometimes'",
+                "Input should be 'on' or 'off', got 'sometimes'",
             )
         ]
 

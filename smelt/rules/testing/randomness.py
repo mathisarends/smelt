@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class NondeterministicTestData(Rule):
     name = "tests/nondeterministic-data"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary=(
@@ -56,7 +55,7 @@ class NondeterministicTestData(Rule):
             "also works. Keep tests of randomness, entropy, unique-ID behavior and "
             "clock adapters with a reasoned suppression. Preserve falsy-ID "
             "regression scenarios; change only incidental random setup. No source "
-            "is rewritten. Enable rules: {tests/nondeterministic-data: warning} or "
+            "is rewritten. Enable rules: {tests/nondeterministic-data: on} or "
             "select tests/nondeterministic-data."
         ),
         canonical=(

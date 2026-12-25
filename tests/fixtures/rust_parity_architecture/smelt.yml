@@ -1,5 +1,5 @@
 # Architecture boundaries whose findings the golden reports keep.
-version: 3
+version: 5
 
 project:
   root_packages: [shop]
@@ -13,20 +13,20 @@ architecture:
   wiring: ["shop.features.*.providers"]
   layers:
     domain:
-      path: domain
+      feature_path: domain
       third_party: {default: deny, allow: [pydantic, attrs.validators]}
     application:
-      path: application
+      feature_path: application
       may_depend_on: [domain]
       third_party: {default: allow, deny: [sqlalchemy]}
     infra:
-      path: infra
+      feature_path: infra
       may_depend_on: [domain, application]
     alpha:
-      path: alpha
+      feature_path: alpha
       may_depend_on: [beta]
     beta:
-      path: nested.beta
+      feature_path: nested.beta
       may_depend_on: [alpha]
     platform:
       modules: [shop.platform]

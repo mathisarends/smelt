@@ -14,13 +14,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 type Files<'a> = [(&'a SourceFile, &'a ParsedSource)];
 
-pub(in crate::checker) fn duplicate_doubles<'s>(
+pub(in crate::checker) fn duplicate_doubles(
     rule: &CatalogRule,
     sources: &Files<'_>,
     tests: &Files<'_>,
     members: &[String],
     minimum: usize,
-    severity: impl Fn(&str) -> Option<&'s str>,
+    enabled: impl Fn(&str) -> bool,
 ) -> Vec<Violation> {
     let namespaces: HashMap<_, Namespace> = sources
         .iter()
@@ -40,9 +40,7 @@ pub(in crate::checker) fn duplicate_doubles<'s>(
     let mut groups: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for &(file, parsed) in tests {
         let name = file.path.rsplit('/').next().unwrap_or(&file.path);
-        if !(name.starts_with("test_") || name.ends_with("_test.py"))
-            || severity(&file.path).is_none()
-        {
+        if !(name.starts_with("test_") || name.ends_with("_test.py")) || !enabled(&file.path) {
             continue;
         }
         let bindings = unshadowed_bindings(&parsed.text.text, parsed.module(), &[]);
@@ -91,7 +89,6 @@ pub(in crate::checker) fn duplicate_doubles<'s>(
             code: rule.code.clone(),
             rule: rule.name.clone(),
             category: rule.category.clone(),
-            severity: severity(path).expect("only enabled paths contribute").to_owned(),
             message: format!("{port} has {} test doubles in {count} test modules", doubles.len()),
             path: path.clone(),
             line: Some(line),

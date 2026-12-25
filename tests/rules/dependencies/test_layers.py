@@ -308,7 +308,7 @@ class TestTransitive:
 
 def test_edges_group_modules_by_their_layer_assignment(tmp_path: Path) -> None:
     config = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   layers:
@@ -425,7 +425,9 @@ def test_unresolved_loads_are_coverage_evidence_only(tmp_path: Path) -> None:
 
 def test_literal_third_party_path_uses_one_shortest_witness(tmp_path: Path) -> None:
     config = (
-        LAYERED_CONFIG.replace("path: domain", "path: domain\n      third_party: deny")
+        LAYERED_CONFIG.replace(
+            "root_path: domain", "root_path: domain\n      third_party: deny"
+        )
         + "  import_graph: {transitive: true}\n"
     )
     root = _project(
@@ -477,14 +479,14 @@ def _third_party_project(
     tmp_path: Path, third_party: str, source: str, *, transitive: bool = False
 ) -> Path:
     config = f"""
-version: 3
+version: 5
 project:
   root_packages: [app]
 architecture:
   import_graph: {{transitive: {str(transitive).lower()}}}
   layers:
     domain:
-      path: domain
+      root_path: domain
       third_party: {third_party}
 """
     return write_project(
@@ -775,7 +777,7 @@ class TestTransitiveExternalDependencies:
 
 
 _DENYING = """
-version: 4
+version: 5
 project: {root_packages: [app]}
 architecture:
   default_third_party: deny
@@ -852,7 +854,7 @@ def test_an_indirect_import_beyond_the_top_level_package_names_its_module(
         tmp_path,
         {
             "smelt.yml": """
-            version: 4
+            version: 5
             project: {root_packages: [app]}
             architecture:
               import_graph: {transitive: true}

@@ -13,7 +13,6 @@ if TYPE_CHECKING:
 @dataclass(frozen=True, slots=True)
 class DormantRule:
     rule: str
-    severity: str
     file: str
     policy: str
 
@@ -23,15 +22,11 @@ class DormantRule:
         return f"{condition[0].lower()}{condition[1:]}"
 
     def summary(self) -> str:
-        return (
-            f"{self.rule} ({self.severity} in {self.file}) is dormant until "
-            f"{self.waits_for}"
-        )
+        return f"{self.rule} (enabled in {self.file}) is dormant until {self.waits_for}"
 
     def to_json(self) -> dict[str, str]:
         return {
             "rule": self.rule,
-            "severity": self.severity,
             "file": self.file,
             "waits_for": self.waits_for,
         }

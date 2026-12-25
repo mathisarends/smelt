@@ -4,7 +4,6 @@ A top-level package deviates from the uv workspace's folder layout.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when project.workspace is uv and project.workspace_layout selects flat or src.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use the workspace's canonical layout for top-level packages
 

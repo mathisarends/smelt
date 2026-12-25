@@ -4,7 +4,6 @@ A bare return separates two alternative actions at the end of a function.
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use an explicit else for the second of two final actions and remove the bare return
 - **Smell:** A return hides the choice between two final calls.

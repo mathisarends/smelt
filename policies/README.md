@@ -24,7 +24,7 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
 
    ```yaml
    # smelt.yml
-   version: 4
+   version: 5
    extends: [smelt.base.yml]
    ```
 
@@ -47,7 +47,7 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
    ```
 
    `verify` reports stale or disconnected copies, Ruff findings, files that
-   need formatting and Smelt findings down to warning severity. To check
+need formatting and every Smelt finding. To check
    only the contents of both copies, run `uv run smelt policy check`.
    To run Smelt on its own, use `uv run smelt check`.
 
@@ -96,7 +96,7 @@ Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
 
 The base selects errors, strict coverage through `architecture/uncovered-source`,
 module-level import cycles and deny-by-default third-party imports for layers.
-Use `version: 4`. In a workspace, the root default also reaches layers declared
+Use `version: 5`. In a workspace, the root default also reaches layers declared
 by members. A member can override the default and an individual layer can
 override its member. When migrating a layer with a deny list, give it
 `third_party: {default: allow, deny: [requests]}` to keep that behavior.
@@ -104,7 +104,7 @@ A project adds what only it knows: its
 roots, test layout, layers, package APIs and exception base:
 
 ```yaml
-version: 4
+version: 5
 extends: [smelt.base.yml]
 
 project:
@@ -128,12 +128,10 @@ style:
 
 Replace `app.orders` with the package that owns the public API. If you have
 no such package, omit the `architecture` block above.
-`layout: mirror` runs `tests/misplaced-test` as an error.
+`layout: mirror` enables `tests/misplaced-test`.
 
-The base also sets rules that read such project policy. Each one stays dormant
-until the project declares its policy, and then reports an error without an
-entry of its own. `smelt config show` names the dormant rules and what they
-wait for:
+The following rules stay dormant until the project supplies the missing
+settings. `smelt config show` lists the rules and what each one needs.
 
 | Rule | Runs once the project declares |
 | --- | --- |
@@ -170,8 +168,8 @@ become dormant. They need no `off` entry.
 ```text
 Smelt   smelt.yml
   extends smelt.base.yml
-  rules.idioms/forbidden-broad-suppress = "error"  (redundant)
-  rules.docs/excess-instruction-words.severity = "error"  (redundant)
+rules.idioms/forbidden-broad-suppress = "on"  (redundant)
+rules.docs/excess-instruction-words.state = "on"  (redundant)
   rules.docs/excess-instruction-words.max = 350
 Redundant settings: 2. Each repeats a base or a default. Without them, the resolved policy stays the same.
 ```

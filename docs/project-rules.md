@@ -1,6 +1,6 @@
 # Project rules
 
-A project rule gives a local convention its own name, severity and repair
+A project rule gives a local convention its own name and repair
 instruction. Use the built-in settings in [the configuration guide](configuration.md)
 when they already express the convention.
 
@@ -21,15 +21,15 @@ forbid(
 List the file in the root `smelt.yml` and enable its rule.
 
 ```yaml
-version: 4
+version: 5
 project: {root_packages: [app]}
 extensions: [.smelt/rules/*.py]
 rules:
-  project/comment-language: warning
+  project/comment-language: on
 ```
 
 Run `smelt check --select project/comment-language`. The comment
-`# Just retry the operation` produces one warning at the comment. The string
+`# Just retry the operation` produces one finding at the comment. The string
 `"just"`, a docstring and the comment `# adjust the delay` pass. Words are
 case-insensitive sequences of letters, digits and underscores.
 
@@ -74,11 +74,11 @@ Add the corresponding entries to the existing `rules` mapping.
 
 ```yaml
 rules:
-  project/comment-language: warning
-  project/generic-class-name: warning
-  project/direct-commit: error
-  project/command-handler: error
-  project/presentation-structure: error
+  project/comment-language: on
+  project/generic-class-name: on
+  project/direct-commit: on
+  project/command-handler: on
+  project/presentation-structure: on
 ```
 
 - `classes.named("Manager", "Helper")` checks exact names. Both class selectors
@@ -111,8 +111,8 @@ the declarations with Python.
   and callbacks are unsupported. Start each ID with `project/` and use a
   lowercase, hyphenated finding name.
 - Loading a declaration makes it available for selection. Activate it in
-  `rules` or select it explicitly. The default severity for `on` is
-  `warning`. The usual rule overrides, ignores and suppressions apply.
+  `rules` or select it explicitly. Every finding fails the check. The usual
+  rule overrides, ignores and suppressions apply.
 - Staged checks read the rule files from the Git index. As with other policy
   changes, a comparison applies the current rules to both revisions. Run
   a full check to see pre-existing violations of a new rule.

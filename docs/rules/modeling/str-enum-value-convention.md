@@ -4,7 +4,6 @@ A StrEnum spells its values against the configured auto/explicit convention.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets str_enum_values. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Follow the package's StrEnum value convention (explicit strings or auto())
 
@@ -31,7 +30,7 @@ class SignalingMessageType(StrEnum):
 
 ## How to fix
 
-Under explicit, spell each reported auto() member as its lowercased name, the value auto() produces for a StrEnum. Under auto, replace each reported explicit string with auto(), or spell the auto() members of a class with custom values explicitly. check --fix rewrites the reported members and adds or removes the auto import; a class that overrides _generate_next_value_ is left for a manual edit. Enable rules: {modeling/str-enum-value-convention: hint}, select modeling/str-enum-value-convention, or set str_enum_values under style or in a style override. Reasoned inline suppressions are supported.
+Under explicit, spell each reported auto() member as its lowercased name, the value auto() produces for a StrEnum. Under auto, replace each reported explicit string with auto(), or spell the auto() members of a class with custom values explicitly. check --fix rewrites the reported members and adds or removes the auto import; a class that overrides _generate_next_value_ is left for a manual edit. Enable rules: {modeling/str-enum-value-convention: on}, select modeling/str-enum-value-convention, or set str_enum_values under style or in a style override. Reasoned inline suppressions are supported.
 
 ## Config
 

@@ -4,7 +4,6 @@ A public implementation name has many outside importers but no package export.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package API sets min_importers_to_export.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Export implementation names that many outside modules import from their package
 

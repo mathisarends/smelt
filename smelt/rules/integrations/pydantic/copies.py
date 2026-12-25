@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class PreferCopyReplace(Rule):
     name = "pydantic/prefer-copy-replace"
     code = name
     category = Category.PYDANTIC
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -54,7 +53,7 @@ class PreferCopyReplace(Rule):
             "come from outside. check --fix --unsafe-fixes rewrites the call and adds "
             "the import. The rewrite is unsafe because another class with a model_copy "
             "method may not support copy.replace. Enable rules: "
-            "{pydantic/prefer-copy-replace: hint}, or select pydantic/prefer-copy-replace."
+            "{pydantic/prefer-copy-replace: on}, or select pydantic/prefer-copy-replace."
         ),
         canonical=(
             "Copy Pydantic models with copy.replace(model, field=value) except "

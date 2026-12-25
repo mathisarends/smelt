@@ -4,7 +4,6 @@ A method is called directly on a newly constructed instance.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Bind a newly constructed instance to a name before calling methods on it
 
@@ -37,7 +36,7 @@ pointer = pointer_tools.tool(
 
 ## How to fix
 
-Assign the constructor call to a descriptive variable before the statement and use that variable as the method receiver. Review whether keeping the instance bound affects its lifetime. No automatic rewrite is performed. Enable rules: {complexity/inline-constructor-receiver: warning} globally or in a package override, or select complexity/inline-constructor-receiver.
+Assign the constructor call to a descriptive variable before the statement and use that variable as the method receiver. Review whether keeping the instance bound affects its lifetime. No automatic rewrite is performed. Enable rules: {complexity/inline-constructor-receiver: on} globally or in a package override, or select complexity/inline-constructor-receiver.
 
 ## Config
 

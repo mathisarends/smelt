@@ -4,7 +4,6 @@ A collected test exceeds its configured number of recognized patch calls.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when the tests/excess-patches entry sets max, including zero.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep patches per test within the limit; inject fakes instead
 

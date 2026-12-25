@@ -4,7 +4,6 @@ from smelt.diagnostics.report import Report, RuleActivation, RuleMeta
 from smelt.diagnostics.violation import (
     Category,
     ImportLink,
-    Severity,
     Violation,
 )
 
@@ -16,7 +15,6 @@ SOURCES = {
 LAYER_VIOLATION = Violation(
     code="architecture/forbidden-layer-dependency",
     rule="architecture/forbidden-layer-dependency",
-    severity=Severity.ERROR,
     message="domain must not import infrastructure",
     path="gw/features/voice/domain/calls.py",
     line=1,
@@ -40,7 +38,6 @@ LAYER_VIOLATION = Violation(
 ROLE_VIOLATION = Violation(
     code="layout/role-file",
     rule="layout/role-file",
-    severity=Severity.WARNING,
     message="port Sessions must be defined in voice/application/ports.py",
     path="gw/features/voice/infra/sql.py",
     line=1,
@@ -53,10 +50,9 @@ ROLE_VIOLATION = Violation(
     category=Category.LAYOUT,
 )
 
-HINT_VIOLATION = Violation(
+UNCLASSIFIED_VIOLATION = Violation(
     code="architecture/unclassified-module",
     rule="architecture/unclassified-module",
-    severity=Severity.HINT,
     message="voice/infra has 12 modules",
     path="gw/features/voice/infra/",
     docs_url="https://example.test/rules/architecture/unclassified-module",
@@ -68,7 +64,6 @@ RULES = [
         code="architecture/forbidden-layer-dependency",
         name="architecture/forbidden-layer-dependency",
         category=Category.ARCHITECTURE,
-        default_severity=Severity.ERROR,
         enabled_by_default=True,
         summary="A module imports a layer it may not depend on.",
         docs_url="https://example.test/rules/architecture/forbidden-layer-dependency",
@@ -78,7 +73,6 @@ RULES = [
         code="layout/role-file",
         name="layout/role-file",
         category=Category.LAYOUT,
-        default_severity=Severity.ERROR,
         enabled_by_default=True,
         summary="A class with a role lives in another module.",
         docs_url="https://example.test/rules/layout/role-file",
@@ -94,7 +88,7 @@ def read_line(path: str, line: int) -> str:
 @pytest.fixture
 def report() -> Report:
     return Report(
-        violations=(LAYER_VIOLATION, ROLE_VIOLATION, HINT_VIOLATION),
+        violations=(LAYER_VIOLATION, ROLE_VIOLATION, UNCLASSIFIED_VIOLATION),
         modules=4,
         categories=(Category.ARCHITECTURE, Category.LAYOUT),
         rules=tuple(RULES),

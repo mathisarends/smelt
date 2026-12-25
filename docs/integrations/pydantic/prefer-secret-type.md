@@ -4,7 +4,6 @@ A secret-named settings field accepts an unwrapped str or bytes value.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Type secret settings fields as SecretStr or SecretBytes
 
@@ -35,7 +34,7 @@ class Settings(BaseSettings):
 
 ## How to fix
 
-Use SecretStr for textual credentials or SecretBytes for binary credentials. Update deliberate plaintext consumers to unwrap explicitly and verify serialization. Keep nonsecret fields unchanged or suppress a misleading field name with a reason, such as an app_key that the vendor publishes or a client_key that holds a file path. No type annotations or consumers are rewritten automatically. Enable rules: {pydantic/prefer-secret-type: warning}; package overrides can restrict adoption.
+Use SecretStr for textual credentials or SecretBytes for binary credentials. Update deliberate plaintext consumers to unwrap explicitly and verify serialization. Keep nonsecret fields unchanged or suppress a misleading field name with a reason, such as an app_key that the vendor publishes or a client_key that holds a file path. No type annotations or consumers are rewritten automatically. Enable rules: {pydantic/prefer-secret-type: on}; package overrides can restrict adoption.
 
 ## Config
 

@@ -4,7 +4,6 @@ A test runs cleanup in the finally block of its own try statement.
 
 - **Category:** tests
 - **Activation:** policy — Enabled when rules.tests/inline-cleanup.repeated_cleanup selects review of repeated lifecycle code. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Clean up test resources in a yield fixture or a context manager
 - **Smell:** The test body carries resource cleanup that hides the scenario and repeats across tests.

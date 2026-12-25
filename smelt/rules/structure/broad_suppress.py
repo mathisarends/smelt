@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ForbiddenBroadSuppress(Rule):
     name = "idioms/forbidden-broad-suppress"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="contextlib.suppress receives Exception or BaseException.",
@@ -45,7 +44,7 @@ class ForbiddenBroadSuppress(Rule):
             "while except Exception does not catch asyncio.CancelledError. For "
             "ordinary cleanup that must continue after an error, catch Exception "
             "and log it with logger.exception. Never suppress BaseException. Enable "
-            "rules: {idioms/forbidden-broad-suppress: warning}, or select "
+            "rules: {idioms/forbidden-broad-suppress: on}, or select "
             "idioms/forbidden-broad-suppress."
         ),
         canonical="Suppress only named, expected exceptions, never Exception or BaseException",

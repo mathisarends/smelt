@@ -49,7 +49,6 @@ pub struct PolicyInputs<'a> {
 pub fn missing_rule_policies(
     inputs: &PolicyInputs<'_>,
     diagnostic: &CatalogRule,
-    severity: &str,
 ) -> Vec<Violation> {
     let mut found = Vec::new();
     for rule in inputs.catalog {
@@ -69,7 +68,7 @@ pub fn missing_rule_policies(
         let covered = covered_modules(inputs, &rule.code, option);
         for (location, source) in uncovered_settings(inputs, &rule.code, &covered) {
             found.push(violation(
-                inputs, diagnostic, severity, rule, required, location, source,
+                inputs, diagnostic, rule, required, location, source,
             ));
         }
     }
@@ -79,7 +78,6 @@ pub fn missing_rule_policies(
 fn violation(
     inputs: &PolicyInputs<'_>,
     diagnostic: &CatalogRule,
-    severity: &str,
     rule: &CatalogRule,
     required: &str,
     location: &str,
@@ -88,7 +86,7 @@ fn violation(
     let origins = &inputs.request.origins;
     let source = source
         .map(str::to_owned)
-        .or_else(|| source_for(origins, &format!("{location}.severity")))
+        .or_else(|| source_for(origins, &format!("{location}.state")))
         .or_else(|| source_for(origins, location));
     let path = source.map_or_else(
         || inputs.request.config_path.clone(),
@@ -100,7 +98,6 @@ fn violation(
         code: diagnostic.code.clone(),
         rule: diagnostic.name.clone(),
         category: diagnostic.category.clone(),
-        severity: severity.to_owned(),
         message: format!("{location} enables {} without {required}", rule.name),
         path: relative_path(&inputs.files.root, &path),
         line,

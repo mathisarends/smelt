@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class RedundantOptionalCollection(Rule):
     name = "typing/redundant-optional-collection"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A parameter accepts None only to replace it with an empty collection.",
@@ -54,7 +53,7 @@ class RedundantOptionalCollection(Rule):
             "default in that case. Remove the conversion of None. Copy a value "
             "before storing or returning it as mutable: list(columns) or dict(headers). "
             "Enable rules: "
-            "{typing/redundant-optional-collection: hint}, or select "
+            "{typing/redundant-optional-collection: on}, or select "
             "typing/redundant-optional-collection."
         ),
         canonical="Use an empty collection default only when the signature and callers permit it",

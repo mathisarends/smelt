@@ -20,25 +20,28 @@ def test_an_entry_that_repeats_the_base_is_redundant(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": """\
-                version: 4
+                version: 5
                 rules:
-                  idioms/forbidden-broad-suppress: error
-                  modeling/duplicate-class-name: error
-                  modeling/prefer-error-name: error
+                  idioms/forbidden-broad-suppress: on
+                  modeling/duplicate-class-name: on
+                  modeling/prefer-error-name: on
                 """,
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [base.yml]
                 project: {source_roots: [.], root_packages: [app]}
                 rules:
-                  idioms/forbidden-broad-suppress: error
-                  modeling/duplicate-class-name: warning
-                  modeling/prefer-error-name: {severity: error, reason: Kept.}
-                  tests/missing-case-id: error
+                  idioms/forbidden-broad-suppress: on
+                  modeling/duplicate-class-name: on
+                  modeling/prefer-error-name: {state: on, reason: Kept.}
+                  tests/missing-case-id: on
                 """,
         },
     )
-    assert _redundant(tmp_path) == {"rules.idioms/forbidden-broad-suppress"}
+    assert _redundant(tmp_path) == {
+        "rules.idioms/forbidden-broad-suppress",
+        "rules.modeling/duplicate-class-name",
+    }
 
 
 def test_a_part_is_redundant_if_the_rest_stays_valid(tmp_path: Path) -> None:
@@ -47,22 +50,25 @@ def test_a_part_is_redundant_if_the_rest_stays_valid(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": f"""\
-                version: 4
+                version: 5
                 rules:
-                  {limit}: {{severity: error, max: 3}}
-                  complexity/excess-boolean-terms: {{severity: error, max: 5}}
+                  {limit}: {{state: on, max: 3}}
+                  complexity/excess-boolean-terms: {{state: on, max: 5}}
                 """,
             "smelt.yml": f"""\
-                version: 4
+                version: 5
                 extends: [base.yml]
                 project: {{root_packages: [app]}}
                 rules:
-                  {limit}: {{severity: error, max: 20}}
-                  complexity/excess-boolean-terms: {{severity: warning, max: 5}}
+                  {limit}: {{state: on, max: 20}}
+                  complexity/excess-boolean-terms: {{state: on, max: 5}}
                 """,
         },
     )
-    assert _redundant(tmp_path) == {f"rules.{limit}.severity"}
+    assert _redundant(tmp_path) == {
+        f"rules.{limit}.state",
+        "rules.complexity/excess-boolean-terms",
+    }
 
 
 def test_a_family_in_the_same_file_counts_as_inherited(tmp_path: Path) -> None:
@@ -70,28 +76,27 @@ def test_a_family_in_the_same_file_counts_as_inherited(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": """\
-                version: 4
+                version: 5
                 rules:
-                  modeling/anonymous-dict-return: error
-                  modeling/duplicate-class-name: error
-                  modeling/prefer-error-name: error
-                  tests/missing-case-id: error
+                  modeling/anonymous-dict-return: on
+                  modeling/duplicate-class-name: on
+                  modeling/prefer-error-name: on
+                  tests/missing-case-id: on
                 """,
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [base.yml]
                 project: {root_packages: [app]}
                 rules:
-                  modeling: warning
-                  modeling/duplicate-class-name: error
-                  modeling/prefer-error-name: warning
-                  tests: error
+                  modeling: off
+                  modeling/duplicate-class-name: on
+                  modeling/prefer-error-name: off
+                  tests: off
                 """,
         },
     )
     assert _redundant(tmp_path) == {
         "rules.modeling/prefer-error-name",
-        "rules.tests",
     }
 
 
@@ -100,11 +105,11 @@ def test_the_resolved_value_counts_and_not_the_spelling(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": """\
-                version: 4
+                version: 5
                 style: {imports: absolute, future_annotations: forbid}
                 """,
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [base.yml]
                 project: {root_packages: [app]}
                 style:
@@ -121,12 +126,12 @@ def test_an_entry_that_the_policy_needs_is_kept(tmp_path: Path) -> None:
         tmp_path,
         {
             "base.yml": """\
-                version: 4
-                rules: {idioms/prefer-match-type-dispatch: error}
+                version: 5
+                rules: {idioms/prefer-match-type-dispatch: on}
                 style: {type_dispatch: {style: match}}
                 """,
             "smelt.yml": """\
-                version: 4
+                version: 5
                 extends: [base.yml]
                 project: {root_packages: [app]}
                 rules: {idioms/prefer-match-type-dispatch: off}
@@ -143,22 +148,23 @@ def test_a_member_entry_that_repeats_the_root_is_redundant(tmp_path: Path) -> No
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["members/*"]\n',
             "smelt.yml": """\
-                version: 4
+                version: 5
                 project: {workspace: uv}
                 rules:
-                  idioms/forbidden-broad-suppress: error
-                  modeling/duplicate-class-name: warning
+                  idioms/forbidden-broad-suppress: on
+                  modeling/duplicate-class-name: on
                 """,
             "members/api/pyproject.toml": '[project]\nname = "api"\n',
             "members/api/api/__init__.py": "",
             "members/api/smelt.yml": """\
                 rules:
-                  idioms/forbidden-broad-suppress: error
-                  modeling/duplicate-class-name: error
+                  idioms/forbidden-broad-suppress: on
+                  modeling/duplicate-class-name: on
                 """,
         },
     )
     assert _redundant(tmp_path) == set()
     assert _redundant(tmp_path, "members/api/smelt.yml") == {
-        "rules.idioms/forbidden-broad-suppress"
+        "rules.idioms/forbidden-broad-suppress",
+        "rules.modeling/duplicate-class-name",
     }

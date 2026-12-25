@@ -4,7 +4,6 @@ A test is skipped, expected to fail or rerun without a tracked reason.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give every skip, xfail and rerun marker a reason that references an issue
 
@@ -40,7 +39,7 @@ def test_signals(): ...
 
 ## How to fix
 
-Fix the test where possible. Otherwise give a quarantine a tracked reason such as reason="#123: <why>", or a comment that references the issue, and name the environment limit in the reason of a conditional skip. Set rules.tests/missing-skip-reason.reason_pattern to your tracker's references, for example 'PROJ-\d+'. No source is rewritten. Enable rules: {tests/missing-skip-reason: warning} or select tests/missing-skip-reason.
+Fix the test where possible. Otherwise give a quarantine a tracked reason such as reason="#123: <why>", or a comment that references the issue, and name the environment limit in the reason of a conditional skip. Set rules.tests/missing-skip-reason.reason_pattern to your tracker's references, for example 'PROJ-\d+'. No source is rewritten. Enable rules: {tests/missing-skip-reason: on} or select tests/missing-skip-reason.
 
 ## Config
 

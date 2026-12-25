@@ -67,9 +67,9 @@ def _describe(loaded: LoadedConfig) -> str:
         },
         "rule_layers": [_rules(layer) for layer in config.rule_layers],
         "strict_coverage": config.strict_coverage,
-        "warnings": [
+        "diagnostics": [
             {"path": issue.path, "message": issue.message, "source": issue.source}
-            for issue in loaded.warnings
+            for issue in loaded.diagnostics
         ],
         "path": loaded.path.as_posix(),
         "inputs": [path.as_posix() for path in loaded.inputs],

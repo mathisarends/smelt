@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class PublicDefinitionsFirst(Rule):
     name = "layout/definition-order"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.ORDERING})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class ForbiddenDocstring(Rule):
     name = "layout/forbidden-docstring"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         before_edit=True,

@@ -4,7 +4,6 @@ Production code uses a private symbol or private attribute owned by another proj
 
 - **Category:** visibility
 - **Activation:** policy — Enabled when style or a package override sets private_attribute_boundary. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use only your own module's private names; expose a public operation instead
 

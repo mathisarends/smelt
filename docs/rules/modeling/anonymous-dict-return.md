@@ -4,7 +4,6 @@ A function returns an anonymous dictionary with fixed fields.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets anonymous_dict_min_keys. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name fixed-field records with a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces
 - **Smell:** Callers must know an undocumented set of field names to read the result.

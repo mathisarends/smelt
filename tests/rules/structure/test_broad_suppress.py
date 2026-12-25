@@ -18,7 +18,7 @@ def _project(root: Path, source: str) -> Path:
     return write_project(
         root,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/client.py": source,
         },

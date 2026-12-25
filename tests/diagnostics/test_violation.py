@@ -2,33 +2,27 @@ from dataclasses import replace
 
 from smelt.diagnostics.violation import (
     ImportLink,
-    Severity,
     Violation,
 )
 
 FINDING = Violation(
     code="layout/role-file",
     rule="layout/role-file",
-    severity=Severity.WARNING,
     message="Order lives in another module",
     path="app/order.py",
     line=3,
 )
 
 
-def test_severities_are_ordered_from_hint_to_error() -> None:
-    assert sorted(Severity, key=lambda severity: severity.rank) == [
-        Severity.HINT,
-        Severity.WARNING,
-        Severity.ERROR,
-    ]
-    assert Severity.ERROR.at_least(Severity.WARNING)
-    assert Severity.HINT.at_least(Severity.HINT)
-    assert not Severity.HINT.at_least(Severity.WARNING)
+def test_repair_text_does_not_assign_a_severity() -> None:
+    finding = replace(FINDING, hint="Move Order to the domain package")
+
+    assert "severity" not in finding.to_json()
+    assert finding.to_json()["hint"] == finding.hint
 
 
-def test_the_id_survives_a_new_severity_but_not_a_move() -> None:
-    assert FINDING.with_severity(Severity.ERROR).finding_id == FINDING.finding_id
+def test_the_id_survives_new_repair_text_but_not_a_move() -> None:
+    assert replace(FINDING, hint="Move Order").finding_id == FINDING.finding_id
     assert replace(FINDING, line=4).finding_id != FINDING.finding_id
 
 

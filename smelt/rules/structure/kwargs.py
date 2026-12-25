@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ImplicitKeywordContract(Rule):
     name = "typing/implicit-keyword-contract"
     code = name
     category = Category.TYPING
-    default_severity = Severity.WARNING
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A definition or call site hides its keyword contract.",

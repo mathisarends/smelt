@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class MisplacedModuleLogger(Rule):
     name = "layout/misplaced-module-logger"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -30,7 +29,7 @@ class MisplacedModuleLogger(Rule):
             "Place the module logger immediately after the import section and before "
             "constants and other code. Review initialization dependencies before moving "
             "it, and use a reasoned suppression for intentional exceptions. "
-            "Enable rules: {layout/misplaced-module-logger: warning} to check the convention. "
+            "Enable rules: {layout/misplaced-module-logger: on} to check the convention. "
             "check --fix moves a logger that stands on its own lines and is bound "
             "once; an annotation must only read imports."
         ),
@@ -44,7 +43,6 @@ class ModuleLoggerNameConvention(Rule):
     name = "layout/module-logger-name-convention"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module logger is bound to a name other than the configured module_logger_name.",
@@ -105,7 +103,6 @@ class ModuleDocstringConvention(Rule):
     name = "layout/module-docstring-convention"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module docstring is missing or present against the package's module_docstrings convention.",
@@ -135,7 +132,6 @@ class ForbiddenFutureAnnotations(Rule):
     name = "typing/forbidden-future-annotations"
     code = name
     category = Category.TYPING
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="The annotations future import violates a package or Python-version policy.",
@@ -153,7 +149,6 @@ class RedundantFutureAnnotations(Rule):
     name = "typing/redundant-future-annotations"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review an annotations future import with no detected postponement need.",

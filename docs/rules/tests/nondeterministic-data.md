@@ -4,7 +4,6 @@ A test module calls a known random or time-derived data generator, or reads the 
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use fixed test data such as UUID(int=1) and fixed instants, not random values or the wall clock
 
@@ -36,7 +35,7 @@ def test_expired():
 
 ## How to fix
 
-Use fixed inputs such as UUID(int=1), or an explicitly seeded local random.Random(seed) when generated variation matters. Pass a fixed instant such as datetime(2026, 1, 1, tzinfo=UTC) or an injected clock or now parameter instead of reading the clock; a freeze_time context also works. Keep tests of randomness, entropy, unique-ID behavior and clock adapters with a reasoned suppression. Preserve falsy-ID regression scenarios; change only incidental random setup. No source is rewritten. Enable rules: {tests/nondeterministic-data: warning} or select tests/nondeterministic-data.
+Use fixed inputs such as UUID(int=1), or an explicitly seeded local random.Random(seed) when generated variation matters. Pass a fixed instant such as datetime(2026, 1, 1, tzinfo=UTC) or an injected clock or now parameter instead of reading the clock; a freeze_time context also works. Keep tests of randomness, entropy, unique-ID behavior and clock adapters with a reasoned suppression. Preserve falsy-ID regression scenarios; change only incidental random setup. No source is rewritten. Enable rules: {tests/nondeterministic-data: on} or select tests/nondeterministic-data.
 
 ## Config
 

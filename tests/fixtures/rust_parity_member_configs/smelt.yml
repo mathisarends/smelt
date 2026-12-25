@@ -1,5 +1,5 @@
 # Workspace members with their own smelt.yml: rules, architecture, style and ignores.
-version: 3
+version: 5
 
 project:
   workspace: uv
@@ -12,10 +12,10 @@ architecture:
   composition_root: [app.main]
   layers:
     domain:
-      path: domain
+      feature_path: domain
       third_party: deny
     application:
-      path: application
+      feature_path: application
       may_depend_on: [domain]
   packages:
     slices:
@@ -26,10 +26,10 @@ architecture:
     cycles: [features, layers, siblings, modules]
 
 rules:
-  architecture/unclassified-module: warning
-  complexity/excess-positional-parameters: {severity: warning, max: 2}
-  tests/private-access: error
-  layout/import-style-convention: warning
+  architecture/unclassified-module: on
+  complexity/excess-positional-parameters: {state: on, max: 2}
+  tests/private-access: on
+  layout/import-style-convention: on
 
 style:
   imports: {style: absolute}

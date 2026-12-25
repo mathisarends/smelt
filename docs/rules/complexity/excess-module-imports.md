@@ -4,7 +4,6 @@ A module imports more project modules than its policy allows.
 
 - **Category:** complexity
 - **Activation:** policy — Enabled when style or a package override sets module_import_exemptions. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep project imports per module within the limit; split modules by responsibility
 
@@ -31,7 +30,7 @@ from app.billing import Pay
 
 ## How to fix
 
-Split a cohesive responsibility into its own module or depend on deliberate package facades. Review import cycles and initializer side effects before adding re-exports. No automatic rewrite is performed. Enable it with rules: {complexity/excess-module-imports: {severity: hint, max: 15}}; max defaults to 20, zero is supported, and an entry in a style override's rules refines it for that package. module_import_exemptions defaults to [facades, composition_root]; [] checks both.
+Split a cohesive responsibility into its own module or depend on deliberate package facades. Review import cycles and initializer side effects before adding re-exports. No automatic rewrite is performed. Enable it with rules: {complexity/excess-module-imports: {state: on, max: 15}}; max defaults to 20, zero is supported, and an entry in a style override's rules refines it for that package. module_import_exemptions defaults to [facades, composition_root]; [] checks both.
 
 ## Config
 

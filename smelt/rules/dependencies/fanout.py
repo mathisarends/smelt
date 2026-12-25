@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -9,7 +9,6 @@ class PackageImportFanout(Rule):
     name = "api/excess-package-import-paths"
     code = name
     category = Category.API
-    default_severity = Severity.HINT
     requires = frozenset({Index.IMPORTS, Index.SYNTAX})
     doc = RuleDoc(
         summary="One caller spreads a package API across several import paths.",

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 FEATURE_CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [gw]
 architecture:
@@ -20,8 +20,8 @@ architecture:
   shared: [gw.shared]
   composition_root: [gw.bootstrap]
   layers:
-    domain: {path: domain}
-    infrastructure: {path: infra.adapters}
+    domain: {feature_path: domain}
+    infrastructure: {feature_path: infra.adapters}
 """
 
 
@@ -48,11 +48,11 @@ class TestUnknownLayer:
             tmp_path,
             {
                 "smelt.yml": """\
-version: 3
+version: 5
 project: {root_packages: [app, scripts]}
 architecture:
   layers:
-    tooling: {path: tooling, modules: [scripts]}
+    tooling: {root_path: tooling, modules: [scripts]}
     values: {modules: [app.error.values]}
 """,
                 "scripts/__init__.py": "",
@@ -231,7 +231,7 @@ class TestUnclassifiedModule:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n",
+                "smelt.yml": "version: 5\nproject:\n  root_packages: [app]\n",
                 "app/__init__.py": "",
                 "app/main.py": "",
             },

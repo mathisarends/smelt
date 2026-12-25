@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class BundledExceptionCases(Rule):
     name = "tests/bundled-exception-cases"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A test consists of several pytest.raises blocks with separate calls.",

@@ -1,73 +1,73 @@
 modules: 71, suppressed: 0, in debt: 0
 coverage: {"excluded": 2, "facade": 19, "governed": 6, "test_support": 0, "unclassified": 46, "uncovered": 8} complete=False
-api/misplaced-dunder-all src/shop/facades/bare_annotation/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/concat/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/metadata/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/metadata/__init___copy.py:3:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/starred/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/unhashable_set/__init___copy.py:1:1 error declare __all__ in __init__.py instead of an ordinary module
-api/misplaced-dunder-all src/shop/facades/version_all/__init___copy.py:2:1 error declare __all__ in __init__.py instead of an ordinary module
-architecture/uncovered-source None:None:None error exclusion "src/shop/legacy/**" has no coverage reason
-architecture/uncovered-source extra/9lives/module.py:None:None error extra/9lives/module.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source extra/tool.py:None:None error extra/tool.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source extra/tool_copy.py:None:None error extra/tool_copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source scripts/outside.py:None:None error scripts/outside.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/other/__init__.py:None:None error src/other/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/other/dotted.name.py:None:None error src/other/dotted.name.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/other/module.py:None:None error src/other/module.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/other/module_copy.py:None:None error src/other/module_copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/shop/checks/test_shop.py:None:None error src/shop/checks/test_shop.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/checks/test_shop_copy.py:None:None error src/shop/checks/test_shop_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/attribute_target/__init__.py:None:None error src/shop/facades/attribute_target/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/bare_annotation/__init__.py:None:None error src/shop/facades/bare_annotation/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/bare_annotation/__init___copy.py:None:None error src/shop/facades/bare_annotation/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/bool_negative/__init__.py:None:None error src/shop/facades/bool_negative/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/bytes_doc/__init__.py:None:None error src/shop/facades/bytes_doc/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/bytes_doc/__init___copy.py:None:None error src/shop/facades/bytes_doc/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/call/__init__.py:None:None error src/shop/facades/call/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/complex_left/__init__.py:None:None error src/shop/facades/complex_left/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/concat/__init__.py:None:None error src/shop/facades/concat/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/concat/__init___copy.py:None:None error src/shop/facades/concat/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/double_negative/__init__.py:None:None error src/shop/facades/double_negative/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/elif_other/__init__.py:None:None error src/shop/facades/elif_other/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/elif_other/__init___copy.py:None:None error src/shop/facades/elif_other/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/fstring/__init__.py:None:None error src/shop/facades/fstring/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/function/__init__.py:None:None error src/shop/facades/function/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/function/__init___copy.py:None:None error src/shop/facades/function/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/if_other/__init__.py:None:None error src/shop/facades/if_other/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/metadata/__init___copy.py:None:None error src/shop/facades/metadata/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/negated/__init__.py:None:None error src/shop/facades/negated/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/other_name/__init__.py:None:None error src/shop/facades/other_name/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/other_name/__init___copy.py:None:None error src/shop/facades/other_name/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/spread/__init__.py:None:None error src/shop/facades/spread/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/star_handler/__init__.py:None:None error src/shop/facades/star_handler/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/starred/__init__.py:None:None error src/shop/facades/starred/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/starred/__init___copy.py:None:None error src/shop/facades/starred/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/tuple_handler/__init__.py:None:None error src/shop/facades/tuple_handler/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/type_checking/__init___copy.py:None:None error src/shop/facades/type_checking/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/unhashable_key/__init__.py:None:None error src/shop/facades/unhashable_key/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/unhashable_set/__init__.py:None:None error src/shop/facades/unhashable_set/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/unhashable_set/__init___copy.py:None:None error src/shop/facades/unhashable_set/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/unhashable_tuple/__init__.py:None:None error src/shop/facades/unhashable_tuple/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_all/__init__.py:None:None error src/shop/facades/version_all/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_all/__init___copy.py:None:None error src/shop/facades/version_all/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_kwargs/__init__.py:None:None error src/shop/facades/version_kwargs/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_kwargs/__init___copy.py:None:None error src/shop/facades/version_kwargs/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_plain/__init___copy.py:None:None error src/shop/facades/version_plain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/facades/version_unknown/__init__.py:None:None error src/shop/facades/version_unknown/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/main_copy.py:None:None error src/shop/main_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/orders/application/__init__.py:None:None error src/shop/orders/application/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/orders/domain/__init___copy.py:None:None error src/shop/orders/domain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/orders/helpers.py:None:None error src/shop/orders/helpers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/orders/tests/test_orders.py:None:None error src/shop/orders/tests/test_orders.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/orders/tests/test_orders_copy.py:None:None error src/shop/orders/tests/test_orders_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source src/shop/wiring_copy.py:None:None error src/shop/wiring_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition src/shop/checks/test_shop_copy.py:1:1 warning function test_shop has no observed use
-complexity/unused-definition src/shop/facades/function/__init___copy.py:1:1 warning function build has no observed use
-complexity/unused-definition src/shop/facades/other_name/__init___copy.py:1:1 warning constant VERSION has no observed use
-complexity/unused-definition src/shop/main_copy.py:1:1 warning function run has no observed use
-complexity/unused-definition src/shop/orders/tests/test_orders_copy.py:1:1 warning function test_orders has no observed use
-complexity/unused-definition src/shop/wiring_copy.py:1:1 warning function wire has no observed use
-layout/excess-module-name-parts src/shop/checks/test_shop_copy.py:None:None hint module name "test_shop_copy" has 3 parts (limit 2)
-layout/excess-module-name-parts src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" has 3 parts (limit 2)
-layout/redundant-module-name src/shop/orders/tests/test_orders_copy.py:None:None hint module name "test_orders_copy" repeats "test" from package "shop.orders.tests"
+api/misplaced-dunder-all src/shop/facades/bare_annotation/__init___copy.py:1:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/concat/__init___copy.py:1:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/metadata/__init___copy.py:1:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/metadata/__init___copy.py:3:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/starred/__init___copy.py:1:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/unhashable_set/__init___copy.py:1:1 declare __all__ in __init__.py instead of an ordinary module
+api/misplaced-dunder-all src/shop/facades/version_all/__init___copy.py:2:1 declare __all__ in __init__.py instead of an ordinary module
+architecture/uncovered-source None:None:None exclusion "src/shop/legacy/**" has no coverage reason
+architecture/uncovered-source extra/9lives/module.py:None:None extra/9lives/module.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source extra/tool.py:None:None extra/tool.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source extra/tool_copy.py:None:None extra/tool_copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source scripts/outside.py:None:None scripts/outside.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/other/__init__.py:None:None src/other/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/other/dotted.name.py:None:None src/other/dotted.name.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/other/module.py:None:None src/other/module.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/other/module_copy.py:None:None src/other/module_copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/shop/checks/test_shop.py:None:None src/shop/checks/test_shop.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/checks/test_shop_copy.py:None:None src/shop/checks/test_shop_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/attribute_target/__init__.py:None:None src/shop/facades/attribute_target/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/bare_annotation/__init__.py:None:None src/shop/facades/bare_annotation/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/bare_annotation/__init___copy.py:None:None src/shop/facades/bare_annotation/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/bool_negative/__init__.py:None:None src/shop/facades/bool_negative/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/bytes_doc/__init__.py:None:None src/shop/facades/bytes_doc/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/bytes_doc/__init___copy.py:None:None src/shop/facades/bytes_doc/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/call/__init__.py:None:None src/shop/facades/call/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/complex_left/__init__.py:None:None src/shop/facades/complex_left/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/concat/__init__.py:None:None src/shop/facades/concat/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/concat/__init___copy.py:None:None src/shop/facades/concat/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/double_negative/__init__.py:None:None src/shop/facades/double_negative/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/elif_other/__init__.py:None:None src/shop/facades/elif_other/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/elif_other/__init___copy.py:None:None src/shop/facades/elif_other/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/fstring/__init__.py:None:None src/shop/facades/fstring/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/function/__init__.py:None:None src/shop/facades/function/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/function/__init___copy.py:None:None src/shop/facades/function/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/if_other/__init__.py:None:None src/shop/facades/if_other/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/metadata/__init___copy.py:None:None src/shop/facades/metadata/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/negated/__init__.py:None:None src/shop/facades/negated/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/other_name/__init__.py:None:None src/shop/facades/other_name/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/other_name/__init___copy.py:None:None src/shop/facades/other_name/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/spread/__init__.py:None:None src/shop/facades/spread/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/star_handler/__init__.py:None:None src/shop/facades/star_handler/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/starred/__init__.py:None:None src/shop/facades/starred/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/starred/__init___copy.py:None:None src/shop/facades/starred/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/tuple_handler/__init__.py:None:None src/shop/facades/tuple_handler/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/type_checking/__init___copy.py:None:None src/shop/facades/type_checking/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/unhashable_key/__init__.py:None:None src/shop/facades/unhashable_key/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/unhashable_set/__init__.py:None:None src/shop/facades/unhashable_set/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/unhashable_set/__init___copy.py:None:None src/shop/facades/unhashable_set/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/unhashable_tuple/__init__.py:None:None src/shop/facades/unhashable_tuple/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_all/__init__.py:None:None src/shop/facades/version_all/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_all/__init___copy.py:None:None src/shop/facades/version_all/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_kwargs/__init__.py:None:None src/shop/facades/version_kwargs/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_kwargs/__init___copy.py:None:None src/shop/facades/version_kwargs/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_plain/__init___copy.py:None:None src/shop/facades/version_plain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/facades/version_unknown/__init__.py:None:None src/shop/facades/version_unknown/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/main_copy.py:None:None src/shop/main_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/orders/application/__init__.py:None:None src/shop/orders/application/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/orders/domain/__init___copy.py:None:None src/shop/orders/domain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/orders/helpers.py:None:None src/shop/orders/helpers.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/orders/tests/test_orders.py:None:None src/shop/orders/tests/test_orders.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/orders/tests/test_orders_copy.py:None:None src/shop/orders/tests/test_orders_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source src/shop/wiring_copy.py:None:None src/shop/wiring_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition src/shop/checks/test_shop_copy.py:1:1 function test_shop has no observed use
+complexity/unused-definition src/shop/facades/function/__init___copy.py:1:1 function build has no observed use
+complexity/unused-definition src/shop/facades/other_name/__init___copy.py:1:1 constant VERSION has no observed use
+complexity/unused-definition src/shop/main_copy.py:1:1 function run has no observed use
+complexity/unused-definition src/shop/orders/tests/test_orders_copy.py:1:1 function test_orders has no observed use
+complexity/unused-definition src/shop/wiring_copy.py:1:1 function wire has no observed use
+layout/excess-module-name-parts src/shop/checks/test_shop_copy.py:None:None module name "test_shop_copy" has 3 parts (limit 2)
+layout/excess-module-name-parts src/shop/orders/tests/test_orders_copy.py:None:None module name "test_orders_copy" has 3 parts (limit 2)
+layout/redundant-module-name src/shop/orders/tests/test_orders_copy.py:None:None module name "test_orders_copy" repeats "test" from package "shop.orders.tests"

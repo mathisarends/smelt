@@ -1,5 +1,5 @@
 # A member with its own feature architecture and rule refinements.
-version: 3
+version: 5
 
 project:
   exclude:
@@ -11,9 +11,9 @@ architecture:
   shared: [core.shared]
   layers:
     domain:
-      path: domain
+      feature_path: domain
     application:
-      path: application
+      feature_path: application
       may_depend_on: [domain]
 
 overrides:
@@ -25,8 +25,8 @@ overrides:
         reason: The loose module predates the absolute style.
 
 rules:
-  architecture/unclassified-module: {severity: hint, reason: The core member is still being sliced.}
-  complexity/forbidden-nested-conditional: hint
+  architecture/unclassified-module: {state: on, reason: The core member is still being sliced.}
+  complexity/forbidden-nested-conditional: on
 
 ignore:
   - rule: complexity/excess-positional-parameters

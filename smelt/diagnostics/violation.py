@@ -2,27 +2,14 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Mapping  # noqa: TC003 - persistent JSON validation
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any, NamedTuple, Self
+from typing import Any, NamedTuple
 
 from .fixes import Fix  # noqa: TC001 - persistent JSON validation
 
 DOCS_BASE_URL = "https://github.com/mathisarends/smelt/blob/main/docs/rules"
 IMPORT_CYCLE = "architecture/import-cycle"
-
-
-class Severity(StrEnum):
-    ERROR = "error"
-    WARNING = "warning"
-    HINT = "hint"
-
-    @property
-    def rank(self) -> int:
-        return {"error": 3, "warning": 2, "hint": 1}[self.value]
-
-    def at_least(self, other: Severity) -> bool:
-        return self.rank >= other.rank
 
 
 class SortKey(NamedTuple):
@@ -66,7 +53,6 @@ class ImportLink:
 class Violation:
     code: str
     rule: str
-    severity: Severity
     message: str
     path: str | None = None
     line: int | None = None
@@ -96,9 +82,6 @@ class Violation:
     def usage_limited(self) -> bool:
         return bool((self.expected or {}).get("usage_scope"))
 
-    def with_severity(self, severity: Severity) -> Self:
-        return replace(self, severity=severity)
-
     def sort_key(self) -> SortKey:
         return SortKey(
             self.path or "",
@@ -125,7 +108,6 @@ class Violation:
         data: dict[str, Any] = {
             "id": self.finding_id,
             "rule": self.rule,
-            "severity": self.severity.value,
             "category": self.category.value if self.category else None,
             "message": self.message,
             "path": self.path,

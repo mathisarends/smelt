@@ -4,7 +4,6 @@ A YAML or Compose filename differs from the project's canonical spelling.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style.file_naming selects a canonical YAML extension or Compose basename.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use the project's canonical YAML and Compose file names
 

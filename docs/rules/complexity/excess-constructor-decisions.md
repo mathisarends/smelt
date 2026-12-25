@@ -4,7 +4,6 @@ A constructor contains more decisions than the configured limit.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep constructor decisions within the limit; move normalization into a named function
 
@@ -33,7 +32,7 @@ class Client:
 
 ## How to fix
 
-Move a cohesive normalization or validation step into a named function or classmethod and assign its result. Preserve evaluation order, exceptions and initialization side effects. Do not extract arbitrary fragments merely to lower a count. No automatic rewrite is performed. Enable rules: {complexity/excess-constructor-decisions: hint} or select complexity/excess-constructor-decisions; set max on the entry, in the root or a style override's rules. The limit defaults to 2; 0 forbids any counted decision. Reasoned suppressions and package off overrides are supported.
+Move a cohesive normalization or validation step into a named function or classmethod and assign its result. Preserve evaluation order, exceptions and initialization side effects. Do not extract arbitrary fragments merely to lower a count. No automatic rewrite is performed. Enable rules: {complexity/excess-constructor-decisions: on} or select complexity/excess-constructor-decisions; set max on the entry, in the root or a style override's rules. The limit defaults to 2; 0 forbids any counted decision. Reasoned suppressions and package off overrides are supported.
 
 ## Config
 

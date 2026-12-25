@@ -2,7 +2,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 
 from .base import Rule, RuleDoc
 
@@ -16,7 +16,6 @@ class _EngineRule(Rule):
 class UnusedSuppression(_EngineRule):
     name = "meta/unused-suppression"
     code = name
-    default_severity = Severity.WARNING
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
         summary=(
@@ -55,7 +54,6 @@ class UnusedSuppression(_EngineRule):
 class SuppressionWithoutReason(_EngineRule):
     name = "meta/missing-suppression-reason"
     code = name
-    default_severity = Severity.ERROR
     doc = RuleDoc(
         summary="An inline suppression without a `-- reason`.",
         rationale=(
@@ -74,7 +72,6 @@ class MissingToolSuppressionReason(Rule):
     name = "meta/missing-tool-suppression-reason"
     code = name
     category = Category.META
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A noqa, type: ignore or other tool suppression without a reason.",
@@ -106,7 +103,7 @@ class MissingToolSuppressionReason(Rule):
             "Fix the reported problem so the directive can go. When the suppression "
             "must stay, append ` -- <reason>` to the comment or put the reason on "
             "the comment line above. No source is rewritten. Enable rules: "
-            "{meta/missing-tool-suppression-reason: warning}, or select meta/missing-tool-suppression-reason."
+            "{meta/missing-tool-suppression-reason: on}, or select meta/missing-tool-suppression-reason."
         ),
         canonical="Give every noqa, type: ignore and pylint: disable comment a -- reason",
         config=("rules", "project.exclude"),
@@ -116,7 +113,6 @@ class MissingToolSuppressionReason(Rule):
 class ResolvedDebt(_EngineRule):
     name = "meta/resolved-debt"
     code = name
-    default_severity = Severity.WARNING
     doc = RuleDoc(
         summary="A debt entry that no longer matches any violation.",
         rationale=(
@@ -134,14 +130,13 @@ class ResolvedDebt(_EngineRule):
 class MissingRulePolicy(_EngineRule):
     name = "meta/missing-rule-policy"
     code = name
-    default_severity = Severity.WARNING
     doc = RuleDoc(
         summary="An explicitly enabled rule is missing the policy it needs in its scope.",
         rationale=(
             "An explicitly enabled rule can appear to enforce a convention even "
             "when its required policy does not reach the setting's scope. A rule "
             "named without any matching policy is a configuration error; this "
-            "warning covers the narrower case. On full checks, it "
+            "rule covers the narrower case. On full checks, it "
             "reports effective rule settings with no applicable public, "
             "min_imports_to_bundle, min_importers_to_export or import style policy "
             "for api/forbidden-module-import, api/excess-package-import-paths, api/missing-facade-export or layout/import-style-convention respectively. "
@@ -149,18 +144,18 @@ class MissingRulePolicy(_EngineRule):
             "policy and setting scope, independent of the number of source findings. "
             "Public and bundling contracts can govern callers across the project. "
             "An explicit public: [] is a policy. Changed, staged, and path-scoped "
-            "checks skip this warning. CLI selection alone does not count as a setting."
+            "checks skip this rule. CLI selection alone does not count as a setting."
         ),
         bad=(
             "style:\n  overrides:\n"
             "    api: {match: app.api, imports: {style: absolute}}\n"
-            "    jobs: {match: app.jobs, rules: {layout/import-style-convention: error}}"
+            "    jobs: {match: app.jobs, rules: {layout/import-style-convention: on}}"
         ),
         good=(
             "style:\n  overrides:\n"
             "    api: {match: app.api, imports: {style: absolute}}\n"
             "    jobs:\n      match: app.jobs\n      imports: {style: relative}\n"
-            "      rules: {layout/import-style-convention: error}"
+            "      rules: {layout/import-style-convention: on}"
         ),
         fix=(
             "Configure the named policy for the intended scope. Remove the explicit "
@@ -175,14 +170,13 @@ class MissingRulePolicy(_EngineRule):
 class UncoveredPackageFacade(_EngineRule):
     name = "meta/uncovered-package-facade"
     code = name
-    default_severity = Severity.HINT
     doc = RuleDoc(
         summary="A package facade cannot supply names that api/prefer-facade-import is enabled to check.",
         rationale=(
             "api/prefer-facade-import only reports an implementation import "
             "when an ancestor initializer already re-exports every imported name. "
             "Where the facade is empty or partial, an enabled api/prefer-facade-import passes without "
-            "checking anything. On full checks, this hint counts distinct outside "
+            "checking anything. On full checks, this rule counts distinct outside "
             "production modules whose effective api/prefer-facade-import setting is explicit and that "
             "import public names from an implementation module that no eligible "
             "facade can supply. The evidence goes to the nearest enclosing package "
@@ -191,7 +185,7 @@ class UncoveredPackageFacade(_EngineRule):
             "api/prefer-facade-import ignore entries exclude their callers. It reports the package once "
             "its callers exceed max (default 2). A facade with its own active "
             "api/missing-facade-export threshold is left to that rule. "
-            "Changed, staged and path-scoped checks skip this hint."
+            "Changed, staged and path-scoped checks skip this rule."
         ),
         bad=(
             "# app/jobs/__init__.py is empty\n"
@@ -215,7 +209,6 @@ class UncoveredPackageFacade(_EngineRule):
 class UnusedAllowance(_EngineRule):
     name = "meta/unused-allowance"
     code = name
-    default_severity = Severity.HINT
     enabled_by_default = False
     requires = frozenset({Index.IMPORTS})
     doc = RuleDoc(

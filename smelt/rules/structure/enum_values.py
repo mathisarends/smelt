@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class RedundantStrEnumValue(Rule):
     name = "modeling/redundant-str-enum-value"
     code = name
     category = Category.MODELING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review .value on a known StrEnum member for direct use of the member.",

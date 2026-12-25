@@ -5,7 +5,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from tests.helpers import MEMBER_ARCHITECTURES, MEMBER_BOUNDARIES, check, write_project
+from smelt.engine.briefing import build_briefing
+from smelt.engine.targets import resolve_target
+from tests.helpers import (
+    MEMBER_ARCHITECTURES,
+    MEMBER_BOUNDARIES,
+    check,
+    guide,
+    write_project,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -20,30 +28,31 @@ SOURCES = {
 }
 
 
-def test_conflicting_type_dispatch_policies_are_rejected(tmp_path: Path) -> None:
+def test_later_type_dispatch_policy_wins_a_tie(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\noverrides:\n  first: {match: app, style: {type_dispatch: {min_branches: 3}}}\n  second: {match: app, style: {type_dispatch: {min_branches: 4}}}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\noverrides:\n  first: {match: app, style: {type_dispatch: {min_branches: 3}}}\n  second: {match: app, style: {type_dispatch: {min_branches: 4}}}",
             "app/__init__.py": "",
         },
     )
-    with pytest.raises(ConfigError, match="conflicting type dispatch policies"):
-        check(tmp_path)
+    outcome = check(tmp_path)
+    ctx = outcome.context
+    briefing = build_briefing(ctx, resolve_target(ctx, "app/model.py"), outcome.report)
+    assert briefing.to_json()["type_dispatch_policy"]["min_branches"] == 4
 
 
-def test_conflicting_instance_assignment_policies_are_rejected(tmp_path: Path) -> None:
+def test_later_instance_assignment_policy_wins_a_tie(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  first:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: error\n  second:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: 'off'\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\noverrides:\n  first:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: on\n  second:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: 'off'\n",
             "app/__init__.py": "",
         },
     )
-    with pytest.raises(
-        ConfigError, match="conflicting idioms/bundled-instance-assignment settings"
-    ):
-        check(tmp_path)
+    assert "idioms/bundled-instance-assignment" not in {
+        item["rule"] for item in guide(tmp_path, "app/model.py")["rules"]
+    }
 
 
 @pytest.mark.parametrize(
@@ -84,7 +93,7 @@ def test_a_package_boundary_for_a_module_does_not_suggest_ignore(
     tmp_path: Path,
 ) -> None:
     config = (
-        "version: 4\nproject: {root_packages: [app]}\n"
+        "version: 5\nproject: {root_packages: [app]}\n"
         "architecture: {packages: {entry: {match: app.main, public: [api]}}}\n"
     )
     write_project(tmp_path, {**SOURCES, "smelt.yml": config})
@@ -99,18 +108,19 @@ def test_a_package_boundary_for_a_module_does_not_suggest_ignore(
 
 def _override(pattern: str) -> str:
     return (
-        "version: 4\nproject: {root_packages: [app]}\noverrides:\n"
+        "version: 5\nproject: {root_packages: [app]}\noverrides:\n"
         f"  - match: {pattern}\n"
         "    rules: {complexity/excess-attribute-depth: off}\n"
     )
 
 
 def _issues(tmp_path: Path, architecture: str, tests: str = "") -> list[str]:
+    key = "feature_path" if "features:" in architecture else "root_path"
     config = (
-        "version: 3\n"
+        "version: 5\n"
         "project: {root_packages: [app]}\n"
         f"architecture:\n{architecture}"
-        "  layers: {domain: {path: domain}}\n"
+        f"  layers: {{domain: {{{key}: domain}}}}\n"
         f"{tests}"
     )
     write_project(tmp_path, {**SOURCES, "smelt.yml": config})
@@ -174,7 +184,7 @@ class TestMissingPaths:
             {
                 **SOURCES,
                 "smelt.yml": (
-                    "version: 3\n"
+                    "version: 5\n"
                     "project: {root_packages: [app], source_roots: [src, .]}\n"
                 ),
             },
@@ -194,13 +204,13 @@ class TestMissingPaths:
                 **SOURCES,
                 "tests/__init__.py": "",
                 "smelt.yml": (
-                    "version: 3\n"
+                    "version: 5\n"
                     "project: {root_packages: [app]}\n"
                     "architecture:\n"
                     "  features: {root: app.features}\n"
                     "  shared: [app.shared]\n"
                     "  composition_root: [app.main]\n"
-                    "  layers: {domain: {path: domain}}\n"
+                    "  layers: {domain: {feature_path: domain}}\n"
                     "tests: {layout: mirror}\n"
                 ),
             },
@@ -250,7 +260,7 @@ def test_a_member_boundary_glob_must_match_a_member(
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
-            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
             f"architecture: {{members: {members}}}\n",
         },
     )
@@ -269,7 +279,7 @@ def test_the_workspace_root_is_a_member_boundary_target(tmp_path: Path) -> None:
         tmp_path,
         {
             **MEMBER_BOUNDARIES,
-            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
             "architecture: {members: {'.': {may_depend_on: []}, 'packages/*': {may_depend_on: ['.']}}}\n",
         },
     )

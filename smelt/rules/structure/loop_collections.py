@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class LoopInvariantCollection(Rule):
     name = "idioms/loop-invariant-collection"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A membership lookup set is rebuilt in a loop from stable immutable inputs.",

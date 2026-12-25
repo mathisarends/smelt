@@ -10,7 +10,7 @@ from tests.helpers import check, coverage_of, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  definitions:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n"
+CONFIG = "\nversion: 5\nproject:\n  root_packages:\n  - app\noverrides:\n  definitions:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n"
 OPTIONS = CheckOptions(select=("layout/definition-order",))
 FIRST = CONFIG.replace("ordering: {}", "ordering: {constants_first: true}")
 BELOW = "def chunk_size(requested):\n    return min(requested, _MAX_CHUNK_SIZE)\n\n_MAX_CHUNK_SIZE = 250\n"
@@ -125,7 +125,7 @@ def test_ordering_is_opt_in(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/module.py": "def _helper(): pass\ndef api(): pass\n",
         },
     )

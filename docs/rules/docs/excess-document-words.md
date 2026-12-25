@@ -4,7 +4,6 @@ A document exceeds the word budget set for its path.
 
 - **Category:** docs
 - **Activation:** policy — Enabled when docs.budgets sets at least one file glob and word limit.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep each document within the word budget for its path
 - **Smell:** A short guide has grown past its configured limit.

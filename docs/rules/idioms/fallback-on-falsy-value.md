@@ -4,7 +4,6 @@ An optional parameter with a None default uses truthiness to choose a fallback.
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Check optional parameters with is not None, not truthiness, before falling back
 

@@ -4,7 +4,6 @@ A frozen dataclass directly declares a mutable collection field.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use tuple, frozenset or a read-only mapping for fields of frozen dataclasses
 
@@ -39,7 +38,7 @@ class Arguments:
 
 ## How to fix
 
-Review ownership. Use tuple or frozenset for immutable sequences/sets. For a mapping, copy before wrapping it in MappingProxyType: wrapping the caller's original dict alone still reflects alias mutations. Changing only the annotation to Mapping freezes nothing. Copying or freezing may change behavior, so no automatic rewrite is performed. Enable rules: {modeling/mutable-field-in-frozen-dataclass: warning}, or select modeling/mutable-field-in-frozen-dataclass.
+Review ownership. Use tuple or frozenset for immutable sequences/sets. For a mapping, copy before wrapping it in MappingProxyType: wrapping the caller's original dict alone still reflects alias mutations. Changing only the annotation to Mapping freezes nothing. Copying or freezing may change behavior, so no automatic rewrite is performed. Enable rules: {modeling/mutable-field-in-frozen-dataclass: on}, or select modeling/mutable-field-in-frozen-dataclass.
 
 ## Config
 

@@ -4,7 +4,7 @@
 
 ## Policy and compatibility
 
-<!-- For each new or changed rule, give its severity and options in
+<!-- For each new or changed rule, give its activation and options in
      smelt/policy/base.yml, which smelt.yml extends. Explain any
      omission, and any deviation in smelt.yml. -->
 

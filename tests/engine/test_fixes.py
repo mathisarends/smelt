@@ -19,11 +19,11 @@ from smelt.rules.base import RuleContract
 from smelt.rules.registry import build_rule_set
 from tests.helpers import check, write_project
 
-ORDER_CONFIG = "\nversion: 3\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n"
+ORDER_CONFIG = "\nversion: 5\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n"
 FIRST_CONFIG = ORDER_CONFIG.replace("ordering: {}", "ordering: {constants_first: true}")
 ORDER_SOURCE = "def _helper():\n    return 7\n\ndef api():\n    return _helper()\n"
 ORDER = CheckOptions(select=("layout/definition-order",))
-DEFAULT_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+DEFAULT_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 DEFAULT_SOURCE = "def create(options: int | None = None):\n    return options or 7\n"
 DEFAULTS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
@@ -565,7 +565,7 @@ class _Example:
 
 def _rules(entry: str, *, project: str = "") -> str:
     return (
-        f"version: 3\nproject: {{root_packages: [app]{project}}}\nrules: {{{entry}}}\n"
+        f"version: 5\nproject: {{root_packages: [app]{project}}}\nrules: {{{entry}}}\n"
     )
 
 
@@ -579,17 +579,17 @@ _EXAMPLES = {
     "idioms/fallback-on-falsy-value": _Example(DEFAULT_CONFIG),
     "meta/unused-suppression": _Example(DEFAULT_CONFIG),
     "typing/deprecated-async-contextmanager-return": _Example(
-        _rules("typing/deprecated-async-contextmanager-return: warning")
+        _rules("typing/deprecated-async-contextmanager-return: on")
     ),
     "typing/prefer-unquoted-annotations": _Example(
-        _rules("typing/prefer-unquoted-annotations: hint")
+        _rules("typing/prefer-unquoted-annotations: on")
     ),
     "api/reexport-convention": _Example(
-        _rules("api/reexport-convention: warning") + "style: {reexports: all}\n",
+        _rules("api/reexport-convention: on") + "style: {reexports: all}\n",
         path="app/events/__init__.py",
     ),
     "layout/import-style-convention": _Example(
-        _rules("layout/import-style-convention: error")
+        _rules("layout/import-style-convention: on")
         + "style:\n  imports: {style: relative, max_relative_level: 1}\n",
         path="app/storage/service.py",
         files=(
@@ -600,58 +600,56 @@ _EXAMPLES = {
     ),
     "typing/prefer-inline-type-parameters": _Example(
         _rules(
-            "typing/prefer-inline-type-parameters: hint",
+            "typing/prefer-inline-type-parameters: on",
             project=', python_version: "3.12"',
         )
     ),
     "typing/prefer-self-return": _Example(
         _rules(
-            "typing/prefer-self-return: hint",
+            "typing/prefer-self-return: on",
             project=', python_version: "3.12"',
         )
     ),
     "typing/prefer-type-statement": _Example(
         _rules(
-            "typing/prefer-type-statement: hint",
+            "typing/prefer-type-statement: on",
             project=', python_version: "3.12"',
         )
     ),
     "pydantic/prefer-copy-replace": _Example(
         _rules(
-            "pydantic/prefer-copy-replace: hint",
+            "pydantic/prefer-copy-replace: on",
             project=', python_version: "3.13"',
         )
     ),
     "idioms/bundled-instance-assignment": _Example(
-        _rules("idioms/bundled-instance-assignment: warning")
+        _rules("idioms/bundled-instance-assignment: on")
     ),
-    "layout/callee-before-caller": _Example(
-        _rules("layout/callee-before-caller: hint")
-    ),
+    "layout/callee-before-caller": _Example(_rules("layout/callee-before-caller: on")),
     "layout/misplaced-module-logger": _Example(
-        _rules("layout/misplaced-module-logger: warning")
+        _rules("layout/misplaced-module-logger: on")
     ),
     "modeling/str-enum-value-convention": _Example(
-        _rules("modeling/str-enum-value-convention: hint"),
+        _rules("modeling/str-enum-value-convention: on"),
         source="from enum import StrEnum, auto\n\n\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = auto()\n    READY = auto()\n",
         expected='from enum import StrEnum\n\n\nclass SignalingMessageType(StrEnum):\n    DESCRIPTION = "description"\n    READY = "ready"\n',
     ),
     "api/prefer-facade-import": _Example(
-        _rules("api/prefer-facade-import: hint"),
+        _rules("api/prefer-facade-import: on"),
         path="app/client.py",
         files=_PACKAGE_API,
         source="from app.observation import Observe\nfrom app.observation.models import Snapshot\n",
         expected="from app.observation import Observe, Snapshot\n",
     ),
     "modeling/missing-dataclass-option": _Example(
-        _rules("modeling/missing-dataclass-option: warning")
+        _rules("modeling/missing-dataclass-option: on")
         + "style: {dataclass_options: [frozen, slots]}\n"
     ),
     "layout/misplaced-private-constant": _Example(
-        _rules("layout/misplaced-private-constant: warning")
+        _rules("layout/misplaced-private-constant: on")
     ),
     "complexity/excess-positional-parameters": _Example(
-        _rules("complexity/excess-positional-parameters: {severity: warning, max: 1}")
+        _rules("complexity/excess-positional-parameters: {state: on, max: 1}")
     ),
 }
 

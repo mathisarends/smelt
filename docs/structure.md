@@ -29,8 +29,8 @@ Setting an option enables its rule:
   project `rules` to check the default everywhere else.
 - A rule also runs without its option when `rules` or `--select` names it.
   Where no option is set, the built-in default applies.
-- A `rules` entry sets the severity. `off` always wins, including in a style
-  override's `rules`.
+- Set a named rule to `on` to enforce it or `off` to disable it. Use a
+  package override for a local exception.
 - `ordering` configures `layout/definition-order`, but the rule is enabled
   through `rules` like any other fixed pattern.
 
@@ -78,8 +78,8 @@ stays a collaborator.
 
 `architecture.packages` sets `required`, `public`, `min_imports_to_bundle`,
 `min_importers_to_export` and `count_tests`. Use `overrides` for
-conventions and package-level `rules`. Top-level `rules` set project-wide
-severities. `smelt context TARGET --verbose` shows the source of each effective option.
+conventions and package-level `rules`. Top-level `rules` apply project-wide.
+`smelt context TARGET --verbose` shows the source of each effective option.
 
 ## Limits
 
@@ -88,7 +88,7 @@ entry rather than as a `style` option:
 
 ```yaml
 rules:
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  complexity/excess-positional-parameters: {state: on, max: 3}
 overrides:
   legacy:
     match: app.legacy
@@ -96,10 +96,9 @@ overrides:
       complexity/excess-positional-parameters: {max: 6}
 ```
 
-An entry in a style override's or workspace member's `rules` may set only
-`max`: it keeps the severity inherited from the enclosing scope and refines the
-limit for those files. A `max` without a severity where no enclosing scope
-enables the rule is a configuration error. Families and `ALL` take no `max`.
+Set just `max` in an override or workspace member to refine an inherited
+limit without changing whether the rule runs. In the project, a first
+`max` entry enables the rule. Families and `ALL` take no `max`.
 
 | Rule | Default `max` |
 | --- | --- |
@@ -118,13 +117,13 @@ enables the rule is a configuration error. Families and `ALL` take no `max`.
 
 ## Source conventions
 
-Two independent hints review conditions in production code. Enable either
+Two independent rules check conditions in production code. Enable either
 rule in the project or a package override.
 
 ```yaml
 rules:
-  complexity/excess-boolean-terms: {severity: hint, max: 5}
-  complexity/excess-boolean-nesting: {severity: hint, max: 1}
+  complexity/excess-boolean-terms: {state: on, max: 5}
+  complexity/excess-boolean-nesting: {state: on, max: 1}
 ```
 
 In `a and (b or (c and d))`, four terms form a condition with two operator
@@ -139,7 +138,7 @@ still runs only when needed. Both rules leave rewrites to the author.
 
 Opt-in [complexity/excess-branch-statements](rules/complexity/excess-branch-statements.md)
 reviews the body of each `if`, `elif`, `else` and `case` in production functions.
-Enable `rules: {complexity/excess-branch-statements: hint}`. It counts every
+Enable `rules: {complexity/excess-branch-statements: on}`. It counts every
 statement in the branch, including those in nested loops and conditions; a
 nested function or class counts once. Move a branch over the limit into a
 function named after its case, or handle the shorter case first with an early
@@ -150,9 +149,9 @@ four kinds of direct call arguments: awaited results (`await`), list, set and
 dict comprehensions (`comprehension`), builtin `all`, `any`, `max`, `min`,
 `sorted` or `sum` reductions of a generator (`aggregate`) and conditional
 expressions that span more than one line (`conditional`). Enable
-`rules: {complexity/inline-call-argument: hint}` to ask for named intermediate
-values before construction or consumption. All four forms share one
-severity. A package override can adjust or disable the entire review.
+`rules: {complexity/inline-call-argument: on}` to ask for named intermediate
+values before construction or consumption. A package override can disable
+the rule for all four forms together.
 
 Unlike complexity/excess-comprehension-steps, comprehensions include simple mappings: the concern is separating
 calculation from the consuming call. Generator expressions passed directly,
@@ -165,7 +164,7 @@ order when extracting a variable.
 Opt-in [complexity/inline-constructor-receiver](rules/complexity/inline-constructor-receiver.md) reviews
 direct calls such as `PointerTools().tool(...)`. To require a named instance
 before the method call, enable
-`rules: {complexity/inline-constructor-receiver: warning}`. It checks call
+`rules: {complexity/inline-constructor-receiver: on}`. It checks call
 statements, assignments and returns in production code, using same-module class
 declarations or class-like import names as evidence.
 
@@ -179,7 +178,7 @@ as do explicitly exported classes. The same boundary applies to test-only reads.
 
 Opt-in [visibility/foreign-private-access](rules/visibility/foreign-private-access.md) complements
 Ruff SLF001 with statically resolved ownership. Enable
-`rules: {visibility/foreign-private-access: warning}`. Imports and module-qualified
+`rules: {visibility/foreign-private-access: on}`. Imports and module-qualified
 reads of another module's private symbols (`kind: symbol`) are reported, as are
 known reads, writes, calls, updates and deletes of private members owned by
 another module (`kind: attribute`); same-module cooperation, direct
@@ -190,25 +189,25 @@ attribute cooperation within the same immediate Python package, including its
 initializer. Private module symbols always use the module boundary.
 Subpackages remain separate boundaries. Set the option under `style` or in a
 style override, and `smelt context TARGET --verbose` shows the effective value.
-No automatic rewrite is performed. Review the documented inference limits before
-depending on the review as an error gate.
+Review the documented inference limits before enabling this rule.
+There is no automatic rewrite.
 
 Opt-in `complexity/excess-comprehension-steps` reviews list, set, dict and generator
 comprehensions with multiple iteration or decision steps. Enable
-`rules: {complexity/excess-comprehension-steps: hint}`; a `max` (default 1)
+`rules: {complexity/excess-comprehension-steps: on}`; a `max` (default 1)
 in the entry, or in a style override's entry, permits intentional flattening,
 for example in one package. Simple filters and conditional elements with names, attributes
 or constants on both branches remain valid. See [complexity/excess-comprehension-steps](rules/complexity/excess-comprehension-steps.md) for the
 exact triggers and repairs that preserve generator laziness.
 
 Opt-in `complexity/excess-constructor-decisions` reviews decision nodes in `__init__` and
-`__post_init__`. Enable `rules: {complexity/excess-constructor-decisions: hint}`
+`__post_init__`. Enable `rules: {complexity/excess-constructor-decisions: on}`
 and set its `max` (default 2) there or in a style override's entry. Zero forbids counted decisions. A single fallback or guard remains valid at the default threshold;
 nested helper bodies are excluded. See [complexity/excess-constructor-decisions](rules/complexity/excess-constructor-decisions.md) for the exact
 counting rules and repairs that preserve initialization behavior.
 
 Opt-in [complexity/excess-private-definitions](rules/complexity/excess-private-definitions.md) reviews modules with
-many private supporting definitions. Enable `rules: {complexity/excess-private-definitions: hint}`.
+many private supporting definitions. Enable `rules: {complexity/excess-private-definitions: on}`.
 Its `max` (default 12, zero allowed), in the entry or in a style override's
 entry, sets the limit for that scope.
 Private classes, sync/async functions and PEP 695 type aliases directly in the
@@ -234,7 +233,7 @@ style:
 Compose basename, with one finding per file that lists every correction. The two
 policies are independent: omitting either allows both spellings for that part of
 the name.
-No separate `rules` entry is needed; use one to adjust severity or disable a check.
+Use a `rules` entry only to disable one of these checks.
 
 Checks cover lowercase `.yaml` and `.yml` files below the directory containing
 the Smelt configuration, including that configuration, `.github/workflows` and
@@ -252,14 +251,13 @@ reasoned `ignore.paths` entries for other required external filenames.
 `smelt context TARGET --verbose` includes the declared filename policy; path-scoped, changed and
 staged checks apply to these files too.
 
-The [pre-commit benchmark](agent-workflow.md#canonical-configuration-filenames)
-records the additional cost with 1,000 YAML files, including complete hook timings.
+The [staged hook](agent-workflow.md#performance) checks the files in the Git index.
 
 Prefer private module functions for class-internal static helpers by enabling:
 
 ```yaml
 rules:
-  layout/misplaced-static-helper: warning
+  layout/misplaced-static-helper: on
 ```
 
 `smelt check --select layout/misplaced-static-helper` reviews helpers such as `_build_match_clause` and
@@ -345,7 +343,7 @@ with a style override.
 
 ```yaml
 rules:
-  complexity/excess-positional-parameters: {severity: warning, max: 3}
+  complexity/excess-positional-parameters: {state: on, max: 3}
 overrides:
   named-arguments:
     match: app.api
@@ -370,17 +368,17 @@ These reviews are independent and opt-in:
 
 ```yaml
 rules:
-  visibility/redundant-private-delegate: hint
-  idioms/redundant-name-alias: hint
-  typing/prefer-unquoted-annotations: hint
-  modeling/anonymous-tuple-record: hint
-  modeling/anonymous-dict-return: hint
+  visibility/redundant-private-delegate: on
+  idioms/redundant-name-alias: on
+  typing/prefer-unquoted-annotations: on
+  modeling/anonymous-tuple-record: on
+  modeling/anonymous-dict-return: on
 overrides:
   reports:
     match: app.reports
     rules:
-      typing/untyped-dict-return: warning
-      typing/untyped-dict-field: warning
+      typing/untyped-dict-return: on
+      typing/untyped-dict-field: on
 ```
 
 [visibility/redundant-private-delegate](rules/visibility/redundant-private-delegate.md) reviews methods that only forward unchanged arguments
@@ -438,7 +436,7 @@ scope and valid counterexamples before deciding on a repair.
 
 ```yaml
 rules:
-  modeling/excess-literal-key-lookups: hint
+  modeling/excess-literal-key-lookups: on
 ```
 
 [modeling/excess-literal-key-lookups](rules/modeling/excess-literal-key-lookups.md)
@@ -469,7 +467,7 @@ finding with a reason.
 
 ```yaml
 rules:
-  modeling/parallel-mapping-fields: hint
+  modeling/parallel-mapping-fields: on
 ```
 
 [modeling/parallel-mapping-fields](rules/modeling/parallel-mapping-fields.md)
@@ -503,13 +501,13 @@ Use [modeling/prefer-project-base-class](rules/modeling/prefer-project-base-clas
 
 ```yaml
 rules:
-  typing/implicit-keyword-contract: warning
-  idioms/conditional-dict-unpacking: error
+  typing/implicit-keyword-contract: on
+  idioms/conditional-dict-unpacking: on
 overrides:
   validated-inputs:
     match: app.inputs
     rules:
-      pydantic/prefer-model: hint
+      pydantic/prefer-model: on
 ```
 
 - [typing/implicit-keyword-contract](rules/typing/implicit-keyword-contract.md) reviews signatures with an unannotated `**kwargs`
@@ -586,20 +584,20 @@ app/testing.py
 4. Pass a malformed or unknown wire field through a named parameter such as
    `raw: Payload | None = None`, not through the keyword contract. For a small
    fixed API, keyword-only parameters are simpler than a `TypedDict`.
-5. Enable the rule with `rules: {typing/implicit-keyword-contract: warning}`.
+5. Enable the rule with `rules: {typing/implicit-keyword-contract: on}`.
    `smelt context app/testing.py --guide` then lists it under `Expected:`:
    "Declare accepted keywords explicitly and pass arguments by name instead of
    unpacking a mapping".
 
 ## Short module names
 
-These two hints can be enabled independently. This example allows two parts
+Enable these rules independently. This example allows two parts
 in a filename and sets a tighter limit for presentation modules.
 
 ```yaml
 rules:
-  layout/duplicate-module-prefix: hint
-  layout/excess-module-name-parts: {severity: hint, max: 2}
+  layout/duplicate-module-prefix: on
+  layout/excess-module-name-parts: {state: on, max: 2}
 overrides:
   - match: backend.features.*.presentation
     rules:
@@ -664,7 +662,7 @@ overrides:
   instance-fields:
     match: app
     rules:
-      idioms/bundled-instance-assignment: error
+      idioms/bundled-instance-assignment: on
 ```
 
 This reports `self.log, self.control = log, control` and chained assignments such
@@ -684,7 +682,7 @@ Recognized static/class methods are excluded; arbitrary decorator and assignment
 aliases are not inferred. Only analyzed production modules are covered.
 
 The closest package rule wins; `rules: {idioms/bundled-instance-assignment: off}` exempts
-a package. Effective rule severities appear in `context`, including planned modules.
+a package. `smelt context` shows effective rules, including for planned modules.
 This is an optional readability convention. There is no autofix: parallel
 assignment, properties, swaps and unpacking failures can change behavior when
 split. When unpacking a computed pair, consider unpacking into locals first and
@@ -694,7 +692,7 @@ then assigning each field while preserving evaluation timing.
 
 ```yaml
 rules:
-  modeling/prefer-str-enum-alias: hint
+  modeling/prefer-str-enum-alias: on
 ```
 
 [modeling/prefer-str-enum-alias](rules/modeling/prefer-str-enum-alias.md) reports
@@ -728,7 +726,7 @@ repeats the values of an existing `StrEnum` is left to
 
 ```yaml
 rules:
-  typing/prefer-narrow-string-parameter: hint
+  typing/prefer-narrow-string-parameter: on
 ```
 
 [typing/prefer-narrow-string-parameter](rules/typing/prefer-narrow-string-parameter.md)
@@ -747,7 +745,7 @@ often accept open input such as device-defined modes.
 
 ```yaml
 rules:
-  modeling/prefer-str-enum-dispatch: hint
+  modeling/prefer-str-enum-dispatch: on
 ```
 
 [modeling/prefer-str-enum-dispatch](rules/modeling/prefer-str-enum-dispatch.md)
@@ -767,7 +765,7 @@ The same root package must provide one of the following pieces of evidence.
   Plain strings and paths such as `f"{base}/bridge/state"` with a common base
   count separately. Matching names do not prove that the callees are identical.
 
-Dispatches on the same set of values in one module share a single hint.
+Dispatches on the same set of values in one module share a single finding.
 It points to the first dispatch and lists the other lines in source order.
 Different modules keep their own findings because import permissions and
 rule settings can differ.
@@ -778,7 +776,7 @@ misspelled message into its fallback branch without an error. Name the
 recognized values in a `StrEnum` next to the protocol that owns them, and
 compare with its members. Keep `relative: str` and the fallback branch when the
 input stays open. A member compares equal to its string. When a project
-`StrEnum` already holds every compared value, the hint names it.
+`StrEnum` already holds every compared value, the finding names it.
 
 A run of guards ends at any other statement, test or subject and at a guard
 that can fall through. Prefix, suffix and membership tests are not counted.
@@ -847,8 +845,7 @@ overrides:
 
 The default threshold is three type-tested branches; it counts branches rather
 than members of a type tuple/union. The closest policy wins. Use `style: allow`
-for an exception and `rules: {idioms/prefer-match-type-dispatch: error}` if this convention must fail CI.
-The default severity is a hint, since class-pattern equivalence needs review.
+for an exception. Check class-pattern equivalence before rewriting a branch.
 
 ```python
 match event:
@@ -870,7 +867,7 @@ Supported heads use the builtin isinstance or an unambiguous top-level builtins
 import alias, a simple subject name and type names/dotted names/tuples/unions.
 Additional and-guards are allowed. Independent if statements, mixed subjects,
 negative/or tests, type factories, parameterized types, computed subjects and
-unsupported branches are not combined. One hint describes the whole supported
+unsupported branches are not combined. One finding describes the whole supported
 chain; elif suffixes are not reported independently.
 
 Checker names bound anywhere in a file are conservatively excluded unless they
@@ -916,9 +913,9 @@ to two dots. Imports between different root packages and third-party/standard
 library imports stay absolute. `style: absolute` requires absolute imports even
 for siblings. Omitting `imports` preserves either form.
 
-The most specific enclosing package with an `imports` policy wins. Conflicting
-styles for the same concrete package are config errors. Initializers and namespace
-packages use their logical package, independently of filesystem source roots.
+The most specific enclosing package with an `imports` policy wins. With equal
+specificity the later declaration wins. Initializers and namespace packages use
+their logical package, independently of filesystem source roots.
 `layout/import-style-convention` can rewrite the module in a `from` import with
 `smelt check --fix`, preserving bindings and aliases. Change a plain `import` by hand.
 Tests and support files under `project.test_roots` follow the same dot limit.
@@ -976,7 +973,7 @@ For total coupling across all project packages, configure
 
 ```yaml
 rules:
-  complexity/excess-module-imports: {severity: hint, max: 20}
+  complexity/excess-module-imports: {state: on, max: 20}
 style:
   module_import_exemptions: [facades, composition_root]  # default; [] checks both
 overrides:
@@ -989,7 +986,7 @@ overrides:
 The entry's `max` sets the limit, and the closest style override's `max`
 refines it for its packages. Enabling the rule or selecting it with `--select`
 without a `max` uses a limit of 20. `module_import_exemptions` without an
-complexity/excess-module-imports entry in `rules` is a configuration warning.
+`complexity/excess-module-imports` entry in `rules` produces a configuration finding.
 Counts include direct internal imports across every root package, follow
 `architecture.import_graph.type_checking`, and retain facade paths without following
 re-exports to definitions. Repeated imports count once. Standard-library and
@@ -1031,9 +1028,8 @@ These thresholds do not inherit into unmatched child packages.
 
 After deliberately defining the exports, the caller can use a combined import
 such as `from app.features.users.application import DeleteUser, GetUser, UpdateUser`.
-Review dependency direction and cycles before adding exports. This is a `hint`
-by default; it does not fail the usual error gate. Choose `public: ['.']` instead
-to require facade-only imports regardless of their count. No facade or import is
+Review dependency direction and cycles before adding exports. Choose
+`public: ['.']` to require facade-only imports regardless of their count. No facade or import is
 rewritten automatically.
 
 These package API checks also cover tests, `conftest.py` and [test support files](testing.md#test-discovery) under
@@ -1069,7 +1065,7 @@ review.
 `tests.quality_exclude` only affects test-quality reviews; use ordinary reasoned
 suppressions for deliberate API exceptions. Project exclusions still apply.
 
-When the exports already exist, enable `rules: {api/prefer-facade-import: hint}`
+When the exports already exist, enable `rules: {api/prefer-facade-import: on}`
 or `--select api/prefer-facade-import`. For example, if `app.observation.__init__` directly exports
 `Observe` and `Snapshot`, it suggests replacing
 `from app.observation.models import Snapshot` with a package import that can join
@@ -1086,7 +1082,7 @@ style override) lists their top-level import names:
 style:
   third_party_reexports: [fastapi, pydantic]
 rules:
-  api/prefer-facade-import: hint
+  api/prefer-facade-import: on
 ```
 
 `from fastapi.routing import APIRouter` then becomes `from fastapi import APIRouter`.
@@ -1112,7 +1108,7 @@ architecture:
 
 api/missing-facade-export counts distinct outside modules importing each public implementation name,
 including mixed import statements that api/prefer-facade-import cannot shorten yet. It reports one
-hint per name and package, anchored at the definition, with source/test importer
+finding per name and package, anchored at the definition, with source/test importer
 lists, existing re-exports elsewhere and a concrete import suggestion. Repeated
 imports and aliases in one caller count once. Static re-export chains are resolved
 to the defining module. Imports already using a package facade do not count as
@@ -1191,7 +1187,7 @@ documentation automatically.
 - `allow`: preserve the import, including a deliberate runtime compatibility use.
 - `forbid`: typing/forbidden-future-annotations rejects `from __future__ import annotations` at any version.
 - `when-needed`: typing/forbidden-future-annotations rejects it for a declared minimum of Python 3.14 or newer.
-  With an earlier or unknown minimum, typing/redundant-future-annotations gives a conservative review hint for
+  With an earlier or unknown minimum, typing/redundant-future-annotations reports
   modules with no detected postponement need. It retains imports for unresolved
   or quoted forward references, `TYPE_CHECKING`, runtime annotation inspection,
   decorators, inherited models and unknown annotation expressions. Builtin
@@ -1218,7 +1214,7 @@ behavior. Smelt never removes imports or documentation automatically. Verify
 annotation consumers and tests before removing an import, and use an explicit
 package exception where its string-based behavior is intentional.
 
-Enable [layout/misplaced-module-logger](rules/layout/misplaced-module-logger.md) with `rules: {layout/misplaced-module-logger: warning}`
+Enable [layout/misplaced-module-logger](rules/layout/misplaced-module-logger.md) with `rules: {layout/misplaced-module-logger: on}`
 to place module-level `logging.getLogger(__name__)` assignments immediately after
 imports and before constants or other code. Import-only guards such as
 `if TYPE_CHECKING` can stay in the import section. Smelt reports the assignment
@@ -1395,7 +1391,7 @@ overrides:
         constants_first: false
         fix: safe-only
     rules:
-      layout/definition-order: error
+      layout/definition-order: on
 ```
 
 The defaults are shown above. Each list must contain its categories exactly once;
@@ -1522,8 +1518,8 @@ overrides:
   internal-helpers:
     match: app
     rules:
-      visibility/prefer-private-symbol: warning
-      layout/misplaced-static-helper: hint
+      visibility/prefer-private-symbol: on
+      layout/misplaced-static-helper: on
   deliberate-api:
     match: app.integrations
     rules:

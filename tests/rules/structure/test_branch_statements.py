@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
@@ -14,7 +13,7 @@ if TYPE_CHECKING:
 
 RULE = "complexity/excess-branch-statements"
 SELECT = CheckOptions(select=(RULE,))
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 HANDLER = "def handle(order):\n"
 
 
@@ -32,7 +31,7 @@ def test_reports_a_branch_over_the_default_limit_only_when_selected(
     root = _project(tmp_path, source)
     assert violations(root) == []
     [finding] = violations(root, SELECT)
-    assert (finding.code, finding.severity) == (RULE, Severity.HINT)
+    assert finding.code == RULE
     assert finding.message == "Too many statements in one `if` branch (11 > 10)"
     assert (finding.line, finding.column, finding.end_line, finding.end_column) == (
         2,
@@ -213,7 +212,7 @@ def test_counts_nested_statements_and_reports_a_long_nested_branch_too(
     ] == [(2, "if", 25), (19, "if", 11)]
 
 
-def test_limits_inherit_severity_and_respect_scope_and_suppression(
+def test_limits_respect_scope_and_suppression(
     tmp_path: Path,
 ) -> None:
     source = HANDLER + "    if order.paid:\n" + _steps(4, depth=2)
@@ -222,7 +221,7 @@ def test_limits_inherit_severity_and_respect_scope_and_suppression(
         source,
         f"""\
 rules:
-  {RULE}: {{severity: warning, max: 3}}
+  {RULE}: {{state: on, max: 3}}
 overrides:
   - match: app.roomy
     rules: {{{RULE}: {{max: 4}}}}
@@ -245,17 +244,17 @@ overrides:
         },
     )
     assert {
-        (v.path, v.severity, v.expected["max_branch_statements"])
+        (v.path, v.expected["max_branch_statements"])
         for v in violations(root)
         if v.expected
     } == {
-        ("app/model.py", Severity.WARNING, 3),
-        ("app/tight/__init__.py", Severity.WARNING, 1),
+        ("app/model.py", 3),
+        ("app/tight/__init__.py", 1),
     }
 
 
 def test_rejects_zero_statements(tmp_path: Path) -> None:
-    root = _project(tmp_path, "", f"rules: {{{RULE}: {{severity: hint, max: 0}}}}\n")
+    root = _project(tmp_path, "", f"rules: {{{RULE}: {{state: on, max: 0}}}}\n")
     with pytest.raises(ConfigError, match="max must be at least 1"):
         violations(root)
 

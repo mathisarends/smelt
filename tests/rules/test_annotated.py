@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "typing/duplicate-annotated-type"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_repeated_contracts_count_functions_once(tmp_path: Path) -> None:

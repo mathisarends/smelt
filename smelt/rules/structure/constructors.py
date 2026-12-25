@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ConstructorLogic(Rule):
     name = "complexity/excess-constructor-decisions"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A constructor contains more decisions than the configured limit.",
@@ -42,7 +41,7 @@ class ConstructorLogic(Rule):
             "or classmethod and assign its result. Preserve evaluation order, exceptions "
             "and initialization side effects. Do not extract arbitrary fragments merely "
             "to lower a count. No automatic rewrite is performed. Enable rules: "
-            "{complexity/excess-constructor-decisions: hint} or select complexity/excess-constructor-decisions; "
+            "{complexity/excess-constructor-decisions: on} or select complexity/excess-constructor-decisions; "
             "set max on the entry, in the root or a style override's rules. "
             "The limit defaults to 2; 0 forbids any counted decision. Reasoned "
             "suppressions and package off overrides are supported."
@@ -59,7 +58,6 @@ class ExcessConstructorParameters(Rule):
     name = "complexity/excess-constructor-parameters"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="An explicit constructor takes more parameters than the configured limit.",

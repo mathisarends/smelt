@@ -4,7 +4,6 @@ An assignment writes multiple direct instance attributes under a separate-assign
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** error
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Assign one instance attribute per statement
 

@@ -10,52 +10,55 @@ if TYPE_CHECKING:
 
     from .documents import JsonObject
 
-_FORMAT_VERSION = 4
+_FORMAT_VERSION = 5
+
+
+def export_policy(data: JsonObject) -> JsonObject:
+    arch = data.get("architecture")
+    if not isinstance(arch, dict):
+        return data
+    placement = "feature_path" if arch.get("features") is not None else "root_path"
+    if isinstance(layers := arch.get("layers"), dict):
+        for layer in layers.values():
+            if (
+                isinstance(layer, dict)
+                and (path := layer.pop("path", None)) is not None
+            ):
+                layer[placement] = path
+    arch.pop("optional_import_entries", None)
+    if "optional_imports" in arch:
+        arch["optional_imports"] = {"extras": arch["optional_imports"]}
+    return data
 
 
 def expand_policy(raw: JsonObject, source: str | None) -> JsonObject:
     try:
-        version = raw.get("version")
-        result = _scope(raw, "") if version == _FORMAT_VERSION else raw.copy()
+        result = _scope(raw, "")
         members = raw.get("members")
         if isinstance(members, dict):
             arch = raw.get("architecture")
             default = (
-                arch.get("default_third_party")
-                if version == _FORMAT_VERSION and isinstance(arch, dict)
-                else None
+                arch.get("default_third_party") if isinstance(arch, dict) else None
             )
             expanded = members.copy()
             for name, data in members.items():
                 if not isinstance(data, dict):
                     continue
                 member = data.copy()
-                v4 = member.get("version", version) == _FORMAT_VERSION
                 if isinstance(default, str):
-                    _inherit_third_party(member, default, v4=v4)
-                if v4:
-                    member = _scope(member, f"members.{name}.")
-                expanded[name] = member
+                    _inherit_third_party(member, default)
+                expanded[name] = _scope(member, f"members.{name}.")
             result["members"] = expanded
         return result
     except ConfigError as exc:
         raise ConfigError(exc.issues, source) from exc
 
 
-def _inherit_third_party(member: JsonObject, default: str, *, v4: bool) -> None:
+def _inherit_third_party(member: JsonObject, default: str) -> None:
     arch = member.get("architecture")
     if not isinstance(arch, dict) or "default_third_party" in arch:
         return
-    if v4:
-        member["architecture"] = arch | {"default_third_party": default}
-    elif isinstance(layers := arch.get("layers"), dict):
-        inherited = layers.copy()
-        for name, spec in layers.items():
-            if isinstance(spec, dict):
-                layer = spec.copy()
-                _apply_default(layer, default)
-                inherited[name] = layer
-        member["architecture"] = arch | {"layers": inherited}
+    member["architecture"] = arch | {"default_third_party": default}
 
 
 def _scope(raw: JsonObject, prefix: str) -> JsonObject:
@@ -102,7 +105,7 @@ def _architecture(raw: JsonObject, prefix: str) -> JsonObject:
     if "optional_import_entries" in raw:
         _invalid(
             prefix + "optional_import_entries",
-            "use optional_imports.default_entries in version 4",
+            "use optional_imports.default_entries in version 5",
         )
     if isinstance(optional := raw.get("optional_imports"), dict):
         arch["optional_imports"] = _extras(optional, prefix + "optional_imports")
@@ -156,7 +159,7 @@ def _extras(raw: JsonObject, path: str) -> JsonObject:
     entries = raw.get("default_entries", [])
     extras = raw.get("extras")
     if raw.keys() - {"default_entries", "extras"} or not isinstance(extras, dict):
-        _invalid(path, "expected extras and optional default_entries in version 4")
+        _invalid(path, "expected extras and optional default_entries in version 5")
     if not isinstance(entries, list) or not all(
         isinstance(v, str) and DOTTED_NAME.fullmatch(v) for v in entries
     ):

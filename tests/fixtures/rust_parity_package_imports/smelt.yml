@@ -1,5 +1,5 @@
 # Package re-exports, first-party and installed.
-version: 3
+version: 5
 
 project:
   root_packages: [app]

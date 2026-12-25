@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "modeling/mutually-exclusive-boolean-parameters"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_only_one_finding_per_rejected_pair(tmp_path: Path) -> None:

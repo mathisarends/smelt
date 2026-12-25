@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 style:
@@ -49,7 +49,7 @@ class TestForbiddenPackageName:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n",
+                "smelt.yml": "version: 5\nproject:\n  root_packages: [app]\n",
                 "app/__init__.py": "",
                 "app/utils.py": "",
             },
@@ -62,7 +62,7 @@ class TestForbiddenPackageName:
 
 
 MODULE_CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 overrides:
@@ -145,7 +145,7 @@ class TestForbiddenPrivateModule:
     @pytest.mark.parametrize(
         "config",
         [
-            "version: 3\nproject: {root_packages: [app]}\n",
+            "version: 5\nproject: {root_packages: [app]}\n",
             MODULE_CONFIG.replace("private_modules: forbid", "private_modules: allow"),
         ],
     )
@@ -252,29 +252,24 @@ class TestForbiddenPrivateModule:
 
         assert violations(root, MODULE_OPTIONS) == []
 
-    def test_contradictory_policies_for_one_package_are_config_errors(
-        self, tmp_path: Path
-    ) -> None:
+    def test_later_naming_policy_wins_for_same_package(self, tmp_path: Path) -> None:
         config = (
             MODULE_CONFIG
             + "  contradictory:\n    match: app\n    style:\n      private_modules: allow\n  "
         )
         root = _module_project(tmp_path, {"app/_service.py": ""}, config)
 
-        with pytest.raises(
-            ConfigError, match="conflicting private module naming policies"
-        ):
-            violations(root, MODULE_OPTIONS)
+        assert violations(root, MODULE_OPTIONS) == []
 
 
 CLASS_CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
 overrides:
   class-names:
     match: app
-    rules: {modeling/forbidden-class-affix: error}
+    rules: {modeling/forbidden-class-affix: on}
 """
 CLASS_OPTIONS = CheckOptions(select=("modeling/forbidden-class-affix",))
 
@@ -286,9 +281,9 @@ def test_class_affix_policy_reports_configured_words_and_honors_overrides(
         tmp_path,
         {
             "smelt.yml": """
-                version: 3
+                version: 5
                 project: {root_packages: [app]}
-                rules: {modeling/forbidden-class-affix: error}
+                rules: {modeling/forbidden-class-affix: on}
                 style:
                   forbidden_class_affixes: [Data, Info]
                 overrides:
@@ -361,21 +356,21 @@ def test_suffix_convention_is_opt_in_and_preserves_imports_and_nearby_names(
         CLASS_CONFIG,
     )
     assert violations(root, CLASS_OPTIONS) == []
-    plain = "version: 3\nproject: {root_packages: [app]}\n"
+    plain = "version: 5\nproject: {root_packages: [app]}\n"
     write_project(
         root, {"smelt.yml": plain, "app/service.py": "class MessageBase: pass\n"}
     )
     assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": plain + "rules: {modeling/forbidden-class-affix: error}\n"},
+        {"smelt.yml": plain + "rules: {modeling/forbidden-class-affix: on}\n"},
     )
     assert [v.code for v in violations(root)] == ["modeling/forbidden-class-affix"]
 
 
 def test_suffix_package_override_and_suppression(tmp_path: Path) -> None:
     config = CLASS_CONFIG.replace(
-        "modeling/forbidden-class-affix: error",
+        "modeling/forbidden-class-affix: on",
         "modeling/forbidden-class-affix: off",
     )
     root = _module_project(
@@ -486,7 +481,7 @@ class TestBaseClassPrefix:
         root = _module_project(
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
-            "version: 3\nproject: {root_packages: [app]}\n",
+            "version: 5\nproject: {root_packages: [app]}\n",
         )
 
         assert violations(root) == []
@@ -500,7 +495,7 @@ class TestBaseClassPrefix:
         config = (
             CLASS_CONFIG
             + "  compatibility:\n    match: app.compat\n    rules: {modeling/forbidden-class-affix: off}\n"
-            + "  modern:\n    match: app.compat.modern\n    rules: {modeling/forbidden-class-affix: error}\n"
+            + "  modern:\n    match: app.compat.modern\n    rules: {modeling/forbidden-class-affix: on}\n"
         )
         root = _module_project(
             tmp_path,
@@ -545,7 +540,7 @@ class TestBaseClassPrefix:
         root = _module_project(
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
-            "version: 3\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: error}\n",
+            "version: 5\nproject: {root_packages: [app]}\nrules: {modeling/forbidden-class-affix: on}\n",
         )
 
         assert codes_at(violations(root)) == [
@@ -557,30 +552,27 @@ class TestBaseClassPrefix:
             tmp_path,
             {"app/service.py": "class BaseService: pass\n"},
             CLASS_CONFIG.replace(
-                "modeling/forbidden-class-affix: error",
+                "modeling/forbidden-class-affix: on",
                 "modeling/forbidden-class-affix: off",
             ),
         )
 
         assert violations(root, CLASS_OPTIONS) == []
 
-    def test_conflicting_package_rules_are_rejected(self, tmp_path: Path) -> None:
+    def test_later_package_override_disables_a_rule(self, tmp_path: Path) -> None:
         root = _module_project(
             tmp_path,
-            {},
+            {"app/service.py": "class BaseService: pass\n"},
             CLASS_CONFIG
             + "  contradictory:\n    match: app\n    rules: {modeling/forbidden-class-affix: off}\n",
         )
 
-        with pytest.raises(
-            ConfigError, match="conflicting modeling/forbidden-class-affix"
-        ):
-            violations(root)
+        assert violations(root, CLASS_OPTIONS) == []
 
 
 PREFIX = "layout/duplicate-module-prefix"
 PARTS = "layout/excess-module-name-parts"
-NAME_HINTS_CONFIG = """version: 4
+NAME_HINTS_CONFIG = """version: 5
 project: {root_packages: [app], test_roots: [tests]}
 """
 
@@ -604,7 +596,6 @@ class TestModuleNameParts:
         assert violations(root) == []
         [finding] = violations(root, CheckOptions(select=(PARTS,)))
         assert codes_at([finding]) == [(PARTS, "app/oauth_state_cookies.py", None)]
-        assert finding.severity.value == "hint"
         assert finding.expected == {
             "max_module_name_parts": 2,
             "count": 3,
@@ -612,13 +603,13 @@ class TestModuleNameParts:
         }
         assert finding.fix is None
 
-    def test_package_limit_inherits_severity(self, tmp_path: Path) -> None:
+    def test_package_limit_applies_to_enabled_rule(self, tmp_path: Path) -> None:
         root = write_project(
             tmp_path,
             {
                 "smelt.yml": NAME_HINTS_CONFIG
                 + f"""rules:
-  {PARTS}: {{severity: warning, max: 3}}
+  {PARTS}: {{state: on, max: 3}}
 overrides:
   - match: app.presentation
     rules: {{{PARTS}: {{max: 1}}}}
@@ -634,7 +625,6 @@ overrides:
 
         [finding] = violations(root)
         assert codes_at([finding]) == [(PARTS, "app/presentation/oauth_popup.py", None)]
-        assert finding.severity.value == "warning"
         assert finding.expected is not None
         assert finding.expected["max_module_name_parts"] == 1
 
@@ -643,7 +633,7 @@ overrides:
             tmp_path,
             {
                 "smelt.yml": NAME_HINTS_CONFIG
-                + f"rules: {{{PARTS}: {{severity: hint, max: 0}}}}\n",
+                + f"rules: {{{PARTS}: {{state: on, max: 0}}}}\n",
                 "app/model.py": "",
             },
         )
@@ -673,7 +663,7 @@ class TestDuplicateModulePrefix:
 
         assert len(violations(root, CheckOptions(select=(PREFIX,)))) == count
 
-    def test_one_hint_per_prefix_with_direct_import_evidence(
+    def test_one_finding_per_prefix_with_direct_import_evidence(
         self, tmp_path: Path
     ) -> None:
         root = write_project(
@@ -696,7 +686,6 @@ class TestDuplicateModulePrefix:
         assert violations(root) == []
         [finding] = violations(root, CheckOptions(select=(PREFIX,)))
         assert codes_at([finding]) == [(PREFIX, "app/auth/oauth_popup.py", None)]
-        assert finding.severity.value == "hint"
         assert finding.source_module == "app.auth.oauth_popup"
         modules = ["app.auth.oauth_popup", "app.auth.oauth_state_cookies"]
         assert finding.expected == {
@@ -714,7 +703,7 @@ class TestDuplicateModulePrefix:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": NAME_HINTS_CONFIG + f"rules: {{{PREFIX}: hint}}\n",
+                "smelt.yml": NAME_HINTS_CONFIG + f"rules: {{{PREFIX}: on}}\n",
                 "app/export_pdf.py": "",
                 "app/export_spotify.py": "",
                 "app/export_json/__init__.py": "",
@@ -736,9 +725,9 @@ class TestDuplicateModulePrefix:
         assert violations(root) == []
 
 
-REDUNDANT_CONFIG = """version: 3
+REDUNDANT_CONFIG = """version: 5
 project: {root_packages: [backend]}
-rules: {layout/redundant-module-name: hint}
+rules: {layout/redundant-module-name: on}
 """
 REDUNDANT_PATH = "backend/features/cars/application/car_exporter.py"
 
@@ -760,7 +749,6 @@ class TestRedundantModuleName:
             ("layout/redundant-module-name", REDUNDANT_PATH, None)
         ]
         assert finding.source_module == "backend.features.cars.application.car_exporter"
-        assert finding.severity.value == "hint"
         assert finding.expected == {
             "ancestor": "backend.features.cars",
             "repeated_name": "car",
@@ -860,7 +848,7 @@ class TestRedundantModuleName:
     rules: {layout/redundant-module-name: off}
   modern:
     match: backend.features.cars.application
-    rules: {layout/redundant-module-name: warning}
+    rules: {layout/redundant-module-name: on}
 ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/application/car_api.py], reason: Published path}]
 """,
                 REDUNDANT_PATH: "",
@@ -874,7 +862,6 @@ ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/appl
         )
 
         assert finding.path == REDUNDANT_PATH
-        assert finding.severity.value == "warning"
 
     def test_source_roots_and_excluded_files_are_not_context(
         self, tmp_path: Path
@@ -882,12 +869,12 @@ ignore: [{rule: layout/redundant-module-name, paths: [backend/features/cars/appl
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": """version: 3
+                "smelt.yml": """version: 5
 project:
   root_packages: [backend]
   source_roots: [cars]
   exclude: [cars/backend/cars/car_generated.py]
-rules: {layout/redundant-module-name: hint}
+rules: {layout/redundant-module-name: on}
 """,
                 "cars/backend/car_exporter.py": "",
                 "cars/backend/cars/car_generated.py": "",

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class SettingsFieldDefault(Rule):
     name = "pydantic/forbidden-settings-default"
     code = name
     category = Category.PYDANTIC
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="An environment-backed settings field declares a fallback value.",

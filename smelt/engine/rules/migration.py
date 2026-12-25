@@ -49,9 +49,7 @@ def review_rules(loaded: LoadedConfig) -> RuleReview:
                 evidence = ", ".join(
                     f"{name}={level}" for name, level in levels.items()
                 )
-                decisions.append(
-                    f"{scope}: choose one severity for {target} ({evidence})"
-                )
+                decisions.append(f"{scope}: choose on or off for {target} ({evidence})")
             else:
                 level = next(iter(levels.values()))
                 changes.append(f"{scope}: {target}: {level}")
@@ -108,10 +106,8 @@ def _effective_settings(
         levels: dict[str, str] = {}
         for rule in sources:
             if scope.applies(rule, ctx):
-                severity = settings.severity(
-                    rule, ctx, scope.package, path=scope.member
-                )
-                levels[rule.name] = severity.value if severity else "off"
+                enabled = settings.enabled(rule, ctx, scope.package, path=scope.member)
+                levels[rule.name] = "on" if enabled else "off"
         inherited[scope.label] = levels
         parent = inherited.get(scope.parent, {})
         if levels == parent or not levels:

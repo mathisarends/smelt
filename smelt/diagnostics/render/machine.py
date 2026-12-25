@@ -6,16 +6,16 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from smelt.diagnostics.groups import group_findings
-from smelt.diagnostics.violation import Severity, Violation
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from smelt.config.documents import JsonObject
     from smelt.diagnostics.report import Report
+    from smelt.diagnostics.violation import Violation
 
 
-_JSON_SCHEMA_VERSION = 3
+_JSON_SCHEMA_VERSION = 4
 _SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 _TOOL_URI = "https://github.com/mathisarends/smelt"
 
@@ -85,13 +85,6 @@ def render_error_json(
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
-_SARIF_LEVEL = {
-    Severity.ERROR: "error",
-    Severity.WARNING: "warning",
-    Severity.HINT: "note",
-}
-
-
 def render_sarif(report: Report, version: str) -> str:
     rules = [
         {
@@ -99,7 +92,6 @@ def render_sarif(report: Report, version: str) -> str:
             "name": meta.name,
             "shortDescription": {"text": meta.summary},
             "helpUri": meta.docs_url,
-            "defaultConfiguration": {"level": _SARIF_LEVEL[meta.default_severity]},
             "properties": {"category": meta.category.value},
         }
         for meta in report.rules
@@ -126,7 +118,7 @@ def render_sarif(report: Report, version: str) -> str:
                         "executionSuccessful": True,
                         "toolConfigurationNotifications": [
                             {
-                                "level": _SARIF_LEVEL[diagnostic.severity],
+                                "level": "error",
                                 "message": {
                                     "text": f"{diagnostic.key}: {diagnostic.message}"
                                 },
@@ -156,6 +148,43 @@ def render_sarif(report: Report, version: str) -> str:
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
+def render_github(report: Report) -> str:
+    prefix = report.repository_prefix
+    lines = [github_annotation(v, prefix) for v in report.violations]
+    lines.extend(
+        f"::error file={_escape_property(posixpath.join(prefix, diagnostic.path))},title=Smelt configuration::{_escape_data(f'{diagnostic.key}: {diagnostic.message}')}"
+        for diagnostic in report.configuration_diagnostics
+    )
+    summary = report.summary
+    if any(violation.usage_limited for violation in report.violations):
+        lines.append(
+            "Usage limits: excluded files, unselected packages and external/dynamic consumers were not assessed; review them before renaming."
+        )
+    lines.append(f"smelt: {summary.findings} findings, {summary.modules} modules")
+    return "\n".join(lines) + "\n"
+
+
+def github_annotation(violation: Violation, prefix: str = "") -> str:
+    properties: list[str] = []
+    if violation.path:
+        properties.append(
+            f"file={_escape_property(posixpath.join(prefix, violation.path))}"
+        )
+    if violation.line:
+        properties.append(f"line={violation.line}")
+    if violation.column:
+        properties.append(f"col={violation.column}")
+    if violation.end_line:
+        properties.append(f"endLine={violation.end_line}")
+    if violation.end_column:
+        properties.append(f"endColumn={violation.end_column}")
+    properties.append(f"title={_escape_property(violation.rule)}")
+    message = violation.message
+    if violation.hint:
+        message += f"\nHint: {violation.hint}"
+    return f"::error {','.join(properties)}::{_escape_data(message)}"
+
+
 def _sarif_properties(report: Report) -> JsonObject:
     properties: JsonObject = {
         "mode": report.comparison.mode if report.comparison else "full",
@@ -178,7 +207,7 @@ def _sarif_result(
         text += f"\n{violation.hint}"
     result: JsonObject = {
         "ruleId": violation.code,
-        "level": _SARIF_LEVEL[violation.severity],
+        "level": "error",
         "message": {"text": text},
     }
     if violation.code in index:
@@ -211,54 +240,6 @@ def _usage_scopes(violations: Sequence[Violation]) -> list[JsonObject]:
         if isinstance(scope, dict) and scope not in scopes:
             scopes.append(scope)
     return scopes
-
-
-_GITHUB_LEVEL = {
-    Severity.ERROR: "error",
-    Severity.WARNING: "warning",
-    Severity.HINT: "notice",
-}
-
-
-def render_github(report: Report) -> str:
-    prefix = report.repository_prefix
-    lines = [github_annotation(v, prefix) for v in report.violations]
-    lines.extend(
-        f"::{_GITHUB_LEVEL[diagnostic.severity]} file={_escape_property(posixpath.join(prefix, diagnostic.path))},title=Smelt configuration::{_escape_data(f'{diagnostic.key}: {diagnostic.message}')}"
-        for diagnostic in report.configuration_diagnostics
-    )
-    summary = report.summary
-    if any(violation.usage_limited for violation in report.violations):
-        lines.append(
-            "Usage limits: excluded files, unselected packages and external/dynamic consumers were not assessed; review them before renaming."
-        )
-    lines.append(
-        f"smelt: {summary.errors} errors, {summary.warnings} warnings, "
-        f"{summary.hints} hints, {summary.modules} modules"
-    )
-    return "\n".join(lines) + "\n"
-
-
-def github_annotation(violation: Violation, prefix: str = "") -> str:
-    properties: list[str] = []
-    if violation.path:
-        properties.append(
-            f"file={_escape_property(posixpath.join(prefix, violation.path))}"
-        )
-    if violation.line:
-        properties.append(f"line={violation.line}")
-    if violation.column:
-        properties.append(f"col={violation.column}")
-    if violation.end_line:
-        properties.append(f"endLine={violation.end_line}")
-    if violation.end_column:
-        properties.append(f"endColumn={violation.end_column}")
-    properties.append(f"title={_escape_property(violation.rule)}")
-    message = violation.message
-    if violation.hint:
-        message += f"\nHint: {violation.hint}"
-    level = _GITHUB_LEVEL[violation.severity]
-    return f"::{level} {','.join(properties)}::{_escape_data(message)}"
 
 
 def _escape_property(value: str) -> str:

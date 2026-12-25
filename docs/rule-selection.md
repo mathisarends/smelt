@@ -1,16 +1,17 @@
 # Rule activation and migration
 
-A rule runs when a `rules` entry names it or when the configuration declares
-the [policy it checks](#activation-and-precedence). Each named setting records a
-decision:
+Every finding fails `smelt check`. Enable a rule with `on` or disable it
+with `off`. A declared [policy](#activation-and-precedence) can also enable
+its own check. Try one rule before committing to it with
+`smelt check --select tests/unbounded-wait`.
 
 ```yaml
 rules:
-  layout/definition-order: error
-  visibility/prefer-private-symbol: warning
-  tests/missing-outcome-check: warning
-  tests/unbounded-wait: warning
-  tests/missing-await-assertion: warning
+  layout/definition-order: on
+  visibility/prefer-private-symbol: on
+  tests/missing-outcome-check: on
+  tests/unbounded-wait: on
+  tests/missing-await-assertion: on
 ```
 
 ## Library integrations
@@ -18,8 +19,8 @@ rules:
 `smelt rules` shows the core catalog and rules configured in this project.
 `smelt rules --integrations` lists every [library rule](integrations/README.md).
 `smelt rules --all` also includes the core rules and loaded project rules.
-An integration groups rules for discovery. Rule names, selectors and severities
-keep their existing meaning. For example, `smelt explain pytest` lists pytest
+An integration groups rules for discovery. Use the same rule names in YAML
+and on the command line. For example, `smelt explain pytest` lists pytest
 checks, and `smelt check --select tests/missing-case-id` tries one of them.
 
 `smelt rules --unconfigured` uses the import resolver to find external imports
@@ -33,20 +34,20 @@ the first import is added.
 Every rule name starts with its family. A rule that only reviews code written
 against one library belongs to the family of that library, such as
 `fastapi/missing-route-contract` or `pydantic/prefer-secret-type`. Enable an
-individual rule by canonical full name. The value `on` uses its catalog severity.
+individual rule by canonical full name.
 
-Use `smelt check --select typing` or `smelt check --select ALL` to explore the
-catalog. In YAML, families and `ALL` can turn rules `off` or cap the
-severity of rules already enabled by an individual entry or a declared policy.
-A broad severity with no enabled matching rule is a configuration error.
+Use `smelt check --select typing` or `smelt check --select ALL` to explore
+a family or the catalog. In YAML, families and `ALL` can only disable rules.
+Name an individual rule to make an exception.
 
 ```yaml
 rules:
-  architecture/import-cycle: on       # Use the catalog severity for this rule.
-  architecture: warning               # Cap other active architecture checks.
+  architecture: off
+  architecture/import-cycle: on
 ```
 
-Precedence within a map is `ALL`, then family, then individual rule.
+Within one map, individual rules take precedence over a family. A family
+takes precedence over `ALL`. The order of keys in the map does not matter.
 Style overrides restrict broad settings to source rules. Broad settings never
 touch `architecture/uncovered-source` once it is enabled.
 
@@ -54,7 +55,7 @@ touch `architecture/uncovered-source` once it is enabled.
 
 Use `extends: ../smelt.base.yml` for shared, versioned policy. Each file in an
 `extends` chain is its own rules layer. A later named setting can replace an
-earlier setting. A broad setting can disable or cap matching rules. A rule that
+earlier setting. A broad setting can disable matching rules. A rule that
 a base sets stays [dormant](configuration.md#dormant-rules) until the project
 declares the policy it checks. Use
 `smelt config show --sources` for the policy origins and `rule_selectors` matches.
@@ -63,8 +64,8 @@ declares the policy it checks. Use
 
 Use `visibility/prefer-private-symbol` to review public functions, methods,
 module constants, type aliases and attributes together. The finding distinguishes
-internal use from test-only access. One severity applies to all of them in each
-scope. A local exception on a definition covers this rule on that definition.
+internal use from test-only access. A local exception on a definition covers
+this rule on that definition.
 
 ```sh
 smelt check --select visibility/prefer-private-symbol
@@ -88,41 +89,30 @@ smelt check --select complexity/unused-definition
 
 ## Workspace members
 
-In a [uv workspace](configuration.md#uv-workspaces), a member's `smelt.yml` is
-one more rules layer. It applies by path to the member's sources and tests:
-
-1. the root rules layers, bases first;
-2. the member's `rules`, from the innermost member that contains the file;
-3. the closest `overrides` entry that sets the rule.
+In a [uv workspace](configuration.md#uv-workspaces), a member can add a rule
+or change an inherited rule. A member must give a reason to disable one.
 
 ```yaml
 # smelt.yml at the workspace root
-rules: {complexity/duplicate-function: warning}
+rules:
+  complexity/duplicate-function: on
 ```
 
 ```yaml
 # packages/legacy/smelt.yml
 rules:
-  complexity: {severity: off, reason: Migrating the legacy service.}
-  complexity/duplicate-function: {severity: hint, reason: Review duplication before enforcement.}
+  complexity/duplicate-function:
+    state: off
+    reason: Generated adapters repeat the vendor protocol.
 ```
 
-Here `packages/legacy` reports only `complexity/duplicate-function`, as a hint.
-Every other member keeps `complexity/duplicate-function: warning`. Within a member file, the most
-specific selector wins, as in any other layer. A rule that only a member enables
-stays off in the other members.
-
-A lower member severity needs `{severity: ..., reason: "..."}`, including in
-member style overrides. The winning selector supplies the reason. `on` is
-compared using the catalog severity. See [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
-
-Declaring `layers` in a member activates `architecture/forbidden-layer-dependency`
-for that architecture. Each local architecture rule uses the policy of the
-project that owns its target. See [member architecture](configuration.md#member-architecture).
+Other members still enforce `complexity/duplicate-function`. A member's own
+architecture applies to its packages. See [member architecture](configuration.md#member-architecture)
+and [reasoned member exceptions](configuration.md#reasoned-member-exceptions).
 
 ## Activation and precedence
 
-The catalog distinguishes three modes, independently of severity:
+`smelt rules --all` shows how a rule becomes active.
 
 | Mode | Activation |
 | --- | --- |
@@ -130,9 +120,9 @@ The catalog distinguishes three modes, independently of severity:
 | `policy` | A rule that checks a declared policy, such as architecture/forbidden-layer-dependency for `architecture.layers`; declaring the policy enables it |
 | `explicit` | Every other rule; enable it with `rules` or CLI selection |
 
-A policy describes what a rule checks, and declaring it enables that rule at
-its catalog severity. A `rules` entry is needed only to change the severity or
-to turn the rule off:
+A policy describes what its rule checks. Declaring a mirror layout enables
+`tests/misplaced-test`. An explicit `off` disables the check while keeping
+the layout available for test path suggestions.
 
 ```yaml
 architecture:
@@ -142,13 +132,11 @@ architecture:
 tests:
   layout: mirror                         # enables tests/misplaced-test
 rules:
-  tests/misplaced-test: warning          # report the declared layout as warnings
-  # architecture/forbidden-layer-dependency: off     # would leave the layers unchecked
+  tests/misplaced-test: off
 ```
 
-- A named entry wins over the policy, in the root `rules`, a workspace member
-  or a style override. `off` keeps a declared policy unchecked, also through a
-  family or `ALL`. Families and `ALL` cap the severity like for any other rule.
+- A named entry wins over implicit activation. An explicit `off` remains in
+  force when a rule is selected on the command line.
 - An option set only in a style override, such as `navigation`, enables its
   rule in the matching packages when the rule also runs on built-in defaults.
   Other policies enable their rule for the project; the rule reports nothing
@@ -164,7 +152,7 @@ override covers the matching packages. A rule whose policy is required reports
 nothing in packages without that policy. See
 [project-wide options](structure.md#project-wide-options-and-package-overrides)
 for the defaults. Use `smelt context MODULE --format json` to inspect the target's
-`rule_details`. Entries show the effective severity and whether it came from
+`rule_details`. Each entry gives the effective state and whether it came from
 `rules` or the catalog baseline, along with the source and reason when available.
 
 ```bash
@@ -180,25 +168,19 @@ and `ALL`. `--ignore` accepts the same selectors. A selected
 rule with a required policy reports nothing where that policy is missing.
 
 Project `rules.<name>: off` disables that rule even under explicit selection.
-Package overrides use the same rule names, and the closest package entry wins;
-they can disable a global rule, change severity or enable it locally. CLI ignores
-apply across the run. Duplicate keys in a single rules map are errors.
-Version 3 rejects conflicting overrides for the same concrete package.
-In version 4, the pattern with more literal segments wins for each rule,
-then the later declaration. See [package overrides](configuration.md#version-4).
+Package overrides can disable a project rule or enable it locally. The closest
+package wins, followed by the pattern with more literal segments, then the
+later declaration. See [package overrides](configuration.md#version-5).
 
-`architecture/uncovered-source` is a guard. Enable it with
-`rules: {architecture/uncovered-source: error}` in the root config, or for one
-run with `--strict-coverage`. Once enabled it stays enabled outside a narrow
-selection and always reports errors. Lowering its severity, ignoring it, recording
-it as debt or enabling it in a workspace member is rejected. Invalid
-configuration, discovery and source-analysis errors remain fatal independently
-of selection.
+Enable `architecture/uncovered-source` in root `rules` with `on` or run
+`smelt check --strict-coverage`. Strict coverage remains active even for a
+narrow selection. A family disable cannot turn it off. Smelt rejects attempts
+to ignore it, add it to debt or change it in a workspace member. Invalid
+configuration, discovery failures and source analysis errors stop the check.
 
-Debt for inactive rules or disabled packages remains unassessed. Recording and
-pruning retain it; disabling checks does not mean violations were fixed. Hint-only
-debt is also retained by the debt command. Changed checks compare source under
-the current explicit policy on both sides.
+Debt for inactive rules and disabled packages remains unassessed. Recording
+and pruning retain those entries. A comparison checks both revisions under
+the current policy.
 
 Use `smelt init --maintainability` to write a visible selection of source/test
 reviews by individual name, with other optional checks commented out. Use

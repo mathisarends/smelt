@@ -1,29 +1,29 @@
 modules: 56, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 13, "governed": 21, "test_support": 0, "unclassified": 22, "uncovered": 0} complete=False
-architecture/composition-root-leak extras/boot_copy.py:1:23 error extras.boot_copy must not import the composition root core.boot
-architecture/forbidden-layer-dependency core/kernel/inner_copy.py:3:33 error kernel must not depend on web
-architecture/uncovered-source core/boot_copy.py:None:None error core/boot_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/literal_a.py:None:None error core/literal_a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/loose.py:None:None error core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/loose_copy.py:None:None error core/loose_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/twin.py:None:None error core/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/twin_copy.py:None:None error core/twin_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/unknown/piece.py:None:None error core/unknown/piece.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/web/__init___copy.py:None:None error core/web/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source core/web/other/__init___copy.py:None:None error core/web/other/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/boot_copy.py:None:None error extras/boot_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/kernel/shallow.py:None:None error extras/kernel/shallow.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/kernel/shallow_copy.py:None:None error extras/kernel/shallow_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/literal_b.py:None:None error extras/literal_b.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/loose.py:None:None error extras/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/twin.py:None:None error extras/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source extras/web/__init___copy.py:None:None error extras/web/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/__init___copy.py:None:None error plain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/deep/leaf.py:None:None error plain/deep/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/mod.py:None:None error plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source plain/mod_copy.py:None:None error plain/mod_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source wired/a/providers_copy.py:None:None error wired/a/providers_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source wired/b/sub/__init___copy.py:None:None error wired/b/sub/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/duplicate-function core/twin.py:1:1 warning Function repeated repeats repeated in core/twin_copy.py
-complexity/duplicate-function core/twin_copy.py:1:1 warning Function repeated repeats repeated in core/twin.py
-complexity/unused-definition core/twin_copy.py:1:1 warning function repeated has no observed use
+architecture/composition-root-leak extras/boot_copy.py:1:23 extras.boot_copy must not import the composition root core.boot
+architecture/forbidden-layer-dependency core/kernel/inner_copy.py:3:33 kernel must not depend on web
+architecture/uncovered-source core/boot_copy.py:None:None core/boot_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/literal_a.py:None:None core/literal_a.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/loose.py:None:None core/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/loose_copy.py:None:None core/loose_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/twin.py:None:None core/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/twin_copy.py:None:None core/twin_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/unknown/piece.py:None:None core/unknown/piece.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/web/__init___copy.py:None:None core/web/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source core/web/other/__init___copy.py:None:None core/web/other/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/boot_copy.py:None:None extras/boot_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/kernel/shallow.py:None:None extras/kernel/shallow.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/kernel/shallow_copy.py:None:None extras/kernel/shallow_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/literal_b.py:None:None extras/literal_b.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/loose.py:None:None extras/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/twin.py:None:None extras/twin.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source extras/web/__init___copy.py:None:None extras/web/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/__init___copy.py:None:None plain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/deep/leaf.py:None:None plain/deep/leaf.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/mod.py:None:None plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source plain/mod_copy.py:None:None plain/mod_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source wired/a/providers_copy.py:None:None wired/a/providers_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source wired/b/sub/__init___copy.py:None:None wired/b/sub/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/duplicate-function core/twin.py:1:1 Function repeated repeats repeated in core/twin_copy.py
+complexity/duplicate-function core/twin_copy.py:1:1 Function repeated repeats repeated in core/twin.py
+complexity/unused-definition core/twin_copy.py:1:1 function repeated has no observed use

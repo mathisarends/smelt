@@ -4,7 +4,6 @@ A Markdown paragraph exceeds the configured word limit.
 
 - **Category:** docs
 - **Activation:** policy — Enabled when the docs/excess-paragraph-words entry sets max, including zero.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep Markdown paragraphs within the configured word limit
 - **Smell:** A paragraph or list item exceeds max.

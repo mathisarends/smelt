@@ -4,7 +4,6 @@ A FastAPI Canon router defines a wire model or HTTP error.
 
 - **Category:** fastapi-canon
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep FastAPI Canon models and public errors outside router modules
 

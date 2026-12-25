@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class DuplicateFixtureName(Rule):
     name = "tests/fixture-shadowing"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A module-level test fixture shadows an ancestor conftest fixture.",

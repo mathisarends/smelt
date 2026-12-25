@@ -4,7 +4,6 @@ One caller spreads a package API across several import paths.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package API sets min_imports_to_bundle.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import a package's API through its facade instead of several submodule paths
 

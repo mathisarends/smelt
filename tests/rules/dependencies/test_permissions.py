@@ -18,7 +18,7 @@ def test_only_direct_importers_need_permission(tmp_path: Path) -> None:
         {
             "smelt.yml": "extends: base.yml\n",
             "base.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
               import_graph: {transitive: true, type_checking: ignore}
@@ -69,12 +69,12 @@ def test_relative_import_and_independent_layer_policy(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
               layers:
-                domain: {path: domain}
-                infra: {path: infra}
+                domain: {root_path: domain}
+                infra: {root_path: infra}
               importers:
                 app.infra: {only: [app.domain.adapter]}
         """,
@@ -97,7 +97,7 @@ def test_importer_policy_can_be_disabled(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {importers: {yaml: {only: []}}}\nrules: {architecture/forbidden-importer: off}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {importers: {yaml: {only: []}}}\nrules: {architecture/forbidden-importer: off}\n",
             "app/__init__.py": "import yaml\n",
         },
     )
@@ -110,7 +110,7 @@ def test_named_exports_are_checked_before_local_aliases(tmp_path: Path) -> None:
         {
             "smelt.yml": "extends: api.yml\n",
             "api.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
               packages:
@@ -172,7 +172,7 @@ def test_allowed_export_does_not_grant_module_access(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-            version: 3
+            version: 5
             project: {root_packages: [app]}
             architecture:
               packages:
@@ -195,7 +195,7 @@ def _project(tmp_path: Path, architecture: str, **files: str) -> Path:
         tmp_path,
         {
             "smelt.yml": f"""
-            version: 3
+            version: 5
             project: {{root_packages: [app], source_roots: ["."]}}
             architecture:
             {architecture}
@@ -248,7 +248,7 @@ def test_an_import_beyond_the_top_level_package_is_no_suggestion(
 def test_an_optional_import_that_matches_nothing_is_reported(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
-        "  optional_imports: {y: {entries: [app.m], imports: [yaml, yamll]}}",
+        "  optional_imports: {extras: {y: {entries: [app.m], imports: [yaml, yamll]}}}",
     )
 
     report = check(root).report
@@ -338,7 +338,7 @@ def test_a_dependency_belongs_to_one_importer_policy(tmp_path: Path) -> None:
 
 
 _OWNED = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   import_graph: {transitive: true}
@@ -445,7 +445,7 @@ def test_an_import_beyond_the_top_level_package_is_no_dependency(
         tmp_path,
         {
             "smelt.yml": """
-            version: 4
+            version: 5
             project: {root_packages: [app]}
             architecture:
               importers:

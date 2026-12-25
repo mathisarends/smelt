@@ -2,11 +2,11 @@
 
 See the [changelog](../CHANGELOG.md) for new capabilities, fixes and migration notes
 by release, including changes to agent workflows and rule defaults.
-See the [v3 upgrade guide](upgrading.md#use-full-rule-names) for JSON report changes.
+See the [upgrade guide](upgrading.md#upgrade-to-yaml-version-5) for JSON report changes.
 
 Smelt runs default checks and checks the constraints you declare. For example,
 `tests.layout: mirror` activates `tests/misplaced-test`. Use `rules` to add
-reviews, change a severity or turn a check off. Use `--select` for one run.
+checks or turn a check off. Use `--select` for one run.
 See [rule activation and migration](rule-selection.md) and the
 [core rules](rules/README.md) and [library integrations](integrations/README.md) for the decisions and precedence rules.
 
@@ -26,11 +26,11 @@ smelt verify                         # policy, Ruff, formatting and Smelt
 smelt verify --format github         # annotate findings in GitHub Actions
 smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
-smelt check --staged --fail-on warning  # review the actual commit, including new warnings
+smelt check --staged                 # check the actual commit
 smelt check --changed --base origin/main --format json
 smelt check --changed --format concise  # path:line:col family/finding message -> repair
-smelt check --statistics              # findings per rule, hints included
-smelt check --statistics --by member  # findings per uv workspace member, hints included
+smelt check --statistics             # findings per rule
+smelt check --statistics --by member # findings per uv workspace member
 smelt check --strict-coverage         # enable architecture/uncovered-source for this run
 smelt check --show-coverage --format json  # include the per-file policy inventory
 smelt check --select complexity/excess-attribute-depth           # one rule: its brief, then its findings by decision
@@ -44,7 +44,7 @@ smelt context app/orders/refund.py --verbose # architecture and current findings
 smelt rules                          # core and configured rules by family
 smelt rules --integrations           # every library rule, grouped by library
 smelt explain pytest                 # list pytest rules with their tests/ names
-smelt rules --all                    # every rule, status and severity
+smelt rules --all                    # every rule and its status
 smelt explain architecture           # what each rule detects
 smelt explain architecture/forbidden-layer-dependency  # status, smell and repair
 smelt explain architecture/forbidden-layer-dependency --verbose  # examples and rationale
@@ -71,10 +71,10 @@ new member scope. Workspace-wide `debt --show --format json` returns one object
 with a `files` map when several baselines are selected; one selected file retains
 the normal version-3 document. Stored paths remain workspace-relative.
 
-Normal checks are read-only. The default report shows location, rule, severity,
-message and repair. Use `--format text` for source excerpts, import chains and
-evidence. `--verbose` also expands hints and indirect findings. Clean summaries
-distinguish a full run from a comparison and retain suppression and debt counts.
+Normal checks are read-only. The report shows the location, rule, message and
+repair. Use `--format text` for source excerpts, import chains and evidence.
+`--verbose` expands indirect findings. Clean summaries distinguish a full run
+from a comparison and retain suppression and debt counts.
 
 A finding can carry a fix: concrete text edits
 with an applicability. `--fix` applies the `safe` fixes of visible findings,
@@ -105,12 +105,12 @@ combined with `--fix` or `--diff`, and `--suggestions` requires `--diff`.
 
 Install Ruff alongside Smelt with `uv add --dev "smelt-cli[policy]"`.
 `smelt verify` runs Ruff lint, Ruff's format check and a full Smelt check
-that fails on warnings. It runs from the project root and never requests
+that fails on any finding. It runs from the project root and never requests
 fixes, even if Ruff normally applies them. With managed copies it also
 checks their contents and that the root configurations extend both files.
 If Ruff's `select` drops shared selectors, verification fails and suggests
 the [local additions to keep](../policies/README.md#ruff-settings).
-Replacing `per-file-ignores` produces a hint.
+Smelt also reports when a project replaces `per-file-ignores`.
 Projects without copies skip that step. Exit code 1 means a finding, a
 formatting change or policy drift. Exit code 2 means a configuration or
 tool error. Use `smelt check` for scoped checks and structured reports.
@@ -132,7 +132,7 @@ a base or a default.
 working through it. The rule does not have to be enabled yet.
 
 ```text
-modeling/prefer-error-name · error · off in smelt.yml
+modeling/prefer-error-name · off in smelt.yml
 Name exception classes with an Error suffix and their module errors
   Smell:    An exception class ends in Exception, or a module or package is named
             exception or exceptions.
@@ -150,7 +150,7 @@ Kind: class (2)
 Kind: module (1)
   app/orders/exceptions.py  exceptions -> errors
 
-Done when this command reports no findings. Then enable it: rules: {modeling/prefer-error-name: error}
+Done when this command reports no findings. Then enable it: rules: {modeling/prefer-error-name: on}
 Details: smelt explain modeling/prefer-error-name · evidence per finding: --verbose
 ```
 
@@ -161,28 +161,30 @@ For a skipped single-rule selection, JSON adds `scope.not_evaluated` with
 `rule` and `reason` (`missing_policy`, `disabled` or `ignored`). Exit codes
 still reflect findings and configuration errors.
 
-The view lists hints too. Findings that share a decision form a group, each file
+Findings that share a decision form a group. Each file
 is named once, and the number before a finding is its line. Advice that every
 finding repeats is printed once as `Fix`. Accepted debt stays hidden; the counts
 name it and `--no-debt` lists it.
 
 A rule without `Smell` and `No smell` text shows its summary and each finding's
 message. `--verbose` prints the usual report with the evidence of every finding
-and lists hints and the indirect import findings that the usual report counts
+and lists the indirect import findings that the usual report counts
 under their direct cause. `--format concise`, `--statistics`, the machine formats and a
 selection of several rules are unchanged.
 
-Smelt exits with `1` for findings at or above `--fail-on`, `2` for a configuration
-or usage error and `0` otherwise. A skipped selection can therefore exit with `0`.
-A config entry that points at nothing (a mistyped package, a missing test root) is a
-config error, not a silently disabled rule.
+`smelt check` exits with `0` for a clean check, `1` for any finding and `2`
+for invalid options, a broken configuration or failed analysis. An explicitly
+skipped rule can therefore exit with `0`. A mistyped package or missing test
+root is a configuration error.
 Explicit check paths must exist and contain analyzed source or test files; unknown
 `--select`/`--ignore` selectors are usage errors. JSON includes the reporting scope, file
 count and active rule names. `--config PATH` works before or after a subcommand.
 A stored JSON report explains itself: `scope.mode` is `full`, `changed` or `staged`, and
 `comparison` names the requested `base`, the resolved `merge_base`, the
 `compared_revision` and `head`, so `passed` from `--changed` reads as "nothing new since
-that commit", not as a clean inventory. JSON check reports use `schema_version: 3`.
+that commit". A full run checks the whole project. JSON check reports use
+`schema_version: 4`. `summary.findings` counts both `violations` and
+`configuration_diagnostics`. The `hint` of a violation is repair text.
 By default `coverage` contains only the mode, completeness, counts, policy hash,
 architecture presence, discovery errors and omitted workspace members. Use
 `--show-coverage` for the full policy, the per-file inventory and the findings each
@@ -197,14 +199,14 @@ finding paths are project-relative; SARIF and GitHub annotation paths are rebase
 to the repository root, including when using a nested `--config`.
 Findings also carry `member`: a uv workspace member directory, `.` for workspace
 root files, or `null` outside a workspace or for findings without a file location.
-In text and concise output, `--statistics --by member` counts every finding,
-including hints, under its member. Unattributed findings use `<project>`.
+In text and concise output, `--statistics --by member` counts every finding
+under its member. Unattributed findings use `<project>`.
 `--by member` requires `--statistics`; the default is `--by rule`.
 `smelt context TARGET [TARGET ...]` shows placement, the mirrored test path
 and selected instructions for decisions before writing. It resolves policy
 without running a check. A target can be a feature, module, existing file or
 planned Python or Markdown path. Shared instructions appear once with the targets they
-cover. Differences in severity, source or test scope, and local limits stay
+cover. Differences in source or test scope and local limits stay
 separate. Use `--guide` for every instruction or `--verbose` for the full
 architecture briefing and current findings.
 
@@ -215,9 +217,9 @@ matches, the output says so. `--guide` includes the writing instructions.
 In JSON, `document.words` is null for a planned file and `document.remaining`
 is negative when the file is over budget. An excluded file is marked as such.
 
-`smelt context TARGET --format json` retains the full briefing with the same import settings,
-allowances and hash. `style` describes effective source conventions for the
-target. `rule_details` describes resolved rules, including their severity,
+`smelt context TARGET --format json` returns a briefing with `schema_version: 2`.
+It includes import settings, allowances and the policy hash. `style` describes
+the conventions for the target. Each entry in `rule_details` gives the `state`,
 activation source and any exception reason. For production targets, the `--verbose`
 view focuses on the source policy. It presents package APIs separately from
 style settings. Of the dependency policies it lists only those that concern the
@@ -232,18 +234,17 @@ member files together.
 writing the target, without analyzing the project. Each active rule contributes
 one line, rendered from the options that govern the target: the layers it may
 import, its positional-parameter limit, the required dataclass options and so
-on. Rules whose policy does not reach the target are left out. Errors, warnings
-and hints are listed separately; hints are review prompts that apply only where
-their case occurs. A source target also lists the rules for its mirrored test
-file, and a test path lists only test rules. `--guide --format json` returns `target`,
-`layer`, `test_path` and `rules`, each with `rule`, `family`,
-`severity`, `applies_to` (`source` or `tests`) and `instruction`.
+on. Rules whose policy does not reach the target are left out. A source
+target also lists the rules for its mirrored test file. A test path lists
+only test rules. `--guide --format json` returns `target`, `layer`, `test_path`
+and `rules`. Each rule has `rule`, `family`, `applies_to` (`source` or `tests`)
+and `instruction`.
 With multiple targets, each JSON mode returns an array in argument order.
 One target still returns an object. With `--format json`, an exit `2` prints a JSON document as well, so an agent needs no
-text parser: `{"schema_version": 3, "status": "error", "error": {...}}` with `kind`
+text parser: `{"schema_version": 4, "status": "error", "error": {...}}` with `kind`
 (`usage`, `config` or `analysis`), `message`, the rejected `input` (`option`, `value`)
 and, for config errors, the `config` file with each issue's YAML `location`. That covers
-argument errors (`--fail-on bogus`, an unknown flag) whenever `--format json` is on the
+argument errors (`--by bogus`, an unknown flag) whenever `--format json` is on the
 command line; an invalid `--format` value itself is reported as argparse text.
 
 Schema 2 moves repeated visibility-analysis boundaries from each finding's
@@ -271,16 +272,14 @@ tests/missing-outcome-check includes `helper_review` call locations and known in
 An imported body being unassessed does not mean it lacks assertions. Existing
 `tests.assertion_helpers` can express a trusted assertion-helper contract; no
 additional helper bodies are inferred. architecture/import-cycle includes `graph_kind` and
-`witness_edges` with each selected import's phase. These are additive schema-2
-fields; existing finding identities and default rule activation are preserved.
+`witness_edges` with each selected import's phase.
 
-Valid configurations can also produce warnings, such as cyclic `may_depend_on`
-policies. Reports retain these separately from rule violations in JSON
-`configuration_diagnostics` (config path, key, severity and message) and SARIF
-`toolConfigurationNotifications`. Text and GitHub output include them too.
-They count toward the warning total and cause exit `1` with `--fail-on warning`.
-Configuration warnings describe the current policy even in scoped/changed checks;
-rule selection, source suppressions and accepted debt do not remove them.
+Valid configurations can produce diagnostics, such as a cycle in
+`may_depend_on`. These count as findings and cause exit `1`. JSON lists them
+under `configuration_diagnostics` with a path, key and message. SARIF uses
+`toolConfigurationNotifications`. GitHub and SARIF mark every finding as
+`error`. Current policy diagnostics also apply to scoped and changed checks.
+Rule selection, source suppressions and accepted debt do not remove them.
 
 `--changed` checks the base commit (HEAD, or the merge-base with `--base`) with today's
 config and reports only violations that are new, wherever they show up. Old violations in

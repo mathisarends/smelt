@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 AWAIT = CheckOptions(select=("complexity/inline-call-argument",))
 UNPACKING = "complexity/forbidden-generator-unpacking"
 AWAIT_SOURCE = """\
@@ -121,16 +120,13 @@ def test_awaits_in_tests_are_not_checked(tmp_path: Path) -> None:
     assert violations(root, AWAIT) == []
 
 
-def test_await_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
+def test_await_rule_is_opt_in_and_blocks_when_enabled(tmp_path: Path) -> None:
     assert violations(_await_project(tmp_path / "default", AWAIT_SOURCE)) == []
-    config = CONFIG + "rules: {complexity/inline-call-argument: warning}\n"
+    config = CONFIG + "rules: {complexity/inline-call-argument: on}\n"
     [finding] = violations(
         _await_project(tmp_path / "enabled", AWAIT_SOURCE, config=config)
     )
-    assert (finding.code, finding.severity) == (
-        "complexity/inline-call-argument",
-        Severity.WARNING,
-    )
+    assert finding.code == "complexity/inline-call-argument"
 
 
 SELECT = CheckOptions(select=("complexity/inline-call-argument",))
@@ -171,7 +167,6 @@ def test_issue_180_reports_each_transformation_without_rewriting(
         ("complexity/inline-call-argument", 7, 36, 10, 10),
         ("complexity/inline-call-argument", 11, 23, 14, 10),
     ]
-    assert found[0].severity == Severity.HINT
     assert found[0].expected == {
         "kind": "comprehension",
         "call": "StartOptionsResponse",
@@ -366,13 +361,10 @@ def test_rule_is_opt_in_and_configurable(tmp_path: Path) -> None:
     assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: warning}\n"},
+        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: on}\n"},
     )
     [finding] = violations(root)
-    assert (finding.code, finding.severity) == (
-        "complexity/inline-call-argument",
-        Severity.WARNING,
-    )
+    assert finding.code == "complexity/inline-call-argument"
 
 
 def test_package_overrides_and_suppression(tmp_path: Path) -> None:
@@ -383,10 +375,10 @@ def test_package_overrides_and_suppression(tmp_path: Path) -> None:
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/inline-call-argument: hint}
+rules: {complexity/inline-call-argument: on}
 overrides:
   quiet: {match: app.quiet, rules: {complexity/inline-call-argument: off}}
-  strict: {match: app.strict, rules: {complexity/inline-call-argument: warning}}
+  strict: {match: app.strict, rules: {complexity/inline-call-argument: on}}
 """,
             "app/quiet/__init__.py": source,
             "app/strict/__init__.py": source,
@@ -395,9 +387,9 @@ overrides:
         },
     )
     found = violations(root)
-    assert [(v.path, v.severity) for v in found] == [
-        ("app/mapping.py", Severity.HINT),
-        ("app/strict/__init__.py", Severity.WARNING),
+    assert [v.path for v in found] == [
+        "app/mapping.py",
+        "app/strict/__init__.py",
     ]
     assert violations(root, SELECT) == found
 
@@ -431,10 +423,9 @@ def test_multiline_conditional_argument_is_reported_without_rewriting(
 ) -> None:
     root = _project(tmp_path, CONDITIONAL_SOURCE)
     [finding] = violations(root, SELECT)
-    assert (finding.code, finding.path, finding.severity) == (
+    assert (finding.code, finding.path) == (
         "complexity/inline-call-argument",
         "app/mapping.py",
-        Severity.HINT,
     )
     assert (finding.line, finding.column, finding.end_line, finding.end_column) == (
         5,
@@ -631,7 +622,7 @@ def test_multiline_conditional_arguments_in_tests_are_not_checked(
     assert violations(root, SELECT) == []
 
 
-def test_one_severity_applies_to_all_kinds(tmp_path: Path) -> None:
+def test_one_setting_enables_all_kinds(tmp_path: Path) -> None:
     source = (
         "async def run(client, items, flag):\n"
         "    consume(a=await client.fetch())\n"
@@ -647,14 +638,14 @@ def test_one_severity_applies_to_all_kinds(tmp_path: Path) -> None:
     assert violations(root) == []
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: warning}\n"},
+        {"smelt.yml": CONFIG + "rules: {complexity/inline-call-argument: on}\n"},
     )
     found = violations(root)
-    assert [((v.expected or {})["kind"], v.severity) for v in found] == [
-        ("await", Severity.WARNING),
-        ("comprehension", Severity.WARNING),
-        ("aggregate", Severity.WARNING),
-        ("conditional", Severity.WARNING),
+    assert [(v.expected or {})["kind"] for v in found] == [
+        "await",
+        "comprehension",
+        "aggregate",
+        "conditional",
     ]
 
 
@@ -748,8 +739,4 @@ f(*(x for x in xs))
     assert violations(root) == []
     write_project(root, {"smelt.yml": CONFIG + f"rules: {{{UNPACKING}: on}}\n"})
     [finding] = violations(root)
-    assert (finding.path, finding.line, finding.severity) == (
-        "app/mapping.py",
-        9,
-        Severity.WARNING,
-    )
+    assert (finding.path, finding.line) == ("app/mapping.py", 9)

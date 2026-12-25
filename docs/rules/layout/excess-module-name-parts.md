@@ -4,7 +4,6 @@ A module filename has more underscore-separated parts than allowed.
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep module filenames within the configured part limit
 

@@ -71,7 +71,7 @@ def test_unmatched_members_and_overlapping_globs(
     root = _workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: [src]}\narchitecture:\n  "
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: [src]}\narchitecture:\n  "
             + policy
             + "\n"
         },
@@ -289,7 +289,7 @@ def test_member_rules_and_suppressions_retain_their_scope(tmp_path: Path) -> Non
     root = _workspace(
         tmp_path,
         {
-            "packages/core/smelt.yml": "rules: {architecture/member-boundary: {severity: warning, reason: Reviewing the migration boundary.}}\n",
+            "packages/core/smelt.yml": "rules: {architecture/member-boundary: {state: on, reason: Reviewing the migration boundary.}}\n",
             "packages/core/src/core/model.py": "from api.http import Order  # smelt: ignore[architecture/undeclared-member-dependency] -- Host provides the API during migration.\n",
         },
     )
@@ -297,7 +297,6 @@ def test_member_rules_and_suppressions_retain_their_scope(tmp_path: Path) -> Non
     [found] = violations(root)
 
     assert found.code == "architecture/member-boundary"
-    assert found.severity.value == "warning"
 
 
 def test_root_project_participates_as_dot(tmp_path: Path) -> None:
@@ -326,7 +325,7 @@ def test_root_project_participates_as_dot(tmp_path: Path) -> None:
     [
         "",
         "architecture: {packages: {api: {match: api, public: ['.']}}}",
-        "architecture: {layers: {infra: {path: infra}}}",
+        "architecture: {layers: {infra: {root_path: infra}}}",
     ],
 )
 def test_local_layer_checks_do_not_cross_member_boundaries(
@@ -336,7 +335,7 @@ def test_local_layer_checks_do_not_cross_member_boundaries(
         tmp_path,
         {
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
-            + "  layers: {domain: {path: domain}, infra: {path: infra}}\n",
+            + "  layers: {domain: {root_path: domain}, infra: {root_path: infra}}\n",
             "pyproject.toml": '[project]\nname = "root-app"\n'
             + MEMBER_BOUNDARIES["pyproject.toml"],
             "src/root_app/__init__.py": "",
@@ -364,9 +363,9 @@ def test_explicit_namespace_package_uses_its_member_layers(
     root = _workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  workspace: uv\n  root_packages: [core, plugins]\n"
+            "smelt.yml": "version: 5\nproject:\n  workspace: uv\n  root_packages: [core, plugins]\n"
             + source_roots,
-            "services/api/smelt.yml": "architecture: {layers: {domain: {path: domain}, infra: {path: infra}}}\n",
+            "services/api/smelt.yml": "architecture: {layers: {domain: {root_path: domain}, infra: {root_path: infra}}}\n",
             "services/api/src/plugins/domain/handlers/service.py": "import plugins.infra.adapters.storage\n",
             "services/api/src/plugins/infra/adapters/storage.py": "",
         },
@@ -392,8 +391,8 @@ def test_transitive_third_party_check_uses_only_paths_inside_the_owner(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {path: domain, may_depend_on: [infra], third_party: {default: deny}}
-                    infra: {path: infra}
+                    domain: {root_path: domain, may_depend_on: [infra], third_party: {default: deny}}
+                    infra: {root_path: infra}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
             "services/api/src/api/domain/local.py": "import core.model\nimport api.infra.bridge\n",

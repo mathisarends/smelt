@@ -22,10 +22,10 @@ pub const META_RULES: [&str; 6] = [
 
 /// What meta/unused-suppression and meta/missing-suppression-reason need to judge the suppressions of a run.
 pub struct SuppressionAudit<'a> {
-    /// meta/unused-suppression and its severity, when active.
-    pub unused: Option<(&'a CatalogRule, &'a str)>,
-    /// meta/missing-suppression-reason and its severity, when active.
-    pub reason: Option<(&'a CatalogRule, &'a str)>,
+    /// meta/unused-suppression when active.
+    pub unused: Option<&'a CatalogRule>,
+    /// meta/missing-suppression-reason when active.
+    pub reason: Option<&'a CatalogRule>,
     /// The rules a full run with this configuration executes.
     pub enabled: HashSet<&'a str>,
     /// The rules this run executed.
@@ -50,12 +50,11 @@ impl SuppressionAudit<'_> {
     ) -> Vec<Violation> {
         let mut found = Vec::new();
         for (suppression, used) in suppressions.iter().zip(usage) {
-            if let Some((rule, severity)) = self.reason
+            if let Some(rule) = self.reason
                 && suppression.reason.is_none()
             {
                 found.push(violation(
                     rule,
-                    severity,
                     path,
                     suppression,
                     "suppression without a reason".to_owned(),
@@ -64,20 +63,20 @@ impl SuppressionAudit<'_> {
                     None,
                 ));
             }
-            let Some((rule, severity)) = self.unused else {
+            let Some(rule) = self.unused else {
                 continue;
             };
             let name = &suppression.selector;
             if suppression.kind == Kind::File || name.is_empty() || name.contains(',') {
                 found.push(violation(
-                    rule, severity, path, suppression,
+                    rule, path, suppression,
                     "invalid inline suppression".to_owned(), Value::Null,
                     "Name one full rule and give a reason. Move file exceptions to a scoped YAML ignore entry.".to_owned(),
                     None,
                 ));
             } else if suppression.kind == Kind::Next && !suppression.alone {
                 found.push(violation(
-                    rule, severity, path, suppression,
+                    rule, path, suppression,
                     "invalid inline suppression".to_owned(), Value::Null,
                     format!("Put `ignore-next` on its own line before the statement, or write `ignore[{name}]` beside it."),
                     None,
@@ -86,7 +85,7 @@ impl SuppressionAudit<'_> {
                 && CONFIG_ONLY_RULES.contains(&code.as_str())
             {
                 found.push(violation(
-                    rule, severity, path, suppression,
+                    rule, path, suppression,
                     format!("{name} cannot be suppressed inline"), Value::Null,
                     format!("{name} takes exceptions only from a scoped `ignore` entry in smelt.yml, with the reason there. Remove this directive."),
                     None,
@@ -97,12 +96,11 @@ impl SuppressionAudit<'_> {
                     && (!self.enabled.contains(code.as_str())
                         || self.checked.contains(code.as_str()))
                 {
-                    found.push(unused(rule, severity, path, text, suppression, remaining));
+                    found.push(unused(rule, path, text, suppression, remaining));
                 }
             } else {
                 found.push(violation(
                     rule,
-                    severity,
                     path,
                     suppression,
                     format!("unknown suppression identifiers ({name})"),
@@ -156,7 +154,6 @@ impl SuppressionAudit<'_> {
 /// covers and the line of the finding, and offers no removal.
 fn unused(
     rule: &CatalogRule,
-    severity: &str,
     path: &str,
     text: &SourceText,
     suppression: &Suppression,
@@ -175,7 +172,6 @@ fn unused(
         let edit = directive_edit(text, suppression, None);
         return violation(
             rule,
-            severity,
             path,
             suppression,
             format!("unused suppression ({name})"),
@@ -205,7 +201,6 @@ fn unused(
     };
     violation(
         rule,
-        severity,
         path,
         suppression,
         format!("unused suppression ({name})"),
@@ -218,7 +213,6 @@ fn unused(
 #[allow(clippy::too_many_arguments)]
 fn violation(
     rule: &CatalogRule,
-    severity: &str,
     path: &str,
     suppression: &Suppression,
     message: String,
@@ -230,7 +224,6 @@ fn violation(
         code: rule.code.clone(),
         rule: rule.name.clone(),
         category: rule.category.clone(),
-        severity: severity.to_owned(),
         message,
         path: path.to_owned(),
         line: Some(suppression.line),

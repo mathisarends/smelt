@@ -9,7 +9,7 @@ import pytest
 from smelt.config import ConfigError, errors, parse_config
 from smelt.config.errors import UPGRADE_GUIDE_URL
 
-MINIMAL = {"version": 3, "project": {"root_packages": ["gateway"]}}
+MINIMAL = {"version": 5, "project": {"root_packages": ["gateway"]}}
 
 
 @pytest.mark.parametrize(
@@ -105,14 +105,14 @@ class TestPackageContracts:
                 {
                     "match": "gateway",
                     "ordering": {},
-                    "rules": {"layout/definition-order": "error"},
+                    "rules": {"layout/definition-order": "on"},
                 },
                 id="enforce-ordering",
             ),
             pytest.param(
                 {
                     "match": "gateway",
-                    "rules": {"idioms/bundled-instance-assignment": "error"},
+                    "rules": {"idioms/bundled-instance-assignment": "on"},
                 },
                 id="enforce-bundled-assignment",
             ),
@@ -263,7 +263,7 @@ class TestPackageContracts:
                 {
                     "match": "gateway",
                     "ordering": {"module": ["public", "private"]},
-                    "rules": {"layout/definition-order": "error"},
+                    "rules": {"layout/definition-order": "on"},
                 },
                 id="incomplete-module-order",
             ),
@@ -271,7 +271,7 @@ class TestPackageContracts:
                 {
                     "match": "gateway",
                     "ordering": {"class": ["init", "public", "private"]},
-                    "rules": {"layout/definition-order": "error"},
+                    "rules": {"layout/definition-order": "on"},
                 },
                 id="incomplete-class-order",
             ),
@@ -279,7 +279,7 @@ class TestPackageContracts:
                 {
                     "match": "gateway",
                     "ordering": {"fix": "unsafe"},
-                    "rules": {"layout/definition-order": "error"},
+                    "rules": {"layout/definition-order": "on"},
                 },
                 id="unsafe-ordering-fix",
             ),
@@ -310,9 +310,12 @@ def _layers(**layers: dict[str, object]) -> dict[str, object]:
 class TestLayerReferences:
     def test_unknown_dependency_suggests_prefix_match(self) -> None:
         raw = _layers(
-            infrastructure={"path": "infra"},
-            application={"path": "application", "may_depend_on": ["domain", "infra"]},
-            domain={"path": "domain"},
+            infrastructure={"root_path": "infra"},
+            application={
+                "root_path": "application",
+                "may_depend_on": ["domain", "infra"],
+            },
+            domain={"root_path": "domain"},
         )
 
         with pytest.raises(ConfigError) as caught:
@@ -324,15 +327,15 @@ class TestLayerReferences:
         )
 
     def test_duplicate_layer_paths(self) -> None:
-        raw = _layers(a={"path": "core"}, b={"path": "core"})
+        raw = _layers(a={"root_path": "core"}, b={"root_path": "core"})
 
         with pytest.raises(ConfigError, match='duplicate layer path "core"'):
             parse_config(raw)
 
-    def test_cyclic_dependencies_only_warn(self) -> None:
+    def test_cyclic_dependencies_are_diagnostics(self) -> None:
         raw = _layers(
-            a={"path": "a", "may_depend_on": ["b"]},
-            b={"path": "b", "may_depend_on": ["a"]},
+            a={"root_path": "a", "may_depend_on": ["b"]},
+            b={"root_path": "b", "may_depend_on": ["a"]},
         )
 
         _, warnings = parse_config(raw)
@@ -345,7 +348,7 @@ class TestLayerReferences:
         raw = {
             **MINIMAL,
             "architecture": {
-                "layers": {"application": {"path": "application"}},
+                "layers": {"application": {"root_path": "application"}},
                 "cross_feature": {"allow": ["application -> domain"]},
             },
         }
@@ -359,7 +362,7 @@ class TestLayerReferences:
         raw = {
             **MINIMAL,
             "architecture": {
-                "layers": {"application": {"path": "application"}},
+                "layers": {"application": {"root_path": "application"}},
                 "cross_feature": {
                     "allow": [{"from": "billing.application", "to": "voice.domian"}]
                 },
@@ -399,7 +402,10 @@ class TestCentralModules:
             "architecture": {
                 "features": {"root": "gateway.features"},
                 "layers": {
-                    "domain": {"path": "domain", "modules": ["gateway.features.voice"]}
+                    "domain": {
+                        "feature_path": "domain",
+                        "modules": ["gateway.features.voice"],
+                    }
                 },
             },
         }

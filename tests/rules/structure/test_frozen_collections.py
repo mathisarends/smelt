@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("modeling/mutable-field-in-frozen-dataclass",))
 
 
@@ -167,7 +167,7 @@ def test_is_opt_in_and_supports_intentional_reference_holder(tmp_path: Path) -> 
     assert violations(root, SELECT) == []
 
     (root / "smelt.yml").write_text(
-        CONFIG + "rules: {modeling/mutable-field-in-frozen-dataclass: warning}\n",
+        CONFIG + "rules: {modeling/mutable-field-in-frozen-dataclass: on}\n",
         encoding="utf-8",
     )
     assert violations(root) == []

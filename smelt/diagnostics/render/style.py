@@ -1,19 +1,11 @@
 import textwrap
 
-from smelt.diagnostics.violation import Severity
-
 BOLD = "\x1b[1m"
 GREEN = "\x1b[32m"
 RED = "\x1b[31m"
-YELLOW = "\x1b[33m"
 
 _WIDTH = 88
 _RESET = "\x1b[0m"
-SEVERITY_COLORS = {
-    Severity.ERROR: "\x1b[31m",
-    Severity.WARNING: "\x1b[33m",
-    Severity.HINT: "\x1b[36m",
-}
 
 
 class TextStyle:

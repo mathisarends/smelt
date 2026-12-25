@@ -3,14 +3,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 from smelt.diagnostics.render.condense import condense_coverage, condense_import_order
-from smelt.diagnostics.violation import Severity
-from tests.diagnostics.render.conftest import HINT_VIOLATION, ROLE_VIOLATION
+from tests.diagnostics.render.conftest import ROLE_VIOLATION, UNCLASSIFIED_VIOLATION
 
 UNCOVERED = replace(
-    HINT_VIOLATION,
+    UNCLASSIFIED_VIOLATION,
     code="architecture/uncovered-source",
     rule="architecture/uncovered-source",
-    severity=Severity.ERROR,
     message="no policy covers this file",
 )
 ORDERING = replace(
@@ -39,8 +37,8 @@ class TestCoverage:
 
     def test_unclassified_modules_collapse_into_their_common_directory(self) -> None:
         findings = [
-            replace(HINT_VIOLATION, path="gw/a/x.py"),
-            replace(HINT_VIOLATION, path="gw/b/y.py"),
+            replace(UNCLASSIFIED_VIOLATION, path="gw/a/x.py"),
+            replace(UNCLASSIFIED_VIOLATION, path="gw/b/y.py"),
         ]
 
         (grouped,) = condense_coverage(findings)

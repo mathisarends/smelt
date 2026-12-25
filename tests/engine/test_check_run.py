@@ -11,7 +11,6 @@ import pytest
 from smelt.analysis.errors import AnalysisError
 from smelt.config import ConfigError
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import (
     FIXTURES,
@@ -79,9 +78,9 @@ def _contracted(tmp_path: Path, conftest: str) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+                "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
                 "architecture:\n  packages:\n    feat: {match: app.feat, public: ['.']}\n"
-                f"rules: {{{FORBIDDEN}: error, {PRIVATE}: error}}\n"
+                f"rules: {{{FORBIDDEN}: on, {PRIVATE}: on}}\n"
             ),
             "app/__init__.py": "",
             "app/feat/__init__.py": "",
@@ -97,8 +96,8 @@ def _positional(tmp_path: Path, source: str) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject: {root_packages: [app]}\n"
-                f"rules: {{{POSITIONAL}: error}}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                f"rules: {{{POSITIONAL}: on}}\n"
             ),
             "app/__init__.py": "",
             "app/api.py": source,
@@ -112,7 +111,7 @@ _IGNORE_SERVICE = (
     "    paths: [app/application/service.py]\n    reason: legacy\n"
 )
 _UNUSED_AUDITED = LAYERED_CONFIG.replace(
-    "rules: {", "rules: {meta/unused-suppression: warning, ", 1
+    "rules: {", "rules: {meta/unused-suppression: on, ", 1
 )
 
 
@@ -133,12 +132,12 @@ def _layered(tmp_path: Path, service: str, config: str = LAYERED_CONFIG) -> Path
 
 _IMPORT_POLICY = (
     "style: {imports: absolute}\n"
-    f"rules: {{{FACADE_IMPORT}: error, {IMPORT_STYLE}: error}}\n"
+    f"rules: {{{FACADE_IMPORT}: on, {IMPORT_STYLE}: on}}\n"
 )
 _MISPLACED_POLICY = (
-    f"rules: {{{FACADE_IMPORT}: error}}\n"
+    f"rules: {{{FACADE_IMPORT}: on}}\n"
     "overrides:\n"
-    f"  api: {{match: pkg.sub, rules: {{{IMPORT_STYLE}: error}}}}\n"
+    f"  api: {{match: pkg.sub, rules: {{{IMPORT_STYLE}: on}}}}\n"
     "  other: {match: pkg.other, style: {imports: absolute}}\n"
 )
 _DEPENDENT_ENTRIES = {
@@ -155,7 +154,7 @@ def _dependent(
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {source_roots: [.], root_packages: [pkg]}\n"
+                "version: 5\nproject: {source_roots: [.], root_packages: [pkg]}\n"
                 f"{policy}ignore:\n  - rule: {ignored}\n    {scope}\n"
                 "    reason: Deliberate.\n"
             ),
@@ -193,28 +192,26 @@ class TestGatewayFixture:
 
 
 class TestRuleSelection:
-    def test_severity_override_and_off(self, tmp_path: Path) -> None:
+    def test_an_enabled_rule_blocks_the_check(self, tmp_path: Path) -> None:
         config = (
-            LAYERED_POLICY
-            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+            LAYERED_POLICY + "rules:\n  architecture/forbidden-layer-dependency: on\n"
         )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         outcome = check(root)
 
-        assert [(v.code, v.severity) for v in outcome.report.violations] == [
-            ("architecture/forbidden-layer-dependency", Severity.WARNING)
+        assert [v.code for v in outcome.report.violations] == [
+            "architecture/forbidden-layer-dependency"
         ]
-        assert outcome.report.failed is False
+        assert outcome.report.failed
 
-    def test_fail_on_warning(self, tmp_path: Path) -> None:
+    def test_an_explicit_off_prevents_a_policy_finding(self, tmp_path: Path) -> None:
         config = (
-            LAYERED_POLICY
-            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+            LAYERED_POLICY + "rules: {architecture/forbidden-layer-dependency: off}\n"
         )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
-        assert check(root, CheckOptions(fail_on=Severity.WARNING)).report.failed is True
+        assert not check(root).report.failed
 
     def test_legacy_module_map_points_to_the_migration(self, tmp_path: Path) -> None:
         config = LAYERED_CONFIG.replace(
@@ -253,16 +250,13 @@ class TestRuleSelection:
 
     def test_rule_configured_by_name(self, tmp_path: Path) -> None:
         config = (
-            LAYERED_POLICY
-            + "rules:\n  architecture/forbidden-layer-dependency: warning\n"
+            LAYERED_POLICY + "rules:\n  architecture/forbidden-layer-dependency: on\n"
         )
         root = _layered(tmp_path, "from app.infra import db\n", config)
 
         found = violations(root)
 
-        assert [(v.code, v.severity) for v in found] == [
-            ("architecture/forbidden-layer-dependency", Severity.WARNING)
-        ]
+        assert [v.code for v in found] == ["architecture/forbidden-layer-dependency"]
 
     def test_unknown_rule_name_suggests_a_match(self, tmp_path: Path) -> None:
         config = (
@@ -278,7 +272,7 @@ class TestRuleSelection:
     def test_rule_configured_by_code_and_name(self, tmp_path: Path) -> None:
         config = (
             LAYERED_POLICY
-            + "rules:\n  architecture/forbidden-layer-dependency: off\n  architecture/forbidden-layer-dependency: error\n"
+            + "rules:\n  architecture/forbidden-layer-dependency: off\n  architecture/forbidden-layer-dependency: on\n"
         )
         root = _layered(tmp_path, "", config)
 
@@ -447,8 +441,8 @@ class TestIgnoreEntries:
             {
                 "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
                 "smelt.yml": (
-                    "version: 3\nproject: {workspace: uv, source_roots: [src]}\n"
-                    "rules: {complexity/excess-positional-parameters: error}\n"
+                    "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
+                    "rules: {complexity/excess-positional-parameters: on}\n"
                 ),
                 "packages/core/smelt.yml": (
                     "ignore:\n  - rule: complexity/excess-positional-parameters\n"
@@ -478,8 +472,8 @@ def _workspace(tmp_path: Path, *, project: str, rule: str, scope: str) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                f"version: 4\nproject: {{workspace: uv, {project}}}\n"
-                f"rules: {{{POSITIONAL}: error, {DUPLICATE_ENUM}: error, {FILE_NAME}: error}}\n"
+                f"version: 5\nproject: {{workspace: uv, {project}}}\n"
+                f"rules: {{{POSITIONAL}: on, {DUPLICATE_ENUM}: on, {FILE_NAME}: on}}\n"
                 "style: {file_naming: {yaml_extension: yml}}\n"
                 f"ignore:\n  - {{rule: {rule}, {scope}, reason: Probe.}}\n"
             ),
@@ -591,8 +585,8 @@ def _patterns(tmp_path: Path, scope: str, **files: str) -> Path:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
-                f"rules: {{{POSITIONAL}: error}}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                f"rules: {{{POSITIONAL}: on}}\n"
                 f"ignore:\n  - {{rule: {POSITIONAL}, {scope}, reason: Signature.}}\n"
             ),
             "app/__init__.py": "",
@@ -678,7 +672,7 @@ class TestUnusedPatternsOfAnIgnoreEntry:
     def test_an_inherited_entry_is_judged_in_its_own_file(self, tmp_path: Path) -> None:
         root = _patterns(tmp_path, "paths: [app/api.py, app/gone.py]")
         (root / "smelt.yml").rename(root / "base.yml")
-        write_project(root, {"smelt.yml": "version: 4\nextends: base.yml\n"})
+        write_project(root, {"smelt.yml": "version: 5\nextends: base.yml\n"})
 
         [found] = violations(root)
 
@@ -693,8 +687,8 @@ class TestUnusedPatternsOfAnIgnoreEntry:
             {
                 "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n',
                 "smelt.yml": (
-                    "version: 4\nproject: {workspace: uv, source_roots: [src]}\n"
-                    f"rules: {{{POSITIONAL}: error}}\n"
+                    "version: 5\nproject: {workspace: uv, source_roots: [src]}\n"
+                    f"rules: {{{POSITIONAL}: on}}\n"
                 ),
                 "packages/core/smelt.yml": (
                     f"ignore:\n  - rule: {POSITIONAL}\n"
@@ -766,8 +760,8 @@ class TestSuppressions:
             tmp_path,
             {
                 "smelt.yml": (
-                    "version: 3\nproject: {root_packages: [app]}\n"
-                    "rules: {tests/private-access: error, meta/unused-suppression: error}\n"
+                    "version: 5\nproject: {root_packages: [app]}\n"
+                    "rules: {tests/private-access: on, meta/unused-suppression: on}\n"
                 ),
                 "app/__init__.py": "",
                 "app/service.py": "def _state(): return None\n",
@@ -787,7 +781,7 @@ class TestSuppressions:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n",
                 "app/__init__.py": "",
                 "app/api.py": source,
             },
@@ -815,7 +809,7 @@ class TestSuppressions:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning, idioms/bundled-instance-assignment: warning}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on, idioms/bundled-instance-assignment: on}\n",
                 "app/__init__.py": "",
                 "app/worker.py": "class Worker:\n    def helper(\n        self,\n    ):  # smelt: ignore[visibility/prefer-private-symbol] -- deliberate API\n        self.first = self.second = 0\n    def run(self):\n        self.helper()\nWorker().run()\n",
             },
@@ -947,7 +941,7 @@ class TestSuppressions:
         root = _layered(
             tmp_path,
             "import os  # smelt: ignore[architecture/import-cycle] -- x\n",
-            LAYERED_POLICY + "rules:\n  architecture/import-cycle: error\n",
+            LAYERED_POLICY + "rules:\n  architecture/import-cycle: on\n",
         )
 
         assert (

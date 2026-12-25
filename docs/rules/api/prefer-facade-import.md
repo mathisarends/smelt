@@ -4,7 +4,6 @@ Prefer an existing package re-export over an implementation import.
 
 - **Category:** api
 - **Activation:** policy — Enabled when style or a package override lists third_party_reexports. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Import names through the package that re-exports them, not their implementation module
 

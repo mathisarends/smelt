@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 from smelt.config.models import TEST_PARAMETERS
+from smelt.config.policy_format import export_policy
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -65,7 +66,7 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
     return EffectivePolicy(
-        ordered,
+        export_policy(ordered),
         sources,
         settings.loaded.dropped_entries(),
         settings.loaded.extended_lists(),
@@ -113,11 +114,11 @@ def _effective_rules(
             sources[rule.name] = origin
         elif entry is None or rule.code in settings.dormant:
             continue
-        severity = settings.global_value(rule) or "off"
+        state = settings.global_value(rule) or "off"
         rules[rule.name] = (
-            {"severity": severity} | entry | {"severity": severity}
+            {"state": state} | entry | {"state": state}
             if isinstance(entry, dict)
-            else severity
+            else state
         )
     return rules, sources
 

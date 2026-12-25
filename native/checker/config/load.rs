@@ -14,14 +14,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 const CONFIG_FILENAMES: [&str; 2] = ["smelt.yml", "smelt.yaml"];
-const OUTDATED_VERSION: &str = "versions 1 and 2 are no longer read; run `smelt config migrate --write` to convert this file to version 3";
+const OUTDATED_VERSION: &str = "versions 1 through 4 are no longer read; run `smelt config migrate --write` to convert this file to version 5";
 
 /// A validated configuration and where its values came from.
 pub struct LoadedConfig {
     pub plans: Vec<crate::checker::project_rules::Plan>,
     pub config: Value,
     pub path: PathBuf,
-    pub warnings: Vec<Issue>,
+    pub diagnostics: Vec<Issue>,
     pub inputs: Vec<PathBuf>,
     pub origins: BTreeMap<String, String>,
     pub member: Option<String>,
@@ -143,7 +143,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         misplaced = misplaced_configs(&root, &composed.files);
     }
     let parsed = parse_config(composed.raw_value(), Some(&name), &root);
-    let (mut config, warnings) = match parsed {
+    let (mut config, diagnostics) = match parsed {
         Ok(parsed) => parsed,
         Err(error) if composed.composite() => return Err(with_origins(error, &composed)),
         Err(error) => return Err(error),
@@ -153,7 +153,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         config["__rule_layers__"] = Value::Array(layers);
     }
     let mut shown: Vec<Issue> = if composed.composite() {
-        warnings
+        diagnostics
             .into_iter()
             .map(|issue| Issue {
                 source: composed.source_for(&issue.path),
@@ -161,7 +161,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
             })
             .collect()
     } else {
-        warnings
+        diagnostics
     };
     shown.extend(misplaced);
     let plans = super::extensions::load(&root, &mut config, &mut composed.files)
@@ -170,7 +170,7 @@ fn load_selected(path: &Path, member: Option<String>) -> Result<LoadedConfig, Co
         plans,
         config,
         path: path.to_path_buf(),
-        warnings: shown,
+        diagnostics: shown,
         inputs: composed.files,
         origins: composed.origins,
         member,
@@ -260,8 +260,8 @@ fn outdated_versions(raw: &Yaml) -> Vec<Issue> {
     let is_outdated = |file: &Yaml| {
         matches!(
             file.get("version"),
-            Some(Yaml::Int(1 | 2) | Yaml::Bool(true))
-        ) || matches!(file.get("version"), Some(Yaml::Float(value)) if *value == 1.0 || *value == 2.0)
+            Some(Yaml::Int(1..=4) | Yaml::Bool(true))
+        ) || matches!(file.get("version"), Some(Yaml::Float(value)) if [1.0, 2.0, 3.0, 4.0].contains(value))
     };
     let mut issues = Vec::new();
     if is_outdated(raw) {
@@ -301,7 +301,7 @@ fn parse_config(
     if raw.get("version").is_none() {
         return Err(fail(vec![Issue::new(
             "version",
-            "`version: 4` or `version: 3` is required",
+            "`version: 5` is required",
         )]));
     }
     let outdated = outdated_versions(&raw);
@@ -338,11 +338,11 @@ fn parse_config(
         expand_workspace(&mut config, root).map_err(fail)?;
     }
     with_root_packages(&mut config, root).map_err(fail)?;
-    let (errors, warnings) = validate_semantics(&config);
+    let (errors, diagnostics) = validate_semantics(&config);
     if !errors.is_empty() {
         return Err(fail(errors));
     }
-    Ok((config, warnings))
+    Ok((config, diagnostics))
 }
 
 fn with_root_packages(config: &mut Value, root: &Path) -> Result<(), Vec<Issue>> {
@@ -378,11 +378,11 @@ pub fn strict_coverage(config: &Value) -> bool {
         .into_iter()
         .rev()
         .find_map(|layer| layer.get(UNCOVERED_SOURCE));
-    let severity = match setting {
-        Some(Value::Object(entry)) => entry.get("severity"),
+    let state = match setting {
+        Some(Value::Object(entry)) => entry.get("state"),
         other => other,
     };
-    severity.is_some_and(|value| !value.is_null() && value != "off")
+    state.is_some_and(|value| !value.is_null() && value != "off")
 }
 
 pub fn rule_layers(config: &Value) -> Vec<&Value> {
@@ -519,7 +519,7 @@ pub fn describe(loaded: &LoadedConfig) -> Value {
         "workspace_packages": config.get("__workspace_packages__").cloned().unwrap_or(json!({})),
         "rule_layers": rule_layers(config),
         "strict_coverage": strict_coverage(config),
-        "warnings": loaded.warnings.iter().map(issue_json).collect::<Vec<_>>(),
+        "diagnostics": loaded.diagnostics.iter().map(issue_json).collect::<Vec<_>>(),
         "path": paths::posix(&loaded.path),
         "inputs": loaded.inputs.iter().map(|path| paths::posix(path)).collect::<Vec<_>>(),
         "origins": loaded.origins,

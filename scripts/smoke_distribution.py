@@ -66,21 +66,21 @@ def smoke(directory: Path) -> None:
             caller = package / "caller.py"
             caller.write_text("from .browser import Browser\nBrowser().emit()\n")
             (project / "smelt.yml").write_text(
-                "version: 3\nproject: {root_packages: [app]}\n"
-                "architecture:\n  layers:\n    domain: {path: domain}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "architecture:\n  layers:\n    domain: {root_path: domain}\n"
                 "  import_graph: {transitive: true}\n"
                 "overrides:\n"
                 "    api:\n"
                 "      match: app\n"
                 "      rules:\n"
-                "        visibility/prefer-private-symbol: warning\n"
-                "        complexity/unused-definition: warning\n"
+                "        visibility/prefer-private-symbol: on\n"
+                "        complexity/unused-definition: on\n"
             )
             command = [str(binary), "check", "--format", "json"]
             if json.loads(run(command, project))["violations"]:
                 raise AssertionError("installed checker reported the valid caller")
             caller.write_text("")
-            edited = json.loads(run(command, project))
+            edited = json.loads(run(command, project, expected_exit=1))
             if [finding["rule"] for finding in edited["violations"]] != [
                 "complexity/unused-definition"
             ]:
@@ -96,7 +96,7 @@ def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) 
         '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
     )
     (project / "smelt.yml").write_text(
-        "version: 4\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
+        "version: 5\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
         encoding="utf-8",
     )
     for action in ("sync", "check", "show"):
@@ -157,6 +157,7 @@ def run(
     root: Path,
     *,
     timeout_seconds: int = _COMMAND_TIMEOUT_SECONDS,
+    expected_exit: int = 0,
 ) -> str:
     completed = subprocess.run(
         command,
@@ -167,8 +168,10 @@ def run(
         check=False,
         timeout=timeout_seconds,
     )
-    if completed.returncode:
-        raise RuntimeError(f"{command[0]} failed:\n{completed.stderr}")
+    if completed.returncode != expected_exit:
+        raise RuntimeError(
+            f"{command[0]} exited with {completed.returncode}:\n{completed.stderr}\n{completed.stdout}"
+        )
     return completed.stdout
 
 

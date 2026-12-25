@@ -4,7 +4,6 @@ model_copy(update={...}) names the changed fields as strings in a dictionary.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Copy Pydantic models with copy.replace(model, field=value) except when the copy must preserve Self or a type variable
 
@@ -30,7 +29,7 @@ def rename(order: Order, title: str) -> Order:
 
 ## How to fix
 
-Call copy.replace with the model and the changed fields as keywords. This needs Pydantic 2.10 or newer. copy.replace calls model_copy, so the new values are still not validated at run time; build a new model when they come from outside. check --fix --unsafe-fixes rewrites the call and adds the import. The rewrite is unsafe because another class with a model_copy method may not support copy.replace. Enable rules: {pydantic/prefer-copy-replace: hint}, or select pydantic/prefer-copy-replace.
+Call copy.replace with the model and the changed fields as keywords. This needs Pydantic 2.10 or newer. copy.replace calls model_copy, so the new values are still not validated at run time; build a new model when they come from outside. check --fix --unsafe-fixes rewrites the call and adds the import. The rewrite is unsafe because another class with a model_copy method may not support copy.replace. Enable rules: {pydantic/prefer-copy-replace: on}, or select pydantic/prefer-copy-replace.
 
 ## Config
 

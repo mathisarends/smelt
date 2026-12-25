@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -10,7 +10,6 @@ class IndependentTestCaseLoop(Rule):
     name = "tests/independent-case-loop"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A small literal loop repeats a candidate independent arrange/action/assert case.",

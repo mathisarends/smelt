@@ -4,7 +4,6 @@ A noqa, type: ignore or other tool suppression without a reason.
 
 - **Category:** meta
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give every noqa, type: ignore and pylint: disable comment a -- reason
 
@@ -26,7 +25,7 @@ result = client.fetch()  # type: ignore[no-any-return] -- the SDK stub returns A
 
 ## How to fix
 
-Fix the reported problem so the directive can go. When the suppression must stay, append ` -- <reason>` to the comment or put the reason on the comment line above. No source is rewritten. Enable rules: {meta/missing-tool-suppression-reason: warning}, or select meta/missing-tool-suppression-reason.
+Fix the reported problem so the directive can go. When the suppression must stay, append ` -- <reason>` to the comment or put the reason on the comment line above. No source is rewritten. Enable rules: {meta/missing-tool-suppression-reason: on}, or select meta/missing-tool-suppression-reason.
 
 ## Config
 

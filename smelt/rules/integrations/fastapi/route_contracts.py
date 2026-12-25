@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class MissingRouteContract(Rule):
     name = "fastapi/missing-route-contract"
     code = name
     category = Category.FASTAPI
-    default_severity = Severity.ERROR
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A plain FastAPI route does not declare its operation_id, status_code or response_model.",
@@ -22,7 +21,7 @@ class MissingRouteContract(Rule):
         ),
         bad='from fastapi import APIRouter\n\nrouter = APIRouter(prefix="/tasks")\n\n@router.post("")\nasync def create_task(request: CreateTaskRequest) -> TaskResponse:\n    ...',
         good='from fastapi import APIRouter, status\n\nrouter = APIRouter(prefix="/tasks")\n\n@router.post(\n    "",\n    operation_id="create_task",\n    status_code=status.HTTP_201_CREATED,\n    response_model=TaskResponse,\n)\nasync def create_task(request: CreateTaskRequest) -> TaskResponse:\n    ...\n\n@router.delete(\n    "/{task_id}",\n    operation_id="delete_task",\n    status_code=status.HTTP_204_NO_CONTENT,\n    response_model=None,\n)\nasync def delete_task(task_id: TaskId) -> None:\n    ...',
-        fix="Add the missing arguments to the decorator. To keep the API as it is, declare the status the route returns today, the model from the return annotation, and response_model=None where the route returns a Response or no body. A new operation_id renames the method in generated clients, so regenerate them, or declare the generated ID if it has to stay. No source is rewritten. Enable rules: {fastapi/missing-route-contract: error}.",
+        fix="Add the missing arguments to the decorator. To keep the API as it is, declare the status the route returns today, the model from the return annotation, and response_model=None where the route returns a Response or no body. A new operation_id renames the method in generated clients, so regenerate them, or declare the generated ID if it has to stay. No source is rewritten. Enable rules: {fastapi/missing-route-contract: on}.",
         canonical="Declare operation_id, status_code and response_model on published plain FastAPI routes (FastAPI Canon is exempt)",
         config=("rules", "overrides"),
         smell="Generated clients depend on an operation ID, status or schema that no one wrote down.",

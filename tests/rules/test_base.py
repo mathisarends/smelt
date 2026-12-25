@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleSet
 
 
@@ -16,7 +16,6 @@ class _DeepReexport(Rule):
     name = "api/deep-reexport"
     code = name
     category = Category.API
-    default_severity = Severity.HINT
 
 
 @pytest.fixture
@@ -28,11 +27,7 @@ class TestRule:
     def test_a_finding_carries_the_metadata_of_its_rule(self) -> None:
         finding = _DeepReexport().violation("reaches too deep", path="app/api.py")
 
-        assert (finding.code, finding.severity, finding.category) == (
-            "api/deep-reexport",
-            Severity.HINT,
-            Category.API,
-        )
+        assert (finding.code, finding.category) == ("api/deep-reexport", Category.API)
         assert finding.docs_url is not None
         assert finding.docs_url.endswith("docs/rules/api/deep-reexport.md")
 

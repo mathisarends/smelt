@@ -48,17 +48,17 @@ class MigratedFile:
 
 def preview(files: Mapping[Path, MigratedFile]) -> SourceStore:
     contents = {path: file.content for path, file in files.items()}
-    return _Preview(contents)
+    return MigrationPreview(contents)
 
 
 def shown_path(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix() if path.is_relative_to(root) else path.name
 
 
-class _Preview(SourceStore):
+class MigrationPreview(SourceStore):
     def __init__(self, contents: Mapping[Path, bytes]) -> None:
-        self._contents = contents
+        self.contents = contents
 
     def read_bytes(self, path: Path) -> bytes:
-        content = self._contents.get(path)
+        content = self.contents.get(path)
         return content if content is not None else super().read_bytes(path)

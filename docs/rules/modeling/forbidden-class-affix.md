@@ -4,7 +4,6 @@ A class definition uses a prefix or suffix forbidden by the naming policy.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets forbidden_class_affixes. Enable by rule setting or --select to check the built-in default.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name classes after their responsibility without a forbidden prefix or suffix
 
@@ -40,7 +39,7 @@ class SqlRepository(Repository):
 
 ## How to fix
 
-Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: error}, globally or in a style override, or --select modeling/forbidden-class-affix.
+Choose a name describing the class's responsibility or contract, then update references and deliberate exports. Preserve inheritance where it serves the design. A more specific package rule can disable the convention for compatibility, or a reasoned suppression can preserve a published name. No symbols are renamed automatically. Enable with rules: {modeling/forbidden-class-affix: on}, globally or in a style override, or --select modeling/forbidden-class-affix.
 
 ## Config
 

@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 3
+version: 5
 project: {root_packages: [app]}
 overrides:
   errors:
@@ -198,7 +198,7 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
     root = _project(
         tmp_path,
         "def fail():\n    raise ValueError\n",
-        config="version: 3\nproject: {root_packages: [app]}\n",
+        config="version: 5\nproject: {root_packages: [app]}\n",
     )
 
     assert [

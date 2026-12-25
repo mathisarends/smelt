@@ -116,7 +116,7 @@ pub fn finish(
     usage: Vec<Usage>,
     coverage: &mut Value,
     full: bool,
-    rule: Option<(&CatalogRule, &str)>,
+    rule: Option<&CatalogRule>,
 ) -> Vec<Violation> {
     let incomplete = if !full {
         Some("partial check")
@@ -139,8 +139,8 @@ pub fn finish(
         let status = if reason.is_some() {
             "unassessed"
         } else if item.edges.is_empty() {
-            if let Some((rule, severity)) = rule {
-                found.push(item.unused(rule, severity));
+            if let Some(rule) = rule {
+                found.push(item.unused(rule));
             }
             "unused"
         } else if item.edges.values().all(|edge| !edge.overlaps.is_empty()) {
@@ -177,14 +177,13 @@ pub fn finish(
 }
 
 impl Usage {
-    fn unused(&self, rule: &CatalogRule, severity: &str) -> Violation {
+    fn unused(&self, rule: &CatalogRule) -> Violation {
         let hint = "Review this allowance with its owner. Keep documented future access. \
                     Static imports cannot establish every runtime use.";
         Violation {
             code: rule.code.clone(),
             rule: rule.name.clone(),
             category: rule.category.clone(),
-            severity: severity.to_owned(),
             message: format!(
                 "{} ({}) has no observed cross-feature imports",
                 self.key, self.label

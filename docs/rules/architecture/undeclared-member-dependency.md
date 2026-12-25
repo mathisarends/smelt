@@ -4,7 +4,6 @@ A workspace member imports another member without declaring a direct project dep
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when project.workspace is uv; static member metadata declares dependencies.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Declare a workspace member as a project dependency before importing it
 

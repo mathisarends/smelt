@@ -19,7 +19,7 @@ def test_member_structure_becomes_a_contract_for_each_member_package(
         tmp_path,
         {
             "services/api/src/admin/__init__.py": "",
-            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {severity: warning, max: 2}}\narchitecture:\n  packages:\n    http: {match: api.http, public: ['.']}\n",
+            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {state: on, max: 2}}\narchitecture:\n  packages:\n    http: {match: api.http, public: ['.']}\n",
             "packages/core/smelt.yml": "style: {future_annotations: forbid}\n",
         },
     )
@@ -73,7 +73,7 @@ def test_member_style_reasons_survive_compilation(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": ROOT
-            + "rules: {complexity/excess-positional-parameters: {severity: warning, max: 3}}\n"
+            + "rules: {complexity/excess-positional-parameters: {state: on, max: 3}}\n"
             + "style: {dataclass_options: [slots]}\n",
             "packages/core/smelt.yml": """
                 rules:

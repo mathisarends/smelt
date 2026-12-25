@@ -23,7 +23,7 @@ class _NamedModule(NamedTuple):
 
 class SemanticIssues(NamedTuple):
     errors: list[ConfigIssue]
-    warnings: list[ConfigIssue]
+    diagnostics: list[ConfigIssue]
 
 
 def partial_layer_issues(raw: Mapping[str, object]) -> list[ConfigIssue]:
@@ -44,7 +44,7 @@ def partial_layer_issues(raw: Mapping[str, object]) -> list[ConfigIssue]:
         try:
             layers = SmeltConfig.model_validate(
                 {
-                    "version": 3,
+                    "version": 5,
                     "project": {},
                     "architecture": {"layers": architecture["layers"]},
                 }
@@ -56,7 +56,7 @@ def partial_layer_issues(raw: Mapping[str, object]) -> list[ConfigIssue]:
             try:
                 partial = SmeltConfig.model_validate(
                     {
-                        "version": 3,
+                        "version": 5,
                         "project": {},
                         "architecture": {
                             "layers": architecture["layers"],
@@ -88,7 +88,7 @@ def validate_semantics(config: SmeltConfig) -> SemanticIssues:
     )
     validator.run()
     validator.contracts()
-    errors, warnings = validator.errors, validator.warnings
+    errors, diagnostics = validator.errors, validator.diagnostics
     root_without_packages = bool(scopes) and not scopes[0].packages
     if root_without_packages and config.architecture.has_layout and not errors:
         errors.append(
@@ -122,8 +122,8 @@ def validate_semantics(config: SmeltConfig) -> SemanticIssues:
         )
         member.run()
         errors.extend(member.errors)
-        warnings.extend(member.warnings)
-    return SemanticIssues(errors, warnings)
+        diagnostics.extend(member.diagnostics)
+    return SemanticIssues(errors, diagnostics)
 
 
 class _Validator:
@@ -142,7 +142,7 @@ class _Validator:
         self.location = location
         self._member_owners = member_owners
         self.errors: list[ConfigIssue] = []
-        self.warnings: list[ConfigIssue] = []
+        self.diagnostics: list[ConfigIssue] = []
 
     def run(self) -> None:
         self.check_layers()
@@ -191,7 +191,7 @@ class _Validator:
             seen_paths.setdefault(layer.path, name)
         cycle = _find_layer_cycle(self.architecture.layers)
         if cycle:
-            self.warnings.append(
+            self.diagnostics.append(
                 ConfigIssue(
                     f"{self.location}.layers",
                     "cyclic may_depend_on: " + " -> ".join(cycle),
@@ -250,7 +250,7 @@ class _Validator:
                         f'"{binding.prefix}" also maps to layer "{binding.layer}" at {self.location}.{binding.key}',
                     )
                 else:
-                    self.warnings.append(
+                    self.diagnostics.append(
                         ConfigIssue(
                             path,
                             f'"{binding.prefix}" is also declared at {self.location}.{binding.key}',
@@ -267,7 +267,7 @@ class _Validator:
                 None,
             )
             if parent is not None and parent.layer == binding.layer:
-                self.warnings.append(
+                self.diagnostics.append(
                     ConfigIssue(
                         f"{self.location}.{binding.key}",
                         f'redundant layer assignment: "{binding.prefix}" inherits "{parent.layer}" from "{parent.prefix}" ({self.location}.{parent.key})',

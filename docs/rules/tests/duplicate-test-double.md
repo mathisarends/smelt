@@ -4,7 +4,6 @@ Several test modules in one member define doubles of the same project port.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Share compatible doubles of the same port across test modules
 

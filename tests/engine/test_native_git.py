@@ -227,9 +227,9 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     (tmp_path / "smelt.yml").write_text(
-        "version: 3\nproject: {root_packages: [app]}\n"
+        "version: 5\nproject: {root_packages: [app]}\n"
         "overrides:\n  api:\n    match: app\n"
-        "    rules: {visibility/prefer-private-symbol: warning}\n"
+        "    rules: {visibility/prefer-private-symbol: on}\n"
     )
     (tmp_path / "app").mkdir()
     (tmp_path / "app/__init__.py").write_text("")
@@ -243,7 +243,7 @@ def test_complete_staged_check_needs_no_git_process_with_native_service(
     (tmp_path / "app/caller.py").write_text("# removed last caller\n")
     git(tmp_path, "add", "app/caller.py")
     monkeypatch.chdir(tmp_path)
-    args = ["check", "--staged", "--format", "json", "--fail-on", "warning"]
+    args = ["check", "--staged", "--format", "json"]
     real_run = subprocess.run
 
     def no_git(command: list[str], *args: object, **kwargs: object) -> object:

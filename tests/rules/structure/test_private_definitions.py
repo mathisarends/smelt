@@ -5,14 +5,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.config import ConfigError
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/excess-private-definitions",))
 
 
@@ -33,7 +32,6 @@ def test_authentication_state_support_definitions_are_reported_once(
         2,
         1,
     )
-    assert finding.severity == Severity.HINT
     assert finding.expected is not None
     assert finding.expected["max_private_definitions"] == 12
     assert finding.expected["count"] == 19
@@ -77,7 +75,7 @@ def test_allows_exactly_the_limit_and_reports_the_next_definition(
     root = _project(
         tmp_path,
         source,
-        settings=f"rules: {{complexity/excess-private-definitions: {{severity: hint, max: {limit}}}}}\n",
+        settings=f"rules: {{complexity/excess-private-definitions: {{state: on, max: {limit}}}}}\n",
     )
     assert violations(root, SELECT) == []
     write_project(root, {"app/state.py": source + "class _Added: pass\n"})
@@ -108,7 +106,7 @@ _DECLARED: int
         _project(
             tmp_path,
             source,
-            settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+            settings="rules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
         ),
         SELECT,
     )
@@ -162,7 +160,7 @@ except ImportError:
             _project(
                 tmp_path,
                 source,
-                settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+                settings="rules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
             ),
             SELECT,
         )
@@ -177,7 +175,7 @@ def test_constants_alone_never_exceed_the_definition_limit(tmp_path: Path) -> No
             _project(
                 tmp_path,
                 source,
-                settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+                settings="rules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
             ),
             SELECT,
         )
@@ -191,7 +189,7 @@ def test_checks_initializers_and_excludes_tests_and_excluded_sources(
     root = _project(
         tmp_path,
         "",
-        settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
     )
     write_project(
         root,
@@ -199,7 +197,7 @@ def test_checks_initializers_and_excludes_tests_and_excluded_sources(
             "app/__init__.py": "class _Model: pass\n",
             "tests/test_state.py": "class _TestModel: pass\n",
             "app/excluded.py": "class _Excluded: pass\n",
-            "smelt.yml": "version: 3\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages: [app]\n  exclude:\n    - path: app/excluded.py\n      reason: outside this check\nrules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
         },
     )
     [finding] = violations(root, SELECT)
@@ -212,7 +210,7 @@ def test_global_and_closest_package_limits_including_zero(tmp_path: Path) -> Non
         tmp_path,
         source,
         settings="""\
-rules: {complexity/excess-private-definitions: {severity: warning, max: 1}}
+rules: {complexity/excess-private-definitions: {state: on, max: 1}}
 overrides:
   outer: {match: app, rules: {complexity/excess-private-definitions: {max: 0}}}
   inherited: {match: app.legacy, style: {module_docstrings: allow}}
@@ -229,9 +227,9 @@ overrides:
         },
     )
     found = violations(root)
-    assert {(v.path, v.severity) for v in found} == {
-        ("app/state.py", Severity.WARNING),
-        ("app/legacy/state.py", Severity.WARNING),
+    assert {v.path for v in found} == {
+        "app/state.py",
+        "app/legacy/state.py",
     }
     assert all(
         v.expected is not None and v.expected["max_private_definitions"] == 0
@@ -241,7 +239,7 @@ overrides:
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {complexity/excess-private-definitions: {severity: hint, max: 1}}\n"
+            + "rules: {complexity/excess-private-definitions: {state: on, max: 1}}\n"
         },
     )
     assert violations(root) == []
@@ -254,7 +252,7 @@ def test_requires_opt_in_and_supports_off_overrides_and_suppression(
     root = _project(
         tmp_path,
         source,
-        settings="rules: {complexity/excess-private-definitions: {severity: hint, max: 0}}\n",
+        settings="rules: {complexity/excess-private-definitions: {state: on, max: 0}}\n",
     )
     assert [v.code for v in violations(root)] == [
         "complexity/excess-private-definitions"
@@ -264,7 +262,7 @@ def test_requires_opt_in_and_supports_off_overrides_and_suppression(
         {
             "smelt.yml": CONFIG
             + """\
-rules: {complexity/excess-private-definitions: {severity: warning, max: 0}}
+rules: {complexity/excess-private-definitions: {state: on, max: 0}}
 overrides:
   quiet: {match: app.quiet, rules: {complexity/excess-private-definitions: off}}
 """,
@@ -279,7 +277,7 @@ overrides:
 @pytest.mark.parametrize(
     "setting",
     [
-        "rules: {complexity/excess-private-definitions: {severity: hint, max: -1}}",
+        "rules: {complexity/excess-private-definitions: {state: on, max: -1}}",
         "overrides: {bad: {match: app, rules: {complexity/excess-private-definitions: {max: -1}}}}",
     ],
 )

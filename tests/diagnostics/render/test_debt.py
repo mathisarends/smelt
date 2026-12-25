@@ -1,12 +1,10 @@
 from smelt.diagnostics.debt import DebtEntry
 from smelt.diagnostics.render.debt import render_debt_changes, render_rule_counts
-from smelt.diagnostics.violation import Severity, Violation
+from smelt.diagnostics.violation import Violation
 
 
 def _finding(rule: str, path: str | None) -> Violation:
-    return Violation(
-        code=rule, rule=rule, severity=Severity.ERROR, message="", path=path
-    )
+    return Violation(code=rule, rule=rule, message="", path=path)
 
 
 def _entry(rule: str, path: str | None) -> DebtEntry:

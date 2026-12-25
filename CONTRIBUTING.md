@@ -19,7 +19,7 @@ uv run prek install
 | What | Where |
 | --- | --- |
 | What a rule detects | `native/checker/rules/`, shared source facts in `native/checker/analysis/` |
-| A rule's name, severity and documentation | `smelt/rules/<category>/`, registered in `smelt/rules/registry.py` |
+| A rule's name, activation and documentation | `smelt/rules/<category>/`, registered in `smelt/rules/registry.py` |
 | Configuration | `smelt/config/` and `native/checker/config/` |
 | Rule selection, debt, reports and CLI | `smelt/engine/`, `smelt/diagnostics/`, `smelt/cli/` |
 | `smelt check` and `smelt context` without Python | `native/command/` |
@@ -82,7 +82,7 @@ Published names stay taken. Record a renamed or removed rule in
 ```bash
 uv run pytest -n auto
 uv run prek run --all-files
-uv run smelt check --strict-coverage --fail-on warning
+uv run smelt check --strict-coverage
 ```
 
 While you work, `uv run smelt check --changed --base origin/main` checks only the

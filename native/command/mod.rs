@@ -27,8 +27,8 @@ use crate::checker::{
 };
 use args::{Args, Format};
 pub use context::{context, serve_context};
-use finding::{Finding, Severity};
-use policy::{Catalog, Policy, Resolved, Rule};
+use finding::Finding;
+use policy::{Catalog, Policy, Resolved};
 use report::{Diagnostic, Report};
 use serde_json::{Map, Value, json};
 use staged::Staged;
@@ -273,7 +273,7 @@ struct DebtInputs<'a> {
     catalog: &'a Catalog,
     resolved: &'a [Resolved],
     sources: &'a HashMap<String, String>,
-    active: &'a HashMap<&'a str, Severity>,
+    active: &'a HashSet<&'a str>,
     args: &'a Args,
     /// Whether the check covers only part of the project.
     partial: bool,
@@ -322,15 +322,14 @@ fn match_debt(
         for entry in entries {
             // Inactive rules have not been checked; their debt is not resolved.
             if debt_scope_for_path(&scopes, entry.path.as_deref()) != Some(scope)
-                || !active.contains_key(entry.code.as_str())
+                || !active.contains(entry.code.as_str())
             {
                 continue;
             }
             let rule = catalog.by_code(&entry.code)?;
             if policy
-                .severity_for_path(rule, resolved, sources, entry.path.as_deref(), selected)
+                .enabled_for_path(rule, resolved, sources, entry.path.as_deref(), selected)
                 .ok()?
-                .is_some()
             {
                 kept.push(entry);
             }
@@ -340,12 +339,11 @@ fn match_debt(
         findings = matched.new;
         in_debt += matched.known;
         // A scoped or `--changed` check cannot tell what the rest resolved.
-        if let Some(severity) = active.get(RESOLVED_DEBT).filter(|_| !partial) {
+        if active.contains(RESOLVED_DEBT) && !partial {
             let rule = catalog.by_code(RESOLVED_DEBT)?;
             findings.extend(matched.resolved.iter().map(|entry| Finding {
                 code: rule.code.clone(),
                 rule: rule.name.clone(),
-                severity: *severity,
                 message: format!(
                     "resolved debt entry: {} {} ({})",
                     entry.code,
@@ -449,7 +447,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let mut layers: Vec<Value> = rule_layers(&loaded.config).into_iter().cloned().collect();
     let configured_strict = policy::strict_coverage(&layers);
     if args.strict_coverage && !configured_strict {
-        layers.push(json!({"architecture/uncovered-source": "error"}));
+        layers.push(json!({"architecture/uncovered-source": "on"}));
     }
     let policy = Policy::new(&catalog, &loaded.config, &layers, loaded.inherited_layers())
         .map_err(|()| "invalid rule settings")?;
@@ -469,9 +467,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     // Python startup can modify sys.path through .pth files and sitecustomize,
     // so the interpreter names the path the installed packages are read from.
     let structure = &loaded.config["__structure__"];
-    if active
-        .iter()
-        .any(|(rule, _)| rule.code == INSTALLED_PACKAGES)
+    if active.iter().any(|rule| rule.code == INSTALLED_PACKAGES)
         && std::iter::once(structure)
             .chain(
                 structure["contracts"]
@@ -573,10 +569,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let (gaps, findings): (Vec<Finding>, Vec<Finding>) = findings
         .into_iter()
         .partition(|finding| finding.code == COVERAGE);
-    let severities: HashMap<&str, Severity> = active
-        .iter()
-        .map(|(rule, severity)| (rule.code.as_str(), *severity))
-        .collect();
+    let active_codes: HashSet<&str> = active.iter().map(|rule| rule.code.as_str()).collect();
     let mut lines = Lines {
         root: &root,
         files: HashMap::new(),
@@ -587,7 +580,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         catalog: &catalog,
         resolved: &resolved,
         sources: &inventory.sources,
-        active: &severities,
+        active: &active_codes,
         args,
         partial: !scope.is_empty() || comparison.is_some(),
         staged: staged.as_ref(),
@@ -621,10 +614,9 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     let mut violations = gaps;
     violations.extend(findings.into_iter().filter(in_scope));
     violations.sort_by(Finding::compare);
-    let rules: Vec<&Rule> = active.iter().map(|(rule, _)| *rule).collect();
     let categories = CATEGORIES
         .into_iter()
-        .filter(|category| rules.iter().any(|rule| rule.category == *category))
+        .filter(|category| active.iter().any(|rule| rule.category == *category))
         .collect();
     let mut coverage = match coverage::effective(
         &loaded.config,
@@ -644,7 +636,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let diagnostics: Vec<Diagnostic> = loaded
-        .warnings
+        .diagnostics
         .iter()
         .map(|issue| Diagnostic {
             path: issue
@@ -655,8 +647,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             key: issue.path.clone(),
             message: issue.message.clone(),
         })
-        .chain(outcome.configuration_warnings.iter().map(|warning| {
-            let text = |field: &str| warning[field].as_str().unwrap_or_default().to_owned();
+        .chain(outcome.configuration_diagnostics.iter().map(|issue| {
+            let text = |field: &str| issue[field].as_str().unwrap_or_default().to_owned();
             Diagnostic {
                 path: text("source"),
                 key: text("key"),
@@ -681,12 +673,7 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         violations,
         modules: outcome.modules as u64,
         categories,
-        rules,
-        fail_on: if args.fail_on_warning {
-            Severity::Warning
-        } else {
-            Severity::Error
-        },
+        rules: active,
         suppressed: outcome.suppressed as u64,
         ignored: outcome.ignored as u64,
         in_debt: debt.in_debt,
@@ -700,7 +687,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
         )),
         diagnostics,
     };
-    let show_hints = args.show_hints || args.verbose || args.compares();
     let text = match args.format() {
         Format::Json => report::render_json(&report, args.show_coverage),
         Format::Sarif => report::render_sarif(&report, env!("CARGO_PKG_VERSION")),
@@ -711,8 +697,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
             false,
             true,
             false,
-            // Hints on the files just changed are few and relevant.
-            show_hints,
             args.verbose,
         )
         .map_err(|()| "an unreadable source")?,
@@ -726,7 +710,6 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
                 color,
                 false,
                 args.format.is_none() && !args.verbose && !args.show_coverage,
-                show_hints,
                 args.verbose,
             )
             .map_err(|()| "an unreadable source")?;

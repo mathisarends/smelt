@@ -7,7 +7,7 @@ from smelt.engine.check import CheckOptions
 from smelt.engine.snippets import snippet_reader
 from tests.helpers import check, violations, write_project
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("idioms/fallback-on-falsy-value",))
 
 
@@ -222,7 +222,7 @@ def test_rule_is_opt_in_and_can_be_disabled_for_a_package(tmp_path: Path) -> Non
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {idioms/fallback-on-falsy-value: warning}\noverrides:\n  exception:\n    match: app\n    rules: {idioms/fallback-on-falsy-value: off}\n"
+            + "rules: {idioms/fallback-on-falsy-value: on}\noverrides:\n  exception:\n    match: app\n    rules: {idioms/fallback-on-falsy-value: off}\n"
         },
     )
     assert violations(root, OPTIONS) == []
@@ -234,7 +234,7 @@ def test_rule_name_selection_and_configuration_enable_the_review(
     root = _project(
         tmp_path,
         "def create(options: Options | None = None):\n    return options or Options()\n",
-        CONFIG + "rules: {idioms/fallback-on-falsy-value: warning}\n",
+        CONFIG + "rules: {idioms/fallback-on-falsy-value: on}\n",
     )
     assert [v.code for v in violations(root)] == ["idioms/fallback-on-falsy-value"]
     assert (

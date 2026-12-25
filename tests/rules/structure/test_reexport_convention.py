@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import codes_at, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 _SELECTED = CheckOptions(select=("api/reexport-convention",))
 
 
@@ -40,7 +39,6 @@ def test_all_reports_aliases_under_the_package_convention(tmp_path: Path) -> Non
     assert [v.expected for v in found] == [
         {"style": "all", "name": name} for name in ("Event", "collections", "Snapshot")
     ]
-    assert all(v.severity is Severity.WARNING for v in found)
 
 
 def test_alias_reports_direct_imports_exported_only_by_all(tmp_path: Path) -> None:

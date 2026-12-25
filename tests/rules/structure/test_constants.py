@@ -10,7 +10,7 @@ from tests.helpers import check, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("layout/misplaced-private-constant",))
 DOWNLOADS = """\
 class DownloadController:
@@ -160,13 +160,13 @@ def test_guarded_chained_and_nested_class_declarations(tmp_path: Path) -> None:
     ]
 
 
-def test_rule_is_opt_in_and_error_severity_blocks(tmp_path: Path) -> None:
+def test_rule_is_opt_in_and_blocks_when_enabled(tmp_path: Path) -> None:
     root = _project(tmp_path, DOWNLOADS)
     assert violations(root) == []
 
     write_project(
         root,
-        {"smelt.yml": CONFIG + "rules: {layout/misplaced-private-constant: error}\n"},
+        {"smelt.yml": CONFIG + "rules: {layout/misplaced-private-constant: on}\n"},
     )
     outcome = check(root)
 
@@ -182,7 +182,7 @@ def test_closest_package_override_can_disable_the_rule(tmp_path: Path) -> None:
         root,
         {
             "smelt.yml": CONFIG
-            + "rules: {layout/misplaced-private-constant: error}\n"
+            + "rules: {layout/misplaced-private-constant: on}\n"
             + "overrides:\n  legacy:\n    match: app.legacy\n"
             + "    rules: {layout/misplaced-private-constant: off}\n",
             "app/legacy/__init__.py": "",

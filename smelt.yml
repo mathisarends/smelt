@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=smelt.schema.json
 # Run `uv run smelt check` from the repository root.
-version: 4
+version: 5
 extends: [smelt/policy/base.yml]
 
 project:
@@ -112,7 +112,7 @@ tests:
 rules:
   # Checks that only this project configures.
   docs/excess-paragraph-words: {max: 75}
-  docs/missing-document-budget: error
+  docs/missing-document-budget: on
 
 ignore:
   - rule: meta/uncovered-package-facade

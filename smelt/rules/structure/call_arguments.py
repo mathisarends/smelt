@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ForbiddenGeneratorUnpacking(Rule):
     name = "complexity/forbidden-generator-unpacking"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A call unpacks a generator expression into positional arguments.",
@@ -61,7 +60,6 @@ class InlineCallArgument(Rule):
     name = "complexity/inline-call-argument"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary=(

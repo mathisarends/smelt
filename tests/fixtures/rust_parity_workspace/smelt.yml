@@ -1,5 +1,5 @@
 # uv workspace members, their boundaries and declared dependencies.
-version: 3
+version: 5
 
 project:
   workspace: uv

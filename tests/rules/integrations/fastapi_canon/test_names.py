@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _SERVER = "fastapi-canon/redundant-server-name"
 _CHANNEL = "fastapi-canon/redundant-channel-name"
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _IMPORTS = "from fastapi_canon.integrations.mcp import McpServer as S\nfrom fastapi_canon.websockets import WebSocketChannel as C\n"
 
 

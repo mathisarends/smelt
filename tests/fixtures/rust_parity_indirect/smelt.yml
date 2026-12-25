@@ -1,6 +1,6 @@
 # One forbidden import at the bottom of a chain of modules, and a path of
 # allowed imports that reaches a forbidden layer.
-version: 3
+version: 5
 
 project:
   root_packages: [app]
@@ -9,15 +9,15 @@ project:
 architecture:
   layers:
     domain:
-      path: domain
+      root_path: domain
     application:
-      path: application
+      root_path: application
       may_depend_on: [domain]
     presentation:
-      path: presentation
+      root_path: presentation
       may_depend_on: [application]
   import_graph:
     transitive: true
 
 rules:
-  architecture/forbidden-layer-dependency: error
+  architecture/forbidden-layer-dependency: on

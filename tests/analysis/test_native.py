@@ -11,13 +11,13 @@ if TYPE_CHECKING:
 
 PROJECT = {
     "smelt.yml": """
-        version: 3
+        version: 5
         project:
           root_packages: [shop]
         style:
           forbidden_names: [utils]
         rules:
-          layout/module-name-convention: error
+          layout/module-name-convention: on
     """,
     "shop/__init__.py": "",
     "shop/orders.py": "ORDERS = 1\n",

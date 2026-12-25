@@ -4,7 +4,6 @@ Several StrEnum classes declare the same complete mapping of names to strings.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review StrEnums with identical explicit member mappings
 

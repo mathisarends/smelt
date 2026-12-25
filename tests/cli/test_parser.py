@@ -100,9 +100,9 @@ class TestCommands:
 class TestParseError:
     def test_an_invalid_choice_names_the_option_and_value(self) -> None:
         with pytest.raises(ParseError) as caught:
-            build_parser().parse_args(["check", "--fail-on", "sometimes"])
+            build_parser().parse_args(["check", "--format", "sometimes"])
 
-        assert (caught.value.option, caught.value.value) == ("--fail-on", "sometimes")
+        assert (caught.value.option, caught.value.value) == ("--format", "sometimes")
 
     def test_an_unknown_command_is_an_invalid_choice(self) -> None:
         with pytest.raises(ParseError) as caught:

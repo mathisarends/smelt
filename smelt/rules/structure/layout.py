@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class UnknownLayer(Rule):
     code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
-    default_severity = Severity.ERROR
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A feature contains a package or module outside the declared layers.",
@@ -40,7 +39,6 @@ class UnclassifiedModule(Rule):
     code = name
     architecture_scoped = True
     category = Category.ARCHITECTURE
-    default_severity = Severity.WARNING
     requires = frozenset({Index.FILES})
     doc = RuleDoc(
         summary="A module maps to no feature, layer, shared set or composition root.",

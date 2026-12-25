@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class DuplicateFunction(Rule):
     name = "complexity/duplicate-function"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A function or method repeats another one's code.",
@@ -57,7 +56,7 @@ class DuplicateFunction(Rule):
             "what they read from self, or into a collaborator the classes "
             "share. Copies that must evolve independently keep a reasoned "
             "suppression. No automatic rewrite is performed. Enable rules: "
-            "{complexity/duplicate-function: warning}, or select complexity/duplicate-function."
+            "{complexity/duplicate-function: on}, or select complexity/duplicate-function."
         ),
         canonical=(
             "Reuse an existing function instead of copying it; share one copy"

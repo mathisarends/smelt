@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class PreferSettings(Rule):
     name = "pydantic/prefer-settings"
     code = name
     category = Category.PYDANTIC
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="Code that could use pydantic-settings reads an environment variable directly.",

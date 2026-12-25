@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 RULE = "docs/excess-document-words"
 CONFIG = """\
-version: 4
+version: 5
 project:
   root_packages: [app]
   exclude:
@@ -83,12 +83,12 @@ def test_document_and_instruction_budgets_measure_different_things(
     ]
 
 
-@pytest.mark.parametrize("severity", ["warning", "off"])
-def test_scoped_document_check_respects_severity(tmp_path: Path, severity: str) -> None:
+@pytest.mark.parametrize("state", ["on", "off"])
+def test_scoped_document_check_respects_state(tmp_path: Path, state: str) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG + f"rules:\n  {RULE}: {severity}\n",
+            "smelt.yml": CONFIG + f"rules:\n  {RULE}: {state}\n",
             "app/__init__.py": "",
             "README.md": "a short readme",
             "docs/details.md": "two words",
@@ -98,8 +98,8 @@ def test_scoped_document_check_respects_severity(tmp_path: Path, severity: str) 
     report = check(tmp_path, CheckOptions(paths=("README.md",))).report
 
     assert report.checked_files == 1
-    findings = [(v.path, v.severity.value) for v in report.violations]
-    assert findings == ([] if severity == "off" else [("README.md", "warning")])
+    findings = [v.path for v in report.violations]
+    assert findings == ([] if state == "off" else ["README.md"])
 
 
 def test_missing_budget_only_checks_selected_markdown(tmp_path: Path) -> None:
@@ -110,7 +110,7 @@ def test_missing_budget_only_checks_selected_markdown(tmp_path: Path) -> None:
             + """\
   markdown: ["docs/**/*.md"]
 rules:
-  docs/missing-document-budget: warning
+  docs/missing-document-budget: on
 ignore:
   - rule: docs/missing-document-budget
     paths: [docs/legacy/**]
@@ -126,8 +126,8 @@ ignore:
         },
     )
     report = check(tmp_path).report
-    assert [(v.code, v.path, v.severity.value) for v in report.violations] == [
-        ("docs/missing-document-budget", "docs/nested/new.md", "warning"),
+    assert [(v.code, v.path) for v in report.violations] == [
+        ("docs/missing-document-budget", "docs/nested/new.md"),
     ]
 
 
@@ -135,7 +135,7 @@ def test_select_missing_budget_without_budgets(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app], exclude: {vendor/**: External}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app], exclude: {vendor/**: External}}\n",
             "app/__init__.py": "",
             "README.md": "uncovered",
             "docs/first.md": "uncovered",
@@ -153,9 +153,9 @@ def test_only_local_unmatched_budget_globs_warn(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "base.yml": 'version: 4\ndocs: {budgets: {"shared/*.md": 50}}\n',
+            "base.yml": 'version: 5\ndocs: {budgets: {"shared/*.md": 50}}\n',
             "smelt.yml": """\
-version: 4
+version: 5
 extends: [base.yml]
 project: {root_packages: [app]}
 docs:
@@ -179,7 +179,7 @@ def test_paragraphs_count_wrapped_prose_once(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """\
-version: 4
+version: 5
 project: {root_packages: [app]}
 rules: {docs/excess-paragraph-words: {max: 3}}
 """,
@@ -220,7 +220,6 @@ One `two three`.
         (16, 5),
     ]
     assert {v.code for v in found} == {"docs/excess-paragraph-words"}
-    assert {v.severity.value for v in found} == {"hint"}
 
 
 def test_markdown_scope_preserves_independent_budgets(tmp_path: Path) -> None:
@@ -228,14 +227,14 @@ def test_markdown_scope_preserves_independent_budgets(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": """
-version: 4
+version: 5
 project: {root_packages: [app]}
 docs:
   markdown: ["guides/**/*.md"]
   budgets: {README.md: 1, "guides/*.md": 100}
 rules:
   docs/excess-paragraph-words: {max: 2}
-  docs/missing-document-budget: error
+  docs/missing-document-budget: on
 """,
             "app/__init__.py": "",
             "README.md": "three words here",

@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ExcessPrivateDefinitions(Rule):
     name = "complexity/excess-private-definitions"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module contains more private definitions than the configured limit.",
@@ -27,7 +26,7 @@ class ExcessPrivateDefinitions(Rule):
             "metric does not infer cohesion, separable groups or safe extraction."
         ),
         bad=(
-            "# With rules: {complexity/excess-private-definitions: {severity: hint, max: 2}}\n"
+            "# With rules: {complexity/excess-private-definitions: {state: on, max: 2}}\n"
             "class _Cookie: pass\n"
             "class _StorageItem: pass\n"
             "def _merge(existing, incoming): ...\n"
@@ -47,7 +46,7 @@ class ExcessPrivateDefinitions(Rule):
             "extract arbitrary fragments merely to lower the count. Keep deliberate "
             "cohesive implementations with a reasoned suppression or package override. "
             "No automatic rewrite is performed. Enable rules: "
-            "{complexity/excess-private-definitions: hint} or select complexity/excess-private-definitions; "
+            "{complexity/excess-private-definitions: on} or select complexity/excess-private-definitions; "
             "set max on the entry, in the root or a style override's rules. "
             "The limit defaults to 12; zero is supported."
         ),

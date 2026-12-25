@@ -97,7 +97,7 @@ pub enum Ty {
     Model(ModelRef),
     /// `str | Model`, reported at the entry without the union branch.
     StrOr(ModelRef),
-    /// `RuleSeverity | RuleOverride`.
+    /// `RuleSwitch | RuleOverride`.
     Rule(ModelRef),
     Checked(Box<Ty>, Check),
 }
@@ -376,13 +376,10 @@ impl Validator {
                 None
             }
             Ty::Version => {
-                if matches!(input, Yaml::Int(3)) || matches!(input, Yaml::Float(v) if *v == 3.0) {
-                    return Some(Value::from(3));
+                if matches!(input, Yaml::Int(5) | Yaml::Float(5.0)) {
+                    return Some(Value::from(5));
                 }
-                if matches!(input, Yaml::Int(4) | Yaml::Float(4.0)) {
-                    return Some(Value::from(4));
-                }
-                self.error(format!("Input should be 3 or 4, got {}", input.repr()));
+                self.error(format!("Input should be 5, got {}", input.repr()));
                 None
             }
             Ty::List(item) => self.sequence(item, input),
@@ -417,7 +414,7 @@ impl Validator {
             },
             Ty::Rule(model) => match input {
                 Yaml::Map(_) => self.in_union(|this| this.model(model, input)),
-                _ => self.check(&Ty::Lit(&["error", "warning", "hint", "on", "off"]), input),
+                _ => self.check(&Ty::Lit(&["on", "off"]), input),
             },
             Ty::Checked(item, check) => {
                 let mut value = self.check(item, input)?;
@@ -651,7 +648,7 @@ fn retired_message(path: &[String]) -> Option<String> {
             .find(|(limit, _)| limit == option)
             .map_or("", |(_, name)| *name);
         return Some(format!(
-            "{option} moved into the rule entry; write rules: {{{name}: {{severity: ..., max: ...}}}} in the same scope (smelt config migrate does this)"
+            "{option} moved into the rule entry; write rules: {{{name}: {{state: on, max: ...}}}} in the same scope (smelt config migrate does this)"
         ));
     }
     None
@@ -673,7 +670,7 @@ fn unknown_key_message(key: &str, known: &[&str], location: &[Segment]) -> Strin
     let mut message = format!("unknown key \"{key}\"{}", did_you_mean(key, known));
     if let Some((_, rule)) = REMOVED_SWITCHES.iter().find(|(name, _)| *name == key) {
         return format!(
-            "{message}; this switch was removed: configure rules.{rule} with error, warning, hint or off instead"
+            "{message}; this switch was removed: configure rules.{rule} with on or off instead"
         );
     }
     let in_ordering = location

@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "typing/untyped-dict-return"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def _project(root: Path, source: str) -> Path:
@@ -30,7 +30,7 @@ def test_a_package_that_enables_the_rule_reports_its_untyped_results(
         tmp_path,
         {
             "smelt.yml": _CONFIG
-            + f"overrides:\n  draft: {{match: app.draft, rules: {{{_RULE}: warning}}}}\n",
+            + f"overrides:\n  draft: {{match: app.draft, rules: {{{_RULE}: on}}}}\n",
             "app/__init__.py": "",
             "app/draft/__init__.py": source,
             "app/wire/__init__.py": source,

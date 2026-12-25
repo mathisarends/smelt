@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app], test_roots: [tests]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 OPTIONS = CheckOptions(select=("api/misplaced-dunder-all",))
 _REEXPORT_OPTIONS = CheckOptions(select=("api/reexport-only-module",))
 
@@ -60,7 +59,7 @@ def test_rule_is_opt_in_and_closest_off_wins(tmp_path: Path) -> None:
     assert violations(tmp_path) == []
     write_project(
         tmp_path,
-        {"smelt.yml": CONFIG + "rules: {api/misplaced-dunder-all: error}\n"},
+        {"smelt.yml": CONFIG + "rules: {api/misplaced-dunder-all: on}\n"},
     )
     assert [v.code for v in violations(tmp_path)] == ["api/misplaced-dunder-all"]
     write_project(
@@ -123,7 +122,6 @@ def test_module_with_only_explicit_reexports_is_reported_once(
         "app/events_api.py",
         line,
     )
-    assert finding.severity is Severity.HINT
     assert finding.expected == {"reexported_names": names}
 
 
@@ -164,7 +162,7 @@ def test_reexport_module_review_is_opt_in_and_accepts_a_compatibility_exception(
     assert violations(tmp_path) == []
 
     write_project(
-        tmp_path, {"smelt.yml": CONFIG + "rules: {api/reexport-only-module: hint}\n"}
+        tmp_path, {"smelt.yml": CONFIG + "rules: {api/reexport-only-module: on}\n"}
     )
     assert [finding.code for finding in violations(tmp_path)] == [
         "api/reexport-only-module"
@@ -174,7 +172,7 @@ def test_reexport_module_review_is_opt_in_and_accepts_a_compatibility_exception(
         tmp_path,
         {
             "smelt.yml": CONFIG
-            + "rules: {api/reexport-only-module: hint}\nignore: [{rule: api/reexport-only-module, paths: [app/events_api.py], reason: Published path}]\n",
+            + "rules: {api/reexport-only-module: on}\nignore: [{rule: api/reexport-only-module, paths: [app/events_api.py], reason: Published path}]\n",
         },
     )
     assert violations(tmp_path) == []

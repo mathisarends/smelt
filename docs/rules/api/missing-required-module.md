@@ -4,7 +4,6 @@ A package is missing a required module or public entry point.
 
 - **Category:** api
 - **Activation:** policy — Enabled when a package API requires modules or named public entry points.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Provide the modules and public entry points the package contract requires
 

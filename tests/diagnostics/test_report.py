@@ -2,25 +2,20 @@ import pytest
 
 from smelt.diagnostics.coverage import CoverageReport
 from smelt.diagnostics.report import ConfigurationDiagnostic, Report
-from smelt.diagnostics.violation import Severity, Violation
+from smelt.diagnostics.violation import Violation
 
 
-def _report(
-    *severities: Severity,
-    diagnostics: tuple[Severity, ...] = (),
-    fail_on: Severity = Severity.ERROR,
-) -> Report:
+def _report(violations: int = 0, diagnostics: int = 0) -> Report:
     return Report(
         violations=tuple(
-            Violation("layout/role-file", "layout/role-file", severity, "misplaced")
-            for severity in severities
+            Violation("layout/role-file", "layout/role-file", "misplaced")
+            for _ in range(violations)
         ),
         modules=1,
         categories=(),
-        fail_on=fail_on,
         configuration_diagnostics=tuple(
-            ConfigurationDiagnostic("smelt.yml", "rules", "renamed", severity)
-            for severity in diagnostics
+            ConfigurationDiagnostic("smelt.yml", "rules", "renamed")
+            for _ in range(diagnostics)
         ),
     )
 
@@ -29,26 +24,24 @@ def _report(
     ("report", "status"),
     [
         (_report(), "passed"),
-        (_report(Severity.WARNING, Severity.HINT), "passed"),
-        (_report(Severity.ERROR), "failed"),
-        (_report(Severity.WARNING, fail_on=Severity.WARNING), "failed"),
-        (
-            _report(diagnostics=(Severity.WARNING,), fail_on=Severity.WARNING),
-            "failed",
-        ),
+        (_report(1), "failed"),
+        (_report(diagnostics=1), "failed"),
+        (_report(2, 1), "failed"),
     ],
-    ids=["empty", "below-threshold", "error", "lower-threshold", "configuration"],
+    ids=["empty", "violation", "configuration", "both"],
 )
-def test_findings_at_the_threshold_fail_the_check(report: Report, status: str) -> None:
+def test_any_finding_fails_the_check(report: Report, status: str) -> None:
     assert report.status == status
 
 
 def test_the_summary_counts_configuration_diagnostics_with_the_findings() -> None:
-    summary = _report(
-        Severity.ERROR, Severity.WARNING, diagnostics=(Severity.WARNING,)
-    ).summary
-
-    assert (summary.errors, summary.warnings, summary.hints) == (1, 2, 0)
+    assert _report(2, 1).summary.to_json() == {
+        "findings": 3,
+        "modules": 1,
+        "suppressed": 0,
+        "ignored": 0,
+        "in_debt": 0,
+    }
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SELECT = CheckOptions(select=("typing/prefer-inline-type-parameters",))
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 LEGACY = """
 from typing import Generic, TypeVar
 
@@ -29,8 +29,7 @@ def test_reports_legacy_generic_at_declared_minimum(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": CONFIG
-            + "rules: {typing/prefer-inline-type-parameters: warning}\n",
+            "smelt.yml": CONFIG + "rules: {typing/prefer-inline-type-parameters: on}\n",
             "pyproject.toml": f'[project]\nrequires-python = ">={version}"\n',
             "app/events.py": LEGACY,
         },
@@ -68,7 +67,7 @@ def test_resolves_generic_imports_and_accepts_inline_parameters(tmp_path: Path) 
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": 'version: 3\nproject: {root_packages: [app], python_version: "3.12"}\n',
+            "smelt.yml": 'version: 5\nproject: {root_packages: [app], python_version: "3.12"}\n',
             "pyproject.toml": '[project]\nrequires-python = ">=3.11"\n',
             "app/events.py": """
                 import typing_extensions as te

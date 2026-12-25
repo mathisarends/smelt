@@ -4,7 +4,6 @@ An explicit constructor takes more parameters than the configured limit.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep explicit constructor parameter counts within the configured limit
 

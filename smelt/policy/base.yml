@@ -1,7 +1,7 @@
 # Shared conventions and rule settings for the maintainer's Python projects.
 # A project extends this file and adds its own roots, test layout, layers,
 # packages and error base; its own entries win.
-# Every rule reports an error. Rules that a declared policy enables at error,
+# Every enabled rule is binding. Rules enabled by a declared policy,
 # such as architecture/forbidden-layer-dependency, need no entry here.
 # Rules that read a policy only a project knows, such as its error base, stay
 # dormant until the project declares it.
@@ -32,136 +32,136 @@ architecture:
     cycles: [modules]
 
 rules:
-  api/deep-reexport: error
-  api/excess-package-import-paths: error
-  api/foreign-reexport: error
-  api/misplaced-dunder-all: error
-  api/missing-facade-export: error
-  api/prefer-facade-import: error
-  api/reexport-convention: error
-  api/reexport-only-module: error
-  architecture/import-cycle: error
-  architecture/unclassified-module: error
-  architecture/uncovered-source: error
-  complexity/duplicate-function: error
-  complexity/duplicate-parameter-group: error
-  complexity/excess-attribute-depth: error
-  complexity/excess-boolean-nesting: error
-  complexity/excess-boolean-terms: {severity: error, max: 3}
-  complexity/excess-comprehension-steps: {severity: error, max: 1}
-  complexity/excess-constructor-decisions: {severity: error, max: 2}
-  complexity/excess-constructor-parameters: error
-  complexity/excess-module-imports: {severity: error, max: 10}
-  complexity/excess-positional-parameters: {severity: error, max: 3}
-  complexity/excess-private-definitions: {severity: error, max: 12}
-  complexity/forbidden-generator-unpacking: error
-  complexity/forbidden-nested-conditional: error
-  complexity/inline-call-argument: error
-  complexity/inline-constructor-receiver: error
-  complexity/repeated-numeric-factor: error
-  complexity/unused-definition: error
-  docs/excess-instruction-words: {severity: error, max: 250}
-  docs/excess-paragraph-words: error
-  idioms/bundled-instance-assignment: error
-  idioms/conditional-dict-unpacking: error
-  idioms/duplicate-narrowing-assert: error
-  idioms/fallback-on-falsy-value: error
-  idioms/forbidden-broad-suppress: error
-  idioms/inline-dict-lookup: error
-  idioms/loop-invariant-collection: error
-  idioms/prefer-callable-instance: error
-  idioms/prefer-explicit-else: error
-  idioms/prefer-match-type-dispatch: error
-  idioms/redundant-getattr: error
-  idioms/redundant-name-alias: error
-  layout/callee-before-caller: error
-  layout/definition-order: error
-  layout/duplicate-module-prefix: error
-  layout/excess-module-name-parts: error
-  layout/misplaced-module-logger: error
-  layout/misplaced-private-constant: error
-  layout/misplaced-static-helper: error
-  layout/redundant-comment: error
-  layout/redundant-module-name: error
-  meta/missing-rule-policy: error
-  meta/missing-tool-suppression-reason: error
-  meta/resolved-debt: error
-  meta/uncovered-package-facade: error
-  meta/unused-allowance: error
-  meta/unused-suppression: error
-  modeling/anonymous-dict-return: error
-  modeling/anonymous-tuple-record: error
-  modeling/dataclass-field-mutation: error
-  modeling/duplicate-class-name: error
-  modeling/duplicate-str-enum: error
-  modeling/excess-literal-key-lookups: error
-  modeling/forbidden-class-affix: error
-  modeling/implicit-duration-unit: error
-  modeling/missing-dataclass-option: error
-  modeling/mutable-field-in-frozen-dataclass: error
-  modeling/mutually-exclusive-boolean-parameters: error
-  modeling/parallel-mapping-fields: error
-  modeling/parallel-record-fields: error
-  modeling/prefer-domain-exception: error
-  modeling/prefer-error-name: error
-  modeling/prefer-project-base-class: error
-  modeling/prefer-str-enum-alias: error
-  modeling/prefer-str-enum-discriminator: error
-  modeling/prefer-str-enum-dispatch: error
-  modeling/redundant-str-enum-value: error
-  modeling/str-enum-value-convention: error
-  tests/bundled-exception-cases: error
-  tests/duplicate-test-double: error
-  tests/echoed-expectation: error
-  tests/elapsed-time-assertion: error
-  tests/excess-patches: {severity: error, max: 2}
-  tests/fixture-shadowing: error
-  tests/forbidden-test-import: error
-  tests/independent-case-loop: {severity: error, exception_loops: true}
-  tests/inline-cleanup: error
-  tests/missing-await-assertion: error
-  tests/missing-case-id: {severity: error, max_string_length: 100}
-  tests/missing-mock-spec: error
-  tests/missing-outcome-check: error
-  tests/missing-skip-reason: error
-  tests/nondeterministic-data: error
-  tests/opaque-assertion: error
-  tests/parameter-dependent-branch: {severity: error, expected_values: true}
-  tests/private-access: error
-  tests/real-time-wait: error
-  tests/redundant-parametrization: error
-  tests/string-patch-target: error
-  tests/stubbed-subject: error
-  tests/unbounded-wait: {severity: error, polling_loops: true}
-  tests/vacuous-assertion: error
-  typing/deprecated-async-contextmanager-return: error
-  typing/duplicate-annotated-type: error
-  typing/duplicate-literal-type: error
-  typing/implicit-keyword-contract: error
-  typing/literal-duplicates-enum: error
-  typing/prefer-inline-type-parameters: error
-  typing/prefer-named-mapping-key: error
-  typing/prefer-narrow-string-parameter: error
-  typing/prefer-self-return: error
-  typing/prefer-type-statement: error
-  typing/prefer-unquoted-annotations: error
-  typing/redundant-future-annotations: error
-  typing/redundant-optional-collection: error
-  typing/untyped-dict-field: error
-  typing/untyped-dict-return: error
-  visibility/foreign-private-access: error
-  visibility/prefer-private-symbol: error
-  visibility/redundant-private-delegate: error
+  api/deep-reexport: on
+  api/excess-package-import-paths: on
+  api/foreign-reexport: on
+  api/misplaced-dunder-all: on
+  api/missing-facade-export: on
+  api/prefer-facade-import: on
+  api/reexport-convention: on
+  api/reexport-only-module: on
+  architecture/import-cycle: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+  complexity/duplicate-function: on
+  complexity/duplicate-parameter-group: on
+  complexity/excess-attribute-depth: on
+  complexity/excess-boolean-nesting: on
+  complexity/excess-boolean-terms: {state: on, max: 3}
+  complexity/excess-comprehension-steps: {state: on, max: 1}
+  complexity/excess-constructor-decisions: {state: on, max: 2}
+  complexity/excess-constructor-parameters: on
+  complexity/excess-module-imports: {state: on, max: 10}
+  complexity/excess-positional-parameters: {state: on, max: 3}
+  complexity/excess-private-definitions: {state: on, max: 12}
+  complexity/forbidden-generator-unpacking: on
+  complexity/forbidden-nested-conditional: on
+  complexity/inline-call-argument: on
+  complexity/inline-constructor-receiver: on
+  complexity/repeated-numeric-factor: on
+  complexity/unused-definition: on
+  docs/excess-instruction-words: {state: on, max: 250}
+  docs/excess-paragraph-words: on
+  idioms/bundled-instance-assignment: on
+  idioms/conditional-dict-unpacking: on
+  idioms/duplicate-narrowing-assert: on
+  idioms/fallback-on-falsy-value: on
+  idioms/forbidden-broad-suppress: on
+  idioms/inline-dict-lookup: on
+  idioms/loop-invariant-collection: on
+  idioms/prefer-callable-instance: on
+  idioms/prefer-explicit-else: on
+  idioms/prefer-match-type-dispatch: on
+  idioms/redundant-getattr: on
+  idioms/redundant-name-alias: on
+  layout/callee-before-caller: on
+  layout/definition-order: on
+  layout/duplicate-module-prefix: on
+  layout/excess-module-name-parts: on
+  layout/misplaced-module-logger: on
+  layout/misplaced-private-constant: on
+  layout/misplaced-static-helper: on
+  layout/redundant-comment: on
+  layout/redundant-module-name: on
+  meta/missing-rule-policy: on
+  meta/missing-tool-suppression-reason: on
+  meta/resolved-debt: on
+  meta/uncovered-package-facade: on
+  meta/unused-allowance: on
+  meta/unused-suppression: on
+  modeling/anonymous-dict-return: on
+  modeling/anonymous-tuple-record: on
+  modeling/dataclass-field-mutation: on
+  modeling/duplicate-class-name: on
+  modeling/duplicate-str-enum: on
+  modeling/excess-literal-key-lookups: on
+  modeling/forbidden-class-affix: on
+  modeling/implicit-duration-unit: on
+  modeling/missing-dataclass-option: on
+  modeling/mutable-field-in-frozen-dataclass: on
+  modeling/mutually-exclusive-boolean-parameters: on
+  modeling/parallel-mapping-fields: on
+  modeling/parallel-record-fields: on
+  modeling/prefer-domain-exception: on
+  modeling/prefer-error-name: on
+  modeling/prefer-project-base-class: on
+  modeling/prefer-str-enum-alias: on
+  modeling/prefer-str-enum-discriminator: on
+  modeling/prefer-str-enum-dispatch: on
+  modeling/redundant-str-enum-value: on
+  modeling/str-enum-value-convention: on
+  tests/bundled-exception-cases: on
+  tests/duplicate-test-double: on
+  tests/echoed-expectation: on
+  tests/elapsed-time-assertion: on
+  tests/excess-patches: {state: on, max: 2}
+  tests/fixture-shadowing: on
+  tests/forbidden-test-import: on
+  tests/independent-case-loop: {state: on, exception_loops: true}
+  tests/inline-cleanup: on
+  tests/missing-await-assertion: on
+  tests/missing-case-id: {state: on, max_string_length: 100}
+  tests/missing-mock-spec: on
+  tests/missing-outcome-check: on
+  tests/missing-skip-reason: on
+  tests/nondeterministic-data: on
+  tests/opaque-assertion: on
+  tests/parameter-dependent-branch: {state: on, expected_values: true}
+  tests/private-access: on
+  tests/real-time-wait: on
+  tests/redundant-parametrization: on
+  tests/string-patch-target: on
+  tests/stubbed-subject: on
+  tests/unbounded-wait: {state: on, polling_loops: true}
+  tests/vacuous-assertion: on
+  typing/deprecated-async-contextmanager-return: on
+  typing/duplicate-annotated-type: on
+  typing/duplicate-literal-type: on
+  typing/implicit-keyword-contract: on
+  typing/literal-duplicates-enum: on
+  typing/prefer-inline-type-parameters: on
+  typing/prefer-named-mapping-key: on
+  typing/prefer-narrow-string-parameter: on
+  typing/prefer-self-return: on
+  typing/prefer-type-statement: on
+  typing/prefer-unquoted-annotations: on
+  typing/redundant-future-annotations: on
+  typing/redundant-optional-collection: on
+  typing/untyped-dict-field: on
+  typing/untyped-dict-return: on
+  visibility/foreign-private-access: on
+  visibility/prefer-private-symbol: on
+  visibility/redundant-private-delegate: on
 
   # Library checks apply only where the library is imported.
-  dishka/redundant-provider: error
-  fastapi-canon/contract-in-router: error
-  fastapi-canon/prefer-empty-response: error
-  fastapi/missing-route-contract: error
-  fastapi/redundant-router-name: error
-  pydantic/forbidden-settings-default: error
-  pydantic/mutable-field-in-frozen-model: error
-  pydantic/prefer-copy-replace: error
-  pydantic/prefer-model: error
-  pydantic/prefer-secret-type: error
-  pydantic/type-adapter-naming-convention: error
+  dishka/redundant-provider: on
+  fastapi-canon/contract-in-router: on
+  fastapi-canon/prefer-empty-response: on
+  fastapi/missing-route-contract: on
+  fastapi/redundant-router-name: on
+  pydantic/forbidden-settings-default: on
+  pydantic/mutable-field-in-frozen-model: on
+  pydantic/prefer-copy-replace: on
+  pydantic/prefer-model: on
+  pydantic/prefer-secret-type: on
+  pydantic/type-adapter-naming-convention: on

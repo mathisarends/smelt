@@ -4,7 +4,6 @@ A multi-value Literal type repeats the values of a project StrEnum.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Annotate with the StrEnum instead of repeating its values in a Literal
 - **Smell:** One value set has two definitions that can drift apart.

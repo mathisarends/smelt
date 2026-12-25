@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Rule, RuleDoc
 
@@ -8,7 +8,6 @@ class PreferPrivateSymbol(Rule):
     name = "visibility/prefer-private-symbol"
     code = name
     category = Category.VISIBILITY
-    default_severity = Severity.WARNING
     activation = POLICIES["visibility/prefer-private-symbol"]
     requires = frozenset({Index.MEMBERS, Index.MODEL, Index.SYNTAX, Index.TESTS})
     doc = RuleDoc(
@@ -41,7 +40,6 @@ class UnusedDefinition(Rule):
     name = "complexity/unused-definition"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.WARNING
     requires = frozenset({Index.MEMBERS, Index.MODEL, Index.SYNTAX})
     doc = RuleDoc(
         summary="A function, method, class, constant or type alias has no observed use.",
@@ -99,7 +97,6 @@ class InternalStaticHelper(Rule):
     name = "layout/misplaced-static-helper"
     code = name
     category = Category.LAYOUT
-    default_severity = Severity.HINT
     requires = frozenset({Index.MEMBERS})
     doc = RuleDoc(
         summary="An internal static helper can be reviewed for extraction to a private module function.",

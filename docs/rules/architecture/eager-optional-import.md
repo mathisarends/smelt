@@ -4,7 +4,6 @@ Loading an entry module eagerly imports an optional dependency.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.optional_imports declares entry modules and optional imports.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep optional dependencies out of the startup imports of protected entry points
 - **Smell:** A core entry module needs an extra even before the optional operation runs.

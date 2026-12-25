@@ -1,5 +1,64 @@
 # Upgrading Smelt
 
+## Upgrade to YAML version 5
+
+An enabled rule is binding. A check returns `0` when clean, `1` for any
+reported finding and `2` when Smelt cannot complete the check. Fix the
+findings before switching the check in CI.
+
+1. If your project uses `extends: pkg:...`, first
+   [replace the package base](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).
+   Include local base files, workspace members and the current managed
+   policy in the migration. If projects share a local base, preview every
+   project before writing the first one.
+2. On YAML version 3 or 4 run `smelt config migrate --review-v5`. The preview
+   reads the project and lists findings that would newly fail the old default
+   check, grouped by rule and path. It returns `1` if there are any, `0` if
+   there are none and `2` for invalid input. If you already enforced warnings
+   in CI, some of these findings were already blocking there.
+3. Run `smelt config migrate` to inspect the diff. For version 2 first
+   resolve the decisions reported by `smelt config migrate --review-v3`.
+   Use `smelt config migrate --write` to update all the files together.
+   For a shared local base, update each project that extends it in the same
+   change. Check the diff for overlapping package overrides.
+4. If you use Smelt Policy, run `smelt policy sync` and inspect the policy
+   changes separately. Update the CLI pin, lockfile, CI and hooks together.
+   Remove `--fail-on` and `--show-hints`. Run `smelt check` from the root.
+
+For example, `complexity/excess-boolean-terms: {severity: hint, max: 5}`
+becomes the following setting.
+
+```yaml
+version: 5
+rules:
+  complexity/excess-boolean-terms: {state: on, max: 5}
+```
+
+The converter maps `error`, `warning` and `hint` on a named rule to `on`.
+It preserves `off`, limits, parameters and reasons. A member must give a
+reason to disable an inherited rule. A family or `ALL` can only disable
+checks. The converter removes simple level caps that enabled no rules. If
+a cap masks `ALL: off` or carries a reason, name the affected rules
+individually before retrying. To try a convention outside the required
+check, run `smelt check --select RULE` separately. This check also returns
+`1` on findings and respects explicit opt-outs.
+
+For version 3 the converter replaces layer `path` with `feature_path` or
+`root_path` and moves optional imports under `optional_imports.extras`,
+with `default_entries` for shared entries and `add_entries` for extra ones.
+In a tie between equally specific package overrides, the later entry wins.
+Use `smelt context TARGET --verbose` to inspect the result.
+
+### Report consumers
+
+Read `schema_version: 4` for check JSON. Replace counts by level with
+`summary.findings`, which includes `violations` and `configuration_diagnostics`.
+Neither findings nor catalog entries have a severity. Keep `hint` as repair
+text. GitHub and SARIF use their fixed `error` level. In context JSON
+(`schema_version: 2`), read `rule_details` entries by `state` and replace
+`warnings` with `diagnostics`. Debt files keep their version 3 format.
+The older upgrade notes below describe their respective releases.
+
 ## Upgrade from 0.34 to 0.35
 
 **Breaking change.** The `house-policy` package, all `pkg:` bases and the

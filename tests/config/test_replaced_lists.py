@@ -33,7 +33,7 @@ def test_a_replaced_list_names_the_inherited_entries_it_drops(
         tmp_path,
         {
             "policy/base.yml": "style: {forbidden_class_affixes: [Base, Abstract, Impl]}\n",
-            "smelt.yml": f"version: 4\nextends: policy/base.yml\nproject: {{root_packages: [app]}}\nstyle: {{forbidden_class_affixes: {project}}}\n",
+            "smelt.yml": f"version: 5\nextends: policy/base.yml\nproject: {{root_packages: [app]}}\nstyle: {{forbidden_class_affixes: {project}}}\n",
         },
     )
 
@@ -64,7 +64,7 @@ def test_every_file_of_the_chain_can_drop_and_restore_entries(
         {
             "base.yml": "style: {forbidden_names: [utils, misc]}\n",
             "team.yml": "extends: base.yml\nstyle: {forbidden_names: [utils, api]}\n",
-            "smelt.yml": f"version: 4\nextends: team.yml\nproject: {{root_packages: [app]}}\nstyle: {project}\n",
+            "smelt.yml": f"version: 5\nextends: team.yml\nproject: {{root_packages: [app]}}\nstyle: {project}\n",
         },
     )
 
@@ -80,7 +80,7 @@ def test_a_list_that_no_longer_exists_drops_nothing(tmp_path: Path) -> None:
         {
             "base.yml": "style: {forbidden_class_affixes: [Base, Impl]}\n",
             "team.yml": "extends: base.yml\nstyle: {forbidden_class_affixes: [Base]}\n",
-            "smelt.yml": "version: 4\nextends: team.yml\nproject: {root_packages: [app]}\nstyle: {forbidden_class_affixes: null}\n",
+            "smelt.yml": "version: 5\nextends: team.yml\nproject: {root_packages: [app]}\nstyle: {forbidden_class_affixes: null}\n",
         },
     )
 
@@ -89,7 +89,7 @@ def test_a_list_that_no_longer_exists_drops_nothing(tmp_path: Path) -> None:
 
 def test_dropped_entries_name_the_base_and_nested_keys(tmp_path: Path) -> None:
     base = "architecture: {layers: {app: {modules: [app], third_party: {deny: [jinja2, flask]}}}}\nignore: [{rule: docs, paths: [notes/**]}]\n"
-    policy = "version: 3\nextends: base.yml\nproject: {root_packages: [app]}\narchitecture: {layers: {app: {third_party: {deny: [flask]}}}}\nignore: []\n"
+    policy = "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\narchitecture: {layers: {app: {third_party: {deny: [flask]}}}}\nignore: []\n"
     write_project(tmp_path, {"base.yml": base, "smelt.yml": policy})
 
     found = load_config(tmp_path / "smelt.yml").dropped_entries()

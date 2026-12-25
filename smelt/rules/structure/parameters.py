@@ -2,7 +2,7 @@ from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import (
     FixAvailability,
 )
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -10,7 +10,6 @@ class ExcessPositionalParameters(Rule):
     name = "complexity/excess-positional-parameters"
     code = name
     category = Category.COMPLEXITY
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -47,7 +46,7 @@ class ExcessPositionalParameters(Rule):
             "call sites must change too; positional-only parameters and "
             "functions with *args get none. Enable it with "
             "rules: {complexity/excess-positional-parameters: "
-            "{severity: warning, max: 3}}; an entry in a style override's rules "
+            "{state: on, max: 3}}; an entry in a style override's rules "
             "refines the limit for that package."
         ),
         canonical=(

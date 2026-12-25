@@ -18,7 +18,7 @@ def _project(root: Path, source: str, *, requires: str = ">=3.12") -> Path:
     return write_project(
         root,
         {
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "pyproject.toml": f'[project]\nrequires-python = "{requires}"\n',
             "app/__init__.py": "",
             "app/schema.py": source,

@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 ROOT = (
-    "version: 3\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n"
+    "version: 5\nproject: {workspace: uv, source_roots: [src], test_roots: [tests]}\n"
 )
 PYPROJECT = '[tool.uv.workspace]\nmembers = ["services/*", "packages/*"]\nexclude = ["packages/legacy"]\n'
 

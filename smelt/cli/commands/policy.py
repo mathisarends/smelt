@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Sequence
     from pathlib import Path
 
-    from smelt.diagnostics.violation import Violation
+    from smelt.cli.ruff_policy import RuffSettings
     from smelt.engine.redundant_settings import Location
 
 _HIDDEN = frozenset({"version", "extends", "extend"})
@@ -52,9 +52,14 @@ def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
 
 
 def report_ruff_overrides(
-    issues: Sequence[Violation], console: Console, *, github: bool = False
+    ruff: RuffSettings, console: Console, *, github: bool = False
 ) -> None:
-    for issue in issues:
+    if ruff.file_exceptions:
+        console.print(
+            f"  {ruff.file_exceptions}  per-file-ignores replaces the shared file exceptions. "
+            "Use extend-per-file-ignores to keep them."
+        )
+    for issue in ruff.overrides:
         if github:
             console.print(github_annotation(issue))
             continue
@@ -104,7 +109,7 @@ def _sync(config: Path, console: Console, *, force: bool) -> None:
     except (CliError, OSError, UnicodeError) as exc:
         console.print(f"Could not inspect Ruff settings: {exc}")
     else:
-        report_ruff_overrides(ruff.overrides, console)
+        report_ruff_overrides(ruff, console)
     if any(copy.installed is None for copy in copies):
         console.print(
             "To adopt the settings, set extends: [smelt.base.yml] in smelt.yml"
@@ -154,7 +159,7 @@ def _show_ruff(root: Path, console: Console, *, managed: bool) -> None:
     for location, value in _settings(ruff.settings):
         console.print(f"  {_setting(location, value)}")
     if managed:
-        report_ruff_overrides(ruff.overrides, console)
+        report_ruff_overrides(ruff, console)
 
 
 def _display(path: Path, root: Path) -> str:

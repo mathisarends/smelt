@@ -29,8 +29,8 @@ from .architecture import (
 from .input_model import FrozenInputModel
 from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
 
-type ConfigVersion = Literal[3, 4]
-type RuleSeverity = Literal["error", "warning", "hint", "on", "off"]
+type ConfigVersion = Literal[5]
+type RuleSwitch = Literal["on", "off"]
 type ModuleImportExemption = Literal["facades", "composition_root"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
@@ -39,7 +39,6 @@ type Permission = Literal["allow", "forbid"]
 type StrEnumValueStyle = Literal["auto", "explicit"]
 
 ALL_RULES = "ALL"
-_ORDERED_VERSION = 4
 _RULE_CODE = re.compile(r"^[A-Z]+[0-9]+$")
 _RULE_NAME = re.compile(
     r"^[a-z][a-z0-9]*(-[a-z0-9]+)*(/([a-z][a-z0-9]*(-[a-z0-9]+)*)?)?$"
@@ -67,13 +66,13 @@ class RepeatedCleanup(FrozenInputModel):
 class RuleOverride(FrozenInputModel):
     model_config = ConfigDict(
         json_schema_extra={
-            "description": "Severity, rule parameters and the reason for an exception."
+            "description": "Rule state, parameters and the reason for an exception."
         }
     )
 
-    severity: RuleSeverity | None = Field(
+    state: RuleSwitch | None = Field(
         default=None,
-        description="Severity of the rule here. Omitted keeps the inherited severity, so a package or member entry can set only max.",
+        description="Turn this rule on or off. Omit state to refine inherited parameters without changing activation.",
     )
     min_keys: int | None = Field(default=None, ge=2)
     reason_pattern: str | None = None
@@ -120,16 +119,16 @@ class RuleOverride(FrozenInputModel):
             )
         ):
             return self
-        if self.max is None and self.severity is None:
-            raise ValueError("a rule entry must set a severity or a rule parameter")
+        if self.max is None and self.state is None:
+            raise ValueError("a rule entry must set a state or a rule parameter")
         if self.max is None and self.reason is None:
             raise ValueError(
-                "reason is required when the entry sets only a severity; write the severity directly otherwise"
+                "reason is required when the entry sets only a state; write the state directly otherwise"
             )
         return self
 
 
-type RuleSetting = RuleSeverity | RuleOverride
+type RuleSetting = RuleSwitch | RuleOverride
 UNCOVERED_SOURCE = "architecture/uncovered-source"
 LIMIT_RULES = {
     "max_module_imports": "complexity/excess-module-imports",
@@ -699,7 +698,7 @@ class MemberStyleConfig(_ReasonedStyle):
 class StyleOverride(PackageTarget):
     model_config = ConfigDict(
         json_schema_extra={
-            "description": "Conventions and rule severity choices for matching packages."
+            "description": "Conventions and rule state choices for matching packages."
         }
     )
 
@@ -707,7 +706,7 @@ class StyleOverride(PackageTarget):
 
     rules: Mapping[str, RuleSetting] = Field(
         default_factory=dict,
-        description="Rule severities for production findings in this package. Enable individual rules by full name. Families and ALL can disable or cap active source rules. Individual entries override broad entries, and the closest package override wins.",
+        description="Rule settings for production findings in this package. Enable individual rules by full name. Families and ALL can only disable source rules. Individual entries override broad entries, and the closest package override wins.",
     )
 
 
@@ -997,7 +996,7 @@ class MemberConfig(FrozenInputModel):
     def _compile_policy(self) -> Self:
         packages = self.architecture.packages if self.architecture else {}
         style = self.style
-        contracts = _combine_packages(packages, self.overrides, version=self.version)
+        contracts = _combine_packages(packages, self.overrides)
         self._structure = MemberStructureConfig(
             **style.model_dump(
                 by_alias=True
@@ -1090,7 +1089,7 @@ class SmeltConfig(FrozenInputModel):
     docs: DocsConfig = Field(default_factory=DocsConfig)
     rules: Mapping[str, RuleSetting] = Field(
         default_factory=dict,
-        description="Enable individual checks by full name. on uses the catalog severity and off disables the check. Families and ALL can only disable or cap active rules.",
+        description="Enable individual checks by full name. Use on or off. Families and ALL can only disable rules.",
     )
     ignore: tuple[IgnoreEntry, ...] = Field(
         default_factory=tuple, description="Rules to skip for modules or paths."
@@ -1132,9 +1131,7 @@ class SmeltConfig(FrozenInputModel):
             **style.model_dump(
                 by_alias=True
             ),  # smelt: ignore[typing/implicit-keyword-contract] -- Copies every style option; a written-out list would silently drop a new one.
-            contracts=_combine_packages(
-                architecture.packages, self.overrides, version=self.version
-            ),
+            contracts=_combine_packages(architecture.packages, self.overrides),
             canonical_exports=architecture.canonical_exports,
         )
         self._structure = _with_limits(self._structure, self.rules)
@@ -1195,13 +1192,13 @@ class SmeltConfig(FrozenInputModel):
         for layer in self.rule_layers:
             if UNCOVERED_SOURCE in layer:
                 value = layer[UNCOVERED_SOURCE]
-        severity = value.severity if isinstance(value, RuleOverride) else value
-        return severity not in (None, "off")
+        state = value.state if isinstance(value, RuleOverride) else value
+        return state not in (None, "off")
 
     def with_strict_coverage(self) -> Self:
         if self.strict_coverage:
             return self
-        return self.with_rule_layers((*self.rule_layers, {UNCOVERED_SOURCE: "error"}))
+        return self.with_rule_layers((*self.rule_layers, {UNCOVERED_SOURCE: "on"}))
 
     def with_rule_layers(self, layers: Iterable[Mapping[str, RuleSetting]]) -> Self:
         layered = self.model_copy()
@@ -1219,14 +1216,8 @@ class SmeltConfig(FrozenInputModel):
 def _combine_packages(
     boundaries: Mapping[str, PackageBoundary],
     overrides: Mapping[str, StyleOverride],
-    *,
-    version: ConfigVersion | None,
 ) -> dict[str, PackageContract]:
-    positions = (
-        {name: index for index, name in enumerate(overrides, 1)}
-        if version == _ORDERED_VERSION
-        else {}
-    )
+    positions = {name: index for index, name in enumerate(overrides, 1)}
     contracts = {}
     for name in dict.fromkeys((*boundaries, *overrides)):
         if not name.strip():

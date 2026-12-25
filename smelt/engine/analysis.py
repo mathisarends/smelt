@@ -18,4 +18,4 @@ class Analysis:
     coverage: CoverageReport
     modules: int
     paths: tuple[str, ...]
-    configuration_warnings: tuple[Mapping[str, str], ...] = ()
+    configuration_diagnostics: tuple[Mapping[str, str], ...] = ()

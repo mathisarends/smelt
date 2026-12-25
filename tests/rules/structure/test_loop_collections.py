@@ -6,14 +6,13 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smelt.diagnostics.debt import Debt
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("idioms/loop-invariant-collection",))
 SNAPSHOT = dedent("""
     from dataclasses import dataclass
@@ -57,7 +56,6 @@ def test_reports_reduced_snapshot_membership_with_explicit_evidence(
         23,
         36,
     )
-    assert finding.severity == Severity.HINT
     assert finding.expected is not None
     assert finding.expected["loop_line"] == 20
     assert finding.expected["function"] == "__post_init__"
@@ -241,7 +239,7 @@ def test_is_opt_in_and_supports_package_overrides_and_suppression(
     )
     (root / "smelt.yml").write_text(
         CONFIG
-        + "rules: {idioms/loop-invariant-collection: hint}\n"
+        + "rules: {idioms/loop-invariant-collection: on}\n"
         + "overrides:\n  quiet:\n    match: app.quiet\n"
         + "    rules: {idioms/loop-invariant-collection: off}\n",
         encoding="utf-8",

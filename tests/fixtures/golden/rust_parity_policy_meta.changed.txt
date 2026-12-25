@@ -1,13 +1,13 @@
 modules: 15, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 6, "governed": 0, "test_support": 1, "unclassified": 9, "uncovered": 0} complete=False
-complexity/unused-definition shop/orders/order_copy.py:1:1 warning class Order has no observed use
-complexity/unused-definition shop/orders/order_copy.py:5:1 warning class Draft has no observed use
-layout/definition-order shop/cart.py:11:None error imports appear after later definition groups
-layout/definition-order shop/checkout.py:15:None error imports appear after later definition groups
-layout/definition-order shop/ignored_caller.py:8:None error imports appear after later definition groups
-layout/definition-order shop/orders/__init__.py:8:None error imports appear after later definition groups
-layout/redundant-module-name shop/orders/order_copy.py:None:None hint module name "order_copy" repeats "order" from package "shop.orders"
-modeling/duplicate-class-name shop/orders/order.py:1:1 warning Class Order is also defined in shop.orders.order_copy:1
-modeling/duplicate-class-name shop/orders/order.py:5:1 warning Class Draft is also defined in shop.orders.order_copy:5
-modeling/duplicate-class-name shop/orders/order_copy.py:1:1 warning Class Order is also defined in shop.orders.order:1
-modeling/duplicate-class-name shop/orders/order_copy.py:5:1 warning Class Draft is also defined in shop.orders.order:5
+complexity/unused-definition shop/orders/order_copy.py:1:1 class Order has no observed use
+complexity/unused-definition shop/orders/order_copy.py:5:1 class Draft has no observed use
+layout/definition-order shop/cart.py:11:None imports appear after later definition groups
+layout/definition-order shop/checkout.py:15:None imports appear after later definition groups
+layout/definition-order shop/ignored_caller.py:8:None imports appear after later definition groups
+layout/definition-order shop/orders/__init__.py:8:None imports appear after later definition groups
+layout/redundant-module-name shop/orders/order_copy.py:None:None module name "order_copy" repeats "order" from package "shop.orders"
+modeling/duplicate-class-name shop/orders/order.py:1:1 Class Order is also defined in shop.orders.order_copy:1
+modeling/duplicate-class-name shop/orders/order.py:5:1 Class Draft is also defined in shop.orders.order_copy:5
+modeling/duplicate-class-name shop/orders/order_copy.py:1:1 Class Order is also defined in shop.orders.order:1
+modeling/duplicate-class-name shop/orders/order_copy.py:5:1 Class Draft is also defined in shop.orders.order:5

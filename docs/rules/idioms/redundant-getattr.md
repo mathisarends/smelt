@@ -4,7 +4,6 @@ A literal getattr or hasattr reads an attribute that the receiver's declared pro
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Read attributes the declared type guarantees directly instead of through getattr or hasattr
 - **Smell:** getattr or hasattr with a literal name reads an attribute that every declared type of the receiver always has.

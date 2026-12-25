@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 OPTIONS = CheckOptions(select=("idioms/bundled-instance-assignment",))
-CONFIG = "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  fields:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: error\n"
+CONFIG = "version: 5\nproject:\n  root_packages:\n  - app\noverrides:\n  fields:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: on\n"
 
 
 def _project(tmp_path: Path, source: str, config: str = CONFIG) -> Path:
@@ -114,9 +114,9 @@ def test_implicit_static_and_class_methods_are_excluded(
 @pytest.mark.parametrize(
     "config",
     [
-        "version: 3\nproject: {root_packages: [app]}",
+        "version: 5\nproject: {root_packages: [app]}",
         CONFIG.replace(
-            "idioms/bundled-instance-assignment: error",
+            "idioms/bundled-instance-assignment: on",
             "idioms/bundled-instance-assignment: off",
         ),
     ],

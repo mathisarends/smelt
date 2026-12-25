@@ -8,7 +8,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("modeling/duplicate-class-name",))
 
 
@@ -159,7 +159,7 @@ def test_is_opt_in(tmp_path: Path) -> None:
     enabled = _project(
         tmp_path / "enabled",
         files,
-        config=CONFIG + "rules: {modeling/duplicate-class-name: warning}\n",
+        config=CONFIG + "rules: {modeling/duplicate-class-name: on}\n",
     )
     assert [item.code for item in violations(enabled)].count(
         "modeling/duplicate-class-name"

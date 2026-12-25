@@ -52,10 +52,9 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
     for (source, parsed) in inputs.sources {
         if source.is_package
             || inputs.files.is_test_path(&source.path, inputs.test_roots)
-            || inputs
+            || !inputs
                 .settings
-                .severity(rule, inputs.contracts, &source.module, &source.path, false)
-                .is_none()
+                .enabled(rule, inputs.contracts, &source.module, &source.path, false)
         {
             continue;
         }
@@ -102,7 +101,6 @@ pub fn uncovered_imports(inputs: &FacadeInputs<'_>) -> Vec<Violation> {
                 code: rule.code.clone(),
                 rule: rule.name.clone(),
                 category: rule.category.clone(),
-                severity: rule.default_severity.clone(),
                 message: format!("{package} cannot supply this import"),
                 path: source.path.clone(),
                 line: Some(line),
@@ -136,7 +134,6 @@ pub fn uncovered_facades(
     inputs: &FacadeInputs<'_>,
     evidence: &[Violation],
     diagnostic: &CatalogRule,
-    severity: &str,
 ) -> Vec<Violation> {
     let mut packages: BTreeMap<&str, Evidence<'_>> = BTreeMap::new();
     for item in evidence {
@@ -175,7 +172,6 @@ pub fn uncovered_facades(
             code: diagnostic.code.clone(),
             rule: diagnostic.name.clone(),
             category: diagnostic.category.clone(),
-            severity: severity.to_owned(),
             message: format!(
                 "{package} does not re-export {} names that {} outside modules import from \
                  {} implementation modules, so api/prefer-facade-import cannot apply",
@@ -239,6 +235,5 @@ fn governed_by_export_gap(inputs: &FacadeInputs<'_>, package: &str, path: &str) 
         contract.spec.min_importers_to_export.is_some() && contract.package == package
     }) && inputs
         .settings
-        .severity(rule, inputs.contracts, package, path, false)
-        .is_some()
+        .enabled(rule, inputs.contracts, package, path, false)
 }

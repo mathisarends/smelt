@@ -11,7 +11,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(
     select=(
         "fastapi-canon/contract-in-router",
@@ -189,7 +189,7 @@ def test_one_rule_covers_models_and_errors_together(tmp_path: Path) -> None:
         FILE_MISSING = Error(FileNotFoundError, status=404, code="file_missing")
         """)
     assert violations(_project(tmp_path, source)) == []
-    config = CONFIG + "rules: {fastapi-canon/contract-in-router: warning}\n"
+    config = CONFIG + "rules: {fastapi-canon/contract-in-router: on}\n"
     root = _project(tmp_path, source, config=config)
     assert [(v.code, v.line) for v in violations(root)] == [
         ("fastapi-canon/contract-in-router", 6),

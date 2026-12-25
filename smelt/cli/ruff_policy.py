@@ -6,7 +6,7 @@ import tomllib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
-from smelt.diagnostics.violation import Severity, Violation
+from smelt.diagnostics.violation import Violation
 from smelt.engine.migrated_files import shown_path
 
 from .support import CliError
@@ -26,6 +26,7 @@ class RuffSettings:
     settings: TomlTable
     bases: tuple[Path, ...]
     overrides: tuple[Violation, ...]
+    file_exceptions: str | None
 
     @classmethod
     def read(cls, path: Path) -> Self:
@@ -39,7 +40,8 @@ class RuffSettings:
                 raise CliError(f"Ruff configuration cycle at {current}")
             tables[current] = _ruff_table(current) if current.is_file() else {}
             extended = tables[current].get("extend")
-        return cls(path, settings, tuple(tables)[1:], _overrides(path.parent, tables))
+        issues, exceptions = _overrides(path.parent, tables)
+        return cls(path, settings, tuple(tables)[1:], issues, exceptions)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,13 +49,11 @@ class _Override:
     key: str
     message: str
     hint: str
-    severity: Severity = Severity.ERROR
 
     def finding(self, root: Path, path: Path) -> Violation:
         return Violation(
             code=self.key,
             rule="Ruff policy",
-            severity=self.severity,
             path=shown_path(path, root),
             line=_line(path, self.key),
             message=self.message,
@@ -61,22 +61,17 @@ class _Override:
         )
 
 
-_FILE_EXCEPTIONS = _Override(
-    key="per-file-ignores",
-    message="per-file-ignores replaces the shared file exceptions.",
-    hint="Use extend-per-file-ignores to keep the shared exceptions, or leave this replacement if intentional.",
-    severity=Severity.HINT,
-)
-
-
-def _overrides(root: Path, tables: Mapping[Path, TomlTable]) -> tuple[Violation, ...]:
+def _overrides(
+    root: Path, tables: Mapping[Path, TomlTable]
+) -> tuple[tuple[Violation, ...], str | None]:
     base = root / "ruff.base.toml"
     if base not in tables:
-        return ()
+        return (), None
     shared = _lint(tables[base])
     extensions: list[str] = []
     seen: set[str] = set()
     issues = []
+    exceptions = None
     for path, table in tables.items():
         if path == base:
             break
@@ -93,9 +88,11 @@ def _overrides(root: Path, tables: Mapping[Path, TomlTable]) -> tuple[Violation,
             and lint.get("per-file-ignores") is not None
             and lint["per-file-ignores"] != shared.get("per-file-ignores")
         ):
-            issues.append(_FILE_EXCEPTIONS.finding(root, path))
+            file = shown_path(path, root)
+            line = _line(path, "per-file-ignores")
+            exceptions = f"{file}:{line}" if line else file
         seen.update(lint)
-    return tuple(issues)
+    return tuple(issues), exceptions
 
 
 def _line(path: Path, key: str) -> int | None:

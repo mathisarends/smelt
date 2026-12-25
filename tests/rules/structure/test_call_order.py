@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("layout/callee-before-caller",))
 
 
@@ -69,7 +69,7 @@ def test_opt_in_override_and_reasoned_suppression(tmp_path: Path) -> None:
     source = "def parse(): return 1\ndef load(): return parse()\n"
     root = _project(tmp_path, source)
     assert violations(root) == []
-    _project(tmp_path, source, CONFIG + "rules: {layout/callee-before-caller: hint}\n")
+    _project(tmp_path, source, CONFIG + "rules: {layout/callee-before-caller: on}\n")
     assert [v.code for v in violations(root)] == ["layout/callee-before-caller"]
     _project(
         tmp_path,

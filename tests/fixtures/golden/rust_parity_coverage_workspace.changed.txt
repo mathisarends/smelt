@@ -1,12 +1,12 @@
 modules: 10, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 3, "governed": 3, "test_support": 0, "unclassified": 4, "uncovered": 4} complete=False
-architecture/uncovered-source libs/core/src/core/domain/__init__.py:None:None error member=libs/core libs/core/src/core/domain/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source libs/core/src/core/domain/__init___copy.py:None:None error member=libs/core libs/core/src/core/domain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source libs/flat/flat/__init__.py:None:None error member=libs/flat libs/flat/flat/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source libs/flat/flat/__init___copy.py:None:None error member=libs/flat libs/flat/flat/__init___copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source libs/ignored/src/ignored/__init__.py:None:None error member=. libs/ignored/src/ignored/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source libs/ignored/src/ignored/__init___copy.py:None:None error member=. libs/ignored/src/ignored/__init___copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
-architecture/uncovered-source src/app/loose.py:None:None error member=. src/app/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source tools/cli/src/cli/__init___copy.py:None:None error member=tools/cli tools/cli/src/cli/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition libs/core/src/core/domain/__init___copy.py:1:1 warning member=libs/core constant X has no observed use
-layout/definition-order src/app/loose.py:4:None error member=. imports appear after later definition groups
+architecture/uncovered-source libs/core/src/core/domain/__init__.py:None:None member=libs/core libs/core/src/core/domain/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source libs/core/src/core/domain/__init___copy.py:None:None member=libs/core libs/core/src/core/domain/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source libs/flat/flat/__init__.py:None:None member=libs/flat libs/flat/flat/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source libs/flat/flat/__init___copy.py:None:None member=libs/flat libs/flat/flat/__init___copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source libs/ignored/src/ignored/__init__.py:None:None member=. libs/ignored/src/ignored/__init__.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source libs/ignored/src/ignored/__init___copy.py:None:None member=. libs/ignored/src/ignored/__init___copy.py is uncovered: Not selected by project.root_packages/source_roots, or not an importable module.
+architecture/uncovered-source src/app/loose.py:None:None member=. src/app/loose.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source tools/cli/src/cli/__init___copy.py:None:None member=tools/cli tools/cli/src/cli/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition libs/core/src/core/domain/__init___copy.py:1:1 member=libs/core constant X has no observed use
+layout/definition-order src/app/loose.py:4:None member=. imports appear after later definition groups

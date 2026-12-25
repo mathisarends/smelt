@@ -1,12 +1,11 @@
 from pathlib import Path
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 _RULE = "complexity/repeated-numeric-factor"
 _SELECT = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app], test_roots: [tests]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app], test_roots: [tests]}\n"
 
 
 def test_groups_connected_expressions_by_factor_and_definition(tmp_path: Path) -> None:
@@ -26,7 +25,7 @@ def test_groups_connected_expressions_by_factor_and_definition(tmp_path: Path) -
     )
     assert violations(root) == []
     first, second = violations(root, _SELECT)
-    assert (first.line, first.column, first.severity) == (3, 20, Severity.HINT)
+    assert (first.line, first.column) == (3, 20)
     assert first.fix is None
     assert first.expected == {
         "value": "1000",
@@ -100,12 +99,12 @@ def test_repetitions_below_threshold_and_non_factors_are_ignored(
     assert violations(root, _SELECT) == []
 
 
-def test_configured_severity_and_suppression_on_first_literal(tmp_path: Path) -> None:
+def test_configured_rule_and_suppression_on_first_literal(tmp_path: Path) -> None:
     source = "def a(x): return x * 60\ndef b(y): return y / 60, y // 60\n"
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": _CONFIG + f"rules: {{{_RULE}: warning}}\n",
+            "smelt.yml": _CONFIG + f"rules: {{{_RULE}: on}}\n",
             "app/__init__.py": source,
             "app/other.py": source.replace(
                 "x * 60", f"x * 60  # smelt: ignore[{_RULE}] -- unrelated units"
@@ -113,4 +112,4 @@ def test_configured_severity_and_suppression_on_first_literal(tmp_path: Path) ->
         },
     )
     [found] = violations(root)
-    assert (found.path, found.severity) == ("app/__init__.py", Severity.WARNING)
+    assert found.path == "app/__init__.py"

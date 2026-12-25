@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 POLICY = """\
-version: 3
+version: 5
 project: {root_packages: [app]}
 overrides:
   models:
@@ -176,7 +176,7 @@ def test_is_inactive_without_policy(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/models.py": "from pydantic import BaseModel\n\n\n"
             "class Manifest(BaseModel):\n    name: str\n",

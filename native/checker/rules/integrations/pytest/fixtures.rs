@@ -10,11 +10,11 @@ use std::collections::{BTreeMap, HashMap};
 
 type Sources<'a> = [(&'a SourceFile, &'a ParsedSource)];
 
-pub(in crate::checker) fn fixture_shadows<'s>(
+pub(in crate::checker) fn fixture_shadows(
     rule: &CatalogRule,
     all_tests: &Sources<'_>,
     tests: &Sources<'_>,
-    severity: impl Fn(&str) -> Option<&'s str>,
+    enabled: impl Fn(&str) -> bool,
 ) -> Vec<Violation> {
     let conftests: HashMap<_, _> = all_tests
         .iter()
@@ -30,7 +30,7 @@ pub(in crate::checker) fn fixture_shadows<'s>(
         if !(filename.starts_with("test_") || filename.ends_with("_test.py")) {
             continue;
         }
-        let Some(level) = severity(&file.path) else {
+        if !enabled(&file.path) {
             continue;
         };
         let scopes: Vec<_> = std::iter::successors(Some(directory), |path| {
@@ -67,7 +67,6 @@ pub(in crate::checker) fn fixture_shadows<'s>(
                 code: rule.code.clone(),
                 rule: rule.name.clone(),
                 category: rule.category.clone(),
-                severity: level.to_owned(),
                 message: format!("fixture {name} shadows the registered fixture in {path}"),
                 path: file.path.clone(),
                 line: Some(line),

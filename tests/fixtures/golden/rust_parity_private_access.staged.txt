@@ -1,53 +1,53 @@
 modules: 9, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 0, "governed": 0, "test_support": 0, "unclassified": 9, "uncovered": 0} complete=False
-architecture/uncovered-source app/__init__.py:None:None error app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/_private_module.py:None:None error app/_private_module.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/_private_module_copy.py:None:None error app/_private_module_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/internal.py:None:None error app/internal.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/__init__.py:None:None error app/pkg/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/__init___copy.py:None:None error app/pkg/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/pkg/user.py:None:None error app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service.py:None:None error app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service_copy.py:None:None error app/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-complexity/unused-definition app/_private_module_copy.py:1:1 warning constant VALUE has no observed use
-complexity/unused-definition app/pkg/__init___copy.py:4:1 warning class Local has no observed use
-complexity/unused-definition app/service.py:15:1 warning function public has no observed use
-complexity/unused-definition app/service.py:64:1 warning class Record has no observed use
-complexity/unused-definition app/service.py:70:1 warning class Frozen has no observed use
-complexity/unused-definition app/service.py:87:1 warning class Grandchild has no observed use
-complexity/unused-definition app/service.py:91:1 warning class Mixed has no observed use
-complexity/unused-definition app/service_copy.py:15:1 warning function public has no observed use
-complexity/unused-definition app/service_copy.py:64:1 warning class Record has no observed use
-complexity/unused-definition app/service_copy.py:70:1 warning class Frozen has no observed use
-complexity/unused-definition app/service_copy.py:87:1 warning class Grandchild has no observed use
-complexity/unused-definition app/service_copy.py:91:1 warning class Mixed has no observed use
-idioms/prefer-callable-instance app/service_copy.py:19:1 hint review Images.retain as __call__ with an operation-based class name
-layout/definition-order app/service_copy.py:20:None error fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
-layout/definition-order app/service_copy.py:44:None error fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
-layout/definition-order app/service_copy.py:6:None error fix definitions in module have 8 avoidable ordering inversion(s)
-layout/excess-module-name-parts app/_private_module_copy.py:None:None hint module name "_private_module_copy" has 3 parts (limit 2)
-modeling/duplicate-class-name app/pkg/__init__.py:4:1 warning Class Local is also defined in app.pkg.__init___copy:4
-modeling/duplicate-class-name app/pkg/__init___copy.py:4:1 warning Class Local is also defined in app.pkg:4
-modeling/duplicate-class-name app/service.py:19:1 warning Class Images is also defined in app.service_copy:19
-modeling/duplicate-class-name app/service.py:27:1 warning Class SessionLog is also defined in app.service_copy:27
-modeling/duplicate-class-name app/service.py:64:1 warning Class Record is also defined in app.service_copy:64
-modeling/duplicate-class-name app/service.py:70:1 warning Class Frozen is also defined in app.service_copy:70
-modeling/duplicate-class-name app/service.py:79:1 warning Class Decorated is also defined in app.service_copy:79
-modeling/duplicate-class-name app/service.py:83:1 warning Class Child is also defined in app.service_copy:83
-modeling/duplicate-class-name app/service.py:87:1 warning Class Grandchild is also defined in app.service_copy:87
-modeling/duplicate-class-name app/service.py:91:1 warning Class Mixed is also defined in app.service_copy:91
-modeling/duplicate-class-name app/service.py:95:1 warning Class Twice is also defined in app.service_copy:95, app.service_copy:99
-modeling/duplicate-class-name app/service.py:99:1 warning Class Twice is also defined in app.service_copy:95, app.service_copy:99
-modeling/duplicate-class-name app/service_copy.py:19:1 warning Class Images is also defined in app.service:19
-modeling/duplicate-class-name app/service_copy.py:27:1 warning Class SessionLog is also defined in app.service:27
-modeling/duplicate-class-name app/service_copy.py:64:1 warning Class Record is also defined in app.service:64
-modeling/duplicate-class-name app/service_copy.py:70:1 warning Class Frozen is also defined in app.service:70
-modeling/duplicate-class-name app/service_copy.py:79:1 warning Class Decorated is also defined in app.service:79
-modeling/duplicate-class-name app/service_copy.py:83:1 warning Class Child is also defined in app.service:83
-modeling/duplicate-class-name app/service_copy.py:87:1 warning Class Grandchild is also defined in app.service:87
-modeling/duplicate-class-name app/service_copy.py:91:1 warning Class Mixed is also defined in app.service:91
-modeling/duplicate-class-name app/service_copy.py:95:1 warning Class Twice is also defined in app.service:95, app.service:99
-modeling/duplicate-class-name app/service_copy.py:99:1 warning Class Twice is also defined in app.service:95, app.service:99
-typing/prefer-unquoted-annotations app/service_copy.py:30:22 hint fix 1 quoted annotation(s); an annotations future import defers them
-visibility/prefer-private-symbol app/service_copy.py:74:1 warning decorate is public, but has no observed use outside its module
-visibility/redundant-private-delegate app/service_copy.py:23:5 hint retain only forwards to _retain
+architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/_private_module.py:None:None app/_private_module.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/_private_module_copy.py:None:None app/_private_module_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/internal.py:None:None app/internal.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/pkg/__init__.py:None:None app/pkg/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/pkg/__init___copy.py:None:None app/pkg/__init___copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/pkg/user.py:None:None app/pkg/user.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/service.py:None:None app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/service_copy.py:None:None app/service_copy.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+complexity/unused-definition app/_private_module_copy.py:1:1 constant VALUE has no observed use
+complexity/unused-definition app/pkg/__init___copy.py:4:1 class Local has no observed use
+complexity/unused-definition app/service.py:15:1 function public has no observed use
+complexity/unused-definition app/service.py:64:1 class Record has no observed use
+complexity/unused-definition app/service.py:70:1 class Frozen has no observed use
+complexity/unused-definition app/service.py:87:1 class Grandchild has no observed use
+complexity/unused-definition app/service.py:91:1 class Mixed has no observed use
+complexity/unused-definition app/service_copy.py:15:1 function public has no observed use
+complexity/unused-definition app/service_copy.py:64:1 class Record has no observed use
+complexity/unused-definition app/service_copy.py:70:1 class Frozen has no observed use
+complexity/unused-definition app/service_copy.py:87:1 class Grandchild has no observed use
+complexity/unused-definition app/service_copy.py:91:1 class Mixed has no observed use
+idioms/prefer-callable-instance app/service_copy.py:19:1 review Images.retain as __call__ with an operation-based class name
+layout/definition-order app/service_copy.py:20:None fix definitions in module.Images#0 have 1 avoidable ordering inversion(s)
+layout/definition-order app/service_copy.py:44:None fix definitions in module.SessionLog#0 have 6 avoidable ordering inversion(s)
+layout/definition-order app/service_copy.py:6:None fix definitions in module have 8 avoidable ordering inversion(s)
+layout/excess-module-name-parts app/_private_module_copy.py:None:None module name "_private_module_copy" has 3 parts (limit 2)
+modeling/duplicate-class-name app/pkg/__init__.py:4:1 Class Local is also defined in app.pkg.__init___copy:4
+modeling/duplicate-class-name app/pkg/__init___copy.py:4:1 Class Local is also defined in app.pkg:4
+modeling/duplicate-class-name app/service.py:19:1 Class Images is also defined in app.service_copy:19
+modeling/duplicate-class-name app/service.py:27:1 Class SessionLog is also defined in app.service_copy:27
+modeling/duplicate-class-name app/service.py:64:1 Class Record is also defined in app.service_copy:64
+modeling/duplicate-class-name app/service.py:70:1 Class Frozen is also defined in app.service_copy:70
+modeling/duplicate-class-name app/service.py:79:1 Class Decorated is also defined in app.service_copy:79
+modeling/duplicate-class-name app/service.py:83:1 Class Child is also defined in app.service_copy:83
+modeling/duplicate-class-name app/service.py:87:1 Class Grandchild is also defined in app.service_copy:87
+modeling/duplicate-class-name app/service.py:91:1 Class Mixed is also defined in app.service_copy:91
+modeling/duplicate-class-name app/service.py:95:1 Class Twice is also defined in app.service_copy:95, app.service_copy:99
+modeling/duplicate-class-name app/service.py:99:1 Class Twice is also defined in app.service_copy:95, app.service_copy:99
+modeling/duplicate-class-name app/service_copy.py:19:1 Class Images is also defined in app.service:19
+modeling/duplicate-class-name app/service_copy.py:27:1 Class SessionLog is also defined in app.service:27
+modeling/duplicate-class-name app/service_copy.py:64:1 Class Record is also defined in app.service:64
+modeling/duplicate-class-name app/service_copy.py:70:1 Class Frozen is also defined in app.service:70
+modeling/duplicate-class-name app/service_copy.py:79:1 Class Decorated is also defined in app.service:79
+modeling/duplicate-class-name app/service_copy.py:83:1 Class Child is also defined in app.service:83
+modeling/duplicate-class-name app/service_copy.py:87:1 Class Grandchild is also defined in app.service:87
+modeling/duplicate-class-name app/service_copy.py:91:1 Class Mixed is also defined in app.service:91
+modeling/duplicate-class-name app/service_copy.py:95:1 Class Twice is also defined in app.service:95, app.service:99
+modeling/duplicate-class-name app/service_copy.py:99:1 Class Twice is also defined in app.service:95, app.service:99
+typing/prefer-unquoted-annotations app/service_copy.py:30:22 fix 1 quoted annotation(s); an annotations future import defers them
+visibility/prefer-private-symbol app/service_copy.py:74:1 decorate is public, but has no observed use outside its module
+visibility/redundant-private-delegate app/service_copy.py:23:5 retain only forwards to _retain

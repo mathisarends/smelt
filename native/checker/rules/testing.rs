@@ -121,7 +121,6 @@ impl Report<'_, '_> {
             code: self.rule.code.clone(),
             rule: self.rule.name.clone(),
             category: self.rule.category.clone(),
-            severity: self.rule.default_severity.clone(),
             message: finding.message,
             path: self.module.path.to_owned(),
             line: Some(finding.line),

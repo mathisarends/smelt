@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("modeling/prefer-str-enum-alias",))
 CONTRACTS = """
     from typing import Literal
@@ -74,7 +73,6 @@ def test_reports_an_alias_that_two_modules_use_as_a_type(tmp_path: Path) -> None
     [finding] = violations(root, OPTIONS)
 
     assert finding.code == "modeling/prefer-str-enum-alias"
-    assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/contracts.py", 3, 1)
     assert (finding.end_line, finding.end_column) == (3, 70)
     assert finding.source_module == "app.contracts"
@@ -373,7 +371,7 @@ def test_review_is_opt_in_and_suppressible(tmp_path: Path) -> None:
     root = _project(tmp_path)
     assert not violations(root)
     write_project(
-        root, {"smelt.yml": CONFIG + "rules: {modeling/prefer-str-enum-alias: hint}\n"}
+        root, {"smelt.yml": CONFIG + "rules: {modeling/prefer-str-enum-alias: on}\n"}
     )
     assert len(violations(root)) == 1
     write_project(

@@ -7,7 +7,7 @@ from tests.helpers import codes_at, violations, write_project
 
 _RULE = "pydantic/mutable-field-in-frozen-model"
 _SELECTED = CheckOptions(select=(_RULE,))
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 
 
 def test_only_frozen_model_instance_collections_are_reported(tmp_path: Path) -> None:

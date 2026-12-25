@@ -56,7 +56,6 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
             code: rule.code.clone(),
             rule: rule.name.clone(),
             category: rule.category.clone(),
-            severity: rule.default_severity.clone(),
             message: format!("sibling modules share the prefix \"{prefix}_\". {evidence}"),
             path: sources[first].path.clone(),
             line: None,

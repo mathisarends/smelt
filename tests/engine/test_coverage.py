@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
   source_roots: [app/src]
@@ -24,8 +24,8 @@ architecture:
   composition_root: [app.main]
   wiring: [app.features.*.di]
   layers:
-    domain: {path: domain, third_party: deny}
-    application: {path: application, may_depend_on: [domain]}
+    domain: {feature_path: domain, third_party: deny}
+    application: {feature_path: application, may_depend_on: [domain]}
   cross_feature:
     allow:
       - "application -> application"
@@ -40,7 +40,7 @@ def test_unused_additive_options_preserve_released_policy_hashes(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {layers: {domain: {path: domain}}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {layers: {domain: {root_path: domain}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -97,7 +97,7 @@ class TestEffectiveCoverage:
             tmp_path,
             {
                 "smelt.yml": (
-                    "version: 3\nproject:\n  root_packages: [app]\n  "
+                    "version: 5\nproject:\n  root_packages: [app]\n  "
                     + project_settings
                     + "\n"
                 ),
@@ -123,7 +123,7 @@ class TestEffectiveCoverage:
             tmp_path,
             {
                 "smelt.yml": (
-                    "version: 3\nproject:\n  root_packages: [app]\n"
+                    "version: 5\nproject:\n  root_packages: [app]\n"
                     "  source_roots: [backend/src]\n"
                 ),
                 "pyproject.toml": '[tool.uv.workspace]\nmembers = ["backend"]\n',
@@ -225,7 +225,7 @@ def test_inventory_lists_test_support_apart_from_tests(tmp_path: Path) -> None:
         tmp_path,
         {
             "smelt.yml": (
-                "version: 3\nproject:\n  root_packages: [app]\n  exclude:\n"
+                "version: 5\nproject:\n  root_packages: [app]\n  exclude:\n"
                 "    - {path: tests/data/**, reason: Generated inputs.}\n"
             ),
             "app/__init__.py": "",

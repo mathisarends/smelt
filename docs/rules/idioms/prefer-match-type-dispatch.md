@@ -4,7 +4,6 @@ Review a same-subject isinstance/elif chain or run of exiting isinstance guards 
 
 - **Category:** idioms
 - **Activation:** policy — Enabled when style or a package override sets type_dispatch.style to match.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Dispatch on the type of one subject with match/case instead of an isinstance chain
 

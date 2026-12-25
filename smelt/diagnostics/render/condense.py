@@ -5,7 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
-    from smelt.diagnostics.violation import Severity, Violation
+    from smelt.diagnostics.violation import Violation
 
 
 _COVERAGE_MESSAGES = {
@@ -16,7 +16,6 @@ _COVERAGE_MESSAGES = {
 
 class _CoverageGroup(NamedTuple):
     code: str
-    severity: Severity
     hint: str | None
 
 
@@ -72,4 +71,4 @@ def condense_import_order(violations: list[Violation]) -> list[Violation]:
 
 
 def _coverage_group(violation: Violation) -> _CoverageGroup:
-    return _CoverageGroup(violation.code, violation.severity, violation.hint)
+    return _CoverageGroup(violation.code, violation.hint)

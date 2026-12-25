@@ -14,10 +14,10 @@ def _revision(root: Path, *, layer: str, rule: str, modules: int) -> Path:
     package = root / "shop" / layer
     package.mkdir(parents=True)
     (root / "smelt.yml").write_text(
-        "version: 4\n"
+        "version: 5\n"
         "project: {root_packages: [shop]}\n"
         f"architecture: {{layer_root: shop, layers: {{{layer}: {{may_depend_on: []}}}}}}\n"
-        f"rules: {{{rule}: error}}\n",
+        f"rules: {{{rule}: on}}\n",
         encoding="utf-8",
     )
     (root / "shop" / "__init__.py").touch()

@@ -9,10 +9,30 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ### Breaking changes
 
+Every finding fails `smelt check`. Run `smelt config migrate --review-v5`
+on the existing version 3 or 4 files before refreshing a shared policy.
+Fix newly blocking findings, then run `smelt config migrate --write`. With
+Smelt Policy, run `smelt policy sync` afterwards and review the diff.
+See [Upgrade to YAML version 5](docs/upgrading.md#upgrade-to-yaml-version-5)
+for older projects, workspace overrides and CI.
+
+- In YAML version 5, use `on` or `off` for named rules and `state` instead
+  of `severity` in mappings. Families and `ALL` accept only `off`.
+- Remove `--show-hints` and `--fail-on` from hooks, scripts and CI.
+  Success is `0`, findings are `1` and invalid invocations or analysis
+  failures are `2`. Configuration diagnostics also count as findings.
+- Read `summary.findings` in check JSON schema 4. Drop severity filters,
+  including those on rule metadata. The `hint` of a violation is repair text.
+  In context JSON schema 2 read `rule_details` entries by `state` and
+  use `diagnostics` for configuration findings. Debt stays at version 3.
+- Python callers should iterate the rule objects in `active_rules` directly.
+  Use `RuleSettings.enabled`, `enabled_for_path` and `decision(...).enabled`
+  to test activation. Read `RuleStatus.state` for catalog status.
+
 After `smelt policy sync`, the shared policy enforces a project's paragraph
 limit and base class mappings. Keep the `max` entry for
 `docs/excess-paragraph-words` and the mappings in `style.bases`. Remove
-redundant `error` settings for these rules. Run `smelt check`, split long
+redundant `on` settings for these rules. Run `smelt check`, split long
 paragraphs and use the declared project base classes. Projects without
 these settings gain no checks.
 

@@ -4,7 +4,6 @@ A package initializer re-exports a name defined outside its package.
 
 - **Category:** api
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Re-export only names defined inside the package
 - **Smell:** A package initializer re-exports a name whose defining module lies outside that package.

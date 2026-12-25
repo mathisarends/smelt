@@ -1,5 +1,5 @@
 # Edge cases whose findings the golden reports in tests/fixtures/golden keep.
-version: 3
+version: 5
 
 project:
   root_packages: [parity]
@@ -22,11 +22,11 @@ overrides:
   call_arguments:
     match: parity.call_kinds
     rules:
-      complexity/inline-call-argument: hint
+      complexity/inline-call-argument: on
   stricter_calls:
     match: parity.call_kinds.awaits
     rules:
-      complexity/inline-call-argument: warning
+      complexity/inline-call-argument: on
   quiet_calls:
     match: parity.call_kinds.aggregates
     rules:
@@ -67,7 +67,8 @@ overrides:
     match: parity.ordering.custom
     style:
       ordering:
-        module: [docstring, future-imports, imports, type-vars, dunder-assignments, public, private, main-guard]
+        module: [docstring, future-imports, imports, type-vars, dunder-assignments, public, private,
+              main-guard]
         class: [init, class-attributes, dunders, public, private]
         constants_exempt: true
   ordering_manual:
@@ -131,10 +132,10 @@ overrides:
     style:
       type_dispatch: {style: match, min_branches: 4}
     rules:
-      complexity/excess-positional-parameters: {severity: hint, max: 4}
-      complexity/excess-comprehension-steps: {severity: hint, max: 3}
-      complexity/excess-constructor-decisions: {severity: hint, max: 4}
-      complexity/excess-private-definitions: {severity: hint, max: 1}
+      complexity/excess-positional-parameters: {state: on, max: 4}
+      complexity/excess-comprehension-steps: {state: on, max: 3}
+      complexity/excess-constructor-decisions: {state: on, max: 4}
+      complexity/excess-private-definitions: {state: on, max: 1}
   free_bases:
     match: parity.modeling.free
     style:
@@ -149,9 +150,9 @@ overrides:
       complexity/forbidden-nested-conditional: "off"
 
 rules:
-  complexity/excess-positional-parameters: {severity: warning, max: 2}
-  complexity/forbidden-nested-conditional: hint
-  tests/excess-patches: {severity: warning, max: 2}
+  complexity/excess-positional-parameters: {state: on, max: 2}
+  complexity/forbidden-nested-conditional: on
+  tests/excess-patches: {state: on, max: 2}
 
 ignore:
   - rule: complexity/excess-positional-parameters

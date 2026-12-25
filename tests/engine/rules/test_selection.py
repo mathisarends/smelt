@@ -5,9 +5,8 @@ from pathlib import Path
 import pytest
 
 from smelt.analysis.errors import InvalidOptionError
-from smelt.config import ConfigError, LoadedConfig
+from smelt.config import LoadedConfig
 from smelt.config.models import SmeltConfig
-from smelt.diagnostics.violation import Severity
 from smelt.engine.rules.selection import active_rules, rule_meta, selected_codes
 from smelt.rules.activation import PolicyActivation
 from smelt.rules.registry import build_rule_set
@@ -21,14 +20,13 @@ def _active(
     *,
     select: tuple[str, ...] = (),
     ignore: tuple[str, ...] = (),
-) -> dict[str, Severity]:
+) -> set[str]:
     config = SmeltConfig.model_validate(
-        {"version": 3, "project": {"root_packages": ["app"]}, **extra}
+        {"version": 5, "project": {"root_packages": ["app"]}, **extra}
     )
     loaded = LoadedConfig(config, Path("smelt.yml"))
     return {
-        rule.code: severity
-        for rule, severity in active_rules(RULES, loaded, select=select, ignore=ignore)
+        rule.code for rule in active_rules(RULES, loaded, select=select, ignore=ignore)
     }
 
 
@@ -42,17 +40,15 @@ class TestSelectors:
 
         assert set(_active({}, select=("visibility",))) == expected
 
-    def test_a_selected_opt_in_rule_runs_at_its_catalog_severity(self) -> None:
+    def test_a_selected_opt_in_rule_runs_without_a_config_entry(self) -> None:
         name = "complexity/excess-positional-parameters"
 
-        assert _active({}, select=(name,)) == {name: Severity.WARNING}
+        assert _active({}, select=(name,)) == {name}
 
-    def test_a_rules_entry_sets_the_severity_of_a_selected_rule(self) -> None:
+    def test_a_selected_rule_runs_once_when_already_enabled(self) -> None:
         name = "complexity/excess-positional-parameters"
 
-        assert _active({"rules": {name: "error"}}, select=(name,)) == {
-            name: Severity.ERROR
-        }
+        assert _active({"rules": {name: "on"}}, select=(name,)) == {name}
 
     def test_all_selects_every_supported_rule(self) -> None:
         assert set(_active({}, select=("ALL",))) == {rule.code for rule in RULES.rules}
@@ -66,7 +62,7 @@ class TestSelectors:
 
         assert "architecture/import-cycle" not in active
         assert not any(code.startswith("layout/") for code in active)
-        assert _active({}, ignore=("ALL",)) == {}
+        assert not _active({}, ignore=("ALL",))
 
     def test_an_unknown_selector_names_its_option_and_a_close_match(self) -> None:
         with pytest.raises(
@@ -89,22 +85,22 @@ class TestSelectors:
 class TestStrictCoverage:
     def test_ignore_all_cannot_silence_the_coverage_guard(self) -> None:
         with pytest.raises(InvalidOptionError, match="strict coverage"):
-            _active({"rules": {COVERAGE: "error"}}, ignore=("ALL",))
+            _active({"rules": {COVERAGE: "on"}}, ignore=("ALL",))
 
-    @pytest.mark.parametrize("value", ["warning", "hint"])
-    def test_the_coverage_guard_only_reports_errors(self, value: str) -> None:
-        with pytest.raises(ConfigError, match="always reports errors"):
+    @pytest.mark.parametrize("value", ["error", "warning", "hint"])
+    def test_coverage_rejects_the_old_levels(self, value: str) -> None:
+        with pytest.raises(ValueError, match="uncovered-source"):
             _active({"rules": {COVERAGE: value}})
 
     def test_a_broad_off_leaves_the_coverage_guard_enabled(self) -> None:
-        active = _active({"rules": {COVERAGE: "error", "ALL": "off"}})
+        active = _active({"rules": {COVERAGE: "on", "ALL": "off"}})
 
-        assert active[COVERAGE] is Severity.ERROR
+        assert COVERAGE in active
 
     def test_strict_coverage_still_runs_outside_a_select_prefix(self) -> None:
-        active = _active({"rules": {COVERAGE: "error"}}, select=("layout",))
+        active = _active({"rules": {COVERAGE: "on"}}, select=("layout",))
 
-        assert active[COVERAGE] is Severity.ERROR
+        assert COVERAGE in active
 
 
 class TestRuleMeta:

@@ -18,7 +18,6 @@ use std::collections::HashMap;
 struct Target<'a> {
     input: RuleInput<'a>,
     plan: &'a Plan,
-    severity: &'a str,
 }
 
 #[derive(Default)]
@@ -54,7 +53,6 @@ fn evaluate(
             hint: target.plan.hint.clone(),
             fix: None,
         });
-        violation.severity = target.severity.to_owned();
         violation.layer = layer.map(str::to_owned);
         found.push(violation);
     }
@@ -126,13 +124,13 @@ pub(in crate::checker) fn check(
         {
             continue;
         }
-        let Some(severity) = analysis.settings.severity(
+        if !analysis.settings.enabled(
             rule,
             analysis.project.contracts,
             &source.module,
             &source.path,
             analysis.selected,
-        ) else {
+        ) {
             continue;
         };
         let project = analysis.project;
@@ -144,11 +142,7 @@ pub(in crate::checker) fn check(
             targets: project.targets,
             roots: project.roots,
         };
-        let target = Target {
-            input,
-            plan,
-            severity,
-        };
+        let target = Target { input, plan };
         match &plan.query {
             Query::Class { .. } => scan.classes.push(target),
             Query::CommentWords(_) => scan.comments.push(target),

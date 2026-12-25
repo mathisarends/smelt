@@ -14,7 +14,7 @@ from smelt.diagnostics.render.text import (
     render_text,
 )
 from smelt.diagnostics.report import ConfigurationDiagnostic
-from smelt.diagnostics.violation import ImportLink, Severity, Violation
+from smelt.diagnostics.violation import ImportLink, Violation
 from smelt.engine.check import CheckOptions
 from tests.diagnostics.render.conftest import read_line
 from tests.helpers import check, write_project
@@ -100,21 +100,21 @@ class TestIgnoredByPolicy:
 
 
 class TestViolations:
-    def test_compact_report_keeps_severity_and_repair_without_source_evidence(
+    def test_compact_report_keeps_all_findings_and_repairs_without_source_evidence(
         self, report: Report
     ) -> None:
         out = render_text(report, read_line, compact=True)
 
-        assert "calls.py:1:1  architecture/forbidden-layer-dependency  [error]" in out
+        assert "calls.py:1:1  architecture/forbidden-layer-dependency" in out
         assert "domain must not import infrastructure" in out
         assert "Hint: Depend on a port instead." in out
-        assert "[warning]" in out
-        assert "1 hint (use --show-hints)" in out
+        assert "layout/role-file" in out
+        assert "architecture/unclassified-module" in out
         assert "Chain:" not in out
         assert "from gw.features" not in out
-        assert len(out.splitlines()) <= 9
+        assert len(out.splitlines()) <= 12
 
-    def test_member_statistics_include_root_and_unattributed_hints(
+    def test_member_statistics_include_root_and_unattributed_findings(
         self, report: Report
     ) -> None:
         report = replace(
@@ -145,7 +145,7 @@ class TestViolations:
 
     def test_full_report(self, report: Report) -> None:
         assert render_text(report, read_line) == (
-            "gw/features/voice/domain/calls.py:1:1  architecture/forbidden-layer-dependency  [error]\n"
+            "gw/features/voice/domain/calls.py:1:1  architecture/forbidden-layer-dependency\n"
             "  domain must not import infrastructure\n"
             "    from gw.features.voice.infra import sql\n"
             "    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"
@@ -153,26 +153,25 @@ class TestViolations:
             "  Allowed: domain → (nothing)\n"
             "  Hint: Depend on a port instead.\n"
             "\n"
-            "gw/features/voice/infra/sql.py:1:7  layout/role-file  [warning]\n"
+            "gw/features/voice/infra/sql.py:1:7  layout/role-file\n"
             "  port Sessions must be defined in voice/application/ports.py\n"
             "    class SqlSessions:\n"
             "          ^^^^^^^^^^^\n"
             "  Expected: voice/application/ports.py\n"
             "  Hint: Move Sessions to voice/application/ports.py and update its imports.\n"
             "\n"
-            "✗ 1 error · 1 warning · 1 hint (use --show-hints) · 1 suppressed · "
+            "gw/features/voice/infra/  architecture/unclassified-module\n"
+            "  voice/infra has 12 modules\n"
+            "\n"
+            "✗ 3 findings · 1 suppressed · "
             "2 in debt · 4 modules\n"
         )
 
-    def test_hints_are_shown_on_request(self, report: Report) -> None:
-        out = render_text(report, read_line, show_hints=True)
+    def test_all_findings_are_shown_by_default(self, report: Report) -> None:
+        out = render_text(report, read_line)
 
-        assert (
-            "gw/features/voice/infra/  architecture/unclassified-module  [hint]" in out
-        )
-        assert out.endswith(
-            "✗ 1 error · 1 warning · 1 hint · 1 suppressed · 2 in debt · 4 modules\n"
-        )
+        assert "gw/features/voice/infra/  architecture/unclassified-module" in out
+        assert out.endswith("✗ 3 findings · 1 suppressed · 2 in debt · 4 modules\n")
 
     def test_repair_shared_by_several_findings_is_listed_once(
         self, report: Report
@@ -302,7 +301,7 @@ class TestIndirectFindings:
             "  Hint: Depend on a port instead.\n"
             "  +3 indirect findings through this import (--verbose lists them)\n"
         ) in out
-        assert "✗ 4 errors (1 direct)" in out
+        assert "✗ 4 findings (1 direct)" in out
 
     def test_concise_collapses_indirect_findings(self, report: Report) -> None:
         direct = report.violations[0]
@@ -343,7 +342,7 @@ class TestIndirectFindings:
             < out.index("port Sessions")
             < out.index("(indirectly)")
         )
-        assert "✗ 2 errors (1 direct)" in out
+        assert "✗ 3 findings (2 direct)" in out
 
     def test_an_indirect_finding_without_a_direct_cause_stays_listed(
         self, report: Report
@@ -365,7 +364,7 @@ class TestIndirectFindings:
 
         assert out.index("port Sessions") < out.index("(indirectly)")
         assert "indirect finding through" not in out
-        assert "✗ 2 errors (1 direct) · 1 warning" in out
+        assert "✗ 3 findings (2 direct)" in out
 
 
 def _through(direct: Violation, module: str) -> Violation:
@@ -386,8 +385,8 @@ class TestEvidence:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-                "rules: {complexity/excess-constructor-decisions: error}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-constructor-decisions: on}\n",
                 "app/__init__.py": "",
                 "app/policy.py": """
                     class ReconnectPolicy:
@@ -411,8 +410,8 @@ class TestEvidence:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-                "rules: {complexity/excess-module-imports: {severity: error, max: 1}}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-module-imports: {state: on, max: 1}}\n",
                 "app/__init__.py": "",
                 "app/pkg/__init__.py": "",
                 "app/pkg/a.py": "",
@@ -476,27 +475,25 @@ class TestEvidence:
 
 def _text(root: Path) -> str:
     outcome = check(root, CheckOptions(select=("ALL",)))
-    return render_text(outcome.report, lambda _path, _line: "", show_hints=True)
+    return render_text(outcome.report, lambda _path, _line: "")
 
 
 class TestStatistics:
     def test_statistics_replace_the_listing(self, report: Report) -> None:
-        out = render_text(report, read_line, statistics=True, show_hints=True)
-
-        assert out == (
-            "1  architecture/forbidden-layer-dependency  [error]\n"
-            "1  architecture/unclassified-module         [hint]\n"
-            "1  layout/role-file                         [warning]\n"
-            "\n"
-            "✗ 1 error · 1 warning · 1 hint · 1 suppressed · 2 in debt · 4 modules\n"
-        )
-
-    def test_requested_statistics_count_hints_without_show_hints(
-        self, report: Report
-    ) -> None:
         out = render_text(report, read_line, statistics=True)
 
-        assert "1  architecture/unclassified-module         [hint]\n" in out
+        assert out == (
+            "1  architecture/forbidden-layer-dependency\n"
+            "1  architecture/unclassified-module\n"
+            "1  layout/role-file\n"
+            "\n"
+            "✗ 3 findings · 1 suppressed · 2 in debt · 4 modules\n"
+        )
+
+    def test_statistics_count_every_finding(self, report: Report) -> None:
+        out = render_text(report, read_line, statistics=True)
+
+        assert "1  architecture/unclassified-module\n" in out
 
     def test_long_listing_ends_with_statistics(self, report: Report) -> None:
         many = replace(report, violations=report.violations * 6)
@@ -504,10 +501,11 @@ class TestStatistics:
         out = render_text(many, read_line)
 
         assert out.endswith(
-            "6  architecture/forbidden-layer-dependency  [error]\n"
-            "6  layout/role-file                         [warning]\n"
+            "6  architecture/forbidden-layer-dependency\n"
+            "6  architecture/unclassified-module\n"
+            "6  layout/role-file\n"
             "\n"
-            "✗ 6 errors · 6 warnings · 6 hints (use --show-hints) · 1 suppressed · "
+            "✗ 18 findings · 1 suppressed · "
             "2 in debt · 4 modules\n"
         )
 
@@ -569,9 +567,7 @@ class TestSummary:
 
 
 class TestConfigurationDiagnostics:
-    def test_configuration_hints_are_listed_without_show_hints(
-        self, clean_report: Report
-    ) -> None:
+    def test_configuration_diagnostics_are_listed(self, clean_report: Report) -> None:
         clean_report = replace(
             clean_report,
             configuration_diagnostics=(
@@ -579,12 +575,11 @@ class TestConfigurationDiagnostics:
                     "smelt.yml",
                     "architecture.layers",
                     "review configuration",
-                    Severity.HINT,
                 ),
             ),
         )
 
         out = render_text(clean_report, read_line)
 
-        assert "hint: smelt.yml: architecture.layers: review configuration\n" in out
+        assert "smelt.yml: architecture.layers: review configuration\n" in out
         assert "--show-hints" not in out

@@ -4,7 +4,6 @@ Several methods of a class assert the same narrowing of a self attribute.
 
 - **Category:** idioms
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Set required attributes at construction instead of asserting them in every method
 
@@ -41,7 +40,7 @@ class Tabs:
 
 ## How to fix
 
-Make the attribute required by constructing it before the object is used, or read it through one property or accessor that raises an error naming the missing setup step. No automatic rewrite is performed. Enable rules: {idioms/duplicate-narrowing-assert: warning}, or select idioms/duplicate-narrowing-assert.
+Make the attribute required by constructing it before the object is used, or read it through one property or accessor that raises an error naming the missing setup step. No automatic rewrite is performed. Enable rules: {idioms/duplicate-narrowing-assert: on}, or select idioms/duplicate-narrowing-assert.
 
 ## Config
 

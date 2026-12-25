@@ -4,7 +4,6 @@ An annotation is quoted where deferred evaluation makes quotes unnecessary.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Write annotations without quotes and rely on deferred evaluation
 - **Smell:** An annotation is quoted although the module's annotations are deferred, or one future import would defer them.
@@ -35,7 +34,7 @@ class BrowserHandoff(ABC):
 
 ## How to fix
 
-Remove the quotes; on targets before Python 3.14 add from __future__ import annotations first. The future import makes every annotation in the module a string at runtime, so verify runtime annotation consumers (dataclasses, Pydantic, FastAPI, dependency injection) and names imported only under TYPE_CHECKING. check --fix removes the quotes when the future import already defers the module's annotations; adding the import, and unquoting on 3.14+ targets where annotations are evaluated on access, needs --unsafe-fixes. Quoted text that is not a single-line expression is left for a manual edit. Enable rules: {typing/prefer-unquoted-annotations: hint}, or select typing/prefer-unquoted-annotations.
+Remove the quotes; on targets before Python 3.14 add from __future__ import annotations first. The future import makes every annotation in the module a string at runtime, so verify runtime annotation consumers (dataclasses, Pydantic, FastAPI, dependency injection) and names imported only under TYPE_CHECKING. check --fix removes the quotes when the future import already defers the module's annotations; adding the import, and unquoting on 3.14+ targets where annotations are evaluated on access, needs --unsafe-fixes. Quoted text that is not a single-line expression is left for a manual edit. Enable rules: {typing/prefer-unquoted-annotations: on}, or select typing/prefer-unquoted-annotations.
 
 ## Config
 

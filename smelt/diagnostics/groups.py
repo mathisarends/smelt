@@ -169,7 +169,6 @@ def _shared_helper(violation: Violation) -> str | None:
             expected.get("operation"),
             expected.get("kind"),
             expected.get("provenance"),
-            violation.severity.value,
             violation.hint,
         ],
         sort_keys=True,

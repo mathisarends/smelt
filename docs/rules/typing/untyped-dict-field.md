@@ -4,7 +4,6 @@ A record declares a dictionary without field types as one of its fields.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give nested data a record of its own instead of dict[str, Any]
 - **Smell:** A typed record carries a part that no type checker looks into.

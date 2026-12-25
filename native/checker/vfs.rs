@@ -62,6 +62,15 @@ pub struct Mount {
 }
 
 impl Mount {
+    /// Replace one file for the duration of a migration preview.
+    pub fn file(path: PathBuf, data: Vec<u8>) -> Self {
+        Self::new(Overlay {
+            root: path,
+            files: HashMap::from([(PathBuf::new(), data)]),
+            directories: HashMap::new(),
+        })
+    }
+
     pub fn new(overlay: Overlay) -> Self {
         let overlay = Arc::new(overlay);
         MOUNTS
@@ -298,7 +307,11 @@ fn list(directory: &Path) -> io::Result<Vec<Entry>> {
 pub fn canonicalize(path: &Path) -> io::Result<PathBuf> {
     match mounted(path) {
         Some((overlay, relative)) if exists_in(&overlay, &relative) => {
-            Ok(overlay.root.join(relative))
+            if relative.as_os_str().is_empty() {
+                Ok(overlay.root.clone())
+            } else {
+                Ok(overlay.root.join(relative))
+            }
         }
         Some(_) => Err(not_found(path)),
         None => fs::canonicalize(path),

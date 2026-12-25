@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from smelt.analysis.context import AnalysisContext
 from smelt.cli.support import EXIT_OK, Console, load_project_config
 from smelt.config import ConfigError
+from smelt.config.policy_format import export_policy
 from smelt.engine.effective_policy import declared_origins, dump_yaml, effective_policy
 from smelt.engine.rules.settings import RuleSettings
 from smelt.engine.schema import config_json_schema
@@ -48,11 +49,13 @@ def config_show(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         }
         if config.project.workspace == "uv":
             data["workspace_members"] = {
-                path: member.model_dump(mode="json", by_alias=True, exclude_unset=True)
+                path: export_policy(
+                    member.model_dump(mode="json", by_alias=True, exclude_unset=True)
+                )
                 for path, member in config.members.items()
             }
-        if loaded.warnings:
-            data["warnings"] = [str(issue) for issue in loaded.warnings]
+        if loaded.diagnostics:
+            data["diagnostics"] = [str(issue) for issue in loaded.diagnostics]
         text = dump_yaml(data)
     if args.format == "json":
         console.print(json.dumps(data, indent=2))

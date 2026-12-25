@@ -11,7 +11,7 @@ from tests.helpers import write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-MINIMAL = {"version": 3, "project": {"root_packages": ["app"]}}
+MINIMAL = {"version": 5, "project": {"root_packages": ["app"]}}
 
 
 def _with(**sections: object) -> dict[str, object]:
@@ -74,7 +74,7 @@ class TestParsing:
     def test_allowance_errors_use_public_yaml_paths(self) -> None:
         raw = _with(
             architecture={
-                "layers": {"domain": {"path": "domain"}},
+                "layers": {"domain": {"root_path": "domain"}},
                 "cross_feature": {"allow": [{"source": "a.domain", "to": "b.domain"}]},
             }
         )
@@ -95,7 +95,7 @@ class TestParsing:
         )
 
     def test_version_is_required(self) -> None:
-        with pytest.raises(ConfigError, match="version: 3` is required"):
+        with pytest.raises(ConfigError, match="version: 5` is required"):
             parse_config({"project": {"root_packages": ["app"]}})
 
     def test_unknown_key_suggests_known_key(self) -> None:
@@ -109,7 +109,7 @@ class TestParsing:
 
     def test_unknown_nested_key_inside_layer(self) -> None:
         raw = _with(
-            architecture={"layers": {"domain": {"path": "domain", "pathh": "x"}}}
+            architecture={"layers": {"domain": {"root_path": "domain", "pathh": "x"}}}
         )
 
         with pytest.raises(
@@ -157,7 +157,7 @@ class TestRootPackages:
         )
 
         config, _ = parse_config(
-            {"version": 3, "project": {"source_roots": [source_root]}},
+            {"version": 5, "project": {"source_roots": [source_root]}},
             root=tmp_path,
         )
 
@@ -169,7 +169,7 @@ class TestRootPackages:
             {"app/__init__.py": "", "deploy/inner/__init__.py": ""},
         )
 
-        config, _ = parse_config({"version": 3, "project": {}}, root=tmp_path)
+        config, _ = parse_config({"version": 5, "project": {}}, root=tmp_path)
 
         assert config.project.root_packages == ("app",)
 
@@ -183,7 +183,7 @@ class TestRootPackages:
             },
         )
         raw = {
-            "version": 3,
+            "version": 5,
             "project": {"source_roots": ["backend/src", "libs/agent/src"]},
         }
 
@@ -200,14 +200,14 @@ class TestRootPackages:
 
     def test_error_when_nothing_is_found(self, tmp_path: Path) -> None:
         with pytest.raises(ConfigError, match="no packages found under source_roots"):
-            parse_config({"version": 3, "project": {}}, root=tmp_path)
+            parse_config({"version": 5, "project": {}}, root=tmp_path)
 
 
 class TestThirdPartyPolicy:
     def test_short_form_expands_to_default(self) -> None:
         raw = _with(
             architecture={
-                "layers": {"domain": {"path": "domain", "third_party": "deny"}}
+                "layers": {"domain": {"root_path": "domain", "third_party": "deny"}}
             }
         )
 
@@ -218,7 +218,7 @@ class TestThirdPartyPolicy:
 
     def test_default_is_allow(self) -> None:
         config, _ = parse_config(
-            _with(architecture={"layers": {"domain": {"path": "domain"}}})
+            _with(architecture={"layers": {"domain": {"root_path": "domain"}}})
         )
 
         assert config.architecture.layers["domain"].third_party.default == "allow"
@@ -227,7 +227,7 @@ class TestThirdPartyPolicy:
         raw = _with(
             architecture={
                 "layers": {
-                    "domain": {"path": "domain", "third_party": {"allow": ["x"]}}
+                    "domain": {"root_path": "domain", "third_party": {"allow": ["x"]}}
                 }
             }
         )
@@ -242,7 +242,7 @@ class TestThirdPartyPolicy:
             architecture={
                 "layers": {
                     "domain": {
-                        "path": "domain",
+                        "root_path": "domain",
                         "third_party": {"default": "deny", "deny": ["x"]},
                     }
                 }

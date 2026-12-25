@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class ConditionalDictUnpacking(Rule):
     name = "idioms/conditional-dict-unpacking"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A dictionary unpacks a conditional expression with **.",

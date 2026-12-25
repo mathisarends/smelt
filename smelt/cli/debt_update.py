@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 from smelt.config.workspace import debt_scope_for_path
 from smelt.diagnostics.debt import Debt
 from smelt.diagnostics.render.debt import render_debt_changes, render_rule_counts
-from smelt.diagnostics.violation import Severity
 from smelt.engine.rules.settings import RuleSettings
 from smelt.engine.snippets import snippet_reader
 
@@ -50,10 +49,7 @@ def update_debt(
         if debt_scope_for_path(targets, violation.path) == scope
     ]
     current = [
-        violation
-        for violation in scoped
-        if violation.code != "meta/resolved-debt"
-        and violation.severity is not Severity.HINT
+        violation for violation in scoped if violation.code != "meta/resolved-debt"
     ]
     existing = Debt.load(path)
     scoped_entries = [
@@ -99,7 +95,7 @@ def update_debt(
             console.print("\n".join(changes))
     if dormant:
         console.print(
-            f"Kept {len(dormant)} unassessed debt entries for inactive or hint-only rules."
+            f"Kept {len(dormant)} unassessed debt entries for inactive rules."
         )
     if configured is None:
         local, file = enable_debt(loaded, scope)
@@ -113,16 +109,13 @@ def _assessed_entries(
 ) -> list[DebtEntry]:
     settings = RuleSettings(outcome.rules, loaded)
     active = {
-        rule.code: rule
-        for rule, _ in outcome.active
-        if rule.code != "meta/resolved-debt"
+        rule.code: rule for rule in outcome.active if rule.code != "meta/resolved-debt"
     }
     assessed: list[DebtEntry] = []
     for entry in entries:
         rule = active.get(entry.code)
         if rule is None:
             continue
-        severity = settings.severity_for_path(rule, outcome.context, entry.path)
-        if severity not in (None, Severity.HINT):
+        if settings.enabled_for_path(rule, outcome.context, entry.path):
             assessed.append(entry)
     return assessed

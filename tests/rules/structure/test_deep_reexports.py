@@ -10,8 +10,8 @@ from tests.helpers import codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-_ENABLED = _CONFIG + "rules: {api/deep-reexport: warning}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
+_ENABLED = _CONFIG + "rules: {api/deep-reexport: on}\n"
 _RUNTIME = {
     "app/runtime/__init__.py": "",
     "app/runtime/hooks.py": "class ExecuteTool: pass\nclass Next: pass\nclass Helper: pass\n",

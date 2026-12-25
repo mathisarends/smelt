@@ -37,7 +37,7 @@ def _workspace(
         },
     )
     config = SmeltConfig.model_validate(
-        {"version": 3, "project": {"root_packages": ["core"], "workspace": workspace}}
+        {"version": 5, "project": {"root_packages": ["core"], "workspace": workspace}}
     )
     return WorkspaceIndex(FileIndex(root, config))
 

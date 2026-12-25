@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 RULE = "modeling/prefer-str-enum-dispatch"
 NARROW = "typing/prefer-narrow-string-parameter"
 SELECT = CheckOptions(select=(RULE,))
@@ -362,14 +362,14 @@ def test_accepts_comparisons_with_named_members(tmp_path: Path) -> None:
 
 
 def test_skips_python_versions_without_str_enum(tmp_path: Path) -> None:
-    config = 'version: 4\nproject: {root_packages: [app], python_version: "3.10"}\n'
+    config = 'version: 5\nproject: {root_packages: [app], python_version: "3.10"}\n'
     root = _project(tmp_path, IMPORTED, config=config, **{"app/protocol.py": TOPICS})
 
     assert violations(root, SELECT) == []
 
 
 def test_reports_once_on_python_3_11(tmp_path: Path) -> None:
-    config = 'version: 4\nproject: {root_packages: [app], python_version: "3.11"}\n'
+    config = 'version: 5\nproject: {root_packages: [app], python_version: "3.11"}\n'
     root = _project(tmp_path, IMPORTED, config=config, **{"app/protocol.py": TOPICS})
 
     [finding] = violations(root, SELECT)
@@ -479,7 +479,7 @@ def label(topic: str):
     assert "13" in finding.hint
 
 
-def test_three_matching_functions_share_one_hint_in_source_order(
+def test_three_matching_functions_share_one_finding_in_source_order(
     tmp_path: Path,
 ) -> None:
     source = (
@@ -493,7 +493,7 @@ def test_three_matching_functions_share_one_hint_in_source_order(
     assert finding.expected["other_lines"] == [13, 24]
 
 
-def test_distinct_sets_in_one_module_get_separate_hints(tmp_path: Path) -> None:
+def test_distinct_sets_in_one_module_get_separate_findings(tmp_path: Path) -> None:
     source = DECODER + DECODER.replace("route(", "label(").replace("bridge/", "other/")
     publish = PUBLISHER + PUBLISHER.replace("announce(", "send(").replace(
         "bridge/", "other/"

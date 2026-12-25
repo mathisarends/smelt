@@ -11,6 +11,7 @@ import yaml
 
 from smelt.cli import main
 from smelt.config import load_config
+from smelt.config.strict_yaml import load_yaml
 from smelt.diagnostics.debt import Debt, DebtEntry, fingerprint
 from smelt.engine.rules.selection import active_rules
 from smelt.rules.registry import build_rule_set
@@ -27,7 +28,7 @@ GATEWAY = FIXTURES / "gateway"
 
 
 @pytest.mark.parametrize("format_name", ["text", "concise"])
-def test_statistics_by_member_includes_source_findings_and_test_hints(
+def test_statistics_by_member_includes_source_findings_and_test_findings(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
@@ -38,7 +39,7 @@ def test_statistics_by_member_includes_source_findings_and_test_hints(
         {
             **MEMBER_BOUNDARIES,
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"]
-            + "rules: {tests/independent-case-loop: hint}\n",
+            + "rules: {tests/independent-case-loop: on}\n",
             "packages/core/src/core/model.py": "from api.http import Order\n",
             "services/api/tests/test_http.py": "def test_http():\n    for case in [1, 2]:\n        selected = select(case)\n        assert selected == case\n",
         },
@@ -67,7 +68,7 @@ def test_upgrade_guide_is_printed_once_and_retained_in_json(
 ) -> None:
     policy = tmp_path / "smelt.yml"
     policy.write_text(
-        "version: 3\nstructure: {}\nrules: {import-cycle: error}\n", encoding="utf-8"
+        "version: 5\nstructure: {}\nrules: {import-cycle: on}\n", encoding="utf-8"
     )
     code, _, err = _run(capsys, "--config", str(policy), "check")
     assert code == 2
@@ -94,7 +95,7 @@ def test_the_retired_cache_flag_is_accepted_without_effect(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
@@ -115,8 +116,8 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     write_project(
         tmp_path,
         {
-            "policy/base.yml": "version: 3\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**], timeout_helpers: [bounded, limited]}\ndebt: .smelt/debt.json\nrules: {architecture/import-cycle: error, tests/unbounded-wait: error}\n",
-            "runtime/smelt.yml": "extends: ../policy/base.yml\ntests: {timeout_helpers: [limited]}\nrules: {architecture/import-cycle: warning}\n",
+            "policy/base.yml": "version: 5\nproject: {source_roots: [src], test_roots: [tests], exclude: [src/app/generated/**]}\ntests: {quality_exclude: [tests/generated/**], timeout_helpers: [bounded, limited]}\ndebt: .smelt/debt.json\nrules: {architecture/import-cycle: off, tests/unbounded-wait: on}\n",
+            "runtime/smelt.yml": "extends: ../policy/base.yml\ntests: {timeout_helpers: [limited]}\nrules: {architecture/import-cycle: on}\n",
             "runtime/src/app/__init__.py": "",
             "runtime/tests/test_wait.py": "import subprocess\ndef test_wait():\n    subprocess.run(['tool'], check=True)\n",
             "runtime/tests/generated/test_generated.py": "import subprocess\ndef test_generated():\n    subprocess.run(['tool'], check=True)\n",
@@ -134,14 +135,14 @@ def test_inherited_config_show_explains_sources_and_is_cwd_independent(
     assert config["debt"] == ".smelt/debt.json"
     assert "max_positional_parameters" not in config["style"]
     assert config["rules"] == {
-        "architecture/import-cycle": "warning",
-        "architecture/unknown-layer": "error",
-        "meta/missing-rule-policy": "warning",
-        "meta/missing-suppression-reason": "error",
-        "meta/resolved-debt": "warning",
-        "meta/uncovered-package-facade": "hint",
-        "meta/unused-suppression": "warning",
-        "tests/unbounded-wait": "error",
+        "architecture/import-cycle": "on",
+        "architecture/unknown-layer": "on",
+        "meta/missing-rule-policy": "on",
+        "meta/missing-suppression-reason": "on",
+        "meta/resolved-debt": "on",
+        "meta/uncovered-package-facade": "on",
+        "meta/unused-suppression": "on",
+        "tests/unbounded-wait": "on",
     }
     before = _run(capsys, "check", "--config", "runtime/smelt.yml", "--format", "json")
     assert before[0] == 1
@@ -200,8 +201,8 @@ def test_inherited_policy_errors_keep_file_origins_in_json(
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {unknown-rule: error}\n",
-            "smelt.yml": "extends: base.yml\nversion: 3\nproject: {root_packages: [app]}\n",
+            "base.yml": "rules: {unknown-rule: on}\n",
+            "smelt.yml": "extends: base.yml\nversion: 5\nproject: {root_packages: [app]}\n",
         },
     )
     code, output, _ = _run(
@@ -225,8 +226,8 @@ def test_a_workspace_rule_replaces_its_base_under_another_alias(
     write_project(
         tmp_path,
         {
-            "base.yml": "rules: {architecture/import-cycle: error}\n",
-            "smelt.yml": "extends: base.yml\nversion: 3\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: off}\n",
+            "base.yml": "rules: {architecture/import-cycle: on}\n",
+            "smelt.yml": "extends: base.yml\nversion: 5\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: off}\n",
         },
     )
     code, _, error = _run(
@@ -236,28 +237,27 @@ def test_a_workspace_rule_replaces_its_base_under_another_alias(
     assert error == ""
 
 
-def test_context_attributes_rules_to_the_layer_that_supplied_the_severity(
+def test_context_attributes_rules_to_the_layer_that_supplied_the_state(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = write_project(
         tmp_path,
         {
-            "rules.yml": "rules: {complexity/excess-positional-parameters: warning}\n",
+            "rules.yml": "rules: {complexity/excess-positional-parameters: on}\n",
             "base.yml": """
                 extends: rules.yml
                 rules:
-                  architecture/import-cycle: {severity: error, reason: Base cycle policy.}
-                  complexity: hint
+                  architecture/import-cycle: {state: on, reason: Base cycle policy.}
+                  complexity: off
                 """,
             "smelt.yml": """
-                version: 3
+                version: 5
                 extends: base.yml
                 project: {root_packages: [app]}
                 rules:
                   complexity/excess-positional-parameters: {max: 3}
-                  architecture/import-cycle: {severity: warning, reason: Local cycle policy.}
-                  complexity: warning
-                """,
+                  architecture/import-cycle: {state: on, reason: Local cycle policy.}
+                                """,
             "app/__init__.py": "",
             "app/main.py": "",
         },
@@ -275,13 +275,13 @@ def test_context_attributes_rules_to_the_layer_that_supplied_the_severity(
     assert (code, error) == (0, "")
     rules = json.loads(output)["rule_details"]
     cycle = rules["architecture/import-cycle"]
-    assert (cycle["severity"], cycle["source"], cycle["reason"]) == (
-        "warning",
+    assert (cycle["state"], cycle["source"], cycle["reason"]) == (
+        "on",
         "smelt.yml",
         "Local cycle policy.",
     )
     complexity = rules["complexity/excess-positional-parameters"]
-    assert (complexity["severity"], complexity["source"]) == ("hint", "base.yml")
+    assert (complexity["state"], complexity["source"]) == ("off", "base.yml")
 
 
 def test_an_explicit_base_path_widens_the_check_to_its_workspace(
@@ -290,7 +290,7 @@ def test_an_explicit_base_path_widens_the_check_to_its_workspace(
     write_project(
         tmp_path,
         {
-            "base.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/unbounded-wait: error}\n",
+            "base.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/unbounded-wait: on}\n",
             "runtime/smelt.yml": "extends: ../base.yml\n",
             "runtime/app/__init__.py": "",
             "runtime/tests/test_wait.py": "import subprocess\ndef test_wait():\n    subprocess.run(['tool'], check=True)\n",
@@ -319,9 +319,9 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
         tmp_path,
         {
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
-            "smelt.yml": "version: 3\nproject: {workspace: uv}\n"
-            "rules: {visibility/prefer-private-symbol: warning}\n",
-            "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: error}\n"
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n"
+            "rules: {visibility/prefer-private-symbol: on}\n",
+            "services/api/smelt.yml": "rules: {visibility/prefer-private-symbol: on}\n"
             "architecture: {shared: [api]}\n",
             "services/api/src/api/__init__.py": "",
             "services/api/src/api/views.py": "def helper(): return 1\nprint(helper())\n",
@@ -346,8 +346,8 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
     assert report["scope"]["paths"] == ["services/api"]
     assert report["scope"]["totals"] == "workspace"
     assert report["coverage"]["scope"] == "workspace"
-    assert [(v["path"], v["severity"]) for v in report["violations"]] == [
-        ("services/api/src/api/views.py", "error")
+    assert [v["path"] for v in report["violations"]] == [
+        "services/api/src/api/views.py"
     ]
     assert explicit == (code, output, "")
     _, output, _ = _run(capsys, "check")
@@ -364,7 +364,7 @@ def test_a_member_check_runs_the_workspace_scoped_to_that_member(
             ["smelt.yml", "services/api/smelt.yaml"],
         ),
         (
-            "rules: {visibility/prefer-private-symbol: warning}\n",
+            "rules: {visibility/prefer-private-symbol: on}\n",
             None,
             ["smelt.yml", "services/api/smelt.yaml"],
         ),
@@ -386,7 +386,7 @@ def test_context_names_the_governing_workspace_files(
 ) -> None:
     files = {
         "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
-        "smelt.yml": "version: 3\nproject: {workspace: uv}\n",
+        "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
         "services/api/src/api/__init__.py": "",
         "services/api/src/api/views.py": "",
     }
@@ -418,11 +418,11 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
             "base.yml": "style: {future_annotations: when-needed}\n",
             "smelt.yml": """
                 extends: base.yml
-                version: 3
+                version: 5
                 project: {workspace: uv}
                 rules:
-                  complexity/excess-positional-parameters: {severity: warning, max: 3}
-                  visibility/prefer-private-symbol: warning
+                  complexity/excess-positional-parameters: {state: on, max: 3}
+                  visibility/prefer-private-symbol: on
                 """,
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["services/*"]\n',
             "services/api/src/api/__init__.py": "",
@@ -435,7 +435,7 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
                     match: api
                     rules:
                       complexity/excess-positional-parameters: {max: 6, reason: Match generated driver calls.}
-                      visibility/prefer-private-symbol: {severity: hint, reason: Plugin entry points.}
+                      visibility/prefer-private-symbol: {state: on, reason: Plugin entry points.}
                 architecture:
                   packages:
                     legacy: {match: api, public: ['.']}
@@ -459,8 +459,8 @@ def test_context_and_config_show_explain_member_style_and_rule_exceptions(
         == "rules"
     )
     rule = brief["rule_details"]["visibility/prefer-private-symbol"]
-    assert (rule["severity"], rule["source"], rule["reason"]) == (
-        "hint",
+    assert (rule["state"], rule["source"], rule["reason"]) == (
+        "on",
         "services/api/smelt.yaml",
         "Plugin entry points.",
     )
@@ -492,7 +492,7 @@ def cyclic_layer_policy(tmp_path: Path) -> Path:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    application: {path: application, may_depend_on: [infrastructure]}\n    infrastructure: {path: infrastructure, may_depend_on: [application]}",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture:\n  layers:\n    application: {root_path: application, may_depend_on: [infrastructure]}\n    infrastructure: {root_path: infrastructure, may_depend_on: [application]}",
             "app/__init__.py": "",
         },
     )
@@ -519,7 +519,7 @@ def test_retired_keys_selectors_and_unknown_layers_share_one_report(
 ) -> None:
     policy = tmp_path / "smelt.yml"
     policy.write_text(
-        "version: 3\nproject: {root_packages: [app]}\nstructure: {}\nrules: {import-cycle: error}\narchitecture:\n  layers: {api: {path: api, may_depend_on: [missing]}}\n",
+        "version: 5\nproject: {root_packages: [app]}\nstructure: {}\nrules: {import-cycle: on}\narchitecture:\n  layers: {api: {root_path: api, may_depend_on: [missing]}}\n",
         encoding="utf-8",
     )
     code, out, _ = _run(capsys, "--config", str(policy), "check", "--format", "json")
@@ -538,7 +538,7 @@ def test_missing_version_skips_dependent_config_errors(
 ) -> None:
     path = tmp_path / "smelt.yml"
     path.write_text(
-        "rules: {import-cycle: error}\narchitecture: {layers: {one: {may_depend_on: [missing]}}}\n",
+        "rules: {import-cycle: on}\narchitecture: {layers: {one: {may_depend_on: [missing]}}}\n",
         encoding="utf-8",
     )
     code, out, _ = _run(capsys, "--config", str(path), "check", "--format", "json")
@@ -555,7 +555,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: warning}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {tests/missing-outcome-check: on}\n",
                 "app/__init__.py": "",
                 "tests/test_smoke.py": "def test_smoke(): pass\n",
             },
@@ -567,8 +567,6 @@ class TestCheckCommand:
             str(root / "smelt.yml"),
             "--format",
             "concise",
-            "--fail-on",
-            "warning",
         )
 
         assert code == 1
@@ -577,18 +575,13 @@ class TestCheckCommand:
         assert "Expected" not in out
 
     @pytest.mark.parametrize(
-        ("fail_on", "expected_exit_code"), [("error", 0), ("warning", 1)]
-    )
-    @pytest.mark.parametrize(
         "output_format", ["json", "sarif", "github", "text", "concise"]
     )
-    def test_configuration_warnings_affect_the_threshold_in_every_format(
+    def test_configuration_diagnostics_fail_the_check_in_every_format(
         self,
         capsys: pytest.CaptureFixture[str],
         cyclic_layer_policy: Path,
         *,
-        fail_on: str,
-        expected_exit_code: int,
         output_format: str,
     ) -> None:
         code, out, err = _run(
@@ -598,25 +591,17 @@ class TestCheckCommand:
             str(cyclic_layer_policy),
             "--format",
             output_format,
-            "--fail-on",
-            fail_on,
             "--select",
             "meta/unused-suppression",
         )
-        assert code == expected_exit_code
+        assert code == 1
         assert "cyclic may_depend_on" in out
         assert not err
 
-    @pytest.mark.parametrize(
-        ("fail_on", "status"), [("error", "passed"), ("warning", "failed")]
-    )
-    def test_json_separates_configuration_warnings_from_findings(
+    def test_json_counts_configuration_diagnostics_separately_from_violations(
         self,
         capsys: pytest.CaptureFixture[str],
         cyclic_layer_policy: Path,
-        *,
-        fail_on: str,
-        status: str,
     ) -> None:
         _, out, _ = _run(
             capsys,
@@ -625,21 +610,19 @@ class TestCheckCommand:
             str(cyclic_layer_policy),
             "--format",
             "json",
-            "--fail-on",
-            fail_on,
             "--select",
             "meta/unused-suppression",
         )
         report = json.loads(out)
-        assert report["status"] == status
-        assert report["summary"]["warnings"] == 1
+        assert report["status"] == "failed"
+        assert report["summary"]["findings"] == 1
         assert report["violations"] == []
         [diagnostic] = report["configuration_diagnostics"]
         assert diagnostic["key"] == "architecture.layers"
         assert diagnostic["path"] == "smelt.yml"
-        assert diagnostic["severity"] == "warning"
+        assert "severity" not in diagnostic
 
-    def test_sarif_emits_configuration_warnings_as_notifications(
+    def test_sarif_emits_configuration_diagnostics_as_notifications(
         self, capsys: pytest.CaptureFixture[str], cyclic_layer_policy: Path
     ) -> None:
         _, out, _ = _run(
@@ -656,7 +639,7 @@ class TestCheckCommand:
         [invocation] = run["invocations"]
         assert invocation["executionSuccessful"]
         [notification] = invocation["toolConfigurationNotifications"]
-        assert notification["level"] == "warning"
+        assert notification["level"] == "error"
         assert (
             notification["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
             == "smelt.yml"
@@ -668,7 +651,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {shared: [app]}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {shared: [app]}\n",
                 "app/__init__.py": "",
                 "app/one.py": "from app import two",
                 "app/two.py": "from app import one",
@@ -694,7 +677,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: error}\ndebt: .smelt/debt.json",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {architecture/import-cycle: on}\ndebt: .smelt/debt.json",
                 "app/__init__.py": "",
             },
         )
@@ -715,7 +698,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}",
                 "app/__init__.py": "",
                 "app/helpers.py": "def _hidden(): pass",
                 "tests/test_smoke.py": "def test_smoke(): pass",
@@ -743,7 +726,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: .smelt/debt.json",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: .smelt/debt.json",
                 "app/__init__.py": "",
             },
         )
@@ -762,14 +745,14 @@ class TestCheckCommand:
         assert code == 0
         assert Debt.load(root / ".smelt/debt.json").entries == (entry,)
 
-    def test_type_dispatch_is_a_hint_and_never_automatically_rewritten(
+    def test_type_dispatch_fails_the_check_without_rewriting_code(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         source = "if isinstance(event, A): first(event)\nelif isinstance(event, B): second(event)\nelif isinstance(event, C): third(event)\n"
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\noverrides:\n  dispatch: {match: app, style: {type_dispatch: {}}}",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\noverrides:\n  dispatch: {match: app, style: {type_dispatch: {}}}",
                 "app/__init__.py": "",
                 "app/events.py": source,
             },
@@ -786,12 +769,12 @@ class TestCheckCommand:
             "--format",
             "json",
         )
-        assert code == 0
+        assert code == 1
         assert (
             json.loads(out)["violations"][0]["rule"]
             == "idioms/prefer-match-type-dispatch"
         )
-        assert json.loads(out)["violations"][0]["severity"] == "hint"
+        assert "severity" not in json.loads(out)["violations"][0]
         assert (root / "app/events.py").read_bytes() == before
 
     def test_instance_assignment_check_never_automatically_splits_a_swap(
@@ -801,7 +784,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\noverrides:\n  fields:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: error\n",
+                "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\noverrides:\n  fields:\n    match: app\n    rules:\n      idioms/bundled-instance-assignment: on\n",
                 "app/__init__.py": "",
                 "app/service.py": source,
             },
@@ -831,7 +814,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/string-patch-target: error\n",
+                "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/string-patch-target: on\n",
                 "app/__init__.py": "",
                 "tests/test_service.py": "from unittest.mock import patch\ndef test_run(): patch('app.repo')",
             },
@@ -862,7 +845,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "\nversion: 3\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: error\n",
+                "smelt.yml": "\nversion: 5\nproject:\n  root_packages:\n  - app\narchitecture:\n  shared:\n  - app\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n    rules:\n      layout/definition-order: on\n",
                 "app/service.py": "def _helper(): return 7\n\ndef api(): return _helper()\n",
             },
         )
@@ -902,7 +885,7 @@ class TestCheckCommand:
             tmp_path,
             {
                 "smelt.yml": """
-                version: 3
+                version: 5
                 project: {root_packages: [app]}
                 overrides:
                   names: {match: app, style: {private_modules: forbid}}
@@ -937,7 +920,7 @@ class TestCheckCommand:
             tmp_path,
             {
                 "smelt.yml": """
-                version: 3
+                version: 5
                 project: {root_packages: [app], python_version: "3.14"}
                 overrides:
                   headers: {match: app, style: {module_docstrings: forbid, future_annotations: when-needed}}
@@ -988,7 +971,7 @@ class TestCheckCommand:
             tmp_path,
             {
                 "smelt.yml": """
-                version: 3
+                version: 5
                 project: {root_packages: [library]}
                 architecture:
                   packages:
@@ -1060,7 +1043,7 @@ class TestCheckCommand:
             tmp_path,
             {
                 "smelt.yml": LAYERED_CONFIG.replace(
-                    "rules: {", "rules: {architecture/uncovered-source: error, "
+                    "rules: {", "rules: {architecture/uncovered-source: on, "
                 ),
                 "app/__init__.py": "",
                 "client/api.py": "VALUE = 1\n",
@@ -1147,7 +1130,7 @@ class TestCheckCommand:
         assert "app/domain/model.py" in out
         assert err == ""
 
-    def test_unclassified_package_warnings_are_grouped_only_in_text(
+    def test_unclassified_package_findings_are_grouped_only_in_text(
         self,
         capsys: pytest.CaptureFixture[str],
         clean_project: Path,
@@ -1242,7 +1225,7 @@ class TestCheckCommand:
         document = json.loads(out)
         assert code == 2
         assert err == ""
-        assert document["schema_version"] == 3
+        assert document["schema_version"] == 4
         assert document["status"] == "error"
         assert document["error"]["kind"] == "usage"
         assert document["error"]["input"] == {"option": "--select", "value": "SMT999"}
@@ -1252,9 +1235,10 @@ class TestCheckCommand:
         ("args", "given"),
         [
             (
-                ["--format", "json", "--fail-on", "bogus"],
-                {"option": "--fail-on", "value": "bogus"},
+                ["--format", "json", "--fail-on", "warning"],
+                None,
             ),
+            (["--format=json", "--show-hints"], None),
             (["--format=json", "--selct", "ARC"], None),
         ],
     )
@@ -1276,7 +1260,7 @@ class TestCheckCommand:
     def test_argument_error_stays_argparse_text_otherwise(
         self, capsys: pytest.CaptureFixture[str], fmt: str
     ) -> None:
-        code, out, err = _run(capsys, "check", "--format", fmt, "--fail-on", "bogus")
+        code, out, err = _run(capsys, "check", "--format", fmt, "--by", "bogus")
 
         assert code == 2
         assert out == ""
@@ -1326,7 +1310,7 @@ class TestCheckCommand:
         )
 
         assert code == 1
-        assert out.splitlines()[-1] == "✗ 7 errors · 0 warnings · 0 hints · 21 modules"
+        assert out.splitlines()[-1] == "✗ 7 findings · 21 modules"
 
     def test_exit_code_zero_when_clean(
         self,
@@ -1348,9 +1332,9 @@ class TestCheckCommand:
 
         document = json.loads(out)
         assert code == 1
-        assert document["schema_version"] == 3
+        assert document["schema_version"] == 4
         assert document["status"] == "failed"
-        assert document["summary"]["errors"] == 7
+        assert document["summary"]["findings"] == 7
         assert document["violations"][0]["rule"] == "architecture/import-cycle"
 
     def test_select_narrows_rules(self, capsys: pytest.CaptureFixture[str]) -> None:
@@ -1404,7 +1388,7 @@ class TestCheckCommand:
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         (tmp_path / "smelt.yml").write_text(
-            "version: 3\nproject: {root_packages: [app]}\nbogus: 1\n"
+            "version: 5\nproject: {root_packages: [app]}\nbogus: 1\n"
         )
 
         code, _, err = _run(capsys, "--config", str(tmp_path / "smelt.yml"), "check")
@@ -1419,7 +1403,7 @@ class TestCheckCommand:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\ndebt: debt.json\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\ndebt: debt.json\n",
                 "app/__init__.py": "",
                 "app/model.py": "VALUE = 1\n",
                 "debt.json": '{"version":3,"violations":[]}',
@@ -1439,7 +1423,7 @@ class TestCheckCommand:
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         (tmp_path / "smelt.yml").write_text(
-            "version: 3\nproject: {root_packages: [app]}\nbogus: 1\n"
+            "version: 5\nproject: {root_packages: [app]}\nbogus: 1\n"
         )
 
         code, out, _ = _run(
@@ -1485,7 +1469,7 @@ class TestCheckCommand:
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         (tmp_path / "smelt.yml").write_text(
-            "version: 3\nproject: {root_packages: [nothere]}\n"
+            "version: 5\nproject: {root_packages: [nothere]}\n"
         )
 
         code, _, err = _run(capsys, "--config", str(tmp_path / "smelt.yml"), "check")
@@ -1505,23 +1489,27 @@ class TestChangedHints:
             ["commit", "-qm", "i"],
         ):
             subprocess.run([*git, *args], cwd=clean_project, check=True)
-        add_rules(clean_project, {"architecture/unclassified-module": "hint"})
+        add_rules(clean_project, {"architecture/unclassified-module": "on"})
         (clean_project / "app" / "misc.py").write_text("", encoding="utf-8")
         monkeypatch.chdir(clean_project)
         return clean_project
 
     @pytest.mark.usefixtures("repo")
-    def test_changed_mode_shows_hints(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_changed_mode_shows_all_findings(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         _, out, _ = _run(capsys, "check", "--changed", "--no-color")
 
-        assert "app/misc.py  architecture/unclassified-module  [hint]" in out
+        assert "app/misc.py  architecture/unclassified-module" in out
 
     @pytest.mark.usefixtures("repo")
-    def test_full_check_folds_hints(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_full_check_shows_all_findings(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         _, out, _ = _run(capsys, "check", "--no-color")
 
-        assert "architecture/unclassified-module" not in out
-        assert "1 hint (use --show-hints)" in out
+        assert "app/misc.py  architecture/unclassified-module" in out
+        assert "1 finding" in out
 
 
 class TestInfoCommands:
@@ -1535,7 +1523,8 @@ class TestInfoCommands:
         root = tmp_path / "gateway"
         shutil.copytree(GATEWAY, root)
         path = root / "smelt.yml"
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = load_yaml(path.read_text(encoding="utf-8"))
+        assert isinstance(data, dict)
         data["architecture"]["cross_feature"]["allow"].append(
             {"from": "voice.application", "to": "billing.application"}
         )
@@ -1678,7 +1667,7 @@ class TestDebtCommand:
         write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: warning}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {visibility/prefer-private-symbol: on}\n",
                 "app/__init__.py": "",
                 "app/api.py": "def helper(): pass\nprint(helper())\n",
                 "app/legacy/__init__.py": "",
@@ -1848,7 +1837,7 @@ def optional_default_project(tmp_path: Path) -> Path:
     return write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/service.py": OPTIONAL_DEFAULT_SOURCE,
         },
@@ -1862,8 +1851,6 @@ def _optional_default_check_args(root: Path) -> list[str]:
         str(root / "smelt.yml"),
         "--select",
         "idioms/fallback-on-falsy-value",
-        "--fail-on",
-        "warning",
         "--format",
         "json",
     ]
@@ -1925,7 +1912,7 @@ def test_ordering_and_optional_defaults_are_rechecked_between_fixers(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app], python_version: '3.12'}\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app], python_version: '3.12'}\noverrides:\n  order:\n    match: app\n    style:\n      ordering: {}\n",
             "app/__init__.py": "",
             "app/service.py": "def _default():\n    return 7\ndef create(options: int | None = None):\n    return options or _default()\n",
         },
@@ -1938,8 +1925,6 @@ def test_ordering_and_optional_defaults_are_rechecked_between_fixers(
                 str(root / "smelt.yml"),
                 "--select",
                 "layout/definition-order,idioms/fallback-on-falsy-value",
-                "--fail-on",
-                "warning",
                 "--fix",
                 "--unsafe-fixes",
                 "--format",
@@ -1962,7 +1947,7 @@ def test_diff_previews_fixes_and_findings_mark_their_fix(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/service.py": OPTIONAL_DEFAULT_SOURCE,
         },
@@ -1975,12 +1960,12 @@ def test_diff_previews_fixes_and_findings_mark_their_fix(
         "idioms/fallback-on-falsy-value",
     ]
 
-    assert main([*arguments, "--format", "concise"]) == 0
+    assert main([*arguments, "--format", "concise"]) == 1
     concise = capsys.readouterr().out
     assert "idioms/fallback-on-falsy-value [unsafe fix] " in concise
     assert "1 fixable with --fix --unsafe-fixes" in concise
 
-    assert main([*arguments, "--format", "json"]) == 0
+    assert main([*arguments, "--format", "json"]) == 1
     fix = json.loads(capsys.readouterr().out)["violations"][0]["fix"]
     assert fix["applicability"] == "unsafe"
     assert fix["edits"] == [
@@ -2013,7 +1998,7 @@ def test_suggestions_are_marked_counted_and_shown_only_with_diff(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\nrules: {complexity/excess-positional-parameters: {severity: warning, max: 1}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {complexity/excess-positional-parameters: {state: on, max: 1}}\n",
             "app/__init__.py": "",
             "app/service.py": source,
         },
@@ -2026,7 +2011,7 @@ def test_suggestions_are_marked_counted_and_shown_only_with_diff(
         "complexity/excess-positional-parameters",
     ]
 
-    assert main([*arguments, "--format", "concise"]) == 0
+    assert main([*arguments, "--format", "concise"]) == 1
     concise = capsys.readouterr().out
     assert "complexity/excess-positional-parameters [suggestion] " in concise
     assert "1 suggestion with --diff --suggestions" in concise
@@ -2037,7 +2022,7 @@ def test_suggestions_are_marked_counted_and_shown_only_with_diff(
     assert "+def connect(user_id: int, *, run_id: int) -> None:" in (
         capsys.readouterr().out
     )
-    assert main([*arguments, "--fix", "--unsafe-fixes"]) == 0
+    assert main([*arguments, "--fix", "--unsafe-fixes"]) == 1
     capsys.readouterr()
     assert (root / "app/service.py").read_text() == source
 

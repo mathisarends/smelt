@@ -16,7 +16,7 @@ class TestFeatureText:
         briefing = build_briefing(ctx, resolve_target(ctx, "voice"), outcome.report)
 
         rendered = render_briefing(briefing, ctx)
-        assert "Rule: architecture/forbidden-layer-dependency: error" in rendered
+        assert "Rule: architecture/forbidden-layer-dependency: on" in rendered
         architecture_text = (
             "\n".join(
                 line for line in rendered.splitlines() if not line.startswith("Rule:")
@@ -42,7 +42,7 @@ class TestFeatureText:
             "\n"
             "Tests: no layout enforced\n"
             "\n"
-            "Current violations: 5 errors (architecture/composition-root-leak, architecture/cross-feature-import, architecture/forbidden-layer-dependency)\n"
+            "Current violations: 5 (architecture/composition-root-leak, architecture/cross-feature-import, architecture/forbidden-layer-dependency)\n"
         )
 
 
@@ -58,7 +58,7 @@ class TestModuleText:
         assert "Kind: feature voice, layer application\n" in text
         assert " *application    → domain" in text
         assert text.endswith(
-            "Current violations: 2 errors (architecture/forbidden-layer-dependency)\n"
+            "Current violations: 2 (architecture/forbidden-layer-dependency)\n"
         )
 
     def test_shared_module_kind(self, outcome: CheckOutcome) -> None:

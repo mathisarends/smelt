@@ -4,7 +4,6 @@ A dataclass does not set an option its package requires.
 
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets dataclass_options, including [].
-- **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Set the dataclass options the package requires
 

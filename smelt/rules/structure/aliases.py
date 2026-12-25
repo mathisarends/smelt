@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class RedundantNameAlias(Rule):
     name = "idioms/redundant-name-alias"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module-level name only repeats another class or function name.",
@@ -40,7 +39,7 @@ class RedundantNameAlias(Rule):
             "shared name once it describes a real type expression, such as a union "
             "with a second member. Keep a deliberate public compatibility name with "
             "a reasoned suppression. No automatic rewrite is performed. Enable "
-            "rules: {idioms/redundant-name-alias: hint}, or select idioms/redundant-name-alias."
+            "rules: {idioms/redundant-name-alias: on}, or select idioms/redundant-name-alias."
         ),
         canonical=(
             "Use the original class or function name instead of a module-level alias"

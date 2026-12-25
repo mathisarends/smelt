@@ -1,7 +1,7 @@
 import pytest
 
 from smelt.diagnostics.render.evidence import decision, subject_name
-from smelt.diagnostics.violation import Severity, Violation
+from smelt.diagnostics.violation import Violation
 
 EXPECTED = {
     "class": "Session",
@@ -16,7 +16,6 @@ def _finding(expected: dict[str, object] | None) -> Violation:
     return Violation(
         code="complexity/excess-attribute-depth",
         rule="complexity/excess-attribute-depth",
-        severity=Severity.HINT,
         message="review the call",
         expected=expected,
     )

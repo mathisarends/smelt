@@ -4,7 +4,6 @@ A call fills three or more named arguments with get() reads of one mapping.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Decode a mapping with known keys into a record once; do not fill a call with get() reads of its string keys
 - **Smell:** A misspelled key silently yields None and drops a field.

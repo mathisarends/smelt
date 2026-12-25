@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class AsyncMockWithoutAwaitCheck(Rule):
     name = "tests/missing-await-assertion"
     code = name
     category = Category.TESTS
-    default_severity = Severity.WARNING
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A known async mock is checked for calls without corresponding await evidence.",

@@ -15,15 +15,15 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG = """
-version: 3
+version: 5
 project:
   root_packages: [app]
   source_roots: [src]
 rules:
-  architecture/uncovered-source: error
+  architecture/uncovered-source: on
 architecture:
   layers:
-    domain: {path: domain}
+    domain: {root_path: domain}
 """
 
 
@@ -57,7 +57,7 @@ class TestStrictCoverage:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [arithmetic]}\narchitecture:\n  shared: [arithmetic]\nrules: {architecture/uncovered-source: error}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [arithmetic]}\narchitecture:\n  shared: [arithmetic]\nrules: {architecture/uncovered-source: on}\n",
                 "arithmetic/__init__.py": "from arithmetic.operations import add\n",
                 "arithmetic/operations.py": "def add(left, right):\n    return left + right\n",
                 "tests/test_operations.py": "def test_add(): pass\n",
@@ -79,16 +79,16 @@ class TestStrictCoverage:
             tmp_path,
             {
                 "smelt.yml": """
-                version: 3
+                version: 5
                 project:
                   root_packages: [corelib, persistence]
                   source_roots: [python/core, extensions]
                 rules:
-                  architecture/uncovered-source: error
+                  architecture/uncovered-source: on
                 architecture:
                   layers:
-                    pure: {path: logic}
-                    connectors: {path: drivers, may_depend_on: [pure], modules: [persistence]}
+                    pure: {root_path: logic}
+                    connectors: {root_path: drivers, may_depend_on: [pure], modules: [persistence]}
             """,
                 "python/core/corelib/__init__.py": "",
                 "python/core/corelib/logic/calculate.py": "VALUE = 1\n",
@@ -126,7 +126,7 @@ class TestStrictCoverage:
             tmp_path,
             {
                 "smelt.yml": CONFIG.replace(
-                    "  architecture/uncovered-source: error",
+                    "  architecture/uncovered-source: on",
                     "  architecture/uncovered-source: off",
                 ),
                 "pyproject.toml": "[invalid",
@@ -145,7 +145,7 @@ class TestStrictCoverage:
         root = write_project(
             tmp_path,
             {
-                "smelt.yml": "version: 3\nproject: {root_packages: [app], source_roots: [src]}\narchitecture:\n  features: {root: app.features}\nrules: {architecture/uncovered-source: error}\n",
+                "smelt.yml": "version: 5\nproject: {root_packages: [app], source_roots: [src]}\narchitecture:\n  features: {root: app.features}\nrules: {architecture/uncovered-source: on}\n",
                 "src/app/__init__.py": "",
                 "src/app/features/one/model.py": "VALUE = 1\n",
                 "src/app/features/two/model.py": "VALUE = 2\n",
@@ -297,7 +297,7 @@ class TestStrictCoverage:
             tmp_path,
             {
                 "smelt.yml": CONFIG.replace(
-                    "  architecture/uncovered-source: error",
+                    "  architecture/uncovered-source: on",
                     "  architecture/uncovered-source: off",
                 ),
                 "src/client/api.py": "",
@@ -368,7 +368,7 @@ class TestStrictCoverage:
             tmp_path,
             {
                 "smelt.yml": CONFIG.replace("[app]", "[app, client]").replace(
-                    "path: domain", "path: domain, modules: [client]"
+                    "root_path: domain", "root_path: domain, modules: [client]"
                 ),
                 "src/client/api.py": "VALUE = 1\n",
                 "tests/helpers.py": "VALUE = 1\n",
@@ -435,19 +435,19 @@ class TestStrictCoverage:
         assert outcome.report.in_debt == 1
 
     @pytest.mark.parametrize("setting", ["warning", "hint"])
-    def test_strict_coverage_cannot_be_demoted(
+    def test_strict_coverage_rejects_old_levels(
         self, tmp_path: Path, setting: str
     ) -> None:
         root = _project(
             tmp_path,
             {
                 "smelt.yml": CONFIG.replace(
-                    "uncovered-source: error", f"uncovered-source: {setting}"
+                    "uncovered-source: on", f"uncovered-source: {setting}"
                 )
             },
         )
 
-        with pytest.raises(ConfigError, match="always reports errors"):
+        with pytest.raises(ConfigError, match="uncovered-source"):
             check(root)
 
     def test_ignoring_the_coverage_rule_is_a_usage_error(self, tmp_path: Path) -> None:

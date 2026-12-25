@@ -20,7 +20,7 @@ def test_unconfigured_rules_skip_named_decisions_and_policy_activation(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "style: {module_import_exemptions: []}\n"
             "rules: {visibility/prefer-private-symbol: off}\n",
         },
@@ -77,7 +77,7 @@ def test_rule_listing_explains_its_columns_without_a_config(
     assert main(["rules", "--all"]) == 0
 
     out = capsys.readouterr().out
-    assert out.splitlines()[0].split() == ["rule", "status", "severity"]
+    assert out.splitlines()[0].split() == ["rule", "status"]
     assert "status without a smelt.yml:" in out
     assert "needs policy: declare the policy it needs first" in out
 
@@ -89,8 +89,8 @@ def test_rule_listing_reports_the_status_in_the_project(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-            "rules: {complexity/excess-positional-parameters: error}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            "rules: {complexity/excess-positional-parameters: on}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -98,14 +98,12 @@ def test_rule_listing_reports_the_status_in_the_project(
     assert main(["rules", "--format", "json"]) == 0
 
     listed = {rule["name"]: rule for rule in json.loads(capsys.readouterr().out)}
-    assert (
-        listed["complexity/excess-positional-parameters"]["status"],
-        listed["complexity/excess-positional-parameters"]["severity"],
-    ) == ("on", "error")
-    assert (
-        listed["modeling/anonymous-tuple-record"]["status"],
-        listed["modeling/anonymous-tuple-record"]["severity"],
-    ) == ("off", None)
+    assert listed["complexity/excess-positional-parameters"]["status"] == "on"
+    assert listed["modeling/anonymous-tuple-record"]["status"] == "off"
+    assert all(
+        "severity" not in row and "default_severity" not in row
+        for row in listed.values()
+    )
 
 
 def test_counts_order_undecided_rules_by_their_findings(
@@ -116,7 +114,7 @@ def test_counts_order_undecided_rules_by_their_findings(
         {
             "app/__init__.py": "",
             "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -138,7 +136,7 @@ def test_counts_list_the_cheapest_rules_first(
         {
             "app/__init__.py": "",
             "app/names.py": "class Password:\n    pass\n\n\nSecret = Password\n",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -146,7 +144,7 @@ def test_counts_list_the_cheapest_rules_first(
     assert main(["rules", "--unconfigured", "--counts"]) == 0
 
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0].split() == ["findings", "rule", "severity"]
+    assert lines[0].split() == ["findings", "rule"]
     counts = [int(line.split()[0]) for line in lines[1:] if line.strip()[:1].isdigit()]
     assert counts == sorted(counts)
     assert any(
@@ -163,7 +161,7 @@ def test_counts_do_not_recommend_rules_for_libraries_the_project_does_not_import
         {
             "app/__init__.py": "",
             "app/wiring.py": "import os, dishka.integrations as di\n",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -189,7 +187,7 @@ def test_canon_import_alone_does_not_recommend_plain_route_contracts(
         tmp_path,
         {
             "app/__init__.py": "from fastapi_canon import APIRouter as Router\n",
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -248,7 +246,7 @@ def test_discovery_uses_source_and_test_imports_without_enabling_rules(
             "app/__init__.py": '"""\nfrom fastapi_canon import APIRouter\n"""\nimport pytest\n',
             "app/endpoints.py": "from fastapi import APIRouter as Router\n",
             "tests/test_endpoint.py": "import dishka\ndef test_endpoint(): ...\n",
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nrules: {pydantic/prefer-model: hint}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nrules: {pydantic/prefer-model: on}\n",
         },
     )
     monkeypatch.chdir(tmp_path)

@@ -13,7 +13,7 @@ from tests.helpers import write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-POLICY = "version: 3\nproject: {root_packages: [app]}\n"
+POLICY = "version: 5\nproject: {root_packages: [app]}\n"
 RULE = "layout/definition-order"
 
 

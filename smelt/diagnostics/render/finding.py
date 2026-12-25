@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from smelt.diagnostics.fixes import Applicability
 
 from .evidence import format_value, machine_only
-from .style import BOLD, GREEN, SEVERITY_COLORS, wrap
+from .style import BOLD, GREEN, RED, wrap
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -38,10 +38,7 @@ def render_finding(
         message = " ".join(violation.message.split())
         tag = f" {marker}" if marker else ""
         return f"{location} {violation.rule}{tag} {message}{hint}"
-    severity = style(
-        f"[{violation.severity.value}]", SEVERITY_COLORS[violation.severity]
-    )
-    header = f"{style(location, BOLD)}  {style(violation.rule, BOLD)}  {severity}"
+    header = f"{style(location, BOLD)}  {style(violation.rule, BOLD)}"
     if marker:
         header += f" {style(marker, GREEN)}"
     out = [header, f"  {violation.message}"]
@@ -100,7 +97,7 @@ def _snippet(
     ):
         start = max(violation.column - 1 - indent, 0)
         width = max(violation.end_column - violation.column, 1)
-        carets = style("^" * width, SEVERITY_COLORS[violation.severity])
+        carets = style("^" * width, RED)
         lines.append("    " + " " * start + carets)
     return lines
 

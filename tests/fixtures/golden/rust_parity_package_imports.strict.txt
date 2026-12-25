@@ -1,64 +1,64 @@
 modules: 25, suppressed: 0, in debt: 0
 coverage: {"excluded": 0, "facade": 7, "governed": 0, "test_support": 1, "unclassified": 18, "uncovered": 0} complete=False
-api/deep-reexport app/__init__.py:6:1 warning this re-export bypasses the app.sub package API
-api/prefer-facade-import app/client.py:10:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:23:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:24:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:27:8 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:28:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:31:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client.py:33:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client.py:34:1 hint fix import these names from the existing pydantic package API
-api/prefer-facade-import app/client.py:35:1 hint fix import these names from the existing yaml package API
-api/prefer-facade-import app/client.py:36:1 hint fix import these names from the existing yaml package API
-api/prefer-facade-import app/client.py:44:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:49:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:54:5 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:7:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:8:1 hint import these names from the existing app.sub package API
-api/prefer-facade-import app/client.py:9:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/nested/deep/mod.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/plain/mod.py:2:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/sub/checks/test_relative.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import app/sub/checks/test_relative.py:2:1 hint fix import these names from the existing app package API
-api/prefer-facade-import app/sub/checks/test_relative.py:3:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/Upper/test_case.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/conftest.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/excluded/test_excluded.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/helpers.py:1:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/test_client.py:2:1 hint fix import these names from the existing app.sub package API
-api/prefer-facade-import tests/test_client.py:3:1 hint fix import these names from the existing app package API
-api/prefer-facade-import tests/test_client.py:4:1 hint fix import these names from the existing pydantic package API
-api/reexport-convention app/sub/__init__.py:2:26 warning fix use a plain import for Third under the __all__ convention
-architecture/uncovered-source app/__init__.py:None:None error app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/client.py:None:None error app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/defined.py:None:None error app/defined.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/dynamic/__init__.py:None:None error app/dynamic/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/dynamic/inner.py:None:None error app/dynamic/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/listed/__init__.py:None:None error app/listed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/listed/inner.py:None:None error app/listed/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/models.py:None:None error app/models.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/nested/deep/mod.py:None:None error app/nested/deep/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/plain/mod.py:None:None error app/plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/service.py:None:None error app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/star/inner.py:None:None error app/star/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/checks/test_relative.py:None:None error app/sub/checks/test_relative.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/deeper/mod.py:None:None error app/sub/deeper/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/helper.py:None:None error app/sub/helper.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/impl.py:None:None error app/sub/impl.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/sub/other.py:None:None error app/sub/other.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-architecture/uncovered-source app/twice.py:None:None error app/twice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
-layout/definition-order app/__init__.py:10:None error fix definitions in module have 1 avoidable ordering inversion(s)
-layout/definition-order app/client.py:27:None error imports appear after later definition groups
-layout/definition-order app/client.py:28:None error imports appear after later definition groups
-layout/definition-order app/client.py:31:None error imports appear after later definition groups
-layout/definition-order app/client.py:32:None error imports appear after later definition groups
-layout/definition-order app/client.py:33:None error imports appear after later definition groups
-layout/definition-order app/client.py:34:None error imports appear after later definition groups
-layout/definition-order app/client.py:35:None error imports appear after later definition groups
-layout/definition-order app/client.py:36:None error imports appear after later definition groups
-layout/definition-order app/client.py:37:None error imports appear after later definition groups
-layout/definition-order app/client.py:38:None error imports appear after later definition groups
-layout/definition-order app/client.py:39:None error imports appear after later definition groups
-layout/definition-order app/client.py:40:None error imports appear after later definition groups
-visibility/foreign-private-access app/__init__.py:4:21 warning production code accesses private module symbol app.models._hidden
+api/deep-reexport app/__init__.py:6:1 this re-export bypasses the app.sub package API
+api/prefer-facade-import app/client.py:10:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:23:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:24:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:27:8 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:28:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:31:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client.py:33:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client.py:34:1 fix import these names from the existing pydantic package API
+api/prefer-facade-import app/client.py:35:1 fix import these names from the existing yaml package API
+api/prefer-facade-import app/client.py:36:1 fix import these names from the existing yaml package API
+api/prefer-facade-import app/client.py:44:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:49:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:54:5 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:7:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:8:1 import these names from the existing app.sub package API
+api/prefer-facade-import app/client.py:9:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/nested/deep/mod.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/plain/mod.py:2:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/sub/checks/test_relative.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import app/sub/checks/test_relative.py:2:1 fix import these names from the existing app package API
+api/prefer-facade-import app/sub/checks/test_relative.py:3:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/Upper/test_case.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/conftest.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/excluded/test_excluded.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/helpers.py:1:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/test_client.py:2:1 fix import these names from the existing app.sub package API
+api/prefer-facade-import tests/test_client.py:3:1 fix import these names from the existing app package API
+api/prefer-facade-import tests/test_client.py:4:1 fix import these names from the existing pydantic package API
+api/reexport-convention app/sub/__init__.py:2:26 fix use a plain import for Third under the __all__ convention
+architecture/uncovered-source app/__init__.py:None:None app/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/client.py:None:None app/client.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/defined.py:None:None app/defined.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/dynamic/__init__.py:None:None app/dynamic/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/dynamic/inner.py:None:None app/dynamic/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/listed/__init__.py:None:None app/listed/__init__.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/listed/inner.py:None:None app/listed/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/models.py:None:None app/models.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/nested/deep/mod.py:None:None app/nested/deep/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/plain/mod.py:None:None app/plain/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/service.py:None:None app/service.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/star/inner.py:None:None app/star/inner.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/sub/checks/test_relative.py:None:None app/sub/checks/test_relative.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/sub/deeper/mod.py:None:None app/sub/deeper/mod.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/sub/helper.py:None:None app/sub/helper.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/sub/impl.py:None:None app/sub/impl.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/sub/other.py:None:None app/sub/other.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+architecture/uncovered-source app/twice.py:None:None app/twice.py is unclassified: No architecture layer or explicit shared, wiring or composition-root policy.
+layout/definition-order app/__init__.py:10:None fix definitions in module have 1 avoidable ordering inversion(s)
+layout/definition-order app/client.py:27:None imports appear after later definition groups
+layout/definition-order app/client.py:28:None imports appear after later definition groups
+layout/definition-order app/client.py:31:None imports appear after later definition groups
+layout/definition-order app/client.py:32:None imports appear after later definition groups
+layout/definition-order app/client.py:33:None imports appear after later definition groups
+layout/definition-order app/client.py:34:None imports appear after later definition groups
+layout/definition-order app/client.py:35:None imports appear after later definition groups
+layout/definition-order app/client.py:36:None imports appear after later definition groups
+layout/definition-order app/client.py:37:None imports appear after later definition groups
+layout/definition-order app/client.py:38:None imports appear after later definition groups
+layout/definition-order app/client.py:39:None imports appear after later definition groups
+layout/definition-order app/client.py:40:None imports appear after later definition groups
+visibility/foreign-private-access app/__init__.py:4:21 production code accesses private module symbol app.models._hidden

@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("modeling/redundant-str-enum-value",))
 SOURCE = """from enum import StrEnum
 
@@ -43,7 +42,6 @@ def test_reports_the_original_dispatch_example_without_changing_source(
     [finding] = violations(root, OPTIONS)
 
     assert finding.code == "modeling/redundant-str-enum-value"
-    assert finding.severity is Severity.HINT
     assert (finding.path, finding.line, finding.column) == ("app/mouse.py", 11, 14)
     assert (finding.end_line, finding.end_column) == (11, 40)
     assert finding.expected == {
@@ -61,11 +59,9 @@ def test_rule_is_off_by_default(tmp_path: Path) -> None:
     assert violations(_project(tmp_path)) == []
 
 
-def test_explicit_rule_setting_enables_the_hint(tmp_path: Path) -> None:
+def test_explicit_rule_setting_enables_the_check(tmp_path: Path) -> None:
     [finding] = violations(
-        _project(
-            tmp_path, CONFIG + "rules: {modeling/redundant-str-enum-value: hint}\n"
-        )
+        _project(tmp_path, CONFIG + "rules: {modeling/redundant-str-enum-value: on}\n")
     )
     assert finding.code == "modeling/redundant-str-enum-value"
 
@@ -91,7 +87,7 @@ def test_explicit_disable_and_ignore_are_respected(
 
 def test_exact_string_boundary_can_be_suppressed_with_a_reason(tmp_path: Path) -> None:
     root = _project(
-        tmp_path, CONFIG + "rules: {modeling/redundant-str-enum-value: error}\n"
+        tmp_path, CONFIG + "rules: {modeling/redundant-str-enum-value: on}\n"
     )
     assert check(root).report.failed
     source = root / "app/mouse.py"

@@ -20,12 +20,10 @@ class TestJson:
     def test_document_shape(self, report: Report) -> None:
         document = _loads(render_json(report))
 
-        assert document["schema_version"] == 3
+        assert document["schema_version"] == 4
         assert document["status"] == "failed"
         assert document["summary"] == {
-            "errors": 1,
-            "warnings": 1,
-            "hints": 1,
+            "findings": 3,
             "modules": 4,
             "suppressed": 1,
             "ignored": 0,
@@ -43,7 +41,6 @@ class TestJson:
         assert first == {
             "id": report.violations[0].finding_id,
             "rule": "architecture/forbidden-layer-dependency",
-            "severity": "error",
             "category": "architecture",
             "message": "domain must not import infrastructure",
             "path": "gw/features/voice/domain/calls.py",
@@ -153,10 +150,10 @@ class TestSarif:
             ],
         }
 
-    def test_hint_severity_becomes_a_note(self, report: Report) -> None:
+    def test_a_finding_without_a_line_still_fails(self, report: Report) -> None:
         results = _loads(render_sarif(report, "0.1.0"))["runs"][0]["results"]
 
-        assert results[2]["level"] == "note"
+        assert results[2]["level"] == "error"
         assert "ruleIndex" not in results[2]
         assert results[2]["locations"] == [
             {
@@ -176,8 +173,9 @@ class TestGithub:
             "endLine=1,endColumn=40,title=architecture/forbidden-layer-dependency::"
             "domain must not import infrastructure%0AHint: Depend on a port instead."
         )
-        assert lines[2].startswith("::notice file=gw/features/voice/infra/,")
-        assert lines[3] == "smelt: 1 errors, 1 warnings, 1 hints, 4 modules"
+        assert all(line.startswith("::error ") for line in lines[:-1])
+        assert lines[2].startswith("::error file=gw/features/voice/infra/,")
+        assert lines[3] == "smelt: 3 findings, 4 modules"
 
     def test_properties_are_escaped(self, report: Report) -> None:
         assert "title=layout/role-file::" in render_github(report)

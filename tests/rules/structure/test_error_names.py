@@ -10,8 +10,8 @@ from tests.helpers import codes_at, violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-_CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
-_ENABLED = _CONFIG + "rules: {modeling/prefer-error-name: error}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
+_ENABLED = _CONFIG + "rules: {modeling/prefer-error-name: on}\n"
 _SELECT = CheckOptions(select=("modeling/prefer-error-name",))
 
 

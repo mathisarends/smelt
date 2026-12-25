@@ -30,22 +30,22 @@ tests:
   - tests.timing.deadline
   quality_exclude: []
 rules:
-  tests/excess-patches: {severity: error, max: 2}
-  tests/private-access: error
-  tests/forbidden-test-import: error
-  tests/string-patch-target: error
-  tests/missing-outcome-check: warning
-  tests/vacuous-assertion: warning
-  tests/opaque-assertion: hint
-  tests/unbounded-wait: warning
-  tests/independent-case-loop: hint
-  tests/bundled-exception-cases: hint
-  tests/missing-await-assertion: warning
-  tests/missing-case-id: hint
-  tests/redundant-parametrization: hint
-  tests/parameter-dependent-branch: hint
-  tests/inline-cleanup: hint
-  visibility/prefer-private-symbol: warning
+  tests/excess-patches: {state: on, max: 2}
+  tests/private-access: on
+  tests/forbidden-test-import: on
+  tests/string-patch-target: on
+  tests/missing-outcome-check: on
+  tests/vacuous-assertion: on
+  tests/opaque-assertion: on
+  tests/unbounded-wait: on
+  tests/independent-case-loop: on
+  tests/bundled-exception-cases: on
+  tests/missing-await-assertion: on
+  tests/missing-case-id: on
+  tests/redundant-parametrization: on
+  tests/parameter-dependent-branch: on
+  tests/inline-cleanup: on
+  visibility/prefer-private-symbol: on
 ```
 
 | Rule | Checks |
@@ -55,29 +55,29 @@ rules:
 | tests/forbidden-mock | Recognized mocking operations in the configured test paths, including conftest fixtures |
 | tests/string-patch-target | Literal string targets of patch, patch.dict, patch.multiple and MonkeyPatch setattr/delattr |
 | tests/excess-patches | Recognized patch calls exceeding the per-test limit, including decorators, patch.object and MonkeyPatch attribute replacement |
-| tests/missing-outcome-check | No recognized explicit outcome assertion (warning by default) |
-| tests/vacuous-assertion | Every recognized outcome can be skipped or pass trivially (warning) |
-| [tests/opaque-assertion](rules/tests/opaque-assertion.md) | A membership comparison inside `any()` hides the observed values on failure (hint) |
-| tests/unbounded-wait | Known waits without local deadlines or replacement of the asyncio scheduler clock (warning) |
-| tests/independent-case-loop | Small literal loops containing candidate independent cases (hint) |
-| [tests/bundled-exception-cases](rules/tests/bundled-exception-cases.md) | Tests made of several `pytest.raises` blocks with separate calls (hint) |
-| tests/missing-await-assertion | Call-only assertions on known async mocks without corresponding await evidence (warning) |
-| [tests/duplicate-test-double](rules/tests/duplicate-test-double.md) | Explicit doubles of the same project port across test modules in one workspace member (hint) |
-| [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code (hint) |
-| [tests/stubbed-subject](rules/tests/stubbed-subject.md) | A test replaces a method or private collaborator of the production object it then exercises (warning) |
-| [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture (hint) |
-| [tests/missing-case-id](rules/tests/missing-case-id.md) | Multiple unnamed container rows in one pytest table (hint) |
-| [tests/redundant-parametrization](rules/tests/redundant-parametrization.md) | A single fixed scalar passed through a pytest decorator (hint) |
-| [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters (hint) |
-| [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement (hint) |
-| [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured (warning) |
-| [tests/real-time-wait](rules/tests/real-time-wait.md) | Fixed sleeps in tests, fixtures and the helpers they run (warning) |
-| [tests/elapsed-time-assertion](rules/tests/elapsed-time-assertion.md) | Assertions on measured run time (warning) |
-| visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests (warning) |
+| tests/missing-outcome-check | No recognized explicit outcome assertion |
+| tests/vacuous-assertion | Every recognized outcome can be skipped or pass trivially |
+| [tests/opaque-assertion](rules/tests/opaque-assertion.md) | A membership comparison inside `any()` hides the observed values on failure |
+| tests/unbounded-wait | Known waits without local deadlines or replacement of the asyncio scheduler clock |
+| tests/independent-case-loop | Small literal loops containing candidate independent cases |
+| [tests/bundled-exception-cases](rules/tests/bundled-exception-cases.md) | Tests made of several `pytest.raises` blocks with separate calls |
+| tests/missing-await-assertion | Call-only assertions on known async mocks without corresponding await evidence |
+| [tests/duplicate-test-double](rules/tests/duplicate-test-double.md) | Explicit doubles of the same project port across test modules in one workspace member |
+| [tests/missing-mock-spec](rules/tests/missing-mock-spec.md) | Unspecced mocks used through collaborator attributes, also through fixtures, and `SimpleNamespace` stand-ins holding mocks passed to production code |
+| [tests/stubbed-subject](rules/tests/stubbed-subject.md) | A test replaces a method or private collaborator of the production object it then exercises |
+| [tests/fixture-shadowing](rules/tests/fixture-shadowing.md) | Module-level fixtures that shadow an ancestor conftest fixture |
+| [tests/missing-case-id](rules/tests/missing-case-id.md) | Multiple unnamed container rows in one pytest table |
+| [tests/redundant-parametrization](rules/tests/redundant-parametrization.md) | A single fixed scalar passed through a pytest decorator |
+| [tests/parameter-dependent-branch](rules/tests/parameter-dependent-branch.md) | Parametrized tests that check an outcome only in a branch on their parameters |
+| [tests/inline-cleanup](rules/tests/inline-cleanup.md) | Cleanup in the `finally` block of a test's own `try` statement |
+| [tests/echoed-expectation](rules/tests/echoed-expectation.md) | Tests whose every outcome check compares a result with a value the test configured |
+| [tests/real-time-wait](rules/tests/real-time-wait.md) | Fixed sleeps in tests, fixtures and the helpers they run |
+| [tests/elapsed-time-assertion](rules/tests/elapsed-time-assertion.md) | Assertions on measured run time |
+| visibility/prefer-private-symbol | Public symbols used only internally or exposed only to tests |
 
 The mock path list activates `tests/forbidden-mock`. A patch limit of `0` is valid. Globs are relative to the
 configuration root, not each test root. `quality_exclude` does not disable mirror
-checks or exclude production code. Rule selection, severity overrides, inline
+checks or exclude production code. Rule selection, package overrides, inline
 suppressions and debt work normally. Plain checks remain read-only.
 
 The shared analysis recognizes unittest.mock import aliases and the standard
@@ -115,7 +115,7 @@ For small collections, `tests/opaque-assertion` suggests writing
 `assert ".csv" in [p.suffix for p in paths]` so a failure shows the available
 suffixes. It also recognizes negated membership. When a list would read too
 much or disclose sensitive data, keep `any()` and add a safe failure message.
-The hint skips assertions with messages and leaves universal checks to
+The rule skips assertions with messages and leaves universal checks to
 `tests/vacuous-assertion`.
 
 tests/vacuous-assertion complements outcome recognition: if every recognized check is inside a
@@ -172,7 +172,7 @@ If the work fails before it changes that state, the loop never ends:
 
 ```yaml
 rules:
-  tests/unbounded-wait: {severity: warning, polling_loops: true}
+  tests/unbounded-wait: {state: on, polling_loops: true}
 ```
 
 ```python
@@ -244,7 +244,7 @@ Set `exception_loops` to find the same problem in a loop:
 
 ```yaml
 rules:
-  tests/independent-case-loop: {severity: hint, exception_loops: true}
+  tests/independent-case-loop: {state: on, exception_loops: true}
 ```
 
 ```python
@@ -267,8 +267,8 @@ Two options extend these reviews independently.
 
 ```yaml
 rules:
-  tests/missing-case-id: {severity: hint, max_string_length: 100}
-  tests/parameter-dependent-branch: {severity: hint, expected_values: true}
+  tests/missing-case-id: {state: on, max_string_length: 100}
+  tests/parameter-dependent-branch: {state: on, expected_values: true}
 ```
 
 The example counts single-column strings longer than 100 characters and bytes
@@ -276,15 +276,15 @@ literals longer than 100 bytes as candidates for explicit IDs. Pick a limit
 that suits the project's pytest output.
 
 With `expected_values`, an assertion such as
-`assert code == (0 if fail_on == "error" else 1)` can also trigger a hint.
+`assert code == (0 if valid else 1)` can also trigger a finding.
 Put the expected value beside its input. Keep independent dimensions such as
 the output format in their own decorators so every combination still runs.
 
 ```python
-@pytest.mark.parametrize(("fail_on", "expected_code"), [("error", 0), ("warning", 1)])
+@pytest.mark.parametrize(("valid", "expected_code"), [(True, 0), (False, 1)])
 @pytest.mark.parametrize("output_format", ["text", "json"])
-def test_exit_code(fail_on, expected_code, output_format):
-    assert run(fail_on, output_format) == expected_code
+def test_exit_code(valid, expected_code, output_format):
+    assert run(valid, output_format) == expected_code
 ```
 
 The extra check covers a direct comparison or a single-use local assigned
@@ -325,7 +325,7 @@ rules:
   tests/inline-cleanup: {repeated_cleanup: {min_tests: 3}}
 ```
 
-This enables one hint per module with a matching group. The JSON evidence
+This produces one finding per module with a matching group. The JSON evidence
 includes every matching group and its test locations. Tests must construct
 a local resource and end in a handler-free `try/finally` with a single
 zero-argument release call such as `await server.close()`. The factory and

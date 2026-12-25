@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 OPTIONS = CheckOptions(select=("idioms/redundant-getattr",))
-CONFIG = "version: 3\nproject: {root_packages: [app]}\nrules: {idioms/redundant-getattr: hint}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\nrules: {idioms/redundant-getattr: on}\n"
 MODELS = """from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -93,7 +93,6 @@ def test_a_parameter_of_a_project_class_reports_the_declared_attribute(
         tmp_path,
         'def read(message: UserMessage) -> object:\n    return getattr(message, "text", None)\n',
     )
-    assert finding.severity.value == "hint"
     assert (finding.path, finding.line) == ("app/service.py", 9)
     assert "read `message.text` directly" in finding.message
     assert finding.expected == {
@@ -251,7 +250,7 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
             "app/models.py": MODELS,
             "app/service.py": "from app.models import UserMessage\n\n"

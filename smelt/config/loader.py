@@ -55,7 +55,7 @@ def _load_selected(
             add_member(composed, name, file, store=view)
         misplaced = misplaced_configs(path, view, known=set(composed.files))
     try:
-        config, warnings = parse_config(
+        config, diagnostics = parse_config(
             composed.raw, source=path.name, root=path.parent, store=store
         )
     except ConfigError as exc:
@@ -66,15 +66,15 @@ def _load_selected(
         layers = parse_rule_layers(composed.rule_layers, composed.rule_sources)
         config = config.with_rule_layers(layers)
     if composed.composite:
-        warnings = tuple(
+        diagnostics = tuple(
             ConfigIssue(issue.path, issue.message, composed.source_for(issue.path))
-            for issue in warnings
+            for issue in diagnostics
         )
     extensions = extension_files(path, config.extensions, view)
     return LoadedConfig(
         config=config,
         path=path,
-        warnings=(*warnings, *misplaced),
+        diagnostics=(*diagnostics, *misplaced),
         source=store,
         inputs=(*composed.files, *extensions),
         extensions=tuple(

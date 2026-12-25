@@ -6,7 +6,7 @@ from smelt.config import ConfigError, load_config
 from tests.helpers import codes_at, violations, write_project
 
 _RULE = "modeling/discriminator-name-convention"
-_CONFIG = "version: 4\nproject: {root_packages: [app]}\n"
+_CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 _STYLE = _CONFIG + "style: {discriminator_name: type}\n"
 _KINDS = """
     from enum import StrEnum

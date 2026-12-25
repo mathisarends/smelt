@@ -4,7 +4,6 @@ A call unpacks a generator expression into positional arguments.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name the inputs before passing `*items` to a call or use a loop for a collection operation. Keep concurrent work concurrent
 - **Smell:** A call builds and unpacks its positional arguments in one expression.

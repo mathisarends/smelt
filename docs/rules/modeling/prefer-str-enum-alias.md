@@ -4,7 +4,6 @@ One module supplies a raw value of a Literal alias and another compares a differ
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Consider a StrEnum when one module supplies a project-owned Literal value and another compares a different value of that alias
 - **Smell:** The project owns the values, and modules that share them spell them as raw strings.

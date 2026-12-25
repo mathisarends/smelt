@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 POSITIONAL = "complexity/excess-positional-parameters"
 POLICY = f"""\
-version: 3
+version: 5
 project: {{root_packages: [app]}}
 overrides:
   api:
@@ -32,7 +32,7 @@ overrides:
     rules:
       {POSITIONAL}: {{max: 2, reason: Handlers take named input.}}
 rules:
-  {POSITIONAL}: {{severity: warning, max: 3}}
+  {POSITIONAL}: {{state: on, max: 3}}
 style:
   private_modules: forbid
 """
@@ -103,11 +103,11 @@ class TestRuleBrief:
     def test_a_rules_entry_names_its_key(
         self, project: tuple[AnalysisContext, LoadedConfig]
     ) -> None:
-        severities, details = self._brief(project)
+        states, details = self._brief(project)
 
-        assert severities[POSITIONAL] == "warning"
+        assert states[POSITIONAL] == "on"
         assert details[POSITIONAL].to_json() == {
-            "severity": "warning",
+            "state": "on",
             "scope": "source",
             "family": "complexity",
             "key": f"rules.{POSITIONAL}",
@@ -136,9 +136,9 @@ class TestRuleBrief:
     def test_rules_that_stay_off_have_no_details(
         self, project: tuple[AnalysisContext, LoadedConfig]
     ) -> None:
-        severities, details = self._brief(project)
+        states, details = self._brief(project)
 
-        assert severities["complexity/excess-module-imports"] == "off"
+        assert states["complexity/excess-module-imports"] == "off"
         assert "complexity/excess-module-imports" not in details
 
 

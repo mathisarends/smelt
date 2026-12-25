@@ -4,7 +4,6 @@ A module contains more private definitions than the configured limit.
 
 - **Category:** complexity
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep private definitions per module within the limit; split cohesive groups out
 
@@ -15,7 +14,7 @@ A growing collection of private models and helpers can make a module's responsib
 ## Bad
 
 ```python
-# With rules: {complexity/excess-private-definitions: {severity: hint, max: 2}}
+# With rules: {complexity/excess-private-definitions: {state: on, max: 2}}
 class _Cookie: pass
 class _StorageItem: pass
 def _merge(existing, incoming): ...
@@ -32,7 +31,7 @@ class AuthenticationState: ...
 
 ## How to fix
 
-Review the listed definitions for a cohesive group that deserves its own module, carrying its constants and validators with it. Choose a name describing that responsibility; models.py is only one possibility. Preserve import direction, initialization, framework registration and module visibility when moving code. Do not make helpers public or extract arbitrary fragments merely to lower the count. Keep deliberate cohesive implementations with a reasoned suppression or package override. No automatic rewrite is performed. Enable rules: {complexity/excess-private-definitions: hint} or select complexity/excess-private-definitions; set max on the entry, in the root or a style override's rules. The limit defaults to 12; zero is supported.
+Review the listed definitions for a cohesive group that deserves its own module, carrying its constants and validators with it. Choose a name describing that responsibility; models.py is only one possibility. Preserve import direction, initialization, framework registration and module visibility when moving code. Do not make helpers public or extract arbitrary fragments merely to lower the count. Keep deliberate cohesive implementations with a reasoned suppression or package override. No automatic rewrite is performed. Enable rules: {complexity/excess-private-definitions: on} or select complexity/excess-private-definitions; set max on the entry, in the root or a style override's rules. The limit defaults to 12; zero is supported.
 
 ## Config
 

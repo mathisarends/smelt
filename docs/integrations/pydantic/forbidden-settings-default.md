@@ -4,7 +4,6 @@ An environment-backed settings field declares a fallback value.
 
 - **Category:** pydantic
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Declare settings fields without defaults
 - **Smell:** Missing configuration starts the process with a value nobody chose for it.

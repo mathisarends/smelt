@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class TypeAdapterNamingConvention(Rule):
     name = "pydantic/type-adapter-naming-convention"
     code = name
     category = Category.PYDANTIC
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A module-level Pydantic TypeAdapter has a name that omits its role.",

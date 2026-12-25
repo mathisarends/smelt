@@ -12,6 +12,7 @@ from .layer_migration import MigrateLayerModules
 from .migrated_files import MigratedFile, preview, shown_path
 from .migration import (
     RuleEnablement,
+    binding_policy,
     enable_rules,
     migrate_policy,
     project_limit_rules,
@@ -26,6 +27,9 @@ if TYPE_CHECKING:
     from smelt.config import LoadedConfig
 
 
+_LEGACY_LAYOUT = 3
+
+
 def migrated_config(path: Path, *, enable_policies: bool) -> dict[Path, MigratedFile]:
     files = _migrated_files(path)
     loaded = load_config(path, store=preview(files))
@@ -37,10 +41,7 @@ def migrated_config(path: Path, *, enable_policies: bool) -> dict[Path, Migrated
     enablements: list[RuleEnablement] = []
     for rule, locations in settings.policy_enablements() if enable_policies else ():
         enablements.extend(
-            RuleEnablement(
-                location, rule.name, settings.migration_severity(rule, location)
-            )
-            for location in locations
+            RuleEnablement(location, rule.name) for location in locations
         )
     root.apply(enable_rules(root.after, enablements))
     return files | empty_debt(loaded)
@@ -73,6 +74,27 @@ def validate_migration(path: Path, files: Mapping[Path, MigratedFile]) -> None:
     loaded = load_config(path, store=store)
     policy = RuleSettings(build_rule_set(loaded, lazy=True), loaded)
     policy.validate_packages(AnalysisContext(loaded.root, loaded.config, store=store))
+
+
+def convert_bindings(path: Path, files: dict[Path, MigratedFile]) -> None:
+    store = preview(files)
+    inputs = config_files(path, store=store)
+    project = raw_config(inputs.project[-1], store=store)
+    for source, file in files.items():
+        raw = raw_config(source, store=store) if source in inputs.members else project
+        legacy_path = None
+        if raw.get("version", project.get("version")) == _LEGACY_LAYOUT:
+            arch = raw.get("architecture")
+            legacy_path = (
+                "feature_path"
+                if isinstance(arch, dict) and arch.get("features") is not None
+                else "root_path"
+            )
+        try:
+            file.apply(binding_policy(file.after, legacy_path=legacy_path))
+            file.update_schema()
+        except ConfigError as exc:
+            raise ConfigError(exc.issues, shown_path(source, path.parent)) from exc
 
 
 def _migrated_files(path: Path, *, review: bool = False) -> dict[Path, MigratedFile]:
@@ -115,4 +137,5 @@ def _migrated_files(path: Path, *, review: bool = False) -> dict[Path, MigratedF
         file.update_schema()
         if source in inputs.project:
             inherited_rules = migration.configured_rules
+    convert_bindings(inputs.project[-1], files)
     return files

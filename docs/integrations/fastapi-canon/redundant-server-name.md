@@ -4,7 +4,6 @@ A module's only FastAPI Canon server has a redundant prefix.
 
 - **Category:** fastapi-canon
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Name a module's sole FastAPI Canon McpServer server or _server
 

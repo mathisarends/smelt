@@ -41,7 +41,7 @@ def test_member_boundaries_require_a_uvworkspace(tmp_path: Path) -> None:
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\narchitecture: {members: {'packages/*': {may_depend_on: []}}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\narchitecture: {members: {'packages/*': {may_depend_on: []}}}\n",
             "app/__init__.py": "",
         },
     )
@@ -57,7 +57,7 @@ def test_a_root_project_contributes_its_packages_but_not_member_folders(
         tmp_path,
         {
             "pyproject.toml": '[project]\nname = "gateway"\n' + PYPROJECT,
-            "smelt.yml": "version: 3\nproject: {workspace: uv}\n",
+            "smelt.yml": "version: 5\nproject: {workspace: uv}\n",
             "gateway/__init__.py": "",
         },
     )
@@ -74,7 +74,7 @@ def test_regular_member_package_shadows_workspace_namespace_scaffolding(
         tmp_path,
         {
             "pyproject.toml": '[project]\nname = "gateway"\n' + PYPROJECT,
-            "smelt.yml": "version: 3\nproject: {workspace: uv, source_roots: ['.'], root_packages: [packages]}\n",
+            "smelt.yml": "version: 5\nproject: {workspace: uv, source_roots: ['.'], root_packages: [packages]}\n",
             "services/api/packages/__init__.py": "",
         },
     )
@@ -143,7 +143,7 @@ def test_member_style_rejects_blank_reasons(tmp_path: Path, reason: str) -> None
         ),
         ("project: {source_roots: [lib]}\n", "project.source_roots", "only add"),
         ("debt: ../debt.json\n", "debt", "member-relative"),
-        ("rules: {Nope: error}\n", "rules", "not a rule name"),
+        ("rules: {Nope: on}\n", "rules", "not a rule name"),
         (
             "architecture:\n  packages:\n    x: {match: core, public: ['.']}\n",
             "architecture.packages.x.match",
@@ -247,8 +247,8 @@ def test_without_a_workspace_root_a_nested_config_stays_its_own_project(
     root = workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [api]}\n",
-            "services/api/smelt.yml": "version: 3\nproject: {source_roots: [src]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [api]}\n",
+            "services/api/smelt.yml": "version: 5\nproject: {source_roots: [src]}\n",
         },
     )
 
@@ -278,7 +278,7 @@ def test_misplaced_workspace_config_warns_and_loads_root(
     loaded = load_config(root / misplaced)
 
     assert loaded.root == root.resolve()
-    [warning] = loaded.warnings
+    [warning] = loaded.diagnostics
     assert warning.source == misplaced
     assert "ignored config" in warning.message
 
@@ -287,8 +287,8 @@ def test_member_without_workspace_opt_in_explains_root_setting(tmp_path: Path) -
     root = workspace(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [api]}\n",
-            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {severity: warning, max: 2}}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [api]}\n",
+            "services/api/smelt.yml": "rules: {complexity/excess-positional-parameters: {state: on, max: 2}}\n",
         },
     )
 

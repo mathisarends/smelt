@@ -18,9 +18,7 @@ if TYPE_CHECKING:
 
 def render_briefing(briefing: Briefing, ctx: AnalysisContext) -> str:
     lines = _header(briefing, ctx)
-    lines.extend(
-        f"Configuration warning: {warning}" for warning in briefing.sources.warnings
-    )
+    lines.extend(f"Configuration: {issue}" for issue in briefing.sources.diagnostics)
     lines.extend(
         f"Dropped entries: {item.summary()}"
         for item in briefing.sources.dropped_entries
@@ -173,9 +171,9 @@ def _package_api(brief: ContractBrief) -> list[str]:
 
 def _rule_lines(briefing: Briefing) -> list[str]:
     return [
-        f"Rule: {name}: {detail.severity} {_activation_label(detail.activation)}".rstrip()
+        f"Rule: {name}: {detail.state} {_activation_label(detail.activation)}".rstrip()
         for name, detail in briefing.rule_details.items()
-        if (detail.severity != "off" or detail.reason)
+        if (detail.state != "off" or detail.reason)
         and (
             briefing.target.kind in (TargetKind.PROJECT, TargetKind.TEST)
             or (detail.scope != "test" and detail.family is not Category.META)
@@ -317,15 +315,6 @@ def _violation_line(briefing: Briefing) -> str:
     findings = briefing.findings
     if findings.analysis_error:
         return f"Current violations: unavailable ({findings.analysis_error})"
-    parts = [
-        f"{count} {label if count == 1 else label + 's'}"
-        for label, count in (
-            ("error", findings.errors),
-            ("warning", findings.warnings),
-            ("hint", findings.hints),
-        )
-        if count
-    ]
-    if not parts:
+    if not findings.count:
         return "Current violations: none"
-    return f"Current violations: {', '.join(parts)} ({', '.join(findings.codes)})"
+    return f"Current violations: {findings.count} ({', '.join(findings.codes)})"

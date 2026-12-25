@@ -4,7 +4,6 @@ Stored sequence fields of one instance are paired by position.
 
 - **Category:** modeling
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Store one sequence of named records instead of parallel sequence fields
 
@@ -52,7 +51,7 @@ class Columns:
 
 ## How to fix
 
-Review whether these fields model one logical record. If so, store one sequence of named records and update construction and consumers together. Preserve length validation and iteration order. Deliberate column storage may retain a reasoned suppression. No automatic rewrite or correctness claim is made. Enable rules: {modeling/parallel-record-fields: hint}, or select modeling/parallel-record-fields.
+Review whether these fields model one logical record. If so, store one sequence of named records and update construction and consumers together. Preserve length validation and iteration order. Deliberate column storage may retain a reasoned suppression. No automatic rewrite or correctness claim is made. Enable rules: {modeling/parallel-record-fields: on}, or select modeling/parallel-record-fields.
 
 ## Config
 

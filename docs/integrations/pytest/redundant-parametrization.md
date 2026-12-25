@@ -4,7 +4,6 @@ A pytest decorator supplies a single fixed scalar to one parameter.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Use a fixed scalar directly in the test when it is the only case
 

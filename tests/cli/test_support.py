@@ -18,9 +18,9 @@ def test_schema_errors_list_unknown_rule_selectors_in_the_same_report(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "structure: {forbidden_names: [utils]}\n"
-            "rules: {import-cycle: error, architecture/import-cycle: error}\n"
+            "rules: {import-cycle: on, architecture/import-cycle: on}\n"
             "ignore: [{rule: private-test-access, paths: [app], reason: x}]\n",
             "app/__init__.py": "",
         },
@@ -42,9 +42,9 @@ def test_removed_project_rules_are_reported_with_every_entry_naming_them(
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
             "plugins: [rules.py]\n"
-            "rules: {acme/domain-clock: warning, project: off}\n"
+            "rules: {acme/domain-clock: on, project: off}\n"
             "ignore: [{rule: acme/domain-clock, paths: [app], reason: x}]\n",
             "rules.py": "raise RuntimeError('project code ran')\n",
             "app/__init__.py": "",
@@ -66,8 +66,8 @@ def test_valid_rule_selectors_add_nothing_to_schema_errors(tmp_path: Path) -> No
     root = write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n"
-            "structure: {}\nrules: {architecture/import-cycle: error}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n"
+            "structure: {}\nrules: {architecture/import-cycle: on}\n",
             "app/__init__.py": "",
         },
     )

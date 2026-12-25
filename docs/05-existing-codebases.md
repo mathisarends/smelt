@@ -47,7 +47,7 @@ for getting a new change through.
 
 ```yaml
 rules:
-  architecture/uncovered-source: error   # or run smelt check --strict-coverage
+  architecture/uncovered-source: on   # or run smelt check --strict-coverage
 ```
 
 Every production file must then have an architecture role or a reasoned

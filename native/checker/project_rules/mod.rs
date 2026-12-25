@@ -17,7 +17,6 @@ impl From<&Plan> for CatalogRule {
             code: plan.code.clone(),
             name: plan.code.clone(),
             category: "project".into(),
-            default_severity: "warning".into(),
             enabled_by_default: false,
             scope: "source".into(),
             requires: vec!["syntax".into()],

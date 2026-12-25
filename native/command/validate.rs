@@ -14,10 +14,6 @@ pub struct Inventory {
     pub sources: HashMap<String, String>,
     pub modules: HashSet<String>,
     pub packages: HashSet<String>,
-    /// Each module and the path of its source, else of its package.
-    pub module_paths: HashMap<String, String>,
-    /// Every source and test path.
-    pub python_paths: Vec<String>,
     /// Every source, test and checked YAML path.
     pub check_paths: Vec<String>,
     missing_root_packages: HashSet<String>,
@@ -37,7 +33,6 @@ impl Inventory {
         for test in files["tests"].as_array().into_iter().flatten() {
             check_paths.push(text(test, "path"));
         }
-        let python_paths = check_paths.clone();
         for key in ["yaml_paths", "document_paths"] {
             for path in files[key].as_array().into_iter().flatten() {
                 check_paths.push(path.as_str().unwrap_or_default().to_owned());
@@ -50,21 +45,10 @@ impl Inventory {
             .map(|package| text(package, "module"))
             .collect();
         modules.extend(packages.iter().cloned());
-        let mut module_paths = HashMap::new();
-        for package in files["packages"].as_array().into_iter().flatten() {
-            module_paths
-                .entry(text(package, "module"))
-                .or_insert_with(|| text(package, "path"));
-        }
-        for (path, module) in &sources {
-            module_paths.insert(module.clone(), path.clone());
-        }
         Self {
             sources,
             modules,
             packages,
-            module_paths,
-            python_paths,
             check_paths,
             missing_root_packages: files["missing_root_packages"]
                 .as_array()

@@ -24,7 +24,7 @@ class WorkspacePolicy:
 @dataclass(frozen=True, slots=True)
 class PolicySources:
     policy_hash: str
-    warnings: tuple[str, ...]
+    diagnostics: tuple[str, ...]
     dropped_entries: tuple[DroppedEntries, ...]
     workspace: WorkspacePolicy | None
 
@@ -34,7 +34,7 @@ def policy_sources(
 ) -> PolicySources:
     return PolicySources(
         policy_hash(ctx.config, extensions=loaded.extensions),
-        tuple(str(issue) for issue in loaded.warnings),
+        tuple(str(issue) for issue in loaded.diagnostics),
         loaded.dropped_entries(),
         _workspace_policy(ctx, path, loaded=loaded, module=module),
     )

@@ -17,20 +17,20 @@ from smelt.config.models import (
 
 
 def _config(**sections: object) -> SmeltConfig:
-    return SmeltConfig.model_validate({"version": 3, "project": {}, **sections})
+    return SmeltConfig.model_validate({"version": 5, "project": {}, **sections})
 
 
 class TestRuleOverride:
     @pytest.mark.parametrize(
         ("entry", "message"),
         [
-            ({}, "must set a severity or a rule parameter"),
-            ({"severity": "error"}, "reason is required"),
+            ({}, "must set a state or a rule parameter"),
+            ({"state": "on"}, "reason is required"),
             ({"max": 3, "reason": "  "}, "reason must not be blank"),
             ({"reason_pattern": " "}, "reason_pattern must not be empty"),
             ({"reason_pattern": "("}, "is not a valid regular expression"),
         ],
-        ids=["empty", "severity-only", "blank-reason", "blank-pattern", "bad-pattern"],
+        ids=["empty", "state-only", "blank-reason", "blank-pattern", "bad-pattern"],
     )
     def test_an_entry_explains_itself_or_sets_a_parameter(
         self, entry: dict[str, object], message: str
@@ -251,9 +251,9 @@ class TestStrictCoverage:
     def test_the_last_layer_that_names_the_rule_decides(self) -> None:
         config = _config()
 
-        enabled = config.with_rule_layers([{UNCOVERED_SOURCE: "error"}, {}])
+        enabled = config.with_rule_layers([{UNCOVERED_SOURCE: "on"}, {}])
         disabled = config.with_rule_layers(
-            [{UNCOVERED_SOURCE: "error"}, {UNCOVERED_SOURCE: "off"}]
+            [{UNCOVERED_SOURCE: "on"}, {UNCOVERED_SOURCE: "off"}]
         )
 
         assert enabled.strict_coverage

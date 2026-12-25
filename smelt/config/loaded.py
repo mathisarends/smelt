@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 class LoadedConfig:
     config: SmeltConfig
     path: Path
-    warnings: tuple[ConfigIssue, ...] = ()
+    diagnostics: tuple[ConfigIssue, ...] = ()
     source: SourceStore | None = None
     inputs: tuple[Path, ...] = ()
     extensions: tuple[ExtensionSource, ...] = ()

@@ -4,7 +4,6 @@ A mock stands in for an object without specifying its interface.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Specify the interface of mocks used as collaborators
 

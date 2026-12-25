@@ -292,7 +292,6 @@ def diagnostics(
                 "check",
                 "--select",
                 ",".join(RULES),
-                "--show-hints",
                 "--no-debt",
                 "--format",
                 "json",

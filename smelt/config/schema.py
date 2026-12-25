@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
 from .extended_lists import EXTENDABLE_LISTS
@@ -58,7 +57,7 @@ def config_json_schema() -> JsonObject:
                 *(parameter for _, parameter in TEST_PARAMETERS.values()),
             )
         ),
-        {"required": ["severity", "reason"]},
+        {"required": ["state", "reason"]},
     ]
     for field in TEST_PARAMETERS:
         del schema["$defs"]["TestsConfig"]["properties"][field]
@@ -92,7 +91,7 @@ def config_json_schema() -> JsonObject:
         schema["$defs"]["ThirdPartyPolicy"] = {
             "anyOf": [{"enum": ["allow", "deny"], "type": "string"}, policy],
         }
-    _describe_versions(schema)
+    _describe_policy(schema)
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": SCHEMA_ID,
@@ -101,45 +100,19 @@ def config_json_schema() -> JsonObject:
     }
 
 
-def _describe_versions(schema: dict[str, Any]) -> None:
+def _describe_policy(schema: dict[str, Any]) -> None:
     definitions = schema["$defs"]
-    for model in (
-        "ProjectConfig",
-        "ArchitectureConfig",
-        "LayerConfig",
-        "CrossFeatureConfig",
-        "OptionalImports",
-    ):
-        definitions[model + "V4"] = deepcopy(definitions[model])
-    exclude = definitions["ProjectConfigV4"]["properties"]["exclude"]
+    exclude = definitions["ProjectConfig"]["properties"]["exclude"]
     exclude.update(
         type=["array", "object"],
         additionalProperties={"type": "string", "minLength": 1},
     )
     _describe_architecture(definitions)
-    properties = schema["properties"]
-    current = {
-        "project": {"$ref": "#/$defs/ProjectConfigV4"},
-        "architecture": {"$ref": "#/$defs/ArchitectureConfigV4"},
-        "overrides": _targets_schema(definitions, "StyleOverride"),
-    }
-    previous = {key: properties[key] for key in current}
-    for key, option in current.items():
-        properties[key] = {"anyOf": [previous[key], option]}
-    schema["allOf"] = [
-        {
-            "if": {
-                "required": ["version"],
-                "properties": {"version": {"const": version}},
-            },
-            "then": {"properties": fields},
-        }
-        for version, fields in ((3, previous), (4, current))
-    ]
+    schema["properties"]["overrides"] = _targets_schema(definitions, "StyleOverride")
 
 
 def _describe_architecture(definitions: dict[str, Any]) -> None:
-    arch = definitions["ArchitectureConfigV4"]["properties"]
+    arch = definitions["ArchitectureConfig"]["properties"]
     arch["layer_root"] = {
         "type": "string",
         "description": "Place layers without a path or modules under this package by layer name.",
@@ -149,8 +122,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
         "default": "allow",
         "description": "Default for external imports in each layer. Members inherit the workspace value unless they set their own. A layer's third_party.default takes precedence.",
     }
-    arch["layers"]["additionalProperties"] = {"$ref": "#/$defs/LayerConfigV4"}
-    layer = definitions["LayerConfigV4"]["properties"]
+    layer = definitions["LayerConfig"]["properties"]
     del layer["path"]
     layer["feature_path"] = {
         "type": "string",
@@ -160,9 +132,8 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
         "type": "string",
         "description": "Dotted path within each root package when there are no features.",
     }
-    definitions["LayerConfigV4"]["not"] = {"required": ["feature_path", "root_path"]}
-    arch["cross_feature"] = {"$ref": "#/$defs/CrossFeatureConfigV4"}
-    allow = definitions["CrossFeatureConfigV4"]["properties"]["allow"]
+    definitions["LayerConfig"]["not"] = {"required": ["feature_path", "root_path"]}
+    allow = definitions["CrossFeatureConfig"]["properties"]["allow"]
     allow.update(
         type=["array", "object"],
         additionalProperties={
@@ -172,7 +143,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
         },
     )
     arch["packages"] = _targets_schema(definitions, "PackageBoundary")
-    extra = definitions["OptionalImportsV4"]
+    extra = definitions["OptionalImports"]
     extra["not"] = {"required": ["entries", "add_entries"]}
     extra["properties"]["entries"]["description"] = (
         "Replace the shared entry modules for this extra."
@@ -193,7 +164,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
             "default_entries": defaults,
             "extras": {
                 "type": "object",
-                "additionalProperties": {"$ref": "#/$defs/OptionalImportsV4"},
+                "additionalProperties": {"$ref": "#/$defs/OptionalImports"},
             },
         },
     }
@@ -202,7 +173,7 @@ def _describe_architecture(definitions: dict[str, Any]) -> None:
 def _targets_schema(definitions: dict[str, Any], name: str) -> JsonObject:
     model = definitions[name]
     fields = model["properties"]
-    definitions[name + "V4"] = {
+    definitions[name + "Target"] = {
         **model,
         "required": ["match"],
         "properties": {
@@ -217,7 +188,7 @@ def _targets_schema(definitions: dict[str, Any], name: str) -> JsonObject:
     }
     return {
         "type": ["array", "object"],
-        "items": {"$ref": f"#/$defs/{name}V4"},
+        "items": {"$ref": f"#/$defs/{name}Target"},
         "additionalProperties": {"$ref": f"#/$defs/{name}"},
     }
 

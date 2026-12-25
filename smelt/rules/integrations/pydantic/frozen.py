@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class MutableFieldInFrozenModel(Rule):
     name = "pydantic/mutable-field-in-frozen-model"
     code = name
     category = Category.PYDANTIC
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A frozen Pydantic model declares a mutable collection field.",

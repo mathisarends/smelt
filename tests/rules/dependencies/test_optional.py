@@ -9,11 +9,12 @@ from smelt.engine.targets import resolve_target
 from tests.helpers import check, violations, write_project
 
 _CONFIG = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
   optional_imports:
-    audio: {entries: [app, app.cli], imports: [sounddevice]}
+    extras:
+      audio: {entries: [app, app.cli], imports: [sounddevice]}
 """
 
 
@@ -99,13 +100,14 @@ def test_direct_loader_and_separate_direct_import_policy(tmp_path: Path) -> None
 
 
 _SHARED = """
-version: 3
+version: 5
 project: {root_packages: [app]}
 architecture:
-  optional_import_entries: [app, app.cli]
   optional_imports:
-    audio: {imports: [sounddevice]}
-    video: {entries: [app.plugin, app], imports: [cv2]}
+    default_entries: [app, app.cli]
+    extras:
+      audio: {imports: [sounddevice]}
+      video: {add_entries: [app.plugin, app], imports: [cv2]}
 """
 
 
@@ -139,16 +141,14 @@ def test_an_extra_without_any_entry_is_rejected(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": _SHARED.replace(
-                "  optional_import_entries: [app, app.cli]\n", ""
-            ),
+            "smelt.yml": _SHARED.replace("    default_entries: [app, app.cli]\n", ""),
             "app/__init__.py": "",
         },
     )
 
     with pytest.raises(
         ConfigError,
-        match=r"optional_imports\.audio needs entries or optional_import_entries",
+        match=r"optional_imports\.extras\.audio.*at least one entry",
     ):
         check(tmp_path)
 

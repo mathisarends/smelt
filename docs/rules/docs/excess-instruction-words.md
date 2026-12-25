@@ -4,7 +4,6 @@ An agent instruction file loads more words at session start than the budget allo
 
 - **Category:** docs
 - **Activation:** policy — Enabled when the docs/excess-instruction-words entry sets max, including zero.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep agent instruction files within the word budget
 - **Smell:** Instructions a check already enforces dilute the ones that need judgment.

@@ -13,18 +13,17 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 
-def test_case_loop_review_remains_an_opt_in_hint(tmp_path: Path) -> None:
+def test_case_loop_is_opt_in(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject:\n  root_packages:\n  - app\nrules:\n  tests/independent-case-loop: hint\n",
+            "smelt.yml": "version: 5\nproject:\n  root_packages:\n  - app\nrules:\n  tests/independent-case-loop: on\n",
             "app/__init__.py": "",
             "tests/test_selection.py": "def test_selection():\n    for path in ['app/a.py', 'app/b.py']:\n        selected = select(path)\n        assert selected == ['app']",
         },
     )
     [finding] = violations(tmp_path)
     assert finding.code == "tests/independent-case-loop"
-    assert finding.severity.value == "hint"
     assert finding.line == 2
     assert finding.expected is not None
     assert finding.expected["cases"] == 2
@@ -41,14 +40,14 @@ def _loops(
     root: Path,
     body: str,
     *,
-    entry: str = "{severity: warning, exception_loops: true}",
+    entry: str = "{state: on, exception_loops: true}",
     parameters: str = "registry",
 ) -> list[Violation]:
     write_project(
         root,
         {
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 f"rules: {{tests/independent-case-loop: {entry}}}\n"
             ),
             "app/__init__.py": """
@@ -70,7 +69,6 @@ def test_exception_loop_is_reported_with_its_block_and_target(tmp_path: Path) ->
     [finding] = _loops(tmp_path, MONTH_LOOP)
 
     assert (finding.code, finding.line) == ("tests/independent-case-loop", 6)
-    assert finding.severity.value == "warning"
     assert finding.expected == {
         "test": "test_rejections",
         "cases": 2,
@@ -97,10 +95,10 @@ def test_exception_loop_beside_other_work_is_extracted_first(tmp_path: Path) -> 
 @pytest.mark.parametrize(
     ("entry", "lines"),
     [
-        pytest.param("hint", [], id="plain-severity"),
-        pytest.param("{severity: hint, exception_loops: false}", [], id="false"),
+        pytest.param("on", [], id="plain-state"),
+        pytest.param("{state: on, exception_loops: false}", [], id="false"),
         pytest.param("{exception_loops: true}", [6], id="parameter-only"),
-        pytest.param("{severity: 'off', exception_loops: true}", [], id="off"),
+        pytest.param("{state: 'off', exception_loops: true}", [], id="off"),
     ],
 )
 def test_exception_loops_are_reviewed_only_when_enabled(
@@ -230,7 +228,7 @@ def test_exception_loop_ignores_a_shadowed_pytest(tmp_path: Path) -> None:
     ("entry", "instruction"),
     [
         pytest.param(
-            "hint",
+            "on",
             "Use pytest.mark.parametrize instead of looping over independent cases",
             id="default",
         ),

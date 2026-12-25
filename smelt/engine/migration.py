@@ -47,13 +47,13 @@ if TYPE_CHECKING:
 
     from smelt.rules.base import RuleSet
 
-_CURRENT_VERSION = 3
+_CATALOG_VERSION = 3
+_BINDING_VERSION = 5
 
 
 class RuleEnablement(NamedTuple):
     path: tuple[str, ...]
     name: str
-    severity: str
 
 
 def migrate_policy(
@@ -114,12 +114,12 @@ def enable_rules(text: str, entries: Sequence[RuleEnablement]) -> Migration:
     before = deepcopy(root)
     original = OriginalPolicy(text, before, expand_merge_keys(root))
     notes: list[str] = []
-    for path, name, severity in entries:
+    for path, name in entries:
         settings = root
         for key in path:
             settings = child_mapping(settings, key)
         if name not in settings:
-            append_entry(settings, name, severity)
+            append_entry(settings, name, "on")
             notes.append(
                 f"Enabled {name} in {'.'.join(path)}; its policy enabled it implicitly before."
             )
@@ -130,16 +130,19 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     yaml, root = load_policy(text)
     original = OriginalPolicy(text, deepcopy(root), expand_merge_keys(root))
     notes: list[str] = []
-    if root.get("version") in (3, 4):
-        root["version"] = 5
-    if legacy_path:
+    version = root.get("version")
+    if version in (3, 4):
+        root["version"] = _BINDING_VERSION
+        notes.append(f"Updated version {version} to version {_BINDING_VERSION}.")
+    if legacy_path and version != _BINDING_VERSION:
         migrate_architecture(root, legacy_path)
         if root.get("overrides"):
             notes.append(
                 "Review overlapping overrides. The later entry now wins tied matches."
             )
+    catalog = build_rule_set(lazy=True)
     for location, rules in rule_maps(root):
-        _convert(rules, location, notes)
+        _convert(rules, location, notes, catalog=catalog)
     return write_migration(yaml, root, original, notes=notes)
 
 
@@ -159,7 +162,9 @@ def _split_ignored_selectors(ignore: object) -> None:
                 ignore.insert(index + 1, extra)
 
 
-def _convert(rules: CommentedMap, location: str, notes: list[str]) -> None:
+def _convert(
+    rules: CommentedMap, location: str, notes: list[str], *, catalog: RuleSet
+) -> None:
     disabled = _level(rules.get("ALL")) == "off"
     for selector, entry in list(rules.items()):
         level = _level(entry)
@@ -168,7 +173,8 @@ def _convert(rules: CommentedMap, location: str, notes: list[str]) -> None:
         key = f"{location}.{selector}"
         if level not in ("hint", "warning", "error", "on", "off"):
             raise ConfigError([ConfigIssue(key, f"unknown rule setting {level!r}")])
-        if "/" not in selector.removesuffix("/") and level != "off":
+        broad = selector == "ALL" or catalog.family_codes(str(selector)) is not None
+        if broad and level != "off":
             if disabled or level == "on" or isinstance(entry, dict):
                 raise ConfigError(
                     [
@@ -216,7 +222,7 @@ def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
 
 def _v3_layout(root: CommentedMap, notes: list[str], *, review: bool = False) -> None:
     version = root.get("version")
-    if version == _CURRENT_VERSION:
+    if version == _CATALOG_VERSION:
         return
     if version in (1, 2):
         root["version"] = 3
@@ -315,7 +321,7 @@ def _parameter(
             [
                 ConfigIssue(
                     key,
-                    f"choose a severity or off for {rule} before moving this passive option",
+                    f"choose on or off for {rule} before moving this passive option",
                 )
             ]
         )
@@ -440,7 +446,7 @@ def _rules(settings: Any, catalog: RuleSet, notes: list[str]) -> None:
             if new in settings:
                 winner = max(
                     (settings[new], value),
-                    key=lambda v: severity_rank(v, rule.default_severity.value),
+                    key=lambda v: severity_rank(v, "error"),
                 )
                 settings[new] = winner
                 if (

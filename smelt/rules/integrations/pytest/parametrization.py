@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.activation import POLICIES
 from smelt.rules.base import Integration, Rule, RuleDoc
 
@@ -12,7 +12,6 @@ class MissingCaseId(Rule):
     name = "tests/missing-case-id"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="At least two container cases in a pytest table lack explicit IDs.",
@@ -59,7 +58,6 @@ class RedundantParametrization(Rule):
     name = "tests/redundant-parametrization"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A pytest decorator supplies a single fixed scalar to one parameter.",
@@ -90,7 +88,6 @@ class ParameterDependentBranch(Rule):
     name = "tests/parameter-dependent-branch"
     code = name
     category = Category.TESTS
-    default_severity = Severity.HINT
     requires = frozenset({Index.TESTS})
     doc = RuleDoc(
         summary="A parametrized test checks an outcome only in a branch on its parameter.",

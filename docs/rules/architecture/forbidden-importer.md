@@ -4,7 +4,6 @@ A module imports a dependency reserved for other direct importers.
 
 - **Category:** architecture
 - **Activation:** policy — Enabled when architecture.importers specifies who may directly import a dependency.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Import restricted dependencies directly only in their declared adapters
 - **Smell:** A caller bypasses the module that owns the dependency.

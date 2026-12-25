@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class PreferCallableInstance(Rule):
     name = "idioms/prefer-callable-instance"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Review __call__ and an operation-based class name for a single public method.",
@@ -47,7 +46,7 @@ class PreferCallableInstance(Rule):
             "and async behavior; do not move constructor dependencies into __call__. Review callers, "
             "dependency injection registrations and public compatibility before changing either name. "
             "No names, arguments or callers are rewritten automatically. Enable rules: "
-            "{idioms/prefer-callable-instance: hint}, globally or in a style override, or --select idioms/prefer-callable-instance. "
+            "{idioms/prefer-callable-instance: on}, globally or in a style override, or --select idioms/prefer-callable-instance. "
             "Keep an intentional named API with a package rules override set to off or a reasoned idioms/prefer-callable-instance suppression."
         ),
         canonical=(

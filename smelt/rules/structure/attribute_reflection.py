@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -7,7 +7,6 @@ class RedundantGetattr(Rule):
     name = "idioms/redundant-getattr"
     code = name
     category = Category.IDIOMS
-    default_severity = Severity.HINT
     requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A literal getattr or hasattr reads an attribute that the receiver's declared project type always has.",

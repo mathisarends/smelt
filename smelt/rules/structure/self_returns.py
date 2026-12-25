@@ -1,6 +1,6 @@
 from smelt.analysis.context import Index
 from smelt.diagnostics.fixes import FixAvailability
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Rule, RuleDoc
 
 
@@ -8,7 +8,6 @@ class PreferSelfReturn(Rule):
     name = "typing/prefer-self-return"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     fix_availability = FixAvailability.SOMETIMES
     doc = RuleDoc(
@@ -59,7 +58,7 @@ class PreferSelfReturn(Rule):
             "Self. The rewrite is unsafe because a library that reads return "
             "annotations at run time may not know Self; keep the class name there "
             "with a reasoned suppression. Enable rules: "
-            "{typing/prefer-self-return: hint}, or select typing/prefer-self-return."
+            "{typing/prefer-self-return: on}, or select typing/prefer-self-return."
         ),
         canonical="Annotate methods that return self or cls(...) with Self, not with their own class",
         config=("rules", "overrides", "project.python_version"),

@@ -16,6 +16,7 @@ from smelt.diagnostics.violation import Violation
 from .analysis import Analysis
 from .coverage import effective_coverage
 from .git_source import GitSourceStore
+from .migrated_files import MigrationPreview
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -60,6 +61,14 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
     staged = loaded.source if isinstance(loaded.source, GitSourceStore) else None
     request = {
         "config": str(loaded.path),
+        "preview": (
+            {
+                str(path): data.decode("utf-8-sig")
+                for path, data in loaded.source.contents.items()
+            }
+            if isinstance(loaded.source, MigrationPreview)
+            else {}
+        ),
         "select": list(run.select),
         "ignore": list(run.ignore),
         "strict_coverage": run.strict_coverage,
@@ -103,7 +112,7 @@ def analyze(loaded: LoadedConfig, run: NativeRun) -> NativeAnalysis:
         effective_coverage(loaded, facts),
         data["modules"],
         tuple(data["paths"]),
-        tuple(data.get("configuration_warnings", ())),
+        tuple(data.get("configuration_diagnostics", ())),
     )
     return NativeAnalysis(
         analysis,

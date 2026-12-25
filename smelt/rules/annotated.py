@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 
 from .base import Rule, RuleDoc
 
@@ -8,7 +8,6 @@ class DuplicateAnnotatedType(Rule):
     name = "typing/duplicate-annotated-type"
     code = name
     category = Category.TYPING
-    default_severity = Severity.HINT
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="Three or more functions repeat the same inline Annotated parameter contract.",

@@ -4,7 +4,6 @@ A debt entry that no longer matches any violation.
 
 - **Category:** meta
 - **Activation:** default — Enabled by default.
-- **Severity when active:** warning
 - **Automatic fix:** none; repair by hand
 - **Guide:** Prune resolved debt with smelt debt --prune
 

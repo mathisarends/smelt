@@ -4,7 +4,6 @@ An inline suppression or YAML ignore entry hides nothing, or a suppression names
 
 - **Category:** meta
 - **Activation:** default — Enabled by default.
-- **Severity when active:** warning
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Remove suppressions that no longer match a finding
 

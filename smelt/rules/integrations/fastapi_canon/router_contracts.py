@@ -1,5 +1,5 @@
 from smelt.analysis.context import Index
-from smelt.diagnostics.violation import Category, Severity
+from smelt.diagnostics.violation import Category
 from smelt.rules.base import Integration, Rule, RuleDoc
 
 
@@ -9,7 +9,6 @@ class FastapiCanonContractInRouter(Rule):
     name = "fastapi-canon/contract-in-router"
     code = name
     category = Category.FASTAPI_CANON
-    default_severity = Severity.WARNING
     requires = frozenset({Index.SYNTAX})
     doc = RuleDoc(
         summary="A FastAPI Canon router defines a wire model or HTTP error.",

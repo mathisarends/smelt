@@ -26,7 +26,7 @@ def test_explain_uses_the_project_enum_convention(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\nstyle: {str_enum_values: auto}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\nstyle: {str_enum_values: auto}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -60,15 +60,15 @@ def test_explain_distinguishes_enabled_and_applicable_rules(
             "app/__init__.py": "",
             "pyproject.toml": f'[project]\nrequires-python = ">={minimum}"\n',
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
                 "style: {future_annotations: when-needed, type_dispatch: {style: match}}\n"
-                f"rules: {{{rule}: error}}\n"
+                f"rules: {{{rule}: on}}\n"
             ),
         },
     )
     assert main(["explain", rule, "--config", str(tmp_path / "smelt.yml")]) == 0
     out = capsys.readouterr().out
-    assert "Status:    on (error)" in out
+    assert "Status:    on" in out
     assert (
         f"quiet in pyproject.toml: needs Python {required}+, minimum is {minimum}"
         in out
@@ -82,7 +82,7 @@ def test_explain_reports_only_incompatible_workspace_targets(
     write_project(
         tmp_path,
         {
-            "smelt.yml": f"version: 4\nproject: {{workspace: uv}}\nrules: {{{rule}: error}}\n",
+            "smelt.yml": f"version: 5\nproject: {{workspace: uv}}\nrules: {{{rule}: on}}\n",
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
             "libs/old/src/old/__init__.py": "",
             "libs/old/pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
@@ -99,7 +99,7 @@ def test_explain_reports_only_incompatible_workspace_targets(
     monkeypatch.chdir(tmp_path)
     assert main(["explain", rule, "--format", "json"]) == 0
     result = json.loads(capsys.readouterr().out)
-    assert result["status"] == {"status": "on", "severity": "error"}
+    assert result["status"] == {"status": "on"}
     assert result["version_notes"] == [
         "fix in libs/client/pyproject.toml: needs Pydantic 2.10+, declared pydantic==2.9",
         "quiet in libs/old/pyproject.toml: needs Python 3.13+, minimum is 3.12",
@@ -114,8 +114,8 @@ def test_explain_tells_an_unknown_python_floor_from_a_supported_one(
         {
             "app/__init__.py": "",
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
-                "rules: {typing/prefer-type-statement: error, modeling/prefer-str-enum-alias: hint}\n"
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {typing/prefer-type-statement: on, modeling/prefer-str-enum-alias: on}\n"
             ),
         },
     )
@@ -139,25 +139,25 @@ def test_explain_respects_package_scope_and_explicit_annotation_policy(
             "app/vendor/pyproject.toml": '[project]\nrequires-python = ">=3.9"\n',
             "pyproject.toml": '[project]\nrequires-python = ">=3.12"\n',
             "smelt.yml": """
-                version: 4
+                version: 5
                 project: {root_packages: [app]}
                 style: {future_annotations: forbid}
-                rules: {typing/prefer-type-statement: error}
+                rules: {typing/prefer-type-statement: on}
                 overrides:
                   - match: app.vendor
                     rules:
-                      typing/prefer-type-statement: {severity: off, reason: External types.}
+                      typing/prefer-type-statement: {state: off, reason: External types.}
                 """,
         },
     )
     monkeypatch.chdir(tmp_path)
     assert main(["explain", "typing/prefer-type-statement"]) == 0
     aliases = capsys.readouterr().out
-    assert "Status:    on (error)" in aliases
+    assert "Status:    on" in aliases
     assert "Version:" not in aliases
     assert main(["explain", "typing/forbidden-future-annotations"]) == 0
     annotations = capsys.readouterr().out
-    assert "Status:    on (error)" in annotations
+    assert "Status:    on" in annotations
     assert "Version:" not in annotations
 
 
@@ -170,9 +170,9 @@ def test_explain_honors_the_policy_target_and_a_missing_dependency_floor(
             "app/__init__.py": "",
             "pyproject.toml": '[project]\nrequires-python = ">=3.11"\n',
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app], python_version: '3.14'}\n"
+                "version: 5\nproject: {root_packages: [app], python_version: '3.14'}\n"
                 "style: {future_annotations: when-needed}\n"
-                "rules: {typing/prefer-type-statement: error, pydantic/prefer-copy-replace: error}\n"
+                "rules: {typing/prefer-type-statement: on, pydantic/prefer-copy-replace: on}\n"
             ),
         },
     )
@@ -193,14 +193,14 @@ def test_explain_shows_the_inherited_project_limit_before_catalog_examples(
         tmp_path,
         {
             "app/__init__.py": "",
-            "base.yml": f"rules:\n  {rule}: {{severity: error, max: 0}}\n",
-            "smelt.yml": "version: 4\nextends: base.yml\nproject: {root_packages: [app]}\n",
+            "base.yml": f"rules:\n  {rule}: {{state: on, max: 0}}\n",
+            "smelt.yml": "version: 5\nextends: base.yml\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
     assert main(["explain", rule]) == 0
     out = capsys.readouterr().out
-    assert "Status:    on (error) in base.yml" in out
+    assert "Status:    on in base.yml" in out
     assert "Project:   max 0" in out
     assert "Enable:" not in out
     assert "Why:" not in out
@@ -222,7 +222,7 @@ def test_explain_shows_how_to_enable_and_the_project_status(
         tmp_path,
         {
             "app/__init__.py": "",
-            "smelt.yml": "version: 3\nproject: {root_packages: [app]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
         },
     )
     monkeypatch.chdir(tmp_path)
@@ -251,14 +251,14 @@ def test_explain_names_the_file_that_decides_the_status(
         tmp_path,
         {
             "app/__init__.py": "",
-            "base.yml": "rules: {modeling/prefer-error-name: error, "
-            "modeling/prefer-domain-exception: error}\n",
-            "local.yml": "rules: {complexity/excess-comprehension-steps: warning}\n",
+            "base.yml": "rules: {modeling/prefer-error-name: on, "
+            "modeling/prefer-domain-exception: on}\n",
+            "local.yml": "rules: {complexity/excess-comprehension-steps: on}\n",
             "smelt.yml": (
-                "version: 3\n"
+                "version: 5\n"
                 "extends: [base.yml, local.yml]\n"
                 "project: {root_packages: [app]}\n"
-                "rules: {tests/missing-skip-reason: error}\n"
+                "rules: {tests/missing-skip-reason: on}\n"
             ),
         },
     )
@@ -277,11 +277,11 @@ def test_explain_names_the_file_that_decides_the_status(
         statuses[rule] = next(line for line in out.splitlines() if "Status:" in line)
 
     assert statuses == {
-        "modeling/prefer-error-name": "Status:    on (error) in base.yml",
-        "modeling/prefer-domain-exception": "Status:    needs policy (error) in base.yml",
-        "complexity/excess-comprehension-steps": "Status:    on (warning) in local.yml",
-        "tests/missing-skip-reason": "Status:    on (error) in smelt.yml",
-        "meta/unused-suppression": "Status:    on (warning) by default",
+        "modeling/prefer-error-name": "Status:    on in base.yml",
+        "modeling/prefer-domain-exception": "Status:    needs policy in base.yml",
+        "complexity/excess-comprehension-steps": "Status:    on in local.yml",
+        "tests/missing-skip-reason": "Status:    on in smelt.yml",
+        "meta/unused-suppression": "Status:    on by default",
         "complexity/excess-positional-parameters": "Status:    off",
     }
 

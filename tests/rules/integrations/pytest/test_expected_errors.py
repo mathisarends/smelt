@@ -13,9 +13,9 @@ if TYPE_CHECKING:
     from smelt.diagnostics.violation import Violation
 
 POLICY = """
-    version: 4
+    version: 5
     project: {root_packages: [app]}
-    rules: {tests/bundled-exception-cases: hint}
+    rules: {tests/bundled-exception-cases: on}
     """
 HEADER = """\
 import datetime
@@ -68,7 +68,6 @@ def test_one_operation_is_reported_once_with_its_blocks(tmp_path: Path) -> None:
     [finding] = _review(tmp_path, MONTH_BOUNDS)
 
     assert finding.code == "tests/bundled-exception-cases"
-    assert finding.severity.value == "hint"
     assert finding.line == 9
     assert finding.expected == {
         "test": "test_month_bounds",
@@ -338,13 +337,13 @@ def test_shadowed_names_are_not_resolved(tmp_path: Path, shadow: str) -> None:
 @pytest.mark.parametrize(
     "policy",
     [
-        pytest.param("version: 4\nproject: {root_packages: [app]}\n", id="not-enabled"),
-        pytest.param(POLICY.replace("hint", "off"), id="off"),
+        pytest.param("version: 5\nproject: {root_packages: [app]}\n", id="not-enabled"),
+        pytest.param(POLICY.replace(": on", ": off"), id="off"),
         pytest.param(
             dedent(POLICY) + "tests: {quality_exclude: ['tests/**']}\n",
             id="excluded-path",
         ),
     ],
 )
-def test_the_hint_needs_its_own_selection(tmp_path: Path, policy: str) -> None:
+def test_the_rule_needs_its_own_selection(tmp_path: Path, policy: str) -> None:
     assert _review(tmp_path, MONTH_BOUNDS, policy=policy) == []

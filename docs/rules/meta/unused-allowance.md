@@ -4,7 +4,6 @@ No observed cross-feature dependency uses a default-deny allowance.
 
 - **Category:** meta
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Keep cross-feature allowances tied to observed or documented planned dependencies
 - **Smell:** A permission survived the last use of a dependency.

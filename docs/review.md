@@ -81,8 +81,8 @@ rules, removed contracts and increased debt or suppressions. Have CI review thos
 changes explicitly. This is workflow integrity, not a claim that a local linter is
 a security boundary against an agent controlling its environment.
 
-Machine reports should also publish the effective failure threshold, per-rule
-severities, tool version and baseline provenance. Publish and validate an output
+Machine reports should publish the active rules, tool version and baseline
+provenance. Publish and validate an output
 JSON Schema; `smelt.schema.json` describes configuration, not the report protocol.
 Keep display finding IDs separate from semantic baseline identities.
 

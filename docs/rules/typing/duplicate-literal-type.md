@@ -4,7 +4,6 @@ Review repeated multi-value Literal types for a shared type alias.
 
 - **Category:** typing
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Share one type alias for a repeated multi-value Literal that names one concept
 

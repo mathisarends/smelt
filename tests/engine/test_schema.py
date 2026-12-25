@@ -21,24 +21,18 @@ def test_editor_schema_accepts_one_or_several_bases_and_policy_fragments() -> No
     assert "required" not in schema["$defs"]["LayerConfig"]
 
 
-def test_editor_resolves_v4_placements_and_extras_separately_from_v3() -> None:
+def test_editor_uses_the_current_placements_and_extras() -> None:
     schema: dict[str, Any] = config_json_schema()
     definitions = schema["$defs"]
-    versions = {
-        case["if"]["properties"]["version"]["const"]: case["then"]["properties"]
-        for case in schema["allOf"]
-    }
-
-    assert versions[3]["architecture"]["$ref"] == "#/$defs/ArchitectureConfig"
-    assert versions[4]["architecture"]["$ref"] == "#/$defs/ArchitectureConfigV4"
-    assert "path" in definitions["LayerConfig"]["properties"]
-    placement = definitions["LayerConfigV4"]["properties"]
+    assert definitions["ConfigVersion"] == {"const": 5, "type": "integer"}
+    assert schema["properties"]["architecture"]["$ref"] == "#/$defs/ArchitectureConfig"
+    placement = definitions["LayerConfig"]["properties"]
     assert "path" not in placement
     assert {"root_path", "feature_path"} <= placement.keys()
-    assert definitions["OptionalImportsV4"]["not"] == {
+    assert definitions["OptionalImports"]["not"] == {
         "required": ["entries", "add_entries"]
     }
-    assert definitions["StyleOverrideV4"]["properties"]["rules"] == {
+    assert definitions["StyleOverride"]["properties"]["rules"] == {
         "$ref": "#/$defs/SourceRuleSettings"
     }
 
@@ -71,13 +65,9 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
     assert schema["$defs"]["StyleOverride"]["properties"]["rules"] == {
         "$ref": "#/$defs/SourceRuleSettings"
     }
-    assert schema["$defs"]["RuleSeverity"]["enum"] == [
-        "error",
-        "warning",
-        "hint",
-        "on",
-        "off",
-    ]
+    assert schema["$defs"]["RuleSwitch"]["enum"] == ["on", "off"]
+    assert schema["$defs"]["BroadRuleSetting"]["anyOf"][0] == {"const": "off"}
+    assert "severity" not in schema["$defs"]["RuleOverride"]["properties"]
     assert schema["$defs"]["RuleOverride"]["anyOf"] == [
         {"required": ["max"]},
         {"required": ["min_keys"]},
@@ -88,7 +78,7 @@ def test_editor_rule_completion_uses_the_runtime_catalog_and_examples() -> None:
         {"required": ["repeated_cleanup"]},
         {"required": ["polling_loops"]},
         {"required": ["exception_loops"]},
-        {"required": ["severity", "reason"]},
+        {"required": ["state", "reason"]},
     ]
 
 

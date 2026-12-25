@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("pydantic/prefer-secret-type",))
 
 
@@ -141,9 +141,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
     source = "from pydantic_settings import BaseSettings\nclass Settings(BaseSettings):\n    password: str\n"
     root = _project(tmp_path, source)
     assert violations(root) == []
-    _project(
-        tmp_path, source, CONFIG + "rules: {pydantic/prefer-secret-type: warning}\n"
-    )
+    _project(tmp_path, source, CONFIG + "rules: {pydantic/prefer-secret-type: on}\n")
     assert [v.code for v in violations(root)] == ["pydantic/prefer-secret-type"]
     _project(
         tmp_path,

@@ -127,7 +127,7 @@ def test_member_init_preserves_root_and_other_members(
         (root / path).read_bytes() == content for path, content in before.items()
     )
     member = load_config(root / "smelt.yml").config.members["services/api"]
-    assert member.version == 4
+    assert member.version == 5
     architecture = member.architecture
     assert architecture is not None
     assert "application" in architecture.layers
@@ -148,7 +148,7 @@ def test_flat_member_draft_leaves_local_layout_to_the_member(
             "libs/core/src/core/ids.py": "VALUE = 1\n",
         },
     )
-    shared = "version: 3\nproject: {workspace: uv}\nrules: {architecture/uncovered-source: error}\n"
+    shared = "version: 5\nproject: {workspace: uv}\nrules: {architecture/uncovered-source: on}\n"
     if member_only:
         write_project(root, {"smelt.yml": shared})
     monkeypatch.chdir(root)

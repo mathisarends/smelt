@@ -10,7 +10,7 @@ from tests.helpers import violations, write_project
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 OPTIONS = CheckOptions(select=("typing/deprecated-async-contextmanager-return",))
 SOURCE = """\
 from collections.abc import AsyncIterator
@@ -147,7 +147,7 @@ def test_opt_in_package_override_and_suppression(tmp_path: Path) -> None:
     _project(
         tmp_path,
         SOURCE,
-        CONFIG + "rules: {typing/deprecated-async-contextmanager-return: warning}\n",
+        CONFIG + "rules: {typing/deprecated-async-contextmanager-return: on}\n",
     )
     assert [v.code for v in violations(root)] == [
         "typing/deprecated-async-contextmanager-return"

@@ -4,7 +4,6 @@ A caller imports sibling modules with the same filename prefix.
 
 - **Category:** layout
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Review a shared filename prefix when callers import sibling modules together
 

@@ -21,8 +21,8 @@ if TYPE_CHECKING:
     from .source import SourceStore
 
 _OUTDATED_VERSION = (
-    "versions 1 and 2 are no longer read; run `smelt config migrate --write` "
-    "to convert this file to version 3"
+    "versions 1 through 4 are no longer read; run `smelt config migrate --write` "
+    "to convert this file to version 5"
 )
 
 
@@ -45,10 +45,10 @@ def parse_config(
         except ConfigError as exc:
             raise ConfigError(exc.issues, source) from exc
     config = _with_root_packages(config, root, source, store=store)
-    errors, warnings = validate_semantics(config)
+    errors, diagnostics = validate_semantics(config)
     if errors:
         raise ConfigError(errors, source)
-    return config, tuple(warnings)
+    return config, tuple(diagnostics)
 
 
 def parse_rule_layers(
@@ -71,9 +71,7 @@ def _supported_mapping(raw: object, source: str | None) -> JsonObject:
     if not isinstance(raw, dict):
         raise ConfigError([ConfigIssue("", "the top level must be a mapping")], source)
     if "version" not in raw:
-        raise ConfigError(
-            [ConfigIssue("version", "`version: 4` or `version: 3` is required")], source
-        )
+        raise ConfigError([ConfigIssue("version", "`version: 5` is required")], source)
     if outdated := _outdated_versions(raw):
         raise ConfigError(outdated, source)
     return raw
@@ -107,7 +105,7 @@ def _outdated_versions(raw: Mapping[str, object]) -> list[ConfigIssue]:
     return [
         ConfigIssue(f"{prefix}version", _OUTDATED_VERSION)
         for prefix, file in files
-        if file.get("version") in (1, 2)
+        if file.get("version") in (1, 2, 3, 4)
     ]
 
 

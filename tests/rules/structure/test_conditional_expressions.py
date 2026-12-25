@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("complexity/forbidden-nested-conditional",))
 
 
@@ -36,7 +35,6 @@ def test_reports_once_at_outermost_direct_nesting(
     )
     assert finding.column == (5 if expression.startswith("(\n") else 9)
     assert finding.line == (2 if expression.startswith("(\n") else 1)
-    assert finding.severity == Severity.HINT
     assert finding.expected == {"automatic_rewrite": False}
 
 
@@ -66,7 +64,7 @@ def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> No
 
     (root / "smelt.yml").write_text(
         CONFIG
-        + "rules: {complexity/forbidden-nested-conditional: warning}\n"
+        + "rules: {complexity/forbidden-nested-conditional: on}\n"
         + "overrides:\n  quiet:\n    match: app.quiet\n"
         + "    rules: {complexity/forbidden-nested-conditional: off}\n",
         encoding="utf-8",
@@ -81,10 +79,9 @@ def test_supports_opt_in_package_overrides_and_suppression(tmp_path: Path) -> No
     )
 
     (finding,) = violations(root)
-    assert (finding.code, finding.path, finding.severity) == (
+    assert (finding.code, finding.path) == (
         "complexity/forbidden-nested-conditional",
         "app/model.py",
-        Severity.WARNING,
     )
 
 

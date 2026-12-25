@@ -4,7 +4,6 @@ A Dishka provider method only forwards typed dependencies to a constructor.
 
 - **Category:** dishka
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Register a Dishka constructor directly instead of a provider method that only forwards its dependencies to it
 - **Smell:** A Dishka provider method only forwards its typed dependencies to one constructor.

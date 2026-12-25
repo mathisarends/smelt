@@ -4,7 +4,6 @@ A module-level test fixture shadows an ancestor conftest fixture.
 
 - **Category:** tests
 - **Activation:** explicit — Enable by rule setting or --select.
-- **Severity when active:** hint
 - **Automatic fix:** none; repair by hand
 - **Guide:** Give local fixture variants a distinct registered name
 

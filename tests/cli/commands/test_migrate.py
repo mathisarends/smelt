@@ -1,20 +1,26 @@
 from __future__ import annotations
 
 import textwrap
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
-import yaml
 
 from smelt import __version__
 from smelt.cli import main
 from smelt.config import load_config
 from smelt.config.models import RuleOverride
 from smelt.config.schema import schema_url
+from smelt.config.strict_yaml import load_yaml
 from tests.helpers import MEMBER_BOUNDARIES, violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def _document(text: str) -> dict[str, Any]:
+    document = load_yaml(text)
+    assert isinstance(document, dict)
+    return document
 
 
 def test_migrate_previews_and_writes_a_mixed_contract(
@@ -64,22 +70,20 @@ ignore:
     assert "# legacy prefix policy" in after
     assert "# keep the suffix rationale" in after
     assert "# closed API" in after
-    data = yaml.safe_load(after)
+    data = _document(after)
     assert data["architecture"]["packages"]["api"] == {
         "match": "app",
         "public": [],
         "min_importers_to_export": 3,
     }
-    assert data["version"] == 3
+    assert data["version"] == 5
     assert data["overrides"]["api"] == {
         "match": "app",
-        "rules": {
-            "complexity/excess-positional-parameters": {"severity": "warning", "max": 3}
-        },
+        "rules": {"complexity/excess-positional-parameters": {"state": "on", "max": 3}},
     }
     assert data["architecture"]["import_graph"] == {"type_checking": "ignore"}
-    assert data["rules"]["modeling/forbidden-class-affix"] == "error"
-    assert data["rules"]["visibility/prefer-private-symbol"] == "warning"
+    assert data["rules"]["modeling/forbidden-class-affix"] == "on"
+    assert data["rules"]["visibility/prefer-private-symbol"] == "on"
     assert data["ignore"][0]["rule"] == "api/prefer-facade-import"
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == after
@@ -120,8 +124,10 @@ architecture:
     assert main([*args, "--write"]) == 0
     after = path.read_text(encoding="utf-8")
     assert "# command entry points" in after
-    assert yaml.safe_load(after)["architecture"] == {
-        "layers": {"adapters": {"path": "adapters", "modules": ["app.http", "app.cli"]}}
+    assert _document(after)["architecture"] == {
+        "layers": {
+            "adapters": {"root_path": "adapters", "modules": ["app.http", "app.cli"]}
+        }
     }
     assert main([*args, "--write"]) == 0
     assert path.read_text(encoding="utf-8") == after
@@ -198,7 +204,7 @@ def test_migrate_preserves_layer_bindings_across_extends(tmp_path: Path) -> None
         "app.client": "domain",
         "app.child_only": "domain",
     }
-    assert yaml.safe_load((tmp_path / "base.yml").read_text(encoding="utf-8"))[
+    assert _document((tmp_path / "base.yml").read_text(encoding="utf-8"))[
         "architecture"
     ]["layers"]["domain"]["modules"] == [
         "app.base_only",
@@ -215,7 +221,7 @@ def test_migrate_keeps_workspace_layer_assignments_with_their_owner(
         {
             **MEMBER_BOUNDARIES,
             "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace(
-                "version: 3", "version: 2"
+                "version: 5", "version: 2"
             ),
             "packages/core/smelt.yml": """
                 architecture:
@@ -288,7 +294,7 @@ def test_migrate_keeps_a_comment_only_base(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert load_config(path).config.version == 3
+    assert load_config(path).config.version == 5
     assert (tmp_path / "base.yml").read_text(encoding="utf-8") == comment
 
 
@@ -322,7 +328,7 @@ def test_migrate_keeps_a_rule_active_outside_its_local_exception(
     ]
 
 
-def test_migrate_preserves_a_family_severity_cap(tmp_path: Path) -> None:
+def test_migrate_keeps_a_policy_rule_when_removing_a_family_cap(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
@@ -344,24 +350,44 @@ def test_migrate_preserves_a_family_severity_cap(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    assert [
-        (finding.code, finding.severity.value) for finding in violations(tmp_path)
-    ] == [("architecture/forbidden-layer-dependency", "hint")]
+    assert [finding.code for finding in violations(tmp_path)] == [
+        "architecture/forbidden-layer-dependency"
+    ]
 
 
 @pytest.mark.parametrize(
     ("rules", "expected"),
     [
         ("{complexity: off}", []),
-        ("{complexity: hint}", ["hint"]),
+        ("{complexity: hint}", ["complexity/excess-positional-parameters"]),
         ("{ALL: off}", []),
-        ("{ALL: off, complexity: hint}", ["hint"]),
     ],
 )
 @pytest.mark.parametrize("use_base", [False, True], ids=["root", "base"])
-def test_migrate_preserves_broad_severity_for_a_moved_limit(
+def test_migrate_preserves_broad_disables_for_a_moved_limit(
     tmp_path: Path, rules: str, expected: list[str], *, use_base: bool
 ) -> None:
+    path = _limit_project(tmp_path, rules, use_base=use_base)
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
+
+    assert [
+        finding.code
+        for finding in violations(tmp_path)
+        if finding.code == "complexity/excess-positional-parameters"
+    ] == expected
+
+
+@pytest.mark.parametrize("use_base", [False, True], ids=["root", "base"])
+def test_migrate_leaves_an_ambiguous_limit_and_its_base_intact(
+    tmp_path: Path, *, use_base: bool
+) -> None:
+    path = _limit_project(tmp_path, "{ALL: off, complexity: hint}", use_base=use_base)
+    before = {p: p.read_bytes() for p in tmp_path.glob("*.yml")}
+    assert main(["--config", str(path), "config", "migrate", "--write"]) == 2
+    assert {p: p.read_bytes() for p in tmp_path.glob("*.yml")} == before
+
+
+def _limit_project(tmp_path: Path, rules: str, *, use_base: bool) -> Path:
     root_setting = "extends: base.yml" if use_base else f"rules: {rules}"
     write_project(
         tmp_path,
@@ -376,18 +402,10 @@ def test_migrate_preserves_broad_severity_for_a_moved_limit(
             "app/__init__.py": "def build(a, b, c): pass\n",
         },
     )
-    path = tmp_path / "smelt.yml"
-
-    assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
-
-    assert [
-        finding.severity.value
-        for finding in violations(tmp_path)
-        if finding.code == "complexity/excess-positional-parameters"
-    ] == expected
+    return tmp_path / "smelt.yml"
 
 
-def test_migrate_preserves_inherited_severity_for_a_scoped_limit(
+def test_migrate_preserves_activation_for_a_scoped_limit(
     tmp_path: Path,
 ) -> None:
     write_project(
@@ -413,15 +431,12 @@ def test_migrate_preserves_inherited_severity_for_a_scoped_limit(
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = _document(path.read_text(encoding="utf-8"))
     assert data["overrides"]["domain"]["rules"] == {
         "complexity/excess-positional-parameters": {"max": 2}
     }
-    assert [
-        (finding.code, finding.path, finding.severity.value)
-        for finding in violations(tmp_path)
-    ] == [
-        ("complexity/excess-positional-parameters", "app/domain/__init__.py", "error")
+    assert [(finding.code, finding.path) for finding in violations(tmp_path)] == [
+        ("complexity/excess-positional-parameters", "app/domain/__init__.py")
     ]
 
 
@@ -430,7 +445,7 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
 ) -> None:
     files = {
         **MEMBER_BOUNDARIES,
-        "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace("version: 3", "version: 1")
+        "smelt.yml": MEMBER_BOUNDARIES["smelt.yml"].replace("version: 5", "version: 1")
         + "extends: base.yml\n",
         "base.yml": "style: {max_module_imports: 12}\n",
         "services/api/smelt.yml": "version: 1\nstyle: {max_positional_parameters: 2}\n",
@@ -443,18 +458,16 @@ def test_migrate_converts_the_bases_and_members_of_a_workspace_together(
     output = capsys.readouterr().out
     assert "base.yml: Moved style.max_module_imports" in output
     assert "services/api/smelt.yml: Updated version 1 to version 3." in output
-    assert yaml.safe_load((tmp_path / "base.yml").read_text(encoding="utf-8")) == {
-        "rules": {"complexity/excess-module-imports": {"severity": "hint", "max": 12}}
+    assert _document((tmp_path / "base.yml").read_text(encoding="utf-8")) == {
+        "rules": {"complexity/excess-module-imports": {"state": "on", "max": 12}}
     }
-    assert yaml.safe_load(
+    assert _document(
         (tmp_path / "services/api/smelt.yml").read_text(encoding="utf-8")
     ) == {
-        "version": 3,
-        "rules": {
-            "complexity/excess-positional-parameters": {"severity": "warning", "max": 2}
-        },
+        "version": 5,
+        "rules": {"complexity/excess-positional-parameters": {"state": "on", "max": 2}},
     }
-    assert load_config(tmp_path / "smelt.yml").config.version == 3
+    assert load_config(tmp_path / "smelt.yml").config.version == 5
 
 
 def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
@@ -467,7 +480,7 @@ def test_review_v3_is_read_only_even_when_there_are_no_conflicts(
     args = ["--config", str(path), "config", "migrate", "--review-v3"]
     assert main(args) == 0
     output = capsys.readouterr().out
-    assert "fastapi-canon/contract-in-router: warning" in output
+    assert "fastapi-canon/contract-in-router: on" in output
     assert (
         "app/__init__.py:1: imports/prefer-package-import -> api/prefer-facade-import"
         in output
@@ -508,7 +521,7 @@ def test_review_rejects_retired_filters_before_resolving_their_scope(
     "policy",
     [
         "rules: {VIS009: warning}",
-        "rules: {TYP011: warning, IDM011: error}",
+        "rules: {TYP011: warning, IDM011: off}",
         "ignore: [{rule: LAY003, paths: [app/tool.py], reason: generated}]",
         "rules: {visibility: off}",
     ],
@@ -523,10 +536,10 @@ def test_write_preserves_original_when_merging_needs_a_decision(
     assert path.read_text(encoding="utf-8") == source
 
 
-def test_v2_upgrade_merges_matching_levels_and_moves_parameters(tmp_path: Path) -> None:
+def test_v2_upgrade_merges_enabled_rules_and_moves_parameters(tmp_path: Path) -> None:
     source = """version: 2
 project: {root_packages: [app]}
-rules: {TYP011: warning, IDM011: warning}
+rules: {TYP011: warning, IDM011: error}
 style:
   anonymous_dict_min_keys: 4
   overrides:
@@ -545,10 +558,10 @@ tests: {repeated_cleanup: {min_tests: 2}}
     assert path.read_text(encoding="utf-8") == source
     assert main([*args, "--write"]) == 0
     upgraded = path.read_bytes()
-    data = yaml.safe_load(upgraded)
-    assert data["version"] == 3
+    data = _document(upgraded.decode())
+    assert data["version"] == 5
     assert data["rules"] == {
-        "typing/implicit-keyword-contract": "warning",
+        "typing/implicit-keyword-contract": "on",
         "modeling/anonymous-dict-return": {"min_keys": 4},
         "tests/inline-cleanup": {"repeated_cleanup": {"min_tests": 2}},
     }
@@ -669,10 +682,10 @@ tests:
     assert config.tests.repeated_cleanup is not None
     assert config.tests.repeated_cleanup.min_tests == 2
     assert config.rules["tests/duplicate-test-double"] == RuleOverride(
-        severity="off", min_modules=3
+        state="off", min_modules=3
     )
     assert config.rules["modeling/anonymous-dict-return"] == RuleOverride(
-        severity="warning", min_keys=4
+        state="on", min_keys=4
     )
 
 
@@ -700,7 +713,7 @@ ignore: [{rule: LAY003, paths: [app/_tool.py], reason: Generated}]
         source.replace("VIS009", "visibility/prefer-private-symbol"), encoding="utf-8"
     )
     assert main([*args, "--write"]) == 0
-    [entry] = yaml.safe_load(path.read_text(encoding="utf-8"))["ignore"]
+    [entry] = _document(path.read_text(encoding="utf-8"))["ignore"]
     assert entry["rule"] == "layout/module-name-convention"
 
 
@@ -717,9 +730,9 @@ rules: {modeling/forbidden-base-class-affix: error, complexity/constructor-logic
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0, (
         capsys.readouterr().err
     )
-    assert yaml.safe_load(path.read_text(encoding="utf-8"))["rules"] == {
-        "modeling/forbidden-class-affix": "error",
-        "complexity/excess-constructor-decisions": "hint",
+    assert _document(path.read_text(encoding="utf-8"))["rules"] == {
+        "modeling/forbidden-class-affix": "on",
+        "complexity/excess-constructor-decisions": "on",
     }
 
 
@@ -786,8 +799,10 @@ def test_migrate_keeps_blank_lines_of_a_crlf_file(tmp_path: Path) -> None:
 
     assert main(["--config", str(path), "config", "migrate", "--write"]) == 0
 
-    expected = source.replace("version: 2", "version: 3").replace(
-        "IMP004", "api/prefer-facade-import"
+    expected = (
+        source.replace("version: 2", "version: 5")
+        .replace("warning", "on")
+        .replace("IMP004", "api/prefer-facade-import")
     )
     assert path.read_bytes() == expected.replace("\n", "\r\n").encode()
 
@@ -819,9 +834,9 @@ ignore:
     capsys.readouterr()
     assert main([*args, "--write"]) == 0
 
-    migrated = yaml.safe_load(path.read_text(encoding="utf-8"))
+    migrated = _document(path.read_text(encoding="utf-8"))
     kept = "complexity/excess-attribute-depth"
-    assert migrated["rules"] == {kept: "warning"}
+    assert migrated["rules"] == {kept: "on"}
     assert [entry["rule"] for entry in migrated["ignore"]] == [kept]
     removed = [
         line.split(":", maxsplit=1)[0]
@@ -835,12 +850,12 @@ ignore:
 
 
 _RENAMED_POLICY = """# yaml-language-server: $schema={schema}
-version: 4
+version: 5
 project: {{root_packages: [app]}}
 
 rules:
     # Credentials stay masked.
-    "{masked}": error  # every package
+    "{masked}": on  # every package
 overrides:
     - match: app
       rules: {{{default}: off}}
@@ -887,9 +902,9 @@ def test_migrate_renames_the_discriminator_rule_and_keeps_its_option(
     tmp_path: Path,
 ) -> None:
     policy = (
-        "version: 4\nproject: {{root_packages: [app]}}\n"
+        "version: 5\nproject: {{root_packages: [app]}}\n"
         "style: {{discriminator_name: type}}\n"
-        "rules: {{{rule}: warning}}\n"
+        "rules: {{{rule}: on}}\n"
         "ignore:\n- rule: {rule}\n  paths: [app/legacy.py]\n"
         "  reason: The partner schema names the field.\n"
     )
@@ -912,14 +927,14 @@ def test_migrate_renames_the_discriminator_rule_and_keeps_its_option(
 
 def test_migrate_renames_rules_in_bases_members_and_aliases(tmp_path: Path) -> None:
     files = {
-        "base.yml": "version: 3\nrules: {frameworks/redundant-dishka-provider: hint}\n",
+        "base.yml": "version: 5\nrules: {frameworks/redundant-dishka-provider: on}\n",
         "smelt.yml": (
             "extends: base.yml\n"
             + textwrap.dedent(MEMBER_BOUNDARIES["smelt.yml"]).lstrip()
-            + "rules: {frameworks/prefer-secret-type: error}\n"
+            + "rules: {frameworks/prefer-secret-type: on}\n"
         ),
         "packages/core/smelt.yml": (
-            "rules: &shared {frameworks/prefer-pydantic-model: hint}\n"
+            "rules: &shared {frameworks/prefer-pydantic-model: on}\n"
             "overrides: {core: {match: core, rules: *shared}}\n"
         ),
     }
@@ -970,6 +985,75 @@ def _review_v5(root: Path) -> int:
     )
 
 
+def test_projects_can_upgrade_a_shared_versioned_base_in_sequence(
+    tmp_path: Path,
+) -> None:
+    config = "extends: ../base.yml\nproject: {root_packages: [app]}\n"
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "version: 4\nrules: {tests/unbounded-wait: warning}\n",
+            "first/smelt.yml": config
+            + "rules: {visibility/prefer-private-symbol: hint}\n",
+            "first/app/__init__.py": "",
+            "second/smelt.yml": config
+            + "rules: {complexity/excess-module-imports: {severity: error, max: 12}}\n",
+            "second/app/__init__.py": "",
+        },
+    )
+    one = root / "first/smelt.yml"
+    two = root / "second/smelt.yml"
+    shared = root / "base.yml"
+    assert _review_v5(one.parent) == 0
+    assert _review_v5(two.parent) == 0
+
+    assert main(["config", "migrate", "--config", str(one), "--write"]) == 0
+    migrated = shared.read_bytes()
+    assert b"version: 5" in migrated
+    assert b"tests/unbounded-wait: on" in migrated
+    assert b"visibility/prefer-private-symbol: on" in one.read_bytes()
+    assert b"severity: error" in two.read_bytes()
+
+    assert main(["config", "migrate", "--config", str(two), "--write"]) == 0
+    assert b"state: on, max: 12" in two.read_bytes()
+    assert shared.read_bytes() == migrated
+    assert main(["check", "--config", str(one)]) == 0
+    assert main(["check", "--config", str(two)]) == 0
+
+
+def test_migration_uses_the_feature_policy_inherited_from_the_base(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "version: 3\narchitecture:\n  features: {root: app.features}\n",
+            "smelt.yml": (
+                "extends: base.yml\nproject: {root_packages: [app]}\n"
+                "architecture:\n  layers: {api: {path: interfaces}}\n"
+            ),
+            "app/__init__.py": "",
+            "app/features/orders/interfaces/__init__.py": "",
+        },
+    )
+    path = root / "smelt.yml"
+    assert main(["config", "migrate", "--config", str(path), "--write"]) == 0
+    assert b"feature_path: interfaces" in path.read_bytes()
+    assert b"version: 5" in (root / "base.yml").read_bytes()
+
+
+@pytest.mark.parametrize("flag", ["--review-v3", "--review-v5"])
+def test_current_project_rejects_an_inapplicable_review_mode(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], flag: str
+) -> None:
+    config = "version: 5\nproject: {root_packages: [app]}\n"
+    write_project(tmp_path, {"smelt.yml": config, "app/__init__.py": ""})
+    path = tmp_path / "smelt.yml"
+    assert main(["config", "migrate", "--config", str(path), flag]) == 2
+    assert f"{flag} requires version" in capsys.readouterr().err
+    assert path.read_text(encoding="utf-8") == config
+
+
 def test_preview_follows_bases_and_counts_only_effective_findings(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1003,7 +1087,7 @@ def test_preview_follows_bases_and_counts_only_effective_findings(
     before = {p: p.read_bytes() for p in root.glob("*.yml")}
     assert _review_v5(root) == 1
     report = capsys.readouterr().out
-    assert "1 hint  complexity/excess-positional-parameters" in report
+    assert "1  complexity/excess-positional-parameters" in report
     assert "app/public.py" in report
     assert "app/internal/__init__.py" not in report
     assert "base.yml" in report
@@ -1034,7 +1118,7 @@ def test_preview_resolves_catalog_defaults_and_member_decisions(
     )
     assert _review_v5(root) == 1
     report = capsys.readouterr().out
-    assert "1 hint  modeling/anonymous-dict-return" in report
+    assert "1  modeling/anonymous-dict-return" in report
     assert "libs/core/src/core/__init__.py" in report
     assert "libs/client/src/client/__init__.py" not in report
     assert "state: off, reason: External format." in report
@@ -1064,21 +1148,36 @@ def test_preview_preserves_named_choices_and_drops_caps_without_enabling_familie
     assert "-  complexity: warning" in report
 
 
-def test_ambiguous_cap_cannot_override_a_wider_disable_silently(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("rules", "message"),
+    [
+        ("ALL: off, complexity: warning", "ALL: off"),
+        ("complexity/does-not-exist: warning", "complexity/does-not-exist"),
+        ("complexity: {severity: hint, reason: Legacy.}", "reason"),
+    ],
+)
+def test_unsafe_binding_migration_leaves_the_entire_chain_intact(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], rules: str, message: str
 ) -> None:
     root = write_project(
         tmp_path,
         {
+            "base.yml": "version: 4\nrules: {tests/unbounded-wait: hint}\n",
             "smelt.yml": (
-                "version: 4\nproject: {root_packages: [app]}\n"
-                "rules: {ALL: off, complexity: warning, complexity/excess-positional-parameters: error}\n"
+                "extends: base.yml\nproject: {root_packages: [app]}\n"
+                f"rules: {{{rules}, complexity/excess-positional-parameters: error}}\n"
             ),
             "app/__init__.py": "",
         },
     )
+    before = {p: p.read_bytes() for p in root.glob("*.yml")}
     assert _review_v5(root) == 2
-    assert "ALL: off" in capsys.readouterr().err
+    assert message in capsys.readouterr().err
+    assert (
+        main(["config", "migrate", "--config", str(root / "smelt.yml"), "--write"]) == 2
+    )
+    assert message in capsys.readouterr().err
+    assert before == {p: p.read_bytes() for p in root.glob("*.yml")}
 
 
 def test_preview_converts_inherited_paths_and_optional_imports(
@@ -1123,6 +1222,6 @@ def test_preview_reports_configuration_diagnostics_and_list_overrides(
     )
     assert _review_v5(root) == 1
     report = capsys.readouterr().out
-    assert "configuration  architecture.importers.nonexistentdependency" in report
+    assert "1  architecture.importers.nonexistentdependency" in report
     assert "state: on, max: 1" in report
     assert "2 findings would start failing" in report

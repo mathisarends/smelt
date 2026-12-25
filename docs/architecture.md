@@ -4,7 +4,7 @@
 
 
 ```yaml
-version: 4
+version: 5
 project:
   root_packages: [backend, agent]
   source_roots: [backend/src, libs/agent/src]
@@ -52,7 +52,7 @@ tests:
   other wiring modules and their package facades may import declared wiring. Central or
   shared wiring keeps the prohibition on importing features.
 - Every module should belong somewhere: an unclassified module is exempt from all
-  layer and feature boundary checks, so architecture/unclassified-module warns about it. Composition-root/wiring
+  layer and feature boundary checks, so architecture/unclassified-module reports it. Composition-root/wiring
   import restrictions and configured cycle checks still apply.
 
 `smelt init` infers most of this: features, layers, shared and settings modules, the
@@ -184,7 +184,7 @@ reach the dependency only through it.
 
 A misspelled dependency would switch the policy off. After a complete check,
 a name that matches no analyzed import, first-party module, installed module
-or declared dependency is a configuration warning, with a close match when
+or declared dependency produces a configuration diagnostic, with a close match when
 there is one. A name the project metadata or the environment knows stays
 silent, so a policy can keep out a dependency nobody imports yet.
 `--changed`, `--staged` and path-limited checks do not judge names.
@@ -269,7 +269,7 @@ zero-based indexes in the same allow list. Two names on one edge count once.
 - `used` means at least one match needs this entry.
 - `overlapping` means every match has another permission. Review the selectors
   together. Removing all overlapping permissions can break valid imports.
-- `unused` means no observed match. Enable `meta/unused-allowance: hint`
+- `unused` means no observed match. Enable `meta/unused-allowance: on`
   for [meta/unused-allowance](rules/meta/unused-allowance.md). Document planned access and review future
   uses before removing a permission. Smelt never removes it.
 - `unassessed` covers partial, staged or changed checks, coverage gaps,
@@ -294,7 +294,7 @@ and `analysis_error` in JSON). Central and wiring modules have explicit JSON fla
 
 ## Layer placement and permissions
 
-In version 4, `layer_root` supplies the package for a layer with no explicit
+`layer_root` supplies the package for a layer with no explicit
 placement. In this example, `kernel` covers `sdk.kernel`. The two packages
 under `contracts.modules` replace the inferred `sdk.contracts` binding.
 
@@ -360,14 +360,14 @@ way. You can set both keys when a layer also has a repeated path inside features
 Explicit module bindings cover central code outside the feature grid and take
 precedence over relative `path` matching. The most specific prefix wins, and
 conflicting layers for the same prefix are rejected. A child assignment that
-repeats its nearest parent's layer produces an advisory configuration warning.
+repeats its nearest parent's layer fails the check. Remove the redundant assignment.
 
 To see which layer a planned file gets, run
 `smelt context sdk/error/registry.py --format json`.
 `layer_assignment` identifies the matching prefix, declaring file, config key
 and whether the assignment was inherited. An inherited match needs no extra YAML.
 When the new code belongs to another layer, add the narrowest intended prefix to
-that layer's `modules` list. Run `smelt check --strict-coverage --fail-on warning`
+that layer's `modules` list. Run `smelt check --strict-coverage`
 to verify placement and import boundaries.
 
 ## Strict policy coverage
@@ -393,7 +393,7 @@ project:
     - path: "libs/client/src/client/generated/**"
       reason: "Generated SDK; regeneration and drift are checked separately."
 rules:
-  architecture/uncovered-source: error
+  architecture/uncovered-source: on
 ```
 
 Each discovered source has one status:

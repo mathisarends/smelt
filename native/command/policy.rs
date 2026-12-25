@@ -1,9 +1,8 @@
-//! Rule activation and severity as `smelt.engine.rules.settings.RuleSettings`
+//! Rule activation as `smelt.engine.rules.settings.RuleSettings`
 //! resolves them, for the root, workspace members and package contracts.
 //!
 //! Every configuration the Python settings would reject returns `Err(())`, so
 //! the Python CLI reports it instead.
-use super::finding::Severity;
 use super::validate::Inventory;
 pub(crate) use crate::checker::CatalogRule as Rule;
 use crate::checker::activation::{Activation, Declared, Named, Scope, declared, lacks_policy};
@@ -113,12 +112,6 @@ const ROOT_LIMITS: [&str; 4] = [
     "docs/excess-paragraph-words",
 ];
 
-impl Rule {
-    pub fn default_severity(&self) -> Severity {
-        Severity::parse(&self.default_severity).unwrap_or(Severity::Error)
-    }
-}
-
 pub struct Catalog {
     pub rules: Vec<Rule>,
     /// Each code and rule name to its code.
@@ -196,11 +189,11 @@ impl Catalog {
     }
 }
 
-/// The severity an entry sets; `None` when it only sets the rule's max.
+/// The state an entry sets; `None` when it only sets the rule's max.
 fn raw_value(setting: &Value) -> Option<&str> {
     match setting {
         Value::String(value) => Some(value),
-        Value::Object(entry) => entry.get("severity").and_then(Value::as_str),
+        Value::Object(entry) => entry.get("state").and_then(Value::as_str),
         _ => None,
     }
 }
@@ -211,42 +204,9 @@ fn entry_max(setting: &Value) -> Option<&Value> {
 
 #[derive(Clone)]
 struct Setting {
-    value: String,
-    broad: bool,
+    enabled: bool,
     /// Whether the entry states a reason.
     reason: bool,
-}
-
-impl Setting {
-    fn enables(&self) -> bool {
-        !self.broad && self.value != "off"
-    }
-
-    /// Whether the entry decides its rule: an individual entry or a broad `off`.
-    fn decides(&self) -> bool {
-        !self.broad || self.value == "off"
-    }
-
-    fn apply(&self, inherited: Option<String>) -> Option<String> {
-        if !self.broad || self.value == "off" {
-            return Some(self.value.clone());
-        }
-        let inherited = inherited?;
-        Some(if rank(&self.value) < rank(&inherited) {
-            self.value.clone()
-        } else {
-            inherited
-        })
-    }
-}
-
-fn rank(value: &str) -> u8 {
-    match value {
-        "hint" => 1,
-        "warning" => 2,
-        "error" => 3,
-        _ => 0,
-    }
 }
 
 type Entries = HashMap<String, Setting>;
@@ -299,7 +259,7 @@ impl<'a> Policy<'a> {
     }
 
     /// `RuleSettings(...)`, or without `inherited` the unvalidated settings of a
-    /// workspace root, which keep the severity of a dormant rule.
+    /// workspace root, which keep the state of a dormant rule.
     fn build(
         catalog: &'a Catalog,
         config: &'a Value,
@@ -320,7 +280,7 @@ impl<'a> Policy<'a> {
             let mut entries = entries(catalog, layer, &guard, &mut issues);
             for (key, value) in layer.as_object().into_iter().flatten() {
                 if value.is_object() && raw_value(value).is_none() {
-                    let Some(rule) = catalog.by_code(key) else {
+                    if catalog.by_code(key).is_none() {
                         issues += 1;
                         continue;
                     };
@@ -331,8 +291,7 @@ impl<'a> Policy<'a> {
                         entries.insert(
                             key.clone(),
                             Setting {
-                                value: rule.default_severity.clone(),
-                                broad: false,
+                                enabled: true,
                                 reason: has_reason(value),
                             },
                         );
@@ -403,7 +362,6 @@ impl<'a> Policy<'a> {
             }
         }
         if let Some(inherited) = inherited {
-            issues += policy.root_broad_issues(layers);
             policy.suspend_dormant_rules(inherited);
         }
         for entry in config["ignore"].as_array().into_iter().flatten() {
@@ -415,23 +373,15 @@ impl<'a> Policy<'a> {
         if issues > 0 || (inherited.is_some() && policy.policy_issues()) {
             return Err(());
         }
-        // Strict coverage stays an error, and only the root rules enable it.
+        // Only the root rules enable it.
         let member_guards = policy
             .members
             .iter()
             .filter_map(|(_, entries)| entries.get(STRICT_COVERAGE));
         for setting in member_guards {
-            if (strict && setting.value != "error") || (!strict && setting.enables()) {
+            if strict != setting.enabled {
                 return Err(());
             }
-        }
-        let guards: Vec<&Setting> = policy
-            .layers
-            .iter()
-            .filter_map(|layer| layer.get(STRICT_COVERAGE))
-            .collect();
-        if strict && guards.last().is_none_or(|setting| setting.value != "error") {
-            return Err(());
         }
         if policy.packages.iter().any(|(_, settings)| {
             settings
@@ -447,8 +397,7 @@ impl<'a> Policy<'a> {
     /// entry decides it.
     fn enable_declared_policies(&mut self) {
         for policy in &self.declared {
-            let decided =
-                |entries: &Entries| entries.get(policy.code).is_some_and(Setting::decides);
+            let decided = |entries: &Entries| entries.contains_key(policy.code);
             let named = Named {
                 root: self.layers.iter().any(decided),
                 scoped: self
@@ -482,13 +431,10 @@ impl<'a> Policy<'a> {
             .iter()
             .map(|rule| rule.code.as_str())
             .filter(|code| lacks_policy(code, &self.declared))
-            .filter(|code| {
-                self.apply_layers(code, None, usize::MAX)
-                    .is_some_and(|value| value != "off")
-            })
+            .filter(|code| self.declared_value(code) == Some(true))
             .filter(|code| {
                 !own.iter()
-                    .any(|layer| layer.get(*code).is_some_and(Setting::enables))
+                    .any(|layer| layer.get(*code).is_some_and(|setting| setting.enabled))
             })
             .collect();
         for layer in &mut self.layers {
@@ -496,22 +442,17 @@ impl<'a> Policy<'a> {
         }
     }
 
-    fn default_value(&self, rule: &Rule) -> Option<String> {
-        (rule.enabled_by_default || self.implied.contains(rule.code.as_str()))
-            .then(|| rule.default_severity.clone())
+    fn declared_value(&self, code: &str) -> Option<bool> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.get(code).map(|setting| setting.enabled))
     }
 
-    fn apply_layers(&self, code: &str, mut value: Option<String>, upto: usize) -> Option<String> {
-        for layer in &self.layers[..upto.min(self.layers.len())] {
-            if let Some(setting) = layer.get(code) {
-                value = setting.apply(value);
-            }
-        }
-        value
-    }
-
-    pub fn global_value(&self, rule: &Rule) -> Option<String> {
-        self.apply_layers(&rule.code, self.default_value(rule), usize::MAX)
+    fn global_value(&self, rule: &Rule) -> Option<bool> {
+        self.declared_value(&rule.code).or_else(|| {
+            (rule.enabled_by_default || self.implied.contains(rule.code.as_str())).then_some(true)
+        })
     }
 
     /// Whether a package contract or workspace member enables the rule locally.
@@ -519,85 +460,23 @@ impl<'a> Policy<'a> {
         self.packages
             .iter()
             .chain(&self.members)
-            .any(|(_, settings)| settings.get(code).is_some_and(Setting::enables))
+            .any(|(_, settings)| settings.get(code).is_some_and(|setting| setting.enabled))
             || self
                 .implied_packages
                 .iter()
                 .any(|codes| codes.contains(code))
     }
 
-    /// `_validate_root_broad`: a broad selector must cap a rule enabled before it.
-    fn root_broad_issues(&self, layers: &[Value]) -> usize {
-        let scoped: HashSet<&str> = self
-            .members
-            .iter()
-            .chain(&self.packages)
-            .flat_map(|(_, entries)| entries.iter())
-            .filter(|(_, setting)| !setting.broad && setting.value != "off")
-            .map(|(code, _)| code.as_str())
-            .collect();
-        let mut issues = 0;
-        for (index, layer) in layers.iter().enumerate() {
-            let mut active: HashSet<&str> = scoped.clone();
-            for rule in &self.catalog.rules {
-                if self
-                    .apply_layers(&rule.code, self.default_value(rule), index)
-                    .is_some_and(|value| value != "off")
-                {
-                    active.insert(&rule.code);
-                }
-            }
-            issues += self.broad_issues(layer, &self.layers[index], active);
-        }
-        issues
-    }
-
-    fn broad_issues<'s>(
-        &'s self,
-        raw: &Value,
-        entries: &'s Entries,
-        mut active: HashSet<&'s str>,
-    ) -> usize {
-        let broad: Vec<(&String, Vec<&str>)> = raw
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter_map(|(key, _)| {
-                self.catalog
-                    .broad_selection(key)
-                    .map(|(_, codes)| (key, codes))
-            })
-            .collect();
-        if broad.is_empty() {
-            return 0;
-        }
-        active.extend(
-            entries
-                .iter()
-                .filter(|(_, setting)| !setting.broad && setting.value != "off")
-                .map(|(code, _)| code.as_str()),
-        );
-        broad
-            .iter()
-            .filter(|(key, codes)| {
-                raw_value(&raw[key.as_str()]) != Some("off")
-                    && !codes.iter().any(|code| active.contains(code))
-            })
-            .count()
-    }
-
-    /// `_validate_policies`: an enabled rule whose required policy is missing.
     fn policy_issues(&self) -> bool {
         self.catalog.rules.iter().any(|rule| {
             if !lacks_policy(&rule.code, &self.declared) {
                 return false;
             }
-            let enables = |layer: &Entries| layer.get(&rule.code).is_some_and(Setting::enables);
+            let enables =
+                |layer: &Entries| layer.get(&rule.code).is_some_and(|setting| setting.enabled);
             // A later root layer can turn off a rule that an earlier base enabled.
-            let root = self
-                .apply_layers(&rule.code, None, usize::MAX)
-                .is_some_and(|value| value != "off")
-                && self.layers.iter().any(enables);
+            let root =
+                self.declared_value(&rule.code) == Some(true) && self.layers.iter().any(enables);
             let scoped = self
                 .members
                 .iter()
@@ -623,10 +502,10 @@ impl<'a> Policy<'a> {
 
     /// Why an explicitly requested single rule could not run, even if a
     /// separate mandatory coverage check did run.
-    pub fn skip_reason(&self, code: &str, active: &[(&Rule, Severity)]) -> Option<&'static str> {
+    pub fn skip_reason(&self, code: &str, active: &[&Rule]) -> Option<&'static str> {
         let rule = self.catalog.by_code(code)?;
-        if !active.iter().any(|(item, _)| item.code == code) {
-            return Some(if self.global_value(rule).as_deref() == Some("off") {
+        if !active.iter().any(|item| item.code == code) {
+            return Some(if self.global_value(rule) == Some(false) {
                 "disabled"
             } else {
                 "ignored"
@@ -635,12 +514,8 @@ impl<'a> Policy<'a> {
         lacks_policy(code, &self.declared).then_some("missing_policy")
     }
 
-    /// `_resolve_active_rules`: each active rule with its severity.
-    pub fn active(
-        &self,
-        select: &[&str],
-        ignore: &[&str],
-    ) -> Result<Vec<(&'a Rule, Severity)>, ()> {
+    /// `_resolve_active_rules`: each active rule.
+    pub fn active(&self, select: &[&str], ignore: &[&str]) -> Result<Vec<&'a Rule>, ()> {
         let matches = |code: &str, prefixes: &[&str]| {
             prefixes.iter().any(|prefix| {
                 let wanted = prefix.trim().to_uppercase();
@@ -651,31 +526,21 @@ impl<'a> Policy<'a> {
         for rule in &self.catalog.rules {
             let setting = self.global_value(rule);
             if rule.code == STRICT_COVERAGE && self.strict {
-                if setting.as_deref().is_some_and(|value| value != "error")
-                    || matches(&rule.code, ignore)
-                {
+                if setting == Some(false) || matches(&rule.code, ignore) {
                     return Err(());
                 }
-                active.push((rule, Severity::Error));
+                active.push(rule);
                 continue;
             }
-            let selected = !select.is_empty() && matches(&rule.code, select);
-            let package_enabled = self.has_package_activation(&rule.code);
-            if setting.as_deref() == Some("off") && !package_enabled {
+            if !select.is_empty() && !matches(&rule.code, select) || matches(&rule.code, ignore) {
                 continue;
             }
-            let severity = match setting.as_deref() {
-                Some(value) if value != "off" => Severity::parse(value).ok_or(())?,
-                _ if selected || package_enabled => rule.default_severity(),
-                _ => continue,
-            };
-            if !select.is_empty() && !matches(&rule.code, select) {
-                continue;
+            if setting == Some(true)
+                || (setting.is_none() && !select.is_empty())
+                || self.has_package_activation(&rule.code)
+            {
+                active.push(rule);
             }
-            if !ignore.is_empty() && matches(&rule.code, ignore) {
-                continue;
-            }
-            active.push((rule, severity));
         }
         Ok(active)
     }
@@ -686,100 +551,10 @@ impl<'a> Policy<'a> {
         resolved: &[Resolved],
         inventory: &Inventory,
     ) -> Result<(), ()> {
-        let mut seen: HashMap<(&str, &str), (&str, bool)> = HashMap::new();
-        for contract in resolved {
-            if self.config["__structure__"]["contracts"][&contract.name]
-                .get("__override_order__")
-                .is_some()
-            {
-                continue;
-            }
-            let Some(settings) = self.package(&contract.name) else {
-                continue;
-            };
-            for (code, setting) in settings {
-                let value = (
-                    setting.value.as_str(),
-                    setting.broad && setting.value != "off",
-                );
-                let previous = *seen
-                    .entry((contract.package.as_str(), code.as_str()))
-                    .or_insert(value);
-                if previous != value {
-                    return Err(());
-                }
-            }
-        }
-        self.member_override_issues(Some((inventory, resolved)))?;
-        // `_validate_scoped_selectors`: a member's or package's broad selector must cap a rule.
-        for (path, entries) in &self.members {
-            let raw = &self.config["members"][path]["rules"];
-            if !self.has_broad_selector(raw) {
-                continue;
-            }
-            let prefix = format!("{path}/");
-            let mut targets = HashSet::new();
-            for file in inventory
-                .python_paths
-                .iter()
-                .filter(|file| file.starts_with(&prefix))
-            {
-                let module = module_for(self.config, &inventory.sources, file)?;
-                targets.insert(self.target(resolved, module.as_deref(), Some(file)));
-            }
-            if self.broad_issues(raw, entries, self.active_in(&targets)) > 0 {
-                return Err(());
-            }
-        }
-        let contracts = self.config["__structure__"]["contracts"].as_object();
-        for (name, contract) in contracts.into_iter().flatten() {
-            let raw = &contract["rules"];
-            if !self.has_broad_selector(raw) {
-                continue;
-            }
-            let targets: HashSet<Target> = resolved
-                .iter()
-                .filter(|resolved| resolved.name == *name)
-                .map(|contract| {
-                    let package = contract.package.as_str();
-                    let location = inventory.module_paths.get(package).map(String::as_str);
-                    self.target(resolved, Some(package), location)
-                })
-                .collect();
-            let Some(entries) = self.package(name) else {
-                continue;
-            };
-            if self.broad_issues(raw, entries, self.active_in(&targets)) > 0 {
-                return Err(());
-            }
-        }
-        Ok(())
+        self.member_override_issues(Some((inventory, resolved)))
     }
 
-    fn has_broad_selector(&self, raw: &Value) -> bool {
-        raw.as_object()
-            .into_iter()
-            .flatten()
-            .any(|(key, _)| self.catalog.broad_selection(key).is_some())
-    }
-
-    /// The codes of the rules that report in any of `targets`.
-    fn active_in(&self, targets: &HashSet<Target>) -> HashSet<&'a str> {
-        self.catalog
-            .rules
-            .iter()
-            .filter(|rule| {
-                targets
-                    .iter()
-                    .any(|target| self.severity_at(rule, target, false).is_some())
-            })
-            .map(|rule| rule.code.as_str())
-            .collect()
-    }
-
-    /// `_validate_member_overrides`: a member entry without a reason may not lower a
-    /// rule below the root's severity, for any of the member's sources when the
-    /// inventory is known.
+    /// Disabling an inherited rule in a member requires a reason.
     fn member_override_issues(&self, ctx: Option<(&Inventory, &[Resolved])>) -> Result<(), ()> {
         let Some(base) = self.config.get("__workspace_base__") else {
             return Ok(());
@@ -845,30 +620,22 @@ impl<'a> Policy<'a> {
                     let option = Activation::of(&rule.code).and_then(Activation::option);
                     let default =
                         if option.is_some_and(|option| base["__structure__"][option].is_null()) {
-                            root.apply_layers(code, None, usize::MAX)
+                            root.declared_value(code)
                         } else {
                             root.global_value(rule)
                         };
-                    let mut highest = rank(default.as_deref().unwrap_or("off"));
-                    for target in &targets {
-                        if let Some(severity) = root.severity_at(rule, target, false) {
-                            highest = highest.max(rank(severity.value()));
-                        }
-                    }
-                    if rank(&setting.value) < highest {
+                    if !setting.enabled
+                        && (default == Some(true)
+                            || targets
+                                .iter()
+                                .any(|target| root.enabled_at(rule, target, false)))
+                    {
                         return Err(());
                     }
                 }
             }
         }
         Ok(())
-    }
-
-    fn package(&self, name: &str) -> Option<&Entries> {
-        self.packages
-            .iter()
-            .find(|(package, _)| package == name)
-            .map(|(_, entries)| entries)
     }
 
     /// `_member_for`: the innermost workspace member with a config that holds `location`.
@@ -918,53 +685,40 @@ impl<'a> Policy<'a> {
         Target { member, packages }
     }
 
-    fn severity_at(&self, rule: &Rule, target: &Target, selected: bool) -> Option<Severity> {
-        let mut value = self.default_value(rule);
-        for layer in &self.layers {
-            if let Some(setting) = layer.get(&rule.code) {
-                value = setting.apply(value);
-            }
-        }
+    fn enabled_at(&self, rule: &Rule, target: &Target, selected: bool) -> bool {
+        let mut enabled = self.global_value(rule).unwrap_or(selected);
         if let Some(setting) = target
             .member
             .and_then(|index| self.members[index].1.get(&rule.code))
         {
-            value = setting.apply(value);
+            enabled = setting.enabled;
         }
         for index in &target.packages {
-            // A cap in the override still applies to the rule its policy enables.
             if self.implied_packages[*index].contains(rule.code.as_str()) {
-                value = Some(rule.default_severity.clone());
+                enabled = true;
             }
             if let Some(setting) = self.packages[*index].1.get(&rule.code) {
-                value = setting.apply(value);
+                enabled = setting.enabled;
             }
         }
-        if value.is_none() && selected {
-            value = Some(rule.default_severity.clone());
-        }
-        value
-            .filter(|value| value != "off")
-            .and_then(|value| Severity::parse(&value))
+        enabled
     }
 
-    /// `severity_for_path`: the severity of `rule` for a file, `None` when it is
-    /// off there; `Err` where the Python engine would raise.
-    pub fn severity_for_path(
+    pub fn enabled_for_path(
         &self,
         rule: &Rule,
         resolved: &[Resolved],
         sources: &HashMap<String, String>,
         path: Option<&str>,
         selected: bool,
-    ) -> Result<Option<Severity>, ()> {
+    ) -> Result<bool, ()> {
         let path = path.filter(|path| !path.is_empty());
         let module = match path {
             Some(path) => module_for(self.config, sources, path)?,
             None => None,
         };
         let target = self.target(resolved, module.as_deref(), path);
-        Ok(self.severity_at(rule, &target, selected))
+        Ok(self.enabled_at(rule, &target, selected))
     }
 }
 
@@ -977,7 +731,7 @@ fn guard(strict: bool) -> HashSet<&'static str> {
     }
 }
 
-/// `severity_for_path`'s module: the source at `path`, or the module a path
+/// `enabled_for_path`'s module: the source at `path`, or the module a path
 /// below a source root would be; `Err` where the Python engine would raise.
 pub fn module_for(
     config: &Value,
@@ -1043,17 +797,12 @@ fn without_suffix(name: &str) -> &str {
 
 /// Whether the rule layers enable architecture/uncovered-source.
 pub fn strict_coverage(layers: &[Value]) -> bool {
-    let mut setting = None;
-    for layer in layers {
-        for key in [STRICT_COVERAGE, "architecture/uncovered-source"] {
-            if let Some(value) = layer.get(key) {
-                setting = Some(value);
-            }
-        }
-    }
-    setting
+    layers
+        .iter()
+        .rev()
+        .find_map(|layer| layer.get(STRICT_COVERAGE))
         .and_then(raw_value)
-        .is_some_and(|value| value != "off")
+        == Some("on")
 }
 
 /// `_entries`: selectors resolved to their winning settings; each issue the
@@ -1122,7 +871,7 @@ fn entries(
     broad.sort_by(|left, right| (left.0, left.1).cmp(&(right.0, right.1)));
     for (_, key, codes, value) in broad {
         let reason = has_reason(&raw[key.as_str()]);
-        if value == "on" {
+        if value != "off" {
             *issues += 1;
             continue;
         }
@@ -1131,8 +880,7 @@ fn entries(
                 result.insert(
                     code.to_owned(),
                     Setting {
-                        value: value.to_owned(),
-                        broad: true,
+                        enabled: false,
                         reason,
                     },
                 );
@@ -1149,18 +897,10 @@ fn entries(
             Some(code) if individual.contains(code) => *issues += 1,
             Some(code) => {
                 individual.insert(code);
-                let severity = if value == "on" {
-                    catalog
-                        .by_code(code)
-                        .map_or("error", |rule| rule.default_severity.as_str())
-                } else {
-                    value
-                };
                 result.insert(
                     code.to_owned(),
                     Setting {
-                        value: severity.to_owned(),
-                        broad: false,
+                        enabled: value == "on",
                         reason: has_reason(&raw[key.as_str()]),
                     },
                 );

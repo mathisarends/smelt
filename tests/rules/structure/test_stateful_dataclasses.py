@@ -4,14 +4,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import violations, write_project
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-CONFIG = "version: 3\nproject: {root_packages: [app]}\n"
+CONFIG = "version: 5\nproject: {root_packages: [app]}\n"
 SELECT = CheckOptions(select=("modeling/dataclass-field-mutation",))
 HEADER = (
     "from collections.abc import Iterable\n"
@@ -218,15 +217,12 @@ def test_reasoned_suppression_keeps_intentional_mutable_record(
     assert violations(_project(tmp_path, source), SELECT) == []
 
 
-def test_rule_is_opt_in_and_uses_configured_severity(tmp_path: Path) -> None:
+def test_rule_is_opt_in_and_blocks_when_enabled(tmp_path: Path) -> None:
     source = HEADER + (
         "@dataclass\nclass Counter:\n    count: int = 0\n\n"
         "    def bump(self) -> None:\n        self.count += 1\n"
     )
     assert violations(_project(tmp_path / "default", source)) == []
-    config = CONFIG + "rules: {modeling/dataclass-field-mutation: warning}\n"
+    config = CONFIG + "rules: {modeling/dataclass-field-mutation: on}\n"
     [finding] = violations(_project(tmp_path / "enabled", source, config=config))
-    assert (finding.code, finding.severity) == (
-        "modeling/dataclass-field-mutation",
-        Severity.WARNING,
-    )
+    assert finding.code == "modeling/dataclass-field-mutation"

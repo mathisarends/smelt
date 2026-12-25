@@ -4,7 +4,6 @@ A comment where the package's comments convention forbids it.
 
 - **Category:** layout
 - **Activation:** policy — Enabled when style or a package override sets comments to forbid.
-- **Severity when active:** error
 - **Automatic fix:** none; repair by hand
 - **Guide:** Write no comments; say it in names, types and tests
 - **Smell:** Prose in a comment explains or excuses code that could say it itself, and the excuse is copied to the next workaround.

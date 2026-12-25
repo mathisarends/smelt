@@ -296,18 +296,18 @@ pub(super) struct StructureFinding {
     pub(super) fix: Option<Value>,
 }
 
-/// Every finding of `rules` at its resolved severity, in the order of `rules`.
+/// All enabled findings, in the order of `rules`.
 ///
 /// The rules run in parallel and share the context's lazily built facts.
 pub fn findings<'r>(
     rules: &[&'r CatalogRule],
     context: &StructureContext<'_>,
-    severity: impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync,
+    enabled: impl Fn(&'r CatalogRule, &str, &str) -> bool + Sync,
 ) -> Result<Vec<Violation>, String> {
     context.prepare(rules);
     let per_rule: Vec<Result<Vec<Violation>, String>> = rules
         .par_iter()
-        .map(|rule| rule_findings(rule, rules, context, &severity))
+        .map(|rule| rule_findings(rule, rules, context, &enabled))
         .collect();
     let mut found = Vec::new();
     for raised in per_rule {
@@ -320,7 +320,7 @@ fn rule_findings<'r>(
     rule: &'r CatalogRule,
     rules: &[&'r CatalogRule],
     context: &StructureContext<'_>,
-    severity: &(impl Fn(&'r CatalogRule, &str, &str) -> Option<&'r str> + Sync),
+    enabled: &(impl Fn(&'r CatalogRule, &str, &str) -> bool + Sync),
 ) -> Result<Vec<Violation>, String> {
     let _span = profile::span(format!("rule {}", rule.code));
     let mut found = Vec::new();
@@ -385,8 +385,7 @@ fn rule_findings<'r>(
                     .copied()
                     .find(|other| other.code == "typing/prefer-narrow-string-parameter");
                 let narrows = |file: &SourceFile| {
-                    narrow
-                        .is_some_and(|narrow| severity(narrow, &file.module, &file.path).is_some())
+                    narrow.is_some_and(|narrow| enabled(narrow, &file.module, &file.path))
                 };
                 str_dispatch::check(context, &narrows)
             }
@@ -411,10 +410,8 @@ fn rule_findings<'r>(
         };
         for finding in raised {
             let module = finding.source_module.as_deref().unwrap_or_default();
-            if let Some(level) = severity(rule, module, &finding.path) {
-                let mut violation = violation(rule, finding);
-                level.clone_into(&mut violation.severity);
-                found.push(violation);
+            if enabled(rule, module, &finding.path) {
+                found.push(violation(rule, finding));
             }
         }
     }
@@ -427,7 +424,6 @@ fn violation(rule: &CatalogRule, finding: StructureFinding) -> Violation {
         code: rule.code.clone(),
         rule: rule.name.clone(),
         category: rule.category.clone(),
-        severity: rule.default_severity.clone(),
         message: finding.message,
         path: finding.path,
         line,

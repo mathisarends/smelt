@@ -26,21 +26,21 @@ from tests.helpers import (
 
 PROJECT = {
     "smelt.yml": """
-        version: 3
+        version: 5
         project:
           root_packages: [shop]
         architecture:
           layers:
-            domain: {path: domain}
-            infrastructure: {path: infra, may_depend_on: [domain]}
+            domain: {root_path: domain}
+            infrastructure: {root_path: infra, may_depend_on: [domain]}
           packages:
             orders:
               match: shop.domain
               required: [orders, payments]
               public: [orders]
         rules:
-          architecture/unclassified-module: warning
-          layout/definition-order: warning
+          architecture/unclassified-module: on
+          layout/definition-order: on
     """,
     "shop/__init__.py": '"""The shop."""\n',
     "shop/domain/__init__.py": "",
@@ -62,7 +62,7 @@ def test_source_that_does_not_parse_fails_only_rules_reading_syntax(
     write_project(
         tmp_path,
         {
-            "smelt.yml": "version: 3\nproject: {root_packages: [shop]}\n",
+            "smelt.yml": "version: 5\nproject: {root_packages: [shop]}\n",
             "shop/__init__.py": "",
             "shop/broken.py": "total = = 0\n",
         },
@@ -125,8 +125,8 @@ def test_member_architecture_follows_only_its_own_import_paths(
             "services/api/smelt.yml": """
                 architecture:
                   layers:
-                    domain: {path: domain, may_depend_on: [infra], third_party: {default: deny}}
-                    infra: {path: infra}
+                    domain: {root_path: domain, may_depend_on: [infra], third_party: {default: deny}}
+                    infra: {root_path: infra}
                 """,
             "services/api/src/api/domain/remote.py": "import core.model\n",
             "services/api/src/api/domain/local.py": "import api.infra.client\n",
@@ -259,7 +259,7 @@ def _summary(report: dict[str, Any]) -> str:
     ]
     findings = sorted(
         f"{v['rule']} {v.get('path')}:{v.get('line')}:{v.get('column')}"
-        f" {v['severity']}{' fix' if v.get('fix') else ''}"
+        f"{' fix' if v.get('fix') else ''}"
         f"{' member=' + v['member'] if v.get('member') else ''} {_stable(v['message'])}"
         for v in report["violations"]
     )
