@@ -24,11 +24,10 @@ from smelt.cli.support import (
     load_project_config,
 )
 from smelt.cli.synchronization import policy_files
+from smelt.cli.verification import VerificationProject, staged_verification
 from smelt.config.errors import ConfigError
-from smelt.diagnostics.render.machine import render_github
+from smelt.diagnostics.render.machine import relocate_github_files, render_github
 from smelt.diagnostics.render.text import render_concise
-from smelt.engine.check import CheckOptions
-from smelt.engine.check_run import run_check
 
 from .policy import report_drift, report_ruff_overrides
 
@@ -37,9 +36,13 @@ if TYPE_CHECKING:
 
 
 def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
-    config = project_config(cwd, args.config)
     github = args.format == "github"
     console.print(f"Smelt {__version__}")
+    if args.staged:
+        console.print("Checking the complete Git index.")
+        with staged_verification(cwd, args.config) as project:
+            return _verify(project, console, github=github)
+    config = project_config(cwd, args.config)
     try:
         loaded = load_project_config(str(config), cwd)
     except ConfigError as exc:
@@ -48,15 +51,26 @@ def verify(args: argparse.Namespace, console: Console, cwd: Path) -> int:
         elif any(_missing_base(str(issue)) for issue in exc.issues):
             copies = policy_copies(config.parent)
             report_drift(policy_drift(config, copies), console)
-        _ruff(config.parent, console, github=github)
+        _ruff(config.parent, console, github=github, original=config.parent)
         raise
+    project = VerificationProject(loaded, loaded.path, loaded.inputs)
+    return _verify(project, console, github=github)
+
+
+def _verify(project: VerificationProject, console: Console, *, github: bool) -> int:
     try:
-        policy = _policy(loaded.path, loaded.inputs, console, github=github)
+        policy = _policy(project.config, project.inputs, console, github=github)
     except (CliError, OSError, UnicodeError) as exc:
         _result(console, "Policy", EXIT_ERROR, detail=str(exc))
         policy = EXIT_ERROR
-    ruff = _ruff(loaded.root, console, github=github, policy_failed=policy != EXIT_OK)
-    report = run_check(loaded, CheckOptions()).report
+    ruff = _ruff(
+        project.config.parent,
+        console,
+        github=github,
+        policy_failed=policy != EXIT_OK,
+        original=project.loaded.root,
+    )
+    report = project.check()
     smelt = EXIT_VIOLATIONS if report.failed else EXIT_OK
     unit = "module" if report.modules == 1 else "modules"
     detail = "failed" if report.failed else f"{report.modules} {unit}"
@@ -103,7 +117,12 @@ def _policy(
 
 
 def _ruff(
-    root: Path, console: Console, *, github: bool, policy_failed: bool = False
+    root: Path,
+    console: Console,
+    *,
+    github: bool,
+    original: Path,
+    policy_failed: bool = False,
 ) -> int:
     executable = _ruff_executable()
     if executable is None:
@@ -141,9 +160,10 @@ def _ruff(
             detail = "failed"
         _result(console, label, code, detail=detail)
         if code and result.stdout:
-            console.print(result.stdout, end="")
+            rendered = relocate_github_files(result.stdout, str(root), str(original))
+            console.print(rendered, end="")
         if result.stderr:
-            console.err.write(result.stderr)
+            console.err.write(result.stderr.replace(str(root), str(original)))
     return status
 
 

@@ -339,6 +339,11 @@ def _add_policy(sub: _Subparsers) -> None:
         epilog='Install Ruff alongside Smelt with uv add --dev "smelt-cli[policy]".',
     )
     verify.add_argument(
+        "--staged",
+        action="store_true",
+        help="verify the complete Git index, including staged policy and Ruff settings",
+    )
+    verify.add_argument(
         "--format",
         choices=["text", "github"],
         default="text",

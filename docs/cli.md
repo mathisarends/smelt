@@ -23,6 +23,7 @@ smelt policy sync                    # refresh shared settings and generated TOM
 smelt policy check                   # check the copies without linting
 smelt policy show                    # show versions, inherited files and project settings
 smelt verify                         # policy, Ruff, formatting and Smelt
+smelt verify --staged                # all four checks on the complete Git index
 smelt verify --format github         # annotate findings in GitHub Actions
 smelt check                          # whole project
 smelt check --changed                # only what the working tree introduced since HEAD
@@ -115,6 +116,14 @@ Smelt also reports when a project replaces `per-file-ignores`.
 Projects without copies skip that step. Exit code 1 means a finding, a
 formatting change or policy drift. Exit code 2 means a configuration or
 tool error. Use `smelt check` for scoped checks and structured reports.
+
+`smelt verify --staged` runs the full check on the proposed commit, including
+unchanged tracked files. It reads staged policy, Ruff settings and source
+from one captured index. Ruff needs files on disk, so Smelt temporarily
+materializes the repository's tracked regular files. Allow space for that
+copy. Symlinks, submodules and untracked files are absent. Keep Ruff
+`extend` paths relative and inside the repository. For a fast check of
+new Smelt findings alone, use `smelt check --staged`.
 
 To opt in to the [shared conventions](policy.md), extend `.smelt/base.yml`
 in `smelt.yml` and run `smelt policy sync` beside `pyproject.toml`.

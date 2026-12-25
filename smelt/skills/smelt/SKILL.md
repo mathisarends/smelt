@@ -18,7 +18,9 @@ and fix the findings. Run `smelt check --staged` before committing and a full
 a file, run `smelt context <path> --verbose`.
 
 When the project also uses Ruff, run `smelt verify` for the full check.
+Use `smelt verify --staged` to check the complete Git index with Ruff.
 Use `smelt policy show` to inspect shared settings and `smelt policy check`
-to check copies. Run `smelt policy sync` when adopting or updating them.
+to check copies. Run `smelt policy sync` when adopting or updating them
+or after editing Ruff settings in YAML. Stage the generated files too.
 
 Never weaken checks or accept debt just to pass.

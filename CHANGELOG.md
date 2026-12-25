@@ -7,6 +7,8 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt verify --staged` checks the [complete Git index](docs/cli.md#smelt-policy-and-verification)
+  with Ruff lint, formatting, policy drift and Smelt.
 - [Smelt Policy](docs/policy.md#adopt) links its shared Ruff settings from
   `.smelt/base.yml`. A single `extends` activates both after synchronization.
   Existing projects can keep their native Ruff configuration.

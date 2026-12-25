@@ -181,6 +181,6 @@ def _git_from_path() -> str:
 
 
 def _snapshot_path(dest: Path, path: Path) -> Path:
-    if path.drive or path.is_absolute() or ".." in path.parts:
+    if path.anchor or ".." in path.parts:
         raise AnalysisError(f"unsafe path in Git snapshot: {path}")
     return dest / path

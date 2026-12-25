@@ -92,7 +92,10 @@ repos:
 The hook replaces separate hooks for Ruff, formatting and Smelt. Keep a Ruff hook
 with `--fix` only if commits should apply fixes. `always_run` matters: an edited
 copy can fail the check without a changed Python file. The hook reads the working
-tree, including unstaged edits.
+tree, including unstaged edits. Change the entry to
+`uv run --frozen smelt verify --staged` to check the complete
+[Git index](cli.md#smelt-policy-and-verification), including the exact
+versions of partially staged files. Stage any updated policy files too.
 
 You do not need both. A CI job with the step and the hook checks everything twice.
 If the full check is too slow for each commit, use the step in CI and the

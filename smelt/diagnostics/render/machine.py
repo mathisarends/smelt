@@ -164,6 +164,15 @@ def render_github(report: Report) -> str:
     return "\n".join(lines) + "\n"
 
 
+def relocate_github_files(output: str, source: str, destination: str) -> str:
+    if source == destination:
+        return output
+    target = f"file={_escape_property(destination)}"
+    for prefix in dict.fromkeys((_escape_property(source), source)):
+        output = output.replace(f"file={prefix}", target)
+    return output
+
+
 def github_annotation(violation: Violation, prefix: str = "") -> str:
     properties: list[str] = []
     if violation.path:

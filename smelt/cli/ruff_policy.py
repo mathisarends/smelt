@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from smelt.diagnostics.violation import Violation
@@ -13,11 +15,11 @@ from .support import CliError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from pathlib import Path
 
     from smelt.config.documents import TomlTable
 
 _SELECTOR_EXAMPLES = 6
+_RUFF_FILES = (".ruff.toml", "ruff.toml", "pyproject.toml")
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +68,40 @@ def declares_ruff(path: Path) -> bool:
         return False
     tool = _read_toml(path).get("tool")
     return isinstance(tool, dict) and "ruff" in tool
+
+
+def check_staged_settings(tree: Path, project: Path) -> None:
+    directory = project
+    seen: set[Path] = set()
+    while directory.is_relative_to(tree):
+        for name in _RUFF_FILES:
+            _check_chain(directory / name, tree, seen)
+        directory = directory.parent
+    for folder, _, names in project.walk():
+        for name in names:
+            if name in _RUFF_FILES:
+                _check_chain(folder / name, tree, seen)
+
+
+def _check_chain(path: Path, tree: Path, seen: set[Path]) -> None:
+    while path not in seen and path.is_file():
+        seen.add(path)
+        try:
+            target = _ruff_table(path).get("extend")
+        except (CliError, UnicodeError):
+            return
+        if not isinstance(target, str):
+            return
+        if target.startswith("~") or "$" in target or "\x00" in target:
+            raise CliError(
+                f"--staged requires a local Ruff extend in {path.relative_to(tree)}"
+            )
+        parent = Path(os.path.normpath(path.parent / target))
+        if not parent.is_relative_to(tree):
+            raise CliError(
+                f"--staged Ruff extend must stay inside the Git repository in {path.relative_to(tree)}"
+            )
+        path = parent
 
 
 def _overrides(
