@@ -463,7 +463,7 @@ def test_bom_crlf_unicode_comments_and_surrounding_source_are_preserved(
     target.write_bytes(codecs.BOM_UTF8 + source.replace("\n", "\r\n").encode())
     fixed = _fix(root, DEFAULTS, unsafe=True)
     assert fixed.files == ("app/service.py",)
-    expected = source.replace("ä or 7", "(ä if ä is not None else (7))")
+    expected = source.replace("ä or 7", "ä if ä is not None else 7")
     assert (
         target.read_bytes() == codecs.BOM_UTF8 + expected.replace("\n", "\r\n").encode()
     )
@@ -549,8 +549,8 @@ def test_diff_previews_permitted_fixes_without_writing(tmp_path: Path) -> None:
     diff = fix_diff(outcome, unsafe=True)
 
     assert diff.startswith("--- a/app/service.py\n+++ b/app/service.py\n")
-    assert "-    return options or 7\n" in diff
-    assert "+    return (options if options is not None else (7))\n" in diff
+    assert f"-    return options or 7{os.linesep}" in diff
+    assert f"+    return options if options is not None else 7{os.linesep}" in diff
     assert (root / "app/service.py").read_text() == DEFAULT_SOURCE
 
 
@@ -762,8 +762,9 @@ def test_unknown_suppression_identifier_is_only_suggested(tmp_path: Path) -> Non
         ).applied
         == 0
     )
-    assert "-x = 1  # smelt: ignore[TYP999] -- legacy\n+x = 1\n" in fix_diff(
-        outcome, suggestions=True
+    assert (
+        f"-x = 1  # smelt: ignore[TYP999] -- legacy{os.linesep}+x = 1{os.linesep}"
+        in fix_diff(outcome, suggestions=True)
     )
     assert (root / "app/service.py").read_text() == source
 
@@ -803,8 +804,9 @@ def test_diff_shows_suggestions_only_when_asked(tmp_path: Path) -> None:
     )
 
     assert fix_diff(outcome, unsafe=True) == ""
-    assert "+def connect(user_id: int, *, run_id: int) -> None:\n" in fix_diff(
-        outcome, suggestions=True
+    assert (
+        f"+def connect(user_id: int, *, run_id: int) -> None:{os.linesep}"
+        in fix_diff(outcome, suggestions=True)
     )
     assert (root / "app/service.py").read_text() == source
 
@@ -828,7 +830,7 @@ def test_assignment_fix_requires_opt_in_to_partial_writes(tmp_path: Path) -> Non
     assert _fix(root, options, outcome=outcome).applied == 0
     assert (root / "app/service.py").read_text() == source
     assert fix_diff(outcome) == ""
-    assert "+            self.first = 1\n" in fix_diff(outcome, unsafe=True)
+    assert f"+            self.first = 1{os.linesep}" in fix_diff(outcome, unsafe=True)
     assert _fix(root, options, unsafe=True).applied == 1
 
 
@@ -883,3 +885,36 @@ def test_findings_that_cannot_be_rewritten_carry_no_fix(
 
     assert found
     assert [violation.fix for violation in found] == [None] * len(found)
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        pytest.param(
+            "options or now()", "options if options is not None else now()", id="call"
+        ),
+        pytest.param(
+            "options or fallback",
+            "options if options is not None else fallback",
+            id="name",
+        ),
+        pytest.param(
+            "2 * (options or 7)",
+            "2 * (options if options is not None else 7)",
+            id="precedence",
+        ),
+        pytest.param(
+            "options or 7 if ready else 5",
+            "(options if options is not None else 7) if ready else 5",
+            id="conditional",
+        ),
+    ],
+)
+def test_fallback_parentheses_preserve_precedence(
+    tmp_path: Path, expression: str, expected: str
+) -> None:
+    root = _defaults(
+        tmp_path, f"def create(options: int | None = None):\n    return {expression}\n"
+    )
+    assert _fix(root, DEFAULTS, unsafe=True).applied == 1
+    assert (root / "app/service.py").read_text().endswith(f"return {expected}\n")

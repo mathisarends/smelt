@@ -117,7 +117,7 @@ class InlineCallArgument(Rule):
         fix=(
             "Assign the value to a local variable in the statement before the call "
             "and pass that variable; a named keyword supplies a suggested variable "
-            "name. Bind a conditional expression whole, with its test and both "
+            "name only if the module does not already bind or read it. Bind a conditional expression whole, with its test and both "
             "branches. Preserve the callable lookup, argument evaluation order, "
             "guards and suspension points: moving an argument before the call, a "
             "conditional expression included, can evaluate it before earlier "

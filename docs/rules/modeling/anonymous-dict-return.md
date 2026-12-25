@@ -5,7 +5,7 @@ A function returns an anonymous dictionary with fixed fields.
 - **Category:** modeling
 - **Activation:** policy — Enabled when style or a package override sets anonymous_dict_min_keys. Enable by rule setting or --select to check the built-in default.
 - **Automatic fix:** none; repair by hand
-- **Guide:** Name fixed-field records with a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces
+- **Guide:** Name fixed-field records with a dataclass or a model and serialize at the boundary
 - **Smell:** Callers must know an undocumented set of field names to read the result.
 - **No smell:** Keep genuine lookups or serialized output and document the reason for a local exception.
 - **Fix:** Use a dataclass for an internal value or a Pydantic model for validation, preserving any required mapping interface.
@@ -38,7 +38,7 @@ def totals() -> Totals:
 
 ## How to fix
 
-Use a frozen dataclass for an internal value, a Pydantic model for validation or a TypedDict for a required dictionary interface. Preserve the serialized representation.
+Use a frozen dataclass for an internal value or a Pydantic model for validation. For output from a validated model, return model.model_dump(include={...}) and check aliases and serialization. This also satisfies pydantic/prefer-model. Use TypedDict for a required mapping interface only where the policy accepts it.
 
 ## Config
 

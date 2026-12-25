@@ -72,6 +72,7 @@ class FixReport:
     applied: int = 0
     files: tuple[str, ...] = ()
     skipped: tuple[SkippedFix, ...] = ()
+    pass_limit_reached: bool = False
 
     def to_json(self) -> dict[str, Any]:
         return {

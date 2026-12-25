@@ -12,6 +12,16 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+def test_suppression_review_distinguishes_inline_and_full_audits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["explain", "meta/unused-suppression"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "Findings:  smelt check" in lines
+    assert "Inline:    smelt check --select meta/unused-suppression" in lines
+
+
 def test_removed_information_hiding_selector_has_a_migration_hint(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

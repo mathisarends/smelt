@@ -1975,14 +1975,14 @@ def test_diff_previews_fixes_and_findings_mark_their_fix(
             "end_line": 2,
             "end_column": 24,
             "original": "options or 7",
-            "replacement": "(options if options is not None else (7))",
+            "replacement": "options if options is not None else 7",
         }
     ]
 
     assert main([*arguments, "--diff"]) == 0
     assert capsys.readouterr().out == ""
     assert main([*arguments, "--diff", "--unsafe-fixes"]) == 1
-    assert "+    return (options if options is not None else (7))" in (
+    assert "+    return options if options is not None else 7" in (
         capsys.readouterr().out
     )
     assert (root / "app/service.py").read_text() == OPTIONAL_DEFAULT_SOURCE

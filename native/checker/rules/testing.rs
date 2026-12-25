@@ -522,6 +522,15 @@ fn missing_outcomes(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<V
             })
             .collect();
         let mut hint = "Check an observable result, state, expected exception/warning, or a configured assertion helper. Only one directly executed, eligible same-file helper is followed; imported bodies and further helper calls are not analyzed. helper_review explains missing evidence where known.".to_owned();
+        let review = helper_outcome_review(test, module, helpers);
+        if let Some(call) = review.iter().find(|call| {
+            matches!(
+                call["reason"].as_str(),
+                Some("helper-context-may-swallow-evidence" | "caller-context-may-swallow-evidence")
+            )
+        }) {
+            hint.push_str(&format!(" A try block or context manager in or around the helper called on line {} may swallow an assertion failure.", call["line"]));
+        }
         if !children.is_empty() {
             hint.push_str(" Child assertions were not inferred: only checked sys.executable -c calls with statically known script text and direct assertions are recognized. Assert the parent-visible outcome for dynamic scripts or files.");
         }
@@ -532,7 +541,7 @@ fn missing_outcomes(report: &Report<'_, '_>, project: &TestProject<'_>) -> Vec<V
                 "test": test.name,
                 "subprocess_review": children,
                 "assertion_helpers": helpers,
-                "helper_review": helper_outcome_review(test, module, helpers),
+                "helper_review": review,
                 "analysis_limits": {
                     "helper_hops": 1,
                     "same_file_only": true,

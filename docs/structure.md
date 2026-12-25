@@ -992,7 +992,9 @@ Counts include direct internal imports across every root package, follow
 re-exports to definitions. Repeated imports count once. Standard-library and
 third-party imports never count. Package initializers and declared composition
 roots are exempt unless `module_import_exemptions` removes that exemption globally
-or in a style override. `[]` disables both exemptions. This design review has no
+or in a style override. To also exempt modules declared in `architecture.wiring`,
+use `[facades, composition_root, wiring]`, as Smelt Policy does. Use `[]` to check
+all three. This design review has no
 automatic rewrite: split cohesive responsibilities or review deliberate facades
 and their import cycles.
 

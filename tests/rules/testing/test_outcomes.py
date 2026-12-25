@@ -736,3 +736,89 @@ def test_positive_validation_tests_keep_their_constructor_echo(tmp_path: Path) -
     assert [finding.expected["test"] for finding in found if finding.expected] == [
         "test_keeps_the_name"
     ]
+
+
+@pytest.mark.parametrize(
+    ("manager", "context", "flagged"),
+    [
+        pytest.param(
+            "class Hub:\n    async def __aexit__(self, *exc): return None",
+            "async with Hub()",
+            False,
+            id="async-exit-none",
+        ),
+        pytest.param(
+            "class Hub:\n    def __exit__(self, *exc): pass",
+            "with Hub()",
+            False,
+            id="implicit-none",
+        ),
+        pytest.param(
+            "class Hub:\n    async def __aexit__(self, *exc) -> None: return True",
+            "async with Hub()",
+            True,
+            id="misleading-annotation",
+        ),
+        pytest.param(
+            "class Hub:\n    def __exit__(self, *exc):\n        if exc: return swallow()",
+            "with Hub()",
+            True,
+            id="conditional-exit",
+        ),
+        pytest.param(
+            "@contextmanager\ndef scope():\n    yield",
+            "with scope()",
+            False,
+            id="sync-generator",
+        ),
+        pytest.param(
+            "@asynccontextmanager\nasync def scope():\n    try: yield\n    finally: await close()",
+            "async with scope()",
+            False,
+            id="async-finally",
+        ),
+        pytest.param(
+            "@contextmanager\ndef scope():\n    try: yield\n    except AssertionError: pass",
+            "with scope()",
+            True,
+            id="handler",
+        ),
+        pytest.param(
+            "@contextmanager\ndef scope():\n    try: yield\n    finally: return",
+            "with scope()",
+            True,
+            id="finally-return",
+        ),
+    ],
+)
+@pytest.mark.parametrize("local", [True, False], ids=["local", "project"])
+def test_assertions_in_known_context_managers(
+    tmp_path: Path,
+    manager: str,
+    context: str,
+    flagged: bool,
+    local: bool,
+) -> None:
+    definitions = (
+        "from contextlib import contextmanager, asynccontextmanager\n" + manager + "\n"
+    )
+    imported = f"from app import {context.rsplit(maxsplit=1)[-1].removesuffix('()')}\n"
+    test = f"""import asyncio
+{definitions if local else imported}
+def test_check():
+    async def scenario():
+        {context}:
+            assert answer() == 42
+    asyncio.run(scenario())
+"""
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "" if local else definitions,
+            "tests/test_session.py": test,
+        },
+    )
+    found = violations(root, CheckOptions(select=("tests/missing-outcome-check",)))
+    assert len(found) == int(flagged)
+    assert all("may swallow" in (item.hint or "") for item in found)

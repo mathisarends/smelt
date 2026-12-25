@@ -1,6 +1,7 @@
 //! complexity/duplicate-parameter-group: a group of parameter names that several functions share.
 use super::{StructureContext, StructureFinding};
 use crate::checker::analysis::bindings::{Names, import_bindings, qualified_name};
+use crate::checker::analysis::fastapi_routes;
 use crate::checker::analysis::namespace::{Namespace, project_namespaces, resolve_export};
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::files::SourceFile;
@@ -8,6 +9,7 @@ use crate::checker::source::ParsedSource;
 use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Stmt, StmtFunctionDef};
+use ruff_text_size::{Ranged, TextSize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -126,6 +128,7 @@ fn signatures<'a>(
             namespaces,
             definitions,
         },
+        handlers: fastapi_routes::handlers(source, parsed),
         scope: Vec::new(),
         in_class: false,
         found: Vec::new(),
@@ -136,6 +139,7 @@ fn signatures<'a>(
 
 /// Every function definition with its dotted scope.
 struct Collector<'a, 'r> {
+    handlers: HashSet<TextSize>,
     source: &'a SourceFile,
     parsed: &'a ParsedSource,
     resolver: Resolver<'a, 'r>,
@@ -146,6 +150,9 @@ struct Collector<'a, 'r> {
 
 impl<'a> Collector<'a, '_> {
     fn signature(&self, function: &'a StmtFunctionDef) -> Option<Signature<'a>> {
+        if self.handlers.contains(&function.start()) {
+            return None;
+        }
         let decorators: Vec<String> = function
             .decorator_list
             .iter()

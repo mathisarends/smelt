@@ -117,7 +117,7 @@ impl<'a> TestFunction<'a> {
         );
         for helper in &self.helpers {
             if !helper.outcomes(module, configured).is_empty()
-                && outcome_propagates(TreeNode::Expression(helper.node), self)
+                && outcome_propagates(TreeNode::Expression(helper.node), self, module)
             {
                 evidence.push(Evidence::Call(helper.node));
             }
@@ -136,7 +136,7 @@ impl<'a> HelperCall<'a> {
         function
             .outcome_evidence(module, configured)
             .into_iter()
-            .filter(|item| outcome_propagates(item.node(), function))
+            .filter(|item| outcome_propagates(item.node(), function, module))
             .collect()
     }
 }
@@ -179,7 +179,7 @@ pub fn helper_outcome_review<'a>(
             {
                 "helper-context-may-swallow-evidence"
             } else if !outcomes.is_empty()
-                && !outcome_propagates(TreeNode::Expression(call.node), test)
+                && !outcome_propagates(TreeNode::Expression(call.node), test, module)
             {
                 "caller-context-may-swallow-evidence"
             } else {

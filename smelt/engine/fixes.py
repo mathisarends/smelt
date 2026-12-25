@@ -37,6 +37,7 @@ def apply_fixes(
     skipped: list[SkippedFix] = []
     deferred: list[SkippedFix] = []
     failed: list[SkippedFix] = []
+    limited = False
     for _ in range(_ROUNDS):
         plans = _plan(outcome, unsafe=unsafe)
         skipped = list(chain.from_iterable(plan.skipped for plan in plans))
@@ -57,7 +58,21 @@ def apply_fixes(
             outcome = recheck()
         if not (wrote and deferred):
             break
-    return outcome, FixReport(applied, tuple(files), (*skipped, *deferred, *failed))
+    else:
+        pending = _plan(outcome, unsafe=unsafe)
+        skipped = list(chain.from_iterable(plan.skipped for plan in pending))
+        deferred = [
+            _skip(item, "fix pass limit reached; run --fix again to continue")
+            for item in chain.from_iterable(plan.applied for plan in pending)
+        ]
+        limited = bool(deferred)
+        deferred.extend(chain.from_iterable(plan.deferred for plan in pending))
+    return outcome, FixReport(
+        applied,
+        tuple(files),
+        (*skipped, *deferred, *failed),
+        pass_limit_reached=limited,
+    )
 
 
 def fix_diff(
@@ -69,11 +84,12 @@ def fix_diff(
             continue
         before = _lines(plan.edit.original)
         after = _lines(plan.edit.replacement)
-        chunks.extend(
-            difflib.unified_diff(
-                before, after, fromfile=f"a/{plan.path}", tofile=f"b/{plan.path}"
-            )
-        )
+        for line in difflib.unified_diff(
+            before, after, fromfile=f"a/{plan.path}", tofile=f"b/{plan.path}"
+        ):
+            chunks.append(line)
+            if not line.endswith("\n"):
+                chunks.append("\n\\ No newline at end of file\n")
     return "".join(chunks)
 
 
@@ -211,4 +227,4 @@ def _skip(violation: Violation, reason: str) -> SkippedFix:
 
 
 def _lines(data: bytes) -> list[str]:
-    return data.decode("utf-8-sig").replace("\r\n", "\n").splitlines(keepends=True)
+    return data.decode("utf-8").splitlines(keepends=True)

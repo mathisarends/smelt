@@ -39,7 +39,7 @@ const FIELD_ONLY: [&str; 13] = [
     "validate_default",
     "validation_alias",
 ];
-const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic moves the type to $defs.";
+const HINT: &str = "Declare the alias with a type statement. Check code that reads the alias at run time and generated JSON schemas, where Pydantic may publish the alias name under $defs. If a published schema would change, keep the assignment with a reasoned suppression.";
 
 type Bindings = HashMap<String, String>;
 

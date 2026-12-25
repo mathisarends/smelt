@@ -40,6 +40,13 @@ class Console:
     def print(self, text: str = "", *, end: str = "\n") -> None:
         self.out.write(text + end)
 
+    def patch(self, diff: str) -> None:
+        if (buffer := getattr(self.out, "buffer", None)) is None:
+            self.out.write(diff)
+        else:
+            self.out.flush()
+            buffer.write(diff.encode("utf-8"))
+
     def error(self, text: str) -> None:
         self.err.write(f"error: {text}\n")
 

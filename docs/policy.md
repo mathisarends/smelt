@@ -13,7 +13,7 @@ Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
 
 ## Adopt
 
-1. Install Smelt with Ruff in your project. Run `uv run smelt init` if you
+1. Install Smelt with Ruff in your project or [isolate both tools](#isolated-tools). Run `uv run smelt init` if you
    need a starter `smelt.yml`.
 
    ```console
@@ -41,13 +41,24 @@ Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
    top level of that file. The copy uses paths relative to `.smelt/` so the
    shared test settings still apply across the project.
 
+   For a uv workspace with packages under member source directories, set
+   `src = ["backend/src", "libs/*/src"]` under `[tool.ruff]` or at the top
+   of Ruff's own file. Match your layout before applying import fixes. Otherwise
+   Ruff can sort workspace packages with external dependencies.
+
 3. Inspect the sources and local settings, delete the
    [redundant ones](#redundant-settings), then check the whole project.
 
    ```console
    uv run smelt policy show
+   uv run ruff format
    uv run smelt verify
    ```
+
+   Review formatting separately. At 88 columns a conditional call argument can
+   wrap onto several lines and start triggering `complexity/inline-call-argument`.
+   Measure Smelt findings after formatting. Review inherited layer defaults
+   before changing imports.
 
    `verify` reports stale or disconnected copies, Ruff findings, files that
    need formatting and every Smelt finding. To check only the contents of
@@ -56,7 +67,7 @@ Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
 
 ## CI and hooks
 
-Run `smelt verify` once in CI, as a step or as a hook. Both take every tool from
+Run `smelt verify` once in CI, as a step or as a hook. These examples use
 the project's lockfile.
 
 **As a step**, when CI does not run the project's hooks. Findings appear as
@@ -95,6 +106,21 @@ If the full check is too slow for each commit, use the step in CI and the
 The base enables `architecture/uncovered-source`, so strict coverage is always on.
 Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
 
+### Isolated tools
+
+Adding a dev dependency can change the versions locked for production, including
+Pydantic. To keep both tools outside the application lockfile, use the same
+pinned command in CI and in a local hook. Run it at the project root.
+
+```console
+uvx --from "smelt-cli[policy]==0.36.0" --with "ruff==0.17.8" smelt verify
+```
+
+For the hook above, replace its `entry` with that command. Keep
+`language: system`, `pass_filenames: false` and `always_run: true`.
+Use the same prefix with `smelt policy sync` for updates. Ensure the isolated
+environment contains any dependencies needed to resolve imports during checks.
+
 ## Smelt settings
 
 The base enforces strict coverage, module-level import cycles and
@@ -103,6 +129,13 @@ Use `version: 5`. In a workspace, the root default also reaches layers declared
 by members. A member can override the default and an individual layer can
 override its member. When migrating a layer with a deny list, give it
 `third_party: {default: allow, deny: [requests]}` to keep that behavior.
+Check `smelt policy show` for layers inheriting the default. A single
+`default_third_party: deny` can account for many indirect import findings.
+For an outer layer that may use any installed package, set `third_party: allow`.
+For a closed layer, grant only the dependencies it owns, for example
+`third_party: {allow: [httpx]}`. The layer's own default wins over the member
+and workspace defaults.
+
 A project adds what only it knows: its
 roots, test layout, layers, package APIs and exception base:
 
@@ -151,6 +184,10 @@ Mappings such as
 `style.imports` merge key by key. A plain list replaces the inherited list;
 `{extend: [...]}` [adds to it](configuration.md#adding-to-an-inherited-list).
 
+A plain `on` replaces a rule's inherited parameters. Check `smelt policy show`
+for dropped values. Delete the local entry to keep the shared settings.
+For example, `tests/unbounded-wait: on` loses `polling_loops: true`.
+
 ### Deviations
 
 | Project convention | Entry |
@@ -181,10 +218,16 @@ Redundant settings: 2. Each repeats a base or a default. Without them, the resol
 ```
 
 You can delete all of them together. Keep one if it should hold even after the
-base changes. For workspace members, the command lists the `rules` entries that
-repeat the root. It leaves out `project`, because roots and packages describe the
-repository, and `rules` inside `overrides`, because their inherited value depends
-on the module.
+base changes. For workspace members, review repeated rules and
+`architecture.default_third_party`. Since 0.35 a member inherits that default
+from the workspace root. The comparison skips project layout and rules inside
+package overrides.
+
+Where a local list repeats the inherited list and adds entries, consider the
+suggested `{extend: [Api]}` form. Future base additions then reach the project.
+For Ruff, review equal scalar settings, selectors already covered by the base
+in `extend-select` and codes already ignored for the same file pattern in
+`extend-per-file-ignores`.
 
 ### Conditions
 
@@ -207,6 +250,18 @@ Name the terms that answer one question, or return early for a separate case.
 A name is computed before the condition. Where a term has a side effect or
 relies on an earlier term, use an early return or a function instead. Do not
 split into names that only repeat the expression.
+
+A nested `if` can trigger Ruff `SIM102`. Combining both conditions can
+then exceed the three-term limit. Exit early to preserve evaluation order
+and type narrowing.
+
+```python
+def place(book, shelf, room, full):
+    if book is None or book == shelf or room is None:
+        return
+    if room in full:
+        raise ShelfError(book)
+```
 
 ### Pytest cases
 
@@ -306,6 +361,27 @@ To restore a check ignored for a path, `extend-select` is insufficient.
 If you deliberately replace `per-file-ignores`, retain the other exceptions
 you need and review that table on every upgrade.
 
+Ruff allows a Smelt suppression with its reason to exceed 88 columns.
+Keep the explanation on the same line as the directive. Regular comments
+still follow the line length limit.
+
+### Loops and dispatch
+
+The base leaves out Ruff `PERF401`. Use a simple comprehension for a mapping.
+Keep an explicit loop for a conditional step, such as
+`decoded.append(None if item is None else decoder(item))`. When recording
+events from an async stream, append each event as it arrives. Extending a
+list with an async comprehension waits for the entire stream and loses
+partial results on failure or cancellation. After syncing, inspect
+`ruff check --select RUF100 --diff` and remove obsolete `# noqa: PERF401`
+comments. The loop stays unchanged.
+
+For flat `match` dispatch, move setup outside the dispatcher and share a
+return when cases naturally produce the same result. Where each variant
+needs its own return, keep the cases together. Suppress only the reported
+limits on the function, for example
+`# noqa: C901, PLR0911, PLR0912 -- one case per event`.
+
 ### Tests
 
 The base allows unused arguments and long lines under `tests/`. In
@@ -322,6 +398,17 @@ asyncio loops over visible state and negated no-argument predicates.
 It cannot establish every deadline, follow arbitrary callbacks or cover
 other async libraries. Separate support modules retain Ruff's check.
 
+Smelt limits positional parameters in production functions and skips recognized
+FastAPI HTTP handlers. The base leaves Ruff `PLR0917` and `PLR0913` unselected.
+Projects adding `PL` can skip both for pytest functions while keeping support
+modules checked.
+
+```toml
+[tool.ruff.lint.extend-per-file-ignores]
+"**/tests/**/test_*.py" = ["PLR0913", "PLR0917"]
+"**/tests/**/*_test.py" = ["PLR0913", "PLR0917"]
+```
+
 ### Optional dependencies
 
 Smelt follows unconditional imports from protected entry points. First
@@ -335,6 +422,17 @@ extend-select = ["TID253"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 banned-module-level-imports = ["sounddevice"]
+```
+
+When tests import the installed SDK to patch its objects, add the following
+exceptions to the existing table. Keep `conftest.py` and helpers outside the
+patterns. Ignoring `TID253` brings back `PLC0415` for lazy imports in those
+files. For an optional SDK in a test, use `pytest.importorskip("sounddevice")`.
+
+```toml
+[tool.ruff.lint.extend-per-file-ignores]
+"**/tests/**/test_*.py" = ["TID253"]
+"**/tests/**/*_test.py" = ["TID253"]
 ```
 
 An adapter may legitimately import the SDK at module level if only the
@@ -404,6 +502,11 @@ in every workspace member. Editors use that line to check the file. `smelt polic
 check` and `smelt verify` report a line that names another version. A local schema
 path and another host stay as they are. A URL tracking `main` keeps tracking
 `main` at the new path `docs/schema/smelt.schema.json`.
+
+If the project checks in the Smelt skill, `smelt policy check` and
+`smelt verify` compare `.agents/skills/smelt/VERSION` with the CLI.
+Save local edits before running `smelt skill install --force`. The unmodified
+installed `SKILL.md` is exempt from document word budgets. Local edits still count.
 
 Projects that use the former `house-policy` package follow the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).

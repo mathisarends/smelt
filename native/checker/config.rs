@@ -210,8 +210,8 @@ impl Request {
                     .as_str()
                     .map(str::to_owned),
             },
-            architecture: Architecture::from_config(&policy["architecture"])?,
-            member_architectures: member_architectures(policy)?,
+            architecture: scoped_architecture(loaded, &policy["architecture"], None)?,
+            member_architectures: member_architectures(loaded)?,
             member_rules: policy["members"]
                 .as_object()
                 .into_iter()
@@ -253,8 +253,43 @@ fn limit(value: &Value) -> Option<usize> {
     value.as_u64().and_then(|value| usize::try_from(value).ok())
 }
 
+/// Expansion fills in each layer's default. Retain its origin only for layers
+/// that did not declare a third-party policy and inherit from another file.
+fn scoped_architecture(
+    loaded: &load::LoadedConfig,
+    section: &Value,
+    member: Option<&str>,
+) -> Result<Architecture, String> {
+    let mut architecture = Architecture::from_config(section)?;
+    let Some(source) = loaded.origins.get("architecture.default_third_party") else {
+        return Ok(architecture);
+    };
+    let prefix = member.map_or_else(String::new, |path| format!("members.{path}."));
+    if member.is_none() && Path::new(source) == loaded.path
+        || member.is_some()
+            && loaded
+                .origins
+                .contains_key(&format!("{prefix}architecture.default_third_party"))
+    {
+        return Ok(architecture);
+    }
+    let root = loaded.path.parent().unwrap_or(&loaded.path);
+    let path = Path::new(source);
+    for layer in &mut architecture.layers {
+        let key = format!("{prefix}architecture.layers.{}.third_party", layer.name);
+        if layer.third_party.deny_by_default && !loaded.origins.contains_key(&key) {
+            layer.third_party.default_source =
+                Some(paths::posix(path.strip_prefix(root).unwrap_or(path)));
+        }
+    }
+    Ok(architecture)
+}
+
 /// Local architecture belongs to the member; only the import graph is the root's.
-fn member_architectures(policy: &Value) -> Result<BTreeMap<String, Architecture>, String> {
+fn member_architectures(
+    loaded: &load::LoadedConfig,
+) -> Result<BTreeMap<String, Architecture>, String> {
+    let policy = &loaded.config;
     let import_graph = &policy["architecture"]["import_graph"];
     policy["__workspace_packages__"]
         .as_object()
@@ -270,7 +305,7 @@ fn member_architectures(policy: &Value) -> Result<BTreeMap<String, Architecture>
             local.insert("import_graph".to_owned(), import_graph.clone());
             Ok((
                 path.clone(),
-                Architecture::from_config(&Value::Object(local))?,
+                scoped_architecture(loaded, &Value::Object(local), Some(path))?,
             ))
         })
         .collect()

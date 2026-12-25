@@ -7,6 +7,47 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Shared policy and upgrades
+
+- The shared Ruff settings leave out `PERF401`. Keep loops that record partial
+  results or contain a conditional transformation. After `smelt policy sync`,
+  review `ruff check --select RUF100 --diff` for obsolete suppressions.
+  Smelt suppression reasons are exempt from Ruff's line length check.
+- [Adopt the policy](docs/policy.md#adopt) with workspace import roots and
+  [isolated tools](docs/policy.md#isolated-tools). Format before measuring.
+  The guide covers flat match dispatch, long conditions, optional imports
+  and parameter checks for pytest.
+- `smelt policy show` identifies inherited third-party defaults, repeated member
+  defaults, dropped rule parameters and lists that can use `extend`. It also
+  checks repeated Ruff settings and flags uncovered workspace source roots.
+  Import findings name the inherited restriction and explain layer choices.
+- [Upgrade directly from 0.34](docs/upgrading.md#upgrade-directly-from-034-to-036)
+  even with old House Policy copies. Migration reports removed rules and
+  validates the conversion before showing a successful result.
+- `policy check` and `verify` flag a checked-in Smelt skill of another release.
+  Word budgets skip the unchanged installed skill. Skill metadata keeps its
+  required `agents/openai.yaml` name.
+
+### Findings and repairs
+
+- Recognized FastAPI and fastapi-canon HTTP routes are exempt from positional
+  parameter and repeated parameter group checks. A package declared under
+  `architecture.shared` can keep its own name. Smelt Policy adds `wiring` to
+  `style.module_import_exemptions`. The standalone default stays unchanged.
+- `tests/missing-outcome-check` recognizes project context managers that
+  propagate assertion failures and explains when suppression is possible.
+  `idioms/prefer-callable-instance` leaves simple lookups and continuous
+  service loops alone.
+- Relative imports in scripts with a main guard are suggestions. Argument
+  repairs avoid name collisions. Dataclass repairs account for visible writes,
+  mutable fields and instance dictionary access in the same module. Fallback
+  expressions keep parentheses where needed for precedence.
+- Updated repair advice covers published schemas, feature-specific discriminator
+  values and returning a dictionary from validated data.
+- A focused `meta/unused-suppression` audit checks inline comments against the
+  configured rules. Redirected patches preserve source line endings on Windows.
+  `--fix` reports when another run can continue after the pass limit.
+
 ## [0.36.0] - 2026-12-25
 
 ### Project layout
@@ -114,6 +155,12 @@ nothing. Where a project names the rule, replace
 Recorded debt keeps matching.
 
 ### Move from house-policy to Smelt Policy
+
+For a [direct upgrade from 0.34 to 0.36](docs/upgrading.md#upgrade-directly-from-034-to-036),
+move the old root copies aside. Point Smelt at `.smelt/base.yml` and Ruff at
+`.smelt/ruff.toml`. With Smelt
+0.36.0 run `smelt policy sync` before `smelt config migrate --review-v5` and
+`smelt config migrate --write`. The older steps below cover the move through 0.35.
 
 `extends` in the root `smelt.yml` shows where a project starts:
 
@@ -265,8 +312,7 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
       a published signature (`FBT001`, `ASYNC109`, `ARG002`) or a file of verbatim
       text, such as prompts (`E501`).
 
-      `E501` also counts a `# smelt: ignore[...]` comment at the end of a line.
-      Move a long one above the line, as `# smelt: ignore-next[<rule>] -- <reason>`.
+      Current shared settings exempt Smelt suppression reasons from `E501`.
    4. Remove exceptions that nothing needs any more. `RUF100` reports unused
       `noqa` comments. For `tests/**/test_*.py` and `tests/**/*_test.py`, the
       shared settings already leave out `ASYNC110`, `FBT001`, `ARG` and `E501`.

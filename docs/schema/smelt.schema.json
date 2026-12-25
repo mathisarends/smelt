@@ -701,7 +701,7 @@
           ]
         },
         "module_import_exemptions": {
-          "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+          "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
           "anyOf": [
             {
               "anyOf": [
@@ -716,7 +716,7 @@
                 }
               ],
               "default": null,
-              "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+              "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
               "title": "Module Import Exemptions"
             },
             {
@@ -742,7 +742,7 @@
                         }
                       ],
                       "default": null,
-                      "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+                      "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
                       "title": "Module Import Exemptions"
                     },
                     {
@@ -1987,7 +1987,8 @@
     "ModuleImportExemption": {
       "enum": [
         "facades",
-        "composition_root"
+        "composition_root",
+        "wiring"
       ],
       "type": "string"
     },
@@ -2732,7 +2733,7 @@
           ]
         },
         "module_import_exemptions": {
-          "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+          "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
           "anyOf": [
             {
               "anyOf": [
@@ -2747,7 +2748,7 @@
                 }
               ],
               "default": null,
-              "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+              "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
               "title": "Module Import Exemptions"
             },
             {
@@ -2773,7 +2774,7 @@
                         }
                       ],
                       "default": null,
-                      "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+                      "description": "complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
                       "title": "Module Import Exemptions"
                     },
                     {
@@ -4754,7 +4755,7 @@
       },
       "title": "architecture/forbidden-layer-dependency",
       "description": "A layer imports a forbidden internal or third-party dependency. Run `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A layer imports a forbidden internal or third-party dependency.\n\n**Problem**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.infra.sql import SqlVoiceSessionRepository\n```\n\n**Preferred**\n```python\n# voice/application/session.py\nfrom gateway.features.voice.application.ports import VoiceSessionRepository\n\n# gateway/bootstrap.py wires SqlVoiceSessionRepository to the port\n```\n\nDepend on an abstraction (a port) owned by the importing layer or an allowed layer, and wire the concrete implementation in the composition root. For external packages, inspect the default with smelt policy show. An open outer layer can declare third_party: allow. A closed layer can grant specific packages with third_party: {default: deny, allow: [httpx]}.\n\nRun `smelt explain architecture/forbidden-layer-dependency --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -5087,7 +5088,7 @@
       },
       "title": "complexity/excess-module-imports",
       "description": "A module imports more project modules than its policy allows. Run `smelt explain complexity/excess-module-imports --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A module imports more project modules than its policy allows.\n\n**Problem**\n```python\n# app/client.py\nfrom app.users.read import Read\nfrom app.users.write import Write\nfrom app.billing.pay import Pay\n```\n\n**Preferred**\n```python\n# app/client.py, after deliberate facade review\nfrom app.users import Read, Write\nfrom app.billing import Pay\n```\n\nSplit a cohesive responsibility into its own module or depend on deliberate package facades. Review import cycles and initializer side effects before adding re-exports. No automatic rewrite is performed. Enable it with rules: {complexity/excess-module-imports: {state: on, max: 15}}; max defaults to 20, zero is supported, and an entry in a style override's rules refines it for that package. module_import_exemptions defaults to [facades, composition_root]; [] checks both.\n\nRun `smelt explain complexity/excess-module-imports --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A module imports more project modules than its policy allows.\n\n**Problem**\n```python\n# app/client.py\nfrom app.users.read import Read\nfrom app.users.write import Write\nfrom app.billing.pay import Pay\n```\n\n**Preferred**\n```python\n# app/client.py, after deliberate facade review\nfrom app.users import Read, Write\nfrom app.billing import Pay\n```\n\nSplit a cohesive responsibility into its own module or depend on deliberate package facades. Review import cycles and initializer side effects before adding re-exports. No automatic rewrite is performed. Enable it with rules: {complexity/excess-module-imports: {state: on, max: 15}}; max defaults to 20, zero is supported, and an entry in a style override's rules refines it for that package. module_import_exemptions defaults to [facades, composition_root]. Projects can limit imports even in wiring modules. Add wiring to the list to exempt modules declared under architecture.wiring, as the shared policy does. An empty list checks all modules.\n\nRun `smelt explain complexity/excess-module-imports --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -5185,7 +5186,7 @@
       },
       "title": "complexity/inline-call-argument",
       "description": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument. Run `smelt explain complexity/inline-call-argument --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument.\n\n**Problem**\n```python\nasync def to_response(browser, result):\n    return Response(\n        text=await browser.clipboard.read(),\n        users=[to_user(user) for user in result.users],\n        active=sum(user.active for user in result.users),\n        retry_at=result.schedule.next_attempt_at\n        if result.schedule.status == \"waiting_for_retry\"\n        else None,\n    )\n```\n\n**Preferred**\n```python\nasync def to_response(browser, result):\n    text = await browser.clipboard.read()\n    users = [to_user(user) for user in result.users]\n    active = sum(user.active for user in result.users)\n    retry_at = (\n        result.schedule.next_attempt_at\n        if result.schedule.status == \"waiting_for_retry\"\n        else None\n    )\n    return Response(text=text, users=users, active=active, retry_at=retry_at)\n```\n\nAssign the value to a local variable in the statement before the call and pass that variable; a named keyword supplies a suggested variable name. Bind a conditional expression whole, with its test and both branches. Preserve the callable lookup, argument evaluation order, guards and suspension points: moving an argument before the call, a conditional expression included, can evaluate it before earlier arguments or the callable itself. Do not eagerly materialize generator expressions. No automatic rewrite is performed. Enable complexity/inline-call-argument under rules at the root or in a package override. Reasoned inline suppressions are supported.\n\nRun `smelt explain complexity/inline-call-argument --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An awaited result, eager comprehension, builtin reduction or conditional expression that spans more than one line is passed directly as a call argument.\n\n**Problem**\n```python\nasync def to_response(browser, result):\n    return Response(\n        text=await browser.clipboard.read(),\n        users=[to_user(user) for user in result.users],\n        active=sum(user.active for user in result.users),\n        retry_at=result.schedule.next_attempt_at\n        if result.schedule.status == \"waiting_for_retry\"\n        else None,\n    )\n```\n\n**Preferred**\n```python\nasync def to_response(browser, result):\n    text = await browser.clipboard.read()\n    users = [to_user(user) for user in result.users]\n    active = sum(user.active for user in result.users)\n    retry_at = (\n        result.schedule.next_attempt_at\n        if result.schedule.status == \"waiting_for_retry\"\n        else None\n    )\n    return Response(text=text, users=users, active=active, retry_at=retry_at)\n```\n\nAssign the value to a local variable in the statement before the call and pass that variable; a named keyword supplies a suggested variable name only if the module does not already bind or read it. Bind a conditional expression whole, with its test and both branches. Preserve the callable lookup, argument evaluation order, guards and suspension points: moving an argument before the call, a conditional expression included, can evaluate it before earlier arguments or the callable itself. Do not eagerly materialize generator expressions. No automatic rewrite is performed. Enable complexity/inline-call-argument under rules at the root or in a package override. Reasoned inline suppressions are supported.\n\nRun `smelt explain complexity/inline-call-argument --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -5623,7 +5624,7 @@
       },
       "title": "idioms/prefer-callable-instance",
       "description": "Review __call__ and an operation-based class name for a single public method. Run `smelt explain idioms/prefer-callable-instance --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Review __call__ and an operation-based class name for a single public method.\n\n**Problem**\n```python\nclass ReportService:\n    def __init__(self, storage):\n        self._storage = storage\n\n    def generate(self, report_id, *, refresh=False):\n        return self._storage.load(report_id, refresh=refresh)\n```\n\n**Preferred**\n```python\nclass GenerateReport:\n    def __init__(self, storage):\n        self._storage = storage\n\n    def __call__(self, report_id, *, refresh=False):\n        return self._storage.load(report_id, refresh=refresh)\n```\n\nConsider renaming the sole public method to __call__ and naming the class after its operation (for example, ReportService.generate becomes GenerateReport.__call__). Preserve the constructor signature, call-time parameters, defaults, return annotations and async behavior; do not move constructor dependencies into __call__. Review callers, dependency injection registrations and public compatibility before changing either name. No names, arguments or callers are rewritten automatically. Enable rules: {idioms/prefer-callable-instance: on}, globally or in a style override, or --select idioms/prefer-callable-instance. Keep an intentional named API with a package rules override set to off or a reasoned idioms/prefer-callable-instance suppression.\n\nRun `smelt explain idioms/prefer-callable-instance --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "Review __call__ and an operation-based class name for a single public method.\n\n**Problem**\n```python\nclass ReportService:\n    def __init__(self, storage):\n        self._storage = storage\n\n    def generate(self, report_id, *, refresh=False):\n        return self._storage.load(report_id, refresh=refresh)\n```\n\n**Preferred**\n```python\nclass GenerateReport:\n    def __init__(self, storage):\n        self._storage = storage\n\n    def __call__(self, report_id, *, refresh=False):\n        return self._storage.load(report_id, refresh=refresh)\n```\n\nConsider renaming the sole public method to __call__ and naming the class after its operation (for example, ReportService.generate becomes GenerateReport.__call__). Preserve the constructor signature, call-time parameters, defaults, return annotations and async behavior; do not move constructor dependencies into __call__. Review structural Protocol requirements, callers, dependency injection registrations and public compatibility before changing either name. No names, arguments or callers are rewritten automatically. Enable rules: {idioms/prefer-callable-instance: on}, globally or in a style override, or --select idioms/prefer-callable-instance. Keep an intentional named API with a package rules override set to off or a reasoned idioms/prefer-callable-instance suppression.\n\nRun `smelt explain idioms/prefer-callable-instance --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -5862,7 +5863,7 @@
       },
       "title": "layout/import-style-convention",
       "description": "An import does not follow the package's declared relative/absolute style. Run `smelt explain layout/import-style-convention --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "An import does not follow the package's declared relative/absolute style.\n\n**Problem**\n```python\n# app/storage/service.py, relative style with maximum 1\nfrom app.storage.models import Record\nfrom ..domain import Entity\n```\n\n**Preferred**\n```python\n# app/storage/service.py\nfrom .models import Record\nfrom app.domain import Entity\n```\n\nUse a relative import within the configured dot limit, otherwise use an absolute import. Preserve aliases and update references if converting an import statement changes its binding. check --fix rewrites the module of a from-import, which keeps every binding; a plain import statement is left for a manual edit.\n\nRun `smelt explain layout/import-style-convention --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "An import does not follow the package's declared relative/absolute style.\n\n**Problem**\n```python\n# app/storage/service.py, relative style with maximum 1\nfrom app.storage.models import Record\nfrom ..domain import Entity\n```\n\n**Preferred**\n```python\n# app/storage/service.py\nfrom .models import Record\nfrom app.domain import Entity\n```\n\nUse a relative import within the configured dot limit, otherwise use an absolute import. Preserve aliases and update references if converting an import statement changes its binding. check --fix rewrites the module of a from-import, which keeps every binding; a plain import statement is left for a manual edit. A module with a __main__ guard outside a package's __main__.py gets only a suggestion for relative imports. Keep absolute imports for scripts run by path or use python -m.\n\nRun `smelt explain layout/import-style-convention --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -6200,7 +6201,7 @@
       },
       "title": "modeling/anonymous-dict-return",
       "description": "A function returns an anonymous dictionary with fixed fields. Run `smelt explain modeling/anonymous-dict-return --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A function returns an anonymous dictionary with fixed fields.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True, slots=True)\nclass Totals:\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return Totals(orders=3, units=4, cents=1500)\n```\n\nUse a frozen dataclass for an internal value, a Pydantic model for validation or a TypedDict for a required dictionary interface. Preserve the serialized representation.\n\nRun `smelt explain modeling/anonymous-dict-return --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A function returns an anonymous dictionary with fixed fields.\n\n**Problem**\n```python\ndef totals() -> dict[str, int]:\n    return {'orders': 3, 'units': 4, 'cents': 1500}\n```\n\n**Preferred**\n```python\nfrom dataclasses import dataclass\n\n@dataclass(frozen=True, slots=True)\nclass Totals:\n    orders: int\n    units: int\n    cents: int\n\ndef totals() -> Totals:\n    return Totals(orders=3, units=4, cents=1500)\n```\n\nUse a frozen dataclass for an internal value or a Pydantic model for validation. For output from a validated model, return model.model_dump(include={...}) and check aliases and serialization. This also satisfies pydantic/prefer-model. Use TypedDict for a required mapping interface only where the policy accepts it.\n\nRun `smelt explain modeling/anonymous-dict-return --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -6400,7 +6401,7 @@
       },
       "title": "modeling/missing-dataclass-option",
       "description": "A dataclass does not set an option its package requires. Run `smelt explain modeling/missing-dataclass-option --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A dataclass does not set an option its package requires.\n\n**Problem**\n```python\n@dataclass(frozen=True)\nclass Policy:\n    timeout_seconds: float\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Policy:\n    timeout_seconds: float\n```\n\nAdd the missing options to the decorator. A dataclass that must stay mutable or unslotted keeps a reasoned suppression, or lives in a package whose contract sets its own dataclass_options. check --fix --unsafe-fixes sets the missing options to True, unless the decorator passes **options. Enable it for the project with style: {dataclass_options: [frozen, slots]}, or for one package with the same option in a style override.\n\nRun `smelt explain modeling/missing-dataclass-option --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A dataclass does not set an option its package requires.\n\n**Problem**\n```python\n@dataclass(frozen=True)\nclass Policy:\n    timeout_seconds: float\n```\n\n**Preferred**\n```python\n@dataclass(frozen=True, slots=True)\nclass Policy:\n    timeout_seconds: float\n```\n\nAdd the missing options to the decorator. A dataclass that must stay mutable or unslotted keeps a reasoned suppression, or lives in a package whose contract sets its own dataclass_options. check --fix --unsafe-fixes sets the missing options to True, unless the decorator passes **options or the same module shows a conflict. For frozen=True, check writes through self, annotated instances or directly constructed instances, and review mutable fields. Replace the instance or explain why it must stay mutable. For slots=True, replace vars(instance) and instance.__dict__ with explicit fields. Review other modules and indirect access manually. Enable it with style: {dataclass_options: [frozen, slots]}, or for one package with the same option in a style override.\n\nRun `smelt explain modeling/missing-dataclass-option --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -6580,7 +6581,7 @@
       },
       "title": "modeling/prefer-str-enum-discriminator",
       "description": "Prefer StrEnum members for single-string class discriminator fields. Run `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "Prefer StrEnum members for single-string class discriminator fields.\n\n**Problem**\n```python\nfrom dataclasses import dataclass, field\nfrom typing import Literal\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[\"checkpoint.extension\"] = field(default=\"checkpoint.extension\", kw_only=True)\n```\n\n**Preferred**\n```python\nfrom dataclasses import dataclass, field\nfrom enum import StrEnum\nfrom typing import Literal\n\nclass EventType(StrEnum):\n    CHECKPOINT_EXTENSION = \"checkpoint.extension\"\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[EventType.CHECKPOINT_EXTENSION] = field(default=EventType.CHECKPOINT_EXTENSION, kw_only=True)\n```\n\nDefine or reuse a shared StrEnum for the union's wire values. Keep each variant annotated as Literal[EnumType.MEMBER], and use that same member in direct defaults, dataclasses.field(default=...) or model Field(default=...). Keep explicit string values such as checkpoint.extension; auto() may change the wire contract. Review consumers and serialization before changing defaults, since exact str checks and repr can distinguish enum members. StrEnum requires Python 3.11+. No automatic rewrite is performed; analyzed code is never executed. Suppress intentional external schema strings with a reason or disable this review for their package.\n\nRun `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "Prefer StrEnum members for single-string class discriminator fields.\n\n**Problem**\n```python\nfrom dataclasses import dataclass, field\nfrom typing import Literal\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[\"checkpoint.extension\"] = field(default=\"checkpoint.extension\", kw_only=True)\n```\n\n**Preferred**\n```python\nfrom dataclasses import dataclass, field\nfrom enum import StrEnum\nfrom typing import Literal\n\nclass EventType(StrEnum):\n    CHECKPOINT_EXTENSION = \"checkpoint.extension\"\n\n@dataclass\nclass CheckpointExtension:\n    tag: str\n    data: dict[str, object]\n    type: Literal[EventType.CHECKPOINT_EXTENSION] = field(default=EventType.CHECKPOINT_EXTENSION, kw_only=True)\n```\n\nIf the variants of a union belong to different features and each feature owns a single discriminator value, keep that literal with a reasoned suppression. A shared enum would force the core to list every feature. For variants in one protocol, define or reuse a shared StrEnum for the union's wire values. Keep each variant annotated as Literal[EnumType.MEMBER], and use that same member in direct defaults, dataclasses.field(default=...) or model Field(default=...). Keep explicit string values such as checkpoint.extension; auto() may change the wire contract. Review consumers and serialization before changing defaults, since exact str checks and repr can distinguish enum members. StrEnum requires Python 3.11+. No automatic rewrite is performed; analyzed code is never executed. Suppress intentional external schema strings with a reason or disable this review for their package.\n\nRun `smelt explain modeling/prefer-str-enum-discriminator --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -6720,7 +6721,7 @@
       },
       "title": "pydantic/prefer-model",
       "description": "A package that prefers validated models declares a TypedDict. Run `smelt explain pydantic/prefer-model --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A package that prefers validated models declares a TypedDict.\n\n**Problem**\n```python\nfrom typing import TypedDict\n\nclass UserInput(TypedDict):\n    name: str\n```\n\n**Preferred**\n```python\nfrom pydantic import BaseModel\n\nclass UserInput(BaseModel):\n    name: str\n\ndef read_user(raw: object) -> UserInput:\n    return UserInput.model_validate(raw)\n```\n\nUse the project's Pydantic base and validate incoming data at the boundary. Review required fields, aliases, serialization and consumers before changing a mapping to an object.\n\nRun `smelt explain pydantic/prefer-model --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A package that prefers validated models declares a TypedDict.\n\n**Problem**\n```python\nfrom typing import TypedDict\n\nclass UserInput(TypedDict):\n    name: str\n```\n\n**Preferred**\n```python\nfrom pydantic import BaseModel\n\nclass UserInput(BaseModel):\n    name: str\n\ndef read_user(raw: object) -> UserInput:\n    return UserInput.model_validate(raw)\n```\n\nUse the project's Pydantic base and validate incoming data at the boundary. For output from an existing model, return model.model_dump(include={...}) to select the required fields without rebuilding a dictionary. This also satisfies modeling/anonymous-dict-return. Review required fields, aliases, serialization and consumers before changing a mapping to an object.\n\nRun `smelt explain pydantic/prefer-model --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]
@@ -7512,7 +7513,7 @@
       },
       "title": "typing/prefer-type-statement",
       "description": "A type alias is a plain assignment on a Python 3.12+ target. Run `smelt explain typing/prefer-type-statement --verbose` for the rationale and analysis limits.",
-      "markdownDescription": "A type alias is a plain assignment on a Python 3.12+ target.\n\n**Problem**\n```python\nfrom typing import Annotated, Literal\n\nfrom pydantic import Field\n\nPixel = Annotated[int, Field(ge=0, le=100_000)]\nState = Literal[\"checked\", \"unchecked\"]\n```\n\n**Preferred**\n```python\nfrom typing import Annotated, Literal\n\nfrom pydantic import Field\n\ntype Pixel = Annotated[int, Field(ge=0, le=100_000)]\ntype State = Literal[\"checked\", \"unchecked\"]\n```\n\nWrite type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can add a named definition under $defs. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.\n\nRun `smelt explain typing/prefer-type-statement --verbose` for the rationale and analysis limits.",
+      "markdownDescription": "A type alias is a plain assignment on a Python 3.12+ target.\n\n**Problem**\n```python\nfrom typing import Annotated, Literal\n\nfrom pydantic import Field\n\nPixel = Annotated[int, Field(ge=0, le=100_000)]\nState = Literal[\"checked\", \"unchecked\"]\n```\n\n**Preferred**\n```python\nfrom typing import Annotated, Literal\n\nfrom pydantic import Field\n\ntype Pixel = Annotated[int, Field(ge=0, le=100_000)]\ntype State = Literal[\"checked\", \"unchecked\"]\n```\n\nWrite type before the name; check --fix --unsafe-fixes does that. The rewrite is unsafe because the name becomes a TypeAliasType. In other modules, get_args(Alias) then returns an empty tuple and needs Alias.__value__, and isinstance(value, Alias) raises TypeError. Check runtime consumers such as discriminator factories, which can silently select a fallback model when they see no variants. Test the concrete models and compare generated OpenAPI and tool schemas, where Pydantic can publish even a private alias name under $defs. A $ref can also move a field description away from a tool parameter. If a published schema would change, keep the assignment with a reasoned suppression. Enable rules: {typing/prefer-type-statement: on}, or select typing/prefer-type-statement.\n\nRun `smelt explain typing/prefer-type-statement --verbose` for the rationale and analysis limits.",
       "examples": [
         "on"
       ]

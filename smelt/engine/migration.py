@@ -130,6 +130,7 @@ def binding_policy(text: str, *, legacy_path: str | None = None) -> Migration:
     yaml, root = load_policy(text)
     original = begin_migration(text, root)
     notes: list[str] = []
+    _drop_removed_rules(root, notes)
     version = root.get("version")
     if version in (3, 4):
         root["version"] = _BINDING_VERSION
@@ -222,13 +223,13 @@ def _convert(
 
 
 def _drop_removed_rules(root: CommentedMap, notes: list[str]) -> None:
-    rules = root.get("rules")
-    for name in list(rules) if isinstance(rules, dict) else ():
-        if isinstance(name, str) and (reason := removal_reason(name)):
-            del rules[name]
-            notes.append(
-                f"Removed rules.{name}: the rule was removed because {reason}."
-            )
+    for location, rules in rule_maps(root):
+        for name in list(rules):
+            if isinstance(name, str) and (reason := removal_reason(name)):
+                del rules[name]
+                notes.append(
+                    f"Removed {location}.{name}: the rule was removed because {reason}."
+                )
     ignore = root.get("ignore")
     for entry in list(ignore) if isinstance(ignore, list) else ():
         name = entry.get("rule") if isinstance(entry, dict) else None

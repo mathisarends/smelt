@@ -43,7 +43,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             message: format!("returned dictionary has {} fixed string keys", keys.len()),
             line, column, end_line: None, end_column: None,
             expected: json!({"keys": keys, "count": keys.len(), "min_keys": minimum}),
-            hint: "Use a dataclass for an internal record, a Pydantic model for validation or a TypedDict for a required dictionary interface.".to_owned(),
+            hint: "Use a dataclass for an internal record or a Pydantic model for validation. For dictionary output from a validated model, use model_dump(include=...) and check the serialized fields.".to_owned(),
             fix: None,
         }))
     }).collect()

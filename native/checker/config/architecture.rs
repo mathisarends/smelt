@@ -177,6 +177,7 @@ impl Layer {
 
 pub struct ThirdParty {
     pub deny_by_default: bool,
+    pub default_source: Option<String>,
     pub allow: Vec<String>,
     pub deny: Vec<String>,
 }
@@ -186,6 +187,7 @@ impl ThirdParty {
         let default = section.as_str().or_else(|| section["default"].as_str());
         Self {
             deny_by_default: default == Some("deny"),
+            default_source: None,
             allow: string_list(section.get("allow")),
             deny: string_list(section.get("deny")),
         }

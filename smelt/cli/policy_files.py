@@ -82,11 +82,27 @@ class SchemaLine:
         replace_file(file.path, file.original, file.content)
 
 
+@dataclass(frozen=True, slots=True)
+class SkillVersion:
+    name: str
+    status: str
+
+
 def policy_drift(
     config: Path, copies: tuple[PolicyCopy, ...]
-) -> tuple[PolicyCopy | SchemaLine, ...]:
+) -> tuple[PolicyCopy | SchemaLine | SkillVersion, ...]:
     outdated = (copy for copy in copies if not copy.current)
-    return (*outdated, *outdated_schemas(config))
+    return (*outdated, *outdated_schemas(config), *outdated_skill(config.parent))
+
+
+def outdated_skill(root: Path) -> tuple[SkillVersion, ...]:
+    name = ".agents/skills/smelt/VERSION"
+    marker = root / name
+    if marker.is_file():
+        version = marker.read_text(encoding="utf-8").strip()
+        if version != __version__:
+            return (SkillVersion(name, f"out of date ({version})"),)
+    return ()
 
 
 def policy_copies(root: Path) -> tuple[PolicyCopy, ...]:

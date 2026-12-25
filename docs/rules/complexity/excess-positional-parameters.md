@@ -7,12 +7,12 @@ A function accepts more positional parameters than its package allows.
 - **Automatic fix:** some findings carry a fix
 - **Guide:** Keep positional parameters within the package limit; make the rest keyword-only with *
 - **Smell:** A call passes several bare positional values, so it does not show which value is which.
-- **No smell:** Dunder methods, overloads, overrides and test code are exempt. self and cls do not count.
+- **No smell:** Dunder methods, overloads, overrides, recognized FastAPI routes and test code are exempt. self and cls do not count.
 - **Fix:** Make parameters beyond the limit keyword-only with * and update all callers.
 
 ## Why
 
-Call sites such as connect(user, run, tab, True) do not say which value is which, and swapping two arguments of the same type still type-checks. The max of the rule entry is the limit (5 when omitted); parameters after that limit must be keyword-only so every call names them. self and cls are not counted, nor are *args and **kwargs. Dunder methods, @overload and @override definitions are exempt because their signatures are dictated elsewhere, and tests are not checked. Positional-only parameters count like any other positional parameter.
+Call sites such as connect(user, run, tab, True) do not say which value is which, and swapping two arguments of the same type still type-checks. The max of the rule entry is the limit (5 when omitted); parameters after that limit must be keyword-only so every call names them. self and cls are not counted, nor are *args and **kwargs. Dunder methods, @overload and @override definitions are exempt because their signatures are dictated elsewhere, and tests are not checked. FastAPI and fastapi-canon supply HTTP route arguments by name. Smelt recognizes module-level handlers on a directly constructed application or router assigned once. Positional-only parameters count like any other positional parameter.
 
 ## Bad
 

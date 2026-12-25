@@ -149,3 +149,40 @@ def test_reasoned_suppression_and_test_files_are_respected(tmp_path: Path) -> No
     write_project(root, {"tests/test_reports.py": SINGLE_METHOD})
 
     assert violations(root, OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("return self._prices[article]", id="index"),
+        pytest.param("return self._prices.get(article, 0)", id="get"),
+        pytest.param("while True:\n    await self._refresh()", id="loop"),
+    ],
+)
+def test_lookup_and_endless_loop_keep_their_named_method(
+    tmp_path: Path, body: str
+) -> None:
+    source = (
+        "class Service:\n    async def run(self, article):\n        "
+        + body.replace("\n", "\n        ")
+    )
+    assert violations(_project(tmp_path, source), OPTIONS) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("return self._prices[adjust(article)]", id="transform"),
+        pytest.param("while True:\n    return self._send(article)", id="returns"),
+        pytest.param("while True:\n    if done(): break", id="breaks"),
+        pytest.param("return self._send(article)", id="operation"),
+    ],
+)
+def test_bounded_operations_still_get_reviewed(tmp_path: Path, body: str) -> None:
+    source = (
+        "class OrderSender:\n    def send(self, article):\n        "
+        + body.replace("\n", "\n        ")
+    )
+    [finding] = violations(_project(tmp_path, source), OPTIONS)
+    assert finding.expected is not None
+    assert finding.expected["method"] == "send"

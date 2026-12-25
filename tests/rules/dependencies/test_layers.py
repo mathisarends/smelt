@@ -823,6 +823,39 @@ def test_an_import_beyond_the_top_level_package_is_named_as_written(
     assert "third_party" not in found.hint
 
 
+def test_imports_explain_inherited_denials_without_reopening_explicit_layers(
+    tmp_path: Path,
+) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "base.yml": "architecture: {default_third_party: deny}\n",
+            "smelt.yml": """
+            version: 5
+            extends: [base.yml]
+            project: {root_packages: [app]}
+            architecture:
+              layers:
+                outer: {modules: [app.client]}
+                inner: {modules: [app.domain], third_party: deny}
+            """,
+            "app/__init__.py": "",
+            "app/client.py": "import requests\n",
+            "app/domain.py": "import requests\n",
+        },
+    )
+    outer, inner = violations(root, ONLY_ARC001)
+    assert "default_third_party: deny from base.yml" in outer.message
+    assert outer.expected is not None
+    assert outer.expected["default_source"] == "base.yml"
+    assert outer.hint is not None
+    assert "third_party: allow" in outer.hint
+    assert "third_party: {allow: [requests]}" in outer.hint
+    assert "base.yml" not in inner.message
+    assert inner.hint is not None
+    assert "third_party: allow" not in inner.hint
+
+
 def test_relative_and_third_party_imports_beside_it_keep_their_result(
     tmp_path: Path,
 ) -> None:

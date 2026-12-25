@@ -88,7 +88,6 @@ def _finish(
     console: Console,
     write: bool,
 ) -> int:
-    _show_changes(path, files, console=console)
     validate_migration(path, files)
     changed = [file for file in files.values() if file.changed]
     if not changed:
@@ -96,6 +95,7 @@ def _finish(
     elif write:
         for file in changed:
             replace_file(file.path, file.original, file.content)
+    _show_changes(path, files, console=console)
     return EXIT_OK
 
 

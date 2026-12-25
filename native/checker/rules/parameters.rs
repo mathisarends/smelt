@@ -1,5 +1,6 @@
 //! complexity/excess-positional-parameters: `complexity/excess-positional-parameters`.
 use super::{Finding, RuleInput};
+use crate::checker::analysis::fastapi_routes;
 use crate::checker::source::ParsedSource;
 use crate::checker::violation::Violation;
 use regex::Regex;
@@ -31,8 +32,9 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let mut signatures = Vec::new();
     walk(&input.parsed.module().body, false, &mut signatures);
     let mut found = Vec::new();
+    let handlers = fastapi_routes::handlers(input.source, input.parsed);
     for function in signatures {
-        if function.positional.len() <= limit {
+        if function.positional.len() <= limit || handlers.contains(&function.node.start()) {
             continue;
         }
         let fix = suggestion(input.parsed, &function, limit);

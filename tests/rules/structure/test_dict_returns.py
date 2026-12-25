@@ -144,3 +144,40 @@ def test_local_lookup_stops_at_mutation_rebinding_or_another_scope(
     assert (
         violations(root, CheckOptions(select=("modeling/anonymous-dict-return",))) == []
     )
+
+
+def test_output_record_repair_also_satisfies_pydantic_policy(tmp_path: Path) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 5\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+            "app/records.py": """
+                from pydantic import BaseModel
+
+                class Product(BaseModel):
+                    title: str
+                    price: float
+                    stock: int
+
+                def fields(product: Product) -> dict[str, str | float]:
+                    return {"title": product.title, "price": product.price, "stock": product.stock}
+            """,
+        },
+    )
+    options = CheckOptions(
+        select=("modeling/anonymous-dict-return", "pydantic/prefer-model")
+    )
+    [finding] = violations(root, options)
+    assert finding.hint is not None
+    assert "model_dump" in finding.hint
+    assert "TypedDict" not in finding.hint
+
+    path = root / "app/records.py"
+    source = path.read_text(encoding="utf-8")
+    repaired = source.replace(
+        '{"title": product.title, "price": product.price, "stock": product.stock}',
+        'product.model_dump(include={"title", "price", "stock"})',
+    )
+    path.write_text(repaired, encoding="utf-8")
+    assert violations(root, options) == []

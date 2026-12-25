@@ -31,7 +31,7 @@ from .patterns import DOTTED_NAME, check_dotted, document_glob, escapes_root
 
 type ConfigVersion = Literal[5]
 type RuleSwitch = Literal["on", "off"]
-type ModuleImportExemption = Literal["facades", "composition_root"]
+type ModuleImportExemption = Literal["facades", "composition_root", "wiring"]
 type PublicAttributeBoundary = Literal["class", "module"]
 type PrivateAttributeBoundary = Literal["module", "package"]
 type ReexportStyle = Literal["all", "alias", "allow"]
@@ -401,7 +401,7 @@ class PackagePolicy(FrozenInputModel):
     )
     module_import_exemptions: tuple[ModuleImportExemption, ...] | None = Field(
         default=None,
-        description="complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; [] checks both. Omitted means [facades, composition_root].",
+        description="complexity/excess-module-imports exemptions: facades skips all package initializers; composition_root skips declared composition roots; wiring skips architecture.wiring modules; [] checks all. Omitted means [facades, composition_root].",
     )
     module_docstrings: Literal["allow", "forbid", "require"] | None = Field(
         default=None,

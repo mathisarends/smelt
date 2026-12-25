@@ -12,7 +12,7 @@ A Markdown file has no matching word budget.
 
 ## Why
 
-A new page can escape every per-file limit. Enable this rule explicitly to require coverage of all .md files or just those matching docs.markdown. The presence of docs.budgets alone leaves this check off. Any matching budget covers the file, including a zero-word budget.
+A new page can escape every per-file limit. Enable this rule explicitly to require coverage of all .md files or just those matching docs.markdown. The presence of docs.budgets alone leaves this check off. Any matching budget covers the file, including a zero-word budget. An unchanged copy of the bundled skill at .agents/skills/smelt/SKILL.md needs no budget.
 
 ## Bad
 

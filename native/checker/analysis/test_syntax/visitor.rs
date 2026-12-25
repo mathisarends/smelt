@@ -1543,6 +1543,12 @@ impl<'a, 's> TestVisitor<'a, 's> {
         if self.helpers.contains_key(&line) {
             let binding = self.helper_binding(node, line);
             self.env_mut().insert(node.name.as_str(), binding);
+        } else if self.depth == 0 && self.class_name.is_none() && !node.decorator_list.is_empty() {
+            let name = format!("{}.{}", self.module_name, node.name);
+            if self.result.contexts.recognizes(&name, node.is_async) {
+                self.env_mut()
+                    .insert(node.name.as_str(), Arc::new(Binding::symbol(&name)));
+            }
         }
     }
 

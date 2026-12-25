@@ -724,11 +724,24 @@ fn check_files(
     let settings = Settings::new(&catalog, request);
     let ignored = |rule: &&CatalogRule| !with_rules || ignore.contains(&rule.code);
     // The meta rules judge the run after filtering instead of checking sources.
-    let (meta_rules, active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
+    let (meta_rules, mut active): (Vec<&CatalogRule>, Vec<&CatalogRule>) = settings
         .active(&request.select)
         .into_iter()
         .filter(|rule| !ignored(rule))
         .partition(|rule| META_RULES.contains(&rule.code.as_str()));
+    // A standalone audit needs the same inline evidence as a configured run. A
+    // combined selection intentionally scopes that evidence to the other rules.
+    let audit_only = request.select == ["meta/unused-suppression"]
+        && meta_rules
+            .iter()
+            .any(|rule| rule.code == "meta/unused-suppression");
+    if audit_only {
+        active = settings
+            .active(&[])
+            .into_iter()
+            .filter(|rule| !ignored(rule) && !META_RULES.contains(&rule.code.as_str()))
+            .collect();
+    }
     // The rules a full run with this configuration executes, as meta/missing-rule-policy and meta/uncovered-package-facade judge it.
     let configured: HashSet<&str> = settings
         .active(&[])
@@ -816,7 +829,7 @@ fn check_files(
             roots: &request.project.root_packages,
         },
         settings: &settings,
-        selected: !request.select.is_empty(),
+        selected: !request.select.is_empty() && !audit_only,
     };
     let sources: Vec<&SourceFile> = files.sources.values().collect();
     let quality_exclude = path_patterns(&request.tests.quality_exclude)?;
@@ -1219,6 +1232,9 @@ fn check_files(
         for (found, hidden) in settled {
             violations.extend(found);
             suppressed += hidden;
+        }
+        if audit_only {
+            violations.retain(|v| v.code == "meta/unused-suppression" || v.code == STRICT_COVERAGE);
         }
         // The text each fix was planned against, so applying it can tell an edit since.
         let digests: BTreeMap<String, String> = violations

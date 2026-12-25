@@ -1,6 +1,6 @@
 //! Syntax checks for expressions passed directly to calls.
 use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::unshadowed_bindings;
+use crate::checker::analysis::bindings::{BindingCounts, Coverage, unshadowed_bindings};
 use crate::checker::analysis::unparse::unparse;
 use crate::checker::violation::Violation;
 use ruff_python_ast::visitor::{self, Visitor};
@@ -18,12 +18,10 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
     let mut found = Vec::new();
     let mut awaited = AwaitedArguments {
         conditional: false,
+        reads: HashSet::new(),
         found: Vec::new(),
     };
     awaited.visit_body(&module.body);
-    for argument in awaited.found {
-        found.push(awaited_finding(input, &argument));
-    }
 
     let bindings = unshadowed_bindings(source, module, &AGGREGATES);
     let aggregates = AGGREGATES
@@ -36,11 +34,25 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
         found: Vec::new(),
     };
     arguments.visit_body(&module.body);
+    if awaited.found.is_empty() && arguments.found.is_empty() {
+        return found;
+    }
+    let bindings = BindingCounts::new(module, Coverage::Full);
+    let suggestion = |keyword: Option<&str>| {
+        keyword.is_some_and(|name| bindings.get(name) == 0 && !awaited.reads.contains(name))
+    };
+    for argument in awaited.found {
+        found.push(awaited_finding(
+            input,
+            &argument,
+            suggestion(argument.keyword),
+        ));
+    }
     for argument in arguments.found {
         found.push(if argument.expression.is_if_expr() {
-            conditional_finding(input, &argument)
+            conditional_finding(input, &argument, suggestion(argument.keyword))
         } else {
-            transformation_finding(input, &argument)
+            transformation_finding(input, &argument, suggestion(argument.keyword))
         });
     }
     found
@@ -115,10 +127,10 @@ fn unpacking_finding(input: &RuleInput<'_>, call: &ExprCall) -> Option<Violation
     }))
 }
 
-fn awaited_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation {
+fn awaited_finding(input: &RuleInput<'_>, argument: &Argument<'_>, suggest: bool) -> Violation {
     let source = input.parsed.text.text.as_str();
     let name = callee(source, argument.call);
-    let keyword = argument.keyword;
+    let keyword = argument.keyword.filter(|_| suggest);
     let hint = keyword.map_or_else(
         || {
             "Assign the awaited result to a named local variable before the call and pass that variable."
@@ -145,7 +157,7 @@ fn awaited_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation 
         expected: json!({
             "kind": "await",
             "call": name,
-            "argument": keyword,
+            "argument": argument.keyword,
             "awaited": unparse(source, &awaited.value),
             "suggested_variable": keyword,
             "automatic_rewrite": false,
@@ -174,9 +186,13 @@ fn comprehension_kind(expression: &Expr) -> &'static str {
     }
 }
 
-fn transformation_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation {
+fn transformation_finding(
+    input: &RuleInput<'_>,
+    argument: &Argument<'_>,
+    suggest: bool,
+) -> Violation {
     let expression = argument.expression;
-    let keyword = argument.keyword;
+    let keyword = argument.keyword.filter(|_| suggest);
     let name = callee(input.parsed.text.text.as_str(), argument.call);
     let aggregate = aggregate_name(expression);
     let subject = aggregate.map_or_else(
@@ -195,7 +211,7 @@ fn transformation_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Vio
         expected: json!({
             "kind": if aggregate.is_some() { "aggregate" } else { "comprehension" },
             "call": name,
-            "argument": keyword,
+            "argument": argument.keyword,
             "comprehension_kind": comprehension_kind(expression),
             "aggregate": aggregate,
             "suggested_variable": keyword,
@@ -221,9 +237,9 @@ fn binding_hint(subject: &str, keyword: Option<&str>) -> String {
     )
 }
 
-fn conditional_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violation {
+fn conditional_finding(input: &RuleInput<'_>, argument: &Argument<'_>, suggest: bool) -> Violation {
     let expression = argument.expression;
-    let keyword = argument.keyword;
+    let keyword = argument.keyword.filter(|_| suggest);
     let name = callee(input.parsed.text.text.as_str(), argument.call);
     let (line, column) = input.place(expression.start());
     let (end_line, end_column) = input.place(expression.end());
@@ -236,7 +252,7 @@ fn conditional_finding(input: &RuleInput<'_>, argument: &Argument<'_>) -> Violat
         expected: json!({
             "kind": "conditional",
             "call": name,
-            "argument": keyword,
+            "argument": argument.keyword,
             "lines": end_line - line + 1,
             "suggested_variable": keyword,
             "automatic_rewrite": false,
@@ -260,6 +276,7 @@ fn is_conditional_scope(expression: &Expr) -> bool {
 }
 
 struct AwaitedArguments<'a> {
+    reads: HashSet<&'a str>,
     conditional: bool,
     found: Vec<Argument<'a>>,
 }
@@ -280,6 +297,9 @@ impl<'a> Visitor<'a> for AwaitedArguments<'a> {
     }
 
     fn visit_expr(&mut self, expression: &'a Expr) {
+        if let Expr::Name(name) = expression {
+            self.reads.insert(name.id.as_str());
+        }
         if let Expr::Call(call) = expression
             && !self.conditional
         {

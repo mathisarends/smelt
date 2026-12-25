@@ -218,3 +218,56 @@ def test_rules_entry_can_turn_it_off(tmp_path: Path) -> None:
     )
 
     assert violations(root) == []
+
+
+@pytest.mark.parametrize(
+    ("usage", "evidence"),
+    [
+        pytest.param(
+            "def stop(state: RunState): state.stopped = True",
+            "state.stopped",
+            id="parameter",
+        ),
+        pytest.param(
+            "state: RunState = RunState()\nstate.stopped = True",
+            "state.stopped",
+            id="variable",
+        ),
+        pytest.param(
+            "def stop():\n    state: RunState = fetch()\n    state.stopped = True",
+            "state.stopped",
+            id="local",
+        ),
+        pytest.param(
+            "    def stop(self): self.stopped = True", "self.stopped", id="self"
+        ),
+        pytest.param(
+            "def convert(state: RunState): return vars(state)", "vars(state)", id="vars"
+        ),
+        pytest.param(
+            "def convert(state: RunState): return state.__dict__",
+            "state.__dict__",
+            id="dict",
+        ),
+        pytest.param("    cache: dict[str, int]", "cache", id="mutable-collection"),
+    ],
+)
+def test_incompatible_dataclass_repair_is_withheld(
+    tmp_path: Path, usage: str, evidence: str
+) -> None:
+    source = "@dataclass\nclass RunState:\n    stopped: bool = False\n" + usage + "\n"
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.fix is None
+    assert finding.hint is not None
+    assert evidence in finding.hint
+    assert "suppression" in finding.hint
+
+
+def test_write_to_unrelated_parameter_does_not_prevent_repair(tmp_path: Path) -> None:
+    source = (
+        "@dataclass\nclass RunState:\n    stopped: bool = False\n"
+        "def read(state: RunState): return state.stopped\n"
+        "def stop(state: Other): state.stopped = True\n"
+    )
+    [finding] = violations(_project(tmp_path, source), SELECT)
+    assert finding.fix is not None

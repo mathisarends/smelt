@@ -1,10 +1,11 @@
 //! modeling/missing-dataclass-option: `modeling/missing-dataclass-option`.
-use super::{Finding, RuleInput};
-use crate::checker::analysis::bindings::dotted_tail;
+use super::{Finding, RuleInput, frozen_collections::mutable_collection};
+use crate::checker::analysis::bindings::{dotted_tail, unshadowed_bindings};
 use crate::checker::analysis::edits::fix;
 use crate::checker::analysis::nodes::walk_statements;
 use crate::checker::violation::Violation;
-use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef};
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Expr, ExprContext, ModModule, Stmt, StmtClassDef};
 use ruff_text_size::Ranged;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -231,7 +232,16 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
             continue;
         }
         let options = spelled(&missing);
-        let repair = rewrite(input, owner, &missing);
+        let (repair, hint) = match conflict(input, owner, &missing) {
+            Some(reason) => (None, reason),
+            None => (
+                rewrite(input, owner, &missing),
+                format!(
+                    "Add {options} to the @dataclass decorator of {}.",
+                    owner.name
+                ),
+            ),
+        };
         let (line, column) = input.place(input.parsed.class_start(owner));
         found.push(input.violation(Finding {
             message: format!(
@@ -249,14 +259,165 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 "missing": missing,
                 "automatic_rewrite": repair.is_some(),
             }),
-            hint: format!(
-                "Add {options} to the @dataclass decorator of {}.",
-                owner.name
-            ),
+            hint,
             fix: repair,
         }));
     }
     found
+}
+
+/// Look for direct evidence that even the explicitly unsafe repair would break
+/// this module. The absence of such evidence says nothing about other callers.
+fn conflict(input: &RuleInput<'_>, owner: &StmtClassDef, missing: &[&str]) -> Option<String> {
+    let frozen = missing.contains(&"frozen");
+    let slots = missing.contains(&"slots");
+    if !frozen && !slots {
+        return None;
+    }
+    let module = input.parsed.module();
+    let bindings = unshadowed_bindings(
+        &input.parsed.text.text,
+        module,
+        &["dict", "list", "set", "vars"],
+    );
+    if frozen {
+        for statement in &owner.body {
+            if let Stmt::AnnAssign(field) = statement
+                && let Expr::Name(name) = field.target.as_ref()
+                && let Some((_, replacement)) =
+                    mutable_collection(&field.annotation, &bindings, false, &|_| None)
+            {
+                return Some(format!(
+                    "{}.{} would stay mutable under frozen=True. Consider {replacement}, or keep the class mutable with a reasoned suppression.",
+                    owner.name, name.id
+                ));
+            }
+        }
+    }
+    let mut uses = InstanceUses {
+        owner,
+        in_owner: false,
+        names: HashSet::new(),
+        frozen,
+        slots,
+        builtin_vars: bindings.contains_key("vars"),
+        conflict: None,
+    };
+    uses.visit_body(&module.body);
+    uses.conflict
+}
+
+struct InstanceUses<'a> {
+    owner: &'a StmtClassDef,
+    in_owner: bool,
+    names: HashSet<&'a str>,
+    frozen: bool,
+    slots: bool,
+    builtin_vars: bool,
+    conflict: Option<String>,
+}
+
+impl InstanceUses<'_> {
+    fn annotated(&self, annotation: &Expr) -> bool {
+        match annotation {
+            Expr::Name(name) => name.id.as_str() == self.owner.name.as_str(),
+            Expr::StringLiteral(name) => name.value.to_str() == self.owner.name.as_str(),
+            _ => false,
+        }
+    }
+}
+
+impl<'a> Visitor<'a> for InstanceUses<'a> {
+    fn visit_stmt(&mut self, node: &'a Stmt) {
+        if self.conflict.is_some() {
+            return;
+        }
+        match node {
+            Stmt::ClassDef(class) => {
+                let outer = std::mem::replace(&mut self.in_owner, std::ptr::eq(class, self.owner));
+                let names = std::mem::take(&mut self.names);
+                self.visit_body(&class.body);
+                self.names = names;
+                self.in_owner = outer;
+            }
+            Stmt::FunctionDef(method) => {
+                let names = std::mem::take(&mut self.names);
+                let instance = std::mem::take(&mut self.in_owner);
+                for (i, param) in method.parameters.iter_non_variadic_params().enumerate() {
+                    if (instance
+                        && i == 0
+                        && !method.decorator_list.iter().any(|d| {
+                            matches!(
+                                dotted_tail(&d.expression).as_str(),
+                                "classmethod" | "staticmethod"
+                            )
+                        }))
+                        || param
+                            .parameter
+                            .annotation()
+                            .is_some_and(|ty| self.annotated(ty))
+                    {
+                        self.names.insert(param.parameter.name.as_str());
+                    }
+                }
+                self.visit_body(&method.body);
+                self.in_owner = instance;
+                self.names = names;
+            }
+            Stmt::AnnAssign(binding)
+                if self.annotated(&binding.annotation)
+                    && let Expr::Name(name) = binding.target.as_ref() =>
+            {
+                self.names.insert(name.id.as_str());
+            }
+            Stmt::Assign(binding)
+                if let Expr::Call(call) = binding.value.as_ref()
+                    && matches!(call.func.as_ref(), Expr::Name(name) if name.id.as_str() == self.owner.name.as_str())
+                    && let [Expr::Name(name)] = binding.targets.as_slice() =>
+            {
+                self.names.insert(name.id.as_str());
+            }
+            _ => visitor::walk_stmt(self, node),
+        }
+    }
+
+    fn visit_expr(&mut self, node: &'a Expr) {
+        if self.conflict.is_some() || self.names.is_empty() {
+            return;
+        }
+        match node {
+            Expr::Attribute(attr)
+                if let Expr::Name(receiver) = attr.value.as_ref()
+                    && self.names.contains(receiver.id.as_str()) =>
+            {
+                if self.frozen && matches!(attr.ctx, ExprContext::Store | ExprContext::Del) {
+                    self.conflict = Some(format!(
+                        "frozen=True would prevent the write to {}.{}. Replace the instance instead, or keep it mutable with a reasoned suppression.",
+                        receiver.id, attr.attr
+                    ));
+                } else if self.slots && attr.attr.as_str() == "__dict__" {
+                    self.conflict = Some(format!(
+                        "slots=True may remove {}.__dict__. Read explicit fields or keep the instance dictionary with a reasoned suppression.",
+                        receiver.id
+                    ));
+                }
+            }
+            Expr::Call(call)
+                if self.slots
+                    && self.builtin_vars
+                    && matches!(call.func.as_ref(), Expr::Name(name) if name.id.as_str() == "vars")
+                    && let [Expr::Name(receiver)] = call.arguments.args.as_ref()
+                    && self.names.contains(receiver.id.as_str()) =>
+            {
+                self.conflict = Some(format!(
+                    "slots=True may break vars({}). Read explicit fields or keep the instance dictionary with a reasoned suppression.",
+                    receiver.id
+                ));
+            }
+            Expr::Lambda(_) => {}
+            _ => visitor::walk_expr(self, node),
+        }
+    }
 }
 
 fn spelled(options: &[&str]) -> String {

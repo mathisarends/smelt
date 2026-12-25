@@ -53,7 +53,7 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "python": target.to_json(),
                     "automatic_rewrite": false,
                 }),
-                hint: "Use Literal[EnumType.MEMBER] with a shared StrEnum; use the same member in the default and preserve the explicit wire string.".to_owned(),
+                hint: "Use Literal[EnumType.MEMBER] with a shared StrEnum and the same member in the default. Preserve the wire string. If variants belong to different features and each owns one value, keep the literal with a reasoned suppression.".to_owned(),
                 fix: None,
             }));
         }

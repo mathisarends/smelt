@@ -153,13 +153,27 @@ fn rewrite(
     let mut stored = StoredText {
         target: node.range(),
         found: false,
+        needs_group: false,
     };
     stored.visit_body(&module.body);
     if stored.found {
         return None;
     }
-    let fallback = text.segment(parsed.comprehension_range(&node.values[1]));
-    let replacement = format!("({parameter} if {parameter} is not None else ({fallback}))");
+    let value = &node.values[1];
+    let fallback = text.segment(parsed.comprehension_range(value));
+    let mut replacement = format!("{parameter} if {parameter} is not None else ");
+    if matches!(
+        value,
+        Expr::Tuple(_) | Expr::Named(_) | Expr::Yield(_) | Expr::YieldFrom(_)
+    ) || fallback.contains('\n')
+    {
+        replacement.push_str(&format!("({fallback})"));
+    } else {
+        replacement.push_str(fallback);
+    }
+    if stored.needs_group {
+        replacement = format!("({replacement})");
+    }
     Some(fix(
         "unsafe",
         &format!(
@@ -176,6 +190,7 @@ fn rewrite(
 struct StoredText {
     target: TextRange,
     found: bool,
+    needs_group: bool,
 }
 
 impl StoredText {
@@ -198,8 +213,17 @@ impl StoredText {
 }
 
 impl<'a> Visitor<'a> for StoredText {
+    fn visit_comprehension(&mut self, node: &'a Comprehension) {
+        self.needs_group |= node.iter.range() == self.target;
+        visitor::walk_comprehension(self, node);
+    }
+
     fn visit_expr(&mut self, node: &'a Expr) {
         match node {
+            Expr::If(item) => {
+                self.needs_group |= item.body.range() == self.target;
+                visitor::walk_expr(self, node);
+            }
             Expr::FString(item) => {
                 for part in &item.value {
                     if let FStringPartRef::FString(fstring) = part {

@@ -935,6 +935,20 @@ class TestSuppressions:
         assert outcome.report.suppressed == 1
         assert outcome.report.violations == ()
 
+    def test_focused_suppression_audit_uses_the_configured_rules(
+        self, tmp_path: Path
+    ) -> None:
+        root = _positional(
+            tmp_path,
+            f"x = 1  # smelt: ignore[{POSITIONAL}] -- Gone.\n"
+            "y = 2  # smelt: ignore[architecture/unknown-layer] -- Gone.\n"
+            f"def ok(a, b, c, d, e, f): ...  # smelt: ignore[{POSITIONAL}] -- API.\n"
+            "def unrelated(a, b, c, d, e, f): ...\n",
+        )
+        focused = violations(root, CheckOptions(select=(UNUSED,)))
+        assert [(v.code, v.line) for v in focused] == [(UNUSED, 1), (UNUSED, 2)]
+        assert focused == [v for v in violations(root) if v.code == UNUSED]
+
     def test_suppression_for_unselected_rule_is_not_unused(
         self, tmp_path: Path
     ) -> None:

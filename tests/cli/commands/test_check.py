@@ -260,6 +260,66 @@ def test_repeated_selectors_equal_one_comma_separated_list(
     assert not any(rule.startswith("typing/") for rule in rules)
 
 
+def test_redirected_suggestions_apply_to_lf_and_crlf_files(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {complexity/excess-positional-parameters: {max: 1}}\n"
+            ),
+            "app/__init__.py": "",
+        },
+    )
+    source = b"def connect(user, run):\n    return user, run\n"
+    (root / "app/lf.py").write_bytes(source)
+    (root / "app/crlf.py").write_bytes(source.replace(b"\n", b"\r\n"))
+    code, patch, _ = _check(root, ("--diff", "--suggestions"), native=True)
+    assert code == 1
+    assert b"+def connect(user, *, run):\n" in patch
+    assert b"+def connect(user, *, run):\r\n" in patch
+    subprocess.run(
+        ["git", "-c", "core.autocrlf=false", "apply", "-"],  # noqa: S607 -- Use the Git executable selected by PATH.
+        cwd=root,
+        input=patch,
+        check=True,
+        timeout=30,
+    )
+    expected = source.replace(b"user, run):", b"user, *, run):")
+    assert (root / "app/lf.py").read_bytes() == expected
+    assert (root / "app/crlf.py").read_bytes() == expected.replace(b"\n", b"\r\n")
+
+
+def test_fix_reports_when_another_run_can_continue(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    steps = "".join(
+        f"\n    def step_{i}(self):\n        return self.get() + {i}\n"
+        for i in range(1, 15)
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                "rules: {layout/callee-before-caller: on}\n"
+            ),
+            "app/__init__.py": "",
+            "app/service.py": "class Service:\n    def get(self):\n        return 1\n"
+            + steps,
+        },
+    )
+    args = ["check", "--config", str(root / "smelt.yml"), "--fix"]
+    assert main(args) == 1
+    assert "pass limit reached" in capsys.readouterr().out
+    assert main(args) == 1
+    assert "run --fix again" in capsys.readouterr().out
+    assert main(args) == 0
+    assert "pass limit reached" not in capsys.readouterr().out
+
+
 def test_native_check_leaves_the_rule_view_to_python(exceptions_project: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

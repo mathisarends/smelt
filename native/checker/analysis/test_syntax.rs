@@ -3,6 +3,7 @@ mod awaits;
 mod binding;
 mod cases;
 mod cleanup;
+mod contexts;
 mod deadlines;
 mod echoes;
 mod elapsed;
@@ -315,6 +316,7 @@ impl<'a> TestFunction<'a> {
 }
 
 pub struct TestModule<'a> {
+    contexts: Arc<contexts::Contexts>,
     pub custom_ids: bool,
     /// Whether a `pytest.mark.timeout` in the module's `pytestmark` sets a deadline.
     runner_deadline: Option<bool>,
@@ -339,6 +341,7 @@ pub struct TestModule<'a> {
 impl<'a> TestModule<'a> {
     fn new(path: &'a str, parsed: &'a ParsedSource) -> Self {
         Self {
+            contexts: Arc::default(),
             custom_ids: parametrization::custom_ids(&parsed.module().body),
             runner_deadline: None,
             path,
@@ -488,6 +491,7 @@ fn class_async_methods(parsed: &ParsedSource, module: &str) -> AsyncSpecs {
 struct Project<'s> {
     constructors: &'s HashSet<String>,
     members: &'s ClassAttributes<'s>,
+    contexts: &'s Arc<contexts::Contexts>,
 }
 
 /// The fixtures a module declares and what its helpers return.
@@ -527,7 +531,8 @@ fn analyze_module<'a>(
     let mut merged = fixtures.clone();
     let (declared, returns) = declared_fixtures(source, project, (fixtures, &definitions), specs);
     merged.extend(declared);
-    let module = TestModule::new(file.path.as_str(), parsed);
+    let mut module = TestModule::new(file.path.as_str(), parsed);
+    module.contexts = Arc::clone(project.contexts);
     let mut visitor = TestVisitor::new(
         module,
         (project.constructors, &merged),
@@ -582,7 +587,15 @@ pub fn analyze<'a>(
         }
     }
     let members = ClassAttributes::new(&namespaces, sources);
+    let mut contexts = contexts::Contexts::default();
+    for (file, parsed) in sources {
+        contexts.collect(parsed, &file.module);
+    }
+    for (file, parsed) in tests {
+        contexts.collect(parsed, &dotted_module(&file.path));
+    }
     let project = Project {
+        contexts: &Arc::new(contexts),
         constructors: &constructors,
         members: &members,
     };

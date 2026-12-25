@@ -389,6 +389,8 @@
     "config": [
       "architecture.layers.<layer>.may_depend_on",
       "architecture.layers.<layer>.modules",
+      "architecture.layers.<layer>.third_party",
+      "architecture.default_third_party",
       "architecture.import_graph.transitive",
       "architecture.import_graph.type_checking"
     ],
@@ -1819,6 +1821,7 @@
     "fix_availability": "none",
     "summary": "A module or package violates a declared naming convention.",
     "config": [
+      "architecture.shared",
       "style.forbidden_names",
       "style.private_modules",
       "overrides"
@@ -2057,7 +2060,7 @@
       "overrides"
     ],
     "before_edit": false,
-    "instruction": "Name fixed-field records with a dataclass, a Pydantic model for validation or a TypedDict for mapping interfaces",
+    "instruction": "Name fixed-field records with a dataclass or a model and serialize at the boundary",
     "activation": {
       "description": "style or a package override sets anonymous_dict_min_keys.",
       "option": "anonymous_dict_min_keys",

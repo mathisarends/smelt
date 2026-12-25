@@ -42,7 +42,7 @@ async def to_response(browser, result):
 
 ## How to fix
 
-Assign the value to a local variable in the statement before the call and pass that variable; a named keyword supplies a suggested variable name. Bind a conditional expression whole, with its test and both branches. Preserve the callable lookup, argument evaluation order, guards and suspension points: moving an argument before the call, a conditional expression included, can evaluate it before earlier arguments or the callable itself. Do not eagerly materialize generator expressions. No automatic rewrite is performed. Enable complexity/inline-call-argument under rules at the root or in a package override. Reasoned inline suppressions are supported.
+Assign the value to a local variable in the statement before the call and pass that variable; a named keyword supplies a suggested variable name only if the module does not already bind or read it. Bind a conditional expression whole, with its test and both branches. Preserve the callable lookup, argument evaluation order, guards and suspension points: moving an argument before the call, a conditional expression included, can evaluate it before earlier arguments or the callable itself. Do not eagerly materialize generator expressions. No automatic rewrite is performed. Enable complexity/inline-call-argument under rules at the root or in a package override. Reasoned inline suppressions are supported.
 
 ## Config
 

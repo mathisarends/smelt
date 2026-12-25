@@ -33,7 +33,9 @@ class ModuleImportFanout(Rule):
             "rules: {complexity/excess-module-imports: {state: on, max: 15}}; "
             "max defaults to 20, zero is supported, and an entry in a style "
             "override's rules refines it for that package. module_import_exemptions "
-            "defaults to [facades, composition_root]; [] checks both."
+            "defaults to [facades, composition_root]. Projects can limit imports even in "
+            "wiring modules. Add wiring to the list to exempt modules declared under "
+            "architecture.wiring, as the shared policy does. An empty list checks all modules."
         ),
         canonical=(
             "Keep project imports per module within the limit; split modules "

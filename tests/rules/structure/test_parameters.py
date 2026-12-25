@@ -231,3 +231,34 @@ def test_contract_activation_is_limited_to_its_package(tmp_path: Path) -> None:
     assert [(v.path, v.code) for v in violations(root)] == [
         ("app/api/routes.py", "complexity/excess-positional-parameters")
     ]
+
+
+@pytest.mark.parametrize(
+    "router",
+    [
+        "fastapi.FastAPI",
+        "fastapi.APIRouter",
+        "fastapi_canon.Router",
+        "fastapi_canon.APIRouter",
+    ],
+)
+def test_only_resolved_http_handlers_are_exempt(tmp_path: Path, router: str) -> None:
+    module, _, name = router.rpartition(".")
+    source = f"""
+from {module} import {name} as Router
+api = Router()
+
+@api.put("/days")
+async def edit(day, user, service):
+    return helper(day, user, service)
+
+def helper(day, user, service): ...
+
+@other.put("/days")
+def unknown(day, user, service): ...
+"""
+    found = violations(_project(tmp_path, source), SELECT)
+    assert [item.expected["function"] for item in found if item.expected] == [
+        "helper",
+        "unknown",
+    ]

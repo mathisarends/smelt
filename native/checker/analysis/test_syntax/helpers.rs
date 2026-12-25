@@ -1,6 +1,6 @@
 //! Bounded, same-file helper bindings and explicit coroutine execution.
-use super::TestFunction;
 use super::deadlines::{async_deadline, in_body};
+use super::{TestFunction, TestModule};
 use crate::checker::analysis::walk::{TreeNode, children, expression_key, nodes_below};
 use crate::checker::source::ParsedSource;
 use ruff_python_ast::{ExceptHandler, Expr, ExprContext, Pattern, Stmt, StmtFunctionDef};
@@ -207,7 +207,11 @@ fn asyncio_runs<'a>(call: &'a Expr, function: &TestFunction<'a>) -> bool {
     )
 }
 
-pub fn outcome_propagates<'a>(node: TreeNode<'a>, function: &TestFunction<'a>) -> bool {
+pub fn outcome_propagates<'a>(
+    node: TreeNode<'a>,
+    function: &TestFunction<'a>,
+    module: &TestModule<'a>,
+) -> bool {
     let mut child = node;
     while let Some(parent) = function.parent(child) {
         match parent {
@@ -216,9 +220,10 @@ pub fn outcome_propagates<'a>(node: TreeNode<'a>, function: &TestFunction<'a>) -
                 if in_body(&with.body, child)
                     && with.items.iter().any(|item| {
                         !item.context_expr.is_call_expr()
-                            || function
-                                .call_name(&item.context_expr)
-                                .is_none_or(|name| !COUNTED_TIMEOUTS.contains(&name))
+                            || function.call_name(&item.context_expr).is_none_or(|name| {
+                                !COUNTED_TIMEOUTS.contains(&name)
+                                    && !module.contexts.recognizes(name, with.is_async)
+                            })
                     }) =>
             {
                 return false;

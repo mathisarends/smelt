@@ -26,12 +26,12 @@ pub fn check(rule: &CatalogRule, context: &GraphContext<'_>) -> Vec<Violation> {
             Some(values) => values.iter().filter_map(Value::as_str).collect(),
             None => DEFAULT_EXEMPTIONS.to_vec(),
         };
-        let is_root = context
-            .model
-            .info(&source.module)
-            .is_some_and(|info| info.kind == ModuleKind::CompositionRoot);
+        let info = context.model.info(&source.module);
         if (source.is_package && exempt.contains(&"facades"))
-            || (exempt.contains(&"composition_root") && is_root)
+            || info.is_some_and(|info| {
+                (exempt.contains(&"composition_root") && info.kind == ModuleKind::CompositionRoot)
+                    || (exempt.contains(&"wiring") && info.wiring)
+            })
         {
             continue;
         }

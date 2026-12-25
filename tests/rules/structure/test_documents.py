@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from importlib.resources import files
 from typing import TYPE_CHECKING
 
 import pytest
@@ -24,6 +25,41 @@ docs:
     "docs/*.md": 5
     docs/details.md: 1
 """
+
+
+@pytest.mark.parametrize(
+    ("budgets", "rule"),
+    [
+        ("{}", "docs/missing-document-budget"),
+        ('{"**/SKILL.md": 1}', RULE),
+    ],
+)
+def test_only_the_unmodified_installed_skill_is_exempt(
+    tmp_path: Path, budgets: str, rule: str
+) -> None:
+    path = ".agents/skills/smelt/SKILL.md"
+    skill = (
+        files("smelt")
+        .joinpath("skills", "smelt", "SKILL.md")
+        .read_text(encoding="utf-8")
+    )
+    write_project(
+        tmp_path,
+        {
+            "smelt.yml": (
+                "version: 5\nproject: {root_packages: [app]}\n"
+                f'docs: {{markdown: ["**/*.md"], budgets: {budgets}}}\n'
+                "rules: {docs/missing-document-budget: on}\n"
+            ),
+            "app/__init__.py": "",
+            path: skill,
+            ".agents/skills/smelt/VERSION": "0.36.0\n",
+        },
+    )
+    assert not check(tmp_path).report.failed
+    (tmp_path / path).write_text(skill + "\nLocal edits.\n", encoding="utf-8")
+    [finding] = check(tmp_path).report.violations
+    assert (finding.code, finding.path) == (rule, path)
 
 
 def test_budgets_measure_matching_files_once(tmp_path: Path) -> None:

@@ -207,3 +207,22 @@ def test_the_rule_is_opt_in(tmp_path: Path) -> None:
         for item in violations(root, CheckOptions())
         if item.code == "complexity/duplicate-parameter-group"
     ] == []
+
+
+def test_route_signatures_do_not_form_a_parameter_group(tmp_path: Path) -> None:
+    source = f"""
+from fastapi import APIRouter
+from fastapi_canon import Router
+
+api = APIRouter()
+canon = Router()
+
+@api.get("/events")
+def read({GROUP}): ...
+
+@canon.post("/events")
+async def create({GROUP}): ...
+
+def helper({GROUP}): ...
+"""
+    assert _check(tmp_path, {"app/routes.py": source}) == []

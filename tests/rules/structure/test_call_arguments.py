@@ -740,3 +740,24 @@ f(*(x for x in xs))
     write_project(root, {"smelt.yml": CONFIG + f"rules: {{{UNPACKING}: on}}\n"})
     [finding] = violations(root)
     assert (finding.path, finding.line) == ("app/mapping.py", 9)
+
+
+@pytest.mark.parametrize(
+    ("preamble", "expression"),
+    [
+        ("", "value(items)"),
+        ("value = 1", "client.fetch()"),
+        ("", "client.fetch(value)"),
+        ("from app import value", "client.fetch()"),
+    ],
+)
+def test_local_suggestion_never_shadows_a_read_or_binding(
+    tmp_path: Path, preamble: str, expression: str
+) -> None:
+    source = preamble + "\n" + _await_body(f"return Result(value=await {expression})")
+    [finding] = violations(_await_project(tmp_path, source), AWAIT)
+    assert finding.expected is not None
+    assert finding.expected["argument"] == "value"
+    assert finding.expected["suggested_variable"] is None
+    assert finding.hint is not None
+    assert "value = await" not in finding.hint

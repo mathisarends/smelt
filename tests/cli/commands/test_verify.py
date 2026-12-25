@@ -334,6 +334,8 @@ def test_missing_ruff_explains_the_extra_and_keeps_smelt_running(
     code, out, err = run_cli(capsys, "verify")
     assert code == 2, (out, err)
     assert 'uv add --dev "smelt-cli[policy]"' in err
+    assert 'uvx --from "smelt-cli[policy]==' in err
+    assert '--with "ruff==' in err
     assert "✓ Smelt" in out
     assert "All checks passed." not in out
 

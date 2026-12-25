@@ -44,7 +44,12 @@ class MissingDataclassOption(Rule):
             "stay mutable or unslotted keeps a reasoned suppression, or lives "
             "in a package whose contract sets its own dataclass_options. "
             "check --fix --unsafe-fixes sets the missing options to True, unless "
-            "the decorator passes **options. Enable it for the project with "
+            "the decorator passes **options or the same module shows a conflict. "
+            "For frozen=True, check writes through self, annotated instances or "
+            "directly constructed instances, and review mutable fields. Replace "
+            "the instance or explain why it must stay mutable. For slots=True, "
+            "replace vars(instance) and instance.__dict__ with explicit fields. "
+            "Review other modules and indirect access manually. Enable it with "
             "style: {dataclass_options: [frozen, slots]}, or for one package "
             "with the same option in a style override."
         ),
