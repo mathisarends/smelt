@@ -14,8 +14,10 @@ if TYPE_CHECKING:
 
     from smelt.config import LoadedConfig
     from smelt.config.documents import JsonObject
+    from smelt.config.extended_lists import ExtendedList
     from smelt.config.replaced_lists import DroppedEntries
 
+    from .rules.dormant import DormantRule
     from .rules.settings import RuleOrigin, RuleSettings
 
 
@@ -24,9 +26,15 @@ class EffectivePolicy:
     config: Mapping[str, JsonValue]
     rule_sources: Mapping[str, RuleOrigin]
     dropped_entries: tuple[DroppedEntries, ...]
+    extended_lists: tuple[ExtendedList, ...] = ()
+    dormant_rules: tuple[DormantRule, ...] = ()
 
     def to_yaml(self) -> str:
-        parts = [f"# {item.summary()}\n" for item in self.dropped_entries]
+        parts = [
+            *(f"# {item.summary()}\n" for item in self.dropped_entries),
+            *(f"# {item.summary()}\n" for item in self.extended_lists),
+            *(f"# {item.summary()}\n" for item in self.dormant_rules),
+        ]
         for section, value in self.config.items():
             if section == "rules" and isinstance(value, dict) and value:
                 parts.extend(self._rule_lines(value))
@@ -56,7 +64,13 @@ def effective_policy(settings: RuleSettings) -> EffectivePolicy:
     )
     data["rules"], sources = _effective_rules(settings, data.get("rules", {}))
     ordered = {name: data[name] for name in type(config).model_fields if name in data}
-    return EffectivePolicy(ordered, sources, settings.loaded.dropped_entries())
+    return EffectivePolicy(
+        ordered,
+        sources,
+        settings.loaded.dropped_entries(),
+        settings.loaded.extended_lists(),
+        tuple(settings.dormant.values()),
+    )
 
 
 def declared_origins(
@@ -97,7 +111,7 @@ def _effective_rules(
         entry = entries.get(rule.code)
         if origin is not None:
             sources[rule.name] = origin
-        elif entry is None:
+        elif entry is None or rule.code in settings.dormant:
             continue
         severity = settings.global_value(rule) or "off"
         rules[rule.name] = (

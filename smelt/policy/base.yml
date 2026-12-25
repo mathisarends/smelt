@@ -3,6 +3,8 @@
 # packages and error base; its own entries win.
 # Every rule reports an error. Rules that a declared policy enables at error,
 # such as architecture/forbidden-layer-dependency, need no entry here.
+# Rules that read a policy only a project knows, such as its error base, stay
+# dormant until the project declares it.
 
 style:
   # Code explains itself. Only license headers, tool directives and the contracts
@@ -31,8 +33,10 @@ architecture:
 
 rules:
   api/deep-reexport: error
+  api/excess-package-import-paths: error
   api/foreign-reexport: error
   api/misplaced-dunder-all: error
+  api/missing-facade-export: error
   api/prefer-facade-import: error
   api/reexport-convention: error
   api/reexport-only-module: error
@@ -97,6 +101,7 @@ rules:
   modeling/mutually-exclusive-boolean-parameters: error
   modeling/parallel-mapping-fields: error
   modeling/parallel-record-fields: error
+  modeling/prefer-domain-exception: error
   modeling/prefer-error-name: error
   modeling/prefer-str-enum-alias: error
   modeling/prefer-str-enum-discriminator: error

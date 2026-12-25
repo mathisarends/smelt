@@ -85,4 +85,5 @@ def _load_selected(
         member=member,
         rule_sources=tuple(composed.rule_sources),
         dropped=composed.dropped,
+        extended=composed.extended_lists(),
     )

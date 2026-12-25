@@ -107,6 +107,26 @@ def test_editor_schema_accepts_inline_style_reasons() -> None:
         assert reasoned["additionalProperties"] is False
 
 
+def test_editor_schema_offers_extend_beside_the_plain_list() -> None:
+    schema: dict[str, Any] = config_json_schema()
+    definitions = schema["$defs"]
+    style = definitions["StyleConfig"]["properties"]
+
+    names = style["forbidden_names"]
+    assert names["type"] == ["array", "object"]
+    assert names["title"] == "Forbidden Names"
+    assert names["required"] == ["extend"]
+    assert names["properties"].keys() == {"extend"}
+    plain, _, extension = style["forbidden_class_affixes"]["anyOf"]
+    assert plain["title"] == "Forbidden Class Affixes"
+    assert extension["required"] == ["extend"]
+    assert extension["properties"].keys() == {"extend", "reason"}
+    cycles = definitions["ImportsConfig"]["properties"]["cycles"]
+    assert cycles["properties"]["extend"]["items"] == cycles["items"]
+    member = definitions["MemberStyleConfig"]["properties"]["forbidden_class_affixes"]
+    assert len(member["anyOf"]) == 2
+
+
 def test_editor_schema_does_not_advertise_removed_switches() -> None:
     schema: dict[str, Any] = config_json_schema()
 

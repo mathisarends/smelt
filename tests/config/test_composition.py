@@ -147,20 +147,44 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
     assert loaded.origins["rules.tests/unbounded-wait"].endswith("team.yml")
 
 
-def test_smelt_policy_activates_every_rule_it_names(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("project_policy", "dormant"),
+    [
+        pytest.param(
+            "",
+            {
+                "api/excess-package-import-paths",
+                "api/missing-facade-export",
+                "modeling/prefer-domain-exception",
+            },
+            id="no-project-policy",
+        ),
+        pytest.param(
+            "style: {errors: {base: app.AppError}}\n"
+            "architecture: {packages: [{match: app, min_imports_to_bundle: 3, "
+            "min_importers_to_export: 2}]}\n",
+            set(),
+            id="project-policy",
+        ),
+    ],
+)
+def test_smelt_policy_activates_every_rule_with_a_policy(
+    tmp_path: Path, project_policy: str, dormant: set[str]
+) -> None:
     write_project(
         tmp_path,
         {
             "smelt.base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 4\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
-            "app/__init__.py": "",
+            "smelt.yml": "version: 4\nextends: [smelt.base.yml]\n"
+            f"project: {{root_packages: [app]}}\n{project_policy}",
+            "app/__init__.py": "class AppError(Exception): ...\n",
         },
     )
 
     named = set(load_config(tmp_path / "smelt.yml").config.rules)
     outcome = check(tmp_path)
 
-    assert named <= {rule.name for rule, _ in outcome.active}
+    assert named - {rule.name for rule, _ in outcome.active} == dormant
     assert outcome.report.configuration_diagnostics == ()
 
 

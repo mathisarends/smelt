@@ -1,6 +1,6 @@
 import re
 
-from smelt.config.errors import UPGRADE_GUIDE_URL
+from smelt.config.errors import UPGRADE_GUIDE_URL, did_you_mean
 from smelt.diagnostics.legacy_codes import (
     LEGACY_CODES,
     RENAMED_RULES,
@@ -212,6 +212,10 @@ def _retired_selectors() -> set[str]:
 def removal_reason(key: str) -> str | None:
     name = removed_rule(key)
     return _REMOVED_RULES[name] if name else None
+
+
+def selector_hint(selector: str, known: list[str]) -> str:
+    return retired_hint(selector, {}) or did_you_mean(selector, known)
 
 
 def retired_hint(key: str, codes: dict[str, str]) -> str:
