@@ -329,6 +329,44 @@ extends: [team.base.yml]
 
 ### All changes
 
+- **Compatibility:** A rule that a base sets stays
+  [dormant](docs/configuration.md#dormant-rules) until the project declares the
+  policy it checks, instead of making the configuration invalid. It then applies
+  with the severity and options of the base. An entry in the project's own
+  `smelt.yml` without the policy is still an error. `smelt config show` names the
+  dormant rules and their policies, as `dormant_rules` with
+  `--sources --format json`.
+- **Compatibility:** [Smelt Policy](policies/README.md) sets
+  `api/excess-package-import-paths`, `api/missing-facade-export` and
+  `modeling/prefer-domain-exception` as errors. A project that declares their
+  policy without the rule gets new findings. After the upgrade, delete the entries
+  that only repeat the base or turn off a rule whose policy the project replaced:
+
+  ```yaml
+  # before
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  rules:
+    api/excess-package-import-paths: error
+    api/missing-facade-export: error
+    modeling/prefer-domain-exception: error
+    typing/redundant-future-annotations: off
+    idioms/prefer-match-type-dispatch: off
+
+  # after
+  style:
+    errors: {base: app.errors.AppError}
+    future_annotations: forbid
+    type_dispatch: {style: allow}
+  ```
+
+  Delete `modeling/prefer-domain-exception: error` from the `rules` of a package
+  override too. An `off` entry for one of the three rules stays if the project
+  declares the policy and does not want the rule. Keep an entry with its own
+  severity or parameters. The base must be the one from this release: run
+  `uv run smelt policy sync` first.
 - **Breaking:** `layout/missing-interface-docstring` (formerly IDM005) was removed,
   also from Smelt Policy. It required a docstring on every abstract and Protocol
   method without a body, and agents often met it by repeating the signature.

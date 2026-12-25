@@ -4,11 +4,11 @@ from itertools import chain
 from typing import TYPE_CHECKING
 
 from smelt.analysis.errors import InvalidOptionError
-from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
+from smelt.config.errors import ConfigError, ConfigIssue
 from smelt.diagnostics.fixes import FixAvailability
 from smelt.diagnostics.report import RuleActivation, RuleMeta, SkippedRule
 from smelt.diagnostics.violation import Severity, docs_url
-from smelt.rules.renames import retired_hint
+from smelt.rules.renames import selector_hint
 
 from .settings import RuleSettings
 
@@ -110,7 +110,7 @@ def _matching_codes(
         if not matches:
             known = sorted(rule.code for rule in rules.rules)
             msg = (
-                f'unknown rule selector "{selector}" for {option}{retired_hint(selector, {}) or did_you_mean(selector, known)}; '
+                f'unknown rule selector "{selector}" for {option}{selector_hint(selector, known)}; '
                 "`smelt rules --all` lists valid names"
             )
             raise InvalidOptionError(msg, option=option, value=selector)

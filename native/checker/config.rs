@@ -44,6 +44,8 @@ pub struct Request {
     pub rule_layers: Vec<RuleMap>,
     /// The file of each rule layer, parallel to `rule_layers`.
     pub rule_sources: Vec<String>,
+    /// How many rule layers come from bases, before the project's own.
+    pub inherited_layers: usize,
     /// The max of the root `meta/uncovered-package-facade` entry, else 2.
     pub max_uncovered_facade_callers: usize,
     /// The max of the root `docs/excess-instruction-words` entry.
@@ -182,6 +184,7 @@ impl Request {
             plans: loaded.plans.clone(),
             origins: loaded.origins.clone(),
             rule_sources: loaded.rule_sources.clone(),
+            inherited_layers: loaded.inherited_layers(),
             max_uncovered_facade_callers,
             max_instruction_words,
             max_paragraph_words: policy["rules"]["docs/excess-paragraph-words"]["max"].as_u64(),

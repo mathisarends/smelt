@@ -5,7 +5,7 @@ from itertools import chain, product, zip_longest
 from operator import attrgetter
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
-from smelt.config.errors import ConfigError, ConfigIssue, did_you_mean
+from smelt.config import ConfigError, ConfigIssue
 from smelt.config.models import (
     ALL_RULES,
     LIMIT_RULES,
@@ -16,7 +16,9 @@ from smelt.config.models import (
 from smelt.config.patterns import module_matches, module_prefixes
 from smelt.config.workspace import architecture_scopes
 from smelt.diagnostics.violation import Category, Severity
-from smelt.rules.renames import retired_hint
+from smelt.rules.renames import selector_hint
+
+from .dormant import DormantRule, missing_policies
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -174,6 +176,7 @@ class RuleSettings:
         }
         self._project_rules = _project_rule_codes(rules)
         self.selector_rules: dict[str, list[str]] = {}
+        self.dormant: dict[str, DormantRule] = {}
         pending: list[ConfigIssue] = []
         self._layers: list[dict[str, _Setting]] = []
         self._add_root_layers(pending)
@@ -215,6 +218,8 @@ class RuleSettings:
             return RuleStatus("on", value)
         if self.has_package_activation(rule.code):
             return RuleStatus("scoped")
+        if (dormant := self.dormant.get(rule.code)) is not None:
+            return RuleStatus("needs policy", dormant.severity)
         activation = getattr(rule, "activation", None)
         if value is not None or activation is None:
             return RuleStatus("off")
@@ -224,16 +229,12 @@ class RuleSettings:
 
     def status_origin(self, rule: RuleContract) -> str:
         value = rule.default_severity.value if self._default_enabled(rule) else None
-        winner = None
-        for layer in self._layers:
-            if (setting := layer.get(rule.code)) is not None:
-                updated = setting.apply(value)
-                if not setting.broad or setting.value == "off" or updated != value:
-                    winner = setting
-                value = updated
+        winner = self._deciding_setting(rule.code, value)
         display = self.loaded.display_source
         if winner is not None:
             return f"in {display(winner.source)}"
+        if (dormant := self.dormant.get(rule.code)) is not None:
+            return f"in {dormant.file}"
         if rule.code in self._implied:
             return f"by its policy in {display(self._policy_source(rule))}"
         if getattr(rule, "enabled_by_default", False):
@@ -390,7 +391,8 @@ class RuleSettings:
         return {
             rule.code
             for rule in self.rules.rules
-            if rule.code not in named and not self._default_enabled(rule)
+            if rule.code not in named | self.dormant.keys()
+            and not self._default_enabled(rule)
         }
 
     def _add_root_layers(self, pending: list[ConfigIssue]) -> None:
@@ -439,6 +441,7 @@ class RuleSettings:
         pending.extend(self._scoped_root_limit_issues())
         if validate:
             self._validate_root_broad(self.loaded, pending)
+            self._suspend_dormant_rules()
         pending.extend(self._unknown_ignore_issues())
         if pending:
             raise ConfigError(pending, self.source)
@@ -554,10 +557,14 @@ class RuleSettings:
         return RuleOrigin("policy")
 
     def _entry_origin(self, key: str, source: str | None) -> RuleOrigin:
-        project = source is None or source == self.loaded.path.as_posix()
         return RuleOrigin(
-            "project" if project else "base", key, self.loaded.display_source(source)
+            "project" if self._is_own(source) else "base",
+            key,
+            self.loaded.display_source(source),
         )
+
+    def _is_own(self, source: str | None) -> bool:
+        return source is None or source == self.loaded.path.as_posix()
 
     def _policy_key(self, rule: RuleContract) -> str | None:
         activation = getattr(rule, "activation", None)
@@ -675,12 +682,31 @@ class RuleSettings:
             activation.required or option is None
         )
 
+    def _suspend_dormant_rules(self) -> None:
+        own = [
+            layer
+            for layer, (_, source) in zip(
+                self._layers, self._root_entries(), strict=True
+            )
+            if self._is_own(source)
+        ]
+        for rule, policy in missing_policies(self.rules, self._policies):
+            severity = self._apply_layers(rule.code, None)
+            decision = self._deciding_setting(rule.code, None)
+            if decision is None or severity in (None, "off"):
+                continue
+            if any(rule.code in layer and layer[rule.code].enables for layer in own):
+                continue
+            file = self.loaded.display_source(decision.source)
+            self.dormant[rule.code] = DormantRule(rule.name, severity, file, policy)
+        self._layers = [
+            {code: entry for code, entry in layer.items() if code not in self.dormant}
+            for layer in self._layers
+        ]
+
     def _validate_policies(self) -> None:
         issues = []
-        for rule in self.rules.rules:
-            activation = getattr(rule, "activation", None)
-            if activation is None or not activation.required:
-                continue
+        for rule, policy in missing_policies(self.rules, self._policies):
             root_enabled = self._apply_layers(rule.code, None) not in (None, "off")
             root_layers = self._layers if root_enabled else []
             location = next(
@@ -695,15 +721,14 @@ class RuleSettings:
                 ),
                 None,
             )
-            if location is None or any(
-                activation.matches(policy) for policy in self._policies
-            ):
+            if location is None:
                 continue
+            severity = f"{location}.severity"
             issues.append(
                 ConfigIssue(
-                    location,
+                    severity if severity in self.loaded.origins else location,
                     f"{rule.name} is enabled but its policy is missing; it requires that "
-                    f"{activation.description[0].lower()}{activation.description[1:]}",
+                    f"{policy[0].lower()}{policy[1:]}",
                 )
             )
         if issues:
@@ -714,6 +739,16 @@ class RuleSettings:
         if option is not None and getattr(self.config.structure, option) is None:
             return self._apply_layers(rule.code, None)
         return self.global_value(rule)
+
+    def _deciding_setting(self, code: str, value: str | None) -> _Setting | None:
+        winner = None
+        for layer in self._layers:
+            if (setting := layer.get(code)) is not None:
+                updated = setting.apply(value)
+                if not setting.broad or setting.value == "off" or updated != value:
+                    winner = setting
+                value = updated
+        return winner
 
     def _apply_layers(
         self, code: str, value: str | None, *, upto: int | None = None
@@ -1172,7 +1207,7 @@ def _workspace_base(loaded: LoadedConfig) -> LoadedConfig | None:
 
 def _suggestion(key: str, codes: dict[str, str]) -> str:
     families = [category.value for category in Category]
-    return retired_hint(key, codes) or did_you_mean(key, [*codes, *families])
+    return selector_hint(key, [*codes, *families])
 
 
 def _limit_issues(code: str, value: int, location: str) -> list[ConfigIssue]:

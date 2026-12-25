@@ -1,5 +1,5 @@
 //! Rule activation and severity with the precedence of `RuleSettings`.
-use super::activation::{Activation, Named, Scope};
+use super::activation::{Activation, Named, Scope, lacks_policy};
 use super::config::{Request, RuleMap};
 use super::contracts::Contracts;
 use super::patterns::is_within;
@@ -155,7 +155,27 @@ impl<'a> Settings<'a> {
             strict_coverage: request.strict_coverage,
         };
         settings.enable_declared_policies(request);
+        settings.suspend_dormant_rules(request);
         settings
+    }
+
+    /// `_suspend_dormant_rules`: a rule that only bases enable waits for its policy.
+    fn suspend_dormant_rules(&mut self, request: &Request) {
+        let own = self.layers.get(request.inherited_layers..).unwrap_or(&[]);
+        let dormant: Vec<&str> = self
+            .catalog
+            .iter()
+            .filter(|rule| lacks_policy(&rule.code, &request.declared_policies))
+            .filter(|rule| self.global_value(rule).is_some_and(|value| value != "off"))
+            .map(|rule| rule.code.as_str())
+            .filter(|code| {
+                !own.iter()
+                    .any(|layer| layer.get(code).is_some_and(Setting::enables))
+            })
+            .collect();
+        for layer in &mut self.layers {
+            layer.retain(|code, _| !dormant.contains(code));
+        }
     }
 
     /// A declared policy enables its rule wherever no entry decides it.

@@ -1164,6 +1164,74 @@ def test_native_check_lets_a_child_off_cancel_a_base_rule_without_its_policy(
     assert (code, report) == _check(tmp_path, args, native=False)[:2]
 
 
+@pytest.mark.parametrize(
+    ("project", "exit_code", "skipped"),
+    [
+        pytest.param("", 0, "missing_policy", id="dormant"),
+        pytest.param("rules: {modeling: hint}\n", 0, "missing_policy", id="capped"),
+        pytest.param(
+            "rules: {modeling/prefer-domain-exception: off}\n", 0, "disabled", id="off"
+        ),
+        pytest.param("style: {errors: {base: app.E}}\n", 1, None, id="awake"),
+        pytest.param(
+            "overrides: [{match: app, style: {errors: {base: app.E}}}]\n",
+            1,
+            None,
+            id="awake-in-a-package",
+        ),
+    ],
+)
+def test_native_check_treats_dormant_rules_like_python(
+    tmp_path: Path, project: str, exit_code: int, skipped: str | None
+) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    rule = "modeling/prefer-domain-exception"
+    write_project(
+        tmp_path,
+        {
+            "base.yml": f"rules: {{{rule}: error}}\n",
+            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            f"project: {{root_packages: [app]}}\n{project}",
+            "app/__init__.py": "class E(Exception): ...\n"
+            "def f(): raise RuntimeError('x')\n",
+        },
+    )
+    results = {}
+    for args in (("--format", "json"), ("--select", rule, "--format", "json")):
+        code, report, fell_back = _check(tmp_path, args, native=True)
+        assert (code, report) == _check(tmp_path, args, native=False)[:2]
+        assert (code, fell_back) == (exit_code, False)
+        results[args] = json.loads(report)
+
+    full, selected = results.values()
+    assert (rule in full["scope"]["rules"]) == (skipped is None)
+    assert selected["scope"].get("not_evaluated") == (
+        {"rule": rule, "reason": skipped} if skipped else None
+    )
+
+
+def test_native_check_reports_an_own_entry_without_its_policy(tmp_path: Path) -> None:
+    if not NATIVE.is_file():
+        pytest.skip("install the native client")
+    write_project(
+        tmp_path,
+        {
+            "base.yml": "rules: {modeling/prefer-domain-exception: error}\n",
+            "smelt.yml": "version: 4\nextends: [base.yml]\n"
+            "project: {root_packages: [app]}\n"
+            "rules: {modeling/prefer-domain-exception: error}\n",
+            "app/__init__.py": "",
+        },
+    )
+    args = ("--format", "json")
+
+    code, report, fell_back = _check(tmp_path, args, native=True)
+
+    assert (code, fell_back) == (2, True)
+    assert (code, report) == _check(tmp_path, args, native=False)[:2]
+
+
 def test_inline_dict_lookup_has_native_parity(tmp_path: Path) -> None:
     if not NATIVE.is_file():
         pytest.skip("install the native client")

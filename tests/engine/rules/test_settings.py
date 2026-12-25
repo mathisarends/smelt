@@ -740,7 +740,7 @@ def test_a_child_off_cancels_a_base_rule_without_its_policy(
     assert "typing/redundant-future-annotations" not in _severities(root)
 
 
-def test_a_child_cap_keeps_a_base_rule_without_its_policy_invalid(
+def test_a_child_cap_leaves_a_base_rule_without_its_policy_dormant(
     tmp_path: Path,
 ) -> None:
     root = _visibility_project(tmp_path, "")
@@ -753,8 +753,7 @@ def test_a_child_cap_keeps_a_base_rule_without_its_policy_invalid(
         },
     )
 
-    with pytest.raises(ConfigError, match="policy is missing"):
-        check(root)
+    assert "typing/redundant-future-annotations" not in _severities(root)
 
 
 def test_broad_selection_leaves_strict_coverage_an_error(tmp_path: Path) -> None:

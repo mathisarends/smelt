@@ -451,8 +451,8 @@ fn run(args: &Args) -> Result<(String, i32), &'static str> {
     if args.strict_coverage && !configured_strict {
         layers.push(json!({"architecture/uncovered-source": "error"}));
     }
-    let policy =
-        Policy::new(&catalog, &loaded.config, &layers).map_err(|()| "invalid rule settings")?;
+    let policy = Policy::new(&catalog, &loaded.config, &layers, loaded.inherited_layers())
+        .map_err(|()| "invalid rule settings")?;
     let select = policy
         .selected_codes(&selectors(&args.select))
         .map_err(|()| "an unknown --select prefix")?;

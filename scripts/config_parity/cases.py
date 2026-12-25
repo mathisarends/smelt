@@ -260,6 +260,30 @@ SINGLE: JsonObject = {
     ],
     "debt": ".smelt/debt.json",
 }
+DORMANT_BASE: JsonObject = {
+    "rules": {
+        "api/missing-facade-export": "error",
+        "modeling/prefer-domain-exception": {"severity": "error", "reason": "shared"},
+        "typing/redundant-future-annotations": "error",
+    }
+}
+_DORMANT_PROJECTS: dict[str, JsonObject] = {
+    "without a policy": {},
+    "with a style policy": {"style": {"errors": {"base": "app.E"}}},
+    "with a policy in one package": {
+        "overrides": {"app": {"style": {"errors": {"base": "app.E"}}}}
+    },
+    "with an own entry": {"rules": {"modeling/prefer-domain-exception": "error"}},
+    "with an own parameter": {
+        "rules": {"modeling/prefer-domain-exception": {"severity": "hint"}}
+    },
+    "turned off": {"rules": {"modeling/prefer-domain-exception": "off"}},
+    "with a capped family": {"rules": {"modeling": "hint", "typing": "off"}},
+    "with an opposing policy": {"style": {"future_annotations": "forbid"}},
+    "with an entry in one package": {
+        "overrides": {"app": {"rules": {"modeling/prefer-domain-exception": "error"}}}
+    },
+}
 WORKSPACE_ROOT: JsonObject = {
     "version": 3,
     "project": {"workspace": "uv"},
@@ -420,6 +444,14 @@ def composed_cases(generator: random.Random, limit: int) -> Iterator[Case]:
             "smelt.yml",
             dump({**child, "extends": parent}),
         )
+    for label, document in _DORMANT_PROJECTS.items():
+        for bases in (["dormant.yml"], ["base.yml", "dormant.yml"]):
+            project = {"version": 4, "project": {"root_packages": ["app"]}}
+            yield Case(
+                f"dormant rule {label} extends {bases}",
+                "smelt.yml",
+                dump({**project, "extends": bases, **document}),
+            )
     yield from _sampled(
         (
             Case(f"child {label}", "smelt.yml", dump(document))

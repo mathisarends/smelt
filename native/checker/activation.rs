@@ -93,6 +93,12 @@ impl Declared {
     }
 }
 
+/// Whether a rule needs a policy that nothing in the configuration declares.
+pub fn lacks_policy(code: &str, declared: &[Declared]) -> bool {
+    Activation::of(code).is_some_and(|activation| activation.required)
+        && !declared.iter().any(|policy| policy.code == code)
+}
+
 /// `RuleSettings._declared_enablements` before the rules entries: each policy the
 /// root or a member architecture declares.
 ///
