@@ -223,8 +223,10 @@ def expand_workspace(
     expanded = expanded.with_workspace_packages(
         {"": packages.get("", []), **{path: packages.get(path, []) for path in members}}
     )
-    base = expanded.model_copy(update={"members": {}, "project": project})
-    return compile_members(expanded, packages).with_workspace_base(base)
+    base = expanded.model_copy(update={"members": {}})
+    return compile_members(expanded, packages).with_workspace_base(
+        base, declared_project=project
+    )
 
 
 def member_directories(

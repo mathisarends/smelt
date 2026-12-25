@@ -1136,6 +1136,7 @@ class SmeltConfig(FrozenInputModel):
 
     _rule_layers: tuple[dict[str, RuleSetting], ...] = PrivateAttr(default=())
     _workspace_base: Self | None = PrivateAttr(default=None)
+    _declared_project: ProjectConfig | None = PrivateAttr(default=None)
     _workspace_packages: dict[str, tuple[str, ...]] = PrivateAttr(default_factory=dict)
 
     @property
@@ -1153,16 +1154,22 @@ class SmeltConfig(FrozenInputModel):
     def workspace_base(self) -> Self | None:
         if self._workspace_base is None:
             return None
-        base = self._workspace_base.model_copy(update={"project": self.project})
-        return base.with_rule_layers(self.rule_layers)
+        return self._workspace_base.with_rule_layers(self.rule_layers)
 
     @property
     def declared_workspace_base(self) -> Self | None:
-        return self._workspace_base
+        if self._workspace_base is None:
+            return None
+        return self._workspace_base.model_copy(
+            update={"project": self._declared_project}
+        )
 
-    def with_workspace_base(self, base: Self) -> Self:
+    def with_workspace_base(
+        self, base: Self, *, declared_project: ProjectConfig
+    ) -> Self:
         scoped = self.model_copy()
         scoped._workspace_base = base
+        scoped._declared_project = declared_project
         return scoped
 
     @property

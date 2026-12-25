@@ -59,6 +59,7 @@ def test_workspace_export_preserves_member_relative_roots(
             "smelt.yml": f"version: 5\nproject: {{{project}}}\n",
             "pyproject.toml": '[tool.uv.workspace]\nmembers = ["libs/*"]\n',
             "libs/core/pyproject.toml": '[project]\nname = "core"\n',
+            "libs/core/smelt.yml": "project: {exclude: [generated]}\n",
             "libs/core/spec/test_core.py": "",
             source: "",
         },
@@ -68,7 +69,9 @@ def test_workspace_export_preserves_member_relative_roots(
 
     base = settings.config.workspace_base
     assert base is not None
-    assert base.project == settings.config.project
+    assert base.project.source_roots == settings.config.project.source_roots
+    assert base.project.exclude == ()
+    assert settings.config.project.exclude == ("libs/core/generated",)
     assert policy.config["project"] == yaml.safe_load("{" + project + "}")
     (root / "smelt.yml").write_text(policy.to_yaml(), encoding="utf-8")
     assert _settings(root).config.project == settings.config.project
