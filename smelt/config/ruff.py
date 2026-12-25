@@ -10,7 +10,7 @@ def render_ruff(settings: Mapping[str, RuffOption]) -> str:
     return tomli_w.dumps(settings)
 
 
-def validate_ruff(settings: object) -> object:
+def validate_ruff(settings: object) -> Mapping[str, RuffOption]:
     if not isinstance(settings, dict):
         raise ValueError("expected a mapping of Ruff settings")
     if not _supported(settings):

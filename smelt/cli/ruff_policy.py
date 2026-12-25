@@ -61,6 +61,13 @@ class _Override:
         )
 
 
+def declares_ruff(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    tool = _read_toml(path).get("tool")
+    return isinstance(tool, dict) and "ruff" in tool
+
+
 def _overrides(
     root: Path, tables: Mapping[Path, TomlTable]
 ) -> tuple[tuple[Violation, ...], str | None]:
@@ -154,14 +161,19 @@ def _covered(code: str, selectors: list[str]) -> bool:
 
 
 def _ruff_table(path: Path) -> TomlTable:
-    try:
-        data: TomlTable = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as exc:
-        raise CliError(f"cannot read {path.name}: {exc}") from exc
+    data = _read_toml(path)
     if path.name == "pyproject.toml":
         tool = data.get("tool")
         ruff = tool.get("ruff", {}) if isinstance(tool, dict) else {}
         if not isinstance(ruff, dict):
             raise CliError(f"expected a [tool.ruff] table in {path.name}")
         return ruff
+    return data
+
+
+def _read_toml(path: Path) -> TomlTable:
+    try:
+        data: TomlTable = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise CliError(f"cannot read {path.name}: {exc}") from exc
     return data

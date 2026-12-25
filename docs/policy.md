@@ -291,6 +291,23 @@ to the project root. Ruff resolves any native `extend` in the TOML and
 validates its own option names and rule selectors. `smelt check` stays
 independent of Ruff.
 
+### Synchronizing the editor
+
+With the YAML example above, run `smelt policy sync` beside `pyproject.toml`.
+Commit the generated `ruff.toml` at the project root. Editors, native Ruff
+commands and `smelt verify` discover the same file. A project with its own
+team base needs no bundled copies. A workspace synchronizes at its root.
+Nested Ruff configuration files still follow Ruff's normal discovery rules.
+
+After changing the YAML, run `smelt policy sync` again. Both `smelt policy check`
+and `smelt verify` report a missing or stale file without writing it.
+Run `smelt verify` to validate option names and selectors with the installed Ruff.
+
+If you already maintain `.ruff.toml`, `ruff.toml` or `[tool.ruff]`, keep using
+those settings or move them to YAML before synchronizing. Even `--force`
+cannot replace or hide your own native settings. When removing the last
+`ruff` section, remove the generated file as well.
+
 ### Shared defaults
 
 [ruff.toml](../smelt/policy/ruff.toml) requires Ruff 0.16.0 or newer. Earlier

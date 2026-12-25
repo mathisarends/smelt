@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- `smelt policy sync` writes [editor settings](docs/policy.md#synchronizing-the-editor)
+  for projects that declare Ruff in YAML. `smelt verify` checks the generated
+  file and runs the project's Ruff without applying fixes.
 - Declare Ruff settings in `smelt.yml` or a shared base and preview the
   [merged TOML](docs/policy.md#declaring-ruff-options-in-yaml) with
   `smelt config show --format ruff`.

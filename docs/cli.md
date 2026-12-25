@@ -126,6 +126,8 @@ release. `smelt policy show` lists the sources and settings declared by the proj
 and marks [redundant ones](policy.md#redundant-settings), which repeat
 a base or a default.
 `smelt config show --sources` explains the resolved Smelt configuration.
+For a [Ruff section in YAML](policy.md#synchronizing-the-editor), `sync` also
+generates the project's `ruff.toml` and both `check` and `verify` detect drift.
 
 ## Adopting one rule
 

@@ -23,6 +23,7 @@ from smelt.cli.support import (
     Console,
     load_project_config,
 )
+from smelt.cli.synchronization import policy_files
 from smelt.config.errors import ConfigError
 from smelt.diagnostics.render.machine import render_github
 from smelt.diagnostics.render.text import render_concise
@@ -78,15 +79,17 @@ def _missing_base(issue: str) -> bool:
 def _policy(
     config: Path, inputs: tuple[Path, ...], console: Console, *, github: bool
 ) -> int:
-    copies = policy_copies(config.parent)
-    if not any(copy.managed for copy in copies):
+    plan = policy_files(config)
+    if not plan.managed:
         console.print("  - Policy       no managed copies")
         return EXIT_OK
-    if drift := policy_drift(config, copies):
+    if drift := policy_drift(config, plan.files):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="out of date")
         return report_drift(drift, console)
     ruff = ruff_settings(config.parent)
-    if issues := detached_copies(config, inputs, ruff, copies=copies):
+    if plan.bases and (
+        issues := detached_copies(config, inputs, ruff, copies=plan.bases)
+    ):
         _result(console, "Policy", EXIT_VIOLATIONS, detail="inactive copies")
         for issue in issues:
             console.print(f"    {issue}")
