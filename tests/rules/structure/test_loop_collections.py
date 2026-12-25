@@ -86,6 +86,40 @@ def test_groups_equivalent_projections_with_renamed_generator_variables(
     assert len(finding.expected["lookup_edges"]) == 1
 
 
+def test_frozen_pydantic_snapshot_with_constrained_positions(tmp_path: Path) -> None:
+    source = SNAPSHOT.replace(
+        "from dataclasses import dataclass",
+        "from typing import Annotated as Checked\n"
+        "from pydantic import ConfigDict, Field as Bound\n"
+        "from pydantic.dataclasses import dataclass\n"
+        "CONFIG = ConfigDict(strict=True)",
+    ).replace("frozen=True", "frozen=True, config=CONFIG")
+    source = source.replace("start: int", "start: Checked[int, Bound(ge=0)]")
+    source = source.replace("boundary: int", "boundary: Checked[int, Bound(ge=1)]")
+
+    (finding,) = violations(_project(tmp_path, source), SELECT)
+
+    assert finding.expected is not None
+    assert finding.expected["expression"] == "{turn.id for turn in self.turns}"
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        "Field(default_factory=read)",
+        "Field(**options)",
+        "Field(ge=0), Validator",
+        "Other(ge=1)",
+    ],
+)
+def test_unknown_field_metadata_is_not_stability_evidence(
+    tmp_path: Path, metadata: str
+) -> None:
+    source = "from typing import Annotated\nfrom pydantic import Field\n" + SNAPSHOT
+    source = source.replace("start: int", f"start: Annotated[int, {metadata}]")
+    assert violations(_project(tmp_path, source), SELECT) == []
+
+
 def test_accepts_literal_tuple_evidence_and_pure_index_projection(
     tmp_path: Path,
 ) -> None:
@@ -115,8 +149,9 @@ def test_accepts_literal_tuple_evidence_and_pure_index_projection(
         ("class Turn:", "class Turn(External):"),
         (
             "from dataclasses import dataclass",
-            "from pydantic.dataclasses import dataclass",
+            "from custom.dataclasses import dataclass",
         ),
+        ("@dataclass(frozen=True)", "@dataclass(frozen=False)"),
         ("id: str", "id: Annotated[str, Validator]"),
         ("{turn.id for turn in self.turns}", "{callback(turn) for turn in self.turns}"),
         ("{turn.id for turn in self.turns}", "{turn.id for turn in step.turns}"),

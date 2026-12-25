@@ -13,10 +13,11 @@ class LoopInvariantCollection(Rule):
         summary="A membership lookup set is rebuilt in a loop from stable immutable inputs.",
         rationale=(
             "Repeated lookup-set construction can turn one validation pass into "
-            "quadratic work and obscure a shared domain set. This opt-in review "
-            "requires positive, file-local evidence: homogeneous immutable tuple "
-            "literals, tuple[T, ...] annotations, or tuple fields of standard-library "
-            "frozen dataclasses declared in the same module. Scalar projections "
+            "quadratic work and obscure a shared domain set. Smelt checks "
+            "homogeneous immutable tuple "
+            "literals, tuple[T, ...] annotations, or tuple fields of frozen "
+            "standard-library or Pydantic dataclasses in the same module. "
+            "Use frozen=True on the decorator. Scalar projections "
             "may read directly declared fields of those frozen records. Annotations "
             "are assumed to describe standard builtin values and these concrete "
             "record types; runtime subclass overrides or frozen-state bypasses "
@@ -25,9 +26,9 @@ class LoopInvariantCollection(Rule):
             "excluded, as are descriptors, unknown fields and imported record types. "
             "Minimum snapshot evidence is a local @dataclass(frozen=True) record "
             "with a plain id: str field and a tuple[Record, ...] input; the outer "
-            "iteration must also be a known tuple. The original Harnessed example "
-            "uses Pydantic dataclasses and Annotated fields, which this initial "
-            "implementation deliberately does not infer. "
+            "iteration must also be a known tuple. For scalar fields, "
+            "Annotated[int, Field(ge=0)] and other literal Pydantic bounds "
+            "(ge, gt, le, lt) preserve the field type. Other metadata is skipped. "
             "Only direct for loops with a simple name target in functions or "
             "ordinary methods are reviewed; while and async loops are not inferred. "
             "The body must consist of passive scalar/tuple expressions, simple "
@@ -54,12 +55,11 @@ class LoopInvariantCollection(Rule):
             '            raise ValueError("Unknown name")'
         ),
         fix=(
-            "Review computing the lookup set once and reusing it. Preserve the "
-            "empty-loop case, guards, exception timing and evaluation order: "
-            "moving construction before a loop or guard can evaluate code that "
+            "Build the lookup set once and reuse it. Preserve the "
+            "empty-loop case, guards, exception timing and evaluation order. "
+            "Moving construction before a loop or guard can evaluate code that "
             "previously never ran. Keep lazy initialization at the first required "
-            "check when necessary. No automatic hoisting is provided. Enable "
-            "rules: {idioms/loop-invariant-collection: hint}, or select idioms/loop-invariant-collection."
+            "check when necessary."
         ),
         canonical="Build a lookup set from stable inputs once, outside the loop",
         config=("rules", "overrides"),

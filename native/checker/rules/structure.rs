@@ -4,6 +4,7 @@ mod class_names;
 mod coverage;
 mod declared_public;
 mod deep_reexports;
+mod delegates;
 mod discriminator_names;
 mod discriminator_positions;
 mod docstrings;
@@ -70,7 +71,8 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::sync::OnceLock;
 
-pub const STRUCTURE_RULES: [&str; 51] = [
+pub const STRUCTURE_RULES: [&str; 52] = [
+    "visibility/redundant-private-delegate",
     "docs/excess-document-words",
     "docs/excess-instruction-words",
     "docs/excess-paragraph-words",
@@ -193,7 +195,8 @@ const MEMBER_USAGE_RULES: [&str; 3] = [
     "visibility/prefer-private-symbol",
 ];
 const TEST_MODULE_RULES: [&str; 1] = ["visibility/prefer-private-symbol"];
-const DEFINITION_RULES: [&str; 11] = [
+const DEFINITION_RULES: [&str; 12] = [
+    "visibility/redundant-private-delegate",
     "modeling/discriminator-name-convention",
     "modeling/misplaced-discriminator",
     "modeling/duplicate-str-enum",
@@ -319,6 +322,7 @@ fn rule_findings<'r>(
     let mut found = Vec::new();
     {
         let raised = match rule.code.as_str() {
+            "visibility/redundant-private-delegate" => delegates::check(context),
             "architecture/unknown-layer" => layout::check_unknown_layers(context),
             "architecture/unclassified-module" => layout::check_unclassified(context),
             "architecture/uncovered-source" => coverage::check(context)?,

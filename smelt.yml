@@ -111,9 +111,8 @@ tests:
 
 rules:
   # Checks that only this project configures.
-  docs/excess-paragraph-words: {severity: hint, max: 75}
+  docs/excess-paragraph-words: {max: 75}
   docs/missing-document-budget: error
-  modeling/prefer-project-base-class: error
 
 ignore:
   - rule: meta/uncovered-package-facade

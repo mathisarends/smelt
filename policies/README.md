@@ -139,7 +139,9 @@ wait for:
 | --- | --- |
 | `api/excess-package-import-paths` | `min_imports_to_bundle` in a package API |
 | `api/missing-facade-export` | `min_importers_to_export` in a package API |
+| `docs/excess-paragraph-words` | A paragraph limit, for example `rules: {docs/excess-paragraph-words: {max: 75}}` |
 | `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |
+| `modeling/prefer-project-base-class` | `style.bases`, or `bases` in a package override |
 
 Project settings take precedence over the base. Mappings such as
 `style.imports` merge key by key. A plain list replaces the inherited list;

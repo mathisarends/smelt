@@ -107,12 +107,30 @@ impl<'a> Facts<'a> {
             return None;
         };
         let outer = qualified_name(&subscript.value, &self.bindings)?;
-        if outer != "builtins.tuple" && outer != "typing.Tuple" {
-            return None;
-        }
         let Expr::Tuple(parts) = subscript.slice.as_ref() else {
             return None;
         };
+        if matches!(
+            outer.as_str(),
+            "typing.Annotated" | "typing_extensions.Annotated"
+        ) {
+            let [item, Expr::Call(field)] = parts.elts.as_slice() else {
+                return None;
+            };
+            if qualified_name(&field.func, &self.bindings).as_deref() != Some("pydantic.Field")
+                || !field.arguments.args.is_empty()
+                || !field.arguments.keywords.iter().all(|keyword| {
+                    matches!(keyword.arg.as_deref(), Some("ge" | "gt" | "le" | "lt"))
+                        && is_constant(&keyword.value)
+                })
+            {
+                return None;
+            }
+            return self.annotation(item).filter(Shape::is_scalar);
+        }
+        if outer != "builtins.tuple" && outer != "typing.Tuple" {
+            return None;
+        }
         let [item, Expr::EllipsisLiteral(_)] = parts.elts.as_slice() else {
             return None;
         };
@@ -573,8 +591,10 @@ fn is_frozen_dataclass(decorator: &Expr, bindings: &Bindings) -> bool {
         return false;
     };
     let keywords = &call.arguments.keywords;
-    qualified_name(&call.func, bindings).as_deref() == Some("dataclasses.dataclass")
-        && keywords.iter().all(|keyword| keyword.arg.is_some())
+    matches!(
+        qualified_name(&call.func, bindings).as_deref(),
+        Some("dataclasses.dataclass" | "pydantic.dataclasses.dataclass")
+    ) && keywords.iter().all(|keyword| keyword.arg.is_some())
         && keywords.iter().any(|keyword| {
             keyword.arg.as_ref().is_some_and(|arg| arg == "frozen")
                 && matches!(&keyword.value, Expr::BooleanLiteral(value) if value.value)

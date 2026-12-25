@@ -1,8 +1,11 @@
 //! visibility/redundant-private-delegate: `visibility/redundant-private-delegate`.
-use super::{Finding, RuleInput};
+use super::{StructureContext, StructureFinding};
+use crate::checker::analysis::definitions::{Definition, Definitions};
 use crate::checker::analysis::dump::joined_constants;
-use crate::checker::analysis::nodes::walk_statements;
-use crate::checker::violation::Violation;
+use crate::checker::analysis::nodes::all_classes;
+use crate::checker::files::SourceFile;
+use crate::checker::source::ParsedSource;
+use rayon::prelude::*;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, ExprCall, Stmt, StmtClassDef, StmtFunctionDef};
 use serde_json::json;
@@ -10,31 +13,38 @@ use std::collections::{HashMap, HashSet};
 
 const NEUTRAL_BASES: [&str; 4] = ["object", "ABC", "Protocol", "Generic"];
 
-pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
-    let module = input.parsed.module();
-    let classes: Vec<&StmtClassDef> = walk_statements(module)
-        .into_iter()
-        .filter_map(|statement| match statement {
-            Stmt::ClassDef(node) => Some(node),
-            _ => None,
-        })
-        .collect();
-    // Like the Python dict, the last class of a name in walk order wins.
+pub(super) fn check(context: &StructureContext<'_>) -> Vec<StructureFinding> {
+    let definitions = context.definitions();
+    context
+        .sources
+        .par_iter()
+        .enumerate()
+        .flat_map_iter(|(module, (file, parsed))| in_module(definitions, module, file, parsed))
+        .collect()
+}
+
+fn in_module(
+    definitions: &Definitions<'_>,
+    module: usize,
+    file: &SourceFile,
+    parsed: &ParsedSource,
+) -> Vec<StructureFinding> {
+    let classes = all_classes(parsed.module());
+    if classes.is_empty() {
+        return Vec::new();
+    }
     let local: HashMap<&str, &StmtClassDef> = classes
         .iter()
         .map(|class| (class.name.as_str(), *class))
         .collect();
     let mut names = Names {
-        source: input.parsed.text.text.as_str(),
+        source: parsed.text.text.as_str(),
         definitions: HashMap::new(),
         references: HashMap::new(),
     };
-    names.visit_body(&module.body);
+    names.visit_body(&parsed.module().body);
     let mut found = Vec::new();
     for owner in classes {
-        if !is_isolated(owner, &local, &mut HashSet::new()) {
-            continue;
-        }
         let methods: HashMap<&str, &StmtFunctionDef> = owner
             .body
             .iter()
@@ -53,17 +63,28 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                 || names.definitions.get(name) != Some(&1)
                 || names.references.get(name) != Some(&1)
                 || !same_parameters(caller, callee)
+                || !is_isolated(
+                    owner,
+                    &local,
+                    &mut HashSet::new(),
+                    definitions,
+                    module,
+                    name,
+                )
             {
                 continue;
             }
-            let (line, column) = input.place(input.parsed.function_start(caller));
-            let (delegate_line, _) = input.place(input.parsed.function_start(callee));
-            found.push(input.violation(Finding {
+            let (line, column) = parsed
+                .text
+                .position(usize::from(parsed.function_start(caller)));
+            let (delegate_line, _) = parsed
+                .text
+                .position(usize::from(parsed.function_start(callee)));
+            found.push(StructureFinding {
                 message: format!("{} only forwards to {name}", caller.name),
-                line,
-                column,
-                end_line: None,
-                end_column: None,
+                path: file.path.clone(),
+                source_module: Some(file.module.clone()),
+                position: Some((line, column + 1)),
                 expected: json!({
                     "class": owner.name.as_str(),
                     "method": caller.name.as_str(),
@@ -75,8 +96,8 @@ pub fn check(input: &RuleInput<'_>) -> Vec<Violation> {
                     "Move the body of {name} into {} and delete {name}.",
                     caller.name
                 ),
-                fix: None,
-            }));
+                ..StructureFinding::default()
+            });
         }
     }
     found
@@ -126,6 +147,9 @@ fn is_isolated<'a>(
     owner: &'a StmtClassDef,
     local: &HashMap<&str, &'a StmtClassDef>,
     visiting: &mut HashSet<*const StmtClassDef>,
+    definitions: &Definitions<'_>,
+    module: usize,
+    delegate: &str,
 ) -> bool {
     if !visiting.insert(std::ptr::from_ref(owner)) {
         return false;
@@ -141,13 +165,52 @@ fn is_isolated<'a>(
             Expr::Attribute(node) => (node.attr.as_str(), None),
             _ => return false,
         };
-        NEUTRAL_BASES.contains(&name)
-            || parent.is_some_and(|parent| {
-                !std::ptr::eq(parent, owner) && is_isolated(parent, local, visiting)
-            })
+        if let Some(parent) = parent {
+            return is_isolated(parent, local, visiting, definitions, module, delegate);
+        }
+        NEUTRAL_BASES.contains(&name) || abstract_interface(definitions, module, base, delegate)
     });
     visiting.remove(&std::ptr::from_ref(owner));
     isolated
+}
+
+/// A project ABC with only abstract signatures cannot call a private hook.
+fn abstract_interface(
+    definitions: &Definitions<'_>,
+    module: usize,
+    base: &Expr,
+    delegate: &str,
+) -> bool {
+    let Some(name) = definitions.attribute_path(module, base) else {
+        return false;
+    };
+    let Some(located) = definitions.get(&name) else {
+        return false;
+    };
+    let Definition::Class(class) = located.definition else {
+        return false;
+    };
+    let [parent] = class.bases() else {
+        return false;
+    };
+    class.decorator_list.is_empty()
+        && class.arguments.as_ref().is_some_and(|args| args.keywords.is_empty())
+        && definitions.qualified(located.module, parent).as_deref() == Some("abc.ABC")
+        && class.body.iter().all(|statement| match statement {
+            Stmt::FunctionDef(method) => {
+                let [decorator] = method.decorator_list.as_slice() else {
+                    return false;
+                };
+                method.name.as_str() != delegate
+                    && definitions.attribute_path(located.module, &decorator.expression).as_deref()
+                        == Some("abc.abstractmethod")
+                    && method.body.iter().all(|line| {
+                        is_docstring(line) || matches!(line, Stmt::Pass(_))
+                            || matches!(line, Stmt::Expr(expr) if expr.value.is_ellipsis_literal_expr())
+                    })
+            }
+            other => is_docstring(other),
+        })
 }
 
 fn is_dunder(name: &str) -> bool {

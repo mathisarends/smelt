@@ -215,6 +215,67 @@ def test_accepts_external_base_that_may_call_the_hook(tmp_path: Path) -> None:
     assert violations(_project(tmp_path, source), SELECT) == []
 
 
+def test_reports_forwarding_behind_a_reexported_abstract_interface(
+    tmp_path: Path,
+) -> None:
+    source = ISSUE_EXAMPLE.replace(
+        "class Frames:", "from app import Observer as Port\n\nclass Frames(Port):"
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "from .port import Observer\n",
+            "app/port.py": (
+                "from abc import ABC, abstractmethod\n"
+                "class Observer(ABC):\n"
+                "    @abstractmethod\n"
+                "    def events(self, *, user_id, run_id):\n"
+                '        """Observe the run."""\n'
+            ),
+            "app/frames.py": source,
+        },
+    )
+
+    (finding,) = violations(root, SELECT)
+
+    assert finding.message == "events only forwards to _events"
+
+
+@pytest.mark.parametrize(
+    "hook",
+    [
+        pytest.param("def open(self): return self._events(1)", id="concrete"),
+        pytest.param("@abstractmethod\n    def _events(self, run_id): ...", id="hook"),
+        pytest.param(
+            "@abstractmethod\n    def open(self): return self._events(1)",
+            id="abstract-body",
+        ),
+    ],
+)
+def test_preserves_private_hooks_of_project_bases(tmp_path: Path, hook: str) -> None:
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": CONFIG,
+            "app/__init__.py": "",
+            "app/port.py": (
+                "from abc import ABC, abstractmethod\n"
+                "class Observer(ABC):\n"
+                "    @abstractmethod\n"
+                "    def events(self, run_id): ...\n"
+                f"    {hook}\n"
+            ),
+            "app/frames.py": _class(
+                FORWARD,
+                TARGET,
+                header="from app.port import Observer\nclass Frames(Observer):",
+            ),
+        },
+    )
+    assert violations(root, SELECT) == []
+
+
 def test_accepts_classes_with_cyclic_local_bases(tmp_path: Path) -> None:
     source = (
         _class(FORWARD, TARGET, header="class Frames(Cycle):")
