@@ -1,8 +1,8 @@
 # Contributing
 
 [VISION.md](VISION.md) says what Smelt does and does not implement. The code
-conventions are in `smelt.yml`; `uv run smelt context <path> --guide` prints the
-ones that apply to a file.
+conventions are in `smelt.yml`; `uv run smelt check --changed` reports where your
+change breaks one.
 
 ## Setup
 

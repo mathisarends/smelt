@@ -329,6 +329,12 @@ extends: [team.base.yml]
 
 ### All changes
 
+- The documentation, the agent skill and `smelt --help` no longer tell agents to
+  run `smelt context` before an edit. The recommended loop is: write code in the
+  style of its neighbors, run `smelt check --changed` and fix the findings. The
+  command itself is unchanged and shows which policy applies to a path. To follow,
+  remove the `smelt context` line from your `AGENTS.md` or `CLAUDE.md` and run
+  `smelt skill install --force`.
 - **Breaking:** `layout/missing-interface-docstring` (formerly IDM005) was removed,
   also from Smelt Policy. It required a docstring on every abstract and Protocol
   method without a body, and agents often met it by repeating the signature.

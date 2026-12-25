@@ -82,7 +82,7 @@ architecture:
 Layers apply inside every feature. A forbidden feature import names the
 `allow` entry that would permit it, so the decision is explicit.
 
-## Ask before writing
+## See what applies to a file
 
 ```bash
 smelt context src/shop/application/refunds.py --guide

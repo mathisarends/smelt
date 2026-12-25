@@ -4,7 +4,7 @@ Check every proposal against the vision:
 
 @VISION.md
 
-- Before creating or moving code, run `uv run smelt context <module-or-path> --guide`.
+- Match neighboring code, then fix what `uv run smelt check --changed` reports.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change a rule, push or
   release.
 - Edit original guides and rule metadata, then run

@@ -9,7 +9,7 @@ it by hand. Coding agents skim it, so reviewers write the same comment again and
 again.
 
 Smelt turns that guide into checks. Each convention is one line in `smelt.yml`,
-and Smelt enforces it before an edit, after it, at commit time and in CI, with
+and Smelt enforces it after an edit, at commit time and in CI, with
 a finding that says what broke and how to fix it.
 
 **The style guide in prose:**
@@ -46,8 +46,8 @@ src/shop/application/checkout.py:2:42  architecture/forbidden-layer-dependency  
   list of your conventions.
 - **Architecture, tests and code style.** Layers, features, package APIs,
   mirrored tests, test quality, typing, visibility and modeling conventions.
-- **Built for agents.** `smelt context` tells an agent the rules for a file
-  before it writes it; `--changed` and `--staged` report only what it introduced.
+- **Built for agents.** `--changed` and `--staged` report only what an edit
+  introduced, and every finding says how to repair it.
 - **Adoptable.** A debt baseline lets an existing codebase fail only on new
   violations.
 
@@ -74,7 +74,7 @@ For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
 | Check the copies or inspect local settings | `smelt policy check` or `smelt policy show` |
 | Check only your changes | `smelt check --changed` |
 | Check the commit | `smelt check --staged --fail-on warning` |
-| Plan an edit | `smelt context src/shop/application/refunds.py` |
+| See which policy applies to a file | `smelt context src/shop/application/refunds.py` |
 | Check a Markdown word budget | `smelt context README.md` |
 | Browse rule families | `smelt rules` |
 | Browse library rules | `smelt rules --integrations` |
@@ -111,7 +111,7 @@ Run `smelt check --fail-on warning` in CI. See [integrations](https://github.com
 | 1 | [First check](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/01-first-check.md) | Write the first rules, read and act on findings |
 | 2 | [Architecture boundaries](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/02-architecture-boundaries.md) | Layers, features, composition root, third-party imports |
 | 3 | [Tests that mirror the source](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/03-test-layout.md) | Test layout and test quality rules |
-| 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/04-agent-loop.md) | `context`, changed and staged checks, hooks, CI |
+| 4 | [The agent loop](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/04-agent-loop.md) | Changed and staged checks, hooks, CI |
 | 5 | [Existing codebases](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/05-existing-codebases.md) | Debt baselines and strict policy coverage |
 | 6 | [Scaling the policy](https://github.com/mathisarends/smelt/blob/v0.34.0/docs/06-scaling-the-policy.md) | Package APIs, shared configs, uv workspaces |
 

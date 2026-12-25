@@ -5,7 +5,6 @@ a check at each step:
 
 | When | Command |
 | --- | --- |
-| Before writing files | `smelt context PATH [PATH ...]` |
 | After an edit | `smelt check --changed` |
 | When stuck | `smelt explain <rule>` |
 | At commit | the staged prek hook |
@@ -23,32 +22,24 @@ To refresh an existing installation, run `smelt skill install --force`.
 ## 2. Add to `AGENTS.md` or `CLAUDE.md`
 
 ```md
-Before editing, run `smelt context PATH [PATH ...]` for shared conventions
-and local differences. Add `--guide` for all rules or `--verbose` for architecture.
-After editing, run `smelt check --changed` and address new findings.
+Write code in the style of its neighbors. Then run `smelt check --changed`
+and address new findings.
 Use `smelt explain <rule>` for the rule's intent and repair advice.
 Run focused tests, stage your changes, then run `prek run --all-files`.
 Inspect and stage any hook fixes, and rerun until the checks pass.
 Do not disable rules or record debt just to pass a check.
 ```
 
-## 3. Check related files together
-
-```bash
-smelt context src/shop/application/refunds.py src/shop/application/checkout.py
-```
-
-Smelt shows where each file belongs, then prints shared instructions once.
-Local limits and test conventions stay separate. Planned paths work too.
-To see every rule with its name, run
-`smelt context src/shop/application/refunds.py --guide`.
-
-## 4. After: only what the edit introduced
+## 3. Check only what the edit introduced
 
 `smelt check --changed` compares with `HEAD`; use `--base origin/main` for a
 branch. It still analyzes the whole project, so a broken caller is reported.
 
-## 5. Commit and CI
+The agent does not need to read the rules first: a finding names the line, the
+rule and the repair. If it is unclear why a rule applies to a file,
+`smelt context PATH --verbose` shows the policy and where it is set.
+
+## 4. Commit and CI
 
 ```yaml
 # .pre-commit-config.yaml

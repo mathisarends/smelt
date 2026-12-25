@@ -99,8 +99,8 @@ recognize a paragraph after rewrapping or moving it within its file.
 
 Both rules default to all `.md` files outside project exclusions. `docs.markdown`
 narrows just these two checks. Explicit file budgets and instruction budgets
-keep their own paths. Use `smelt context docs/20-routers.md --guide` before
-creating the page to see the applicable limits.
+keep their own paths. `smelt context docs/20-routers.md --guide` shows the
+limits for a page, even one that does not exist yet.
 
 ## Version 4
 
