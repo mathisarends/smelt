@@ -17,7 +17,6 @@ mod constructors;
 mod context_managers;
 mod dataclass_options;
 pub mod definition_order;
-mod delegates;
 pub mod dependencies;
 mod dict_returns;
 mod discriminators;
@@ -428,7 +427,6 @@ pub fn check(
         "typing/prefer-type-statement" => type_aliases::check(&input),
         "pydantic/prefer-copy-replace" => integrations::pydantic::copies::check(&input),
         "api/misplaced-dunder-all" => exports::check_dunder_all(&input),
-        "visibility/redundant-private-delegate" => delegates::check(&input),
         "complexity/excess-private-definitions" => private_definitions::check(&input),
         "api/reexport-convention" => reexport_convention::check(&input),
         _ => Vec::new(),

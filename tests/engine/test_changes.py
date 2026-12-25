@@ -29,6 +29,40 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 
 
+def test_removing_an_inherited_hook_exposes_an_unchanged_delegate(
+    tmp_path: Path,
+) -> None:
+    interface = (
+        "from abc import ABC, abstractmethod\n"
+        "class Observer(ABC):\n"
+        "    @abstractmethod\n"
+        "    def events(self): ...\n"
+    )
+    root = write_project(
+        tmp_path,
+        {
+            "smelt.yml": "version: 4\nproject: {root_packages: [app]}\n",
+            "app/__init__.py": "",
+            "app/port.py": interface + "    def open(self): return self._events()\n",
+            "app/frames.py": (
+                "from .port import Observer\n"
+                "class Frames(Observer):\n"
+                "    def events(self): return self._events()\n"
+                "    def _events(self): return []\n"
+            ),
+        },
+    )
+    _git(root, "init", "-q", "-b", "main")
+    _git(root, "add", ".")
+    _git(root, "commit", "-qm", "base calls the private hook")
+    (root / "app/port.py").write_text(interface, encoding="utf-8")
+
+    rule = "visibility/redundant-private-delegate"
+    found = violations(root, CheckOptions(changed=True, select=(rule,)))
+
+    assert [(item.path, item.line) for item in found] == [("app/frames.py", 3)]
+
+
 @pytest.mark.parametrize(
     ("code", "count"),
     [

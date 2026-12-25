@@ -7,6 +7,28 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+### Breaking changes
+
+After `smelt policy sync`, the shared policy enforces a project's paragraph
+limit and base class mappings. Keep the `max` entry for
+`docs/excess-paragraph-words` and the mappings in `style.bases`. Remove
+redundant `error` settings for these rules. Run `smelt check`, split long
+paragraphs and use the declared project base classes. Projects without
+these settings gain no checks.
+
+Two enabled rules can now report additional findings. Before upgrading a
+project that uses them, check the following cases.
+
+- `idioms/loop-invariant-collection` recognizes frozen Pydantic dataclasses
+  and scalar fields with literal `Field` bounds in `Annotated`. Build a stable
+  lookup set once and reuse it. Keep the first lookup behind its existing
+  guard if the loop can be empty or evaluation can fail.
+- `visibility/redundant-private-delegate` follows project imports to abstract
+  base classes that declare only method stubs. Nested classes no longer
+  hide module-level bases with the same name. Move a private method's body
+  into its sole forwarding method and preserve its async or generator behavior.
+  Check for subclass overrides before removing the private method.
+
 ## [0.35.0] - 2026-12-25
 
 Read the [upgrade guide](docs/upgrading.md#upgrade-from-034-to-035) before

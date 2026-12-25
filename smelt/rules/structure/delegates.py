@@ -8,7 +8,7 @@ class RedundantPrivateDelegate(Rule):
     code = name
     category = Category.VISIBILITY
     default_severity = Severity.HINT
-    requires = frozenset({Index.SYNTAX})
+    requires = frozenset({Index.FILES, Index.SYNTAX})
     doc = RuleDoc(
         summary="A method only forwards its parameters to a private method used nowhere else.",
         rationale=(
@@ -21,9 +21,10 @@ class RedundantPrivateDelegate(Rule):
             "of the same class with the same parameter names and kinds, receive "
             "every parameter unchanged, and be referenced nowhere else in the "
             "module. Dunder and decorated methods, private names defined twice, "
-            "classes with bases from other modules (a base may call the private "
-            "hook) and tests are not reported. Subclasses in other modules that "
-            "override the private method are not analyzed."
+            "and tests are skipped. An imported base must resolve to a project "
+            "ABC with only abstract method stubs and no declaration of the "
+            "private method. Other imported bases may call the private hook. "
+            "Smelt does not check for overrides in subclasses in other modules."
         ),
         bad=(
             "class Frames:\n"
@@ -43,9 +44,7 @@ class RedundantPrivateDelegate(Rule):
             "Move the private method's body and async/def kind into the public "
             "method, keep the public name, signature and docstring, and delete the "
             "private method. Keep the split with a reasoned suppression when a "
-            "subclass overrides the private method. No automatic rewrite is "
-            "performed. Enable rules: {visibility/redundant-private-delegate: hint}, or "
-            "select visibility/redundant-private-delegate."
+            "subclass overrides the private method."
         ),
         canonical=(
             "Do not wrap a private method in a public method that only forwards to it"

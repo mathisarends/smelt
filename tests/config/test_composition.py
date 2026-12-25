@@ -6,6 +6,7 @@ import pytest
 
 from smelt.config import ConfigError, load_config
 from smelt.config.models import RuleOverride
+from smelt.diagnostics.violation import Severity
 from smelt.engine.check import CheckOptions
 from tests.helpers import check, write_project
 
@@ -155,12 +156,15 @@ def test_listed_bases_apply_in_order_before_the_file_itself(tmp_path: Path) -> N
             {
                 "api/excess-package-import-paths",
                 "api/missing-facade-export",
+                "docs/excess-paragraph-words",
                 "modeling/prefer-domain-exception",
+                "modeling/prefer-project-base-class",
             },
             id="no-project-policy",
         ),
         pytest.param(
-            "style: {errors: {base: app.AppError}}\n"
+            "style: {errors: {base: app.AppError}, bases: {pydantic.BaseModel: app.Model}}\n"
+            "rules: {docs/excess-paragraph-words: {max: 75}}\n"
             "architecture: {packages: [{match: app, min_imports_to_bundle: 3, "
             "min_importers_to_export: 2}]}\n",
             set(),
@@ -185,6 +189,7 @@ def test_smelt_policy_activates_every_rule_with_a_policy(
     outcome = check(tmp_path)
 
     assert named - {rule.name for rule, _ in outcome.active} == dormant
+    assert {severity for _, severity in outcome.active} == {Severity.ERROR}
     assert outcome.report.configuration_diagnostics == ()
 
 

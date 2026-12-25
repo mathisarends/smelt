@@ -2590,6 +2590,5 @@ visibility/redundant-private-delegate parity/private_delegates.py:332:5 hint for
 visibility/redundant-private-delegate parity/private_delegates.py:376:5 hint forward only forwards to _local_forward
 visibility/redundant-private-delegate parity/private_delegates.py:37:5 hint keyword_passed only forwards to _keyword_passed
 visibility/redundant-private-delegate parity/private_delegates.py:412:5 hint forward only forwards to _metaclass_forward
-visibility/redundant-private-delegate parity/private_delegates.py:429:5 hint forward only forwards to _duplicate_forward
 visibility/redundant-private-delegate parity/private_delegates.py:43:5 hint no_parameters only forwards to _no_parameters
 visibility/redundant-private-delegate parity/private_delegates.py:92:5 hint default_differs only forwards to _default_differs

@@ -2,12 +2,13 @@
 
 ## What it is
 
-A Python style guide enforced by code. `smelt.yml` is the guide, and Smelt checks
-it after an edit, at commit time and in CI.
+Smelt enforces the Python style guide in `smelt.yml` after edits, at commit
+time and in CI.
 
 ## What it stands for
 
 - Agents write the code, so conventions must be checks, not prose.
+- If a project enables a rule, every violation must be fixed.
 - Facts over judgment: imports, positions, fixed forms, configured limits.
 - Every finding says what broke and how to repair it.
 - Few, precise rules. A rule that provokes worse code goes.
@@ -20,9 +21,8 @@ it after an edit, at commit time and in CI.
 
 ## What we do not implement
 
-- Conventions that switch on by themselves. Smelt ships
-  [policy files](policies/README.md) that only `extends` activates; upgrades
-  change no project.
+- Conventions enabled by upgrades. Only `extends` activates bundled
+  [policies](policies/README.md).
 - Plugins, or anything that runs project code.
 - Rules that only check whether a test exists.
 - Guesses about meaning or relevance, by heuristic or LLM.

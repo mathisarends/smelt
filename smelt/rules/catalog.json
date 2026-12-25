@@ -3940,6 +3940,7 @@
     "category": "visibility",
     "default_severity": "hint",
     "requires": [
+      "files",
       "syntax"
     ],
     "enabled_by_default": false,

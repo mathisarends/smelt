@@ -36,6 +36,54 @@ def test_a_copy_holds_the_packaged_settings_and_names_its_release(
     assert main(["policy", "check"]) == 0
 
 
+@pytest.mark.parametrize(
+    ("policy", "status", "expected"),
+    [
+        pytest.param("", 0, [], id="dormant"),
+        pytest.param(
+            "style: {bases: {pydantic.BaseModel: app.Model}}",
+            1,
+            ["modeling/prefer-project-base-class"],
+            id="base-class",
+        ),
+        pytest.param(
+            "rules: {docs/excess-paragraph-words: {max: 3}}",
+            1,
+            ["docs/excess-paragraph-words"],
+            id="paragraph-limit",
+        ),
+    ],
+)
+def test_shared_rules_are_binding_when_the_project_supplies_the_policy(
+    project: Path,
+    capsys: pytest.CaptureFixture[str],
+    policy: str,
+    status: int,
+    expected: list[str],
+) -> None:
+    (project / "smelt.yml").write_text(
+        "version: 4\nextends: [smelt.base.yml]\n"
+        "project: {root_packages: [app]}\narchitecture: {shared: [app]}\n"
+        f"{policy}\n",
+        encoding="utf-8",
+    )
+    (project / "app").mkdir()
+    (project / "app/__init__.py").write_text(
+        "from pydantic import BaseModel\nclass Model(BaseModel): ...\n",
+        encoding="utf-8",
+    )
+    (project / "app/users.py").write_text(
+        "from pydantic import BaseModel\nclass User(BaseModel): ...\n", encoding="utf-8"
+    )
+    (project / "guide.md").write_text("Here are four words.\n", encoding="utf-8")
+    capsys.readouterr()
+
+    assert main(["check", "--format", "json"]) == status
+
+    report = json.loads(capsys.readouterr().out)
+    assert [finding["rule"] for finding in report["violations"]] == expected
+
+
 def test_ruff_keeps_production_checks_and_boolean_call_sites(project: Path) -> None:
     (project / "pyproject.toml").write_text(
         '[tool.ruff]\nextend = "ruff.base.toml"\ntarget-version = "py312"\n',
