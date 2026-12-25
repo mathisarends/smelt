@@ -65,7 +65,9 @@ Every finding from an active rule fails the check. Try a rule with
 
 For Ruff and Smelt together, run `uv add --dev "smelt-cli[policy]"` and
 `uv run smelt verify`. To share the same conventions across repositories,
-[adopt Smelt Policy](docs/policy.md) once per project.
+set `extends: [.smelt/base.yml]` in `smelt.yml` and run `uv run smelt policy sync`.
+[Smelt Policy](docs/policy.md) generates native Ruff settings for editors
+and supports existing Ruff projects.
 
 | You want to… | Command |
 | --- | --- |

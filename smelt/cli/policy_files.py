@@ -187,6 +187,11 @@ def _copy(root: Path, name: str, *, source: str, overrides: str) -> PolicyCopy:
         raise CliError(f"expected a regular policy file at {path}")
     resource = files("smelt").joinpath("policy", source)
     content = resource.read_text(encoding="utf-8")
+    if source == "base.yml":
+        target = ".smelt/ruff.toml" if name == ".smelt/base.yml" else "ruff.base.toml"
+        content = content.replace(
+            "extend: smelt/policy/ruff.toml", f"extend: {target}", 1
+        )
     if name == ".smelt/ruff.toml":
         content = content.replace('"**/tests/', '"../**/tests/')
     expected = (

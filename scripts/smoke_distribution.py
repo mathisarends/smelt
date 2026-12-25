@@ -114,11 +114,14 @@ def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) 
     project = root / "policy-project"
     (project / "app").mkdir(parents=True)
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = ".smelt/ruff.toml"\n', encoding="utf-8"
+        '[project]\nname = "app"\n', encoding="utf-8"
     )
     check_policy_upgrade(binary, project)
     for action in ("sync", "check", "show"):
         run([str(binary), "policy", action], project)
+    editor = tomllib.loads((project / "ruff.toml").read_text(encoding="utf-8"))
+    if editor.get("extend") != ".smelt/ruff.toml":
+        raise AssertionError("the installed base did not connect Ruff")
     if distribution.suffix == ".whl":
         run(
             [

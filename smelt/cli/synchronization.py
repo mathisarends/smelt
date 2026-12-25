@@ -9,7 +9,7 @@ from smelt.config.ruff import render_ruff, validate_ruff
 from smelt.config.source import SourceStore
 from smelt.config.strict_yaml import load_yaml
 
-from .policy_files import PolicyCopy, policy_copies
+from .policy_files import PolicyCopy, policy_copies, ruff_settings
 from .ruff_policy import declares_ruff
 from .support import CliError
 
@@ -60,6 +60,12 @@ def policy_files(config: Path, *, sync: bool = False) -> PolicyFiles:
         raise CliError(f"ruff: {exc}") from exc
     if bases[0].path not in composed.files and not any(copy.managed for copy in bases):
         bases = ()
+    if (
+        set(settings) == {"extend"}
+        and isinstance(target := settings["extend"], str)
+        and _native_link(config.parent, target, bases)
+    ):
+        return PolicyFiles(bases)
     text = render_ruff(settings)
     return PolicyFiles(bases, _editor_file(config.parent, text))
 
@@ -75,15 +81,32 @@ class _SyncSources(SourceStore):
         return super().read_yaml(path)
 
 
+def _native_link(root: Path, target: str, bases: tuple[PolicyCopy, ...]) -> bool:
+    if _generated(root):
+        return False
+    if bases and target == bases[1].name:
+        return (
+            (root / ".ruff.toml").is_file()
+            or (root / "ruff.toml").is_file()
+            or declares_ruff(root / "pyproject.toml")
+        )
+    return (root / target).resolve() in ruff_settings(root).bases
+
+
 def _check_orphan(root: Path) -> None:
+    if _generated(root):
+        raise CliError(
+            "Generated ruff.toml is still active. Restore the ruff settings or remove the generated file."
+        )
+
+
+def _generated(root: Path) -> bool:
     path = root / "ruff.toml"
-    if path.is_file() and not path.is_symlink():
-        with path.open("rb") as stream:
-            header = stream.readline(len(_HEADER) + 1)
-        if header.rstrip() == _HEADER.encode().rstrip():
-            raise CliError(
-                "Generated ruff.toml is still active. Restore the ruff settings or remove the generated file."
-            )
+    if not path.is_file() or path.is_symlink():
+        return False
+    with path.open("rb") as stream:
+        header = stream.readline(len(_HEADER) + 1)
+    return header.rstrip() == _HEADER.encode().rstrip()
 
 
 def _editor_file(root: Path, text: str) -> PolicyCopy:

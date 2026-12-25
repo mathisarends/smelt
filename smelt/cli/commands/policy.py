@@ -118,7 +118,8 @@ def _sync(config: Path, console: Console, *, force: bool) -> None:
         console.print(
             f"To adopt the settings, set extends: [{smelt.name}] in smelt.yml"
         )
-        console.print(f'and extend = "{base.name}" in [tool.ruff] or your Ruff file.')
+        console.print("Run `smelt policy sync` again to generate ruff.toml.")
+        console.print(f'For existing Ruff settings, set extend = "{base.name}" there.')
     console.print("Run `smelt policy show` to review the project settings.")
 
 

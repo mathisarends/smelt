@@ -41,6 +41,10 @@ def test_a_copy_holds_the_packaged_settings_and_names_its_release(
     copy = (project / name).read_bytes().decode()
     assert copy.startswith(f"# Smelt Policy {__version__}.")
     expected = packaged.read_text(encoding="utf-8")
+    if source == "base.yml":
+        expected = expected.replace(
+            "extend: smelt/policy/ruff.toml", "extend: .smelt/ruff.toml"
+        )
     assert copy.replace('"../**/tests/', '"**/tests/').endswith(expected)
     assert main(["policy", "check"]) == 0
 

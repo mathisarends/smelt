@@ -6,6 +6,9 @@
 # Rules that read a policy only a project knows, such as its error base, stay
 # dormant until the project declares it.
 
+ruff:
+  extend: smelt/policy/ruff.toml
+
 style:
   # Code explains itself. Only license headers, tool directives and the contracts
   # of Protocols and abstract classes are written as prose.

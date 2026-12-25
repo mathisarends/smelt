@@ -7,6 +7,9 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+- [Smelt Policy](docs/policy.md#adopt) links its shared Ruff settings from
+  `.smelt/base.yml`. A single `extends` activates both after synchronization.
+  Existing projects can keep their native Ruff configuration.
 - `smelt policy sync` writes [editor settings](docs/policy.md#synchronizing-the-editor)
   for projects that declare Ruff in YAML. `smelt verify` checks the generated
   file and runs the project's Ruff without applying fixes.

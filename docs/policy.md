@@ -4,9 +4,10 @@ Use `uv run smelt verify` for one read-only check of the project. Ruff handles
 formatting, import ordering and common Python mistakes. Smelt checks architecture,
 API contracts and test conventions. Both tools read their own configuration.
 
-Projects can share the two base files below. Each repository decides whether
-to extend them and keeps its exceptions next to its own settings. The files
-are versioned with the CLI. A dependency upgrade alone changes no project file.
+One `extends` in `smelt.yml` can adopt both tools' conventions. Smelt Policy
+links to the shared Ruff settings and `smelt policy sync` writes native TOML
+for editors. The files are versioned with the CLI. A dependency upgrade alone
+changes no project file.
 
 Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
 [ruff.toml](../smelt/policy/ruff.toml) directly. It needs no synchronized copies.
@@ -18,11 +19,9 @@ Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
 
    ```console
    uv add --dev "smelt-cli[policy]"
-   uv run smelt policy sync
    ```
 
-2. Commit `.smelt/base.yml` and `.smelt/ruff.toml` at the project root.
-   Extend the copies in your existing settings. Keep the project's roots,
+2. Extend the base in `smelt.yml`. Keep the project's roots,
    layers and other local choices. In a uv workspace, do this at the root.
 
    ```yaml
@@ -31,28 +30,35 @@ Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
    extends: [.smelt/base.yml]
    ```
 
-   ```toml
-   # pyproject.toml
-   [tool.ruff]
-   extend = ".smelt/ruff.toml"
-   ```
-
-   If Ruff uses `.ruff.toml` or `ruff.toml`, put the `extend` line at the
-   top level of that file. The copy uses paths relative to `.smelt/` so the
-   shared test settings still apply across the project.
-
-3. Inspect the sources and local settings, delete the
+3. Synchronize the files. Inspect the sources and local settings, delete the
    [redundant ones](#redundant-settings), then check the whole project.
 
    ```console
+   uv run smelt policy sync
    uv run smelt policy show
    uv run smelt verify
    ```
 
-   `verify` reports stale or disconnected copies, Ruff findings, files that
-   need formatting and every Smelt finding. To check only the contents of
-   both copies, run `uv run smelt policy check`.
-   To run Smelt on its own, use `uv run smelt check`.
+   Commit `.smelt/base.yml`, `.smelt/ruff.toml` and the generated `ruff.toml`
+   with `smelt.yml`. Put project choices such as `ruff: {line-length: 100}`
+   in YAML and rerun `sync` after edits. Use `smelt policy check` to check
+   the files alone and `smelt check` to run Smelt on its own.
+
+### Existing Ruff projects
+
+If you already maintain native settings, keep them and extend the shared
+file there. Smelt leaves that configuration in place.
+
+```toml
+# pyproject.toml
+[tool.ruff]
+extend = ".smelt/ruff.toml"
+```
+
+In `.ruff.toml` or `ruff.toml`, put the `extend` line at the top level.
+Keep local options in that file. To switch to YAML, move the options to
+`ruff` in `smelt.yml`, remove the local Ruff table or file, then run
+`smelt policy sync` and review the generated `ruff.toml`.
 
 ## CI and hooks
 
@@ -439,7 +445,8 @@ git mv smelt.base.yml .smelt/base.yml
 git mv ruff.base.toml .smelt/ruff.toml
 ```
 
-Update the Smelt `extends` and Ruff `extend` paths as in [Adopt](#adopt).
+Update the Smelt `extends` path as in [Adopt](#adopt) and any hand-written
+Ruff `extend` as in [Existing Ruff projects](#existing-ruff-projects).
 For intermediate files, use paths relative to those files.
 Run `uv run smelt policy sync` to adjust Ruff's test patterns, then
 `uv run smelt verify`. Commit both copies and the updated settings together.

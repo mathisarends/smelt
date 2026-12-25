@@ -19,7 +19,7 @@ smelt init --maintainability         # write source/test reviews by individual n
 smelt init --member packages/new    # draft one member under an existing uv workspace root
 smelt init --config other.yml       # write the config in that directory
 smelt init --schema-file            # also write .smelt.schema.json for offline editors
-smelt policy sync                    # write the two shared settings files
+smelt policy sync                    # refresh shared settings and generated TOML
 smelt policy check                   # check the copies without linting
 smelt policy show                    # show versions, inherited files and project settings
 smelt verify                         # policy, Ruff, formatting and Smelt
@@ -116,8 +116,9 @@ Projects without copies skip that step. Exit code 1 means a finding, a
 formatting change or policy drift. Exit code 2 means a configuration or
 tool error. Use `smelt check` for scoped checks and structured reports.
 
-To opt in to the [shared conventions](policy.md), run
-`smelt policy sync` beside `pyproject.toml` and extend `.smelt/base.yml` and `.smelt/ruff.toml`.
+To opt in to the [shared conventions](policy.md), extend `.smelt/base.yml`
+in `smelt.yml` and run `smelt policy sync` beside `pyproject.toml`.
+An existing native Ruff configuration can keep extending `.smelt/ruff.toml`.
 The command leaves your project settings alone. It updates the editor schema URL in
 each `smelt.yml`, including those of workspace members. Review any existing file
 without a recognized header before replacing it with `smelt policy sync --force`.
