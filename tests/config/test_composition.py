@@ -177,8 +177,8 @@ def test_smelt_policy_activates_every_rule_with_a_policy(
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: [smelt.base.yml]\n"
+            ".smelt/base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\n"
             f"project: {{root_packages: [app]}}\n{project_policy}",
             "app/__init__.py": "class AppError(Exception): ...\n",
         },
@@ -198,8 +198,8 @@ def test_smelt_policy_keeps_defaults_and_style_checks_without_duplicate_switches
     root = write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: smelt.base.yml\nproject: {root_packages: [app]}\n",
+            ".smelt/base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 5\nextends: .smelt/base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": "",
         },
     )
@@ -239,9 +239,9 @@ def test_smelt_policy_limits_preserve_a_prior_disable_until_enabled(
         tmp_path,
         {
             "team.yml": "rules: {complexity/excess-boolean-terms: off}\n",
-            "smelt.base.yml": _SMELT_POLICY,
+            ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": (
-                "version: 5\nextends: [team.yml, smelt.base.yml]\n"
+                "version: 5\nextends: [team.yml, .smelt/base.yml]\n"
                 "architecture: {shared: [app]}\n"
                 f"project: {{root_packages: [app]}}\n{project_rule}"
             ),
@@ -265,10 +265,10 @@ def test_smelt_policy_distinguishes_bounded_and_unbounded_test_polls(
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
+            ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 5
-                extends: smelt.base.yml
+                extends: .smelt/base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -297,10 +297,10 @@ def test_smelt_policy_reports_ambiguous_pytest_cases(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
+            ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 5
-                extends: smelt.base.yml
+                extends: .smelt/base.yml
                 project: {root_packages: [app], test_roots: [tests]}
                 """,
             "app/__init__.py": "",
@@ -348,10 +348,10 @@ def test_smelt_policy_allows_three_terms_in_a_condition(tmp_path: Path) -> None:
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
+            ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 5
-                extends: smelt.base.yml
+                extends: .smelt/base.yml
                 project: {root_packages: [app]}
                 architecture: {shared: [app]}
                 """,
@@ -380,10 +380,10 @@ def test_smelt_policy_allows_schema_descriptions_but_reports_model_prose(
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
+            ".smelt/base.yml": _SMELT_POLICY,
             "smelt.yml": """\
                 version: 5
-                extends: smelt.base.yml
+                extends: .smelt/base.yml
                 project: {root_packages: [app]}
                 architecture: {layers: {inputs: {modules: [app], third_party: {allow: [pydantic]}}}}
                 """,
@@ -418,8 +418,8 @@ def test_smelt_policy_distinguishes_optional_fields_from_keyword_contracts(
     write_project(
         tmp_path,
         {
-            "smelt.base.yml": _SMELT_POLICY,
-            "smelt.yml": "version: 5\nextends: smelt.base.yml\nproject: {root_packages: [app]}\n",
+            ".smelt/base.yml": _SMELT_POLICY,
+            "smelt.yml": "version: 5\nextends: .smelt/base.yml\nproject: {root_packages: [app]}\n",
             "app/__init__.py": """\
                 from typing import TypedDict
 
@@ -644,4 +644,4 @@ def test_a_package_base_names_the_command_that_replaces_it(
 
     [issue] = caught.value.issues
     assert issue.path == "extends"
-    assert "run `smelt policy sync` and set extends: [smelt.base.yml]" in issue.message
+    assert "run `smelt policy sync` and set extends: [.smelt/base.yml]" in issue.message

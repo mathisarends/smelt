@@ -19,6 +19,7 @@ the [README](../README.md).
 
 | Topic | Guide |
 | --- | --- |
+| Shared Smelt and Ruff settings | [Smelt Policy](policy.md) |
 | Every configuration key | [Configuration](configuration.md) |
 | Enabling and selecting rules | [Rule activation](rule-selection.md) |
 | Every rule | [Rule catalog](rules/README.md) (generated) |
@@ -32,5 +33,5 @@ the [README](../README.md).
 
 ## Project
 
-[Vision](../VISION.md) · [Contributing](../CONTRIBUTING.md) ·
+[Vision](vision.md) · [Contributing](../CONTRIBUTING.md) ·
 [Agent workflow and benchmarks](agent-workflow.md) · [Review backlog](review.md)

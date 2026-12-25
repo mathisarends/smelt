@@ -1,5 +1,14 @@
 # Upgrading Smelt
 
+## Policy and schema paths
+
+New installations keep the managed settings under `.smelt/`. Existing
+projects can [move both copies](policy.md#moving-existing-copies) after
+upgrading their YAML. The editor schema now lives at
+[docs/schema/smelt.schema.json](schema/smelt.schema.json). Old release URLs
+keep working. If your editor tracks `main`, run `smelt policy sync` for a
+managed project or update the path in the schema line of `smelt.yml`.
+
 ## Upgrade to YAML version 5
 
 An enabled rule is binding. A check returns `0` when clean, `1` for any
@@ -108,7 +117,7 @@ already at its limit.
 
 No configuration edits are required to keep running. Some rules find more:
 
-- The [House Policy](../policies/README.md) reports three more rules as errors:
+- The [House Policy](policy.md) reports three more rules as errors:
   `idioms/forbidden-broad-suppress`, `pydantic/prefer-copy-replace` and
   `typing/redundant-optional-collection`.
 - `smelt check --fix --unsafe-fixes --select pydantic/prefer-copy-replace`
@@ -129,7 +138,7 @@ Update [hook and CI pins](integrations.md) and refresh a checked-in editor schem
 
 No configuration edits are required to keep running. Some rules find more:
 
-- The [House Policy](../policies/README.md) reports eight more rules as errors;
+- The [House Policy](policy.md) reports eight more rules as errors;
   the [changelog](../CHANGELOG.md#0330---2026-12-22) names them. Remove your own
   entries for them.
 - `smelt check --fix --unsafe-fixes --select typing/prefer-self-return` repairs
@@ -150,7 +159,7 @@ schema with `smelt config schema > .smelt.schema.json`.
 
 ## Upgrade from 0.31 to 0.32
 
-No configuration edits are required. The [House Policy](../policies/README.md)
+No configuration edits are required. The [House Policy](policy.md)
 enables the same rules as before. Some rules find more or less:
 
 - Run a full `smelt check` if you list modules under `project.exclude`. An
@@ -171,7 +180,7 @@ The new rules are off until you enable them. The
 
 ## Upgrade from 0.30 to 0.31
 
-- If you extend the [House Policy](../policies/README.md), its new base
+- If you extend the [House Policy](policy.md), its new base
   requires [YAML version 4](#upgrade-to-yaml-version-4). Convert layer paths
   and optional imports by hand. Check your local `default_third_party` and
   layer permissions before relying on the base's deny default. The base now
@@ -253,7 +262,7 @@ the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
 1. Install 0.35.0 locally, for example with `uv tool install smelt-cli==0.35.0`.
-   [Smelt Policy](../policies/README.md) also requires the
+   [Smelt Policy](policy.md) also requires the
    [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
@@ -402,7 +411,7 @@ order before introducing a local variable.
    bundled agent reference with `smelt skill install --force`. If you pin the
    editor schema, update its [URL](configuration.md#a-small-python-project)
    to `v0.24.0` for completion of the new rule names.
-2. If you extend this repository's [house policy](../policies/README.md),
+2. If you extend this repository's [house policy](policy.md),
    update its Git tag to `v0.24.0` together with the CLI. Smelt 0.23.0 rejects
    the new rule names. Run `uv lock` and `uv run smelt check --fail-on warning`
    to review the full project. The policy enables IDM010 as an error and

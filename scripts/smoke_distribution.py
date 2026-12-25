@@ -114,7 +114,7 @@ def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) 
     project = root / "policy-project"
     (project / "app").mkdir(parents=True)
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = "ruff.base.toml"\n', encoding="utf-8"
+        '[tool.ruff]\nextend = ".smelt/ruff.toml"\n', encoding="utf-8"
     )
     check_policy_upgrade(binary, project)
     for action in ("sync", "check", "show"):
@@ -139,14 +139,15 @@ def check_policy(binary: Path, python: Path, distribution: Path, *, root: Path) 
 
 def check_policy_upgrade(binary: Path, project: Path) -> None:
     config = project / "smelt.yml"
-    base = project / "smelt.base.yml"
+    base = project / ".smelt/base.yml"
     source = project / "app/__init__.py"
     rule = "complexity/excess-boolean-terms"
     config.write_text(
-        "version: 4\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n"
+        "version: 4\nextends: [.smelt/base.yml]\nproject: {root_packages: [app]}\n"
         "architecture: {shared: [app]}\n",
         encoding="utf-8",
     )
+    base.parent.mkdir()
     base.write_text(
         "# Smelt Policy 0.35.0. `smelt policy sync` writes this file.\n"
         f"rules:\n  {rule}: {{severity: hint, max: 3}}\n",

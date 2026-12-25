@@ -39,15 +39,15 @@ def policy(args: argparse.Namespace, console: Console, cwd: Path) -> int:
     if args.action == "sync":
         _sync(config, console, force=args.force)
         return EXIT_OK
-    if args.action == "check":
-        return report_drift(policy_drift(config), console)
-    schemas = outdated_schemas(config)
     copies = policy_copies(config.parent)
+    if args.action == "check":
+        return report_drift(policy_drift(config, copies), console)
+    schemas = outdated_schemas(config)
     _show_files((*copies, *schemas), console)
     if schemas or not all(copy.current for copy in copies):
         console.print("Run `smelt policy sync` to refresh these files.")
-    _show_smelt(config, console)
-    _show_ruff(config.parent, console, managed=copies[1].current)
+    _show_smelt(config, console, copies[0])
+    _show_ruff(config.parent, console, copies[1])
     return EXIT_OK
 
 
@@ -91,15 +91,15 @@ def _sync(config: Path, console: Console, *, force: bool) -> None:
     for copy in copies:
         if copy.installed is not None and copy.version is None and not force:
             raise CliError(
-                f"{copy.path.name} has no policy header. "
+                f"{copy.name} has no policy header. "
                 "Back up local settings before using `smelt policy sync --force`."
             )
     for copy in copies:
         if not copy.current:
             copy.write()
-            console.print(f"  Wrote {copy.path.name}")
+            console.print(f"  Wrote {copy.name}")
         else:
-            console.print(f"  {copy.path.name}  up to date")
+            console.print(f"  {copy.name}  up to date")
     for schema in outdated_schemas(config):
         schema.write()
         console.print(f"  Updated the schema line in {schema.name}")
@@ -112,13 +112,15 @@ def _sync(config: Path, console: Console, *, force: bool) -> None:
         report_ruff_overrides(ruff, console)
     if any(copy.installed is None for copy in copies):
         console.print(
-            "To adopt the settings, set extends: [smelt.base.yml] in smelt.yml"
+            f"To adopt the settings, set extends: [{copies[0].name}] in smelt.yml"
         )
-        console.print('and extend = "ruff.base.toml" in [tool.ruff] or your Ruff file.')
+        console.print(
+            f'and extend = "{copies[1].name}" in [tool.ruff] or your Ruff file.'
+        )
     console.print("Run `smelt policy show` to review the project settings.")
 
 
-def _show_smelt(config: Path, console: Console) -> None:
+def _show_smelt(config: Path, console: Console, copy: PolicyCopy) -> None:
     if not config.is_file():
         console.print(f"Smelt   {config.name} missing. Run `smelt init`.")
         return
@@ -131,7 +133,7 @@ def _show_smelt(config: Path, console: Console) -> None:
         if path != config:
             console.print(f"  extends {_display(path, config.parent)}")
     if not composed.composite:
-        console.print("  No base. To use the copy, set extends: [smelt.base.yml]")
+        console.print(f"  No base. To use the copy, set extends: [{copy.name}]")
     count = 0
     for file, locations in redundant.items():
         if file != config and locations:
@@ -149,16 +151,16 @@ def _show_smelt(config: Path, console: Console) -> None:
         )
 
 
-def _show_ruff(root: Path, console: Console, *, managed: bool) -> None:
+def _show_ruff(root: Path, console: Console, copy: PolicyCopy) -> None:
     ruff = ruff_settings(root)
     console.print(f"Ruff    {ruff.path.name}")
     for base in ruff.bases:
         console.print(f"  extends {_display(base, root)}")
     if not ruff.bases:
-        console.print('  No base. To use the copy, set extend = "ruff.base.toml"')
+        console.print(f'  No base. To use the copy, set extend = "{copy.name}"')
     for location, value in _settings(ruff.settings):
         console.print(f"  {_setting(location, value)}")
-    if managed:
+    if copy.current:
         report_ruff_overrides(ruff, console)
 
 

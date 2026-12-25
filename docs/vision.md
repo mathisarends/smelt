@@ -22,7 +22,7 @@ time and in CI.
 ## What we do not implement
 
 - Conventions enabled by upgrades. Only `extends` activates bundled
-  [policies](policies/README.md).
+  [policies](policy.md).
 - Plugins, or anything that runs project code.
 - Rules that only check whether a test exists.
 - Guesses about meaning or relevance, by heuristic or LLM.

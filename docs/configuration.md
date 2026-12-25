@@ -176,8 +176,9 @@ reasoned exclusion.
 ## Shared local policy
 
 To share the conventions maintained with Smelt, see
-[Smelt Policy](../policies/README.md). `smelt policy sync` writes two
-managed copies. You can also maintain your own base files as shown below.
+[Smelt Policy](policy.md). `smelt policy sync` writes two
+managed copies, `.smelt/base.yml` and `.smelt/ruff.toml`. You can also maintain
+your own base files as shown below.
 
 Independent projects can share explicit policy through `extends`. Each
 project still has its own configuration and `--config` invocation.
@@ -185,7 +186,7 @@ For one policy across a uv workspace, see [uv workspaces](#uv-workspaces)
 instead:
 
 ```yaml
-# smelt.base.yml (a policy fragment; no project selection is required here)
+# .smelt/base.yml (a policy fragment; no project selection is required here)
 version: 5
 rules:
   architecture/import-cycle: on
@@ -194,7 +195,7 @@ rules:
 
 ```yaml
 # runtime/smelt.yml
-extends: ../smelt.base.yml
+extends: ../.smelt/base.yml
 project:
   source_roots: [src]
   test_roots: [tests]
@@ -239,10 +240,10 @@ Run `smelt check --config runtime/smelt.yml` from the repository root, or
 - An inline style setting with `{value, reason}` replaces the whole option.
   Update the reason when replacing the option in a later file.
 
-With `extends: [../smelt.base.yml, ../team.yml]`, `../smelt.base.yml` applies
+With `extends: [../.smelt/base.yml, ../team.yml]`, `../.smelt/base.yml` applies
 first, then `../team.yml`, then the file itself:
 
-| Setting | `../smelt.base.yml` | `../team.yml` | `smelt.yml` | Result |
+| Setting | `../.smelt/base.yml` | `../team.yml` | `smelt.yml` | Result |
 | --- | --- | --- | --- | --- |
 | `style.forbidden_names` | `[utils, helpers]` | | `[misc]` | `[misc]`: a list replaces |
 | `style.forbidden_class_affixes` | `[Base, Impl]` | `{extend: [Api]}` | | `[Base, Impl, Api]`: `extend` adds |
@@ -257,12 +258,12 @@ first, then `../team.yml`, then the file itself:
 `extend` adds entries to the list of a base, so a file names only its own:
 
 ```yaml
-# smelt.base.yml
+# .smelt/base.yml
 style:
   forbidden_names: [utils, helpers]
 
 # smelt.yml: forbids utils, helpers and manager
-extends: [smelt.base.yml]
+extends: [.smelt/base.yml]
 style:
   forbidden_names: {extend: [manager]}
 ```
@@ -297,7 +298,7 @@ Some rules check a policy that only a project can declare. A base can still set
 them for every project:
 
 ```yaml
-# smelt.base.yml
+# .smelt/base.yml
 rules:
   modeling/prefer-domain-exception: on
 ```
@@ -307,7 +308,7 @@ dormant. The first declaration enables it without an entry under `rules`.
 
 ```yaml
 # smelt.yml
-extends: [smelt.base.yml]
+extends: [.smelt/base.yml]
 style:
   errors: {base: app.errors.AppError}
 ```
@@ -397,7 +398,7 @@ explicit entry. A comment identifies the source.
 ```yaml
 rules:
   architecture/unknown-layer: on  # default
-  complexity/unused-definition: on  # base: smelt.base.yml
+  complexity/unused-definition: on  # base: .smelt/base.yml
   modeling/duplicate-class-name: on  # project: smelt.yml
   tests/misplaced-test: on  # policy: tests.layout in smelt.yml
 ```
@@ -428,7 +429,7 @@ drop others by accident. The first lines name every inherited entry that is
 missing from the effective list and the base it comes from:
 
 ```yaml
-# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from smelt.base.yml
+# style.forbidden_class_affixes in smelt.yml drops Abstract, Impl from .smelt/base.yml
 ```
 
 This is information only: `smelt check` does not report it. Use
@@ -438,14 +439,14 @@ An extended list is printed in full. A comment names the entries each file adds,
 without those that the base already has:
 
 ```yaml
-# style.forbidden_names extends smelt.base.yml with manager from smelt.yml
+# style.forbidden_names extends .smelt/base.yml with manager from smelt.yml
 ```
 
 [Dormant rules](#dormant-rules) are not in the list of active rules. A comment
 names each one and the policy it waits for:
 
 ```yaml
-# modeling/prefer-domain-exception (enabled in smelt.base.yml) is dormant until style or a package override sets errors, including {}
+# modeling/prefer-domain-exception (enabled in .smelt/base.yml) is dormant until style or a package override sets errors, including {}
 ```
 
 Use `--format json` for structured output. JSON has no comments, so add

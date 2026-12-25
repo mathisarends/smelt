@@ -21,10 +21,10 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return write_project(
         tmp_path,
         {
-            "pyproject.toml": '[tool.ruff]\nextend = "ruff.base.toml"\n',
+            "pyproject.toml": '[tool.ruff]\nextend = ".smelt/ruff.toml"\n',
             "smelt.yml": """\
                 version: 5
-                extends: [smelt.base.yml]
+                extends: [.smelt/base.yml]
                 project: {root_packages: [app]}
                 """,
             "app/__init__.py": "",
@@ -58,7 +58,7 @@ def test_verify_rejects_replaced_ruff_selection_even_when_ruff_passes(
     config = project / "pyproject.toml"
     original = """\
 [tool.ruff]
-extend = "ruff.base.toml"
+extend = ".smelt/ruff.toml"
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "BLE", "UP", "ASYNC", "ANN"]
 """
@@ -89,7 +89,7 @@ def test_verify_points_to_the_intermediate_ruff_file_in_github(
         {
             ".ruff.toml": 'extend = "config/team.toml"\n',
             "config/team.toml": """\
-                extend = "../ruff.base.toml"
+                extend = "../.smelt/ruff.toml"
                 [lint]
                 select = ["B", "F"]
                 """,
@@ -109,7 +109,7 @@ def test_verify_allows_deliberate_per_file_replacement(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (project / "ruff.toml").write_text(
-        'extend = "ruff.base.toml"\n[lint.per-file-ignores]\n"cli.py" = ["E501"]\n',
+        'extend = ".smelt/ruff.toml"\n[lint.per-file-ignores]\n"cli.py" = ["E501"]\n',
         encoding="utf-8",
     )
     assert main(["policy", "sync"]) == 0
@@ -135,7 +135,7 @@ def test_verify_preserves_project_ruff_choices(
     project: Path, capsys: pytest.CaptureFixture[str], selection: str
 ) -> None:
     (project / "ruff.toml").write_text(
-        f'extend = "ruff.base.toml"\n[lint]\n{selection}\n', encoding="utf-8"
+        f'extend = ".smelt/ruff.toml"\n[lint]\n{selection}\n', encoding="utf-8"
     )
     assert main(["policy", "sync"]) == 0
     capsys.readouterr()
@@ -150,7 +150,7 @@ def test_verify_allows_shared_selectors_restored_by_the_project(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["policy", "sync"]) == 0
-    base = tomllib.loads((project / "ruff.base.toml").read_text(encoding="utf-8"))
+    base = tomllib.loads((project / ".smelt/ruff.toml").read_text(encoding="utf-8"))
     restored = [
         code
         for code in base["lint"]["select"]
@@ -159,7 +159,7 @@ def test_verify_allows_shared_selectors_restored_by_the_project(
     write_project(
         project,
         {
-            "team.toml": 'extend = "ruff.base.toml"\n[lint]\nselect = ["F"]\n',
+            "team.toml": 'extend = ".smelt/ruff.toml"\n[lint]\nselect = ["F"]\n',
             "ruff.toml": 'extend = "team.toml"\n[lint]\n'
             f"extend-select = {json.dumps([*restored, 'PL'])}\n",
         },
@@ -181,18 +181,18 @@ def test_verify_reports_all_failures_without_applying_configured_fixes(
     source = project / "app/example.py"
     source.write_bytes(b"import os\n\n# reminder\nx=1\n")
     (project / "pyproject.toml").write_text(
-        '[tool.ruff]\nextend = "ruff.base.toml"\nfix = true\nfix-only = true\n',
+        '[tool.ruff]\nextend = ".smelt/ruff.toml"\nfix = true\nfix-only = true\n',
         encoding="utf-8",
     )
     assert main(["policy", "check"]) == 0
-    policy = project / "smelt.base.yml"
+    policy = project / ".smelt/base.yml"
     policy.write_bytes(policy.read_bytes() + b"# edit\n")
     capsys.readouterr()
 
     code, out, err = run_cli(capsys, "verify", "--format", output)
 
     assert code == 1, (out, err)
-    assert "smelt.base.yml  modified" in out
+    assert ".smelt/base.yml  modified" in out
     assert "Sync overwrites edits." in out
     assert "F401" in out
     assert "✗ Formatting" in out
@@ -217,31 +217,32 @@ def test_verify_rejects_unused_copies_even_when_current(
     assert main(["policy", "check"]) == 0
     code, out, err = run_cli(capsys, "verify")
     assert code == 1, (out, err)
-    assert "extends: [smelt.base.yml]" in out
-    assert 'extend = "ruff.base.toml" in .ruff.toml' in out
+    assert "extends: [.smelt/base.yml]" in out
+    assert 'extend = ".smelt/ruff.toml" in .ruff.toml' in out
 
 
 def test_verify_detects_removed_headers_on_both_active_copies(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main(["policy", "sync"]) == 0
-    for path in project.glob("*.base.*"):
+    for path in (project / ".smelt").iterdir():
         path.write_bytes(path.read_bytes().partition(b"\n")[2])
     code, out, err = run_cli(capsys, "verify")
     assert code == 1, (out, err)
-    assert "smelt.base.yml  modified" in out
-    assert "ruff.base.toml  modified" in out
+    assert ".smelt/base.yml  modified" in out
+    assert ".smelt/ruff.toml  modified" in out
 
 
 def test_private_bases_with_the_same_filenames_do_not_opt_in(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (project / "smelt.base.yml").write_bytes(b"style: {comments: forbid}\n")
-    (project / "ruff.base.toml").write_bytes(
+    (project / ".smelt").mkdir()
+    (project / ".smelt/base.yml").write_bytes(b"style: {comments: forbid}\n")
+    (project / ".smelt/ruff.toml").write_bytes(
         b'line-length = 100\n[lint]\nselect = ["E"]\n'
     )
     (project / "ruff.toml").write_bytes(
-        b'extend = "ruff.base.toml"\n[lint]\nselect = ["F"]\n'
+        b'extend = ".smelt/ruff.toml"\n[lint]\nselect = ["F"]\n'
     )
     code, out, err = run_cli(capsys, "verify")
     assert code == 0, (out, err)
@@ -267,8 +268,9 @@ def test_verify_explains_how_to_restore_missing_copies(
     code, out, err = run_cli(capsys, "verify")
     assert code == 2, (out, err)
     assert "smelt policy sync" in out
-    assert "smelt.base.yml" in err
-    assert not (project / "smelt.base.yml").exists()
+    assert ".smelt/base.yml  missing" in out
+    assert "base.yml" in err
+    assert not (project / ".smelt/base.yml").exists()
 
 
 def test_verify_follows_nested_settings_and_runs_at_the_project_root(
@@ -277,7 +279,7 @@ def test_verify_follows_nested_settings_and_runs_at_the_project_root(
     assert main(["policy", "sync"]) == 0
     (project / "ruff.toml").write_bytes(b'extend = "config/team.toml"\n')
     (project / "config").mkdir()
-    (project / "config/team.toml").write_bytes(b'extend = "../ruff.base.toml"\n')
+    (project / "config/team.toml").write_bytes(b'extend = "../.smelt/ruff.toml"\n')
     monkeypatch.chdir(project / "app")
     code, out, err = run_cli(capsys, "verify", "--config", "../smelt.yml")
     assert code == 0, (out, err)
@@ -334,3 +336,31 @@ def test_missing_ruff_explains_the_extra_and_keeps_smelt_running(
     assert 'uv add --dev "smelt-cli[policy]"' in err
     assert "✓ Smelt" in out
     assert "All checks passed." not in out
+
+
+def test_managed_root_copies_keep_working_until_moved(project: Path) -> None:
+    write_project(
+        project,
+        {
+            "smelt.yml": "version: 5\nextends: [smelt.base.yml]\nproject: {root_packages: [app]}\n",
+            "pyproject.toml": '[tool.ruff]\nextend = "ruff.base.toml"\n',
+            "smelt.base.yml": "# Smelt Policy 0.1.0. `smelt policy sync` writes this file.\n",
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    assert main(["policy", "check"]) == 0
+    assert main(["verify"]) == 0
+    assert not (project / ".smelt").exists()
+
+    (project / ".smelt").mkdir()
+    (project / "smelt.base.yml").rename(project / ".smelt/base.yml")
+    (project / "ruff.base.toml").rename(project / ".smelt/ruff.toml")
+    write_project(
+        project,
+        {
+            "smelt.yml": "version: 5\nextends: [.smelt/base.yml]\nproject: {root_packages: [app]}\n",
+            "pyproject.toml": '[tool.ruff]\nextend = ".smelt/ruff.toml"\n',
+        },
+    )
+    assert main(["policy", "sync"]) == 0
+    assert main(["verify"]) == 0

@@ -314,7 +314,7 @@ def _add_policy(sub: _Subparsers) -> None:
     )
     actions = policy.add_subparsers(dest="action", metavar="ACTION", required=True)
     for action, help_text in (
-        ("sync", "write smelt.base.yml and ruff.base.toml"),
+        ("sync", "write .smelt/base.yml and .smelt/ruff.toml"),
         ("check", "compare the policy copies without changing them"),
         ("show", "show policy versions, sources and project settings"),
     ):

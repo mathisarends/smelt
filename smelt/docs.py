@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from .rules.base import RuleContract
 
 
-SCHEMA_FILE = "smelt.schema.json"
+SCHEMA_FILE = "docs/schema/smelt.schema.json"
 DOCS_DIR = "docs/rules"
 INTEGRATIONS_DIR = "docs/integrations"
 _ROOT = Path(__file__).resolve().parent.parent
@@ -79,7 +79,7 @@ def _generated_files() -> dict[str, str]:
     for rule in core:
         files[f"{DOCS_DIR}/{rule.code}.md"] = _rule_page(rule)
     files.update(_integration_pages(rules))
-    files["README.pypi.md"] = _pypi_readme()
+    files["docs/generated/README.pypi.md"] = _pypi_readme()
     files["smelt/__init__.py"] = f'__version__ = "{_project_version()}"\n'
     return files
 

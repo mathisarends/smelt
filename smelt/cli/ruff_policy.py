@@ -64,7 +64,9 @@ class _Override:
 def _overrides(
     root: Path, tables: Mapping[Path, TomlTable]
 ) -> tuple[tuple[Violation, ...], str | None]:
-    base = root / "ruff.base.toml"
+    base = root / ".smelt/ruff.toml"
+    if base not in tables:
+        base = root / "ruff.base.toml"
     if base not in tables:
         return (), None
     shared = _lint(tables[base])
@@ -126,7 +128,9 @@ def _replacement(
     examples = ", ".join(missing[:_SELECTOR_EXAMPLES])
     if len(missing) > _SELECTOR_EXAMPLES:
         examples += f" and {len(missing) - _SELECTOR_EXAMPLES} more"
-    message = f"select replaces the rules in ruff.base.toml. Missing shared selectors: {examples}."
+    message = (
+        f"select replaces the shared Ruff rules. Missing shared selectors: {examples}."
+    )
     additions = [code for code in selected if not _covered(code, base + extensions)]
     hint = "Remove select to inherit the shared rules."
     if additions:

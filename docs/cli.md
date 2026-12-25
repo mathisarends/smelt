@@ -109,20 +109,20 @@ that fails on any finding. It runs from the project root and never requests
 fixes, even if Ruff normally applies them. With managed copies it also
 checks their contents and that the root configurations extend both files.
 If Ruff's `select` drops shared selectors, verification fails and suggests
-the [local additions to keep](../policies/README.md#ruff-settings).
+the [local additions to keep](policy.md#ruff-settings).
 Smelt also reports when a project replaces `per-file-ignores`.
 Projects without copies skip that step. Exit code 1 means a finding, a
 formatting change or policy drift. Exit code 2 means a configuration or
 tool error. Use `smelt check` for scoped checks and structured reports.
 
-To opt in to the [shared conventions](../policies/README.md), run
-`smelt policy sync` beside `pyproject.toml` and extend both copies.
-The command leaves your project settings alone. It only raises the version in the
-schema line of each `smelt.yml`, including those of workspace members. Review any existing file
+To opt in to the [shared conventions](policy.md), run
+`smelt policy sync` beside `pyproject.toml` and extend `.smelt/base.yml` and `.smelt/ruff.toml`.
+The command leaves your project settings alone. It updates the editor schema URL in
+each `smelt.yml`, including those of workspace members. Review any existing file
 without a recognized header before replacing it with `smelt policy sync --force`.
 Use `smelt policy check` to compare just the copies and schema lines against this
 release. `smelt policy show` lists the sources and settings declared by the project
-and marks [redundant ones](../policies/README.md#redundant-settings), which repeat
+and marks [redundant ones](policy.md#redundant-settings), which repeat
 a base or a default.
 `smelt config show --sources` explains the resolved Smelt configuration.
 

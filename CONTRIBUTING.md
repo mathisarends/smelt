@@ -1,6 +1,6 @@
 # Contributing
 
-[VISION.md](VISION.md) says what Smelt does and does not implement. The code
+[docs/vision.md](docs/vision.md) says what Smelt does and does not implement. The code
 conventions are in `smelt.yml`; `uv run smelt check --changed` reports where your
 change breaks one.
 
@@ -33,8 +33,8 @@ uv run prek install
   `uv run python -m scripts.config_parity`.
 - Read project files through `native/checker/vfs.rs` or `SourceStore`. A direct
   read sees unstaged content during a staged check.
-- `docs/rules/`, `docs/integrations/`, `smelt.schema.json`, `README.pypi.md`, the JSON catalogs in
-  `smelt/rules/` and the version in `smelt/__init__.py` are generated. Edit their sources, then run
+- `docs/rules/`, `docs/integrations/`, `docs/schema/smelt.schema.json`,
+  `docs/generated/README.pypi.md`, the JSON catalogs in `smelt/rules/` and the version in `smelt/__init__.py` are generated. Edit their sources, then run
   `uv run python scripts/generate.py`.
 
 ## Add or change a rule
@@ -67,7 +67,7 @@ Rules are off until `smelt.yml` names them or declares the policy they check
 (`PolicyActivation`).
 
 For each new or changed rule, decide whether it applies across the Python
-projects that share [Smelt Policy](policies/README.md). Enable broadly
+projects that share [Smelt Policy](docs/policy.md). Enable broadly
 applicable conventions in `smelt/policy/base.yml`. Smelt's own
 `smelt.yml` extends that file, so fix the new findings in the same PR. List a
 deviation in `smelt.yml` only when the PR explains it.

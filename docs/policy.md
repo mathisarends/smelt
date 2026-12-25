@@ -8,6 +8,9 @@ Projects can share the two base files below. Each repository decides whether
 to extend them and keeps its exceptions next to its own settings. The files
 are versioned with the CLI. A dependency upgrade alone changes no project file.
 
+Smelt itself extends the packaged [base.yml](../smelt/policy/base.yml) and
+[ruff.toml](../smelt/policy/ruff.toml) directly. It needs no synchronized copies.
+
 ## Adopt
 
 1. Install Smelt with Ruff in your project. Run `uv run smelt init` if you
@@ -18,25 +21,25 @@ are versioned with the CLI. A dependency upgrade alone changes no project file.
    uv run smelt policy sync
    ```
 
-2. Commit `smelt.base.yml` and `ruff.base.toml` beside `pyproject.toml`.
+2. Commit `.smelt/base.yml` and `.smelt/ruff.toml` at the project root.
    Extend the copies in your existing settings. Keep the project's roots,
    layers and other local choices. In a uv workspace, do this at the root.
 
    ```yaml
    # smelt.yml
    version: 5
-   extends: [smelt.base.yml]
+   extends: [.smelt/base.yml]
    ```
 
    ```toml
    # pyproject.toml
    [tool.ruff]
-   extend = "ruff.base.toml"
+   extend = ".smelt/ruff.toml"
    ```
 
    If Ruff uses `.ruff.toml` or `ruff.toml`, put the `extend` line at the
-   top level of that file. Keep the base beside it so Ruff resolves paths
-   relative to the project.
+   top level of that file. The copy uses paths relative to `.smelt/` so the
+   shared test settings still apply across the project.
 
 3. Inspect the sources and local settings, delete the
    [redundant ones](#redundant-settings), then check the whole project.
@@ -87,7 +90,7 @@ tree, including unstaged edits.
 
 You do not need both. A CI job with the step and the hook checks everything twice.
 If the full check is too slow for each commit, use the step in CI and the
-[staged hook](../docs/integrations.md#prek-hooks) locally.
+[staged hook](integrations.md#prek-hooks) locally.
 
 The base enables `architecture/uncovered-source`, so strict coverage is always on.
 Neither `smelt verify` nor `smelt check` needs `--strict-coverage`.
@@ -105,7 +108,7 @@ roots, test layout, layers, package APIs and exception base:
 
 ```yaml
 version: 5
-extends: [smelt.base.yml]
+extends: [.smelt/base.yml]
 
 project:
   source_roots: [.]
@@ -141,12 +144,12 @@ settings. `smelt config show` lists the rules and what each one needs.
 | `modeling/prefer-domain-exception` | `style.errors`, or `errors` in a package override |
 | `modeling/prefer-project-base-class` | `style.bases`, or `bases` in a package override |
 
-Project settings take precedence over the base. Put `smelt.base.yml` first
+Project settings take precedence over the base. Put `.smelt/base.yml` first
 when composing several bases. An option like `{max: 3}` preserves a prior
 `off`. Use `{state: on, max: 3}` to enable that rule explicitly.
 Mappings such as
 `style.imports` merge key by key. A plain list replaces the inherited list;
-`{extend: [...]}` [adds to it](../docs/configuration.md#adding-to-an-inherited-list).
+`{extend: [...]}` [adds to it](configuration.md#adding-to-an-inherited-list).
 
 ### Deviations
 
@@ -170,7 +173,7 @@ that enable `typing/redundant-future-annotations` and
 
 ```text
 Smelt   smelt.yml
-  extends smelt.base.yml
+  extends .smelt/base.yml
   rules.idioms/forbidden-broad-suppress = "on"  (redundant)
   rules.docs/excess-instruction-words.state = "on"  (redundant)
   rules.docs/excess-instruction-words.max = 350
@@ -271,7 +274,7 @@ A project adds its deviations with the settings that extend a list:
 
 ```toml
 [tool.ruff]
-extend = "ruff.base.toml"
+extend = ".smelt/ruff.toml"
 
 [tool.ruff.lint]
 extend-select = ["T20"]
@@ -373,6 +376,23 @@ For a structural implementation of an external Protocol, preserve its public
 keywords and object layout. Use a reasoned exception on the affected method
 if needed. Do not add a runtime base solely to silence a linter.
 
+## Moving existing copies
+
+Smelt keeps updating managed `smelt.base.yml` and `ruff.base.toml` in place.
+To switch an existing project, review local edits and move both files together.
+Create `.smelt/` first if it does not exist.
+
+```console
+git mv smelt.base.yml .smelt/base.yml
+git mv ruff.base.toml .smelt/ruff.toml
+```
+
+Update the Smelt `extends` and Ruff `extend` paths as in [Adopt](#adopt).
+For intermediate files, use paths relative to those files.
+Run `uv run smelt policy sync` to adjust Ruff's test patterns, then
+`uv run smelt verify`. Commit both copies and the updated settings together.
+A workspace shares one pair at its root. Keep any existing `.smelt/debt.json`.
+
 ## Upgrade
 
 Update the Smelt dependency and lockfile, run `uv run smelt policy sync`,
@@ -382,7 +402,8 @@ lockfile. Local settings belong in the files that extend the copies.
 `sync` also raises the version in the schema line of `smelt.yml`, in the root and
 in every workspace member. Editors use that line to check the file. `smelt policy
 check` and `smelt verify` report a line that names another version. A local schema
-path, another host and `main` stay as they are.
+path and another host stay as they are. A URL tracking `main` keeps tracking
+`main` at the new path `docs/schema/smelt.schema.json`.
 
 Projects that use the former `house-policy` package follow the
 [migration steps](../CHANGELOG.md#move-from-house-policy-to-smelt-policy).

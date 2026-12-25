@@ -2,7 +2,7 @@
 
 Check every proposal against the vision:
 
-@VISION.md
+@docs/vision.md
 
 - Match neighboring code, then fix what `uv run smelt check --changed` reports.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change a rule, push or

@@ -30,7 +30,7 @@ _BASE_FORMS = (
 )
 _PACKAGE_BASES = (
     "bases from installed packages (pkg:) were removed; run `smelt policy sync` "
-    "and set extends: [smelt.base.yml]"
+    "and set extends: [.smelt/base.yml]"
 )
 
 

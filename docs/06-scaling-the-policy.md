@@ -56,15 +56,15 @@ ignore:
 
 ```yaml
 # runtime/smelt.yml
-extends: ../smelt.base.yml
+extends: ../.smelt/base.yml
 ```
 
 To reuse one policy across repositories, commit a copy of the base in each of
 them. `smelt policy sync` does that for the conventions that ship with Smelt, see
-[Smelt Policy](../policies/README.md). A file can list several bases:
+[Smelt Policy](policy.md). A file can list several bases:
 
 ```yaml
-extends: [../smelt.base.yml, ../team.yml]
+extends: [../.smelt/base.yml, ../team.yml]
 ```
 
 Bases apply in order, mappings merge, lists replace. `smelt config show
