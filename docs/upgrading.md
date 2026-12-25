@@ -1,6 +1,6 @@
 # Upgrading Smelt
 
-## After 0.34
+## Upgrade from 0.34 to 0.35
 
 **Breaking change.** The `house-policy` package, all `pkg:` bases and the
 workflow `style.yml` are gone. The changelog has the
@@ -186,8 +186,8 @@ Since 0.25.0, Smelt no longer reads version 2 of `smelt.yml`. Convert it in
 the same change that raises the version. You can come directly from any release
 that uses version 2; the migration also knows the rule names they had.
 
-1. Install 0.34.0 locally, for example with `uv tool install smelt-cli==0.34.0`.
-   The [House Policy](../policies/README.md) also requires the
+1. Install 0.35.0 locally, for example with `uv tool install smelt-cli==0.35.0`.
+   [Smelt Policy](../policies/README.md) also requires the
    [version 4 edits](#upgrade-to-yaml-version-4) after conversion.
 2. Run `smelt config migrate --review-v3` on the v2 project. If it stops at
    `call_argument_kinds`, replace that [setting](#inline-call-arguments) first.
@@ -207,7 +207,7 @@ that uses version 2; the migration also knows the rule names they had.
    remaining inline exceptions. The [catalog mapping](proposals/rule-catalog.md)
    lists every former name. Then run `smelt config show --sources` and a full
    `smelt check --show-hints`.
-5. Update your [hook and CI pins](integrations.md) to 0.34.0 and refresh the
+5. Update your [hook and CI pins](integrations.md) to 0.35.0 and refresh the
    bundled agent reference with `smelt skill install --force`. Scripts that
    read JSON reports need the [new field names](#use-full-rule-names).
 
@@ -271,7 +271,7 @@ Python code can no longer import `Rule`, `calls` or `references` from
 
 ## Remove layout/missing-interface-docstring
 
-The release after 0.34 removes `layout/missing-interface-docstring` without a
+Smelt 0.35 removes `layout/missing-interface-docstring` without a
 replacement. Delete it from `rules` and `ignore`, also where it is `off`; until
 then the configuration is rejected. In a project with Smelt Policy, run
 `smelt policy sync` to replace `smelt.base.yml`. Run

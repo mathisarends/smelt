@@ -7,6 +7,11 @@ current configuration and complete rule contracts, see the [README](README.md),
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-25
+
+Read the [upgrade guide](docs/upgrading.md#upgrade-from-034-to-035) before
+upgrading. Entries marked **Compatibility** can change findings.
+
 **Breaking change.** The `house-policy` package and its command, the base
 `pkg:house_policy/base.yml` and the reusable workflow `style.yml` are gone.
 `smelt policy sync` writes the shared settings into a project, and `smelt verify`
@@ -58,12 +63,11 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
 
    ```console
    uv remove --dev house-policy ruff
-   uv add --dev "smelt-cli[policy]>0.34.0"
+   uv add --dev "smelt-cli[policy]==0.35.0"
    ```
 
    Keep the version in the second command. Without it, uv keeps an old
-   `smelt-cli==0.34.0` pin and only prints a warning. If the project pins exact
-   versions, write the installed one into `pyproject.toml` and run `uv lock`.
+   `smelt-cli==0.34.0` pin and only prints a warning.
 
    Both commands uninstall extras and groups that are not default. Install them
    again before you run tests, with the command from the project's CI, such as
@@ -81,7 +85,7 @@ root `pyproject.toml`. In a uv workspace, only the root needs these steps.
    ```toml
    # pyproject.toml, after
    [dependency-groups]
-   dev = ["smelt-cli[policy]>0.34.0"]
+   dev = ["smelt-cli[policy]==0.35.0"]
    ```
 
 3. **Write the new copies** `smelt.base.yml` and `ruff.base.toml`. Never edit them.
@@ -490,7 +494,7 @@ extends: [team.base.yml]
   that require Python 3.12 or newer. Declare them as `type Pixel = ...`.
   `smelt check --fix --unsafe-fixes` rewrites the assignment. Pydantic then lists
   the alias under `$defs` in JSON schemas, so compare generated schemas.
-- **Compatibility:** The [House Policy](policies/README.md) reports
+- **Compatibility:** [Smelt Policy](policies/README.md) reports
   `typing/prefer-type-statement` as an error.
 - `check --changed` and `check --staged` start Git only from an absolute `PATH`
   directory. On Windows, the Python Git fallback could start a `git.exe` from the
@@ -3383,7 +3387,8 @@ smelt explain SMT313 --format json
 - Import fanout, match suggestions and missing-assertion checks are review aids;
   their default severities differ. Configure policy and severity deliberately.
 
-[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/mathisarends/smelt/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/mathisarends/smelt/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/mathisarends/smelt/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/mathisarends/smelt/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/mathisarends/smelt/compare/v0.31.0...v0.32.0
